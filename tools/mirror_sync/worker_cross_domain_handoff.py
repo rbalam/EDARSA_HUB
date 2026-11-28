@@ -4178,7 +4178,7 @@ def preflight_supersede_cross_domain_handoff(
     notice_key = _clean(c.get("expected_notice_request_key"))
     notice_gate = _clean(c.get("expected_notice_gate_id"))
     evidence_auth = _clean(c.get("certified_job_authorization_ref"))
-    if not all((hid, jid, auth)) or (not notice_only and not source_id):
+    if not all((hid, jid, auth)):
         raise HandoffSecurityError("HANDOFF_SUPERSEDE_PROOFS_REQUIRED")
     if notice_only and not all((notice_key, notice_gate, evidence_auth)):
         raise HandoffSecurityError("HANDOFF_SUPERSEDE_NOTICE_PROOFS_REQUIRED")
@@ -4198,6 +4198,7 @@ def preflight_supersede_cross_domain_handoff(
     owner = _clean(handoff.get("target_domain")).upper()
     if _clean(request.get("bounded_context")).upper() != owner:
         raise HandoffSecurityError("HANDOFF_SUPERSEDE_OWNER_DOMAIN_MISMATCH")
+    technical_anchor = None
     if notice_only:
         requested = handoff.get("requested_constraints")
         if not isinstance(requested, Mapping):
@@ -4216,6 +4217,55 @@ def preflight_supersede_cross_domain_handoff(
             or _clean(handoff.get("request_key")) != notice_key
         ):
             raise HandoffSecurityError("HANDOFF_SUPERSEDE_NOT_INFORMATIONAL_NOTICE")
+    elif source_id is None:
+        # Only source-less technical handoffs linked to an independently certified
+        # original incident and its certified READ_ONLY successor are eligible.
+        incident_id = _clean(handoff.get("incident_id"))
+        if (
+            _clean(handoff.get("source_job_id"))
+            or _clean(handoff.get("handoff_mode")).upper() != "READ_ONLY"
+            or handoff.get("auto_dispatch") is not False
+            or handoff.get("has_executor") is not False
+            or not incident_id
+            or _clean(handoff.get("resolution_job_id"))
+            or handoff.get("dependency_satisfied") is True
+            or handoff.get("source_resumed") is True
+            or not _clean(handoff.get("payload_fingerprint"))
+            or handoff.get("payload_fingerprint") != handoff.get("initial_payload_fingerprint")
+        ):
+            raise HandoffSecurityError("HANDOFF_SUPERSEDE_TECHNICAL_CONTEXT_INVALID")
+        anchors = [
+            other for other in list_handoffs(state_root=qroot)
+            if other.get("handoff_id") != hid
+            and _clean(other.get("handoff_id"))
+            and _clean(other.get("handoff_id")) in _clean(handoff.get("source_objective"))
+            and other.get("incident_id") == incident_id
+            and _clean(other.get("source_domain")).upper() == source
+            and _clean(other.get("target_domain")).upper() == owner
+            and other.get("production_allowed") is False
+            and other.get("production_touched") is False
+            and other.get("lifecycle_state") == "RETURNED_TO_SOURCE"
+            and other.get("dependency_satisfied") is True
+            and other.get("certification") == "CERTIFIED_READ_ONLY"
+            and other.get("source_resumed") is True
+            and other.get("resumed_job_id") == jid
+            and other.get("successor_status") == "SUCCESSOR_CERTIFIED"
+            and other.get("successor_certification") == "CERTIFIED_READ_ONLY"
+            and _clean(other.get("resolution_job_id"))
+        ]
+        if len(anchors) != 1:
+            raise HandoffSecurityError("HANDOFF_SUPERSEDE_TECHNICAL_LINEAGE_UNVERIFIED")
+        technical_anchor = anchors[0]
+        anchor_job_id = _clean(technical_anchor["resolution_job_id"])
+        anchor_evidence = _verify_terminal_result_certification(anchor_job_id, state_root=qroot)
+        anchor_raw = _read_json_safe(qroot / "results" / f"{anchor_job_id}.json") or {}
+        if (
+            anchor_evidence is None
+            or anchor_evidence.get("status") != "READ_ONLY_COMPLETE"
+            or anchor_evidence.get("certification") != "CERTIFIED_READ_ONLY"
+            or _extract_result_bounded_context(anchor_raw, anchor_job_id, qroot) != owner
+        ):
+            raise HandoffSecurityError("HANDOFF_SUPERSEDE_TECHNICAL_ANCHOR_UNCERTIFIED")
     elif _clean(handoff.get("source_job_id")) != source_id:
         raise HandoffSecurityError("HANDOFF_SUPERSEDE_SOURCE_JOB_MISMATCH")
     try:
@@ -4233,7 +4283,10 @@ def preflight_supersede_cross_domain_handoff(
     if auth_check.get("verified") is not True:
         raise HandoffSecurityError("HANDOFF_SUPERSEDE_AUTHORIZATION_UNVERIFIED")
     evidence = _verify_terminal_result_certification(jid, state_root=qroot)
-    if evidence is None or evidence.get("status") != "INTEGRATED" or evidence.get("certification") != "CERTIFIED":
+    if technical_anchor is not None:
+        if evidence is None or evidence.get("status") != "READ_ONLY_COMPLETE" or evidence.get("certification") != "CERTIFIED_READ_ONLY":
+            raise HandoffSecurityError("HANDOFF_SUPERSEDE_TECHNICAL_SUCCESSOR_UNCERTIFIED")
+    elif evidence is None or evidence.get("status") != "INTEGRATED" or evidence.get("certification") != "CERTIFIED":
         raise HandoffSecurityError("HANDOFF_SUPERSEDE_SOURCE_NOT_CERTIFIED")
     raw = _read_json_safe(qroot / "results" / f"{jid}.json") or {}
     certified_domain = _extract_result_bounded_context(raw, jid, qroot)
@@ -4276,6 +4329,7 @@ def preflight_supersede_cross_domain_handoff(
     return {"status": "PREFLIGHT_READY", "handoff_id": hid, "superseded_by_job_id": jid,
             "actor_email": actor["email"], "authorization_ref": auth,
             "reason": reason, "evidence": evidence,
+            "technical_anchor_handoff_id": technical_anchor["handoff_id"] if technical_anchor is not None else None,
             "notification_only": notice_only, "notice_gate_id": notice_gate if notice_only else None,
             "notice_request_key": notice_key if notice_only else None,
             "evidence_authorization_ref": evidence_auth if notice_only else None,
@@ -4331,6 +4385,8 @@ def supersede_cross_domain_handoff(
                 exception_code=None, exception_reason=None,
             )
             record["updated_at_utc"] = record["superseded_at_utc"]
+            if pf.get("technical_anchor_handoff_id"):
+                record["supersession_anchor_handoff_id"] = pf["technical_anchor_handoff_id"]
             if pf.get("notification_only") is True:
                 record["informational_notice_closed"] = True
                 record["supersession_notice_gate_id"] = pf["notice_gate_id"]

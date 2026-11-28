@@ -859,6 +859,90 @@ def test_supersede_handoff_preserves_certification_history_and_idempotency(tmp_p
 
 
 
+def test_source_less_technical_supersession_requires_certified_incident_lineage(tmp_path, monkeypatch):
+    qroot = _setup_queue(tmp_path)
+    actor = _canonical_actor()
+    incident_id = "INC-CROSSCHAT-CONSENT-TEST"
+    original = handoff_mod.register_cross_domain_handoff(
+        {"objective": "Audit repeated Preview consent without modifying Production",
+         "bounded_context": "SQL_RBAC_019", "mode": "READ_ONLY",
+         "request_key": "technical-anchor-original",
+         "constraints": {"target_domain": "WORKER_CONTROL_PLANE",
+                         "incident_id": incident_id, "auto_dispatch": False}},
+        current_user=actor, state_root=qroot,
+    )
+    original_id = original["handoff_id"]
+    _write_certified_result(qroot, "SEM-ANCHOR-READONLY", domain="WORKER_CONTROL_PLANE")
+    _write_certified_result(qroot, "SEM-SUCCESSOR-READONLY", domain="SQL_RBAC_019")
+    anchor = handoff_mod.load_handoff(original_id, state_root=qroot)
+    anchor.update(lifecycle_state="RETURNED_TO_SOURCE", dependency_satisfied=True,
+                  certification="CERTIFIED_READ_ONLY", resolution_job_id="SEM-ANCHOR-READONLY",
+                  source_resumed=True, resumed_job_id="SEM-SUCCESSOR-READONLY",
+                  successor_status="SUCCESSOR_CERTIFIED",
+                  successor_certification="CERTIFIED_READ_ONLY")
+    handoff_mod.save_handoff(anchor, state_root=qroot)
+    technical = handoff_mod.register_cross_domain_handoff(
+        {"objective": "Technical ingress for certified original " + original_id,
+         "bounded_context": "SQL_RBAC_019", "mode": "READ_ONLY",
+         "request_key": "source-less-technical-handoff",
+         "constraints": {"target_domain": "WORKER_CONTROL_PLANE",
+                         "incident_id": incident_id, "auto_dispatch": False}},
+        current_user=actor, state_root=qroot,
+    )
+    hid = technical["handoff_id"]
+    req = {"objective": "Administratively retire redundant technical handoff",
+           "bounded_context": "WORKER_CONTROL_PLANE", "mode": "MUTATION",
+           "capability": "CROSS_DOMAIN_HANDOFF_SUPERSEDE",
+           "constraints": {
+               "handoff_id": hid,
+               "superseded_by_job_id": "SEM-SUCCESSOR-READONLY",
+               "authorization_ref": "GO-TECHNICAL-SUPERSEDE-TEST",
+               "reason": "Original incident and successor are independently certified."}}
+    with pytest.raises(handoff_mod.HandoffSecurityError, match="AUTHORIZATION"):
+        handoff_mod.preflight_supersede_cross_domain_handoff(
+            req, current_user=actor, state_root=qroot)
+    monkeypatch.setattr(handoff_mod, "_verify_authorization_ref",
+                        lambda *args, **kwargs: {"verified": True})
+    before = handoff_mod.load_handoff(hid, state_root=qroot)
+    for changes in (
+        {"incident_id": "INC-UNRELATED"},
+        {"source_objective": "Technical work without original linkage"},
+        {"auto_dispatch": True},
+        {"has_executor": True},
+        {"initial_payload_fingerprint": "invalid"},
+        {"source_job_id": "UNRELATED-JOB"},
+    ):
+        handoff_mod.save_handoff({**before, **changes}, state_root=qroot)
+        with pytest.raises(handoff_mod.HandoffError):
+            handoff_mod.preflight_supersede_cross_domain_handoff(
+                req, current_user=actor, state_root=qroot)
+    handoff_mod.save_handoff(before, state_root=qroot)
+    with pytest.raises(handoff_mod.HandoffSecurityError, match="TECHNICAL_LINEAGE_UNVERIFIED"):
+        handoff_mod.preflight_supersede_cross_domain_handoff(
+            {**req, "constraints": {**req["constraints"],
+              "superseded_by_job_id": "SEM-UNRELATED-READONLY"}},
+            current_user=actor, state_root=qroot)
+    with pytest.raises(handoff_mod.HandoffSecurityError, match="SOURCE_JOB_MISMATCH"):
+        handoff_mod.preflight_supersede_cross_domain_handoff(
+            {**req, "constraints": {**req["constraints"],
+              "expected_source_job_id": "UNRELATED-JOB"}},
+            current_user=actor, state_root=qroot)
+    assert handoff_mod.preflight_supersede_cross_domain_handoff(
+        req, current_user=actor, state_root=qroot)["technical_anchor_handoff_id"] == original_id
+    assert handoff_mod.supersede_cross_domain_handoff(
+        req, current_user=actor, state_root=qroot)["status"] == "SUPERSEDED"
+    closed = handoff_mod.load_handoff(hid, state_root=qroot)
+    assert closed["supersession_anchor_handoff_id"] == original_id
+    assert closed["supersession_evidence"]["certification"] == "CERTIFIED_READ_ONLY"
+    assert closed["certification"] == "NOT_CERTIFIED"
+    assert closed["dependency_satisfied"] is False
+    history_count = len(closed["history"])
+    assert handoff_mod.supersede_cross_domain_handoff(
+        req, current_user=actor, state_root=qroot)["status"] == "EXISTS"
+    assert len(handoff_mod.load_handoff(hid, state_root=qroot)["history"]) == history_count
+    assert handoff_mod.load_handoff(original_id, state_root=qroot)["certification"] == "CERTIFIED_READ_ONLY"
+
+
 def test_informational_notice_supersession_requires_exact_gate_binding(tmp_path, monkeypatch):
     repo, _head, _sha = _init_git_repo(tmp_path)
     qroot = _setup_queue(repo)
