@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/",
+          "frontend/src/"
+        ],
+        "search_terms": [
+          "generative_engine",
+          "share_of_voice",
+          "brand_intelligence",
+          "business_hub",
+          "AIOverviews",
+          "Perplexity",
+          "attribution",
+          "reputation",
+          "seo",
+          "geo_visibility"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F4B3ADF6310A45EB8DA3679D",
+  "mode": "READ_ONLY",
+  "objective": "Auditar brechas específicas GEO y AI Brand Intelligence, visibilidad en motores generativos, reputación, atribución y perfiles empresariales. Reutilizar Gate 0 certificado sin repetir su búsqueda genérica. Identificar contratos existentes y candidatos de integración; sin llamadas externas ni cambios.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_MARKETING",
+    "conflict_domains": [
+      "COMERCIAL_MARKETING"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
