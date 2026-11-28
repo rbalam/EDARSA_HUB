@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 36,
+        "paths": [
+          "backend/core/",
+          "backend/modules/finanzas/"
+        ],
+        "search_terms": [
+          "pymssql",
+          "autocommit",
+          "get_connection",
+          "transaction",
+          "rollback",
+          "commit",
+          "execute_sql_query",
+          "idempotencia_ambito"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-48413D4C8EEC855D1F18D8EF",
+  "mode": "READ_ONLY",
+  "objective": "CAJAS Gate12 next contract: inspect only existing canonical SQL transaction/connection patterns reusable for one atomic insert across COA_Expedientes, COA_ExpedienteEventos and proposed narrowly-scoped Cajas idempotency mapping. Focus pymssql/core.db, rollback, commit, concurrency, no SQL row reads, no DDL, no mutation. Do not repeat COA schema/ownership audits already certified.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_POS",
+    "conflict_domains": [
+      "COMERCIAL_POS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
