@@ -135,6 +135,8 @@ async def notifications_canary(
             whatsapp=body.whatsapp,
             canary_key=body.canary_key,
         )
-    except (ValueError, RuntimeError) as exc:
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     return {'success': True, 'data': data}
