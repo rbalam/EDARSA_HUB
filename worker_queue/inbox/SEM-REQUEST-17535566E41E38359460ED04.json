@@ -1,0 +1,44 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "tools/mirror_sync/"
+        ],
+        "search_terms": [
+          "HANDOFF_SUCCESSOR_ID_FIELDS_INVALID",
+          "existing_handoff_id",
+          "IDEMPOTENCY_CONFLICT"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-17535566E41E38359460ED04",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-CAVASOCIOS-WORKERCONTROLP-94421C575E887788 CAVA_SOCIOS->WORKER_CONTROL_PLANE] Incidente de continuidad del Universal Worker para WK Worker 6.0: diagnosticar contrato de actualización del handoff HO-CAVASOCIOS-WORKERCONTROLP-FC332D86750DFE34. Preflight con clave original devolvió IDEMPOTENCY_CONFLICT 409; con existing_handoff_id y nueva clave devolvió HANDOFF_SUCCESSOR_ID_FIELDS_INVALID 422. Determinar campos válidos y mecanismo canónico para incorporar plan técnico acotado al handoff original, sin duplicar auditoría ni eludir idempotencia. Devolver solución o bloqueo exacto a CAVA_SOCIOS. Solo lectura.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
