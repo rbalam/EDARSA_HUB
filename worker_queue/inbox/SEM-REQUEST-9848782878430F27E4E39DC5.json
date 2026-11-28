@@ -1,0 +1,64 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    \"WORKER_MCP\": frozenset({\n        \"tools/tests/test_worker_mcp_gate2b.py\",\n    }),\n}",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "    \"WORKER_MCP\": frozenset({\n        \"tools/tests/test_worker_mcp_gate2b.py\",\n    }),\n    \"COMERCIAL_POS\": frozenset({\n        \"backend/database/migrations/20261128_001_comercial_pos_cajas_coa_idempotencia.sql\",\n        \"backend/database/migrations/20261128_001_comercial_pos_cajas_coa_idempotencia_rollback.sql\",\n    }),\n}",
+      "source_sha256": "677b02e638214915955c942b396b9cf333660a04d8d17f9509a5a827bc3681e4",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "path": "backend/tests/test_worker_control_plane_context_ownership_gate_p0.py",
+      "replacement": "\n\ndef test_comercial_pos_owns_only_two_exact_cajas_sql_migrations():\n    expected = (\n        \"backend/database/migrations/20261128_001_comercial_pos_cajas_coa_idempotencia.sql\",\n        \"backend/database/migrations/20261128_001_comercial_pos_cajas_coa_idempotencia_rollback.sql\",\n    )\n    for path in expected:\n        assert caps._dev_validate_path(path, context=\"COMERCIAL_POS\") == path\n    for forbidden in (\n        \"backend/database/migrations/20261128_002_comercial_pos_other.sql\",\n        \"backend/database/migrations/20261128_001_comercial_pos_cajas_coa_idempotencia.sql.bak\",\n    ):\n        with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n            caps._dev_validate_path(forbidden, context=\"COMERCIAL_POS\")\n    for path in expected:\n        with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n            caps._dev_validate_path(path, context=\"FINANZAS\")\n        with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n            caps._dev_validate_path(path, allowed_roots=caps._DEV_TEST_ROOTS, context=\"COMERCIAL_POS\")\n    catalog = {item[\"code\"]: item for item in caps.capability_catalog()}\n    ownership = catalog[\"DEVELOPMENT_MUTATION_BOUNDED\"][\"bounded_context_path_ownership\"]\n    assert ownership[\"COMERCIAL_POS\"] == sorted(expected)\n    assert \"backend/database/migrations/\" not in catalog[\"DEVELOPMENT_MUTATION_BOUNDED\"][\"allowed_path_roots\"]\n",
+      "source_sha256": "64f7ef941f29249390af34cbec4c999160951b08991564ca8efd50ef1a31b011",
+      "type": "append_once"
+    }
+  ],
+  "authorization_ref": "GO-CAJAS-GATE12-SQL-MIGRATION-PATH-OWNERSHIP-G1-20261128",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_worker_control_plane_context_ownership_gate_p0.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_control_plane_context_ownership_gate_p0.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-9848782878430F27E4E39DC5",
+  "mode": "MUTATION",
+  "objective": "CAJAS Gate12 G1: registrar SOLO dos archivos SQL de migración/rollback como rutas de ownership exactas COMERCIAL_POS en _DEV_CONTEXT_PATH_OWNERSHIP y certificar pruebas negativas de otro dominio y rutas adicionales. Sin DDL ni SQL, sin ampliar _G3_ROOTS y sin Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
