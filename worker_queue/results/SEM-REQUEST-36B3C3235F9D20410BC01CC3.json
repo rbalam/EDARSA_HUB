@@ -1,0 +1,1277 @@
+{
+  "base_sha": "13e522cb7d480b86661f17856a80d23e5eebfeb4",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-11-28T21:35:24Z",
+  "execution_base_sha": "13e522cb7d480b86661f17856a80d23e5eebfeb4",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-36B3C3235F9D20410BC01CC3",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-11-28T21:37:04Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [
+          "check_failed:pytest"
+        ],
+        "certification": "NOT_CERTIFIED",
+        "evidence_availability": {
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "repository_contract_evidence": "PARTIAL_WITH_FAILURES",
+          "sql_readonly_evidence": "NOT_APPLICABLE",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "PARTIAL_WITH_FAILURES",
+        "evidence_summary": {
+          "check_count": 3,
+          "entries_returned": 44,
+          "matched_files": 44,
+          "scanned_files": 104,
+          "skipped_sensitive": 4
+        },
+        "evidence_truncated": false,
+        "failed_checks": [
+          {
+            "assertion_lines": [],
+            "output": "ERROR: file or directory not found: tests/test_git_divergence_guard_r1.py\n\n============================= test session starts ==============================\nplatform linux -- Python 3.11.16, pytest-9.0.2, pluggy-1.6.0\nrootdir: /app/backend\nconfigfile: pytest.ini\nplugins: anyio-4.12.1, asyncio-1.4.0\nasyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function\ncollected 0 items\n\n============================ no tests ran in 0.00s =============================",
+            "returncode": 4,
+            "status": "FAIL",
+            "type": "pytest"
+          }
+        ],
+        "files_changed": [],
+        "percent_complete": 0,
+        "production_touched": false,
+        "quality_gate": "FAIL",
+        "repository_contract_evidence": {
+          "checks": [
+            {
+              "evidence": [
+                {
+                  "candidate_ownership": ".github",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [],
+                  "matched_terms": [
+                    "edarsahub_sql_password",
+                    "edarsahub_sql_user",
+                    "environment: development",
+                    "hrlectura"
+                  ],
+                  "path": ".github/workflows/catalogo-ampliado-development-migration.yml",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": ".github",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [],
+                  "matched_terms": [
+                    "edarsahub_sql_password",
+                    "edarsahub_sql_user",
+                    "environment: development",
+                    "hrlectura"
+                  ],
+                  "path": ".github/workflows/catalogo-ampliado-gate6-e2e-cert-r8.yml",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": ".github",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [],
+                  "matched_terms": [
+                    "edarsahub_sql_password",
+                    "edarsahub_sql_user",
+                    "environment: development",
+                    "hrlectura"
+                  ],
+                  "path": ".github/workflows/catalogo-ampliado-gate6-e2e.yml",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": ".github",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [
+                    "sap",
+                    "twilio"
+                  ],
+                  "matched_terms": [
+                    "edarsahub_sql_migration_password",
+                    "edarsahub_sql_migration_user",
+                    "edarsahub_sql_password",
+                    "edarsahub_sql_user",
+                    "environment: development",
+                    "hrlectura"
+                  ],
+                  "path": ".github/workflows/catalogo-ampliado-gate8f-development-migration.yml",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [],
+                  "tables_referenced": [
+                    "Sistema_NotificacionesConfig"
+                  ]
+                },
+                {
+                  "candidate_ownership": ".github",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [],
+                  "matched_terms": [
+                    "edarsahub_sql_password",
+                    "edarsahub_sql_user",
+                    "environment: development",
+                    "hrlectura"
+                  ],
+                  "path": ".github/workflows/cavas-corporativas-development-migration.yml",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": ".github",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [],
+                  "matched_terms": [
+                    "edarsahub_sql_migration_password",
+                    "edarsahub_sql_migration_user",
+                    "edarsahub_sql_password",
+                    "edarsahub_sql_user",
+                    "environment: development",
+                    "hrlectura"
+                  ],
+                  "path": ".github/workflows/cavas-corporativas-menu-development-migration.yml",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [],
+                  "tables_referenced": [
+                    "Sistema_Modulos",
+                    "Sistema_ModulosMenus"
+                  ]
+                },
+                {
+                  "candidate_ownership": ".github",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [],
+                  "matched_terms": [
+                    "edarsahub_sql_migration_password",
+                    "edarsahub_sql_migration_user",
+                    "edarsahub_sql_password",
+                    "edarsahub_sql_user",
+                    "environment: development",
+                    "hrlectura"
+                  ],
+                  "path": ".github/workflows/cavas-gate12i-persona-link-development-migration.yml",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [],
+                  "tables_referenced": [
+                    "CavaSocios_Socios",
+                    "Gobierno_Persona"
+                  ]
+                },
+                {
+                  "candidate_ownership": ".github",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [],
+                  "matched_terms": [
+                    "edarsahub_sql_password",
+                    "edarsahub_sql_user",
+                    "environment: development",
+                    "hrlectura"
+                  ],
+                  "path": ".github/workflows/coa-core-development-migration.yml",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [],
+                  "tables_referenced": [
+                    "COA_ExpedienteReferencias",
+                    "Fiscal_DocumentosEmitidos",
+                    "Fiscal_DocumentosEmitidosEstatus"
+                  ]
+                },
+                {
+                  "candidate_ownership": ".github",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [],
+                  "matched_terms": [
+                    "edarsahub_sql_password",
+                    "edarsahub_sql_user",
+                    "hrlectura"
+                  ],
+                  "path": ".github/workflows/comercial-backfill-dryrun.yml",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": ".github",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [],
+                  "matched_terms": [
+                    "edarsahub_sql_password",
+                    "edarsahub_sql_user",
+                    "hrlectura"
+                  ],
+                  "path": ".github/workflows/comercial-reconciliacion-global-audit.yml",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [],
+                  "tables_referenced": [
+                    "Comercial_Inteligencia_VW_KPIsEjecutivos",
+                    "Comercial_Inteligencia_VentasDetalleProducto"
+                  ]
+                },
+                {
+                  "candidate_ownership": ".github",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [],
+                  "matched_terms": [
+                    "edarsahub_sql_migration_password",
+                    "edarsahub_sql_migration_user",
+                    "edarsahub_sql_password",
+                    "edarsahub_sql_user",
+                    "environment: development",
+                    "hrlectura"
+                  ],
+                  "path": ".github/workflows/communications-gate5d-development-migration.yml",
+                  "rbac_contracts": [
+                    "RBAC_Permisos",
+                    "Sistema_RBAC"
+                  ],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [],
+                  "tables_referenced": [
+                    "Operativo_Notificaciones_Log",
+                    "Operativo_Notificaciones_Queue",
+                    "Sistema_NotificacionesConfig",
+                    "Sistema_RBAC_Permisos",
+                    "Sistema_RBAC_Roles",
+                    "Sistema_RBAC_RolesPermisos"
+                  ]
+                },
+                {
+                  "candidate_ownership": ".github",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [],
+                  "matched_terms": [
+                    "git push"
+                  ],
+                  "path": ".github/workflows/connect-tablero-periodos.yml",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": ".github",
+                  "connections": [
+                    "sql_first"
+                  ],
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [
+                    "netpay"
+                  ],
+                  "matched_terms": [
+                    "edarsahub_sql_password",
+                    "edarsahub_sql_user",
+                    "hrlectura"
+                  ],
+                  "path": ".github/workflows/edarsahub-audit.yml",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [
+                    "scheduler"
+                  ],
+                  "symbols": [],
+                  "tables_referenced": [
+                    "Sistema_Sync_Catalogo"
+                  ]
+                },
+                {
+                  "candidate_ownership": ".github",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [],
+                  "matched_terms": [
+                    "edarsahub_sql_password",
+                    "edarsahub_sql_user",
+                    "hrlectura"
+                  ],
+                  "path": ".github/workflows/edarsahub-menu-surface-audit.yml",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [],
+                  "tables_referenced": [
+                    "Sistema_Roles",
+                    "Sistema_Sync_Catalogo",
+                    "Sistema_UnidadesNegocio",
+                    "Sistema_Usuarios",
+                    "Sistema_UsuariosRoles"
+                  ]
+                },
+                {
+                  "candidate_ownership": ".github",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [
+                    "netpay"
+                  ],
+                  "matched_terms": [
+                    "edarsahub_sql_password",
+                    "edarsahub_sql_user",
+                    "hrlectura"
+                  ],
+                  "path": ".github/workflows/edarsahub-scheduler-audit.yml",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [
+                    "scheduler",
+                    "scheduler_manager"
+                  ],
+                  "symbols": [],
+                  "tables_referenced": [
+                    "Sistema_Scheduler_Executions",
+                    "Sistema_Scheduler_Jobs",
+                    "Sistema_Scheduler_Logs",
+                    "Sistema_Sync_Catalogo"
+                  ]
+                },
+                {
+                  "candidate_ownership": ".github",
+                  "connections": [
+                    "get_sql_connection",
+                    "sql_first"
+                  ],
+                  "helpers": [
+                    "get_sql_connection"
+                  ],
+                  "imports": [],
+                  "integrations": [
+                    "netpay"
+                  ],
+                  "matched_terms": [
+                    "edarsahub_sql_password",
+                    "edarsahub_sql_user",
+                    "hrlectura"
+                  ],
+                  "path": ".github/workflows/edarsahub-sql-canonical-audit.yml",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [
+                    "scheduler"
+                  ],
+                  "symbols": [],
+                  "tables_referenced": [
+                    "Finanzas_AdquirenteDepositos",
+                    "Finanzas_AdquirenteImportacionDetalle",
+                    "Finanzas_AdquirenteImportaciones",
+                    "Finanzas_AdquirenteTransacciones",
+                    "Servidores_Conexiones",
+                    "Sistema_Scheduler_Executions",
+                    "Sistema_Scheduler_Jobs",
+                    "Sistema_Scheduler_Logs",
+                    "Sistema_Sync_Catalogo",
+                    "Sistema_UnidadesNegocio"
+                  ]
+                },
+                {
+                  "candidate_ownership": ".github",
+                  "connections": [
+                    "get_sql_connection",
+                    "sql_first"
+                  ],
+                  "helpers": [
+                    "get_sql_connection"
+                  ],
+                  "imports": [],
+                  "integrations": [
+                    "netpay"
+                  ],
+                  "matched_terms": [
+                    "edarsahub_sql_password",
+                    "edarsahub_sql_user",
+                    "hrlectura"
+                  ],
+                  "path": ".github/workflows/edarsahub-system-audit.yml",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [
+                    "scheduler"
+                  ],
+                  "symbols": [],
+                  "tables_referenced": [
+                    "Sistema_Sync_Catalogo"
+                  ]
+                },
+                {
+                  "candidate_ownership": ".github",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [
+                    "softrestaurant"
+                  ],
+                  "matched_terms": [
+                    "edarsahub_sql_password",
+                    "edarsahub_sql_user",
+                    "git push"
+                  ],
+                  "path": ".github/workflows/estelar-official-aggregate-bootstrap.yml",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [
+                    "scheduler"
+                  ],
+                  "symbols": [],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": ".github",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [],
+                  "matched_terms": [
+                    "edarsahub_sql_password",
+                    "edarsahub_sql_user",
+                    "environment: development",
+                    "hrlectura"
+                  ],
+                  "path": ".github/workflows/rrr-gate3-development-migration.yml",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": ".github",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [],
+                  "matched_terms": [
+                    "edarsahub_sql_password",
+                    "edarsahub_sql_user",
+                    "environment: development",
+                    "hrlectura"
+                  ],
+                  "path": ".github/workflows/rrr-gate4-customer360-v2-development.yml",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": ".github",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [],
+                  "matched_terms": [
+                    "edarsahub_sql_password",
+                    "edarsahub_sql_user",
+                    "environment: development",
+                    "hrlectura"
+                  ],
+                  "path": ".github/workflows/rrr-gate4-customer360-views-development.yml",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [],
+                  "tables_referenced": [
+                    "Cliente_Catalogo",
+                    "vw_RRR_Customer360"
+                  ]
+                },
+                {
+                  "candidate_ownership": ".github",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [
+                    "sap",
+                    "twilio"
+                  ],
+                  "matched_terms": [
+                    "edarsahub_sql_password",
+                    "edarsahub_sql_user",
+                    "environment: development",
+                    "hrlectura"
+                  ],
+                  "path": ".github/workflows/servers-integrations-gate5a-readonly-audit.yml",
+                  "rbac_contracts": [
+                    "RBAC_Permisos",
+                    "Sistema_RBAC"
+                  ],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [],
+                  "tables_referenced": [
+                    "Operativo_Notificaciones_Log",
+                    "Servidores_ConexionEstado",
+                    "Servidores_Conexiones",
+                    "Sistema_Capacidades",
+                    "Sistema_IdentificadoresExternos",
+                    "Sistema_RBAC_Permisos",
+                    "Sistema_Sync_Capacidades",
+                    "Sistema_Sync_Catalogo",
+                    "Sync_Control_Ejecuciones",
+                    "Sync_Control_Evidencias",
+                    "Unidades_Negocio"
+                  ]
+                },
+                {
+                  "candidate_ownership": ".github",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [],
+                  "matched_terms": [
+                    "edarsahub_sql_password",
+                    "edarsahub_sql_user",
+                    "environment: development",
+                    "hrlectura"
+                  ],
+                  "path": ".github/workflows/servers-integrations-universal-development-migration.yml",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": ".github",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [],
+                  "matched_terms": [
+                    "git push"
+                  ],
+                  "path": ".github/workflows/worker-wake-endpoint-bootstrap.yml",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [
+                    "scheduler"
+                  ],
+                  "symbols": [],
+                  "tables_referenced": []
+                }
+              ],
+              "mode": "READ_ONLY_REPOSITORY",
+              "status": "PASS",
+              "summary": {
+                "matched_files": 24,
+                "scanned_files": 33,
+                "skipped_sensitive": 0
+              },
+              "truncated": false
+            },
+            {
+              "evidence": [
+                {
+                  "candidate_ownership": "docs",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [],
+                  "matched_terms": [
+                    "hrlectura"
+                  ],
+                  "path": "docs/agent-governance/AGENT_POLICY.md",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "docs",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [],
+                  "matched_terms": [
+                    "hrlectura"
+                  ],
+                  "path": "docs/agent-governance/checkpoints/CURRENT.md",
+                  "rbac_contracts": [
+                    "Usuario_Roles",
+                    "Usuario_RolesContexto"
+                  ],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [],
+                  "tables_referenced": [
+                    "Usuario_RolesContexto",
+                    "Usuario_TiposAutorizacion",
+                    "sp_Usuario_CrearAutorizacion"
+                  ]
+                },
+                {
+                  "candidate_ownership": "docs",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [],
+                  "matched_terms": [
+                    "hrlectura"
+                  ],
+                  "path": "docs/architecture/rbac/RBAC_EVIDENCE.txt",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "docs",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [],
+                  "matched_terms": [
+                    "hrlectura"
+                  ],
+                  "path": "docs/architecture/rbac/README.md",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [],
+                  "tables_referenced": []
+                }
+              ],
+              "mode": "READ_ONLY_REPOSITORY",
+              "status": "PASS",
+              "summary": {
+                "matched_files": 4,
+                "scanned_files": 37,
+                "skipped_sensitive": 0
+              },
+              "truncated": false
+            },
+            {
+              "evidence": [
+                {
+                  "candidate_ownership": "tools",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [],
+                  "matched_terms": [
+                    "edarsa_allow_push",
+                    "edarsahub_desarrollo",
+                    "git merge",
+                    "git push"
+                  ],
+                  "path": "tools/mirror_sync/apply_remote_update.sh",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "tools",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [],
+                  "matched_terms": [
+                    "edarsahub_desarrollo",
+                    "git merge"
+                  ],
+                  "path": "tools/mirror_sync/check_remote_update.sh",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "tools",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [],
+                  "matched_terms": [
+                    "edarsa_allow_push",
+                    "edarsahub_desarrollo",
+                    "git merge",
+                    "git push"
+                  ],
+                  "path": "tools/mirror_sync/finalize_local_snapshot.sh",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "tools",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "__future__",
+                    "argparse",
+                    "json",
+                    "os",
+                    "pathlib",
+                    "re",
+                    "shutil",
+                    "subprocess",
+                    "sys",
+                    "tempfile",
+                    "tools.mirror_sync.gate_chain_controller",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "worker/requests"
+                  ],
+                  "path": "tools/mirror_sync/gate_chain_publisher.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "_walk",
+                    "build_plan",
+                    "gate_for",
+                    "git",
+                    "main",
+                    "publish",
+                    "run",
+                    "validate_template"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "tools",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "datetime",
+                    "hashlib",
+                    "json",
+                    "os",
+                    "pathlib",
+                    "tarfile",
+                    "tempfile"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "edarsahub_desarrollo"
+                  ],
+                  "path": "tools/mirror_sync/mirror_sync_audit_exporter.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "atomic_write",
+                    "build_payload",
+                    "classify_completion",
+                    "export_triplet",
+                    "main",
+                    "read_json",
+                    "read_last_exported",
+                    "sha256_bytes",
+                    "utc_stamp",
+                    "valid_sha",
+                    "write_last_exported"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "tools",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "datetime",
+                    "json",
+                    "os",
+                    "pathlib",
+                    "subprocess",
+                    "tempfile"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "edarsahub_desarrollo"
+                  ],
+                  "path": "tools/mirror_sync/mirror_sync_result_reporter.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "atomic_json_write",
+                    "build_summary",
+                    "classify_files",
+                    "main",
+                    "read_last_head",
+                    "resolve_ref",
+                    "run_git",
+                    "utc_now",
+                    "write_last_head"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "tools",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [],
+                  "matched_terms": [
+                    "edarsahub_desarrollo"
+                  ],
+                  "path": "tools/mirror_sync/mirror_sync_worker.sh",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "tools",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [],
+                  "matched_terms": [
+                    "edarsa_allow_push",
+                    "edarsahub_desarrollo",
+                    "git merge",
+                    "git push"
+                  ],
+                  "path": "tools/mirror_sync/publish_local_snapshot.sh",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "tools",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "__future__",
+                    "datetime",
+                    "json",
+                    "os",
+                    "pathlib",
+                    "shutil",
+                    "subprocess",
+                    "tempfile",
+                    "time"
+                  ],
+                  "integrations": [
+                    "softrestaurant"
+                  ],
+                  "matched_terms": [
+                    "credential.helper",
+                    "edarsa_allow_push"
+                  ],
+                  "path": "tools/mirror_sync/runtime_health_publisher.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "age_seconds",
+                    "directory_ids",
+                    "git",
+                    "history_summary",
+                    "main",
+                    "now",
+                    "payload",
+                    "processing_stale_seconds",
+                    "public_rejection",
+                    "queue_jobs",
+                    "read_text",
+                    "resolve_runtime_git_credential_helper",
+                    "run",
+                    "runtime_git_command",
+                    "runtime_git_env",
+                    "runtime_summary",
+                    "terminal_visible"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "tools",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [],
+                  "matched_terms": [
+                    "edarsa_allow_push"
+                  ],
+                  "path": "tools/mirror_sync/supervisor/edarsahub-mirror-sync.conf",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "tools",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "__future__",
+                    "datetime",
+                    "json",
+                    "os",
+                    "pathlib",
+                    "re",
+                    "subprocess",
+                    "sys",
+                    "typing",
+                    "worker_requester_rbac"
+                  ],
+                  "integrations": [
+                    "mpro",
+                    "softrestaurant"
+                  ],
+                  "matched_terms": [
+                    "edarsahub_desarrollo",
+                    "worker/requests"
+                  ],
+                  "path": "tools/mirror_sync/universal_job_bridge.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "already_claimed",
+                    "ensure_dirs",
+                    "git",
+                    "main",
+                    "queue_files",
+                    "read_remote",
+                    "receive",
+                    "resolve_queue_remote",
+                    "safe_repo_path",
+                    "status",
+                    "validate",
+                    "validate_action",
+                    "validate_check",
+                    "write_rejection"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "tools",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "__future__",
+                    "datetime",
+                    "fcntl",
+                    "hashlib",
+                    "json",
+                    "os",
+                    "pathlib",
+                    "re",
+                    "shutil",
+                    "subprocess",
+                    "sys",
+                    "tempfile",
+                    "typing",
+                    "worker_concurrency"
+                  ],
+                  "integrations": [
+                    "mpro",
+                    "softrestaurant"
+                  ],
+                  "matched_terms": [
+                    "credential.helper",
+                    "edarsa_allow_push",
+                    "edarsahub_desarrollo"
+                  ],
+                  "path": "tools/mirror_sync/universal_job_dispatcher.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "apply_action",
+                    "changed_files",
+                    "create_commit",
+                    "dispatch",
+                    "ensure_dirs",
+                    "git",
+                    "git_changed_paths",
+                    "git_is_ancestor",
+                    "integrate",
+                    "load_backend_runtime_env",
+                    "load_envelope",
+                    "main",
+                    "now",
+                    "prepare_worktree",
+                    "process_one",
+                    "release_agent_guard_claim",
+                    "resolve_canonical_python",
+                    "resolve_repository_credential_helper",
+                    "run",
+                    "run_check",
+                    "safe_path",
+                    "sha256_file",
+                    "summarize_softrestaurant_output",
+                    "validate_scope",
+                    "verify_expected_hash",
+                    "write_json"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "tools",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "__future__",
+                    "datetime",
+                    "fcntl",
+                    "json",
+                    "os",
+                    "pathlib",
+                    "shutil",
+                    "subprocess",
+                    "tempfile",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "credential.helper",
+                    "edarsa_allow_push",
+                    "edarsahub_desarrollo",
+                    "worker/requests"
+                  ],
+                  "path": "tools/mirror_sync/universal_job_result_publisher.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [
+                    "scheduler"
+                  ],
+                  "symbols": [
+                    "_sensitive_column",
+                    "atomic_json",
+                    "certification_evidence",
+                    "create_attestation",
+                    "generic_readonly_evidence",
+                    "git",
+                    "load",
+                    "main",
+                    "marker_satisfied",
+                    "now",
+                    "prepare_queue_worktree",
+                    "publish_one",
+                    "resolve_runtime_git_credential_helper",
+                    "result_identity",
+                    "run",
+                    "runtime_git",
+                    "runtime_git_command",
+                    "runtime_git_env",
+                    "sanitize",
+                    "sanitize_readonly_evidence",
+                    "sanitize_repository_evidence",
+                    "valid_sha"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "tools",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "__future__",
+                    "datetime",
+                    "hashlib",
+                    "json",
+                    "os",
+                    "pathlib",
+                    "re",
+                    "shutil",
+                    "signal",
+                    "subprocess",
+                    "tempfile",
+                    "time",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "edarsahub_desarrollo"
+                  ],
+                  "path": "tools/mirror_sync/worker_control_plane.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "atomic_json",
+                    "audit",
+                    "claim_candidates",
+                    "cycle",
+                    "epoch",
+                    "expected_generation",
+                    "git_output",
+                    "heal_runtime_generation_and_heartbeat",
+                    "main",
+                    "parse_iso_age",
+                    "pid_alive",
+                    "preserve_and_fast_forward",
+                    "read_text",
+                    "reconcile_agent_guard_orphans",
+                    "request_universal_restart",
+                    "requeue_stale_processing",
+                    "run",
+                    "utc_now"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "tools",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "__future__",
+                    "datetime",
+                    "json",
+                    "os",
+                    "pathlib",
+                    "shutil",
+                    "subprocess",
+                    "tempfile",
+                    "time",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "edarsahub_desarrollo"
+                  ],
+                  "path": "tools/mirror_sync/worker_runtime_reconciler.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "age_seconds",
+                    "atomic_json",
+                    "branch_is_integrated",
+                    "claim_terminal",
+                    "dispatcher_running",
+                    "git",
+                    "guard_claims",
+                    "load_result",
+                    "main",
+                    "now",
+                    "parse_guard_claims",
+                    "parse_iso",
+                    "process_references",
+                    "reconcile_claims",
+                    "recover_orphan_processing",
+                    "release_claim",
+                    "run",
+                    "safe_releasable",
+                    "worktree_clean"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backup_a_github.sh",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [],
+                  "matched_terms": [
+                    "edarsa_allow_push",
+                    "git push"
+                  ],
+                  "path": "backup_a_github.sh",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [],
+                  "tables_referenced": []
+                }
+              ],
+              "mode": "READ_ONLY_REPOSITORY",
+              "status": "PASS",
+              "summary": {
+                "matched_files": 16,
+                "scanned_files": 34,
+                "skipped_sensitive": 4
+              },
+              "truncated": false
+            }
+          ]
+        },
+        "result_status": "BLOCKED",
+        "source_completed_at_utc": "2026-09-15T04:14:10Z",
+        "source_job_id": "EDARSAHUB-GLOBAL-CREDENTIALS-PUBLISHING-CLASSIFICATION-R2",
+        "source_terminal": true,
+        "tests": "FAIL",
+        "work_completion": "INCOMPLETE"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-11-28T21:35:24Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
