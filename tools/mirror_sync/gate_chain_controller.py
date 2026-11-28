@@ -420,3 +420,59 @@ def evaluate_autonomous_policy(
         'decided_at_utc': ts,
         'production_touched': False,
     }
+
+
+def compute_chain_package_digest(chain: dict[str, Any]) -> str:
+    """Bind an exact, finite development package; does not grant authorization."""
+    validate_chain(chain)
+    gates = _gate_map(chain)
+    # Authorization evidence is external to the immutable package.
+    if "authorization_context" in chain:
+        raise GateChainContractError("PACKAGE_AUTHORIZATION_CONTEXT_FORBIDDEN")
+    def reject_wildcards(value: Any) -> None:
+        if isinstance(value, Mapping):
+            for key, item in value.items():
+                if key == "*":
+                    raise GateChainContractError("PACKAGE_WILDCARD_FORBIDDEN")
+                reject_wildcards(item)
+        elif isinstance(value, (list, tuple)):
+            for item in value:
+                reject_wildcards(item)
+        elif isinstance(value, str) and value.strip() == "*":
+            raise GateChainContractError("PACKAGE_WILDCARD_FORBIDDEN")
+    # Only authorization metadata is scanned: literal code in templates may use '*'.
+    reject_wildcards(chain.get("authorization_classes", []))
+    for gate in gates.values():
+        if gate.get("mutation_class", "READ_ONLY") not in ("READ_ONLY", "CODE_MUTATION"):
+            raise GateChainContractError("PACKAGE_MUTATION_FORBIDDEN")
+        template = gate.get("job_template")
+        if not isinstance(template, Mapping) or template.get("production_allowed") is not False:
+            raise GateChainContractError("PACKAGE_TEMPLATE_REQUIRED_OR_PRODUCTION_FORBIDDEN")
+        if gate.get("production_allowed") is True:
+            raise GateChainContractError("PRODUCTION_FORBIDDEN")
+        for field in ("required_scope", "required_rbac", "authorization_class"):
+            reject_wildcards(gate.get(field))
+    # Iterative DFS avoids recursion limits for large valid chains.
+    visited: set[str] = set()
+    active: set[str] = set()
+    stack = [(chain["start_gate_id"], False)]
+    while stack:
+        gate_id, leaving = stack.pop()
+        if leaving:
+            active.remove(gate_id)
+            visited.add(gate_id)
+            continue
+        if gate_id in active:
+            raise GateChainContractError("PACKAGE_CYCLE_FORBIDDEN")
+        if gate_id in visited:
+            continue
+        active.add(gate_id)
+        stack.append((gate_id, True))
+        stack.extend((child, False) for child in reversed(gates[gate_id].get("next_gate_ids", [])))
+    if visited != set(gates):
+        raise GateChainContractError("PACKAGE_UNREACHABLE_GATE")
+    try:
+        encoded = json.dumps(chain, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
+    except (TypeError, ValueError) as exc:
+        raise GateChainContractError("PACKAGE_NOT_CANONICAL_JSON") from exc
+    return hashlib.sha256(encoded).hexdigest()

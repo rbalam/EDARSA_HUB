@@ -1073,3 +1073,36 @@ assert str(root / 'backend') in sys.path
 """
     proc = subprocess.run([sys.executable, "-I", "-c", code], cwd=root, capture_output=True, text=True, timeout=60)
     assert proc.returncode == 0, proc.stderr
+
+
+def test_aap06a_package_digest_binds_templates_and_dependencies():
+    from copy import deepcopy
+    from tools.mirror_sync.gate_chain_controller import compute_chain_package_digest, GateChainContractError
+    chain = {"schema": "edarsahub.gate-chain.v1", "chain_id": "package-test",
+             "start_gate_id": "a", "max_hops": 2,
+             "gates": [{"gate_id": "a", "mutation_class": "CODE_MUTATION",
+                        "next_gate_ids": ["b"], "job_template": {"production_allowed": False, "objective": "first"}},
+                       {"gate_id": "b", "mutation_class": "READ_ONLY",
+                        "job_template": {"production_allowed": False, "objective": "second"}}]}
+    digest = compute_chain_package_digest(chain)
+    assert len(digest) == 64
+    assert digest == compute_chain_package_digest(dict(reversed(list(chain.items()))))
+    changed = deepcopy(chain)
+    changed["gates"][0]["job_template"]["objective"] = "altered"
+    assert digest != compute_chain_package_digest(changed)
+    changed = deepcopy(chain)
+    changed["gates"][1]["next_gate_ids"] = ["a"]
+    with pytest.raises(GateChainContractError, match="PACKAGE_CYCLE_FORBIDDEN"):
+        compute_chain_package_digest(changed)
+    changed = deepcopy(chain)
+    changed["gates"][0]["next_gate_ids"] = []
+    with pytest.raises(GateChainContractError, match="PACKAGE_UNREACHABLE_GATE"):
+        compute_chain_package_digest(changed)
+    changed = deepcopy(chain)
+    changed["gates"][0]["required_scope"] = {"domain": ["*"]}
+    with pytest.raises(GateChainContractError, match="PACKAGE_WILDCARD_FORBIDDEN"):
+        compute_chain_package_digest(changed)
+    changed = deepcopy(chain)
+    changed["gates"][0]["job_template"]["production_allowed"] = True
+    with pytest.raises(GateChainContractError, match="PRODUCTION_FORBIDDEN"):
+        compute_chain_package_digest(changed)
