@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/integrations_runtime/",
+          "backend/modules/api_connections/",
+          "backend/modules/integrations_center/"
+        ],
+        "search_terms": [
+          "httpx",
+          "requests",
+          "executor",
+          "pagination",
+          "oauth",
+          "transport"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-31018205266810875139CE52",
+  "mode": "READ_ONLY",
+  "objective": "Determinar exclusivamente ownership y existencia de ejecutor REST reutilizable para Toast, diferenciando rutas de prueba y transporte SQL HTTP; cerrar brecha de evidencia truncada, sin repetir auditoria general.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INTEGRATIONS_TOAST",
+    "conflict_domains": [
+      "INTEGRATIONS_TOAST"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
