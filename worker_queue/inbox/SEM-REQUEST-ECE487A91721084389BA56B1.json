@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 25,
+        "paths": [
+          "backend/modules/worker_ingress/",
+          "tools/mirror_sync/",
+          "backend/tests/test_worker_mcp_dev_ingress_gate_b.py"
+        ],
+        "search_terms": [
+          "SEMANTIC_SOURCE_SHA256_MISMATCH",
+          "source_sha256",
+          "insert_before",
+          "expected_sha256"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-ECE487A91721084389BA56B1",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-COMUNICACIONES-WORKERCONTROLP-71E3A28D43CF5E45 COMUNICACIONES_DNS_REMOTE->WORKER_CONTROL_PLANE] Resolver incidente SEMANTIC_SOURCE_SHA256_MISMATCH de Gate 2A.5 EDARSA Connect. Determinar si validación de múltiples inserciones sobre mismo archivo usa hash progresivo o inicial, y mecanismo canónico para obtener hash real. GitHub bytes SHA256 Servidores.js 503e8b593ebab1e0c758095c706c9d9023f02f79e40424aaaa27ecd20c6e452e y routes.py cdef55b0fdfbfab1fa57d2f10edf4cbbfca95dda4931c57cad6ff30dc3234984. No desactivar controles ni modificar código.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
