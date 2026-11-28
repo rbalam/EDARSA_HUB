@@ -1,0 +1,60 @@
+{
+  "actions": [
+    {
+      "content": "\"\"\"Server-only trusted resolver for confidential RH integrity case authorization.\n\nNo persistence, routes, notification delivery or external data access is\nintroduced here. Case facts come ONLY from the injected canonical case owner.\nUntil a trusted case owner is installed, all requests fail closed.\n\"\"\"\nfrom __future__ import annotations\n\nfrom dataclasses import dataclass\nfrom typing import Protocol\nfrom uuid import UUID\n\nfrom modules.rh.integridad_access_policy import (\n    CaseAction, CaseAccessContext, CaseAccessDecision, authorize_integrity_case,\n)\n\n\n@dataclass(frozen=True)\nclass VerifiedCaseFacts:\n    case_id: UUID\n    empresa_id: int\n    unidad_id: UUID | None\n    case_active: bool\n    case_confidential: bool\n    assigned_actor_id: int\n    assignment_active: bool\n    conflict_checked: bool\n    has_conflict: bool\n    access_revoked: bool\n\n\nclass TrustedCaseOwner(Protocol):\n    \"\"\"Must be implemented by a future canonical SQL-backed, server-only owner.\"\"\"\n    def load_case_access_facts(self, case_id: UUID, actor_id: int) -> VerifiedCaseFacts | None:\n        ...\n\n    def actor_is_active(self, actor_id: int) -> bool:\n        ...\n\n\nclass MissingTrustedCaseOwner:\n    \"\"\"Safe default: no case membership, conflict or revocation source exists.\"\"\"\n    def load_case_access_facts(self, case_id: UUID, actor_id: int) -> None:\n        return None\n\n    def actor_is_active(self, actor_id: int) -> bool:\n        return False\n\n\ndef _deny(reason: str) -> CaseAccessDecision:\n    return CaseAccessDecision(False, reason)\n\n\ndef resolve_integrity_case_access(\n    *,\n    actor_id: int,\n    case_id: UUID,\n    action: CaseAction,\n    case_owner: TrustedCaseOwner | None = None,\n) -> CaseAccessDecision:\n    \"\"\"Resolve from internal sources, never JSON/JWT supplied *_verified flags.\n\n    RBAC SQL permission is necessary but not sufficient. Enterprise scope must\n    be an *explicit* assignment; can_access_empresa() is deliberately NOT used,\n    because canonical SUPERADMIN can bypass ordinary enterprise scope.\n    \"\"\"\n    if type(actor_id) is not int or actor_id <= 0 or not isinstance(case_id, UUID) or case_id.int == 0:\n        return _deny(\"INVALID_IDENTITY_OR_CASE\")\n    if not isinstance(action, CaseAction):\n        return _deny(\"INVALID_ACTION\")\n    if case_owner is None or isinstance(case_owner, MissingTrustedCaseOwner):\n        return _deny(\"CASE_OWNER_NOT_CONFIGURED\")\n    try:\n        facts = case_owner.load_case_access_facts(case_id, actor_id)\n        if not isinstance(facts, VerifiedCaseFacts):\n            return _deny(\"CASE_FACTS_UNAVAILABLE\")\n        if facts.case_id != case_id or type(facts.empresa_id) is not int or facts.empresa_id <= 0:\n            return _deny(\"CASE_SCOPE_MISMATCH\")\n        if type(facts.assigned_actor_id) is not int or facts.assigned_actor_id != actor_id:\n            return _deny(\"CASE_ASSIGNMENT_MISMATCH\")\n        if facts.unidad_id is not None and not isinstance(facts.unidad_id, UUID):\n            return _deny(\"INVALID_UNIT_ID\")\n        active = case_owner.actor_is_active(actor_id)\n        if active is not True:\n            return _deny(\"ACTOR_NOT_VERIFIED_ACTIVE\")\n\n        # Import only inside the trusted boundary; no access to SQL at import time.\n        from core.rbac_sql.service import RBACSQLService\n        permission = RBACSQLService.can_access_permission(actor_id, action.value)\n        if permission is not True:\n            return _deny(\"SQL_PERMISSION_DENIED\")\n        empresa_rows = RBACSQLService.get_empresas(actor_id)\n        if not isinstance(empresa_rows, (list, tuple)):\n            return _deny(\"ENTERPRISE_ASSIGNMENTS_UNAVAILABLE\")\n        empresa_allowed = any(\n            isinstance(row, dict)\n            and str(row.get(\"EmpresaID\") or \"\").strip() == str(facts.empresa_id)\n            for row in empresa_rows\n        )\n        if not empresa_allowed:\n            return _deny(\"EXPLICIT_ENTERPRISE_ASSIGNMENT_REQUIRED\")\n        unidad_allowed = (\n            facts.unidad_id is None\n            or RBACSQLService.can_access_unidad(actor_id, facts.unidad_id) is True\n        )\n        ctx = CaseAccessContext(\n            actor_id=actor_id,\n            case_id=case_id,\n            empresa_id=facts.empresa_id,\n            unidad_id=facts.unidad_id,\n            identity_verified=True,\n            actor_active=True,\n            case_active=facts.case_active is True,\n            case_confidential=facts.case_confidential is True,\n            empresa_scope_verified=True,\n            unidad_scope_verified=unidad_allowed,\n            assignment_verified=True,\n            assignment_active=facts.assignment_active is True,\n            conflict_check_verified=facts.conflict_checked is True,\n            has_conflict=facts.has_conflict,\n            sql_permissions_verified=True,\n            explicit_permissions=frozenset({action.value}),\n            access_revoked=facts.access_revoked,\n        )\n        return authorize_integrity_case(ctx, action)\n    except Exception:\n        # Never leak SQL errors, identities, case metadata, or testimony.\n        return _deny(\"TRUSTED_FACTS_UNAVAILABLE\")\n",
+      "path": "backend/modules/rh/integridad_access_resolver.py",
+      "type": "write_file"
+    },
+    {
+      "content": "\"\"\"Offline security tests for the server-only RH case resolver.\"\"\"\nimport sys\nimport types\nfrom dataclasses import replace\nfrom uuid import UUID\n\nimport pytest\n\nfrom modules.rh.integridad_access_policy import CaseAction\nfrom modules.rh.integridad_access_resolver import (\n    MissingTrustedCaseOwner, VerifiedCaseFacts, resolve_integrity_case_access,\n)\n\nCASE_ID = UUID(\"11111111-1111-4111-8111-111111111111\")\nUNIT_ID = UUID(\"22222222-2222-4222-8222-222222222222\")\n\n\nclass Owner:\n    def __init__(self, **changes):\n        self.facts = replace(VerifiedCaseFacts(\n            case_id=CASE_ID, empresa_id=3, unidad_id=UNIT_ID,\n            case_active=True, case_confidential=True,\n            assigned_actor_id=7, assignment_active=True,\n            conflict_checked=True, has_conflict=False, access_revoked=False,\n        ), **changes)\n        self.active = True\n\n    def load_case_access_facts(self, case_id, actor_id):\n        return self.facts\n\n    def actor_is_active(self, actor_id):\n        return self.active\n\n\n@pytest.fixture\ndef rbac(monkeypatch):\n    \"\"\"Fake effective SQL RBAC; production calls the canonical implementation.\"\"\"\n    from core.rbac_sql import service as module\n    class SQL:\n        @staticmethod\n        def can_access_permission(actor, permission):\n            return permission == CaseAction.VIEW.value\n        @staticmethod\n        def get_empresas(actor):\n            return [{\"EmpresaID\": 3}]\n        @staticmethod\n        def can_access_unidad(actor, unit):\n            return unit == UNIT_ID\n    monkeypatch.setattr(module, \"RBACSQLService\", SQL)\n    return SQL\n\n\ndef check(owner=None, actor=7, action=CaseAction.VIEW):\n    return resolve_integrity_case_access(\n        actor_id=actor, case_id=CASE_ID, action=action, case_owner=owner,\n    )\n\n\ndef test_no_trusted_owner_denies_without_querying_sql():\n    assert not check().allowed\n    assert not check(MissingTrustedCaseOwner()).allowed\n\n\ndef test_independent_sql_and_case_facts_allow_specific_action(rbac):\n    assert check(Owner()).allowed\n    assert not check(Owner(), action=CaseAction.VIEW_EVIDENCE).allowed\n\n\n@pytest.mark.parametrize(\"change\", [\n    {\"assigned_actor_id\": 8}, {\"case_active\": False},\n    {\"case_confidential\": False}, {\"assignment_active\": False},\n    {\"conflict_checked\": False}, {\"has_conflict\": True},\n    {\"access_revoked\": True}, {\"empresa_id\": 9},\n    {\"unidad_id\": UUID(\"33333333-3333-4333-8333-333333333333\")},\n    {\"case_id\": UUID(\"33333333-3333-4333-8333-333333333333\")},\n])\ndef test_case_scope_conflict_revocation_and_identity_denied(rbac, change):\n    assert not check(Owner(**change)).allowed\n\n\ndef test_actor_inactive_denied(rbac):\n    owner = Owner()\n    owner.active = False\n    assert not check(owner).allowed\n\n\ndef test_superadmin_without_explicit_enterprise_scope_denied(rbac, monkeypatch):\n    # A SUPERADMIN-like actor is not granted rights by role or can_access_empresa.\n    monkeypatch.setattr(rbac, \"get_empresas\", lambda actor: [])\n    monkeypatch.setattr(rbac, \"can_access_empresa\", lambda *args: True, raising=False)\n    assert not check(Owner()).allowed\n\n\ndef test_sql_permission_denied(rbac, monkeypatch):\n    monkeypatch.setattr(rbac, \"can_access_permission\", lambda *args: False)\n    assert not check(Owner()).allowed\n\n\ndef test_sql_failure_denied_without_leaking_details(rbac, monkeypatch):\n    def broken(*args):\n        raise RuntimeError(\"private-sql-secret\")\n    monkeypatch.setattr(rbac, \"get_empresas\", broken)\n    decision = check(Owner())\n    assert not decision.allowed\n    assert \"private\" not in repr(decision)\n    assert set(vars(decision)) == {\"allowed\", \"reason_code\"}\n\n\ndef test_untrusted_or_missing_actor_denied():\n    assert not check(Owner(), actor=0).allowed\n    assert not check(Owner(), action=\"INTEGRIDAD_CASO_VER\").allowed\n\n\ndef test_owner_exception_is_fail_closed(rbac):\n    class Broken(Owner):\n        def load_case_access_facts(self, case_id, actor_id):\n            raise RuntimeError(\"private-testimony\")\n    result = check(Broken())\n    assert not result.allowed\n    assert \"private\" not in repr(result)\n",
+      "path": "backend/tests/test_rh_integridad_access_resolver.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-RH-INTEGRIDAD-DENUNCIAS-GATE8D-RESOLVER-DEV-R1-20261128",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/rh/integridad_access_resolver.py",
+        "backend/tests/test_rh_integridad_access_resolver.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_rh_integridad_access_policy.py",
+        "backend/tests/test_rh_integridad_access_resolver.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-50259E33409B3C7A3570A654",
+  "mode": "MUTATION",
+  "objective": "Gate8D: implement server-only RH trusted case access resolver plus offline tests; reuse canonical SQL RBAC and prior policy, fail closed for missing trusted case owner, deny SUPERADMIN bypass and all unresolved conflict, assignment, revocation, enterprise/unit access; no routes, data storage, migrations, or Production.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "RH",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "RH"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
