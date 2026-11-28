@@ -1,0 +1,29 @@
+{
+  "base_sha": "13e522cb7d480b86661f17856a80d23e5eebfeb4",
+  "blockers": [
+    "dispatcher_exception:RuntimeError:GIT_FAILED:-c user.name=EDARSAHUB Worker -c user.email=worker@edarsahub.local commit -m worker(CATALOGO-GATE8HB-H1-CONTAINMENT-R1-20261128): apply ChatGPT deterministic changes:AGENT_GUARD_OK\nREPOSITORY_ARTIFACT_GUARD_BLOCKED: reduccion destructiva bloqueada: backend/modules/catalogo_ampliado/canary_delivery.py (4524 -> 726 bytes)\n"
+  ],
+  "certification": "NOT_CERTIFIED",
+  "completed_at_utc": "2026-11-28T21:44:52Z",
+  "execution_base_sha": "13e522cb7d480b86661f17856a80d23e5eebfeb4",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [
+    "backend/modules/catalogo_ampliado/canary_delivery.py",
+    "backend/modules/catalogo_ampliado/routes.py",
+    "backend/tests/test_catalogo_ampliado_gate8h_b_canary.py"
+  ],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "CATALOGO-GATE8HB-H1-CONTAINMENT-R1-20261128",
+  "percent_complete": 0,
+  "production_touched": false,
+  "published_at_utc": "2026-11-28T21:46:05Z",
+  "quality_gate": "FAIL",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-11-28T21:44:48Z",
+  "status": "BLOCKED",
+  "summary_es": "El worker se detuvo por un error verificable antes de certificar el trabajo. No invento una solucion adicional y Produccion no fue tocada.",
+  "work_completion": "NOT_CERTIFIED"
+}
