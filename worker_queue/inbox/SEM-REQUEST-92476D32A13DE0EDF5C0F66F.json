@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 25,
+        "paths": [
+          "backend/modules/worker_ingress/",
+          "tools/mirror_sync/readonly_audit_profiles.py",
+          "tools/mirror_sync/universal_job_bridge.py",
+          "backend/tests/test_worker_mcp_dev_ingress_gate_b.py"
+        ],
+        "search_terms": [
+          "WORKER_PYTEST_CERTIFICATION_READONLY",
+          "HERMETIC_READONLY",
+          "fixed_suites",
+          "verification_tests",
+          "validate_check"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-92476D32A13DE0EDF5C0F66F",
+  "mode": "READ_ONLY",
+  "objective": "Localizar registro canónico de suites pytest fijas, aislamiento hermético y validación de rutas para preparar certificación Git de ARQ_COMMITS sin modificar archivos ni repetir auditorías",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "ARQ_COMMITS",
+    "conflict_domains": [
+      "ARQ_COMMITS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
