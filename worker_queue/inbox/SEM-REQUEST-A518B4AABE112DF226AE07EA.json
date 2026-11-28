@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 10,
+        "paths": [
+          "backend/core/rbac_sql/service.py",
+          "backend/core/rbac/middleware.py",
+          "backend/core/access_context/sql_context.py",
+          "backend/modules/rh/integridad_access_policy.py"
+        ],
+        "search_terms": [
+          "can_access_permission",
+          "can_access_empresa",
+          "can_access_unidad",
+          "RBACExplicitDependency",
+          "_has_superadmin_role",
+          "get_effective_permissions",
+          "get_scope_assignment_state",
+          "authorize_integrity_case"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-A518B4AABE112DF226AE07EA",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-RH-SECRBAC-31C8BCD494AC0C06 RH->SEC_RBAC] Gate8D RH Integridad Laboral -> SEC_RBAC. Diseñar contrato de integración segura de policy RH integridad_access_policy.py certificada con hechos verificables del RBAC SQL canónico. Revisar específicamente funciones RBACSQLService can_access_permission/can_access_empresa/can_access_unidad y RBACExplicitDependency; resolver actor activo y permisos efectivos, diferencias SUPERADMIN, y distinguir hechos que NO proporciona RBAC: pertenencia a expediente, recusaciones/conflicto, revocación. Proponer interfaz interna de resolución fail-closed sin aceptar *_verified del cliente, sin crear datos ni endpoints y sin modificar Producción. No repetir Gate8C (auditó estructura ya).",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
