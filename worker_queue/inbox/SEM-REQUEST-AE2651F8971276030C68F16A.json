@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/modules/",
+          "backend/core/",
+          "tools/mirror_sync/"
+        ],
+        "search_terms": [
+          "agent_reach",
+          "agentreach",
+          "omniroute",
+          "omni_route",
+          "skill_registry",
+          "skills_registry",
+          "provider_router",
+          "tool_registry",
+          "egress_policy",
+          "budget_policy"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-AE2651F8971276030C68F16A",
+  "mode": "READ_ONLY",
+  "objective": "Descubrimiento funcional incremental de integración JARVIS con IA_ASSISTANT existente: localizar exclusivamente contratos y puntos de extensión Agent Reach, OmniRoute, Skills Registry, routing de proveedores, presupuesto, egress y registro de herramientas. Reutilizar auditorías certificadas de IA_ASSISTANT SEM-REQUEST-425271FA4F22668898C3D700 y SEM-IA_ASSISTANT-REPOSITORY_CONTRACT_AUDIT_BOUNDE-4BF3C71D41A269E32AC1; no repetir auditoría RBAC ni Gate1 histórico, no modificar código ni Producción. Identificar evidencia de componentes existentes y brechas, sin considerar este trabajo sustitución o certificación de Gate1 histórico.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "JARVIS",
+    "conflict_domains": [
+      "JARVIS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
