@@ -1,0 +1,72 @@
+{
+  "base_sha": "13e522cb7d480b86661f17856a80d23e5eebfeb4",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-11-28T21:35:41Z",
+  "execution_base_sha": "13e522cb7d480b86661f17856a80d23e5eebfeb4",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-A22AB85C0029AA77D371608A",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-11-28T21:36:43Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [
+          "check_failed:pytest"
+        ],
+        "certification": "NOT_CERTIFIED",
+        "evidence_availability": {
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "repository_contract_evidence": "NOT_APPLICABLE",
+          "sql_readonly_evidence": "NOT_APPLICABLE",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "FAILED_RESULT_NO_STRUCTURED_EVIDENCE",
+        "evidence_truncated": false,
+        "failed_checks": [
+          {
+            "assertion_lines": [],
+            "output": "ERROR: file or directory not found: tests/test_worker_concurrency.py\n\n============================= test session starts ==============================\nplatform linux -- Python 3.11.16, pytest-9.0.2, pluggy-1.6.0\nrootdir: /tmp/edarsahub-worker-jobs/EDARSAHUB-GIT-DIVERGENCE-GUARD-R1/backend\nconfigfile: pytest.ini\nplugins: anyio-4.12.1, asyncio-1.4.0\nasyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function\ncollected 0 items\n\n============================ no tests ran in 0.00s =============================",
+            "returncode": 4,
+            "status": "FAIL",
+            "type": "pytest"
+          }
+        ],
+        "files_changed": [
+          "backend/tests/test_git_divergence_guard_r1.py",
+          "backup_a_github.sh",
+          "docs/architecture/GIT_DIVERGENCE_GUARD_R1.md",
+          "tools/mirror_sync/apply_remote_update.sh",
+          "tools/mirror_sync/finalize_local_snapshot.sh",
+          "tools/mirror_sync/git_divergence_guard.py",
+          "tools/mirror_sync/publish_local_snapshot.sh",
+          "tools/mirror_sync/shared_app_safety_guard.sh",
+          "tools/mirror_sync/supervisor/edarsahub-mirror-sync.conf",
+          "tools/mirror_sync/universal_job_dispatcher.py"
+        ],
+        "percent_complete": 80,
+        "production_touched": false,
+        "quality_gate": "FAIL",
+        "result_status": "BLOCKED",
+        "source_completed_at_utc": "2026-09-15T03:50:23Z",
+        "source_job_id": "EDARSAHUB-GIT-DIVERGENCE-GUARD-R1",
+        "source_terminal": true,
+        "tests": "FAIL"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-11-28T21:35:40Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
