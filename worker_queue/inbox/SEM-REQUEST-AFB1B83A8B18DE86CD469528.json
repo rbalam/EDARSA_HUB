@@ -1,0 +1,64 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "path": "tools/mirror_sync/worker_lifecycle_recovery.py",
+      "replacement": "\n\ndef verify_certified_package_lineage(\n    *,\n    repo_root: Path,\n    state_root: Path,\n    base_sha: str,\n    target_sha: str,\n    protected_paths: set[str],\n    predecessor_paths: Mapping[str, set[str]],\n) -> dict[str, Any]:\n    \"\"\"Verify history against trusted, already authorized predecessor IDs.\n\n    Diagnostic foundation only. Caller must bind predecessor IDs and paths to\n    the signed package before using this evidence for authorization.\n    \"\"\"\n    def deny(reason: str) -> dict[str, Any]:\n        return {\"verified\": False, \"reason\": reason, \"production_touched\": False}\n\n    if not _SHA_RE.fullmatch(base_sha) or not _SHA_RE.fullmatch(target_sha) or not protected_paths:\n        return deny(\"PACKAGE_LINEAGE_INVALID_INPUT\")\n    try:\n        from tools.mirror_sync.worker_result_reader import read_canonical_result\n    except ModuleNotFoundError:\n        from worker_result_reader import read_canonical_result\n\n    def git(*args: str) -> bytes:\n        proc = subprocess.run(\n            [\"git\", \"-C\", str(repo_root), *args],\n            capture_output=True, check=False, timeout=15,\n        )\n        if proc.returncode:\n            raise ValueError(\"PACKAGE_GIT_UNVERIFIABLE\")\n        return proc.stdout\n\n    try:\n        if _git_diff_names_between(repo_root, base_sha, target_sha) is None:\n            return deny(\"PACKAGE_BASE_NOT_ANCESTOR\")\n        certified: dict[str, set[str]] = {}\n        for job_id, paths in predecessor_paths.items():\n            if not re.fullmatch(r\"[A-Za-z0-9][A-Za-z0-9._-]{2,120}\", job_id) or not paths or not paths.issubset(protected_paths):\n                return deny(\"PACKAGE_PREDECESSOR_SCOPE_INVALID\")\n            read = read_canonical_result(\n                state_root / \"results\" / f\"{job_id}.json\", expected_job_id=job_id,\n            )\n            payload = read.payload or {}\n            sha = str(payload.get(\"certified_source_sha\") or \"\")\n            if not (\n                read.terminal_result_valid and payload.get(\"published_certification_verified\") is True\n                and payload.get(\"status\") == \"INTEGRATED\"\n                and payload.get(\"certification\") == \"CERTIFIED\"\n                and payload.get(\"quality_gate\") == \"PASS\"\n                and payload.get(\"tests\") == \"PASS\"\n                and payload.get(\"production_touched\") is False\n                and not payload.get(\"blockers\")\n                and _SHA_RE.fullmatch(sha)\n                and re.fullmatch(r\"[0-9a-f]{64}\", str(payload.get(\"attestation_sha256\") or \"\"))\n            ):\n                return deny(\"PACKAGE_PREDECESSOR_NOT_CERTIFIED\")\n            if sha in certified:\n                return deny(\"PACKAGE_DUPLICATE_CERTIFIED_COMMIT\")\n            certified[sha] = set(paths)\n        commits = git(\"rev-list\", \"--reverse\", \"--ancestry-path\", f\"{base_sha}..{target_sha}\").decode(\"ascii\").splitlines()\n        previous = base_sha\n        seen: set[str] = set()\n        for sha in commits:\n            parents = git(\"rev-list\", \"--parents\", \"-n\", \"1\", sha).decode(\"ascii\").split()\n            if parents != [sha, previous]:\n                return deny(\"PACKAGE_NONLINEAR_HISTORY\")\n            changed = {p.decode(\"utf-8\") for p in git(\"diff\", \"--name-only\", \"--no-renames\", \"-z\", previous, sha).split(b\"\\0\") if p}\n            if sha in certified:\n                if not changed or not changed.issubset(certified[sha]):\n                    return deny(\"PACKAGE_CERTIFIED_SCOPE_MISMATCH\")\n                seen.add(sha)\n            elif changed & protected_paths:\n                return deny(\"PACKAGE_UNCERTIFIED_PROTECTED_CHANGE\")\n            previous = sha\n        if previous != target_sha or seen != set(certified):\n            return deny(\"PACKAGE_PREDECESSOR_NOT_IN_LINEAGE\")\n        return {\"verified\": True, \"reason\": \"CERTIFIED_LINEAGE\", \"verified_commits\": sorted(seen), \"production_touched\": False}\n    except (OSError, ValueError, UnicodeError, subprocess.SubprocessError):\n        return deny(\"PACKAGE_LINEAGE_UNVERIFIABLE\")\n",
+      "source_sha256": "6042565f1376d074631ac9bd5b9bf3ba559a67a976c29f9a9f53351b2b891a4d",
+      "type": "append_once"
+    },
+    {
+      "expected_occurrences": 1,
+      "path": "backend/tests/test_worker_universal_multichat_handoff_p2.py",
+      "replacement": "\n\ndef test_aap06b_lineage_rejects_uncertified_reverted_change(tmp_path):\n    repo, _, _ = _init_git_repo(tmp_path)\n    def git(*args):\n        return subprocess.check_output([\"git\", \"-C\", str(repo), *args], text=True).strip()\n    base = git(\"rev-parse\", \"HEAD\")\n    protected = \"backend/modules/demo_target.py\"\n    assert lr.verify_certified_package_lineage(\n        repo_root=repo, state_root=tmp_path, base_sha=base, target_sha=base,\n        protected_paths={protected}, predecessor_paths={},\n    )[\"verified\"]\n    target = repo / protected\n    original = target.read_text()\n    target.write_text(\"VALUE = 2\\n\")\n    git(\"add\", protected)\n    git(\"commit\", \"-m\", \"external change\")\n    target.write_text(original)\n    git(\"add\", protected)\n    git(\"commit\", \"-m\", \"external revert\")\n    result = lr.verify_certified_package_lineage(\n        repo_root=repo, state_root=tmp_path, base_sha=base, target_sha=git(\"rev-parse\", \"HEAD\"),\n        protected_paths={protected}, predecessor_paths={},\n    )\n    assert result[\"verified\"] is False\n    assert result[\"reason\"] == \"PACKAGE_UNCERTIFIED_PROTECTED_CHANGE\"\n\n\ndef test_aap06b_lineage_rejects_missing_predecessor(tmp_path):\n    repo, _, _ = _init_git_repo(tmp_path)\n    head = subprocess.check_output([\"git\", \"-C\", str(repo), \"rev-parse\", \"HEAD\"], text=True).strip()\n    path = \"backend/modules/demo_target.py\"\n    result = lr.verify_certified_package_lineage(\n        repo_root=repo, state_root=tmp_path, base_sha=head, target_sha=head,\n        protected_paths={path}, predecessor_paths={\"SEM-MISSING-TEST\": {path}},\n    )\n    assert result[\"verified\"] is False\n    assert result[\"reason\"] == \"PACKAGE_PREDECESSOR_NOT_CERTIFIED\"\n",
+      "source_sha256": "c9028daa53935157cf9dd55614e1b3547cb1891745ac3bbf17fc7a37440e4553",
+      "type": "append_once"
+    }
+  ],
+  "authorization_ref": "GO-WK70-AAP-06B-CERTIFIED-LINEAGE-R1",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_lifecycle_recovery.py",
+        "backend/tests/test_worker_universal_multichat_handoff_p2.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_universal_multichat_handoff_p2.py",
+        "backend/tests/test_worker_authorization_consent_bridge_g1.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-AFB1B83A8B18DE86CD469528",
+  "mode": "MUTATION",
+  "objective": "AAP-06B verificador aislado de linaje Git con lector canónico, certificación publicada, rechazo de cambios externos incluso revertidos, sin activar autorización automática.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
