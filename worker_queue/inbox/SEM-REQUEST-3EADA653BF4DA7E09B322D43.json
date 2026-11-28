@@ -1,0 +1,64 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "path": "tools/mirror_sync/gate_chain_controller.py",
+      "replacement": "\n\ndef compute_chain_package_digest(chain: dict[str, Any]) -> str:\n    \"\"\"Bind an exact, finite development package; does not grant authorization.\"\"\"\n    validate_chain(chain)\n    gates = _gate_map(chain)\n    # Authorization evidence is external to the immutable package.\n    if \"authorization_context\" in chain:\n        raise GateChainContractError(\"PACKAGE_AUTHORIZATION_CONTEXT_FORBIDDEN\")\n    def reject_wildcards(value: Any) -> None:\n        if isinstance(value, Mapping):\n            for key, item in value.items():\n                if key == \"*\":\n                    raise GateChainContractError(\"PACKAGE_WILDCARD_FORBIDDEN\")\n                reject_wildcards(item)\n        elif isinstance(value, (list, tuple)):\n            for item in value:\n                reject_wildcards(item)\n        elif isinstance(value, str) and value.strip() == \"*\":\n            raise GateChainContractError(\"PACKAGE_WILDCARD_FORBIDDEN\")\n    # Only authorization metadata is scanned: literal code in templates may use '*'.\n    reject_wildcards(chain.get(\"authorization_classes\", []))\n    for gate in gates.values():\n        if gate.get(\"mutation_class\", \"READ_ONLY\") not in (\"READ_ONLY\", \"CODE_MUTATION\"):\n            raise GateChainContractError(\"PACKAGE_MUTATION_FORBIDDEN\")\n        template = gate.get(\"job_template\")\n        if not isinstance(template, Mapping) or template.get(\"production_allowed\") is not False:\n            raise GateChainContractError(\"PACKAGE_TEMPLATE_REQUIRED_OR_PRODUCTION_FORBIDDEN\")\n        if gate.get(\"production_allowed\") is True:\n            raise GateChainContractError(\"PRODUCTION_FORBIDDEN\")\n        for field in (\"required_scope\", \"required_rbac\", \"authorization_class\"):\n            reject_wildcards(gate.get(field))\n    # Iterative DFS avoids recursion limits for large valid chains.\n    visited: set[str] = set()\n    active: set[str] = set()\n    stack = [(chain[\"start_gate_id\"], False)]\n    while stack:\n        gate_id, leaving = stack.pop()\n        if leaving:\n            active.remove(gate_id)\n            visited.add(gate_id)\n            continue\n        if gate_id in active:\n            raise GateChainContractError(\"PACKAGE_CYCLE_FORBIDDEN\")\n        if gate_id in visited:\n            continue\n        active.add(gate_id)\n        stack.append((gate_id, True))\n        stack.extend((child, False) for child in reversed(gates[gate_id].get(\"next_gate_ids\", [])))\n    if visited != set(gates):\n        raise GateChainContractError(\"PACKAGE_UNREACHABLE_GATE\")\n    try:\n        encoded = json.dumps(chain, ensure_ascii=False, sort_keys=True, separators=(\",\", \":\"), allow_nan=False).encode(\"utf-8\")\n    except (TypeError, ValueError) as exc:\n        raise GateChainContractError(\"PACKAGE_NOT_CANONICAL_JSON\") from exc\n    return hashlib.sha256(encoded).hexdigest()\n",
+      "source_sha256": "8b84e1ac66a685e39adbaa26af9179986984c5b4d2a4f3d5b815f4e9781fd097",
+      "type": "append_once"
+    },
+    {
+      "expected_occurrences": 1,
+      "path": "backend/tests/test_worker_universal_multichat_handoff_p2.py",
+      "replacement": "\n\ndef test_aap06a_package_digest_binds_templates_and_dependencies():\n    from copy import deepcopy\n    from tools.mirror_sync.gate_chain_controller import compute_chain_package_digest, GateChainContractError\n    chain = {\"schema\": \"edarsahub.gate-chain.v1\", \"chain_id\": \"package-test\",\n             \"start_gate_id\": \"a\", \"max_hops\": 2,\n             \"gates\": [{\"gate_id\": \"a\", \"mutation_class\": \"CODE_MUTATION\",\n                        \"next_gate_ids\": [\"b\"], \"job_template\": {\"production_allowed\": False, \"objective\": \"first\"}},\n                       {\"gate_id\": \"b\", \"mutation_class\": \"READ_ONLY\",\n                        \"job_template\": {\"production_allowed\": False, \"objective\": \"second\"}}]}\n    digest = compute_chain_package_digest(chain)\n    assert len(digest) == 64\n    assert digest == compute_chain_package_digest(dict(reversed(list(chain.items()))))\n    changed = deepcopy(chain)\n    changed[\"gates\"][0][\"job_template\"][\"objective\"] = \"altered\"\n    assert digest != compute_chain_package_digest(changed)\n    changed = deepcopy(chain)\n    changed[\"gates\"][1][\"next_gate_ids\"] = [\"a\"]\n    with pytest.raises(GateChainContractError, match=\"PACKAGE_CYCLE_FORBIDDEN\"):\n        compute_chain_package_digest(changed)\n    changed = deepcopy(chain)\n    changed[\"gates\"][0][\"next_gate_ids\"] = []\n    with pytest.raises(GateChainContractError, match=\"PACKAGE_UNREACHABLE_GATE\"):\n        compute_chain_package_digest(changed)\n    changed = deepcopy(chain)\n    changed[\"gates\"][0][\"required_scope\"] = {\"domain\": [\"*\"]}\n    with pytest.raises(GateChainContractError, match=\"PACKAGE_WILDCARD_FORBIDDEN\"):\n        compute_chain_package_digest(changed)\n    changed = deepcopy(chain)\n    changed[\"gates\"][0][\"job_template\"][\"production_allowed\"] = True\n    with pytest.raises(GateChainContractError, match=\"PRODUCTION_FORBIDDEN\"):\n        compute_chain_package_digest(changed)\n",
+      "source_sha256": "b79749242b5a515103ce85a422ae1bc81ede0665bda8de5d8ebe7d2d254e63c2",
+      "type": "append_once"
+    }
+  ],
+  "authorization_ref": "GO-WK70-AAP-06A-CHAIN-PACKAGE-DIGEST-R1",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/gate_chain_controller.py",
+        "backend/tests/test_worker_universal_multichat_handoff_p2.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_universal_multichat_handoff_p2.py",
+        "backend/tests/test_worker_runtime_convergence_gate_b1.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-3EADA653BF4DA7E09B322D43",
+  "mode": "MUTATION",
+  "objective": "Implementar fundamento puro AAP-06A de digest exacto de paquete y pruebas de manipulación, ciclos, alcance comodín y Producción; sin habilitar ejecución de paquetes.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
