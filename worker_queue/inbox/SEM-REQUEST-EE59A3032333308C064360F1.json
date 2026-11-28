@@ -1,0 +1,54 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 25,
+        "paths": [
+          "backend/modules/comercial_analytics/routes.py",
+          "backend/modules/comercial_analytics/temporal_selection.py",
+          "backend/core/comercial_temporal_availability.py",
+          "backend/tests/test_comercial_temporal_selection.py",
+          "frontend/src/components/comercial/temporal/"
+        ],
+        "search_terms": [
+          "key_date_resolver",
+          "key_dates",
+          "catalog",
+          "catalogo",
+          "calendar",
+          "calendario",
+          "event",
+          "holiday",
+          "fecha"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-EE59A3032333308C064360F1",
+  "mode": "READ_ONLY",
+  "objective": "G3B rastrear proveedor real de key_date_resolver desde rutas comerciales y catálogo SQL/configuración existente, localizar ownership y evidencia de persistencia, alcance geográfico y administración. Diagnóstico focalizado distinto de inventario G3; no asumir ausencia ni modificar.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
