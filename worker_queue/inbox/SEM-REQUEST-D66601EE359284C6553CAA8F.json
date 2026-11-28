@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 50,
+        "paths": [
+          "backend/modules/ia_assistant/",
+          "backend/modules/agent_harness/",
+          "backend/core/"
+        ],
+        "search_terms": [
+          "token_usage",
+          "usage_tokens",
+          "actual_cost",
+          "budget_reservation",
+          "budget_ledger",
+          "BudgetEnvelope",
+          "build_ai_access_context",
+          "authorize_ai_inference_execution",
+          "idempotency_key",
+          "EvidenceBuilder"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-D66601EE359284C6553CAA8F",
+  "mode": "READ_ONLY",
+  "objective": "Gate J5 JARVIS: identificar exclusivamente brechas de aplicación efectiva de presupuestos, consumo real, auditoría y permisos en integración IA Assistant con Agent Harness. Reutilizar J1-J4 certificados; no repetir inventario de políticas. Localizar persistencia de consumo, reservas y liquidación, idempotencia, evidencia y aplicación de permisos en service y worker routes. No ejecutar llamadas externas, no modificar código ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "JARVIS",
+    "conflict_domains": [
+      "JARVIS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
