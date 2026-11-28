@@ -917,6 +917,47 @@ def test_source_less_technical_supersession_requires_certified_incident_lineage(
             handoff_mod.preflight_supersede_cross_domain_handoff(
                 req, current_user=actor, state_root=qroot)
     handoff_mod.save_handoff(before, state_root=qroot)
+    # An attributable, controlled update may change the current fingerprint,
+    # never the initial fingerprint, and must retain its audited history.
+    evolved = dict(before)
+    evolved["requested_constraints"] = {
+        **dict(before.get("requested_constraints") or {}), "max_results": 7,
+    }
+    evolved["payload_fingerprint"] = handoff_mod._handoff_fingerprint(
+        source_domain=evolved["source_domain"],
+        target_domain=evolved["target_domain"],
+        source_objective=evolved["source_objective"],
+        source_job_id=evolved.get("source_job_id"),
+        incident_id=evolved.get("incident_id"),
+        dependency_id=evolved["dependency_id"],
+        requested_capability=evolved.get("requested_capability"),
+        requested_constraints=evolved["requested_constraints"],
+        acceptance_criteria=evolved["acceptance_criteria"],
+        handoff_mode=evolved["handoff_mode"],
+    )
+    assert evolved["payload_fingerprint"] != evolved["initial_payload_fingerprint"]
+    evolved["history"] = [
+        *before["history"],
+        {"event": "PENDING_HANDOFF_UPDATED", "at_utc": "2026-11-28T08:29:48Z",
+         "actor_email": actor["email"],
+         "details": {"requested_constraints_keys": ["max_results"]}},
+    ]
+    handoff_mod.save_handoff(evolved, state_root=qroot)
+    assert handoff_mod.preflight_supersede_cross_domain_handoff(
+        req, current_user=actor, state_root=qroot)["status"] == "PREFLIGHT_READY"
+    for modified in (
+        {**evolved, "history": []},
+        {**evolved, "history": [{**evolved["history"][-1], "actor_email": ""}]},
+        {**evolved, "history": [{**evolved["history"][-1], "details": {}}]},
+        {**evolved, "payload_fingerprint": "f" * 64},
+        {**evolved, "initial_payload_fingerprint": "invalid"},
+        {**evolved, "requested_constraints": {"max_results": 9}},
+    ):
+        handoff_mod.save_handoff(modified, state_root=qroot)
+        with pytest.raises(handoff_mod.HandoffSecurityError, match="TECHNICAL_CONTEXT_INVALID"):
+            handoff_mod.preflight_supersede_cross_domain_handoff(
+                req, current_user=actor, state_root=qroot)
+    handoff_mod.save_handoff(evolved, state_root=qroot)
     with pytest.raises(handoff_mod.HandoffSecurityError, match="TECHNICAL_LINEAGE_UNVERIFIED"):
         handoff_mod.preflight_supersede_cross_domain_handoff(
             {**req, "constraints": {**req["constraints"],

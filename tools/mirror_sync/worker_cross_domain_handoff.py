@@ -4221,6 +4221,37 @@ def preflight_supersede_cross_domain_handoff(
         # Only source-less technical handoffs linked to an independently certified
         # original incident and its certified READ_ONLY successor are eligible.
         incident_id = _clean(handoff.get("incident_id"))
+        current_fp = _clean(handoff.get("payload_fingerprint"))
+        initial_fp = _clean(handoff.get("initial_payload_fingerprint"))
+        payload_constraints = handoff.get("requested_constraints")
+        payload_criteria = handoff.get("acceptance_criteria")
+        if not isinstance(payload_constraints, Mapping) or not isinstance(payload_criteria, list):
+            raise HandoffSecurityError("HANDOFF_SUPERSEDE_TECHNICAL_PAYLOAD_INVALID")
+        canonical_fp = _handoff_fingerprint(
+            source_domain=_clean(handoff.get("source_domain")).upper(),
+            target_domain=_clean(handoff.get("target_domain")).upper(),
+            source_objective=_clean(handoff.get("source_objective")),
+            source_job_id=_clean(handoff.get("source_job_id")) or None,
+            incident_id=incident_id or None,
+            dependency_id=_clean(handoff.get("dependency_id")),
+            requested_capability=_clean(handoff.get("requested_capability")).upper() or None,
+            requested_constraints=payload_constraints,
+            acceptance_criteria=payload_criteria,
+            handoff_mode=_clean(handoff.get("handoff_mode")).upper(),
+        )
+        # Different initial/current fingerprints are legitimate only after a
+        # traceable canonical handoff update. Recorded actor/history is supporting
+        # evidence; SQL RBAC and scoped authorization are still verified below.
+        history = handoff.get("history")
+        history_update_valid = isinstance(history, list) and any(
+            isinstance(event, Mapping)
+            and _clean(event.get("event")).upper() == "PENDING_HANDOFF_UPDATED"
+            and "@" in _clean(event.get("actor_email"))
+            and _clean(event.get("at_utc"))
+            and isinstance(event.get("details"), Mapping)
+            and bool(event.get("details"))
+            for event in history
+        )
         if (
             _clean(handoff.get("source_job_id"))
             or _clean(handoff.get("handoff_mode")).upper() != "READ_ONLY"
@@ -4230,8 +4261,10 @@ def preflight_supersede_cross_domain_handoff(
             or _clean(handoff.get("resolution_job_id"))
             or handoff.get("dependency_satisfied") is True
             or handoff.get("source_resumed") is True
-            or not _clean(handoff.get("payload_fingerprint"))
-            or handoff.get("payload_fingerprint") != handoff.get("initial_payload_fingerprint")
+            or not re.fullmatch(r"[0-9a-f]{64}", current_fp)
+            or not re.fullmatch(r"[0-9a-f]{64}", initial_fp)
+            or current_fp != canonical_fp
+            or (current_fp != initial_fp and not history_update_valid)
         ):
             raise HandoffSecurityError("HANDOFF_SUPERSEDE_TECHNICAL_CONTEXT_INVALID")
         anchors = [
