@@ -1,0 +1,63 @@
+{
+  "actions": [
+    {
+      "content": "/*\n CAJAS Gate 12 - DDL INERTE, NO EJECUTAR SIN GATE SQL SEPARADO.\n Owner: COMERCIAL_POS. Fuente de verdad: EDARSAHUB SQL Server.\n Este objeto NO sustituye COA_Expedientes; relaciona la solicitud\n idempotente de Cajas con exactamente un expediente COA.\n*/\nSET XACT_ABORT ON;\nBEGIN TRY\n    BEGIN TRANSACTION;\n    IF DB_NAME() <> N'EDARSAHUB'\n        THROW 51000, 'CAJAS_DATABASE_MISMATCH', 1;\n    IF OBJECT_ID(N'dbo.COA_Expedientes', N'U') IS NULL\n       OR OBJECT_ID(N'dbo.Sistema_Gobierno_Tablas', N'U') IS NULL\n        THROW 51001, 'CAJAS_CANONICAL_DEPENDENCY_MISSING', 1;\n    IF OBJECT_ID(N'dbo.Comercial_Cajas_ExpedienteIdempotencia', N'U') IS NOT NULL\n        THROW 51002, 'CAJAS_IDEMPOTENCY_TABLE_ALREADY_EXISTS', 1;\n    IF EXISTS (\n        SELECT 1 FROM dbo.Sistema_Gobierno_Tablas WITH (UPDLOCK, HOLDLOCK)\n        WHERE esquema = N'dbo'\n          AND nombre_tabla = N'Comercial_Cajas_ExpedienteIdempotencia'\n    )\n        THROW 51003, 'CAJAS_GOVERNANCE_COLLISION', 1;\n    IF EXISTS (\n        SELECT 1 FROM sys.tables t JOIN sys.schemas s ON t.schema_id = s.schema_id\n        WHERE s.name = N'dbo'\n          AND t.name LIKE N'%Caja%Expedient%Idemp%'\n    )\n        THROW 51004, 'CAJAS_SIMILAR_OBJECT_REQUIRES_REVIEW', 1;\n\n    -- Gobierno ANTES de crear la tabla, dentro de la misma transaccion.\n    INSERT INTO dbo.Sistema_Gobierno_Tablas\n      (nombre_tabla, esquema, modulo, categoria, estado, fuente_verdad,\n       permite_insert, permite_update, permite_delete, observaciones)\n    VALUES\n      (N'Comercial_Cajas_ExpedienteIdempotencia', N'dbo', N'COMERCIAL_POS',\n       N'CANONICA', N'ACTIVA', N'EDARSAHUB SQL', 1, 0, 0,\n       N'Gate12: vinculo inmutable de idempotencia Cajas con COA_Expedientes; rollback solo vacio.');\n\n    CREATE TABLE dbo.Comercial_Cajas_ExpedienteIdempotencia (\n        CajaExpedienteIdempotenciaID bigint IDENTITY(1,1) NOT NULL,\n        ExpedienteID bigint NOT NULL,\n        IdempotenciaAmbito char(64) NOT NULL,\n        HuellaSolicitud char(64) NOT NULL,\n        EmpresaID int NOT NULL,\n        UnidadNegocioID uniqueidentifier NOT NULL,\n        SucursalID nvarchar(100) NOT NULL,\n        SistemaOrigen nvarchar(40) NOT NULL,\n        ServerID nvarchar(100) NOT NULL,\n        UsuarioID int NOT NULL,\n        FechaAlta datetime2(3) NOT NULL CONSTRAINT DF_Comercial_Cajas_ExpIdemp_FechaAlta DEFAULT (SYSUTCDATETIME()),\n        CONSTRAINT PK_Comercial_Cajas_ExpIdemp PRIMARY KEY (CajaExpedienteIdempotenciaID),\n        CONSTRAINT UQ_Comercial_Cajas_ExpIdemp_Ambito UNIQUE (IdempotenciaAmbito),\n        CONSTRAINT UQ_Comercial_Cajas_ExpIdemp_Expediente UNIQUE (ExpedienteID),\n        CONSTRAINT FK_Comercial_Cajas_ExpIdemp_Expediente FOREIGN KEY (ExpedienteID)\n            REFERENCES dbo.COA_Expedientes(ExpedienteID),\n        CONSTRAINT FK_Comercial_Cajas_ExpIdemp_Empresa FOREIGN KEY (EmpresaID)\n            REFERENCES dbo.Sistema_Empresas(EmpresaID),\n        CONSTRAINT FK_Comercial_Cajas_ExpIdemp_Unidad FOREIGN KEY (UnidadNegocioID)\n            REFERENCES dbo.Unidades_Negocio(id),\n        CONSTRAINT FK_Comercial_Cajas_ExpIdemp_Usuario FOREIGN KEY (UsuarioID)\n            REFERENCES dbo.Usuario_Catalogo(UsuarioID),\n        CONSTRAINT CK_Comercial_Cajas_ExpIdemp_AmbitoHex CHECK\n          (LEN(IdempotenciaAmbito) = 64 AND IdempotenciaAmbito NOT LIKE '%[^0-9a-f]%'),\n        CONSTRAINT CK_Comercial_Cajas_ExpIdemp_HuellaHex CHECK\n          (LEN(HuellaSolicitud) = 64 AND HuellaSolicitud NOT LIKE '%[^0-9a-f]%'),\n        CONSTRAINT CK_Comercial_Cajas_ExpIdemp_Contexto CHECK\n          (LEN(TRIM(SucursalID)) > 0 AND LEN(TRIM(SistemaOrigen)) > 0\n           AND LEN(TRIM(ServerID)) > 0)\n    );\n    COMMIT TRANSACTION;\nEND TRY\nBEGIN CATCH\n    IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;\n    THROW;\nEND CATCH;\n",
+      "path": "backend/database/migrations/20261128_001_comercial_pos_cajas_coa_idempotencia.sql",
+      "type": "write_file"
+    },
+    {
+      "content": "/*\n CAJAS Gate12: rollback SOLO de objeto vacio y ownership confirmado.\n NO EJECUTAR SIN AUTORIZACION SQL DISTINTA DE LA DE CREAR ARCHIVOS.\n*/\nSET XACT_ABORT ON;\nBEGIN TRY\n    BEGIN TRANSACTION;\n    IF DB_NAME() <> N'EDARSAHUB'\n        THROW 51100, 'CAJAS_ROLLBACK_DATABASE_MISMATCH', 1;\n    IF OBJECT_ID(N'dbo.Sistema_Gobierno_Tablas', N'U') IS NULL\n        THROW 51101, 'CAJAS_ROLLBACK_GOVERNANCE_MISSING', 1;\n    IF NOT EXISTS (\n        SELECT 1 FROM dbo.Sistema_Gobierno_Tablas WITH (UPDLOCK, HOLDLOCK)\n        WHERE esquema = N'dbo'\n          AND nombre_tabla = N'Comercial_Cajas_ExpedienteIdempotencia'\n          AND modulo = N'COMERCIAL_POS' AND categoria = N'CANONICA'\n    )\n        THROW 51102, 'CAJAS_ROLLBACK_OWNERSHIP_NOT_VERIFIED', 1;\n    IF OBJECT_ID(N'dbo.Comercial_Cajas_ExpedienteIdempotencia', N'U') IS NULL\n        THROW 51103, 'CAJAS_ROLLBACK_TABLE_MISSING', 1;\n    IF EXISTS (SELECT 1 FROM dbo.Comercial_Cajas_ExpedienteIdempotencia WITH (TABLOCKX, HOLDLOCK))\n        THROW 51104, 'CAJAS_ROLLBACK_REFUSED_NONEMPTY_TABLE', 1;\n    DROP TABLE dbo.Comercial_Cajas_ExpedienteIdempotencia;\n    DELETE FROM dbo.Sistema_Gobierno_Tablas\n      WHERE esquema = N'dbo'\n        AND nombre_tabla = N'Comercial_Cajas_ExpedienteIdempotencia'\n        AND modulo = N'COMERCIAL_POS' AND categoria = N'CANONICA';\n    IF @@ROWCOUNT <> 1\n        THROW 51105, 'CAJAS_ROLLBACK_GOVERNANCE_DELETE_MISMATCH', 1;\n    COMMIT TRANSACTION;\nEND TRY\nBEGIN CATCH\n    IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;\n    THROW;\nEND CATCH;\n",
+      "path": "backend/database/migrations/20261128_001_comercial_pos_cajas_coa_idempotencia_rollback.sql",
+      "type": "write_file"
+    },
+    {
+      "content": "\"\"\"Static, offline contract for Cajas Gate12 SQL artifacts. Never executes DDL.\"\"\"\nfrom pathlib import Path\n\nROOT = Path(__file__).resolve().parents[2]\nMIG = ROOT / \"backend/database/migrations/20261128_001_comercial_pos_cajas_coa_idempotencia.sql\"\nROLL = ROOT / \"backend/database/migrations/20261128_001_comercial_pos_cajas_coa_idempotencia_rollback.sql\"\nTABLE = \"Comercial_Cajas_ExpedienteIdempotencia\"\n\n\ndef test_ddl_is_bounded_to_edarsahub_and_governance():\n    sql = MIG.read_text(encoding=\"utf-8\")\n    assert \"DB_NAME() <> N'EDARSAHUB'\" in sql\n    assert \"INSERT INTO dbo.Sistema_Gobierno_Tablas\" in sql\n    assert sql.index(\"INSERT INTO dbo.Sistema_Gobierno_Tablas\") < sql.index(\"CREATE TABLE dbo.\" + TABLE)\n    assert \"OBJECT_ID(N'dbo.COA_Expedientes', N'U')\" in sql\n    assert \"CAJAS_SIMILAR_OBJECT_REQUIRES_REVIEW\" in sql\n    assert \"SET XACT_ABORT ON;\" in sql\n    assert \"BEGIN TRANSACTION;\" in sql and \"COMMIT TRANSACTION;\" in sql\n    assert \"ROLLBACK TRANSACTION;\" in sql and \"THROW;\" in sql\n\n\ndef test_unique_idempotence_and_canonical_references():\n    sql = MIG.read_text(encoding=\"utf-8\")\n    assert \"UQ_Comercial_Cajas_ExpIdemp_Ambito UNIQUE (IdempotenciaAmbito)\" in sql\n    assert \"UQ_Comercial_Cajas_ExpIdemp_Expediente UNIQUE (ExpedienteID)\" in sql\n    assert \"HuellaSolicitud char(64) NOT NULL\" in sql\n    assert \"REFERENCES dbo.COA_Expedientes(ExpedienteID)\" in sql\n    for name in (\"EmpresaID int\", \"UnidadNegocioID uniqueidentifier\", \"SucursalID nvarchar\",\n                 \"SistemaOrigen nvarchar\", \"ServerID nvarchar\", \"UsuarioID int\"):\n        assert name in sql\n    assert \"GETDATE()\" not in sql\n    assert \"SYSUTCDATETIME()\" in sql\n    assert \"CREATE TABLE dbo.COA_Expedientes\" not in sql\n\n\ndef test_rollback_fails_closed_and_refuses_data_loss():\n    sql = ROLL.read_text(encoding=\"utf-8\")\n    assert \"DB_NAME() <> N'EDARSAHUB'\" in sql\n    assert \"CAJAS_ROLLBACK_OWNERSHIP_NOT_VERIFIED\" in sql\n    assert \"WITH (TABLOCKX, HOLDLOCK)\" in sql\n    assert \"CAJAS_ROLLBACK_REFUSED_NONEMPTY_TABLE\" in sql\n    assert sql.index(\"CAJAS_ROLLBACK_REFUSED_NONEMPTY_TABLE\") < sql.index(\"DROP TABLE dbo.\" + TABLE)\n    assert \"ROLLBACK TRANSACTION;\" in sql and \"THROW;\" in sql\n    assert \"DELETE FROM dbo.Sistema_Gobierno_Tablas\" in sql\n",
+      "path": "backend/tests/test_incidencias_caja_coa_migration_contract.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-CAJAS-GATE12-COA-IDEMPOTENCY-MIGRATION-FILES-R1-20261128",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_incidencias_caja_coa_migration_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_incidencias_caja_coa_migration_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-9A69A6FECC3B8AE165F69B6B",
+  "mode": "MUTATION",
+  "objective": "CAJAS Gate12 migration FILES ONLY: materialize minimal inert SQL DDL, fail-closed rollback and offline pytest contract on explicitly authorized exact files, never execute SQL, never enable POST, no Production. SQL governance registration precedes CREATE in same atomic transaction, UNIQUE idempotencia, FK COA, rollback refuses nonempty.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_POS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "COMERCIAL_POS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
