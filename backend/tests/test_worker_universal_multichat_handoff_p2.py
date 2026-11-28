@@ -1106,3 +1106,41 @@ def test_aap06a_package_digest_binds_templates_and_dependencies():
     changed["gates"][0]["job_template"]["production_allowed"] = True
     with pytest.raises(GateChainContractError, match="PRODUCTION_FORBIDDEN"):
         compute_chain_package_digest(changed)
+
+
+def test_aap06b_lineage_rejects_uncertified_reverted_change(tmp_path):
+    repo, _, _ = _init_git_repo(tmp_path)
+    def git(*args):
+        return subprocess.check_output(["git", "-C", str(repo), *args], text=True).strip()
+    base = git("rev-parse", "HEAD")
+    protected = "backend/modules/demo_target.py"
+    assert lr.verify_certified_package_lineage(
+        repo_root=repo, state_root=tmp_path, base_sha=base, target_sha=base,
+        protected_paths={protected}, predecessor_paths={},
+    )["verified"]
+    target = repo / protected
+    original = target.read_text()
+    target.write_text("VALUE = 2\n")
+    git("add", protected)
+    git("commit", "-m", "external change")
+    target.write_text(original)
+    git("add", protected)
+    git("commit", "-m", "external revert")
+    result = lr.verify_certified_package_lineage(
+        repo_root=repo, state_root=tmp_path, base_sha=base, target_sha=git("rev-parse", "HEAD"),
+        protected_paths={protected}, predecessor_paths={},
+    )
+    assert result["verified"] is False
+    assert result["reason"] == "PACKAGE_UNCERTIFIED_PROTECTED_CHANGE"
+
+
+def test_aap06b_lineage_rejects_missing_predecessor(tmp_path):
+    repo, _, _ = _init_git_repo(tmp_path)
+    head = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"], text=True).strip()
+    path = "backend/modules/demo_target.py"
+    result = lr.verify_certified_package_lineage(
+        repo_root=repo, state_root=tmp_path, base_sha=head, target_sha=head,
+        protected_paths={path}, predecessor_paths={"SEM-MISSING-TEST": {path}},
+    )
+    assert result["verified"] is False
+    assert result["reason"] == "PACKAGE_PREDECESSOR_NOT_CERTIFIED"

@@ -4995,3 +4995,85 @@ def evaluate_interrupted_objective_recovery(
         "destructive_git_allowed": False,
         "production_touched": False,
     }
+
+
+def verify_certified_package_lineage(
+    *,
+    repo_root: Path,
+    state_root: Path,
+    base_sha: str,
+    target_sha: str,
+    protected_paths: set[str],
+    predecessor_paths: Mapping[str, set[str]],
+) -> dict[str, Any]:
+    """Verify history against trusted, already authorized predecessor IDs.
+
+    Diagnostic foundation only. Caller must bind predecessor IDs and paths to
+    the signed package before using this evidence for authorization.
+    """
+    def deny(reason: str) -> dict[str, Any]:
+        return {"verified": False, "reason": reason, "production_touched": False}
+
+    if not _SHA_RE.fullmatch(base_sha) or not _SHA_RE.fullmatch(target_sha) or not protected_paths:
+        return deny("PACKAGE_LINEAGE_INVALID_INPUT")
+    try:
+        from tools.mirror_sync.worker_result_reader import read_canonical_result
+    except ModuleNotFoundError:
+        from worker_result_reader import read_canonical_result
+
+    def git(*args: str) -> bytes:
+        proc = subprocess.run(
+            ["git", "-C", str(repo_root), *args],
+            capture_output=True, check=False, timeout=15,
+        )
+        if proc.returncode:
+            raise ValueError("PACKAGE_GIT_UNVERIFIABLE")
+        return proc.stdout
+
+    try:
+        if _git_diff_names_between(repo_root, base_sha, target_sha) is None:
+            return deny("PACKAGE_BASE_NOT_ANCESTOR")
+        certified: dict[str, set[str]] = {}
+        for job_id, paths in predecessor_paths.items():
+            if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{2,120}", job_id) or not paths or not paths.issubset(protected_paths):
+                return deny("PACKAGE_PREDECESSOR_SCOPE_INVALID")
+            read = read_canonical_result(
+                state_root / "results" / f"{job_id}.json", expected_job_id=job_id,
+            )
+            payload = read.payload or {}
+            sha = str(payload.get("certified_source_sha") or "")
+            if not (
+                read.terminal_result_valid and payload.get("published_certification_verified") is True
+                and payload.get("status") == "INTEGRATED"
+                and payload.get("certification") == "CERTIFIED"
+                and payload.get("quality_gate") == "PASS"
+                and payload.get("tests") == "PASS"
+                and payload.get("production_touched") is False
+                and not payload.get("blockers")
+                and _SHA_RE.fullmatch(sha)
+                and re.fullmatch(r"[0-9a-f]{64}", str(payload.get("attestation_sha256") or ""))
+            ):
+                return deny("PACKAGE_PREDECESSOR_NOT_CERTIFIED")
+            if sha in certified:
+                return deny("PACKAGE_DUPLICATE_CERTIFIED_COMMIT")
+            certified[sha] = set(paths)
+        commits = git("rev-list", "--reverse", "--ancestry-path", f"{base_sha}..{target_sha}").decode("ascii").splitlines()
+        previous = base_sha
+        seen: set[str] = set()
+        for sha in commits:
+            parents = git("rev-list", "--parents", "-n", "1", sha).decode("ascii").split()
+            if parents != [sha, previous]:
+                return deny("PACKAGE_NONLINEAR_HISTORY")
+            changed = {p.decode("utf-8") for p in git("diff", "--name-only", "--no-renames", "-z", previous, sha).split(b"\0") if p}
+            if sha in certified:
+                if not changed or not changed.issubset(certified[sha]):
+                    return deny("PACKAGE_CERTIFIED_SCOPE_MISMATCH")
+                seen.add(sha)
+            elif changed & protected_paths:
+                return deny("PACKAGE_UNCERTIFIED_PROTECTED_CHANGE")
+            previous = sha
+        if previous != target_sha or seen != set(certified):
+            return deny("PACKAGE_PREDECESSOR_NOT_IN_LINEAGE")
+        return {"verified": True, "reason": "CERTIFIED_LINEAGE", "verified_commits": sorted(seen), "production_touched": False}
+    except (OSError, ValueError, UnicodeError, subprocess.SubprocessError):
+        return deny("PACKAGE_LINEAGE_UNVERIFIABLE")
