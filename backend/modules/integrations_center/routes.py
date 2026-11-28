@@ -10,6 +10,7 @@ from typing import Dict, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from fastapi import Request
 from core.rbac.middleware import require_permission
 from core.security import get_current_user
 
@@ -32,6 +33,30 @@ def _meta() -> Dict:
         "production_touched": False,
         "legacy_write_endpoints_preserved": True,
     }
+
+
+@router.post("/remote-access/rdp-preview")
+async def rdp_preview(request: Request, current_user: Dict = Depends(require_permission("SERVIDORES_VER"))):
+    """Validate endpoint metadata without network or persistence."""
+    import json
+    from dataclasses import asdict
+    from .rdp_metadata_import import RdpMetadataError, parse_rdp_address
+    body = bytearray()
+    async for chunk in request.stream():
+        if len(body) + len(chunk) > 2048:
+            raise HTTPException(status_code=413, detail="INVALID_SIZE")
+        body.extend(chunk)
+    try:
+        payload = json.loads(body)
+    except (ValueError, UnicodeError, RecursionError):
+        raise HTTPException(status_code=400, detail="INVALID_FIELD") from None
+    if not isinstance(payload, dict) or set(payload) - {"address", "port"}:
+        raise HTTPException(status_code=400, detail="INVALID_FIELD")
+    try:
+        result = parse_rdp_address(payload.get("address"), separate_port=payload.get("port"))
+    except RdpMetadataError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from None
+    return {"status": "SUCCESS", "data": asdict(result), "meta": {"read_only": True, "persisted": False, "connectivity_verified": False}}
 
 
 @router.get("/overview")

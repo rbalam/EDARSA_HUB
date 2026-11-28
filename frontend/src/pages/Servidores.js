@@ -14,6 +14,7 @@ import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Plus, Edit, Trash2, Database, Settings, Loader2, Check, Filter, Code, CheckCircle2, AlertCircle, Wifi, WifiOff, Globe, Link2, Clock, Zap, Building2, Eye, EyeOff, RefreshCw, GripVertical, TestTube2, AlertTriangle, Play, Table2, LayoutGrid, List, Minus, Maximize2, X, Move, Mail, History, ScrollText, User } from 'lucide-react';
 import { toast } from 'sonner';
+import RdpImportPreview from '@/components/RdpImportPreview';
 import QueryConfigWizard from '@/components/QueryConfigWizard';
 import UniversalQueryTester from '@/components/UniversalQueryTester';
 import { formatNombreSucursal } from '@/lib/formatSucursal';
@@ -1693,6 +1694,7 @@ const Servidores = () => {
             <Code className="h-4 w-4" />
             API Factory
           </TabsTrigger>
+          <TabsTrigger value="remote-access">Acceso remoto</TabsTrigger>
           <TabsTrigger value="bitacora" className="flex items-center gap-2" data-testid="tab-bitacora-core">
             <History className="h-4 w-4" />
             Bitácora
@@ -2857,6 +2859,7 @@ const Servidores = () => {
         </TabsContent>
 
         {/* Tab: Bitácora Admin CORE */}
+        <TabsContent value="remote-access"><RdpImportPreview /></TabsContent>
         <TabsContent value="bitacora">
           <div className="flex items-center justify-between mb-4" data-testid="bitacora-core-panel">
             <div className="flex items-start gap-3">
