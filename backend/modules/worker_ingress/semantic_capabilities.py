@@ -747,6 +747,10 @@ _DEV_CONTEXT_PATH_OWNERSHIP: dict[str, frozenset[str]] = {
     "WORKER_MCP": frozenset({
         "tools/tests/test_worker_mcp_gate2b.py",
     }),
+    "COMERCIAL_POS": frozenset({
+        "backend/database/migrations/20261128_001_comercial_pos_cajas_coa_idempotencia.sql",
+        "backend/database/migrations/20261128_001_comercial_pos_cajas_coa_idempotencia_rollback.sql",
+    }),
 }
 
 _DEV_SHA256_RE = _g3_re.compile(r"^[0-9a-f]{64}$")

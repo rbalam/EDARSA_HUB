@@ -82,3 +82,27 @@ def test_capability_catalog_exposes_worker_mcp_exact_ownership():
     catalog = {item["code"]: item for item in caps.capability_catalog()}
     ownership = catalog["DEVELOPMENT_MUTATION_BOUNDED"]["bounded_context_path_ownership"]
     assert ownership["WORKER_MCP"] == ["tools/tests/test_worker_mcp_gate2b.py"]
+
+
+def test_comercial_pos_owns_only_two_exact_cajas_sql_migrations():
+    expected = (
+        "backend/database/migrations/20261128_001_comercial_pos_cajas_coa_idempotencia.sql",
+        "backend/database/migrations/20261128_001_comercial_pos_cajas_coa_idempotencia_rollback.sql",
+    )
+    for path in expected:
+        assert caps._dev_validate_path(path, context="COMERCIAL_POS") == path
+    for forbidden in (
+        "backend/database/migrations/20261128_002_comercial_pos_other.sql",
+        "backend/database/migrations/20261128_001_comercial_pos_cajas_coa_idempotencia.sql.bak",
+    ):
+        with pytest.raises(caps.SemanticCapabilityError, match="SEMANTIC_DEV_PATH_FORBIDDEN"):
+            caps._dev_validate_path(forbidden, context="COMERCIAL_POS")
+    for path in expected:
+        with pytest.raises(caps.SemanticCapabilityError, match="SEMANTIC_DEV_PATH_FORBIDDEN"):
+            caps._dev_validate_path(path, context="FINANZAS")
+        with pytest.raises(caps.SemanticCapabilityError, match="SEMANTIC_DEV_PATH_FORBIDDEN"):
+            caps._dev_validate_path(path, allowed_roots=caps._DEV_TEST_ROOTS, context="COMERCIAL_POS")
+    catalog = {item["code"]: item for item in caps.capability_catalog()}
+    ownership = catalog["DEVELOPMENT_MUTATION_BOUNDED"]["bounded_context_path_ownership"]
+    assert ownership["COMERCIAL_POS"] == sorted(expected)
+    assert "backend/database/migrations/" not in catalog["DEVELOPMENT_MUTATION_BOUNDED"]["allowed_path_roots"]
