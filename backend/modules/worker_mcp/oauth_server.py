@@ -1031,10 +1031,82 @@ def _consent_error_http_status(code: str) -> int:
         or clean.startswith("AUTHORIZATION_WORKER_SUBMIT")
         or clean.startswith("AUTHORIZATION_WILDCARD")
         or clean.startswith("AUTHORIZATION_ACTOR_")
+        or clean.startswith("PACKAGE_RBAC_ESCALATION")
+        or clean.startswith("PACKAGE_AUTHORIZATION_CLASS")
+        or clean.startswith("PACKAGE_MUTATION_FORBIDDEN")
         or clean == "SELF_PRIVILEGE_ESCALATION_FORBIDDEN"
     ):
         return 403
     return 422
+
+
+def _render_gate_package_review_html(review: dict) -> str:
+    """Render complete, HTML-escaped Gate package details for human review."""
+    import json
+
+    pkg = review.get("gate_package")
+    pkg_digest = str(review.get("package_digest") or "").strip()
+    if not pkg_digest and pkg is None:
+        return ""
+    if not isinstance(pkg, dict):
+        return (
+            "<h3>Paquete de Gates</h3>"
+            "<p><strong>Error fail-closed:</strong> Falta el contenido integro del paquete para revision humana.</p>"
+        )
+    summary = review.get("package_summary") if isinstance(review.get("package_summary"), dict) else {}
+    gates_raw = pkg.get("gates") if isinstance(pkg.get("gates"), list) else []
+    gate_map = {
+        str(g.get("gate_id") or "").strip(): g
+        for g in gates_raw
+        if isinstance(g, dict) and str(g.get("gate_id") or "").strip()
+    }
+    order = [
+        str(gid)
+        for gid in (summary.get("execution_order") or list(gate_map.keys()))
+        if str(gid) in gate_map
+    ]
+    auth_classes = ", ".join(str(x) for x in (pkg.get("authorization_classes") or [])) or "N/A"
+    order_text = " -> ".join(order) if order else "N/A"
+    gates_blocks: list[str] = []
+    for idx, gid in enumerate(order, start=1):
+        gate = gate_map[gid]
+        template = gate.get("job_template") if isinstance(gate.get("job_template"), dict) else {}
+        job_id = str(gate.get("job_id") or template.get("job_id") or "")
+        objective = str(gate.get("objective") or template.get("objective") or "")
+        mutation_cls = str(gate.get("mutation_class") or "READ_ONLY")
+        auth_cls = str(gate.get("authorization_class") or "N/A")
+        next_ids = ", ".join(str(x) for x in (gate.get("next_gate_ids") or [])) or "NINGUNO (terminal)"
+        depends_on = ", ".join(str(x) for x in (gate.get("depends_on") or [])) or "N/A"
+        req_scope_json = json.dumps(gate.get("required_scope") or {}, ensure_ascii=False, sort_keys=True)
+        req_rbac_json = json.dumps(gate.get("required_rbac") or {}, ensure_ascii=False, sort_keys=True)
+        tpl_json = json.dumps(template, ensure_ascii=False, indent=2, sort_keys=True)
+        gates_blocks.append(
+            "<li>"
+            f"<p><strong>#{idx} Gate:</strong> <code>{html.escape(gid, quote=True)}</code> | "
+            f"<strong>Job ID:</strong> <code>{html.escape(job_id, quote=True)}</code> | "
+            f"<strong>Clase:</strong> <code>{html.escape(mutation_cls, quote=True)}</code> | "
+            f"<strong>Autorizacion:</strong> <code>{html.escape(auth_cls, quote=True)}</code></p>"
+            f"<p><strong>Siguientes Gates:</strong> <code>{html.escape(next_ids, quote=True)}</code> | "
+            f"<strong>Depende de:</strong> <code>{html.escape(depends_on, quote=True)}</code> | "
+            f"<strong>Produccion permitida:</strong> <code>{html.escape(str(gate.get('production_allowed', False)), quote=True)}</code></p>"
+            f"<p><strong>Objetivo del Gate:</strong> {html.escape(objective, quote=True)}</p>"
+            f"<p><strong>Required Scope:</strong> <code>{html.escape(req_scope_json, quote=True)}</code> | "
+            f"<strong>Required RBAC:</strong> <code>{html.escape(req_rbac_json, quote=True)}</code></p>"
+            f"<p><strong>Template completo:</strong></p>"
+            f"<pre><code>{html.escape(tpl_json, quote=True)}</code></pre>"
+            "</li>"
+        )
+    return (
+        "<h3>Paquete firmado de Gates (contrato completo AAP-06C1)</h3>"
+        f"<p><strong>Chain ID:</strong> <code>{html.escape(str(pkg.get('chain_id') or ''), quote=True)}</code> | "
+        f"<strong>Start Gate:</strong> <code>{html.escape(str(pkg.get('start_gate_id') or ''), quote=True)}</code> | "
+        f"<strong>Max hops:</strong> <code>{int(pkg.get('max_hops') or 0)}</code></p>"
+        f"<p><strong>Package digest (SHA-256):</strong> <code>{html.escape(pkg_digest, quote=True)}</code></p>"
+        f"<p><strong>Orden de ejecucion:</strong> <code>{html.escape(order_text, quote=True)}</code></p>"
+        f"<p><strong>Clases de autorizacion del paquete:</strong> <code>{html.escape(auth_classes, quote=True)}</code> | "
+        "<strong>Ejecucion sucesiva autonoma:</strong> <code>deshabilitada (AAP-06C1 solo firma contrato)</code></p>"
+        f"<ol>{''.join(gates_blocks)}</ol>"
+    )
 
 
 def _wants_json_response(request: Request) -> bool:
@@ -1112,20 +1184,32 @@ async def oauth_gate_consent_review(consent_request_id: str, request: Request):
     ops_text = html.escape(", ".join(review.get("authorized_operations") or []))
     rollback_raw = review.get("rollback_plan")
     rollback_text = html.escape(str(rollback_raw))
+    package_html = _render_gate_package_review_html(review)
+    pkg_digest = str(review.get("package_digest") or "").strip()
+    has_pkg_digest = bool(pkg_digest)
+    has_pkg_body = isinstance(review.get("gate_package"), dict)
     action_url = f"/api/mcp/oauth/consent/{html.escape(str(review['consent_request_id']), quote=True)}"
     controls = ""
-    if review.get("status") == "PENDING_HUMAN_CONSENT" and review.get("live_scope_valid") is False:
+    if has_pkg_digest and not has_pkg_body:
+        controls = (
+            "<p><strong>Paquete incompleto (PACKAGE_CONTENT_REQUIRED):</strong> "
+            "No se permite aprobar un paquete sin contenido integro verificable.</p>"
+        )
+    elif review.get("status") == "PENDING_HUMAN_CONSENT" and review.get("live_scope_valid") is False:
         err_msg = html.escape(str(review.get("live_scope_error") or "STALE_HEAD_OR_SHA"))
         controls = (
             f"<p><strong>Alcance desactualizado (STALE_HEAD_OR_SHA_INVALIDATION_REQUIRED):</strong> <code>{err_msg}</code></p>"
             "<p>No se permite aprobar una solicitud cuyo HEAD o SHA-256 cambio. Solicita un nuevo consentimiento vigente desde ChatGPT/MCP.</p>"
         )
     elif review.get("status") == "PENDING_HUMAN_CONSENT" and review.get("challenge_token"):
+        pkg_hidden = _hidden("confirm_package_digest", pkg_digest) if has_pkg_digest else ""
+        approve_label = "Aprobar alcance y paquete exactos" if has_pkg_digest else "Aprobar alcance exacto"
         controls = (
             f'<form method="post" action="{action_url}">'
             + _hidden("confirm_scope_digest", str(review["scope_digest"]))
+            + pkg_hidden
             + _hidden("challenge_token", str(review["challenge_token"]))
-            + '<button type="submit" name="decision" value="approve">Aprobar alcance exacto</button> '
+            + f'<button type="submit" name="decision" value="approve">{approve_label}</button> '
             + '<button type="submit" name="decision" value="deny">Rechazar</button>'
             + "</form>"
         )
@@ -1153,6 +1237,7 @@ async def oauth_gate_consent_review(consent_request_id: str, request: Request):
             f"<h3>Archivos y SHA-256 exactos</h3><ul>{paths_html}</ul>"
             f"<h3>Pruebas de verificacion</h3><ul>{tests_html}</ul>"
             f"<h3>Plan de rollback</h3><pre>{rollback_text}</pre>"
+            + package_html
             + controls
             + "</body></html>"
         ),
@@ -1198,6 +1283,8 @@ async def oauth_gate_consent_submit(consent_request_id: str, request: Request):
             headers={"Cache-Control": "no-store"},
         )
 
+    raw_confirm_pkg = values.get("confirm_package_digest")
+    confirm_pkg_digest = str(raw_confirm_pkg).strip() if raw_confirm_pkg is not None else None
     try:
         outcome = _consent_lr.record_human_consent_decision(
             consent_request_id,
@@ -1205,6 +1292,7 @@ async def oauth_gate_consent_submit(consent_request_id: str, request: Request):
             human_user=actor,
             session_id=session_id,
             confirm_scope_digest=str(values.get("confirm_scope_digest") or ""),
+            confirm_package_digest=confirm_pkg_digest,
             challenge_token=str(values.get("challenge_token") or ""),
             decision_note=str(values.get("decision_note") or ""),
         )
@@ -1220,6 +1308,11 @@ async def oauth_gate_consent_submit(consent_request_id: str, request: Request):
     if wants_json:
         return JSONResponse(content=outcome, headers={"Cache-Control": "no-store"})
 
+    pkg_confirm_html = (
+        f"<p><strong>Package digest:</strong> <code>{html.escape(str(outcome.get('package_digest')))}</code></p>"
+        if outcome.get("package_digest")
+        else ""
+    )
     return HTMLResponse(
         content=(
             "<!doctype html><html><body>"
@@ -1228,7 +1321,8 @@ async def oauth_gate_consent_submit(consent_request_id: str, request: Request):
             f"<p><strong>Gate:</strong> <code>{html.escape(str(outcome.get('gate_id')))}</code></p>"
             f"<p><strong>Approval ID:</strong> <code>{html.escape(str(outcome.get('approval_id') or 'N/A'))}</code></p>"
             f"<p><strong>Scope digest:</strong> <code>{html.escape(str(outcome.get('scope_digest')))}</code></p>"
-            "<p>Ya puedes regresar a ChatGPT/MCP para continuar con la materializacion del Gate.</p>"
+            + pkg_confirm_html
+            + "<p>Ya puedes regresar a ChatGPT/MCP para continuar con la materializacion del Gate.</p>"
             "</body></html>"
         ),
         headers={"Cache-Control": "no-store"},
