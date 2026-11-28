@@ -1,0 +1,65 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "        incident_id = _clean(handoff.get(\"incident_id\"))\n        if (\n            _clean(handoff.get(\"source_job_id\"))\n            or _clean(handoff.get(\"handoff_mode\")).upper() != \"READ_ONLY\"\n            or handoff.get(\"auto_dispatch\") is not False\n            or handoff.get(\"has_executor\") is not False\n            or not incident_id\n            or _clean(handoff.get(\"resolution_job_id\"))\n            or handoff.get(\"dependency_satisfied\") is True\n            or handoff.get(\"source_resumed\") is True\n            or not _clean(handoff.get(\"payload_fingerprint\"))\n            or handoff.get(\"payload_fingerprint\") != handoff.get(\"initial_payload_fingerprint\")\n        ):\n            raise HandoffSecurityError(\"HANDOFF_SUPERSEDE_TECHNICAL_CONTEXT_INVALID\")\n",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "        incident_id = _clean(handoff.get(\"incident_id\"))\n        current_fp = _clean(handoff.get(\"payload_fingerprint\"))\n        initial_fp = _clean(handoff.get(\"initial_payload_fingerprint\"))\n        payload_constraints = handoff.get(\"requested_constraints\")\n        payload_criteria = handoff.get(\"acceptance_criteria\")\n        if not isinstance(payload_constraints, Mapping) or not isinstance(payload_criteria, list):\n            raise HandoffSecurityError(\"HANDOFF_SUPERSEDE_TECHNICAL_PAYLOAD_INVALID\")\n        canonical_fp = _handoff_fingerprint(\n            source_domain=_clean(handoff.get(\"source_domain\")).upper(),\n            target_domain=_clean(handoff.get(\"target_domain\")).upper(),\n            source_objective=_clean(handoff.get(\"source_objective\")),\n            source_job_id=_clean(handoff.get(\"source_job_id\")) or None,\n            incident_id=incident_id or None,\n            dependency_id=_clean(handoff.get(\"dependency_id\")),\n            requested_capability=_clean(handoff.get(\"requested_capability\")).upper() or None,\n            requested_constraints=payload_constraints,\n            acceptance_criteria=payload_criteria,\n            handoff_mode=_clean(handoff.get(\"handoff_mode\")).upper(),\n        )\n        # Different initial/current fingerprints are legitimate only after a\n        # traceable canonical handoff update. Recorded actor/history is supporting\n        # evidence; SQL RBAC and scoped authorization are still verified below.\n        history = handoff.get(\"history\")\n        history_update_valid = isinstance(history, list) and any(\n            isinstance(event, Mapping)\n            and _clean(event.get(\"event\")).upper() == \"PENDING_HANDOFF_UPDATED\"\n            and \"@\" in _clean(event.get(\"actor_email\"))\n            and _clean(event.get(\"at_utc\"))\n            and isinstance(event.get(\"details\"), Mapping)\n            and bool(event.get(\"details\"))\n            for event in history\n        )\n        if (\n            _clean(handoff.get(\"source_job_id\"))\n            or _clean(handoff.get(\"handoff_mode\")).upper() != \"READ_ONLY\"\n            or handoff.get(\"auto_dispatch\") is not False\n            or handoff.get(\"has_executor\") is not False\n            or not incident_id\n            or _clean(handoff.get(\"resolution_job_id\"))\n            or handoff.get(\"dependency_satisfied\") is True\n            or handoff.get(\"source_resumed\") is True\n            or not re.fullmatch(r\"[0-9a-f]{64}\", current_fp)\n            or not re.fullmatch(r\"[0-9a-f]{64}\", initial_fp)\n            or current_fp != canonical_fp\n            or (current_fp != initial_fp and not history_update_valid)\n        ):\n            raise HandoffSecurityError(\"HANDOFF_SUPERSEDE_TECHNICAL_CONTEXT_INVALID\")\n",
+      "source_sha256": "68acbb1c86d61ee1911fbd541d942ba03becb081b365cfe19f7f2c0290925565",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    handoff_mod.save_handoff(before, state_root=qroot)\n    with pytest.raises(handoff_mod.HandoffSecurityError, match=\"TECHNICAL_LINEAGE_UNVERIFIED\"):\n",
+      "path": "backend/tests/test_worker_universal_multichat_handoff_p2.py",
+      "replacement": "    handoff_mod.save_handoff(before, state_root=qroot)\n    # An attributable, controlled update may change the current fingerprint,\n    # never the initial fingerprint, and must retain its audited history.\n    evolved = dict(before)\n    evolved[\"requested_constraints\"] = {\n        **dict(before.get(\"requested_constraints\") or {}), \"max_results\": 7,\n    }\n    evolved[\"payload_fingerprint\"] = handoff_mod._handoff_fingerprint(\n        source_domain=evolved[\"source_domain\"],\n        target_domain=evolved[\"target_domain\"],\n        source_objective=evolved[\"source_objective\"],\n        source_job_id=evolved.get(\"source_job_id\"),\n        incident_id=evolved.get(\"incident_id\"),\n        dependency_id=evolved[\"dependency_id\"],\n        requested_capability=evolved.get(\"requested_capability\"),\n        requested_constraints=evolved[\"requested_constraints\"],\n        acceptance_criteria=evolved[\"acceptance_criteria\"],\n        handoff_mode=evolved[\"handoff_mode\"],\n    )\n    assert evolved[\"payload_fingerprint\"] != evolved[\"initial_payload_fingerprint\"]\n    evolved[\"history\"] = [\n        *before[\"history\"],\n        {\"event\": \"PENDING_HANDOFF_UPDATED\", \"at_utc\": \"2026-11-28T08:29:48Z\",\n         \"actor_email\": actor[\"email\"],\n         \"details\": {\"requested_constraints_keys\": [\"max_results\"]}},\n    ]\n    handoff_mod.save_handoff(evolved, state_root=qroot)\n    assert handoff_mod.preflight_supersede_cross_domain_handoff(\n        req, current_user=actor, state_root=qroot)[\"status\"] == \"PREFLIGHT_READY\"\n    for modified in (\n        {**evolved, \"history\": []},\n        {**evolved, \"history\": [{**evolved[\"history\"][-1], \"actor_email\": \"\"}]},\n        {**evolved, \"history\": [{**evolved[\"history\"][-1], \"details\": {}}]},\n        {**evolved, \"payload_fingerprint\": \"f\" * 64},\n        {**evolved, \"initial_payload_fingerprint\": \"invalid\"},\n        {**evolved, \"requested_constraints\": {\"max_results\": 9}},\n    ):\n        handoff_mod.save_handoff(modified, state_root=qroot)\n        with pytest.raises(handoff_mod.HandoffSecurityError, match=\"TECHNICAL_CONTEXT_INVALID\"):\n            handoff_mod.preflight_supersede_cross_domain_handoff(\n                req, current_user=actor, state_root=qroot)\n    handoff_mod.save_handoff(evolved, state_root=qroot)\n    with pytest.raises(handoff_mod.HandoffSecurityError, match=\"TECHNICAL_LINEAGE_UNVERIFIED\"):\n",
+      "source_sha256": "47ce8d47a60d1272b966bba45c0cfd65ef41975e12aa1b50af870802ea899b87",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-WK60-TECHNICAL-HANDOFF-FINGERPRINT-LINEAGE-R1-20261128",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_cross_domain_handoff.py",
+        "backend/tests/test_worker_universal_multichat_handoff_p2.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_universal_multichat_handoff_p2.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-4DEFB3A001E5F5E8EA3F3A47",
+  "mode": "MUTATION",
+  "objective": "Normalizar exclusivamente en Desarrollo la validacion de integridad de handoffs tecnicos legacy sin source_job_id: verificar huella actual recomputada, inicial conservada, evento de actualizacion con actor y cambios, lineage certificado, RBAC, fail-closed e idempotencia. Sin alterar JSON historicos ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
