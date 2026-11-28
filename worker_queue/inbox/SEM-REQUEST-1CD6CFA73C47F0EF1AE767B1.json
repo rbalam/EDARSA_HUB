@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 35,
+        "paths": [
+          "backend/modules/comercial_v2/periodos.py",
+          "backend/modules/comercial_v2/periodos_routes.py",
+          "backend/tests/",
+          "frontend/src/"
+        ],
+        "search_terms": [
+          "resolver_periodos_comparables",
+          "calcular_variacion",
+          "periodos_comparables",
+          "comparativo",
+          "presupuesto",
+          "proyectar_mes_por_dia_semana"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-1CD6CFA73C47F0EF1AE767B1",
+  "mode": "READ_ONLY",
+  "objective": "G4 inspección focalizada de comparativos comerciales: periodos equivalentes, mismo día semanal, año anterior, presupuesto y variación, consumidores frontend y pruebas. Reutilizar motor existente, no repetir G3 ni certificar paridad funcional sin pruebas.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
