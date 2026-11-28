@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 45,
+        "paths": [
+          "backend/modules/",
+          "backend/core/"
+        ],
+        "search_terms": [
+          "key_date_resolver",
+          "fecha_especial",
+          "fechas_especiales",
+          "fecha_clave",
+          "evento_comercial",
+          "calendario_comercial",
+          "festivos",
+          "dias_festivos",
+          "key_dates"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-3466629C539EB826D17BE3BD",
+  "mode": "READ_ONLY",
+  "objective": "G3 diagnóstico diferencial independiente de G2B: localizar catálogo canónico de fechas especiales, eventos recurrentes y móviles, alcance por unidad y resolución de fechas clave; identificar brechas de configuración y comparación por evento. No repetir auditoría temporal G1-G2 ni modificar archivos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
