@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 12,
+        "paths": [
+          "backend/modules/rh/integridad_access_resolver.py",
+          "backend/modules/rh/integridad_access_policy.py",
+          "backend/tests/test_rh_integridad_access_resolver.py",
+          "backend/modules/worker_ingress/semantic_capabilities.py"
+        ],
+        "search_terms": [
+          "VerifiedCaseFacts",
+          "TrustedCaseOwner",
+          "MissingTrustedCaseOwner",
+          "load_case_access_facts",
+          "assignment_active",
+          "conflict_checked",
+          "access_revoked",
+          "RH_INTEGRIDAD_DENUNCIAS_SCHEMA_METADATA"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-55945C7FDCE5F2671CB0A1A1",
+  "mode": "READ_ONLY",
+  "objective": "Gate8E RH Integridad Laboral READ_ONLY reconciliacion de esquema existente vs contrato del TrustedCaseOwner. Reutilizar evidencia SQL certificada Gate5 SEM-REQUEST-56650B09DAE3BF7F736D21C1: perfil RH_INTEGRIDAD_DENUNCIAS_SCHEMA_METADATA, sin repetir SQL ni leer filas. Validar en repositorio: resolver de Gate8D, tipo VerifiedCaseFacts, fuente MissingTrustedCaseOwner, politica de acceso, y consulta metadata profile. Determinar exactamente los campos/entidades faltantes para persistir asignaciones, recusaciones/conflictos, revocaciones, estado, evidencias con mínimo privilegio, audit-on-read y no duplicar COA general. No afirmar ausencia global SQL: inventario cubre nombres LIKE Denuncia, Queja, Expedient, Investig y tablas base. Entregar diseño minimo DDL reversible propuesto, no ejecutar DDL ni tocar Produccion, no duplicar auditorias previas.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "RH",
+    "conflict_domains": [
+      "RH"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
