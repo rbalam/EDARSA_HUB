@@ -1,0 +1,63 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    \"COMERCIAL_POS\": frozenset({\n        \"backend/database/migrations/20261128_001_comercial_pos_cajas_coa_idempotencia.sql\",\n        \"backend/database/migrations/20261128_001_comercial_pos_cajas_coa_idempotencia_rollback.sql\",\n    }),\n}",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "    \"COMERCIAL_POS\": frozenset({\n        \"backend/database/migrations/20261128_001_comercial_pos_cajas_coa_idempotencia.sql\",\n        \"backend/database/migrations/20261128_001_comercial_pos_cajas_coa_idempotencia_rollback.sql\",\n    }),\n    \"RH\": frozenset({\n        \"backend/database/migrations/20261128_002_rh_integridad_case_access.sql\",\n        \"backend/database/migrations/20261128_002_rh_integridad_case_access_rollback.sql\",\n    }),\n}",
+      "source_sha256": "d20aae100d925a373b203aaec829a177e2cce0d895e72e4029659648ed0eeb3d",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"Gate8F1: RH migration ownership restricted to two exact Development paths.\n\nStatic contract tests: no SQL is created or executed by this gate.\n\"\"\"\nimport ast\nfrom pathlib import Path\n\nROOT = Path(__file__).resolve().parents[2]\nSOURCE = ROOT / \"backend/modules/worker_ingress/semantic_capabilities.py\"\nFORWARD = \"backend/database/migrations/20261128_002_rh_integridad_case_access.sql\"\nROLLBACK = \"backend/database/migrations/20261128_002_rh_integridad_case_access_rollback.sql\"\n\n\ndef _ownership():\n    tree = ast.parse(SOURCE.read_text(encoding=\"utf-8\"))\n    for node in tree.body:\n        if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):\n            if node.target.id == \"_DEV_CONTEXT_PATH_OWNERSHIP\":\n                result = {}\n                for k, v in zip(node.value.keys, node.value.values):\n                    assert isinstance(k, ast.Constant) and isinstance(k.value, str)\n                    assert isinstance(v, ast.Call) and isinstance(v.func, ast.Name)\n                    assert v.func.id == \"frozenset\" and len(v.args) == 1\n                    result[k.value] = frozenset(ast.literal_eval(v.args[0]))\n                return result\n    raise AssertionError(\"Canonical ownership registry missing\")\n\n\ndef test_rh_exact_two_paths_only():\n    owners = _ownership()\n    assert owners[\"RH\"] == frozenset({FORWARD, ROLLBACK})\n    assert not any(path.startswith(\"backend/database/migrations/\") for path in owners.get(\"WORKER_INGRESS\", ()))\n\n\ndef test_no_global_migration_root_permission_or_sql_execution_added():\n    src = SOURCE.read_text(encoding=\"utf-8\")\n    assert '\"backend/database/migrations/\"' not in src.split(\"_DEV_CONTEXT_PATH_OWNERSHIP\", 1)[1].split(\"_DEV_SHA256_RE\", 1)[0]\n    assert \"RH\" not in src.split(\"_DEV_CONTEXT_PATH_OWNERSHIP\", 1)[0].split(\"_G3_ROOTS\", 1)[-1]\n    assert not (ROOT / FORWARD).is_file() or (ROOT / FORWARD).suffix == \".sql\"\n\n\ndef test_other_domains_do_not_inherit_rh_paths():\n    owners = _ownership()\n    for context, paths in owners.items():\n        if context != \"RH\":\n            assert FORWARD not in paths\n            assert ROLLBACK not in paths\n",
+      "path": "backend/tests/test_worker_rh_integridad_migration_path_ownership.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-RH-INTEGRIDAD-GATE8F1-MIGRATION-PATH-OWNERSHIP-DEV-R2-20261128",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_worker_rh_integridad_migration_path_ownership.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_rh_integridad_migration_path_ownership.py",
+        "backend/tests/test_worker_control_plane_context_ownership_gate_p0.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-89EDE2D2C5F62D43DC6D01D6",
+  "mode": "MUTATION",
+  "objective": "Gate8F1 WORKER_INGRESS: grant RH only exact two future migration file paths in existing semantic capability ownership registry plus offline tests; no migration file creation, SQL execution, broad scope grant, Production, secrets or parallel worker.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_INGRESS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_INGRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
