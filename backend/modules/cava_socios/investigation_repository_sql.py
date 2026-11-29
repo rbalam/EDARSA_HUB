@@ -13,6 +13,11 @@ import re
 from typing import Callable, Protocol
 from uuid import UUID
 
+from core.connections.edarsahub_writer_connection import (
+    EXPECTED_DATABASE, EXPECTED_LOGIN, EXPECTED_USER, SQLWriterIdentity,
+)
+from .investigation_scope import InvestigationScope
+from .physical_discrepancy_rules import DiscrepancyState
 from .investigation_application import (
     InvestigationOpening, InvestigationPersistenceUnavailable,
     PersistedInvestigation,
@@ -26,10 +31,11 @@ class SQLInvestigationGuardError(InvestigationPersistenceUnavailable):
 class SQLCursor(Protocol):
     def execute(self, statement: str, params: tuple = ()) -> object: ...
     def fetchone(self) -> object: ...
+    def close(self) -> None: ...
 
 
 class SQLConnection(Protocol):
-    autocommit: bool
+    def autocommit(self, status: bool) -> None: ...
     def cursor(self) -> SQLCursor: ...
     def commit(self) -> None: ...
     def rollback(self) -> None: ...
@@ -40,7 +46,8 @@ class SQLConnection(Protocol):
 # transaction. No successful default, fallback or identity supplied by client.
 ScopeVerifier = Callable[[SQLConnection, InvestigationOpening], None]
 EvidenceVerifier = Callable[[SQLConnection, InvestigationOpening], None]
-ConnectionFactory = Callable[[], SQLConnection]
+# Explicitly inject the canonical open_validated_writer_connection factory.
+ConnectionFactory = Callable[[], tuple[SQLConnection, SQLWriterIdentity]]
 
 
 def _row(row: object, index: int):
@@ -53,6 +60,27 @@ def _hex64(value: object) -> str:
     if not isinstance(value, str) or re.fullmatch(r"[0-9a-f]{64}", value) is None:
         raise SQLInvestigationGuardError("INVALID_FINGERPRINT")
     return value
+
+
+def _require_writer(identity: SQLWriterIdentity) -> None:
+    if not isinstance(identity, SQLWriterIdentity):
+        raise SQLInvestigationGuardError("CANONICAL_WRITER_IDENTITY_REQUIRED")
+    actual = (identity.database_name, identity.login_name, identity.user_name)
+    expected = (EXPECTED_DATABASE, EXPECTED_LOGIN, EXPECTED_USER)
+    if any(not isinstance(a, str) or a.casefold() != e.casefold()
+           for a, e in zip(actual, expected)):
+        raise SQLInvestigationGuardError("CANONICAL_WRITER_IDENTITY_REQUIRED")
+
+
+def _case_identity(row: object, uuid_index: int) -> tuple[int, UUID]:
+    case_id = _row(row, 0)
+    try:
+        public_uuid = UUID(str(_row(row, uuid_index)))
+    except (ValueError, TypeError, AttributeError) as exc:
+        raise SQLInvestigationGuardError("INVALID_COA_IDENTITY") from exc
+    if type(case_id) is not int or case_id <= 0 or public_uuid.int == 0:
+        raise SQLInvestigationGuardError("INVALID_COA_IDENTITY")
+    return case_id, public_uuid
 
 
 class SQLInvestigationRepository:
@@ -71,6 +99,11 @@ class SQLInvestigationRepository:
     def create_or_get(self, opening: InvestigationOpening) -> PersistedInvestigation:
         if not isinstance(opening, InvestigationOpening):
             raise SQLInvestigationGuardError("TRUSTED_OPENING_REQUIRED")
+        if opening.state is not DiscrepancyState.DETECTED:
+            raise SQLInvestigationGuardError("DETECTED_OPENING_REQUIRED")
+        if any(not isinstance(value, UUID) or value.int == 0
+               for value in (opening.audit_id, opening.bottle_id, opening.socio_id)):
+            raise SQLInvestigationGuardError("CANONICAL_OPENING_IDS_REQUIRED")
         if not all(callable(x) for x in (self._factory, self._scope, self._evidence)):
             raise SQLInvestigationGuardError("CANONICAL_SQL_AND_RBAC_NOT_BOUND")
         _hex64(opening.audit_fingerprint)
@@ -79,18 +112,28 @@ class SQLInvestigationRepository:
         _hex64(opening.evidence_chain_head)
         scope = opening.scope
         if (
-            type(scope.empresa_id) is not int or scope.empresa_id <= 0
+            not isinstance(scope, InvestigationScope)
+            or type(scope.empresa_id) is not int or scope.empresa_id <= 0
             or type(scope.sucursal_id) is not int or scope.sucursal_id <= 0
             or type(scope.usuario_id) is not int or scope.usuario_id <= 0
             or not isinstance(scope.unidad_negocio_id, UUID)
+            or scope.unidad_negocio_id.int == 0
         ):
             raise SQLInvestigationGuardError("CANONICAL_SCOPE_REQUIRED")
-        conn = self._factory()
+        opened = self._factory()
+        if not isinstance(opened, tuple) or len(opened) != 2:
+            raise SQLInvestigationGuardError("VALIDATED_WRITER_FACTORY_REQUIRED")
+        conn, identity = opened
         if conn is None:
             raise SQLInvestigationGuardError("SQL_CONNECTION_UNAVAILABLE")
+        cur = None
+        transaction_started = False
         try:
-            if getattr(conn, "autocommit", None) is not False:
+            _require_writer(identity)
+            if not callable(getattr(conn, "autocommit", None)):
                 raise SQLInvestigationGuardError("ATOMIC_TRANSACTION_REQUIRED")
+            conn.autocommit(False)
+            transaction_started = True
             cur = conn.cursor()
             cur.execute("SET XACT_ABORT ON; SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;")
             cur.execute("SELECT DB_NAME()")
@@ -103,8 +146,8 @@ class SQLInvestigationRepository:
             cur.execute(
                 """SELECT HuellaAuditoria
                    FROM dbo.CavaSocios_AuditoriaCiega WITH (UPDLOCK,HOLDLOCK)
-                   WHERE AuditoriaID=? AND EmpresaID=? AND UnidadNegocioID=?
-                     AND SucursalID=?""",
+                   WHERE AuditoriaID=%s AND EmpresaID=%s AND UnidadNegocioID=%s
+                     AND SucursalID=%s""",
                 (str(opening.audit_id), scope.empresa_id,
                  str(scope.unidad_negocio_id), scope.sucursal_id),
             )
@@ -114,7 +157,7 @@ class SQLInvestigationRepository:
             cur.execute(
                 """SELECT BotellaID
                    FROM dbo.CavaSocios_Botellas WITH (UPDLOCK,HOLDLOCK)
-                   WHERE BotellaID=? AND EmpresaID=? AND SocioID=?""",
+                   WHERE BotellaID=%s AND EmpresaID=%s AND SocioID=%s""",
                 (str(opening.bottle_id), str(scope.unidad_negocio_id),
                  str(opening.socio_id)),
             )
@@ -125,15 +168,16 @@ class SQLInvestigationRepository:
                 """SELECT v.ExpedienteID, v.HuellaSolicitud, e.PublicUUID
                    FROM dbo.CavaSocios_InvestigacionVinculos v WITH (UPDLOCK,HOLDLOCK)
                    JOIN dbo.COA_Expedientes e ON e.ExpedienteID=v.ExpedienteID
-                   WHERE v.IdempotenciaAmbito=?""",
+                   WHERE v.IdempotenciaAmbito=%s""",
                 (opening.idempotency_scope,),
             )
             existing = cur.fetchone()
             if existing is not None:
                 if str(existing[1]) != opening.request_fingerprint:
                     raise SQLInvestigationGuardError("IDEMPOTENCY_CONTENT_CONFLICT")
+                expediente_id, public_uuid = _case_identity(existing, 2)
                 result = PersistedInvestigation(
-                    int(existing[0]), UUID(str(existing[2])),
+                    expediente_id, public_uuid,
                     opening.idempotency_scope, opening.request_fingerprint,
                 )
                 conn.commit()
@@ -146,20 +190,19 @@ class SQLInvestigationRepository:
                     (EmpresaID,UnidadNegocioID,TipoOperacionCodigo,EstadoCodigo,
                      OrigenCodigo,ReferenciaOperacion,CreadoPorUsuarioID,Activo)
                    OUTPUT INSERTED.ExpedienteID, INSERTED.PublicUUID
-                   VALUES (?,?,'CAVA_DIFERENCIA_FISICA','DETECTED',
-                           'CAVA_SOCIOS',?, ?,1)""",
+                   VALUES (%s,%s,'CAVA_DIFERENCIA_FISICA','DETECTED',
+                           'CAVA_SOCIOS',%s, %s,1)""",
                 (scope.empresa_id, str(scope.unidad_negocio_id),
                  str(opening.audit_id), scope.usuario_id),
             )
             created = cur.fetchone()
-            expediente_id = int(_row(created, 0))
-            public_uuid = UUID(str(_row(created, 1)))
+            expediente_id, public_uuid = _case_identity(created, 1)
             cur.execute(
                 """INSERT INTO dbo.CavaSocios_InvestigacionVinculos
                     (ExpedienteID,AuditoriaID,EmpresaID,UnidadNegocioID,SucursalID,
                      BotellaID,SocioID,UsuarioID,IdempotenciaAmbito,HuellaSolicitud,
                      CadenaEvidenciaSHA256,EvidenciasJson)
-                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
+                   VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
                 (expediente_id, str(opening.audit_id), scope.empresa_id,
                  str(scope.unidad_negocio_id), scope.sucursal_id,
                  str(opening.bottle_id), str(opening.socio_id), scope.usuario_id,
@@ -171,8 +214,8 @@ class SQLInvestigationRepository:
                 """INSERT INTO dbo.COA_ExpedienteEventos
                     (ExpedienteID,TipoEventoCodigo,EstadoNuevoCodigo,CanalCodigo,
                      ReferenciaExterna,UsuarioID)
-                   VALUES (?,'CAVA_INVESTIGACION_ABIERTA','DETECTED',
-                           'CAVA_SOCIOS',?,?)""",
+                   VALUES (%s,'CAVA_INVESTIGACION_ABIERTA','DETECTED',
+                           'CAVA_SOCIOS',%s,%s)""",
                 (expediente_id, str(opening.audit_id), scope.usuario_id),
             )
             conn.commit()
@@ -181,7 +224,12 @@ class SQLInvestigationRepository:
                 opening.idempotency_scope, opening.request_fingerprint,
             )
         except Exception:
-            conn.rollback()
+            if transaction_started:
+                conn.rollback()
             raise
         finally:
-            conn.close()
+            try:
+                if cur is not None:
+                    cur.close()
+            finally:
+                conn.close()
