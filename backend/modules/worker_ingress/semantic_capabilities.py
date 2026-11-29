@@ -2013,6 +2013,57 @@ register_sql_readonly_profile(
 )
 
 
+# Candidate remote-access permissions; not a proof of global absence.
+register_sql_readonly_profile(
+    SqlReadonlyProfile(
+        profile_code="SEC_RBAC_REMOTE_ACCESS_CATALOG",
+        description="Catalogo RBAC de acceso remoto: candidatos y permisos por rol sin identidades de usuarios.",
+        bounded_contexts=("SEC_RBAC",),
+        queries=(
+            {
+                "name": "remote_candidate_modules",
+                "sql": (
+                    "SELECT m.CodigoModulo, m.Activo AS ModuloActivo "
+                    "FROM dbo.Usuario_Modulos AS m "
+                    "WHERE UPPER(m.CodigoModulo) LIKE '%REMOT%' "
+                    "OR UPPER(m.CodigoModulo) LIKE '%RDP%' "
+                    "OR UPPER(m.CodigoModulo) LIKE '%SERVIDOR%' "
+                    "OR UPPER(m.CodigoModulo) LIKE '%CONEX%' "
+                    "OR UPPER(m.CodigoModulo) LIKE '%CONNECT%' "
+                    "ORDER BY m.CodigoModulo"
+                ),
+            },
+            {
+                "name": "remote_candidate_actions",
+                "sql": (
+                    "SELECT a.CodigoAccion, a.Activo AS AccionActiva "
+                    "FROM dbo.Usuario_Acciones AS a ORDER BY a.CodigoAccion"
+                ),
+            },
+            {
+                "name": "remote_candidate_role_permissions",
+                "sql": (
+                    "SELECT m.CodigoModulo, a.CodigoAccion, r.CodigoRol, "
+                    "m.Activo AS ModuloActivo, a.Activo AS AccionActiva, "
+                    "r.Activo AS RolActivo, prm.Activo AS PermisoActivo, "
+                    "prm.Permitido, prm.RestriccionSucursal "
+                    "FROM dbo.Usuario_PermisosRolModulo AS prm "
+                    "JOIN dbo.Usuario_Modulos AS m ON m.ModuloID=prm.ModuloID "
+                    "JOIN dbo.Usuario_Acciones AS a ON a.AccionID=prm.AccionID "
+                    "JOIN dbo.Usuario_Roles AS r ON r.RolID=prm.RolID "
+                    "WHERE UPPER(m.CodigoModulo) LIKE '%REMOT%' "
+                    "OR UPPER(m.CodigoModulo) LIKE '%RDP%' "
+                    "OR UPPER(m.CodigoModulo) LIKE '%SERVIDOR%' "
+                    "OR UPPER(m.CodigoModulo) LIKE '%CONEX%' "
+                    "OR UPPER(m.CodigoModulo) LIKE '%CONNECT%' "
+                    "OR UPPER(a.CodigoAccion) LIKE '%REMOT%' "
+                    "OR UPPER(a.CodigoAccion) LIKE '%RDP%' "
+                    "ORDER BY m.CodigoModulo,a.CodigoAccion,r.CodigoRol"
+                ),
+            },
+        ),
+    )
+)
 register_sql_readonly_profile(
     SqlReadonlyProfile(
         profile_code="SEC_RBAC_PERMISSION_MATRIX",
