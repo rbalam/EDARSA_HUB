@@ -1,0 +1,89 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "import httpx\n",
+      "path": "backend/modules/ia_assistant/query_bridge.py",
+      "replacement": "import httpx\nfrom fastapi.routing import APIRoute\nfrom starlette.routing import Match\n",
+      "source_sha256": "cd2b403f8a01b97e079780f67da80273c1404e2a4b57dc0f1cc3239217fdb3c1",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def _operation_map(catalog: Iterable[Mapping[str, Any]]) -> Dict[str, Mapping[str, Any]]:",
+      "path": "backend/modules/ia_assistant/query_bridge.py",
+      "replacement": "def _safe_path_segment(value: Any) -> str:\n    value = _safe_param_value(value)\n    if value is None:\n        raise ValueError(\"PARAMETRO_PATH_NO_SEGURO\")\n    segment = str(value)\n    if (\n        not segment\n        or segment in {\".\", \"..\"}\n        or \"/\" in segment\n        or \"\\\\\" in segment\n        or re.search(r\"%[0-9a-fA-F]{2}\", segment)\n        or any(ord(char) < 32 or ord(char) == 127 for char in segment)\n    ):\n        raise ValueError(\"PARAMETRO_PATH_NO_SEGURO\")\n    return quote(segment, safe=\"\")\n\n\ndef _matches_catalog_operation(\n    app: Any,\n    request: httpx.Request,\n    path_template: str,\n    operation_id: str,\n) -> bool:\n    \"\"\"Verify the first matching ASGI route, not merely the catalog template.\"\"\"\n    url = request.url\n    scope = {\n        \"type\": \"http\",\n        \"asgi\": {\"version\": \"3.0\"},\n        \"http_version\": \"1.1\",\n        \"method\": request.method,\n        \"scheme\": url.scheme,\n        \"path\": url.path,\n        \"raw_path\": url.raw_path.split(b\"?\", 1)[0],\n        \"query_string\": url.query,\n        \"headers\": [(key.lower(), value) for key, value in request.headers.raw],\n        \"server\": (url.host, url.port),\n        \"client\": (\"127.0.0.1\", 123),\n        \"root_path\": getattr(app, \"root_path\", \"\") or \"\",\n        \"app\": app,\n    }\n    try:\n        for route in app.routes:\n            match, _ = route.matches(scope)\n            if match is not Match.FULL:\n                continue\n            return (\n                isinstance(route, APIRoute)\n                and route.path_format == path_template\n                and (route.operation_id or route.unique_id) == operation_id\n                and \"GET\" in (route.methods or ())\n            )\n    except Exception:\n        return False\n    return False\n\n\ndef _operation_map(catalog: Iterable[Mapping[str, Any]]) -> Dict[str, Mapping[str, Any]]:",
+      "source_sha256": "93207985ffc1302ea18ef8b33512eda6b818714494df41a825bbfe89dfc726de",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            value = _safe_param_value(raw_path_params[name])\n            rendered_path = rendered_path.replace(\n                placeholder,\n                quote(str(value), safe=\"\"),\n            )\n",
+      "path": "backend/modules/ia_assistant/query_bridge.py",
+      "replacement": "            rendered_path = rendered_path.replace(\n                placeholder,\n                _safe_path_segment(raw_path_params[name]),\n            )\n",
+      "source_sha256": "0db2b2f10c3886f722ad650cac43ba15f5a6995f7036de994633934e55c9e196",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            response = await client.get(\n                rendered_path,\n                params=query_params,\n                headers=headers,\n            )\n",
+      "path": "backend/modules/ia_assistant/query_bridge.py",
+      "replacement": "            request = client.build_request(\n                \"GET\",\n                rendered_path,\n                params=query_params,\n                headers=headers,\n            )\n            if not _matches_catalog_operation(\n                app, request, path_template, operation_id\n            ):\n                return {\n                    \"operation_id\": operation_id,\n                    \"ok\": False,\n                    \"error\": \"RUTA_NO_COINCIDE_CON_CATALOGO\",\n                }\n            response = await client.get(\n                rendered_path,\n                params=query_params,\n                headers=headers,\n            )\n",
+      "source_sha256": "e1f4b862e9d1f726bc430767c6fd25a1173aa6921f5f1341bd968e9d5bc0b6e8",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"Regression of the existing IA Assistant internal tool dispatch boundary.\"\"\"\n\nimport asyncio\n\nimport pytest\nfrom fastapi import FastAPI\n\nfrom modules.ia_assistant import query_bridge\n\n\n@pytest.fixture\ndef app_and_calls():\n    app = FastAPI()\n    calls = []\n\n    @app.get(\"/api/demo/run\", operation_id=\"run_demo\")\n    async def excluded_operation():\n        calls.append(\"excluded\")\n        return {\"ok\": True}\n\n    @app.get(\"/api/demo/status\", operation_id=\"status_demo\")\n    async def other_operation():\n        calls.append(\"other\")\n        return {\"ok\": True}\n\n    @app.get(\"/api/demo/{item_id}\", operation_id=\"read_demo\")\n    async def read_item(item_id: str, q: str | None = None):\n        calls.append((\"read\", item_id, q))\n        return {\"item_id\": item_id, \"q\": q}\n\n    return app, calls\n\n\ndef _execute(app, value, query=None):\n    return asyncio.run(query_bridge.execute_catalog_operation(\n        app,\n        query_bridge.build_readonly_catalog(app),\n        {\n            \"operation_id\": \"read_demo\",\n            \"path_params\": {\"item_id\": value},\n            \"query_params\": query or {},\n        },\n    ))\n\n\n@pytest.mark.parametrize(\"value\", [\"run\", \"status\"])\ndef test_rejects_other_asgi_operations_before_dispatch(app_and_calls, value):\n    app, calls = app_and_calls\n    result = _execute(app, value)\n    assert result[\"ok\"] is False\n    assert result[\"error\"] == \"RUTA_NO_COINCIDE_CON_CATALOGO\"\n    assert calls == []\n\n\n@pytest.mark.parametrize(\"value\", [\n    None, \"\", \".\", \"..\", \"folder/item\", \"folder\\\\item\",\n    \"%2f\", \"%2e%2e\", \"bad\\nvalue\", \"bad\\x00value\",\n])\ndef test_rejects_ambiguous_path_segments_before_dispatch(app_and_calls, value):\n    app, calls = app_and_calls\n    result = _execute(app, value)\n    assert result[\"ok\"] is False\n    assert result[\"error\"] == \"PARAMETROS_INVALIDOS\"\n    assert calls == []\n\n\n@pytest.mark.parametrize(\"value\", [\"SKU-01\", \"A.1\", \"50%\", \"café molido\", 123])\ndef test_preserves_intended_read_operation_and_query_parameters(app_and_calls, value):\n    app, calls = app_and_calls\n    result = _execute(app, value, {\"q\": \"visible\"})\n    assert result[\"ok\"] is True\n    assert result[\"data\"] == {\"item_id\": str(value), \"q\": \"visible\"}\n    assert calls == [(\"read\", str(value), \"visible\")]\n\n\ndef test_openapi_generated_operation_id_remains_compatible():\n    app = FastAPI()\n\n    @app.get(\"/api/products/{item_id}\")\n    async def get_product(item_id: str):\n        return {\"id\": item_id}\n\n    catalog = query_bridge.build_readonly_catalog(app)\n    assert len(catalog) == 1\n    result = asyncio.run(query_bridge.execute_catalog_operation(\n        app, catalog, {\n            \"operation_id\": catalog[0][\"operation_id\"],\n            \"path_params\": {\"item_id\": \"P1\"},\n        },\n    ))\n    assert result[\"ok\"] is True\n    assert result[\"data\"] == {\"id\": \"P1\"}\n",
+      "path": "backend/tests/test_ia_assistant_tool_route_identity.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-JARVIS-IMP02A1-TOOL-ROUTE-IDENTITY",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/ia_assistant/query_bridge.py",
+        "backend/tests/test_ia_assistant_tool_route_identity.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_ia_assistant_system_access.py",
+        "backend/tests/test_ia_assistant_tool_route_identity.py",
+        "backend/tests/test_ia_contextual_comercial_contract.py",
+        "backend/tests/test_ia_global_authorized_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-5D361B61492C1A4D60010718",
+  "mode": "MUTATION",
+  "objective": "Autorizar exclusivamente IMP-02A.1 paquete PREP-IA_ASSISTANT-F03998E3456B SHA256 f03998e3456b0dcdf31a2ed0f009305a845010248025c7dd8bc37591b539f493: validar identidad de ruta ASGI y parámetros inequívocos en el puente interno GET del asistente con pruebas de regresión. Dos archivos en Desarrollo, sin cambiar Core, SQL, permisos, proveedor ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "IA_ASSISTANT",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "IA_ASSISTANT"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
