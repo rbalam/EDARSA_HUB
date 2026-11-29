@@ -3152,6 +3152,10 @@ def preflight_semantic_objective(
             }
 
         canonical_job = build_semantic_job(payload, current_user=current_user)
+        from tools.mirror_sync.universal_job_bridge import validate_prepublish_contract
+
+        if validate_prepublish_contract(canonical_job, repo_root=REPO_ROOT):
+            raise WorkerIngressError("PREPUBLISH_CONTRACT_INVALID")
         # P2A: Revalidate materialized Gate authorization before publish whenever authorization_ref matches an artifact
         job_auth_ref = _clean(canonical_job.get("authorization_ref"))
         if requested_mode == "MUTATION" and job_auth_ref:
