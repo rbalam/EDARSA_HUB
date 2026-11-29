@@ -1,0 +1,61 @@
+{
+  "actions": [
+    {
+      "content": "\"\"\"Server-side, non-executable inference route preparation for IA Assistant.\n\nThe existing SQL RBAC identity and the canonical Agent Execution Gate remain\nauthoritative. Policy and candidate inputs must come from a trusted server-side\npolicy resolver for the same authenticated principal, never from a client body.\nThis module accepts no prompt, session history, SQL data or transport.\n\"\"\"\n\nfrom __future__ import annotations\n\nfrom math import isfinite\nfrom typing import Iterable, Mapping\n\nfrom core.agent_capability_policy import DataClassification, PolicyContext, PolicyRequest\nfrom core.agent_execution_gate import ExecutionGateDecision, authorize_ai_inference_execution\nfrom core.ai_gateway_policy_adapter import ModelCandidate, ModelRouteRequest\nfrom modules.ia_assistant import access\n\n\ndef _denied(reason: str) -> ExecutionGateDecision:\n    return ExecutionGateDecision(False, (reason,), None)\n\n\ndef prepare_public_inference_route(\n    *,\n    current_user: dict,\n    policy_usuario_id: str,\n    route: ModelRouteRequest,\n    request: PolicyRequest,\n    context: PolicyContext,\n    candidates: Iterable[ModelCandidate],\n) -> ExecutionGateDecision:\n    \"\"\"Prepare a public-only route decision; never call a model or alter legacy chat.\"\"\"\n    access_context = access.build_ai_access_context(current_user)\n    if (\n        access_context.get(\"authorized\") is not True\n        or access_context.get(\"source\") != \"RBAC_SQL\"\n        or access_context.get(\"source_policy\") != \"EDARSAHUB_ONLY\"\n    ):\n        return _denied(\"IA_INFERENCE_RBAC_DENIED\")\n\n    sql_user_id = str(access_context.get(\"usuario_id\") or \"\").strip()\n    if not sql_user_id or sql_user_id != str(policy_usuario_id or \"\").strip():\n        return _denied(\"IA_INFERENCE_POLICY_IDENTITY_MISMATCH\")\n\n    if not isinstance(request, PolicyRequest) or not isinstance(context, PolicyContext):\n        return _denied(\"IA_INFERENCE_POLICY_REQUIRED\")\n    if not isinstance(route, ModelRouteRequest):\n        return _denied(\"IA_INFERENCE_ROUTE_REQUIRED\")\n    if request.data_classification is not DataClassification.PUBLIC:\n        return _denied(\"EGRESS_DATA_CLASSIFICATION_FORBIDDEN\")\n\n    try:\n        available = tuple(candidates)\n        if not all(isinstance(item, ModelCandidate) for item in available):\n            return _denied(\"IA_INFERENCE_CANDIDATE_INVALID\")\n        if not isinstance(context.budget_limits, Mapping):\n            return _denied(\"IA_INFERENCE_BUDGET_INVALID\")\n        numeric = [\n            request.budgets.inference_cost_usd,\n            *context.budget_limits.values(),\n            *(item.input_cost_per_1k_usd for item in available),\n            *(item.output_cost_per_1k_usd for item in available),\n        ]\n        if not all(type(value) in (int, float) and isfinite(value) for value in numeric):\n            return _denied(\"IA_INFERENCE_BUDGET_INVALID\")\n        if (\n            type(request.budgets.external_calls) is not int\n            or request.budgets.external_calls < 1\n            or type(route.estimated_input_tokens) is not int\n            or type(route.estimated_output_tokens) is not int\n        ):\n            return _denied(\"IA_INFERENCE_ESTIMATE_INVALID\")\n    except (TypeError, ValueError, OverflowError, AttributeError):\n        return _denied(\"IA_INFERENCE_POLICY_INVALID\")\n\n    return authorize_ai_inference_execution(\n        {\"allowed\": True},\n        route,\n        request,\n        context,\n        available,\n    )\n",
+      "path": "backend/modules/ia_assistant/inference_policy.py",
+      "type": "write_file"
+    },
+    {
+      "content": "\"\"\"Regression tests for the non-executable IA Assistant inference bridge.\"\"\"\n\nfrom dataclasses import replace\n\nimport pytest\n\nfrom core.agent_capability_policy import (\n    BudgetRequest,\n    DataClassification,\n    PolicyContext,\n    PolicyRequest,\n    RiskLevel,\n)\nfrom core.ai_gateway_policy_adapter import ModelCandidate, ModelRouteRequest\nfrom modules.ia_assistant import inference_policy\n\n\n@pytest.fixture\ndef parameters(monkeypatch):\n    monkeypatch.setattr(\n        inference_policy.access,\n        \"build_ai_access_context\",\n        lambda _user: {\n            \"authorized\": True,\n            \"source\": \"RBAC_SQL\",\n            \"source_policy\": \"EDARSAHUB_ONLY\",\n            \"usuario_id\": \"7\",\n        },\n    )\n    caps = frozenset({\"AI_INFERENCE\"})\n    scopes = frozenset({\n        \"ai:provider:provider-a\",\n        \"ai:model:provider-a/model-cheap\",\n        \"ai:model:provider-a/model-expensive\",\n    })\n    context = PolicyContext(\n        user_allowed_capabilities=caps,\n        agent_allowed_capabilities=caps,\n        environment_allowed_capabilities=caps,\n        policy_allowed_capabilities=caps,\n        user_allowed_scopes=scopes,\n        agent_allowed_scopes=scopes,\n        environment_allowed_scopes=scopes,\n        policy_allowed_scopes=scopes,\n        budget_limits={\n            \"runtime_seconds\": 60,\n            \"files_changed\": 0,\n            \"lines_changed\": 0,\n            \"external_calls\": 1,\n            \"sql_rows\": 0,\n            \"inference_cost_usd\": 1.0,\n        },\n    )\n    request = PolicyRequest(\n        capabilities=caps,\n        scopes=scopes,\n        risk=RiskLevel.R1,\n        data_classification=DataClassification.PUBLIC,\n        budgets=BudgetRequest(external_calls=1, inference_cost_usd=0.50),\n        external_egress=True,\n        procedure=\"ai-model-routing\",\n    )\n    common = {\n        \"capabilities\": frozenset({\"TEXT\"}),\n        \"allowed_data_classifications\": frozenset({DataClassification.PUBLIC}),\n        \"max_risk\": RiskLevel.R2,\n    }\n    candidates = (\n        ModelCandidate(\"provider-a\", \"model-expensive\", input_cost_per_1k_usd=0.05,\n                       output_cost_per_1k_usd=0.10, **common),\n        ModelCandidate(\"provider-a\", \"model-cheap\", input_cost_per_1k_usd=0.01,\n                       output_cost_per_1k_usd=0.02, **common),\n    )\n    return dict(\n        current_user={\"email\": \"test@example.com\"},\n        policy_usuario_id=\"7\",\n        route=ModelRouteRequest(frozenset({\"TEXT\"}), 1000, 1000),\n        request=request,\n        context=context,\n        candidates=candidates,\n    )\n\n\ndef test_prepares_canonical_lowest_cost_route_without_transport(parameters):\n    decision = inference_policy.prepare_public_inference_route(**parameters)\n    assert decision.allowed is True\n    assert decision.downstream.prepared.provider == \"provider-a\"\n    assert decision.downstream.prepared.model == \"model-cheap\"\n    assert decision.downstream.prepared.estimated_cost_usd == pytest.approx(0.03)\n\n\ndef test_denies_rbac_before_model_routing(parameters, monkeypatch):\n    monkeypatch.setattr(\n        inference_policy.access, \"build_ai_access_context\",\n        lambda _user: {\"authorized\": False, \"source\": \"RBAC_SQL\"},\n    )\n    monkeypatch.setattr(\n        inference_policy, \"authorize_ai_inference_execution\",\n        lambda *_args: pytest.fail(\"gateway reached without RBAC\"),\n    )\n    decision = inference_policy.prepare_public_inference_route(**parameters)\n    assert decision.allowed is False\n    assert decision.downstream is None\n\n\ndef test_denies_policy_for_different_sql_principal(parameters):\n    parameters[\"policy_usuario_id\"] = \"8\"\n    decision = inference_policy.prepare_public_inference_route(**parameters)\n    assert decision.allowed is False\n    assert \"IA_INFERENCE_POLICY_IDENTITY_MISMATCH\" in decision.reasons\n\n\n@pytest.mark.parametrize(\"classification\", [\n    DataClassification.INTERNAL,\n    DataClassification.CONFIDENTIAL,\n    DataClassification.PII,\n    DataClassification.FINANCIAL_PRIVATE,\n    DataClassification.SECRET,\n    \"PUBLIC\",\n])\ndef test_denies_nonpublic_or_untyped_classification(parameters, classification):\n    parameters[\"request\"] = replace(\n        parameters[\"request\"], data_classification=classification,\n    )\n    decision = inference_policy.prepare_public_inference_route(**parameters)\n    assert decision.allowed is False\n    assert \"EGRESS_DATA_CLASSIFICATION_FORBIDDEN\" in decision.reasons\n    assert decision.downstream is None\n\n\ndef test_denies_missing_authoritative_policy_context(parameters):\n    parameters[\"context\"] = None\n    assert inference_policy.prepare_public_inference_route(**parameters).allowed is False\n\n\ndef test_respects_missing_effective_provider_scope(parameters):\n    parameters[\"context\"] = replace(\n        parameters[\"context\"], user_allowed_scopes=frozenset(),\n    )\n    decision = inference_policy.prepare_public_inference_route(**parameters)\n    assert decision.allowed is False\n    assert \"SCOPE_NOT_EFFECTIVE\" in decision.reasons\n\n\ndef test_respects_canonical_cost_budget(parameters):\n    parameters[\"request\"] = replace(\n        parameters[\"request\"],\n        budgets=BudgetRequest(external_calls=1, inference_cost_usd=0.001),\n    )\n    decision = inference_policy.prepare_public_inference_route(**parameters)\n    assert decision.allowed is False\n    assert \"AI_GATEWAY_NO_AUTHORIZED_ROUTE\" in decision.reasons\n\n\ndef test_rejects_nonfinite_candidate_cost(parameters):\n    parameters[\"candidates\"] = (\n        replace(parameters[\"candidates\"][0], input_cost_per_1k_usd=float(\"nan\")),\n    )\n    decision = inference_policy.prepare_public_inference_route(**parameters)\n    assert decision.allowed is False\n    assert \"IA_INFERENCE_BUDGET_INVALID\" in decision.reasons\n\n\ndef test_rejects_no_external_call_budget(parameters):\n    parameters[\"request\"] = replace(\n        parameters[\"request\"],\n        budgets=BudgetRequest(external_calls=0, inference_cost_usd=0.50),\n    )\n    decision = inference_policy.prepare_public_inference_route(**parameters)\n    assert decision.allowed is False\n    assert \"IA_INFERENCE_ESTIMATE_INVALID\" in decision.reasons\n",
+      "path": "backend/tests/test_ia_assistant_inference_policy.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-JARVIS-IMP01A2A-PUBLIC-INFERENCE-BRIDGE",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/ia_assistant/inference_policy.py",
+        "backend/tests/test_ia_assistant_inference_policy.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_ai_gateway_policy_adapter.py",
+        "backend/tests/test_ia_assistant_inference_policy.py",
+        "backend/tests/test_ia_global_authorized_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-1F2837463E048E37BB4BE921",
+  "mode": "MUTATION",
+  "objective": "Autorizar exclusivamente IMP-01A.2a paquete PREP-IA_ASSISTANT-AB74200660F3 SHA256 ab74200660f315cc577195950df939e2f764c5b530ab948efecdf6aca3727468: puente no ejecutable de autorización pública RBAC SQL y AI Gateway con pruebas de regresión. Solo dos archivos nuevos en Desarrollo; sin cambiar flujo empresarial, Core, SQL, proveedor ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "IA_ASSISTANT",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "IA_ASSISTANT"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
