@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 70,
+        "paths": [
+          "backend/core/scheduler/",
+          "backend/modules/integrations_runtime/"
+        ],
+        "search_terms": [
+          "rate_limit",
+          "quota",
+          "throttle",
+          "max_instances",
+          "semaphore",
+          "lease",
+          "concurrency",
+          "Retry-After",
+          "distributed_lock"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-5EDAC93C421E50C20AAF0A7F",
+  "mode": "READ_ONLY",
+  "objective": "Gate 5C3: auditar exclusivamente contratos existentes de cuotas, concurrencia, leases y throttling del Scheduler canonico e integraciones runtime para decidir reutilizacion sin motor paralelo.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INTEGRATIONS_TOAST",
+    "conflict_domains": [
+      "INTEGRATIONS_TOAST"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
