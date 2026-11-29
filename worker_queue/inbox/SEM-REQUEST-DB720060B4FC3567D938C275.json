@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 80,
+        "paths": [
+          "backend/server.py",
+          "backend/tests_guardrails/test_no_hardcode_unidades.py"
+        ],
+        "search_terms": [
+          "tablero_ejecutivo_fallback",
+          "dashboard_comercial_v2_fallback",
+          "_fallback",
+          "DATA_OK",
+          "sys.exit",
+          "rglob",
+          "HARD",
+          "UNIDADES"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-DB720060B4FC3567D938C275",
+  "mode": "READ_ONLY",
+  "objective": "Auditar las dos rutas exactas recién habilitadas para V1.0: fallbacks comerciales con datos simulados y guardrail de unidades; recuperar evidencia de los literales y controles sin cambiar código ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS.V1.QUALITY",
+    "conflict_domains": [
+      "BOS.V1.QUALITY"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
