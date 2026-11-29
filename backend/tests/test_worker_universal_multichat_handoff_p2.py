@@ -522,6 +522,58 @@ def test_p2_section7_semantic_validation_rejects_canary_and_preserves_unsatisfie
     assert after_reconcile["resolution_stage"] == "BLOCKER_IDENTIFIED_EVIDENCE_CERTIFIED"
 
 
+def test_h2b2_historical_return_revalidates_once_without_losing_certification(tmp_path):
+    qroot = _setup_queue(tmp_path)
+    actor = _canonical_actor()
+    registered = handoff_mod.register_cross_domain_handoff(
+        {
+            "objective": "Verify SQL notification queue visibility in EDARSAHUB.",
+            "bounded_context": "CATALOGO_AMPLIADO_NOTIFICATIONS",
+            "mode": "READ_ONLY",
+            "request_key": "h2b2-historical-revalidate-1",
+            "constraints": {
+                "target_domain": "CONEXIONES_COMUNICACIONES",
+                "acceptance_criteria": [
+                    "distinguish_queue_absence_from_metadata_visibility",
+                    "production_touched_false",
+                ],
+                "auto_dispatch": False,
+            },
+        },
+        current_user=actor, state_root=qroot,
+    )
+    hid = registered["handoff_id"]
+    job_id = "SEM-H2B2-HIST-REPO-1"
+    _write_certified_result(qroot, job_id, domain="CONEXIONES_COMUNICACIONES")
+    original = handoff_mod.load_handoff(hid, state_root=qroot)
+    original["resolution_job_id"] = job_id
+    original["lifecycle_state"] = "RETURNED_TO_SOURCE"
+    original["dependency_satisfied"] = True
+    original["certification"] = "CERTIFIED_READ_ONLY"
+    original["semantic_validation"] = {
+        "satisfied": True, "capability_used": None, "details": {},
+        "met_criteria": original["acceptance_criteria"], "unmet_criteria": [],
+    }
+    old_link = {"resolution_job_id": job_id, "certification": "CERTIFIED_READ_ONLY"}
+    original["evidence_link"] = dict(old_link)
+    handoff_mod.save_handoff(original, state_root=qroot)
+
+    handoff_mod.reconcile_cross_domain_handoffs(state_root=qroot)
+    first = handoff_mod.load_handoff(hid, state_root=qroot)
+    assert first["lifecycle_state"] == "ESCALATED_HUMAN_REQUIRED"
+    assert first["dependency_satisfied"] is False
+    assert first["certification"] == "CERTIFIED_READ_ONLY"
+    assert first["evidence_link"] == old_link
+    assert first["semantic_validation"]["satisfied"] is False
+    assert "distinguish_queue_absence_from_metadata_visibility" in first["semantic_validation"]["unmet_criteria"]
+    previous_history = first["history_count"] if "history_count" in first else len(first.get("history", []))
+    handoff_mod.reconcile_cross_domain_handoffs(state_root=qroot)
+    second = handoff_mod.load_handoff(hid, state_root=qroot)
+    assert second["dependency_satisfied"] is False
+    assert second["evidence_link"] == old_link
+    assert (second["history_count"] if "history_count" in second else len(second.get("history", []))) == previous_history
+
+
 def test_h2b2_generic_repository_evidence_does_not_prove_sql():
     handoff = {
         "requested_capability": "REPOSITORY_CONTRACT_AUDIT_BOUNDED",

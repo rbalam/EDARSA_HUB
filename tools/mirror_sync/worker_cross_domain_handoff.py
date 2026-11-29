@@ -4579,6 +4579,55 @@ def reconcile_cross_domain_handoffs(
             continue
         if state == "RETURNED_TO_SOURCE":
             try:
+                # Reassess legacy generic certifications once under the current
+                # fail-closed domain criteria, without rerunning completed jobs.
+                # Do not disturb a resumed source or a certified successor.
+                prior_sem = record.get("semantic_validation")
+                criteria = list(record.get("acceptance_criteria") or [])
+                domain_criteria = [x for x in criteria if x not in _GENERIC_ACCEPTANCE_CRITERIA]
+                if (
+                    record.get("dependency_satisfied") is True
+                    and domain_criteria
+                    and not record.get("source_resumed")
+                    and not record.get("resumed_job_id")
+                    and not record.get("successor_spec")
+                    and isinstance(prior_sem, Mapping)
+                    and prior_sem.get("satisfied") is True
+                    and not prior_sem.get("capability_used")
+                    and not prior_sem.get("details")
+                ):
+                    old_jid = _clean(record.get("resolution_job_id"))
+                    verified = (
+                        _verify_terminal_result_certification(old_jid, state_root=qroot)
+                        if old_jid else None
+                    )
+                    if verified is not None:
+                        reassessed = evaluate_handoff_semantic_satisfaction(record, verified)
+                        if reassessed["satisfied"] is False:
+                            # Preserve historical certification and evidence link
+                            # while invalidating only the unsupported dependency.
+                            record["previous_semantic_validation"] = dict(prior_sem)
+                            record["semantic_validation"] = reassessed
+                            record["dependency_satisfied"] = False
+                            record["lifecycle_state"] = "ESCALATED_HUMAN_REQUIRED"
+                            record["next_allowed_action"] = "RESOLVE_SEMANTIC_BLOCKER"
+                            record["requires_human_intervention"] = True
+                            record["human_intervention_reason"] = reassessed["summary"]
+                            record["has_executor"] = False
+                            record["executor_status"] = "SEMANTIC_BLOCKER"
+                            record["exception_code"] = reassessed["exception_code"]
+                            record["exception_reason"] = reassessed["summary"]
+                            record["resolution_stage"] = reassessed["resolution_stage"]
+                            record["updated_at_utc"] = utc_now()
+                            _append_history(
+                                record, "HISTORICAL_SEMANTIC_REVALIDATION",
+                                details={"resolution_job_id": old_jid,
+                                         "unmet_criteria": reassessed["unmet_criteria"]},
+                            )
+                            save_handoff(record, state_root=qroot)
+                            reclassified_ids.append(hid)
+                            continue
+
                 resumed_jid = _clean(record.get("resumed_job_id"))
                 if resumed_jid and not record.get("successor_certification"):
                     succ_cert = _verify_terminal_result_certification(resumed_jid, state_root=qroot)
