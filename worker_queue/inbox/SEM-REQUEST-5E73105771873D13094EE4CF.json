@@ -1,0 +1,55 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 35,
+        "paths": [
+          "backend/modules/worker_console/contract.py",
+          "backend/modules/worker_console/routes.py",
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "tools/mirror_sync/readonly_audit_profiles.py",
+          "backend/tests/test_worker_gate_m2_console_rbac_sql.py"
+        ],
+        "search_terms": [
+          "query_incidents",
+          "query_capabilities",
+          "source_job_id",
+          "fetch_all_dict_readonly",
+          "WORKER_OPERATIONS_STATE_SUMMARY",
+          "SQL_READONLY_PROFILE_AUDIT",
+          "require_worker_console_access",
+          "allowed_bounded_contexts",
+          "Sys_Worker_Incidents",
+          "Sys_Worker_Capabilities"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-5E73105771873D13094EE4CF",
+  "mode": "READ_ONLY",
+  "objective": "Gate7B WORKER_CONSOLE READ_ONLY audit focalizada de habilitación de consulta SQL individual de incidente mediante la consola RBAC existente. Identificar query_incidents(source_job_id,q), query_capabilities(q), endpoint de consola y control JWT RBAC; comparar con capacidad SQL_READONLY_PROFILE_AUDIT (solo perfiles agregados) y motor semántico actual, identificar la mínima integración reutilizable sin crear worker/colas/endpoints ni ejecutar SQL no autorizado. No asumir existencia del incidente ni declarar handoff satisfecho; no mutación/Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONSOLE",
+    "conflict_domains": [
+      "WORKER_CONSOLE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
