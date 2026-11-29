@@ -1,0 +1,61 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 65,
+        "paths": [
+          "backend/core/config/edarsahub_config.py",
+          "backend/core/rbac_sql/service.py",
+          "backend/modules/rh/integridad_sql_security_readiness.py",
+          "backend/tests/test_rh_integridad_sql_security_readiness.py",
+          "backend/modules/rh/integridad_audited_access.py",
+          "backend/modules/rh/integridad_access_policy.py",
+          "backend/modules/rh/integridad_access_resolver.py",
+          "backend/core/connections/edarsahub_readonly_repository.py"
+        ],
+        "search_terms": [
+          "Encrypt",
+          "TrustServerCertificate",
+          "get_edarsahub_sql_config",
+          "sql_connection",
+          "rollback",
+          "commit",
+          "RBACSQLService",
+          "CASE",
+          "permission",
+          "audit",
+          "release_enabled",
+          "confidencial",
+          "HRLectura"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-BB49B9E9E7B119D60E2B9EB7",
+  "mode": "READ_ONLY",
+  "objective": "Gate8F5G RH Integridad focused READ_ONLY pre-implementation audit of security prerequisites NOT covered by certified 8F5D/8F5F: locate canonical SQL config resolution and credential role boundaries, existing RBAC SQL enforcement, existing SQL audit transaction implementation patterns, and RH offline readiness contracts/tests. Specifically report whether effective TLS peer validation is available as trustworthy evidence; writer permission and transactional check authorization are UNVERIFIED absent live proof; migration tables remain undeployed per prior RH metadata inspection. Assess reconciliation with sync-only/no LIVE policy. Do not claim operational certification, disclose credentials, alter code, connect operational SQL, execute migration, enable routes, or touch Production. Output minimal implementable next Gate design with ownership and certification blockers.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "RH",
+    "conflict_domains": [
+      "RH"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
