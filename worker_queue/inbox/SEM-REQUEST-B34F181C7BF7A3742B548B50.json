@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "backend/modules/worker_ingress/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "register_sql_readonly_profile",
+          "SqlReadonlyProfile",
+          "sql_readonly_profiles",
+          "SQL_PROFILE_DUPLICATE",
+          "_SQL_READONLY_PROFILES"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-B34F181C7BF7A3742B548B50",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-COMUNICACIONES-WORKERCONTROLP-206068F553E62DB7 COMUNICACIONES_DNS_REMOTE->WORKER_CONTROL_PLANE] Diagnosticar contencion recurrente del registro SQL READ_ONLY en semantic_capabilities.py y proponer modularizacion por dominio con un unico registro canonico, importacion determinista, validacion de duplicados y preservacion de perfiles existentes. Coordinar orden de cambios con Cava Socios y RH, no liberar reservas ajenas ni modificar archivos. Evaluar alternativa minima antes de refactoring.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
