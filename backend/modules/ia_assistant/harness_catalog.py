@@ -52,6 +52,7 @@ def describe_registered_capabilities(current_user: dict) -> dict:
     for spec in visible:
         items.append({
             "code": spec.code,
+            "display_name": spec.display_name_es.strip() or spec.code,
             "domain": spec.domain,
             "procedure": spec.procedure,
             "risk": spec.risk.name,

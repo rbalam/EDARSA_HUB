@@ -52,8 +52,11 @@ def test_returns_only_registry_entries_visible_by_sql_permission(monkeypatch, pe
     for item in result["capabilities"]:
         assert item["status"] == "REGISTERED_NOT_ACTIVATED"
         assert item["execution_ready"] is False
+        registered = next(spec for spec in list_domain_capabilities() if spec.code == item["code"])
+        assert item["display_name"] == registered.display_name_es
+        assert item["display_name"].strip() and item["display_name"] != item["code"]
         assert set(item) == {
-            "code", "domain", "procedure", "risk",
+            "code", "display_name", "domain", "procedure", "risk",
             "data_classification", "status", "execution_ready",
         }
 

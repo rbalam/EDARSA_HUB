@@ -22,6 +22,7 @@ class DomainCapabilitySpec:
     permission_aliases: tuple[str, ...] = ()
     side_effect: bool = False
     approval_required: bool = False
+    display_name_es: str = ''
 
     def __post_init__(self) -> None:
         for field_name in ('code', 'domain', 'procedure', 'required_permission'):
@@ -43,6 +44,7 @@ class DomainCapabilitySpec:
 _CAPABILITIES: Mapping[str, DomainCapabilitySpec] = {
     'FINANCE_RECONCILIATION_ANALYZE': DomainCapabilitySpec(
         code='FINANCE_RECONCILIATION_ANALYZE',
+        display_name_es='Analizar conciliaciones financieras',
         domain='FINANZAS',
         procedure='finance-reconciliation-analyze',
         required_permission='TES_CUADRES_Z_VER',
@@ -52,6 +54,7 @@ _CAPABILITIES: Mapping[str, DomainCapabilitySpec] = {
     ),
     'FINANCE_RECONCILIATION_PROPOSE': DomainCapabilitySpec(
         code='FINANCE_RECONCILIATION_PROPOSE',
+        display_name_es='Proponer ajustes de conciliación',
         domain='FINANZAS',
         procedure='finance-reconciliation-propose',
         required_permission='TES_CUADRES_Z_VER',
@@ -61,6 +64,7 @@ _CAPABILITIES: Mapping[str, DomainCapabilitySpec] = {
     ),
     'COMMUNICATION_READ': DomainCapabilitySpec(
         code='COMMUNICATION_READ',
+        display_name_es='Consultar comunicaciones',
         domain='COMMUNICATIONS',
         procedure='communication-read',
         required_permission='NOTIFICACIONES_VER',
@@ -70,6 +74,7 @@ _CAPABILITIES: Mapping[str, DomainCapabilitySpec] = {
     ),
     'COMMUNICATION_CLASSIFY': DomainCapabilitySpec(
         code='COMMUNICATION_CLASSIFY',
+        display_name_es='Clasificar comunicaciones',
         domain='COMMUNICATIONS',
         procedure='communication-classify',
         required_permission='NOTIFICACIONES_VER',
@@ -79,6 +84,7 @@ _CAPABILITIES: Mapping[str, DomainCapabilitySpec] = {
     ),
     'COMMUNICATION_DRAFT_REPLY': DomainCapabilitySpec(
         code='COMMUNICATION_DRAFT_REPLY',
+        display_name_es='Preparar borradores de respuesta',
         domain='COMMUNICATIONS',
         procedure='communication-draft-reply',
         required_permission='NOTIFICACIONES_VER',
@@ -88,6 +94,7 @@ _CAPABILITIES: Mapping[str, DomainCapabilitySpec] = {
     ),
     'PURCHASE_ANALYZE': DomainCapabilitySpec(
         code='PURCHASE_ANALYZE',
+        display_name_es='Analizar compras',
         domain='COMPRAS',
         procedure='purchase-analyze',
         required_permission='COMPRAS_FACT_VER',
@@ -97,6 +104,7 @@ _CAPABILITIES: Mapping[str, DomainCapabilitySpec] = {
     ),
     'PURCHASE_PROPOSE': DomainCapabilitySpec(
         code='PURCHASE_PROPOSE',
+        display_name_es='Proponer acciones de compras',
         domain='COMPRAS',
         procedure='purchase-propose',
         required_permission='COMPRAS_FACT_VER',
@@ -106,6 +114,7 @@ _CAPABILITIES: Mapping[str, DomainCapabilitySpec] = {
     ),
     'INVENTORY_ANALYZE': DomainCapabilitySpec(
         code='INVENTORY_ANALYZE',
+        display_name_es='Analizar inventarios',
         domain='INVENTARIOS',
         procedure='inventory-analyze',
         required_permission='COMPRAS_INVENTARIOS_VER',
@@ -115,6 +124,7 @@ _CAPABILITIES: Mapping[str, DomainCapabilitySpec] = {
     ),
     'INVENTORY_REPLENISHMENT_PROPOSE': DomainCapabilitySpec(
         code='INVENTORY_REPLENISHMENT_PROPOSE',
+        display_name_es='Proponer reposiciones de inventario',
         domain='INVENTARIOS',
         procedure='inventory-replenishment-propose',
         required_permission='COMPRAS_INVENTARIOS_VER',
@@ -124,6 +134,7 @@ _CAPABILITIES: Mapping[str, DomainCapabilitySpec] = {
     ),
     'CRM_SUMMARIZE': DomainCapabilitySpec(
         code='CRM_SUMMARIZE',
+        display_name_es='Resumir información comercial de clientes',
         domain='CRM',
         procedure='crm-summarize',
         required_permission='COMERCIAL_VER',
@@ -133,6 +144,7 @@ _CAPABILITIES: Mapping[str, DomainCapabilitySpec] = {
     ),
     'CRM_NEXT_ACTION_PROPOSE': DomainCapabilitySpec(
         code='CRM_NEXT_ACTION_PROPOSE',
+        display_name_es='Proponer siguientes acciones comerciales',
         domain='CRM',
         procedure='crm-next-action-propose',
         required_permission='COMERCIAL_VER',
@@ -142,6 +154,7 @@ _CAPABILITIES: Mapping[str, DomainCapabilitySpec] = {
     ),
     'COMMERCIAL_KPI_ANALYZE': DomainCapabilitySpec(
         code='COMMERCIAL_KPI_ANALYZE',
+        display_name_es='Analizar indicadores comerciales',
         domain='COMERCIAL',
         procedure='commercial-kpi-analyze',
         required_permission='COMERCIAL_VER',
@@ -151,6 +164,7 @@ _CAPABILITIES: Mapping[str, DomainCapabilitySpec] = {
     ),
     'COMMERCIAL_ACTION_PROPOSE': DomainCapabilitySpec(
         code='COMMERCIAL_ACTION_PROPOSE',
+        display_name_es='Proponer acciones comerciales',
         domain='COMERCIAL',
         procedure='commercial-action-propose',
         required_permission='COMERCIAL_VER',
@@ -160,6 +174,7 @@ _CAPABILITIES: Mapping[str, DomainCapabilitySpec] = {
     ),
     'HR_DOCUMENT_ANALYZE': DomainCapabilitySpec(
         code='HR_DOCUMENT_ANALYZE',
+        display_name_es='Analizar documentos de recursos humanos',
         domain='RH',
         procedure='hr-document-analyze',
         required_permission='RH_VER',
@@ -170,6 +185,7 @@ _CAPABILITIES: Mapping[str, DomainCapabilitySpec] = {
     ),
     'HR_EMPLOYEE_CASE_SUMMARIZE': DomainCapabilitySpec(
         code='HR_EMPLOYEE_CASE_SUMMARIZE',
+        display_name_es='Resumir casos de colaboradores',
         domain='RH',
         procedure='hr-employee-case-summarize',
         required_permission='RH_VER',
@@ -180,6 +196,7 @@ _CAPABILITIES: Mapping[str, DomainCapabilitySpec] = {
     ),
     'HR_RECRUITMENT_ASSIST': DomainCapabilitySpec(
         code='HR_RECRUITMENT_ASSIST',
+        display_name_es='Asistir en reclutamiento',
         domain='RH',
         procedure='hr-recruitment-assist',
         required_permission='RH_VER',
@@ -190,6 +207,7 @@ _CAPABILITIES: Mapping[str, DomainCapabilitySpec] = {
     ),
     'HR_PAYROLL_EXPLAIN': DomainCapabilitySpec(
         code='HR_PAYROLL_EXPLAIN',
+        display_name_es='Explicar conceptos de nómina',
         domain='RH',
         procedure='hr-payroll-explain',
         required_permission='RH_VER',

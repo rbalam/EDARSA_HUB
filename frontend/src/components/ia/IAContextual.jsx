@@ -11,6 +11,7 @@ import {
 } from './iaContextualData';
 import { IAAnalysisModal } from './visualization/IAVisualizationRenderer';
 import { IA_VIEW_TYPES } from './visualization/visualizationContract';
+import IACapabilityCatalog from './IACapabilityCatalog';
 
 /**
  * IAContextual conserva exclusivamente la orquestacion conversacional.
@@ -434,6 +435,7 @@ export function IAContextualPanel({
             <X className="h-4 w-4" />
           </button>
         </header>
+        <IACapabilityCatalog dark />
 
         <div ref={scrollRef} className="flex-1 space-y-4 overflow-y-auto p-4">
           {messages.length === 0 && (
