@@ -1,0 +1,61 @@
+{
+  "actions": [
+    {
+      "content": "\"\"\"Bridge from canonical RBAC context to Cavas/COA investigation ownership.\n\nNo database connection, authorization grant, persistence or inventory mutation.\nThe context and bottle row MUST come from authenticated server-side resolvers.\n\"\"\"\nfrom dataclasses import dataclass\nfrom typing import Any, Mapping\nfrom uuid import UUID\n\n\nclass InvestigationScopeError(PermissionError):\n    pass\n\n\ndef _uuid(value: Any) -> UUID:\n    try:\n        return UUID(str(value))\n    except (ValueError, TypeError, AttributeError) as exc:\n        raise InvestigationScopeError(\"INVALID_CANONICAL_UUID\") from exc\n\n\ndef _sql_id(value: Any) -> int:\n    if type(value) is not int or value <= 0:\n        raise InvestigationScopeError(\"INVALID_CANONICAL_SQL_ID\")\n    return value\n\n\n@dataclass(frozen=True)\nclass InvestigationScope:\n    empresa_id: int\n    unidad_negocio_id: UUID\n    sucursal_id: int\n    usuario_id: int\n\n    @property\n    def cava_empresa_id(self) -> UUID:\n        \"\"\"Legacy Cavas EmpresaID represents the unit UUID, not the COA company.\"\"\"\n        return self.unidad_negocio_id\n\n\ndef resolve_investigation_scope(\n    context: Mapping[str, Any], *, unidad_negocio_id: Any,\n    empresa_id: int, sucursal_id: int,\n) -> InvestigationScope:\n    \"\"\"Bind explicit selectors to an exact allowed triple in SQL RBAC context.\n\n    The caller must first resolve contextual permissions for the action.\n    Missing/ambiguous or mismatched context cannot fall back to the first unit.\n    \"\"\"\n    if not isinstance(context, Mapping):\n        raise InvestigationScopeError(\"CANONICAL_CONTEXT_REQUIRED\")\n    company = _sql_id(empresa_id)\n    unit = _uuid(unidad_negocio_id)\n    branch = _sql_id(sucursal_id)\n    actor = _sql_id(context.get(\"usuario_id\"))\n    if (\n        _sql_id(context.get(\"empresa_activa\")) != company\n        or _uuid(context.get(\"unidad_activa\")) != unit\n        or _sql_id(context.get(\"sucursal_activa\")) != branch\n    ):\n        raise InvestigationScopeError(\"ACTIVE_CONTEXT_MISMATCH\")\n    rows = context.get(\"unidades_permitidas\")\n    if not isinstance(rows, (list, tuple)):\n        raise InvestigationScopeError(\"CANONICAL_SCOPE_REQUIRED\")\n    for row in rows:\n        if not isinstance(row, Mapping):\n            continue\n        try:\n            triple = (_sql_id(row.get(\"EmpresaID\")),\n                      _uuid(row.get(\"UnidadNegocioID\")),\n                      _sql_id(row.get(\"SucursalID\")))\n        except InvestigationScopeError:\n            continue\n        if triple == (company, unit, branch):\n            return InvestigationScope(company, unit, branch, actor)\n    raise InvestigationScopeError(\"COMPANY_UNIT_BRANCH_NOT_AUTHORIZED\")\n\n\ndef bind_bottle_to_investigation(\n    scope: InvestigationScope, *, bottle_id: Any,\n    bottle_row: Mapping[str, Any],\n) -> UUID:\n    \"\"\"Check persisted Cavas ownership; return the canonical socio UUID.\n\n    The repository must read the row under the authorized unit, and separately\n    validate current physical custody before executing a resolution.\n    \"\"\"\n    if not isinstance(scope, InvestigationScope) or not isinstance(bottle_row, Mapping):\n        raise InvestigationScopeError(\"CANONICAL_BOTTLE_REQUIRED\")\n    if (\n        _uuid(bottle_row.get(\"BotellaID\")) != _uuid(bottle_id)\n        or _uuid(bottle_row.get(\"EmpresaID\")) != scope.cava_empresa_id\n    ):\n        raise InvestigationScopeError(\"BOTTLE_SCOPE_MISMATCH\")\n    return _uuid(bottle_row.get(\"SocioID\"))\n",
+      "path": "backend/modules/cava_socios/investigation_scope.py",
+      "type": "write_file"
+    },
+    {
+      "content": "\"\"\"Offline scope contract tests; never open SQL or mutate Cavas.\"\"\"\nfrom uuid import UUID\nimport pytest\n\nfrom modules.cava_socios.investigation_scope import (\n    InvestigationScopeError, resolve_investigation_scope,\n    bind_bottle_to_investigation,\n)\n\nUNIT = \"12345678-1234-5678-1234-567812345678\"\nOTHER = \"87654321-4321-8765-4321-876543218765\"\nBOTTLE = \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\"\nSOCIO = \"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb\"\n\ndef context():\n    return {\n        \"usuario_id\": 8, \"empresa_activa\": 4, \"unidad_activa\": UNIT,\n        \"sucursal_activa\": 11,\n        \"unidades_permitidas\": [\n            {\"EmpresaID\": 4, \"UnidadNegocioID\": UNIT, \"SucursalID\": 11},\n            {\"EmpresaID\": 5, \"UnidadNegocioID\": UNIT, \"SucursalID\": 12},\n            {\"EmpresaID\": 4, \"UnidadNegocioID\": OTHER, \"SucursalID\": 11},\n        ],\n    }\n\ndef resolve(ctx=None, **overrides):\n    args = {\"empresa_id\": 4, \"unidad_negocio_id\": UNIT, \"sucursal_id\": 11}\n    args.update(overrides)\n    return resolve_investigation_scope(context() if ctx is None else ctx, **args)\n\ndef test_company_integer_and_unit_uuid_are_not_interchangeable():\n    s = resolve()\n    assert s.empresa_id == 4\n    assert s.unidad_negocio_id == UUID(UNIT)\n    assert s.cava_empresa_id == UUID(UNIT)\n    assert s.sucursal_id == 11 and s.usuario_id == 8\n\n@pytest.mark.parametrize(\"key,value\", [\n    (\"empresa_id\", 5), (\"sucursal_id\", 12), (\"unidad_negocio_id\", OTHER),\n    (\"empresa_id\", UNIT), (\"empresa_id\", True), (\"sucursal_id\", None),\n    (\"unidad_negocio_id\", \"invalid\"),\n])\ndef test_explicit_selectors_must_match_active_context(key, value):\n    with pytest.raises(InvestigationScopeError):\n        resolve(**{key: value})\n\ndef test_scope_cannot_mix_individually_permitted_company_unit_branch():\n    c = context()\n    c[\"empresa_activa\"] = 5\n    with pytest.raises(InvestigationScopeError, match=\"NOT_AUTHORIZED\"):\n        resolve(c, empresa_id=5)\n\n@pytest.mark.parametrize(\"key\", [\"usuario_id\", \"empresa_activa\", \"unidad_activa\",\n                                \"sucursal_activa\", \"unidades_permitidas\"])\ndef test_missing_context_fails_closed(key):\n    c = context()\n    del c[key]\n    with pytest.raises(InvestigationScopeError):\n        resolve(c)\n\ndef test_no_first_row_fallback():\n    c = context()\n    c[\"unidades_permitidas\"] = c[\"unidades_permitidas\"][1:]\n    with pytest.raises(InvestigationScopeError, match=\"NOT_AUTHORIZED\"):\n        resolve(c)\n\ndef bottle():\n    return {\"BotellaID\": BOTTLE, \"EmpresaID\": UNIT, \"SocioID\": SOCIO}\n\ndef test_bind_bottle_owner_from_canonical_row():\n    assert bind_bottle_to_investigation(resolve(), bottle_id=BOTTLE,\n                                        bottle_row=bottle()) == UUID(SOCIO)\n\n@pytest.mark.parametrize(\"key,value\", [\n    (\"BotellaID\", OTHER), (\"EmpresaID\", OTHER), (\"EmpresaID\", 4),\n    (\"SocioID\", None),\n])\ndef test_invalid_or_cross_unit_bottle_denied(key, value):\n    b = bottle()\n    b[key] = value\n    with pytest.raises(InvestigationScopeError):\n        bind_bottle_to_investigation(resolve(), bottle_id=BOTTLE, bottle_row=b)\n",
+      "path": "backend/tests/test_cava_socios_investigation_scope.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-CAVA-SOCIOS-G1-P0-01B2-SCOPE-A09D6907B7BC",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/cava_socios/investigation_scope.py",
+        "backend/tests/test_cava_socios_investigation_scope.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_cava_socios_investigation_scope.py",
+        "backend/tests/test_cava_socios_physical_adjustment_containment.py",
+        "backend/tests/test_cava_socios_physical_discrepancy_rules.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-FEB84DD17DFFAAABCE7294F4",
+  "mode": "MUTATION",
+  "objective": "Integrar exclusivamente el paquete autorizado PREP-CAVA_SOCIOS-A09D6907B7BC G1-P0-01B2-SCOPE de alcance corporativo y botella para expediente COA, con pruebas, sin conexiones SQL, rutas ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CAVA_SOCIOS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "CAVA_SOCIOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
