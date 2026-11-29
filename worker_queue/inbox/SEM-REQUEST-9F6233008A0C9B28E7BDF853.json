@@ -1,0 +1,61 @@
+{
+  "actions": [
+    {
+      "content": "\"\"\"Offline, fail-closed RH confidential SQL readiness assessment.\n\nThis module never opens connections, reads rows, changes connection factories,\ngrants privileges or enables confidential data release. Attestations passed here\nare advisory and MUST NOT substitute for future server-side SQL certification.\n\"\"\"\nfrom __future__ import annotations\n\nfrom dataclasses import dataclass\n\n\n@dataclass(frozen=True)\nclass SqlSecurityEvidence:\n    database_name: str\n    sql_login: str\n    server_identity_verified: bool\n    tls_encrypted: bool\n    certificate_chain_verified: bool\n    hostname_verified: bool\n    trusted_server_certificate_bypass: bool\n    writer_permission_scoped: bool\n    writer_authority_certified: bool\n    all_required_rh_tables_present: bool\n    transaction_isolation_verified: bool\n    transaction_commit_verified: bool\n    transaction_rollback_verified: bool\n    concurrent_revocation_guard_verified: bool\n    permissions_rechecked_in_transaction: bool\n    immutable_revocations_checked_in_transaction: bool\n    audit_written_in_same_transaction: bool\n    protected_read_in_same_transaction: bool\n    audit_commit_verified_before_release: bool\n\n\n@dataclass(frozen=True)\nclass SqlSecurityReadiness:\n    eligible_for_future_certification: bool\n    release_enabled: bool\n    blockers: tuple[str, ...]\n\n\ndef assess_sql_security_readiness(\n    evidence: SqlSecurityEvidence | None, *, expected_database: str = \"EDARSAHUB\"\n) -> SqlSecurityReadiness:\n    \"\"\"Evaluate externally obtained evidence without making any SQL operation.\n\n    This does NOT certify evidence provenance or establish actual permissions.\n    Only a later independent, separately authorized Gate may activate a writer.\n    \"\"\"\n    blockers: list[str] = []\n    if type(expected_database) is not str or expected_database != \"EDARSAHUB\":\n        return SqlSecurityReadiness(False, False, (\"INVALID_CANONICAL_DATABASE\",))\n    if not isinstance(evidence, SqlSecurityEvidence):\n        return SqlSecurityReadiness(False, False, (\"SECURITY_EVIDENCE_MISSING\",))\n    if evidence.database_name != expected_database:\n        blockers.append(\"DATABASE_IDENTITY_MISMATCH\")\n    if type(evidence.sql_login) is not str or not evidence.sql_login.strip():\n        blockers.append(\"SQL_LOGIN_UNVERIFIED\")\n    elif evidence.sql_login.strip().casefold() == \"hrlectura\":\n        blockers.append(\"READONLY_IDENTITY_CANNOT_AUDIT_WRITE\")\n    checks = (\n        (\"server_identity_verified\", \"SERVER_IDENTITY_UNVERIFIED\"),\n        (\"tls_encrypted\", \"TLS_REQUIRED\"),\n        (\"certificate_chain_verified\", \"CERTIFICATE_CHAIN_UNVERIFIED\"),\n        (\"hostname_verified\", \"TLS_HOSTNAME_UNVERIFIED\"),\n        (\"writer_permission_scoped\", \"WRITER_PRIVILEGES_UNVERIFIED\"),\n        (\"writer_authority_certified\", \"WRITER_AUTHORITY_NOT_CERTIFIED\"),\n        (\"all_required_rh_tables_present\", \"RH_SCHEMA_NOT_DEPLOYED\"),\n        (\"transaction_isolation_verified\", \"TRANSACTION_ISOLATION_UNVERIFIED\"),\n        (\"transaction_commit_verified\", \"TRANSACTION_COMMIT_UNVERIFIED\"),\n        (\"transaction_rollback_verified\", \"TRANSACTION_ROLLBACK_UNVERIFIED\"),\n        (\"concurrent_revocation_guard_verified\", \"REVOCATION_CONCURRENCY_UNVERIFIED\"),\n        (\"permissions_rechecked_in_transaction\", \"RBAC_TRANSACTION_CHECK_MISSING\"),\n        (\"immutable_revocations_checked_in_transaction\", \"REVOCATION_TRANSACTION_CHECK_MISSING\"),\n        (\"audit_written_in_same_transaction\", \"ATOMIC_AUDIT_MISSING\"),\n        (\"protected_read_in_same_transaction\", \"ATOMIC_READ_MISSING\"),\n        (\"audit_commit_verified_before_release\", \"AUDIT_COMMIT_UNVERIFIED\"),\n    )\n    for name, reason in checks:\n        if getattr(evidence, name) is not True:\n            blockers.append(reason)\n    if evidence.trusted_server_certificate_bypass is not False:\n        blockers.append(\"CERTIFICATE_BYPASS_FORBIDDEN\")\n    return SqlSecurityReadiness(not blockers, False, tuple(blockers))\n\n\ndef review_odbc_transport_flags(connection_options: str) -> SqlSecurityReadiness:\n    \"\"\"Parse transport policy text only; never connect or reveal credentials.\n\n    Duplicate or malformed flags are fail-closed, and missing Encrypt and\n    TrustServerCertificate are not assumed secure (ODBC driver defaults vary).\n    \"\"\"\n    if type(connection_options) is not str or not connection_options:\n        return SqlSecurityReadiness(False, False, (\"ODBC_OPTIONS_MISSING\",))\n    options: dict[str, str] = {}\n    blockers: list[str] = []\n    for option in connection_options.split(\";\"):\n        if not option.strip():\n            continue\n        if \"=\" not in option:\n            blockers.append(\"ODBC_OPTIONS_MALFORMED\")\n            continue\n        key, value = option.split(\"=\", 1)\n        key = key.strip().lower().replace(\" \", \"\")\n        if not key or key in options:\n            blockers.append(\"ODBC_OPTIONS_DUPLICATED_OR_INVALID\")\n        else:\n            options[key] = value.strip().lower()\n    if options.get(\"encrypt\") not in (\"yes\", \"true\", \"mandatory\", \"strict\"):\n        blockers.append(\"ODBC_TLS_REQUIRED\")\n    if options.get(\"trustservercertificate\") not in (\"no\", \"false\"):\n        blockers.append(\"ODBC_CERTIFICATE_VALIDATION_REQUIRED\")\n    # These flags cannot prove a real successful, correctly verified TLS session.\n    return SqlSecurityReadiness(not blockers, False, tuple(blockers))\n",
+      "path": "backend/modules/rh/integridad_sql_security_readiness.py",
+      "type": "write_file"
+    },
+    {
+      "content": "\"\"\"No-network hermetic RH SQL security readiness contract tests.\"\"\"\nfrom dataclasses import replace\n\nimport pytest\n\nfrom modules.rh.integridad_sql_security_readiness import (\n    SqlSecurityEvidence, assess_sql_security_readiness,\n    review_odbc_transport_flags,\n)\n\n\ndef good_evidence() -> SqlSecurityEvidence:\n    return SqlSecurityEvidence(\n        database_name=\"EDARSAHUB\", sql_login=\"scoped_rh_writer\",\n        server_identity_verified=True, tls_encrypted=True,\n        certificate_chain_verified=True, hostname_verified=True,\n        trusted_server_certificate_bypass=False,\n        writer_permission_scoped=True, writer_authority_certified=True,\n        all_required_rh_tables_present=True,\n        transaction_isolation_verified=True, transaction_commit_verified=True,\n        transaction_rollback_verified=True,\n        concurrent_revocation_guard_verified=True,\n        permissions_rechecked_in_transaction=True,\n        immutable_revocations_checked_in_transaction=True,\n        audit_written_in_same_transaction=True,\n        protected_read_in_same_transaction=True,\n        audit_commit_verified_before_release=True,\n    )\n\n\ndef test_missing_evidence_fails_closed():\n    result = assess_sql_security_readiness(None)\n    assert result.blockers == (\"SECURITY_EVIDENCE_MISSING\",)\n    assert result.release_enabled is False\n\n\ndef test_complete_mock_evidence_never_enables_release():\n    result = assess_sql_security_readiness(good_evidence())\n    assert result.eligible_for_future_certification is True\n    assert result.release_enabled is False\n\n\n@pytest.mark.parametrize(\"field\", [\n    \"server_identity_verified\", \"tls_encrypted\",\n    \"certificate_chain_verified\", \"hostname_verified\",\n    \"writer_permission_scoped\", \"writer_authority_certified\",\n    \"all_required_rh_tables_present\", \"transaction_isolation_verified\",\n    \"transaction_commit_verified\", \"transaction_rollback_verified\",\n    \"concurrent_revocation_guard_verified\",\n    \"permissions_rechecked_in_transaction\",\n    \"immutable_revocations_checked_in_transaction\",\n    \"audit_written_in_same_transaction\",\n    \"protected_read_in_same_transaction\",\n    \"audit_commit_verified_before_release\",\n])\n@pytest.mark.parametrize(\"invalid\",[False, None, 1])\ndef test_each_unverified_attestation_blocks(field, invalid):\n    result = assess_sql_security_readiness(replace(good_evidence(), **{field: invalid}))\n    assert result.eligible_for_future_certification is False\n    assert result.release_enabled is False\n    assert result.blockers\n\n\ndef test_readonly_writer_identity_blocked():\n    result = assess_sql_security_readiness(replace(good_evidence(), sql_login=\"HRLectura\"))\n    assert \"READONLY_IDENTITY_CANNOT_AUDIT_WRITE\" in result.blockers\n\n\ndef test_database_and_certificate_bypass_blocked():\n    result = assess_sql_security_readiness(replace(\n        good_evidence(), database_name=\"CENTRAL2020\", trusted_server_certificate_bypass=True\n    ))\n    assert \"DATABASE_IDENTITY_MISMATCH\" in result.blockers\n    assert \"CERTIFICATE_BYPASS_FORBIDDEN\" in result.blockers\n\n\n@pytest.mark.parametrize(\"options\", [\n    \"Encrypt=no;TrustServerCertificate=yes;\",\n    \"Encrypt=no;TrustServerCertificate=no;\",\n    \"Encrypt=yes;TrustServerCertificate=yes;\",\n    \"Encrypt=yes;\",\n    \"TrustServerCertificate=no;\",\n    \"Encrypt=yes;Encrypt=no;TrustServerCertificate=no;\",\n    \"Encrypt=maybe;TrustServerCertificate=no;\",\n    \"\",\n])\ndef test_insecure_and_ambiguous_odbc_transport_options_denied(options):\n    result = review_odbc_transport_flags(options)\n    assert result.eligible_for_future_certification is False\n    assert result.release_enabled is False\n\n\ndef test_secure_odbc_options_are_not_proof_of_live_connection():\n    result = review_odbc_transport_flags(\"Encrypt=yes;TrustServerCertificate=no;\")\n    assert result.eligible_for_future_certification is True\n    assert result.release_enabled is False\n\n\ndef test_policy_has_no_sql_runtime_or_routes():\n    from pathlib import Path\n    src = (Path(__file__).resolve().parents[1] / \"modules/rh/integridad_sql_security_readiness.py\").read_text()\n    for forbidden in (\"import pymssql\", \"import pyodbc\", \"sql_connection(\", \"execute_sql(\", \"conn.commit(\", \"conn.cursor(\"):\n        assert forbidden not in src\n",
+      "path": "backend/tests/test_rh_integridad_sql_security_readiness.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-RH-INTEGRIDAD-GATE8F5E-SQL-SECURITY-READINESS-OFFLINE-DEV-R1-20261129",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/rh/integridad_sql_security_readiness.py",
+        "backend/tests/test_rh_integridad_sql_security_readiness.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_rh_integridad_sql_security_readiness.py",
+        "backend/tests/test_rh_integridad_audited_access.py",
+        "backend/tests/test_rh_integridad_case_owner_sql.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-9F6233008A0C9B28E7BDF853",
+  "mode": "MUTATION",
+  "objective": "Gate8F5E implement offline RH SQL TLS and transactional security readiness validator and hermetic tests. Only two new RH files, no connections, no DB SQL, no route activation and no modifications to shared core; release_enabled always false. Recognize existing insecure ODBC flags as blocked. Assess untrusted attestation as preliminary only and require independent future verification.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "RH",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "RH"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
