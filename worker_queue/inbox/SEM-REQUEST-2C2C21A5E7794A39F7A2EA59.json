@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 45,
+        "paths": [
+          "backend/modules/catalogos_workflow_sql/repository.py",
+          "backend/modules/cava_socios/routes.py",
+          "backend/modules/cava_socios/service.py"
+        ],
+        "search_terms": [
+          "aprobar_solicitud",
+          "crear_solicitud_catalogo",
+          "CodigoCatalogo",
+          "SolicitadoPorUsuarioID",
+          "autoriz",
+          "CavaSocios_Movimientos",
+          "_resolve_cava_scope"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-2C2C21A5E7794A39F7A2EA59",
+  "mode": "READ_ONLY",
+  "objective": "G1-P0-01B: verificar compatibilidad real del workflow canónico SQL de Catálogos para solicitudes de aprobación de ajustes físicos CAVA_SOCIOS, incluyendo separación solicitante/aprobador, transacciones, RBAC y unidades. Solo lectura de código existente; no repetir auditoría previa de Cavas y no modificar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CAVA_SOCIOS",
+    "conflict_domains": [
+      "CAVA_SOCIOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
