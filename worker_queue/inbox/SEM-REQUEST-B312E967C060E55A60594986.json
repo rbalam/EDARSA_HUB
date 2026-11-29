@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-B02207C9652387BFF9E0DFCA"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-B312E967C060E55A60594986",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-FABRICMARKETPL-WORKERCONTROLP-B75F0D81D25A6398 FABRIC.MARKETPLACE->WORKER_CONTROL_PLANE] Registrar dependencia de reconciliacion de evidencia de certificacion del Gate 2B ya integrado al 95%; Control Plane debe diagnosticar atestacion SHA y convergencia de artefactos del job original, sin repetir mutacion ni fabricar evidencia; cierre solo con certificacion canonica del original.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
