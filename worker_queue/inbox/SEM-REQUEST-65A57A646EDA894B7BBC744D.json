@@ -1,0 +1,60 @@
+{
+  "actions": [
+    {
+      "content": "\"\"\"Gate 8H-B H2A: pure sandbox authorization contract; never dispatches messages.\n\nThis module does not import providers, write SQL, enqueue, or unlock the H1\nquarantine. Real notification delivery remains prohibited until H2 is certified.\n\"\"\"\nfrom __future__ import annotations\n\nimport hashlib\nimport json\nimport re\nfrom dataclasses import dataclass\nfrom typing import Collection\n\n_ALLOWED_ENVIRONMENTS = frozenset({\"DEVELOPMENT\", \"PREVIEW\"})\n_EVENT = \"DOCUMENTO_VENCIMIENTO\"\n_CHANNELS = frozenset({\"email\", \"whatsapp\"})\n_EMAIL_RE = re.compile(r\"^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$\")\n_PHONE_RE = re.compile(r\"^\\+[1-9][0-9]{7,14}$\")\n\n\nclass CanarySandboxDenied(ValueError):\n    \"\"\"Fail-closed sandbox precondition error.\"\"\"\n\n\n@dataclass(frozen=True)\nclass SandboxPreview:\n    event: str\n    channel: str\n    recipient: str\n    tenant_id: str\n    sandbox_key: str\n    idempotency_sha256: str\n    send_enabled: bool = False\n    queue_write_enabled: bool = False\n\n\ndef _deny(reason: str) -> None:\n    raise CanarySandboxDenied(reason)\n\n\ndef build_sandbox_preview(\n    *,\n    environment: str,\n    tenant_id: str,\n    event: str,\n    channel: str,\n    recipient: str,\n    allowed_recipients: Collection[str],\n    sandbox_key: str,\n    operator_opt_in: bool,\n    event_registered: bool,\n) -> SandboxPreview:\n    \"\"\"Validate a caller-supplied allowlist, not a source of SQL authority.\n\n    event_registered is an external proof input: callers MUST establish this\n    using the canonical EventType registry. No execution path is provided here.\n    The result is descriptive only; authorization for delivery is never granted.\n    \"\"\"\n    env = str(environment or \"\").strip().upper()\n    if env not in _ALLOWED_ENVIRONMENTS:\n        _deny(\"SANDBOX_ENVIRONMENT_FORBIDDEN\")\n    if operator_opt_in is not True:\n        _deny(\"SANDBOX_EXPLICIT_OPT_IN_REQUIRED\")\n    if event_registered is not True or event != _EVENT:\n        _deny(\"SANDBOX_CANONICAL_EVENT_NOT_REGISTERED\")\n    clean_tenant = str(tenant_id or \"\").strip()\n    clean_key = str(sandbox_key or \"\").strip()\n    clean_channel = str(channel or \"\").strip().lower()\n    clean_recipient = str(recipient or \"\").strip()\n    if not clean_tenant or len(clean_tenant) > 100 or not clean_key or len(clean_key) > 128:\n        _deny(\"SANDBOX_CONTEXT_REQUIRED\")\n    if clean_channel not in _CHANNELS:\n        _deny(\"SANDBOX_CHANNEL_UNSUPPORTED\")\n    if clean_channel == \"email\":\n        clean_recipient = clean_recipient.lower()\n        if not _EMAIL_RE.fullmatch(clean_recipient):\n            _deny(\"SANDBOX_RECIPIENT_INVALID\")\n    elif not _PHONE_RE.fullmatch(clean_recipient):\n        _deny(\"SANDBOX_RECIPIENT_INVALID\")\n    if not allowed_recipients or isinstance(allowed_recipients, (str, bytes)):\n        _deny(\"SANDBOX_ALLOWLIST_REQUIRED\")\n    normalized = {\n        str(item or \"\").strip().lower() if clean_channel == \"email\" else str(item or \"\").strip()\n        for item in allowed_recipients\n    }\n    if clean_recipient not in normalized:\n        _deny(\"SANDBOX_RECIPIENT_NOT_AUTHORIZED\")\n\n    data = {\n        \"v\": 1, \"tenant\": clean_tenant, \"event\": _EVENT,\n        \"channel\": clean_channel, \"recipient\": clean_recipient, \"key\": clean_key,\n    }\n    canonical = json.dumps(data, sort_keys=True, separators=(\",\", \":\"), ensure_ascii=False)\n    digest = hashlib.sha256(canonical.encode(\"utf-8\")).hexdigest()\n    return SandboxPreview(\n        event=_EVENT, channel=clean_channel, recipient=clean_recipient,\n        tenant_id=clean_tenant, sandbox_key=clean_key, idempotency_sha256=digest,\n    )\n",
+      "path": "backend/modules/catalogo_ampliado/h2_sandbox_contract.py",
+      "type": "write_file"
+    },
+    {
+      "content": "\"\"\"Offline H2A checks. No SQL, HTTP or message dispatch.\"\"\"\nfrom __future__ import annotations\n\nimport importlib.util\nfrom pathlib import Path\n\nimport pytest\n\nROOT = Path(__file__).resolve().parents[2]\nPATH = ROOT / \"backend/modules/catalogo_ampliado/h2_sandbox_contract.py\"\nCANARY = ROOT / \"backend/modules/catalogo_ampliado/canary_delivery.py\"\n\n\n@pytest.fixture()\ndef contract():\n    spec = importlib.util.spec_from_file_location(\"catalogo_h2a_contract_test\", PATH)\n    mod = importlib.util.module_from_spec(spec)\n    import sys\n    sys.modules[spec.name] = mod\n    spec.loader.exec_module(mod)\n    yield mod\n    sys.modules.pop(spec.name, None)\n\n\ndef _data(**overrides):\n    payload = dict(\n        environment=\"PREVIEW\", tenant_id=\"empresa-test\", event=\"DOCUMENTO_VENCIMIENTO\",\n        channel=\"email\", recipient=\"person@example.invalid\",\n        allowed_recipients=(\"person@example.invalid\",), sandbox_key=\"test-only\",\n        operator_opt_in=True, event_registered=True,\n    )\n    payload.update(overrides)\n    return payload\n\n\ndef test_preview_is_deterministic_and_never_enables_sending(contract):\n    a = contract.build_sandbox_preview(**_data())\n    b = contract.build_sandbox_preview(**_data())\n    assert a == b\n    assert len(a.idempotency_sha256) == 64\n    assert a.send_enabled is False and a.queue_write_enabled is False\n    assert contract.build_sandbox_preview(**_data(tenant_id=\"other\")).idempotency_sha256 != a.idempotency_sha256\n    assert contract.build_sandbox_preview(**_data(sandbox_key=\"different\")).idempotency_sha256 != a.idempotency_sha256\n\n\n@pytest.mark.parametrize(\"invalid,reason\", [\n    ({\"environment\": \"PRODUCTION\"}, \"SANDBOX_ENVIRONMENT_FORBIDDEN\"),\n    ({\"environment\": \"UNKNOWN\"}, \"SANDBOX_ENVIRONMENT_FORBIDDEN\"),\n    ({\"operator_opt_in\": False}, \"SANDBOX_EXPLICIT_OPT_IN_REQUIRED\"),\n    ({\"event_registered\": False}, \"SANDBOX_CANONICAL_EVENT_NOT_REGISTERED\"),\n    ({\"event\": \"OTHER\"}, \"SANDBOX_CANONICAL_EVENT_NOT_REGISTERED\"),\n    ({\"allowed_recipients\": ()}, \"SANDBOX_ALLOWLIST_REQUIRED\"),\n    ({\"allowed_recipients\": (\"different@example.invalid\",)}, \"SANDBOX_RECIPIENT_NOT_AUTHORIZED\"),\n    ({\"channel\": \"sms\"}, \"SANDBOX_CHANNEL_UNSUPPORTED\"),\n    ({\"recipient\": \"not-an-email\"}, \"SANDBOX_RECIPIENT_INVALID\"),\n    ({\"tenant_id\": \"\"}, \"SANDBOX_CONTEXT_REQUIRED\"),\n])\ndef test_fails_closed(contract, invalid, reason):\n    with pytest.raises(contract.CanarySandboxDenied, match=reason):\n        contract.build_sandbox_preview(**_data(**invalid))\n\n\ndef test_whatsapp_is_only_offline(contract):\n    result = contract.build_sandbox_preview(**_data(\n        channel=\"whatsapp\", recipient=\"+12025550123\",\n        allowed_recipients=(\"+12025550123\",)))\n    assert result.channel == \"whatsapp\"\n    assert result.send_enabled is False and result.queue_write_enabled is False\n\n\ndef test_h1_remains_quarantined_and_h2a_has_no_io():\n    h1 = CANARY.read_text(encoding=\"utf-8\")\n    h2 = PATH.read_text(encoding=\"utf-8\")\n    assert \"CATALOGO_CANARY_H2_REQUIRED\" in h1\n    assert \"raise RuntimeError(QUARANTINE_ERROR_CODE)\" in h1\n    for banned in (\"NotificationDispatcher\", \"NotificationRepository\", \"sql_connection\", \"requests.\", \"httpx.\",\n                   \"smtplib\", \"twilio\", \"enqueue(\", \"commit(\", \"connect(\"):\n        assert banned not in h2\n",
+      "path": "backend/tests/test_catalogo_ampliado_gate8h_b_h2_sandbox_contract.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-CATALOGO-GATE8HB-H2A-SANDBOX-OFFLINE-R1-20261128",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/catalogo_ampliado/h2_sandbox_contract.py",
+        "backend/tests/test_catalogo_ampliado_gate8h_b_h2_sandbox_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_catalogo_ampliado_gate8h_b_h2_sandbox_contract.py",
+        "backend/tests/test_catalogo_ampliado_gate8h_b_canary.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-65A57A646EDA894B7BBC744D",
+  "mode": "MUTATION",
+  "objective": "Gate8H-B H2A: create two authorized new files ONLY for pure offline sandbox policy and tests. H1 canary unchanged and quarantine active; no runtime wiring, no dispatch, no SQL, no real emails/WhatsApp, no Production. Tests verify fail-closed environment/opt-in/allowlist/event, stable tenant-scoped idempotency digest and zero side effects.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CATALOGO_AMPLIADO_NOTIFICATIONS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "CATALOGO_AMPLIADO_NOTIFICATIONS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
