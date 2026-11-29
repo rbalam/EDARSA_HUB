@@ -21,6 +21,7 @@ if str(ROOT) not in sys.path:
 from tools.mirror_sync import worker_maintenance_runtime as maintenance
 from tools.mirror_sync import worker_repair_capability_registry as registry
 from tools.mirror_sync import worker_repair_planner as planner
+from tools.mirror_sync.worker_result_reader import read_canonical_result
 
 MAX_FILES = 5000
 MAX_BYTES = 1_000_000
@@ -69,11 +70,12 @@ def _safe_result_summary(repair_job_id: object) -> dict | None:
     ):
         return None
     try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+        canonical = read_canonical_result(path, expected_job_id=repair_job_id)
+    except (OSError, ValueError, TypeError, json.JSONDecodeError):
         return None
-    if not isinstance(payload, dict):
+    if not canonical.terminal_result_valid or not isinstance(canonical.payload, dict):
         return None
+    payload = canonical.payload
     if payload.get("job_id") != repair_job_id:
         return None
     percent = payload.get("percent_complete")
@@ -91,6 +93,7 @@ def _safe_result_summary(repair_job_id: object) -> dict | None:
             else None
         ),
     }
+
 
 
 def _terminal_repair_certified(result: dict | None) -> bool:

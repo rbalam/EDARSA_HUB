@@ -17,6 +17,17 @@ def _write(directory, name, payload):
     (directory / name).write_text(json.dumps(payload), encoding="utf-8")
 
 
+def _mock_synthetic_canonical_result(monkeypatch):
+    """Other tests use deliberately minimal result fixtures; delegate to fake reader."""
+    def fake_reader(path, *, expected_job_id):
+        payload = json.loads(Path(path).read_text(encoding="utf-8"))
+        return SimpleNamespace(
+            terminal_result_valid=payload.get("job_id") == expected_job_id,
+            payload=payload,
+        )
+    monkeypatch.setattr(audit, "read_canonical_result", fake_reader)
+
+
 def test_g4_aggregate_and_sensitive_identifiers_never_leave_helper(tmp_path, monkeypatch):
     incident_dir = tmp_path / "incidents"
     incident_dir.mkdir()
@@ -205,6 +216,7 @@ def test_g4_focused_linkage_is_pseudonymized_and_certification_bound(
     tmp_path,
     monkeypatch,
 ):
+    _mock_synthetic_canonical_result(monkeypatch)
     incident_dir = tmp_path / "incidents"
     results_dir = tmp_path / "results"
     incident_dir.mkdir()
@@ -297,6 +309,7 @@ def test_g4_superseded_successor_is_projected_without_raw_ids(
     tmp_path,
     monkeypatch,
 ):
+    _mock_synthetic_canonical_result(monkeypatch)
     incident_dir = tmp_path / "incidents"
     results_dir = tmp_path / "results"
     incident_dir.mkdir()
@@ -454,6 +467,7 @@ def test_g4_learned_registry_projects_reusable_and_reuse_without_raw_ids(
 
 
 def test_g5_registry_only_reference_is_not_certified_linkage(tmp_path, monkeypatch):
+    _mock_synthetic_canonical_result(monkeypatch)
     incident_dir = tmp_path / "incidents"
     result_dir = tmp_path / "results"
     incident_dir.mkdir()
@@ -487,6 +501,7 @@ def test_g5_registry_only_reference_is_not_certified_linkage(tmp_path, monkeypat
 
 
 def test_g5_reuse_requires_matching_certified_result(tmp_path, monkeypatch):
+    _mock_synthetic_canonical_result(monkeypatch)
     incident_dir = tmp_path / "incidents"
     result_dir = tmp_path / "results"
     incident_dir.mkdir()
@@ -527,6 +542,7 @@ def test_g5_reuse_requires_matching_certified_result(tmp_path, monkeypatch):
 
 
 def test_g5_mismatched_job_or_missing_production_flag_fails_closed(tmp_path, monkeypatch):
+    _mock_synthetic_canonical_result(monkeypatch)
     result_dir = tmp_path / "results"
     result_dir.mkdir()
     monkeypatch.setattr(audit, "RESULTS_DIR", result_dir)
@@ -543,3 +559,69 @@ def test_g5_mismatched_job_or_missing_production_flag_fails_closed(tmp_path, mon
     result = audit._safe_result_summary("REPAIR-TEST-123")
     assert result["production_touched"] is None
     assert audit._terminal_repair_certified(result) is False
+
+
+def test_g6_history_delegates_to_canonical_certification(tmp_path, monkeypatch):
+    results = tmp_path / "results"
+    results.mkdir()
+    job = "REPAIR-CANONICAL-RECONCILED"
+    _write(results, job + ".json", {
+        "job_id": job,
+        "status": "INTEGRATED",
+        "certification": "PENDING_AUDIT_EVIDENCE",
+        "quality_gate": "PASS", "tests": "PASS",
+        "percent_complete": 95, "production_touched": False,
+    })
+    monkeypatch.setattr(audit, "RESULTS_DIR", results)
+    observed = []
+    def canonical(path, *, expected_job_id):
+        observed.append((path.name, expected_job_id))
+        return SimpleNamespace(
+            terminal_result_valid=True,
+            payload={"job_id": expected_job_id, "status": "INTEGRATED",
+                     "certification": "CERTIFIED", "quality_gate": "PASS",
+                     "tests": "PASS", "percent_complete": 100,
+                     "production_touched": False},
+        )
+    monkeypatch.setattr(audit, "read_canonical_result", canonical)
+    summary = audit._safe_result_summary(job)
+    assert observed == [(job + ".json", job)]
+    assert summary["certification"] == "CERTIFIED"
+    assert summary["percent_complete"] == 100
+    assert audit._terminal_repair_certified(summary) is True
+
+
+def test_g6_history_rejects_invalid_canonical_result(tmp_path, monkeypatch):
+    results = tmp_path / "results"
+    results.mkdir()
+    job = "REPAIR-CANONICAL-INVALID"
+    _write(results, job + ".json", {
+        "job_id": job, "status": "INTEGRATED",
+        "certification": "PENDING_AUDIT_EVIDENCE",
+        "production_touched": False,
+    })
+    monkeypatch.setattr(audit, "RESULTS_DIR", results)
+    monkeypatch.setattr(
+        audit, "read_canonical_result",
+        lambda path, *, expected_job_id: SimpleNamespace(
+            terminal_result_valid=False,
+            payload={"job_id": expected_job_id, "certification": "CERTIFIED"},
+        ),
+    )
+    assert audit._safe_result_summary(job) is None
+    monkeypatch.setattr(
+        audit, "read_canonical_result",
+        lambda path, *, expected_job_id: SimpleNamespace(
+            terminal_result_valid=True,
+            payload={"job_id": "OTHER-JOB", "certification": "CERTIFIED"},
+        ),
+    )
+    assert audit._safe_result_summary(job) is None
+    monkeypatch.setattr(
+        audit, "read_canonical_result",
+        lambda path, *, expected_job_id: (_ for _ in ()).throw(ValueError("tampered")),
+    )
+    assert audit._safe_result_summary(job) is None
+    (results / (job + ".json")).unlink()
+    (results / (job + ".json")).symlink_to(tmp_path / "sensitive.txt")
+    assert audit._safe_result_summary(job) is None
