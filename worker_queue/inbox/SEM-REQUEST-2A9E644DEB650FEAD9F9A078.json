@@ -1,0 +1,81 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "def submit_objective(\n    request_payload: Mapping[str, Any],\n    *,\n    current_user: Mapping[str, Any],\n) -> dict[str, Any]:\n    payload = dict(request_payload)\n    _assert_no_sensitive_keys(payload)\n",
+      "path": "backend/modules/worker_ingress/service.py",
+      "replacement": "def _expand_prepared_submission(\n    payload: Mapping[str, Any], *, current_user: Mapping[str, Any]\n) -> dict[str, Any]:\n    \"\"\"Expand an explicit package submission through the canonical mutation ingress.\"\"\"\n    constraints = payload.get(\"constraints\")\n    if (\n        _clean(payload.get(\"capability\")).upper() != \"PREPARED_CHANGE_LIFECYCLE\"\n        or not isinstance(constraints, Mapping)\n        or _clean(constraints.get(\"action\")).upper() != \"SUBMIT\"\n    ):\n        return dict(payload)\n    if _clean(payload.get(\"mode\")).upper() != \"MUTATION\":\n        raise WorkerIngressError(\"SEMANTIC_CAPABILITY_MODE_MISMATCH\")\n    if set(constraints) != {\"action\", \"prepared_id\", \"package_sha256\", \"authorization_ref\"}:\n        raise WorkerIngressError(\"SEMANTIC_CONSTRAINTS_UNSUPPORTED\")\n    _assert_mutation_rbac(current_user)\n    from tools.mirror_sync import worker_lifecycle_recovery as lifecycle_mod\n    import hmac\n\n    domain = _clean(payload.get(\"bounded_context\")).upper()\n    if not domain:\n        raise WorkerIngressError(\"BOUNDED_CONTEXT_REQUIRED\")\n    try:\n        package = lifecycle_mod.get_prepared_change_package(\n            _clean(constraints.get(\"prepared_id\")), current_user=current_user,\n            domain=domain, state_root=STATE_ROOT, repo_root=REPO_ROOT,\n        )\n    except lifecycle_mod.GateAuthorizationError as exc:\n        raise WorkerIngressError(str(exc)) from exc\n    if package.get(\"status\") != \"PREPARED\" or package.get(\"expired\") is not False:\n        raise WorkerIngressError(\"PREPARED_CHANGE_NOT_ACTIVE\")\n    digest = _clean(constraints.get(\"package_sha256\"))\n    if not re.fullmatch(r\"[0-9a-f]{64}\", digest) or not hmac.compare_digest(\n        digest, _clean(package.get(\"package_sha256\"))\n    ):\n        raise WorkerIngressError(\"PREPARED_CHANGE_INTEGRITY_MISMATCH\")\n    if package.get(\"live_sha_intact\") is not True:\n        raise WorkerIngressError(\"PREPARED_CHANGE_SOURCE_DRIFT\")\n    if _clean(package.get(\"domain\")).upper() != domain:\n        raise WorkerIngressError(\"PREPARED_DOMAIN_MISMATCH\")\n    auth_ref = _clean(constraints.get(\"authorization_ref\"))\n    checked = lifecycle_mod.revalidate_gate_authorization_for_mutation(\n        auth_ref, domain=domain, requested_paths=package[\"target_paths\"],\n        requested_operations=package[\"authorized_operations\"],\n        expected_base_head_sha=package[\"base_head_sha\"],\n        state_root=STATE_ROOT, repo_root=REPO_ROOT, verify_live_sha=True,\n    )\n    if checked.get(\"authorized\") is not True:\n        raise WorkerIngressError(str(checked.get(\"reason\") or \"AUTHORIZATION_DENIED\"))\n    return {\n        \"objective\": package[\"objective\"],\n        \"bounded_context\": domain,\n        \"mode\": \"MUTATION\",\n        \"capability\": \"DEVELOPMENT_MUTATION_BOUNDED\",\n        \"request_key\": package[\"request_key\"],\n        \"constraints\": {\n            \"authorization_ref\": auth_ref,\n            \"change_spec\": package[\"change_spec\"],\n            \"verification_tests\": package[\"verification_tests\"],\n        },\n    }\n\n\ndef submit_objective(\n    request_payload: Mapping[str, Any],\n    *,\n    current_user: Mapping[str, Any],\n) -> dict[str, Any]:\n    payload = dict(request_payload)\n    _assert_no_sensitive_keys(payload)\n    payload = _expand_prepared_submission(payload, current_user=current_user)\n",
+      "source_sha256": "be202ddd97d0ac242fc31ac085e63f03973e1341e0642dcc2bc3a01be109e408",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    payload = dict(request_payload) if isinstance(request_payload, Mapping) else {}\n    try:\n        _assert_no_sensitive_keys(payload)\n        objective = _clean(payload.get(\"objective\"))\n",
+      "path": "backend/modules/worker_ingress/service.py",
+      "replacement": "    payload = dict(request_payload) if isinstance(request_payload, Mapping) else {}\n    try:\n        _assert_no_sensitive_keys(payload)\n        payload = _expand_prepared_submission(payload, current_user=current_user)\n        objective = _clean(payload.get(\"objective\"))\n",
+      "source_sha256": "cabf2146f184148eb32cad0914a83afc8c6693abe9f090f88d02096ab4c24f5e",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "_PREPARED_CHANGE_ALLOWED_CONSTRAINTS: tuple[str, ...] = (\n    \"action\",\n",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "_PREPARED_CHANGE_ALLOWED_CONSTRAINTS: tuple[str, ...] = (\n    \"action\",\n    \"authorization_ref\",\n    \"package_sha256\",\n",
+      "source_sha256": "cbed27a98920788a99e0e45f71f9d55458f898c6cfbe5e539eedf03121b2cf6a",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"Regression tests for explicit prepared package submission.\"\"\"\nimport sys\nfrom pathlib import Path\n\nimport pytest\n\nROOT = Path(__file__).resolve().parents[2]\nfor candidate in (ROOT, ROOT / \"backend\"):\n    if str(candidate) not in sys.path:\n        sys.path.insert(0, str(candidate))\n\nfrom modules.worker_ingress import service\nfrom tools.mirror_sync import worker_lifecycle_recovery as lifecycle\n\n\n@pytest.fixture\ndef scenario(monkeypatch):\n    package = {\n        \"status\": \"PREPARED\", \"expired\": False, \"live_sha_intact\": True,\n        \"domain\": \"WORKER_CONTROL_PLANE\", \"package_sha256\": \"a\" * 64,\n        \"target_paths\": [\"backend/tests/test_example.py\"],\n        \"authorized_operations\": [\"write_file\"], \"base_head_sha\": \"b\" * 40,\n        \"objective\": \"Canonical prepared objective\", \"request_key\": \"test-aap07c\",\n        \"change_spec\": [{\"operation\": \"write_file\"}], \"verification_tests\": [],\n    }\n    auth = {\"authorized\": True}\n    monkeypatch.setattr(service, \"_assert_mutation_rbac\", lambda user: None)\n    monkeypatch.setattr(lifecycle, \"get_prepared_change_package\", lambda *a, **kw: package)\n    monkeypatch.setattr(lifecycle, \"revalidate_gate_authorization_for_mutation\", lambda *a, **kw: auth)\n    payload = {\n        \"capability\": \"PREPARED_CHANGE_LIFECYCLE\", \"mode\": \"MUTATION\",\n        \"bounded_context\": \"WORKER_CONTROL_PLANE\", \"objective\": \"Submit by ID\",\n        \"constraints\": {\"action\": \"SUBMIT\", \"prepared_id\": \"PREP-TEST\",\n                        \"package_sha256\": \"a\" * 64, \"authorization_ref\": \"GO-TEST\"},\n    }\n    return payload, package, auth\n\n\ndef test_expands_registered_spec(scenario):\n    payload, package, _ = scenario\n    expanded = service._expand_prepared_submission(payload, current_user={})\n    assert expanded[\"capability\"] == \"DEVELOPMENT_MUTATION_BOUNDED\"\n    assert expanded[\"request_key\"] == package[\"request_key\"]\n    assert expanded[\"constraints\"][\"change_spec\"] == package[\"change_spec\"]\n\n\n@pytest.mark.parametrize(\"field,value\", [\n    (\"expired\", True), (\"status\", \"RELEASED\"), (\"live_sha_intact\", False),\n    (\"domain\", \"OTHER_DOMAIN\"), (\"package_sha256\", \"c\" * 64),\n])\ndef test_rejects_invalid_package(scenario, field, value):\n    payload, package, _ = scenario\n    package[field] = value\n    with pytest.raises(service.WorkerIngressError):\n        service._expand_prepared_submission(payload, current_user={})\n\n\ndef test_rejects_missing_authorization(scenario):\n    payload, _, auth = scenario\n    auth[\"authorized\"] = False\n    with pytest.raises(service.WorkerIngressError):\n        service._expand_prepared_submission(payload, current_user={})\n\n\ndef test_rejects_injected_spec(scenario):\n    payload, _, _ = scenario\n    payload[\"constraints\"][\"change_spec\"] = []\n    with pytest.raises(service.WorkerIngressError):\n        service._expand_prepared_submission(payload, current_user={})\n\n\ndef test_rejects_readonly_submit(scenario):\n    payload, _, _ = scenario\n    payload[\"mode\"] = \"READ_ONLY\"\n    with pytest.raises(service.WorkerIngressError):\n        service._expand_prepared_submission(payload, current_user={})\n",
+      "path": "backend/tests/test_worker_prepared_submit_aap07c.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-WK70-AAP07C-SUBMIT-ID-R2",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/service.py",
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_worker_prepared_submit_aap07c.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_aap07_prepared_change_and_reservations.py",
+        "backend/tests/test_worker_prepared_submit_aap07c.py",
+        "backend/tests/test_worker_prepublish_parity_p0c.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-2A9E644DEB650FEAD9F9A078",
+  "mode": "MUTATION",
+  "objective": "AAP07C: publicar por identificador y digest usando ingreso canonico con autorizacion materializada y pruebas de rechazo.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
