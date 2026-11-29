@@ -1,0 +1,84 @@
+{
+  "actions": [
+    {
+      "anchor": "@router.get(\"/overview\")",
+      "path": "backend/modules/integrations_center/routes.py",
+      "replacement": "@router.post(\"/remote-access/rdp-export\")\nasync def rdp_export(request: Request, current_user: Dict = Depends(require_permission(\"SERVIDORES_VER\"))):\n    \"\"\"Export a basic configuration; never initiate a remote session.\"\"\"\n    from fastapi.responses import Response\n    from .rdp_metadata_export import render_rdp\n    preview = await rdp_preview(request, current_user)\n    data = preview[\"data\"]\n    return Response(content=render_rdp(data[\"host\"], data[\"port\"]), media_type=\"application/octet-stream\", headers={\n        \"Content-Disposition\": 'attachment; filename=\"edarsa-remote.rdp\"',\n        \"Cache-Control\": \"no-store\",\n        \"X-Content-Type-Options\": \"nosniff\",\n    })\n\n\n",
+      "source_sha256": "ba18deb7f07f3f18f90d8bca9817685daaa6461a56bc16262c20f24f3bc07c7a",
+      "type": "insert_before"
+    },
+    {
+      "content": "\"\"\"Portable RDP metadata export without credentials or remote side effects.\"\"\"\nfrom .rdp_metadata_import import parse_rdp_address\n\n\ndef render_rdp(host: str, port: int) -> bytes:\n    \"\"\"Validate again; emit only a fixed allowlist of RDP settings.\"\"\"\n    endpoint = parse_rdp_address(host, separate_port=port)\n    address = f\"[{endpoint.host}]\" if \":\" in endpoint.host else endpoint.host\n    lines = (\n        f\"full address:s:{address}:{endpoint.port}\",\n        \"prompt for credentials:i:1\",\n        \"authentication level:i:2\",\n        \"enablecredsspsupport:i:1\",\n        \"redirectclipboard:i:0\",\n        \"redirectprinters:i:0\",\n        \"drivestoredirect:s:\",\n    )\n    return (\"\\r\\n\".join(lines) + \"\\r\\n\").encode(\"utf-16\")\n",
+      "path": "backend/modules/integrations_center/rdp_metadata_export.py",
+      "type": "write_file"
+    },
+    {
+      "anchor": "  return <section className=\"space-y-4 rounded-lg border p-4\" aria-label=\"Vista previa RDP\">",
+      "path": "frontend/src/components/RdpImportPreview.jsx",
+      "replacement": "  const exportRdp = async () => {\n    if (!result || busy) return;\n    const id = seq.current;\n    setBusy(true); setError('');\n    try {\n      const response = await api.post('/integrations-center/remote-access/rdp-export', {\n        address: result.host, port: result.port,\n      }, { responseType: 'blob' });\n      if (seq.current !== id) return;\n      const url = URL.createObjectURL(response.data);\n      const link = document.createElement('a');\n      try {\n        link.href = url;\n        link.download = 'edarsa-remote.rdp';\n        document.body.appendChild(link);\n        link.click();\n      } finally {\n        link.remove();\n        setTimeout(() => URL.revokeObjectURL(url), 1000);\n      }\n    } catch {\n      if (seq.current === id) setError('No se pudo generar el archivo. Comprueba tus permisos y vuelve a validar.');\n    } finally { if (seq.current === id) setBusy(false); }\n  };\n",
+      "source_sha256": "7e48ae2e784d40719582ea739fb3971cbc1c3df579ba168bbe7a1b5d395f0326",
+      "type": "insert_before"
+    },
+    {
+      "content": "import asyncio\nfrom pathlib import Path\n\nimport pytest\nfrom modules.integrations_center.rdp_metadata_export import render_rdp\nfrom modules.integrations_center.rdp_metadata_import import parse_rdp_metadata, RdpMetadataError\nfrom modules.integrations_center.routes import router, rdp_export\n\n\n@pytest.mark.parametrize(\"host,port\", [(\"example.net\",1379), (\"192.0.2.1\",3389), (\"2001:db8::1\",3390)])\ndef test_roundtrip(host, port):\n    payload = render_rdp(host, port)\n    parsed = parse_rdp_metadata(payload)\n    assert (parsed.host, parsed.port) == (host, port)\n    lines = payload.decode(\"utf-16\").splitlines()\n    assert len(lines) == 7\n    assert \"prompt for credentials:i:1\" in lines\n    assert \"authentication level:i:2\" in lines\n    assert not any(line.startswith((\"password\", \"username\", \"gateway\", \"alternate shell\")) for line in lines)\n\n\n@pytest.mark.parametrize(\"host,port\", [(\"example.net\\npassword 51:b:abc\",3389), (\"user@example.net\",3389), (\"example.net\",0), (\"example.net\",True)])\ndef test_invalid(host,port):\n    with pytest.raises(RdpMetadataError):\n        render_rdp(host,port)\n\n\ndef test_route_and_response():\n    class RequestStub:\n        async def stream(self):\n            yield b'{\"address\":\"example.net\",\"port\":1379}'\n    response = asyncio.run(rdp_export(RequestStub(), current_user={}))\n    assert response.headers[\"cache-control\"] == \"no-store\"\n    assert response.headers[\"content-disposition\"] == 'attachment; filename=\"edarsa-remote.rdp\"'\n    assert parse_rdp_metadata(response.body).port == 1379\n    route = next(r for r in router.routes if r.path == \"/integrations-center/remote-access/rdp-export\")\n    assert route.methods == {\"POST\"}\n    assert any(d.name == \"current_user\" for d in route.dependant.dependencies)\n    root = Path(__file__).resolve().parents[2]\n    assert 'Descargar configuración RDP' in (root / \"frontend/src/components/RdpImportPreview.jsx\").read_text()\n",
+      "path": "backend/tests/test_edarsa_connect_rdp_metadata_export.py",
+      "type": "write_file"
+    },
+    {
+      "anchor": "  </section>;",
+      "path": "frontend/src/components/RdpImportPreview.jsx",
+      "replacement": "    {result && <div className=\"space-y-2\">\n      <p>Configuración básica sin credenciales ni gateway. No conserva opciones avanzadas del archivo original. Úsala solo para equipos a los que tengas acceso autorizado; no inicia una sesión automáticamente.</p>\n      <Button type=\"button\" variant=\"outline\" disabled={busy} onClick={exportRdp}>Descargar configuración RDP</Button>\n    </div>}\n",
+      "source_sha256": "2131ac1dff314ca8e54094026d8dea787626aff61b1e182c0d9d247a364f61a1",
+      "type": "insert_before"
+    }
+  ],
+  "authorization_ref": "GO-EDARSA-CONNECT-G2B1-RDP-EXPORT-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/integrations_center/routes.py",
+        "backend/modules/integrations_center/rdp_metadata_export.py",
+        "backend/tests/test_edarsa_connect_rdp_metadata_export.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_edarsa_connect_rdp_metadata_export.py",
+        "backend/tests/test_edarsa_connect_rdp_metadata_import.py",
+        "backend/tests/test_edarsa_connect_rdp_preview.py",
+        "backend/tests/test_integrations_center_gate5b.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-222127A8D5FB919327D6F304",
+  "mode": "MUTATION",
+  "objective": "G2B.1 exportación RDP portable de metadatos validados, sin credenciales, lanzamiento, red ni persistencia; reutilizar parser certificado y permiso existente.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMUNICACIONES_DNS_REMOTE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "COMUNICACIONES_DNS_REMOTE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
