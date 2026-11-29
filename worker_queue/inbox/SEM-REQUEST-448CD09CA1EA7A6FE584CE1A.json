@@ -1,0 +1,46 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "tools/mirror_sync/"
+        ],
+        "search_terms": [
+          "SEC_RBAC_PERMISSION_MATRIX",
+          "sensitive_role_permissions",
+          "SQL_READONLY_PROFILE_AUDIT",
+          "registered_sql_readonly_profiles"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-448CD09CA1EA7A6FE584CE1A",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-COMUNICACIONES-WORKERCONTROLP-6063B8CCCAAC9272 COMUNICACIONES_DNS_REMOTE->WORKER_CONTROL_PLANE] G2B.3A continuación: resolver brecha de cobertura del perfil SEC_RBAC_PERMISSION_MATRIX certificado SEM-REQUEST-4074FB5B2E67EAABE5067665. Coordinar con SEC_RBAC y WORKER_CONTROL_PLANE la definición de perfil sellado focalizado en catálogo de módulos/acciones de acceso remoto y asignaciones efectivas agregadas, sin PII, sin SQL arbitrario, usando HRLectura y EDARSAHUB. No repetir perfil anterior. Identificar ownership y archivos exactos para habilitarlo en Desarrollo mediante PREPARED_CHANGE_LIFECYCLE y autorización posterior; no mutar en este handoff. No inferir inexistencia de permisos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
