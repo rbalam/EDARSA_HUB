@@ -2472,6 +2472,33 @@ register_sql_readonly_profile(
 )
 
 
+register_sql_readonly_profile(
+    SqlReadonlyProfile(
+        profile_code="SCHEDULER_LOCK_PERMISSIONS_METADATA",
+        description="Identidad SQL, visibilidad y permisos efectivos sobre Scheduler_DistributedLocks; sin filas operativas.",
+        bounded_contexts=("SCHEDULER", "WORKER_CONTROL_PLANE"),
+        queries=(
+            {
+                "name": "scheduler_lock_identity",
+                "sql": "SELECT DB_NAME() AS database_name, SUSER_SNAME() AS login_name, USER_NAME() AS database_user",
+            },
+            {
+                "name": "scheduler_lock_visibility",
+                "sql": "SELECT OBJECT_ID('dbo.Scheduler_DistributedLocks', 'U') AS object_id",
+            },
+            {
+                "name": "scheduler_lock_effective_permissions",
+                "sql": (
+                    "SELECT permission_name, subentity_name "
+                    "FROM sys.fn_my_permissions('dbo.Scheduler_DistributedLocks', 'OBJECT') "
+                    "ORDER BY permission_name, subentity_name"
+                ),
+            },
+        ),
+    )
+)
+
+
 def _sql_readonly_profile_audit_builder(request: Mapping[str, Any]) -> dict[str, Any]:
     context = _g3_context(request)
     c = _g3_constraints(request, {"profile_code"})
