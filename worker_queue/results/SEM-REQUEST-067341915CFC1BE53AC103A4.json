@@ -1,0 +1,268 @@
+{
+  "base_sha": "32232037c9c92178796a45d6bcf6d1c24a066c3d",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_SQL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-11-29T19:56:16Z",
+  "execution_base_sha": "32232037c9c92178796a45d6bcf6d1c24a066c3d",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-067341915CFC1BE53AC103A4",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-11-29T19:58:01Z",
+  "quality_gate": "PASS",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "sql_readonly_evidence": {
+    "checks": [
+      {
+        "connection": "readonly_sql_connection:default",
+        "evidence": [
+          {
+            "columns": [
+              "database_name",
+              "login_name",
+              "database_user",
+              "database_metadata_visibility"
+            ],
+            "name": "ia_inference_metadata_identity",
+            "row_count_returned": 1,
+            "rows": [
+              [
+                "EDARSAHUB",
+                "HRLectura",
+                "HRLectura",
+                1
+              ]
+            ],
+            "truncated": false
+          },
+          {
+            "columns": [
+              "schema_name",
+              "object_name",
+              "object_type",
+              "total_rows"
+            ],
+            "name": "ia_inference_metadata_objects",
+            "row_count_returned": 2,
+            "rows": [
+              [
+                "dbo",
+                "IA_Assistant_Mensajes",
+                "U ",
+                "2"
+              ],
+              [
+                "dbo",
+                "IA_Assistant_Sesiones",
+                "U ",
+                "2"
+              ]
+            ],
+            "truncated": false
+          },
+          {
+            "columns": [
+              "schema_name",
+              "object_name",
+              "column_id",
+              "column_name",
+              "type_name",
+              "max_length",
+              "precision",
+              "scale",
+              "is_nullable",
+              "total_rows"
+            ],
+            "name": "ia_inference_metadata_columns",
+            "row_count_returned": 12,
+            "rows": [
+              [
+                "dbo",
+                "IA_Assistant_Mensajes",
+                1,
+                "MensajeID",
+                "uniqueidentifier",
+                16,
+                0,
+                0,
+                false,
+                "12"
+              ],
+              [
+                "dbo",
+                "IA_Assistant_Mensajes",
+                2,
+                "SesionID",
+                "uniqueidentifier",
+                16,
+                0,
+                0,
+                false,
+                "12"
+              ],
+              [
+                "dbo",
+                "IA_Assistant_Mensajes",
+                3,
+                "Rol",
+                "varchar",
+                20,
+                0,
+                0,
+                false,
+                "12"
+              ],
+              [
+                "dbo",
+                "IA_Assistant_Mensajes",
+                4,
+                "Contenido",
+                "nvarchar",
+                -1,
+                0,
+                0,
+                false,
+                "12"
+              ],
+              [
+                "dbo",
+                "IA_Assistant_Mensajes",
+                5,
+                "FechaCreacion",
+                "datetime2",
+                8,
+                27,
+                7,
+                false,
+                "12"
+              ],
+              [
+                "dbo",
+                "IA_Assistant_Sesiones",
+                1,
+                "SesionID",
+                "uniqueidentifier",
+                16,
+                0,
+                0,
+                false,
+                "12"
+              ],
+              [
+                "dbo",
+                "IA_Assistant_Sesiones",
+                2,
+                "UsuarioEmail",
+                "nvarchar",
+                640,
+                0,
+                0,
+                false,
+                "12"
+              ],
+              [
+                "dbo",
+                "IA_Assistant_Sesiones",
+                3,
+                "Titulo",
+                "nvarchar",
+                600,
+                0,
+                0,
+                false,
+                "12"
+              ],
+              [
+                "dbo",
+                "IA_Assistant_Sesiones",
+                4,
+                "Modelo",
+                "varchar",
+                50,
+                0,
+                0,
+                false,
+                "12"
+              ],
+              [
+                "dbo",
+                "IA_Assistant_Sesiones",
+                5,
+                "Activo",
+                "bit",
+                1,
+                1,
+                0,
+                false,
+                "12"
+              ],
+              [
+                "dbo",
+                "IA_Assistant_Sesiones",
+                6,
+                "FechaCreacion",
+                "datetime2",
+                8,
+                27,
+                7,
+                false,
+                "12"
+              ],
+              [
+                "dbo",
+                "IA_Assistant_Sesiones",
+                7,
+                "FechaActualizacion",
+                "datetime2",
+                8,
+                27,
+                7,
+                false,
+                "12"
+              ]
+            ],
+            "truncated": false
+          },
+          {
+            "columns": [
+              "schema_name",
+              "object_name",
+              "column_name",
+              "referenced_schema",
+              "referenced_object",
+              "referenced_column",
+              "total_rows"
+            ],
+            "name": "ia_inference_metadata_relationships",
+            "row_count_returned": 1,
+            "rows": [
+              [
+                "dbo",
+                "IA_Assistant_Mensajes",
+                "SesionID",
+                "dbo",
+                "IA_Assistant_Sesiones",
+                "SesionID",
+                "1"
+              ]
+            ],
+            "truncated": false
+          }
+        ],
+        "mode": "READ_ONLY_SQL",
+        "status": "PASS"
+      }
+    ]
+  },
+  "started_at_utc": "2026-11-29T19:56:15Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente auditorias SQL de solo lectura mediante la conexion canonica HRLectura, materializo todos los entregables requeridos y no modifico repositorio, base ni Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
