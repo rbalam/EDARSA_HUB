@@ -1,0 +1,194 @@
+{
+  "base_sha": "10361d06e2a196bdeae4d6027ff1c384a6bf9e29",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-11-29T23:27:09Z",
+  "execution_base_sha": "10361d06e2a196bdeae4d6027ff1c384a6bf9e29",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-E1881EF671E6F0434D15577A",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-11-29T23:28:32Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [],
+        "certification": "CERTIFIED_OPERATIONAL",
+        "evidence_availability": {
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "repository_contract_evidence": "NOT_APPLICABLE",
+          "sql_readonly_evidence": "COMPLETE",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "COMPLETE",
+        "evidence_summary": {
+          "sql_check_count": 1,
+          "sql_query_count": 5,
+          "sql_rows_returned": 17
+        },
+        "evidence_truncated": false,
+        "failed_checks": [],
+        "files_changed": [],
+        "percent_complete": 100,
+        "production_touched": false,
+        "quality_gate": "PASS",
+        "result_status": "OPERATIONAL_COMPLETE",
+        "source_completed_at_utc": "2026-11-21T04:04:49Z",
+        "source_job_id": "EDARSAHUB-BOS-WORKER-OPS-M2-SQL-CONCILIATION-R1-20261121",
+        "source_terminal": true,
+        "sql_readonly_evidence": {
+          "checks": [
+            {
+              "connection": "readonly_sql_connection:default",
+              "evidence": [
+                {
+                  "columns": [
+                    "server_name",
+                    "db_name",
+                    "login_name",
+                    "db_user"
+                  ],
+                  "name": "worker_sql_identity",
+                  "row_count_returned": 1,
+                  "rows": [
+                    [
+                      "ns559627",
+                      "EDARSAHUB",
+                      "HRLectura",
+                      "HRLectura"
+                    ]
+                  ],
+                  "truncated": false
+                },
+                {
+                  "columns": [
+                    "schema_name",
+                    "table_name"
+                  ],
+                  "name": "worker_sql_tables",
+                  "row_count_returned": 4,
+                  "rows": [
+                    [
+                      "dbo",
+                      "Sys_Worker_Capabilities"
+                    ],
+                    [
+                      "dbo",
+                      "Sys_Worker_Incidents"
+                    ],
+                    [
+                      "dbo",
+                      "Sys_Worker_Jobs"
+                    ],
+                    [
+                      "dbo",
+                      "Sys_Worker_RecoveryEvents"
+                    ]
+                  ],
+                  "truncated": false
+                },
+                {
+                  "columns": [
+                    "schema_name",
+                    "procedure_name"
+                  ],
+                  "name": "worker_sql_procedures",
+                  "row_count_returned": 4,
+                  "rows": [
+                    [
+                      "dbo",
+                      "sp_Worker_RecordRecoveryEvent"
+                    ],
+                    [
+                      "dbo",
+                      "sp_Worker_UpsertCapability"
+                    ],
+                    [
+                      "dbo",
+                      "sp_Worker_UpsertIncident"
+                    ],
+                    [
+                      "dbo",
+                      "sp_Worker_UpsertJobState"
+                    ]
+                  ],
+                  "truncated": false
+                },
+                {
+                  "columns": [
+                    "procedure_name",
+                    "can_execute"
+                  ],
+                  "name": "worker_sql_hrlectura_permissions",
+                  "row_count_returned": 4,
+                  "rows": [
+                    [
+                      "sp_Worker_RecordRecoveryEvent",
+                      1
+                    ],
+                    [
+                      "sp_Worker_UpsertCapability",
+                      1
+                    ],
+                    [
+                      "sp_Worker_UpsertIncident",
+                      1
+                    ],
+                    [
+                      "sp_Worker_UpsertJobState",
+                      1
+                    ]
+                  ],
+                  "truncated": false
+                },
+                {
+                  "columns": [
+                    "table_name",
+                    "row_count"
+                  ],
+                  "name": "worker_sql_row_counts",
+                  "row_count_returned": 4,
+                  "rows": [
+                    [
+                      "Sys_Worker_Capabilities",
+                      "11"
+                    ],
+                    [
+                      "Sys_Worker_Incidents",
+                      "107"
+                    ],
+                    [
+                      "Sys_Worker_Jobs",
+                      "3346"
+                    ],
+                    [
+                      "Sys_Worker_RecoveryEvents",
+                      "0"
+                    ]
+                  ],
+                  "truncated": false
+                }
+              ],
+              "mode": "READ_ONLY_SQL",
+              "status": "PASS"
+            }
+          ]
+        },
+        "tests": "PASS"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-11-29T23:27:09Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
