@@ -1,0 +1,64 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "def sanitize_repository_contract_payload(value: Any) -> dict[str, Any] | None:\n    if not isinstance(value, dict):\n        return None\n    raw_checks = value.get(\"checks\")\n    if isinstance(raw_checks, list):\n        if not raw_checks or len(raw_checks) > MAX_CONTAINER_ITEMS:\n            return None\n        candidates = raw_checks\n    elif (\n        value.get(\"status\") == \"PASS\"\n        and value.get(\"mode\") == \"READ_ONLY_REPOSITORY\"\n        and isinstance(value.get(\"evidence\"), list)\n    ):\n        candidates = [value]\n    else:\n        return None\n\n    list_entry_keys = tuple(k for k in ALLOWED_REPOSITORY_ENTRY_KEYS if k not in {\"path\", \"candidate_ownership\"})\n    sanitized_checks = []\n    for check in candidates:\n        if not isinstance(check, dict):\n            return None\n        if check.get(\"status\") != \"PASS\" or check.get(\"mode\") != \"READ_ONLY_REPOSITORY\":\n            return None\n        summary, summary_ok = sanitize_repository_summary(check.get(\"summary\"))\n        if not summary_ok:\n            return None\n        evidence = check.get(\"evidence\")\n        if not isinstance(evidence, list) or len(evidence) > MAX_CONTAINER_ITEMS:\n            return None\n        entries = []\n        for entry in evidence:\n            if not isinstance(entry, dict):\n                return None\n            clean_entry: dict[str, Any] = {}\n            if \"path\" in entry:\n                clean_path = _sanitize_repo_entry_string(entry.get(\"path\"), max_length=512, allow_empty=False)\n                if clean_path is None:\n                    return None\n                clean_entry[\"path\"] = clean_path\n            if \"candidate_ownership\" in entry:\n                clean_owner = _sanitize_repo_entry_string(\n                    entry.get(\"candidate_ownership\"), max_length=128, allow_empty=True\n                )\n                if clean_owner is None:\n                    return None\n                clean_entry[\"candidate_ownership\"] = clean_owner\n            for list_key in list_entry_keys:\n                if list_key not in entry:\n                    continue\n                raw_list = entry.get(list_key)\n                if not isinstance(raw_list, list) or len(raw_list) > MAX_CONTAINER_ITEMS:\n                    return None\n                clean_list: list[str] = []\n                for item in raw_list:\n                    clean_item = _sanitize_repo_entry_string(item, max_length=256, allow_empty=False)\n                    if clean_item is None:\n                        return None\n                    clean_list.append(clean_item)\n                clean_entry[list_key] = clean_list\n            entries.append(clean_entry)\n        sanitized_checks.append({\n            \"status\": \"PASS\",\n            \"mode\": \"READ_ONLY_REPOSITORY\",\n            \"summary\": summary,\n            \"truncated\": bool(check.get(\"truncated\")),\n            \"evidence\": entries,\n        })\n    result = {\"checks\": sanitized_checks} if sanitized_checks else None\n    if result is not None:\n        encoded = json.dumps(result, ensure_ascii=False, sort_keys=True).encode(\"utf-8\")\n        if len(encoded) > MAX_SERIALIZED_BYTES:\n            for check_item in reversed(sanitized_checks):\n                ev_list = check_item.get(\"evidence\")\n                if not isinstance(ev_list, list):\n                    continue\n                while ev_list and len(encoded) > MAX_SERIALIZED_BYTES:\n                    ev_list.pop()\n                    check_item[\"truncated\"] = True\n                    encoded = json.dumps(result, ensure_ascii=False, sort_keys=True).encode(\"utf-8\")\n                if len(encoded) <= MAX_SERIALIZED_BYTES:\n                    break\n            if len(encoded) > MAX_SERIALIZED_BYTES:\n                return None\n    return result\n\n",
+      "path": "tools/mirror_sync/worker_result_semantic_extract.py",
+      "replacement": "def sanitize_repository_contract_payload(value: Any, *, diagnostics: list[str] | None = None) -> dict[str, Any] | None:\n    def reject(code: str) -> None:\n        if diagnostics is not None:\n            diagnostics.append(code)\n        return None\n\n    if not isinstance(value, dict):\n        return reject(\"INVALID_PAYLOAD\")\n    raw_checks = value.get(\"checks\")\n    if isinstance(raw_checks, list):\n        if not raw_checks or len(raw_checks) > MAX_CONTAINER_ITEMS:\n            return reject(\"CHECK_LIMIT_EXCEEDED\")\n        candidates = raw_checks\n    elif (\n        value.get(\"status\") == \"PASS\"\n        and value.get(\"mode\") == \"READ_ONLY_REPOSITORY\"\n        and isinstance(value.get(\"evidence\"), list)\n    ):\n        candidates = [value]\n    else:\n        return reject(\"INVALID_PAYLOAD\")\n\n    list_entry_keys = tuple(k for k in ALLOWED_REPOSITORY_ENTRY_KEYS if k not in {\"path\", \"candidate_ownership\"})\n    sanitized_checks = []\n    for check in candidates:\n        if not isinstance(check, dict):\n            return reject(\"INVALID_CHECK\")\n        if check.get(\"status\") != \"PASS\" or check.get(\"mode\") != \"READ_ONLY_REPOSITORY\":\n            return reject(\"INVALID_CHECK_STATUS\")\n        summary, summary_ok = sanitize_repository_summary(check.get(\"summary\"))\n        if not summary_ok:\n            return reject(\"INVALID_SUMMARY\")\n        evidence = check.get(\"evidence\")\n        if not isinstance(evidence, list) or len(evidence) > MAX_CONTAINER_ITEMS:\n            return reject(\"ENTRY_LIMIT_EXCEEDED\")\n        entries = []\n        for entry in evidence:\n            if not isinstance(entry, dict):\n                return reject(\"INVALID_ENTRY\")\n            clean_entry: dict[str, Any] = {}\n            if \"path\" in entry:\n                clean_path = _sanitize_repo_entry_string(entry.get(\"path\"), max_length=512, allow_empty=False)\n                if clean_path is None:\n                    return reject(\"INVALID_PATH\")\n                clean_entry[\"path\"] = clean_path\n            if \"candidate_ownership\" in entry:\n                clean_owner = _sanitize_repo_entry_string(\n                    entry.get(\"candidate_ownership\"), max_length=128, allow_empty=True\n                )\n                if clean_owner is None:\n                    return reject(\"INVALID_OWNERSHIP\")\n                clean_entry[\"candidate_ownership\"] = clean_owner\n            for list_key in list_entry_keys:\n                if list_key not in entry:\n                    continue\n                raw_list = entry.get(list_key)\n                if not isinstance(raw_list, list) or len(raw_list) > MAX_CONTAINER_ITEMS:\n                    return reject(\"INVALID_FIELD_LIST\")\n                clean_list: list[str] = []\n                for item in raw_list:\n                    clean_item = _sanitize_repo_entry_string(item, max_length=256, allow_empty=False)\n                    if clean_item is None:\n                        return reject(\"INVALID_FIELD_VALUE\")\n                    clean_list.append(clean_item)\n                clean_entry[list_key] = clean_list\n            entries.append(clean_entry)\n        sanitized_checks.append({\n            \"status\": \"PASS\",\n            \"mode\": \"READ_ONLY_REPOSITORY\",\n            \"summary\": summary,\n            \"truncated\": bool(check.get(\"truncated\")),\n            \"evidence\": entries,\n        })\n    result = {\"checks\": sanitized_checks} if sanitized_checks else None\n    if result is not None:\n        encoded = json.dumps(result, ensure_ascii=False, sort_keys=True).encode(\"utf-8\")\n        if len(encoded) > MAX_SERIALIZED_BYTES:\n            for check_item in reversed(sanitized_checks):\n                ev_list = check_item.get(\"evidence\")\n                if not isinstance(ev_list, list):\n                    continue\n                while ev_list and len(encoded) > MAX_SERIALIZED_BYTES:\n                    ev_list.pop()\n                    check_item[\"truncated\"] = True\n                    encoded = json.dumps(result, ensure_ascii=False, sort_keys=True).encode(\"utf-8\")\n                if len(encoded) <= MAX_SERIALIZED_BYTES:\n                    break\n            if len(encoded) > MAX_SERIALIZED_BYTES:\n                return reject(\"SERIALIZED_SIZE_EXCEEDED\")\n    return result\n\n",
+      "source_sha256": "451cfea042a09ff8bf7e4b94c541fb3388cfe1f3e38ec57d7dd3ce02fbae0975",
+      "type": "replace_text"
+    },
+    {
+      "anchor": "def test_ingress_preserves_sanitized_maintenance_evidence():",
+      "path": "backend/tests/test_worker_maintenance_history_readonly.py",
+      "replacement": "@pytest.mark.parametrize(\"symbols, expected_code\", [\n    ([\"safe_symbol\"] * 100, None),\n    ([\"safe_symbol\"] * 101, \"INVALID_FIELD_LIST\"),\n    ([\"x\" * 257], \"INVALID_FIELD_VALUE\"),\n    ([\"password=synthetic-placeholder\"], \"INVALID_FIELD_VALUE\"),\n])\ndef test_repository_evidence_optional_rejection_diagnostics(symbols, expected_code):\n    from tools.mirror_sync import worker_result_semantic_extract as ex\n\n    evidence = {\"status\": \"PASS\", \"mode\": \"READ_ONLY_REPOSITORY\", \"summary\": {\"scanned_files\": 1, \"matched_files\": 1, \"skipped_sensitive\": 0}, \"evidence\": [{\"path\": \"backend/modules/example.py\", \"symbols\": symbols}]}\n    codes = []\n    result = ex.sanitize_repository_contract_payload(evidence, diagnostics=codes)\n    assert result == ex.sanitize_repository_contract_payload(evidence)\n    assert codes == ([expected_code] if expected_code else [])\n    assert (result is None) == (expected_code is not None)\n\n\n",
+      "source_sha256": "744f539a9976dc80159e5d925a55b51bbb20fda8917bbbc48237b8249abbd313",
+      "type": "insert_before"
+    }
+  ],
+  "authorization_ref": "GO-ARQ-COMMITS-EVIDENCE-CONTRACT-R2A-R1",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_result_semantic_extract.py",
+        "backend/tests/test_worker_maintenance_history_readonly.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_maintenance_history_readonly.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "ARQ-COMMITS-EVIDENCE-CONTRACT-R2A-R1",
+  "mode": "MUTATION",
+  "objective": "Ejecutar paquete exacto R2A autorizado, preservar comportamiento fail-closed y producción excluida",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "ARQ_COMMITS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "ARQ_COMMITS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
