@@ -3,6 +3,8 @@ import ast
 import asyncio
 from pathlib import Path
 from typing import Dict, Optional
+from datetime import datetime, timezone
+import uuid
 
 import pytest
 
@@ -14,7 +16,7 @@ _SERVICE = _ROOT / "services/cargos_service.py"
 def _method(path, cls, name):
     tree = ast.parse(path.read_text(encoding="utf-8"))
     target = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == cls)
-    return next(n for n in target.body if isinstance(n, ast.AsyncFunctionDef) and n.name == name)
+    return next(n for n in target.body if isinstance(n, (ast.AsyncFunctionDef, ast.FunctionDef)) and n.name == name)
 
 
 def _isolated_update():
@@ -32,7 +34,11 @@ class FakeCursor:
     def execute(self, sql, params):
         self.conn.events.append("execute")
         self.conn.calls.append((sql, params))
-        if self.conn.fail_execute:
+        if sql.lstrip().startswith("INSERT INTO"):
+            self.rowcount = self.conn.audit_affected
+            if self.conn.fail_audit:
+                raise RuntimeError("simulated audit failure")
+        elif self.conn.fail_execute:
             raise RuntimeError("simulated execute failure")
 
     def fetchone(self):
@@ -44,7 +50,9 @@ class FakeCursor:
 
 
 class FakeConnection:
-    def __init__(self, affected=1, row=None, fail_execute=False):
+    def __init__(self, affected=1, row=None, fail_execute=False, audit_affected=1, fail_audit=False):
+        self.audit_affected = audit_affected
+        self.fail_audit = fail_audit
         self.affected = affected
         self.row = row
         self.fail_execute = fail_execute
@@ -80,21 +88,40 @@ class FakeRepo:
         return {"estatus_cargo": row["EstatusCargo"]}
 
 
+class FakeLogRepo:
+    table_name = "Operativo_HistorialCargos"
+
+    def _insertar_log(self, cursor, **kwargs):
+        method = _method(_REPO, "CargosLogRepository", "_insertar_log")
+        ns = {"Optional": Optional, "uuid": uuid, "datetime": datetime, "timezone": timezone}
+        exec(compile(ast.Module(body=[method], type_ignores=[]), str(_REPO), "exec"), ns)
+        return ns["_insertar_log"](self, cursor, **kwargs)
+
+
+def _audit():
+    return {"accion": "APLICAR", "usuario_id": "U1", "usuario_rol": "GERENTE_OPS",
+            "comentario": "Test aislado", "monto_al_momento": 1.25}
+
+
 def _run(conn, cargo_id="C1", estado="AUTORIZADO", datos=None):
     return asyncio.run(_isolated_update()(FakeRepo(conn), cargo_id,
         {"estatus_cargo": "APLICADO"} if datos is None else datos,
-        estado_esperado=estado))
+        estado_esperado=estado, log_repo=FakeLogRepo(), log_datos=_audit()))
 
 
 def test_single_transition_is_guarded_and_read_before_commit():
     conn = FakeConnection(row={"EstatusCargo": "APLICADO"})
-    assert _run(conn) == {"estatus_cargo": "APLICADO"}
+    result = _run(conn)
+    assert result["estatus_cargo"] == "APLICADO"
+    assert result["log_id"] == conn.calls[2][1][0]
+    assert conn.calls[2][1][1:4] == ("C1", "APLICAR", "U1")
+    assert conn.calls[2][1][6:8] == ("AUTORIZADO", "APLICADO")
     assert conn.calls[0] == (
         "UPDATE Operativo_CargosResponsabilidad SET EstatusCargo = %s WHERE CargoID = %s AND EstatusCargo = %s",
         ("APLICADO", "C1", "AUTORIZADO"),
     )
     assert conn.calls[1][1] == ("C1",)
-    assert conn.events == ["execute", "execute", "fetch", "commit", "cursor_close", "connection_close"]
+    assert conn.events == ["execute", "execute", "fetch", "execute", "commit", "cursor_close", "connection_close"]
 
 
 def test_stale_transition_has_no_success_or_read():
@@ -135,7 +162,7 @@ def test_sql_error_rolls_back():
 def test_invalid_arguments_never_open_connection(cargo_id, estado, datos):
     repo = FakeRepo(FakeConnection())
     with pytest.raises(ValueError):
-        asyncio.run(_isolated_update()(repo, cargo_id, datos, estado_esperado=estado))
+        asyncio.run(_isolated_update()(repo, cargo_id, datos, estado_esperado=estado, log_repo=FakeLogRepo(), log_datos=_audit()))
     assert repo.opened is False
 
 
@@ -159,4 +186,33 @@ def test_service_guards_all_transitions_before_log(name):
     assert guard.body[0].exc.func.id == "TransicionInvalidaError"
     log_calls = [n for n in ast.walk(method) if isinstance(n, ast.Call)
         and isinstance(n.func, ast.Attribute) and n.func.attr == "registrar_log"]
-    assert len(log_calls) == 1 and log_calls[0].lineno > guard.lineno
+    assert not log_calls
+    assert ast.unparse(next(k.value for k in call.keywords if k.arg == "log_repo")) == "self.log_repo"
+    audit = next(k.value for k in call.keywords if k.arg == "log_datos")
+    assert isinstance(audit, ast.Dict)
+    assert {k.value for k in audit.keys} == {"accion", "usuario_id", "usuario_rol", "comentario", "monto_al_momento", "motivo_codigo"}
+    assert ast.unparse(method.body[index + 2]) == "log_id = actualizado['log_id']"
+
+
+@pytest.mark.parametrize("audit_affected", [0, -1, 2])
+def test_audit_rowcount_failure_rolls_back_cargo(audit_affected):
+    conn = FakeConnection(row={"EstatusCargo": "APLICADO"}, audit_affected=audit_affected)
+    with pytest.raises(RuntimeError, match="CARGO_AUDIT_UNEXPECTED_ROWCOUNT"):
+        _run(conn)
+    assert conn.events == ["execute", "execute", "fetch", "execute", "rollback", "cursor_close", "connection_close"]
+
+
+def test_audit_exception_rolls_back_cargo():
+    conn = FakeConnection(row={"EstatusCargo": "APLICADO"}, fail_audit=True)
+    with pytest.raises(RuntimeError, match="simulated audit failure"):
+        _run(conn)
+    assert "commit" not in conn.events
+    assert conn.events[-3:] == ["rollback", "cursor_close", "connection_close"]
+
+
+def test_audit_required_before_opening_connection():
+    repo = FakeRepo(FakeConnection())
+    with pytest.raises(ValueError, match="CARGO_AUDIT_REQUIRED"):
+        asyncio.run(_isolated_update()(repo, "C1", {"estatus_cargo": "APLICADO"},
+            estado_esperado="AUTORIZADO", log_repo=FakeLogRepo(), log_datos={}))
+    assert not repo.opened

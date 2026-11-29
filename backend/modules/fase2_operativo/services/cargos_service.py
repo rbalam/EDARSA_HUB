@@ -330,21 +330,17 @@ class CargosService:
             "estatus_cargo": EstatusCargo.AUTORIZADO.value,
             "fecha_autorizacion": now,
             "autorizado_por": usuario_id,
-        }, estado_esperado=estatus_actual)
+        }, estado_esperado=estatus_actual, log_repo=self.log_repo, log_datos={
+            "accion": AccionCargo.AUTORIZAR.value,
+            "usuario_id": usuario_id,
+            "usuario_rol": usuario_rol,
+            "comentario": comentario,
+            "monto_al_momento": monto,
+            "motivo_codigo": motivo_codigo,
+        })
         if actualizado is None:
             raise TransicionInvalidaError("El cargo cambio de estado; actualice y vuelva a consultar.")
-        
-        log_id = await self.log_repo.registrar_log(
-            cargo_id=cargo_id,
-            accion=AccionCargo.AUTORIZAR.value,
-            estatus_anterior=estatus_actual,
-            estatus_nuevo=EstatusCargo.AUTORIZADO.value,
-            usuario_id=usuario_id,
-            usuario_rol=usuario_rol,
-            comentario=comentario,
-            monto_al_momento=monto,
-            motivo_codigo=motivo_codigo
-        )
+        log_id = actualizado["log_id"]
         
         logger.info(f"Cargo {cargo_id} autorizado por {usuario_id}")
         
@@ -389,21 +385,17 @@ class CargosService:
             "fecha_aplicacion": now,
             "aplicado_por": usuario_id,
             "monto_aplicado": monto,  # Se registra el monto aplicado
-        }, estado_esperado=estatus_actual)
+        }, estado_esperado=estatus_actual, log_repo=self.log_repo, log_datos={
+            "accion": AccionCargo.APLICAR.value,
+            "usuario_id": usuario_id,
+            "usuario_rol": usuario_rol,
+            "comentario": comentario,
+            "monto_al_momento": monto,
+            "motivo_codigo": motivo_codigo,
+        })
         if actualizado is None:
             raise TransicionInvalidaError("El cargo cambio de estado; actualice y vuelva a consultar.")
-        
-        log_id = await self.log_repo.registrar_log(
-            cargo_id=cargo_id,
-            accion=AccionCargo.APLICAR.value,
-            estatus_anterior=estatus_actual,
-            estatus_nuevo=EstatusCargo.APLICADO.value,
-            usuario_id=usuario_id,
-            usuario_rol=usuario_rol,
-            comentario=comentario,
-            monto_al_momento=monto,
-            motivo_codigo=motivo_codigo
-        )
+        log_id = actualizado["log_id"]
         
         # Actualizar estado del workflow a CERRADO
         workflow_id = cargo.get("workflow_id")
@@ -451,21 +443,17 @@ class CargosService:
         
         actualizado = await self.cargos_repo.actualizar_cargo(cargo_id, {
             "estatus_cargo": EstatusCargo.RECHAZADO.value,
-        }, estado_esperado=estatus_actual)
+        }, estado_esperado=estatus_actual, log_repo=self.log_repo, log_datos={
+            "accion": AccionCargo.RECHAZAR.value,
+            "usuario_id": usuario_id,
+            "usuario_rol": usuario_rol,
+            "comentario": comentario,
+            "monto_al_momento": monto,
+            "motivo_codigo": motivo_codigo,
+        })
         if actualizado is None:
             raise TransicionInvalidaError("El cargo cambio de estado; actualice y vuelva a consultar.")
-        
-        log_id = await self.log_repo.registrar_log(
-            cargo_id=cargo_id,
-            accion=AccionCargo.RECHAZAR.value,
-            estatus_anterior=estatus_actual,
-            estatus_nuevo=EstatusCargo.RECHAZADO.value,
-            usuario_id=usuario_id,
-            usuario_rol=usuario_rol,
-            comentario=comentario,
-            monto_al_momento=monto,
-            motivo_codigo=motivo_codigo
-        )
+        log_id = actualizado["log_id"]
         
         logger.info(f"Cargo {cargo_id} RECHAZADO por {usuario_id}")
         
@@ -517,21 +505,17 @@ class CargosService:
             "fecha_reversa": now,
             "revertido_por": usuario_id,
             "monto_revertido": monto,
-        }, estado_esperado=estatus_actual)
+        }, estado_esperado=estatus_actual, log_repo=self.log_repo, log_datos={
+            "accion": AccionCargo.REVERTIR.value,
+            "usuario_id": usuario_id,
+            "usuario_rol": usuario_rol,
+            "comentario": motivo_reversa,
+            "monto_al_momento": monto,
+            "motivo_codigo": motivo_codigo,
+        })
         if actualizado is None:
             raise TransicionInvalidaError("El cargo cambio de estado; actualice y vuelva a consultar.")
-        
-        log_id = await self.log_repo.registrar_log(
-            cargo_id=cargo_id,
-            accion=AccionCargo.REVERTIR.value,
-            estatus_anterior=estatus_actual,
-            estatus_nuevo=EstatusCargo.REVERTIDO.value,
-            usuario_id=usuario_id,
-            usuario_rol=usuario_rol,
-            comentario=motivo_reversa,
-            monto_al_momento=monto,
-            motivo_codigo=motivo_codigo
-        )
+        log_id = actualizado["log_id"]
         
         logger.warning(f"REVERSA DE CARGO {cargo_id} por {usuario_id}. Monto: ${monto:,.2f}. Motivo: {motivo_reversa[:50]}...")
         
@@ -569,21 +553,17 @@ class CargosService:
         
         actualizado = await self.cargos_repo.actualizar_cargo(cargo_id, {
             "estatus_cargo": EstatusCargo.CANCELADO.value,
-        }, estado_esperado=estatus_actual)
+        }, estado_esperado=estatus_actual, log_repo=self.log_repo, log_datos={
+            "accion": AccionCargo.CANCELAR.value,
+            "usuario_id": usuario_id,
+            "usuario_rol": usuario_rol,
+            "comentario": comentario,
+            "monto_al_momento": monto,
+            "motivo_codigo": motivo_codigo,
+        })
         if actualizado is None:
             raise TransicionInvalidaError("El cargo cambio de estado; actualice y vuelva a consultar.")
-        
-        log_id = await self.log_repo.registrar_log(
-            cargo_id=cargo_id,
-            accion=AccionCargo.CANCELAR.value,
-            estatus_anterior=estatus_actual,
-            estatus_nuevo=EstatusCargo.CANCELADO.value,
-            usuario_id=usuario_id,
-            usuario_rol=usuario_rol,
-            comentario=comentario,
-            monto_al_momento=monto,
-            motivo_codigo=motivo_codigo
-        )
+        log_id = actualizado["log_id"]
         
         logger.info(f"Cargo {cargo_id} CANCELADO por {usuario_id}")
         

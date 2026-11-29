@@ -163,15 +163,19 @@ class CargosEconomicosRepository(SQLBaseRepository):
             raise
     
     async def actualizar_cargo(
-        self, cargo_id: str, datos: Dict, *, estado_esperado: str
+        self, cargo_id: str, datos: Dict, *, estado_esperado: str,
+        log_repo, log_datos: Dict
     ) -> Optional[Dict]:
-        """Compare-and-set del estado; nunca confirma una transicion obsoleta."""
+        """Confirma estado y bitacora de cargo en una sola transaccion."""
         if not isinstance(cargo_id, str) or not cargo_id.strip():
             raise ValueError("CARGO_ID_REQUIRED")
         if not isinstance(estado_esperado, str) or not estado_esperado.strip():
             raise ValueError("CARGO_EXPECTED_STATE_REQUIRED")
         if not isinstance(datos, dict) or not datos.get("estatus_cargo"):
             raise ValueError("CARGO_NEW_STATE_REQUIRED")
+
+        if not isinstance(log_datos, dict) or not log_datos.get("accion") or not log_datos.get("usuario_id"):
+            raise ValueError("CARGO_AUDIT_REQUIRED")
 
         sql_updates = []
         params = []
@@ -227,6 +231,15 @@ class CargosEconomicosRepository(SQLBaseRepository):
             result = self._row_to_cargo_dict(row)
             if result is None:
                 raise RuntimeError("CARGO_TRANSITION_RESULT_MISSING")
+            log_id = log_repo._insertar_log(
+                cursor, cargo_id=cargo_id,
+                estatus_anterior=estado_esperado,
+                estatus_nuevo=datos["estatus_cargo"],
+                **log_datos,
+            )
+            if not log_id:
+                raise RuntimeError("CARGO_AUDIT_ID_MISSING")
+            result["log_id"] = log_id
             conn.commit()
             return result
         except Exception:
@@ -458,6 +471,59 @@ class CargosLogRepository(SQLBaseRepository):
         """
         pass
     
+    def _insertar_log(
+        self,
+        cursor,
+        cargo_id: str,
+        accion: str,
+        estatus_anterior: str,
+        estatus_nuevo: str,
+        usuario_id: str,
+        comentario: str,
+        monto_al_momento: float,
+        usuario_rol: Optional[str] = None,
+        motivo_codigo: Optional[str] = None,
+        ip_address: Optional[str] = None,
+        user_agent: Optional[str] = None
+    ) -> str:
+        """Inserta auditoria usando el cursor del llamador; no hace commit."""
+        log_id = str(uuid.uuid4()).upper()
+        now = datetime.now(timezone.utc)
+
+        # Construir detalle JSON con info adicional
+        detalle_info = {
+            "monto_al_momento": monto_al_momento,
+            "usuario_rol": usuario_rol,
+            "motivo_codigo": motivo_codigo,
+            "ip_address": ip_address,
+            "user_agent": user_agent,
+            "comentario": comentario,
+        }
+        import json
+        detalle_str = json.dumps(detalle_info, ensure_ascii=False)
+
+        sql = f"""
+            INSERT INTO {self.table_name}
+            (HistorialID, CargoID, Accion, UsuarioID, UsuarioNombre, Detalle, EstadoAnterior, EstadoNuevo, Fecha)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+        """
+
+        params = (
+            log_id,
+            cargo_id,
+            accion,
+            usuario_id,
+            usuario_rol or "",
+            detalle_str,
+            estatus_anterior,
+            estatus_nuevo,
+            now,
+        )
+        cursor.execute(sql, params)
+        if cursor.rowcount != 1:
+            raise RuntimeError("CARGO_AUDIT_UNEXPECTED_ROWCOUNT")
+        return log_id
+
     async def registrar_log(
         self,
         cargo_id: str,
@@ -472,60 +538,30 @@ class CargosLogRepository(SQLBaseRepository):
         ip_address: Optional[str] = None,
         user_agent: Optional[str] = None
     ) -> str:
-        """
-        Registra una entrada en el log de auditoría.
-        
-        Returns:
-            ID del registro de log (HistorialID)
-        """
-        log_id = str(uuid.uuid4()).upper()
-        now = datetime.now(timezone.utc)
-        
-        # Construir detalle JSON con info adicional
-        detalle_info = {
-            "monto_al_momento": monto_al_momento,
-            "usuario_rol": usuario_rol,
-            "motivo_codigo": motivo_codigo,
-            "ip_address": ip_address,
-            "user_agent": user_agent,
-            "comentario": comentario,
-        }
-        import json
-        detalle_str = json.dumps(detalle_info, ensure_ascii=False)
-        
-        sql = f"""
-            INSERT INTO {self.table_name} 
-            (HistorialID, CargoID, Accion, UsuarioID, UsuarioNombre, Detalle, EstadoAnterior, EstadoNuevo, Fecha)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
-        """
-        
-        params = (
-            log_id,
-            cargo_id,
-            accion,
-            usuario_id,
-            usuario_rol or "",
-            detalle_str,
-            estatus_anterior,
-            estatus_nuevo,
-            now,
-        )
-        
+        """Registro independiente para llamadores sin una transaccion de transicion."""
+        conn = self._get_connection()
+        cursor = None
         try:
-            conn = self._get_connection()
             cursor = conn.cursor()
-            cursor.execute(sql, params)
+            log_id = self._insertar_log(
+                cursor, cargo_id=cargo_id, accion=accion,
+                estatus_anterior=estatus_anterior, estatus_nuevo=estatus_nuevo,
+                usuario_id=usuario_id, comentario=comentario,
+                monto_al_momento=monto_al_momento, usuario_rol=usuario_rol,
+                motivo_codigo=motivo_codigo, ip_address=ip_address, user_agent=user_agent,
+            )
             conn.commit()
-            cursor.close()
-            conn.close()
-            
-            logger.info(f"[CARGOS_LOG_REPO] Log registrado: {accion} sobre cargo {cargo_id}")
             return log_id
-            
-        except Exception as e:
-            logger.error(f"[CARGOS_LOG_REPO] Error registrar_log: {e}")
+        except Exception:
+            conn.rollback()
             raise
-    
+        finally:
+            try:
+                if cursor is not None:
+                    cursor.close()
+            finally:
+                conn.close()
+
     async def get_by_cargo(self, cargo_id: str, limit: int = 100) -> List[Dict]:
         """Obtiene el historial de logs de un cargo."""
         sql = f"""
