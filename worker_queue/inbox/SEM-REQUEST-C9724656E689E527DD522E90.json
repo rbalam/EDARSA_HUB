@@ -1,0 +1,46 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 50,
+        "paths": [
+          "frontend/src/",
+          "backend/modules/"
+        ],
+        "search_terms": [
+          "tablero-ejecutivo-fallback",
+          "dashboard-fallback",
+          "tablero_ejecutivo_fallback",
+          "dashboard_comercial_v2_fallback"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-C9724656E689E527DD522E90",
+  "mode": "READ_ONLY",
+  "objective": "Identificar consumidores reales de los dos fallbacks comerciales simulados y servicios canónicos existentes que permitan reemplazarlos sin romper contratos del frontend. Evidencia para remediación P0 V1.0, independiente de la reserva Gate19; sin cambios.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS.V1.QUALITY",
+    "conflict_domains": [
+      "BOS.V1.QUALITY"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
