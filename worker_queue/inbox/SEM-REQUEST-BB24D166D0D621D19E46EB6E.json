@@ -1,0 +1,55 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 50,
+        "paths": [
+          "backend/core/sql_first/connection_factory.py",
+          "backend/core/sql_first/db.py",
+          "backend/core/connections/hrlectura_connection_factory.py",
+          "backend/modules/rh/integridad_audited_access.py",
+          "backend/modules/rh/integridad_case_owner_sql.py"
+        ],
+        "search_terms": [
+          "sql_connection",
+          "get_edarsahub_connection",
+          "autocommit",
+          "commit",
+          "rollback",
+          "Encrypt",
+          "TrustServerCertificate",
+          "authorize_audit_and_read",
+          "readonly_sql_connection",
+          "RH_Integridad_CasoRevocaciones"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-BB24D166D0D621D19E46EB6E",
+  "mode": "READ_ONLY",
+  "objective": "Gate8F5D bounded READ_ONLY audit of canonical EDARSAHUB SQL transaction infrastructure for future RH Integrity confidential access. Inspect existing SQL-first connection_factory, db facade, read-only HRLectura identity validation, RH audited port and case owner. Determine whether SQL transactions have explicit rollback, commit, isolation, lock/serializability, certificate validation, legitimate writer RBAC vs HRLectura, and whether a single atomic transaction can recheck permissions, immutable revocations, write audit, read protected data. Report gaps only. Reuse existing components; never execute SQL, modify Git, enable routes or touch Production. Gate8F5C certified; no repeats.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "RH",
+    "conflict_domains": [
+      "RH"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
