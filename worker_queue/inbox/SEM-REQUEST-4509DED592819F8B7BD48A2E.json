@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 35,
+        "paths": [
+          "frontend/src/pages/Comercial.js",
+          "frontend/src/pages/TableroEjecutivo.js",
+          "frontend/src/pages/DashboardEjecutivo.js",
+          "frontend/src/portal-inteligencia/",
+          "frontend/src/components/comercial/"
+        ],
+        "search_terms": [
+          "CommercialTemporalSelector",
+          "useCommercialTemporalSelection",
+          "SIN_DATOS",
+          "STALE",
+          "fecha_operativa",
+          "unidad_negocio_id",
+          "commercialPeriodContract"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-4509DED592819F8B7BD48A2E",
+  "mode": "READ_ONLY",
+  "objective": "G7 diagnóstico de experiencia de usuario y coherencia entre Comercial, Tablero Ejecutivo y Portal Inteligencia: identificar reutilización de selector temporal, filtros, estados sin datos y stale, etiquetas de comparación y contratos frontend. No repetir inspección backend G1-G2, no modificar.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
