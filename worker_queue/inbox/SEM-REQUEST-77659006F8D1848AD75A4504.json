@@ -1,0 +1,59 @@
+{
+  "actions": [
+    {
+      "content": "\"\"\"Offline validation of normalized external REST pages.\"\"\"\ndef collect_pages(fetch_page, *, max_pages):\n    if type(max_pages) is not int or max_pages < 1:\n        raise ValueError(\"Invalid page limit\")\n    cursor = None\n    seen = set()\n    rows = []\n    for _ in range(max_pages):\n        page = fetch_page(cursor)\n        if not isinstance(page, dict) or not isinstance(page.get(\"items\"), list):\n            raise ValueError(\"Invalid page\")\n        if any(not isinstance(row, dict) for row in page[\"items\"]):\n            raise ValueError(\"Invalid record\")\n        if \"next_cursor\" not in page:\n            raise ValueError(\"Missing pagination state\")\n        rows.extend(page[\"items\"])\n        cursor = page[\"next_cursor\"]\n        if cursor is None:\n            return rows\n        if not isinstance(cursor, str) or not cursor or cursor in seen:\n            raise ValueError(\"Invalid pagination cursor\")\n        seen.add(cursor)\n    raise ValueError(\"Page limit exceeded\")\n",
+      "path": "backend/modules/integrations_runtime/rest_pagination.py",
+      "type": "write_file"
+    },
+    {
+      "content": "import pytest\nfrom modules.integrations_runtime.rest_pagination import collect_pages\n\ndef test_pages():\n    pages = {None: {\"items\": [{\"id\": 1}], \"next_cursor\": \"a\"}, \"a\": {\"items\": [{\"id\": 2}], \"next_cursor\": None}}\n    assert collect_pages(pages.__getitem__, max_pages=2) == [{\"id\": 1}, {\"id\": 2}]\n\ndef test_cycle():\n    with pytest.raises(ValueError):\n        collect_pages(lambda _: {\"items\": [], \"next_cursor\": \"a\"}, max_pages=3)\n\ndef test_missing_state():\n    with pytest.raises(ValueError):\n        collect_pages(lambda _: {\"items\": []}, max_pages=1)\n\ndef test_limit():\n    with pytest.raises(ValueError):\n        collect_pages(lambda _: {\"items\": [], \"next_cursor\": \"a\"}, max_pages=1)\n",
+      "path": "backend/tests/test_integrations_rest_pagination.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-INTEGRATIONS-TOAST-GATE5",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/integrations_runtime/rest_pagination.py",
+        "backend/tests/test_integrations_rest_pagination.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_integrations_rest_pagination.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-77659006F8D1848AD75A4504",
+  "mode": "MUTATION",
+  "objective": "Recuperar Gate 5A tras fallo terminal de divergencia, implementar paginacion REST offline.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INTEGRATIONS_TOAST",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "INTEGRATIONS_TOAST"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
