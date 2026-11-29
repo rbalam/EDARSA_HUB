@@ -1,0 +1,56 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "_CAPABILITY_METADATA[\"WORKER_INCIDENT_PROVENANCE_READONLY\"] = {\n    \"bounded_context_rule\": \"WORKER_CONSOLE\",\n    \"allowed_constraints\": (\n        \"source_job_id\", \"repair_job_id\", \"capability_code\", \"problem_signature\",\n    ),\n    \"allowed_path_roots\": (),\n}",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "_CAPABILITY_METADATA[\"WORKER_INCIDENT_PROVENANCE_READONLY\"] = {\n    \"bounded_context_rule\": \"WORKER_CONSOLE\",\n    \"allowed_constraints\": (\n        \"source_job_id\", \"repair_job_id\", \"capability_code\", \"problem_signature\",\n    ),\n    \"required_constraints\": (\n        \"source_job_id\", \"repair_job_id\", \"capability_code\", \"problem_signature\",\n    ),\n    \"allowed_path_roots\": (),\n}",
+      "source_sha256": "3a964a5fcf3de27e58f15e2112fcd96021a7b87d4268fb02f78fd4e56c76f59f",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-WK-H2B2-PROVENANCE-SELECTORS-G1-R2-20261129",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_gate_m2_console_rbac_sql.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-67B0C1109827B2C35C8C7138",
+  "mode": "MUTATION",
+  "objective": "Alinear catalogo canónico WORKER_INCIDENT_PROVENANCE_READONLY con los cuatro selectores requeridos por la consulta SQL, sin debilitar SQL SUPERADMIN ni tocar Produccion. Este cambio de metadata no afirma reparacion del preflight hasta que las pruebas lo demuestren.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
