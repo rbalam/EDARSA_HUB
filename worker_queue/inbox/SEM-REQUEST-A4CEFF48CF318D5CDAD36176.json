@@ -1,0 +1,63 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    elif code == \"SEMANTIC_DEV_CHANGE_SPEC_INVALID\":\n",
+      "path": "backend/modules/worker_ingress/service.py",
+      "replacement": "    elif code == \"PREPUBLISH_CONTRACT_INVALID\":\n        rejected_field = \"constraints.change_spec\"\n        allowed_correction = (\n            \"Validate the exact edit against the canonical base: source SHA-256, \"\n            \"replacement counts, whitespace, syntax and artifact guards. \"\n            \"Correct the rejected package before retrying; do not bypass the publisher.\"\n        )\n    elif code == \"SEMANTIC_DEV_CHANGE_SPEC_INVALID\":\n",
+      "source_sha256": "53059deff0129d01ffdc68a7261d9795033466c002bfceda01c1ac93880c9687",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"Safe actionable diagnostic for the canonical prepublish rejection.\"\"\"\nimport sys\nfrom pathlib import Path\n\nROOT = Path(__file__).resolve().parents[2]\nfor candidate in (ROOT, ROOT / \"backend\"):\n    if str(candidate) not in sys.path:\n        sys.path.insert(0, str(candidate))\n\nfrom modules.worker_ingress import service\n\n\ndef test_prepublish_rejection_has_actionable_safe_guidance():\n    result = service.build_semantic_diagnostic(\n        \"PREPUBLISH_CONTRACT_INVALID\",\n        request_payload={\n            \"capability\": \"DEVELOPMENT_MUTATION_BOUNDED\",\n            \"bounded_context\": \"WORKER_CONTROL_PLANE\",\n            \"mode\": \"MUTATION\",\n        },\n    )\n    assert result[\"error_code\"] == \"PREPUBLISH_CONTRACT_INVALID\"\n    assert result[\"rejected_field\"] == \"constraints.change_spec\"\n    assert \"SHA-256\" in result[\"allowed_correction\"]\n    assert \"do not bypass\" in result[\"allowed_correction\"]\n    assert result[\"production_touched\"] is False\n",
+      "path": "backend/tests/test_worker_p0c_safe_diagnostic.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-WK70-P0C2A-SAFE-DIAGNOSTIC-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/service.py",
+        "backend/tests/test_worker_p0c_safe_diagnostic.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_p0c_safe_diagnostic.py",
+        "backend/tests/test_worker_prepublish_parity_p0c.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-A4CEFF48CF318D5CDAD36176",
+  "mode": "MUTATION",
+  "objective": "P0C.2A: ofrecer corrección accionable para rechazo de contrato prepublish sin exponer contenido, rutas ni secretos; canario positivo de publicación por ID.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
