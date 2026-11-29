@@ -74,6 +74,8 @@ def _safe_result_summary(repair_job_id: object) -> dict | None:
         return None
     if not isinstance(payload, dict):
         return None
+    if payload.get("job_id") != repair_job_id:
+        return None
     percent = payload.get("percent_complete")
     return {
         "status": _bounded_code(payload.get("status")),
@@ -83,9 +85,23 @@ def _safe_result_summary(repair_job_id: object) -> dict | None:
         "percent_complete": (
             percent if type(percent) is int and 0 <= percent <= 100 else None
         ),
-        "production_touched": payload.get("production_touched") is True,
+        "production_touched": (
+            payload.get("production_touched")
+            if type(payload.get("production_touched")) is bool
+            else None
+        ),
     }
 
+
+def _terminal_repair_certified(result: dict | None) -> bool:
+    return bool(
+        result
+        and result.get("status") == "INTEGRATED"
+        and result.get("certification") == "CERTIFIED"
+        and result.get("quality_gate") == "PASS"
+        and result.get("tests") == "PASS"
+        and result.get("production_touched") is False
+    )
 
 
 def _superseded_linkage(reason: object) -> dict | None:
@@ -161,6 +177,12 @@ def _learned_registry_summary(
                 incident.get("capability_code")
                 or payload.get("capability_code")
             ),
+            "state": str(
+                payload.get("state") or incident.get("state") or "UNKNOWN"
+            ).upper(),
+            "repair_job_id": (
+                payload.get("repair_job_id") or incident.get("repair_job_id")
+            ),
         })
 
     capabilities: list[dict] = []
@@ -183,6 +205,15 @@ def _learned_registry_summary(
                     problem_signature
                     and row["problem_signature"] == problem_signature
                 )
+            )
+        ]
+        # A matching signature is not evidence of certified repair reuse.
+        certified_reuse_rows = [
+            row for row in reuse_rows
+            if row["capability_code"] == code
+            and row["state"] == "CERTIFIED"
+            and _terminal_repair_certified(
+                _safe_result_summary(row["repair_job_id"])
             )
         ]
         source_job_id = evidence.get("source_job_id")
@@ -225,6 +256,16 @@ def _learned_registry_summary(
             ),
             "reuse_observed": bool(reuse_rows),
             "reuse_incident_count": len(reuse_rows),
+            "reuse_certified_count": len(certified_reuse_rows),
+            "reuse_certification_status": (
+                "CERTIFIED_REPAIR_REUSE" if certified_reuse_rows
+                else "HISTORICAL_MATCH_ONLY" if reuse_rows
+                else "NOT_OBSERVED"
+            ),
+            "reuse_certified_incident_fingerprints": [
+                _fingerprint(row["incident_id"])
+                for row in certified_reuse_rows[:10]
+            ],
             "reuse_incident_fingerprints": [
                 _fingerprint(row["incident_id"])
                 for row in reuse_rows[:10]
@@ -434,10 +475,48 @@ def _focused_linkage(
             ),
         })
 
+    registry_only_links: list[dict] = []
+    for capability in learned_capabilities:
+        evidence = getattr(capability, "evidence", {}) or {}
+        if evidence.get("source_job_id") != source_job_id:
+            continue
+        incident_id = getattr(capability, "learned_from_incident", None)
+        if not isinstance(incident_id, str) or not incident_id:
+            continue
+        if incident_id in by_incident:
+            continue
+        repair_job_id = evidence.get("repair_job_id")
+        result = _safe_result_summary(repair_job_id)
+        registry_only_links.append({
+            "capability": _bounded_code(str(getattr(capability, "code", "") or "")),
+            "incident_fingerprint": _fingerprint(incident_id),
+            "repair_job_fingerprint": (
+                _fingerprint(repair_job_id)
+                if isinstance(repair_job_id, str)
+                and SAFE_JOB_ID.fullmatch(repair_job_id)
+                else None
+            ),
+            "registry_claims_certified": (
+                evidence.get("certified") is True
+                and str(evidence.get("certification") or "").upper() == "CERTIFIED"
+            ),
+            "repair_result": result,
+            "repair_terminal_certified": _terminal_repair_certified(result),
+            "linkage_certified": False,
+            "linkage_status": "INCIDENT_NOT_IN_ACTIVE_INDEX",
+        })
+
     return {
         "source_job_fingerprint": _fingerprint(source_job_id),
         "match_count": len(matches),
         "matches": matches,
+        "registry_only_links": registry_only_links[:50],
+        "lookup_status": (
+            "PARTIAL_INCIDENT_INDEX" if matches and registry_only_links
+            else "INCIDENT_LINKS_FOUND" if matches
+            else "REGISTRY_REFERENCE_NOT_INDEXED" if registry_only_links
+            else "NO_MATCH_IN_ACTIVE_INDEX"
+        ),
         "raw_identifiers_exposed": False,
     }
 

@@ -440,6 +440,8 @@ def test_g4_learned_registry_projects_reusable_and_reuse_without_raw_ids(
     assert item["reusable"] is True
     assert item["reuse_observed"] is True
     assert item["reuse_incident_count"] == 1
+    assert item["reuse_certified_count"] == 0
+    assert item["reuse_certification_status"] == "HISTORICAL_MATCH_ONLY"
 
     serialized = json.dumps(summary)
     for raw_identifier in (
@@ -449,3 +451,95 @@ def test_g4_learned_registry_projects_reusable_and_reuse_without_raw_ids(
         repair_job_id,
     ):
         assert raw_identifier not in serialized
+
+
+def test_g5_registry_only_reference_is_not_certified_linkage(tmp_path, monkeypatch):
+    incident_dir = tmp_path / "incidents"
+    result_dir = tmp_path / "results"
+    incident_dir.mkdir()
+    result_dir.mkdir()
+    source, incident, repair = "SOURCE-REGISTRY-ONLY-123", "INCIDENT-MISSING-234", "REPAIR-CERTIFIED-345"
+    _write(result_dir, repair + ".json", {
+        "job_id": repair, "status": "INTEGRATED",
+        "certification": "CERTIFIED", "quality_gate": "PASS",
+        "tests": "PASS", "production_touched": False,
+    })
+    learned = SimpleNamespace(
+        code="REGISTRY_ONLY_CAPABILITY", problem_signature="REGISTRY_ONLY_FAILURE",
+        learned_from_incident=incident, incident_ids=(incident,), reusable=True,
+        incident_patterns=(),
+        evidence={"source_job_id": source, "repair_job_id": repair,
+                  "certified": True, "certification": "CERTIFIED"},
+    )
+    monkeypatch.setattr(maintenance, "INCIDENT_DIR", incident_dir)
+    monkeypatch.setattr(audit, "RESULTS_DIR", result_dir)
+    monkeypatch.setattr(planner, "registered_capabilities", lambda: ())
+    monkeypatch.setattr(registry, "iter_learned_capabilities", lambda: (learned,))
+    focused = audit.collect(source)["focused_linkage"]
+    assert focused["match_count"] == 0
+    assert focused["lookup_status"] == "REGISTRY_REFERENCE_NOT_INDEXED"
+    row = focused["registry_only_links"][0]
+    assert row["repair_terminal_certified"] is True
+    assert row["linkage_certified"] is False
+    assert row["linkage_status"] == "INCIDENT_NOT_IN_ACTIVE_INDEX"
+    encoded = json.dumps(focused)
+    assert source not in encoded and incident not in encoded and repair not in encoded
+
+
+def test_g5_reuse_requires_matching_certified_result(tmp_path, monkeypatch):
+    incident_dir = tmp_path / "incidents"
+    result_dir = tmp_path / "results"
+    incident_dir.mkdir()
+    result_dir.mkdir()
+    origin = "INCIDENT-ORIGIN-123"
+    for name, state, capability, repair in (
+        (origin, "CERTIFIED", "LEARNED_TEST", "REPAIR-ORIGIN"),
+        ("INCIDENT-MATCH-ONLY", "REPAIR_REQUIRED", "LEARNED_TEST", None),
+        ("INCIDENT-OTHER-CAPABILITY", "CERTIFIED", "OTHER_CODE", "REPAIR-OTHER"),
+        ("INCIDENT-VERIFIED-REUSE", "CERTIFIED", "LEARNED_TEST", "REPAIR-REUSE"),
+    ):
+        _write(incident_dir, name + ".json", {
+            "incident_id": name, "state": state, "problem_signature": "COMMON_SIGNATURE",
+            "capability_code": capability, "repair_job_id": repair,
+            "attempts": 1, "production_touched": False,
+        })
+    for repair in ("REPAIR-OTHER", "REPAIR-REUSE"):
+        _write(result_dir, repair + ".json", {
+            "job_id": repair, "status": "INTEGRATED",
+            "certification": "CERTIFIED", "quality_gate": "PASS",
+            "tests": "PASS", "production_touched": False,
+        })
+    learned = SimpleNamespace(
+        code="LEARNED_TEST", problem_signature="COMMON_SIGNATURE",
+        learned_from_incident=origin, incident_ids=(origin,), reusable=True,
+        incident_patterns=(),
+        evidence={"source_job_id": "SOURCE-ORIGIN", "repair_job_id": "REPAIR-ORIGIN",
+                  "certified": True, "certification": "CERTIFIED"},
+    )
+    monkeypatch.setattr(maintenance, "INCIDENT_DIR", incident_dir)
+    monkeypatch.setattr(audit, "RESULTS_DIR", result_dir)
+    monkeypatch.setattr(planner, "registered_capabilities", lambda: ())
+    monkeypatch.setattr(registry, "iter_learned_capabilities", lambda: (learned,))
+    row = audit.collect()["learned_registry"]["capabilities"][0]
+    assert row["reuse_incident_count"] == 3
+    assert row["reuse_certified_count"] == 1
+    assert row["reuse_certification_status"] == "CERTIFIED_REPAIR_REUSE"
+
+
+def test_g5_mismatched_job_or_missing_production_flag_fails_closed(tmp_path, monkeypatch):
+    result_dir = tmp_path / "results"
+    result_dir.mkdir()
+    monkeypatch.setattr(audit, "RESULTS_DIR", result_dir)
+    _write(result_dir, "REPAIR-TEST-123.json", {
+        "job_id": "WRONG-ID-999", "status": "INTEGRATED",
+        "certification": "CERTIFIED", "quality_gate": "PASS",
+        "tests": "PASS", "production_touched": False,
+    })
+    assert audit._safe_result_summary("REPAIR-TEST-123") is None
+    _write(result_dir, "REPAIR-TEST-123.json", {
+        "job_id": "REPAIR-TEST-123", "status": "INTEGRATED",
+        "certification": "CERTIFIED", "quality_gate": "PASS", "tests": "PASS",
+    })
+    result = audit._safe_result_summary("REPAIR-TEST-123")
+    assert result["production_touched"] is None
+    assert audit._terminal_repair_certified(result) is False
