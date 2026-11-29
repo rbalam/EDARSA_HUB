@@ -186,6 +186,34 @@ def test_publisher_certifies_maintenance_history_readonly_and_truncates_large_re
     assert ex.sanitize_repository_contract_payload(bad_repo) is None
 
 
+@pytest.mark.parametrize("symbols, accepted", [
+    (["safe_symbol"] * 100, True),
+    (["safe_symbol"] * 101, False),
+    (["x" * 256], True),
+    (["x" * 257], False),
+])
+def test_repository_evidence_internal_limits_and_public_certification(symbols, accepted):
+    from tools.mirror_sync import worker_result_semantic_extract as ex
+    from tools.mirror_sync import universal_job_result_publisher as pub
+
+    evidence = {
+        "status": "PASS", "mode": "READ_ONLY_REPOSITORY",
+        "summary": {"scanned_files": 1, "matched_files": 1, "skipped_sensitive": 0},
+        "truncated": False,
+        "evidence": [{"path": "backend/modules/example.py", "symbols": symbols}],
+    }
+    result = {
+        "status": "READ_ONLY_COMPLETE", "certification": "CERTIFIED_READ_ONLY",
+        "tests": "PASS", "quality_gate": "PASS", "production_touched": False,
+        "percent_complete": 100, "files_changed": [], "blockers": [],
+        "checks": [{"type": "repository_contract_audit", "status": "PASS", "repository_evidence": evidence}],
+    }
+    assert (ex.sanitize_repository_contract_payload(evidence) is not None) is accepted
+    certification = pub.certification_evidence(result)
+    assert certification["certification"] == ("CERTIFIED_READ_ONLY" if accepted else "NOT_CERTIFIED")
+    assert certification["percent_complete"] == (100 if accepted else 95)
+
+
 def test_ingress_preserves_sanitized_maintenance_evidence():
     from modules.worker_ingress.service import _safe_terminal_fields
 
