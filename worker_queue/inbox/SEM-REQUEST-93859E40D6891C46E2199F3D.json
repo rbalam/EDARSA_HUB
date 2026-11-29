@@ -1,0 +1,121 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "from tools.mirror_sync import worker_repair_planner as planner\n",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "from tools.mirror_sync import worker_repair_planner as planner\nfrom tools.mirror_sync.worker_result_reader import read_canonical_result\n",
+      "source_sha256": "c1b050d1fe13d7be45bfd8cd5baf546fb3c53797156838dfc956fd6597eaa95f",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def _safe_result_summary(repair_job_id: object) -> dict | None:\n    if not isinstance(repair_job_id, str) or not SAFE_JOB_ID.fullmatch(repair_job_id):\n        return None\n    path = RESULTS_DIR / f\"{repair_job_id}.json\"\n    if (\n        path.is_symlink()\n        or not path.is_file()\n        or path.parent != RESULTS_DIR\n        or path.stat().st_size > MAX_BYTES\n    ):\n        return None\n    try:\n        payload = json.loads(path.read_text(encoding=\"utf-8\"))\n    except (OSError, json.JSONDecodeError):\n        return None\n    if not isinstance(payload, dict):\n        return None\n    if payload.get(\"job_id\") != repair_job_id:\n        return None\n    percent = payload.get(\"percent_complete\")\n    return {\n        \"status\": _bounded_code(payload.get(\"status\")),\n        \"certification\": _bounded_code(payload.get(\"certification\")),\n        \"quality_gate\": _bounded_code(payload.get(\"quality_gate\")),\n        \"tests\": _bounded_code(payload.get(\"tests\")),\n        \"percent_complete\": (\n            percent if type(percent) is int and 0 <= percent <= 100 else None\n        ),\n        \"production_touched\": (\n            payload.get(\"production_touched\")\n            if type(payload.get(\"production_touched\")) is bool\n            else None\n        ),\n    }\n\n",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "def _safe_result_summary(repair_job_id: object) -> dict | None:\n    if not isinstance(repair_job_id, str) or not SAFE_JOB_ID.fullmatch(repair_job_id):\n        return None\n    path = RESULTS_DIR / f\"{repair_job_id}.json\"\n    if (\n        path.is_symlink()\n        or not path.is_file()\n        or path.parent != RESULTS_DIR\n        or path.stat().st_size > MAX_BYTES\n    ):\n        return None\n    try:\n        canonical = read_canonical_result(path, expected_job_id=repair_job_id)\n    except (OSError, ValueError, TypeError, json.JSONDecodeError):\n        return None\n    if not canonical.terminal_result_valid or not isinstance(canonical.payload, dict):\n        return None\n    payload = canonical.payload\n    if payload.get(\"job_id\") != repair_job_id:\n        return None\n    percent = payload.get(\"percent_complete\")\n    return {\n        \"status\": _bounded_code(payload.get(\"status\")),\n        \"certification\": _bounded_code(payload.get(\"certification\")),\n        \"quality_gate\": _bounded_code(payload.get(\"quality_gate\")),\n        \"tests\": _bounded_code(payload.get(\"tests\")),\n        \"percent_complete\": (\n            percent if type(percent) is int and 0 <= percent <= 100 else None\n        ),\n        \"production_touched\": (\n            payload.get(\"production_touched\")\n            if type(payload.get(\"production_touched\")) is bool\n            else None\n        ),\n    }\n\n\n",
+      "source_sha256": "5e455d7f3485272e388c42e9cebdfcd5820c6f60030c27d72a38f0ca1832611b",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def _write(directory, name, payload):\n    (directory / name).write_text(json.dumps(payload), encoding=\"utf-8\")",
+      "path": "backend/tests/test_worker_maintenance_history_readonly.py",
+      "replacement": "def _write(directory, name, payload):\n    (directory / name).write_text(json.dumps(payload), encoding=\"utf-8\")\n\n\ndef _mock_synthetic_canonical_result(monkeypatch):\n    \"\"\"Other tests use deliberately minimal result fixtures; delegate to fake reader.\"\"\"\n    def fake_reader(path, *, expected_job_id):\n        payload = json.loads(Path(path).read_text(encoding=\"utf-8\"))\n        return SimpleNamespace(\n            terminal_result_valid=payload.get(\"job_id\") == expected_job_id,\n            payload=payload,\n        )\n    monkeypatch.setattr(audit, \"read_canonical_result\", fake_reader)",
+      "source_sha256": "83ed09d2308fa6562edc0014ea5c607f2eb5047d1d3278020df8096b7c2c72c7",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_g4_focused_linkage_is_pseudonymized_and_certification_bound(\n    tmp_path,\n    monkeypatch,\n):\n    incident_dir",
+      "path": "backend/tests/test_worker_maintenance_history_readonly.py",
+      "replacement": "def test_g4_focused_linkage_is_pseudonymized_and_certification_bound(\n    tmp_path,\n    monkeypatch,\n):\n    _mock_synthetic_canonical_result(monkeypatch)\n    incident_dir",
+      "source_sha256": "ac342a168c09f445254f603a641be9bdbcaa375173712ad35d14cef0cbe069c3",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_g4_superseded_successor_is_projected_without_raw_ids(\n    tmp_path,\n    monkeypatch,\n):\n    incident_dir",
+      "path": "backend/tests/test_worker_maintenance_history_readonly.py",
+      "replacement": "def test_g4_superseded_successor_is_projected_without_raw_ids(\n    tmp_path,\n    monkeypatch,\n):\n    _mock_synthetic_canonical_result(monkeypatch)\n    incident_dir",
+      "source_sha256": "f74cea20c4bb7b57b79f3328de2ba8f567cc75672239f57e772afb63a9417805",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_g5_registry_only_reference_is_not_certified_linkage(tmp_path, monkeypatch):\n    ",
+      "path": "backend/tests/test_worker_maintenance_history_readonly.py",
+      "replacement": "def test_g5_registry_only_reference_is_not_certified_linkage(tmp_path, monkeypatch):\n    _mock_synthetic_canonical_result(monkeypatch)\n    ",
+      "source_sha256": "c60d1dc84159e339f6416e7550dd341ca3dd9fefe1f2b7c2a8fb05b5959d9e7f",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_g5_reuse_requires_matching_certified_result(tmp_path, monkeypatch):\n    ",
+      "path": "backend/tests/test_worker_maintenance_history_readonly.py",
+      "replacement": "def test_g5_reuse_requires_matching_certified_result(tmp_path, monkeypatch):\n    _mock_synthetic_canonical_result(monkeypatch)\n    ",
+      "source_sha256": "18a80f0a3e0e46bf00df406fc57b082d438b0e6fe1fe5ca002b98d79faf384d2",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_g5_mismatched_job_or_missing_production_flag_fails_closed(tmp_path, monkeypatch):\n    ",
+      "path": "backend/tests/test_worker_maintenance_history_readonly.py",
+      "replacement": "def test_g5_mismatched_job_or_missing_production_flag_fails_closed(tmp_path, monkeypatch):\n    _mock_synthetic_canonical_result(monkeypatch)\n    ",
+      "source_sha256": "a99c8ed71be10cdda71c76904c1f10cf021dcc9f24439f89209c0b9cee823c7c",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    result = audit._safe_result_summary(\"REPAIR-TEST-123\")\n    assert result[\"production_touched\"] is None\n    assert audit._terminal_repair_certified(result) is False",
+      "path": "backend/tests/test_worker_maintenance_history_readonly.py",
+      "replacement": "    result = audit._safe_result_summary(\"REPAIR-TEST-123\")\n    assert result[\"production_touched\"] is None\n    assert audit._terminal_repair_certified(result) is False\n\n\ndef test_g6_history_delegates_to_canonical_certification(tmp_path, monkeypatch):\n    results = tmp_path / \"results\"\n    results.mkdir()\n    job = \"REPAIR-CANONICAL-RECONCILED\"\n    _write(results, job + \".json\", {\n        \"job_id\": job,\n        \"status\": \"INTEGRATED\",\n        \"certification\": \"PENDING_AUDIT_EVIDENCE\",\n        \"quality_gate\": \"PASS\", \"tests\": \"PASS\",\n        \"percent_complete\": 95, \"production_touched\": False,\n    })\n    monkeypatch.setattr(audit, \"RESULTS_DIR\", results)\n    observed = []\n    def canonical(path, *, expected_job_id):\n        observed.append((path.name, expected_job_id))\n        return SimpleNamespace(\n            terminal_result_valid=True,\n            payload={\"job_id\": expected_job_id, \"status\": \"INTEGRATED\",\n                     \"certification\": \"CERTIFIED\", \"quality_gate\": \"PASS\",\n                     \"tests\": \"PASS\", \"percent_complete\": 100,\n                     \"production_touched\": False},\n        )\n    monkeypatch.setattr(audit, \"read_canonical_result\", canonical)\n    summary = audit._safe_result_summary(job)\n    assert observed == [(job + \".json\", job)]\n    assert summary[\"certification\"] == \"CERTIFIED\"\n    assert summary[\"percent_complete\"] == 100\n    assert audit._terminal_repair_certified(summary) is True\n\n\ndef test_g6_history_rejects_invalid_canonical_result(tmp_path, monkeypatch):\n    results = tmp_path / \"results\"\n    results.mkdir()\n    job = \"REPAIR-CANONICAL-INVALID\"\n    _write(results, job + \".json\", {\n        \"job_id\": job, \"status\": \"INTEGRATED\",\n        \"certification\": \"PENDING_AUDIT_EVIDENCE\",\n        \"production_touched\": False,\n    })\n    monkeypatch.setattr(audit, \"RESULTS_DIR\", results)\n    monkeypatch.setattr(\n        audit, \"read_canonical_result\",\n        lambda path, *, expected_job_id: SimpleNamespace(\n            terminal_result_valid=False,\n            payload={\"job_id\": expected_job_id, \"certification\": \"CERTIFIED\"},\n        ),\n    )\n    assert audit._safe_result_summary(job) is None\n    monkeypatch.setattr(\n        audit, \"read_canonical_result\",\n        lambda path, *, expected_job_id: SimpleNamespace(\n            terminal_result_valid=True,\n            payload={\"job_id\": \"OTHER-JOB\", \"certification\": \"CERTIFIED\"},\n        ),\n    )\n    assert audit._safe_result_summary(job) is None\n    monkeypatch.setattr(\n        audit, \"read_canonical_result\",\n        lambda path, *, expected_job_id: (_ for _ in ()).throw(ValueError(\"tampered\")),\n    )\n    assert audit._safe_result_summary(job) is None\n    (results / (job + \".json\")).unlink()\n    (results / (job + \".json\")).symlink_to(tmp_path / \"sensitive.txt\")\n    assert audit._safe_result_summary(job) is None",
+      "source_sha256": "63e13fe5b3cf9b4d9f545201d165a27cdb873f5c757e242814bd4e2c38e48916",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-WK-KNOWLEDGE-LOOP-G6-CANONICAL-RESULT-READER-R1-20261129",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_maintenance_history_readonly.py",
+        "backend/tests/test_worker_maintenance_history_readonly.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_maintenance_history_readonly.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-93859E40D6891C46E2199F3D",
+  "mode": "MUTATION",
+  "objective": "Gate6 R1: con autorización materializada, reemplazar exclusivamente lectura directa de resultado en worker_maintenance_history_readonly._safe_result_summary por worker_result_reader.read_canonical_result existente, exigir terminal_result_valid e identidad job_id, mantener prevencion symlink/tamaño y fail-closed; ajustar 5 tests de fixtures sintéticos y agregar regresiones de reconciliación provisional->certificada y rechazo resultado canónico inválido. Sólo dos archivos Desarrollo, 0 Producción, no duplicación de lectores.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_REPAIR_KNOWLEDGE_LOOP",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_REPAIR_KNOWLEDGE_LOOP"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
