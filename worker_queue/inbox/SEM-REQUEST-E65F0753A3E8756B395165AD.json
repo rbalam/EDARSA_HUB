@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/modules/api_connections/repository.py",
+          "backend/modules/api_connections/routes.py",
+          "backend/modules/api_connections/universal_test_routes.py",
+          "frontend/src/pages/Servidores.js"
+        ],
+        "search_terms": [
+          "sync_to_mongo",
+          "sync-cache",
+          "SERVIDORES_VER",
+          "validate_api_connection_access",
+          "test_api_connection_health",
+          "get_current_user",
+          "require_permission",
+          "test-connectivity"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-E65F0753A3E8756B395165AD",
+  "mode": "READ_ONLY",
+  "objective": "Auditar específicamente si sync_to_mongo y /sync-cache siguen siendo operativos, y contratos RBAC de lectura vs prueba activa de conexiones en Servidores Universales. Identificar llamadas, controles, riesgos y dependencias sin ejecutar conexiones LIVE ni modificar archivos, SQL o Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
