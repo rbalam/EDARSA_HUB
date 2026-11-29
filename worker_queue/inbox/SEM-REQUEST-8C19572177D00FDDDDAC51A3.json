@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "SQLBaseRepository",
+          "TareaRepository",
+          "WorkflowRepository",
+          "CargosService",
+          "ResponsabilidadRepository",
+          "mongo_stub",
+          "fase2_operativo",
+          "find_one_and_update"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-8C19572177D00FDDDDAC51A3",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-INVENTARIOS-INVENTARIOSFIS-B4319150D78FB450 INVENTARIOS->INVENTARIOS_FISICOS] C0-R6 Inventarios: localizar pruebas existentes de persistencia SQL de fase2_operativo (tareas, workflows, cargos, responsabilidades), atomicidad, rollback, idempotencia, segregacion RBAC y comportamiento mongo_stub. Identificar pruebas hermeticas reutilizables y distinguir las que requieren conexiones externas; entregar inventario de rutas y simbolos para registrar suite fija, sin repetir auditoria de repositorios ni ejecutar pruebas LIVE.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INVENTARIOS_FISICOS",
+    "conflict_domains": [
+      "INVENTARIOS_FISICOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
