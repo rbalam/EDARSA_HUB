@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-6515BFC6E7E6596BFECA951F"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-80BD3A0D1B148D98F4C90A67",
+  "mode": "READ_ONLY",
+  "objective": "Recuperar detalle completo y no truncado de la evidencia terminal del job SEM-REQUEST-6515BFC6E7E6596BFECA951F. Entregar todos los archivos coincidentes y sus matched_terms, symbols, imports, routes, tables_referenced, RBAC contracts, scheduler contracts, ownership, resumen y límites de cobertura. No repetir auditoría ni modificar archivos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "PRIMARY_INDUSTRIES",
+    "conflict_domains": [
+      "PRIMARY_INDUSTRIES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
