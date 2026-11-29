@@ -1,0 +1,59 @@
+{
+  "actions": [
+    {
+      "content": "\"\"\"Pure Toast machine-client authentication contract.\n\nThe caller supplies an authorized connection and resolves credentials from\nthe canonical secret store. These functions perform no HTTP, logging,\npersistence, token caching, scope authorization or JWT verification.\nThe login body and returned access token are sensitive.\n\"\"\"\nimport json\nimport re\nfrom dataclasses import dataclass, field\n\nfrom .rest_request_policy import build_rest_url\n\n\nAUTH_PATH = \"/authentication/v1/authentication/login\"\n_USER_ACCESS_TYPE = \"TOAST_MACHINE_CLIENT\"\n_BEARER = re.compile(r\"[A-Za-z0-9._~+/=-]+\", re.ASCII)\n\n\ndef _positive_limit(value):\n    if type(value) is not int or value <= 0:\n        raise ValueError(\"Invalid Toast authentication limit\")\n    return value\n\n\ndef _credential(value, limit):\n    if (not isinstance(value, str) or not 0 < len(value) <= limit\n            or any(ord(c) < 33 or ord(c) > 126 for c in value)):\n        raise ValueError(\"Invalid Toast machine credential\")\n    return value\n\n\ndef build_toast_login(origin, *, allowed_hosts, client_id, client_secret,\n                      max_credential_chars, max_request_bytes):\n    \"\"\"Return the authorized-origin URL and sensitive JSON request bytes.\n\n    The eventual transport must POST application/json to this exact target\n    with no redirects and must not attach a restaurant header or log bodies.\n    \"\"\"\n    url = build_rest_url(origin, AUTH_PATH, allowed_hosts=allowed_hosts)\n    limit = _positive_limit(max_credential_chars)\n    _positive_limit(max_request_bytes)\n    body = json.dumps({\n        \"clientId\": _credential(client_id, limit),\n        \"clientSecret\": _credential(client_secret, limit),\n        \"userAccessType\": _USER_ACCESS_TYPE,\n    }, ensure_ascii=True, separators=(\",\", \":\")).encode(\"ascii\")\n    if len(body) > max_request_bytes:\n        raise ValueError(\"Toast authentication request limit exceeded\")\n    return url, body\n\n\n@dataclass(frozen=True, repr=False)\nclass ToastAuthentication:\n    \"\"\"Sensitive in-memory credential, not a grant of BOS authorization.\"\"\"\n    access_token: str = field(repr=False)\n    expires_in: int\n    scope: str | None = field(repr=False)\n\n\ndef _unique_object(pairs):\n    obj = {}\n    for key, value in pairs:\n        if key in obj:\n            raise ValueError(\"Duplicate JSON field\")\n        obj[key] = value\n    return obj\n\n\ndef _reject_constant(_):\n    raise ValueError(\"Invalid JSON constant\")\n\n\ndef parse_toast_authentication(body, *, max_response_bytes, max_token_chars,\n                               max_expires_seconds, max_scope_chars):\n    \"\"\"Validate a successful, bounded authentication response offline.\n\n    Expiration is a relative lifetime, not a calculated cache deadline.\n    The caller must account for elapsed request time, clock policy and\n    provider renewal limits. Scope is descriptive only; do not authorize\n    any restaurant or operation from it or from unverified JWT claims.\n    \"\"\"\n    for limit in (max_response_bytes, max_token_chars,\n                  max_expires_seconds, max_scope_chars):\n        _positive_limit(limit)\n    if type(body) is not bytes or not 0 < len(body) <= max_response_bytes:\n        raise ValueError(\"Invalid Toast authentication response size\")\n    try:\n        result = json.loads(body.decode(\"utf-8\"), object_pairs_hook=_unique_object,\n                            parse_constant=_reject_constant)\n        if not isinstance(result, dict) or result.get(\"status\") != \"SUCCESS\":\n            raise ValueError\n        token = result.get(\"token\")\n        if not isinstance(token, dict) or token.get(\"tokenType\") != \"Bearer\":\n            raise ValueError\n        access = token.get(\"accessToken\")\n        expiry = token.get(\"expiresIn\")\n        scope = token.get(\"scope\")\n        if (not isinstance(access, str) or not 0 < len(access) <= max_token_chars\n                or _BEARER.fullmatch(access) is None\n                or type(expiry) is not int or not 0 < expiry <= max_expires_seconds):\n            raise ValueError\n        if scope is not None and (\n            not isinstance(scope, str) or len(scope) > max_scope_chars\n            or any(ord(c) < 32 or ord(c) > 126 for c in scope)\n        ):\n            raise ValueError\n        # Internal-use tokens and arbitrary provider metadata are discarded.\n        return ToastAuthentication(access, expiry, scope)\n    except (ValueError, UnicodeError, RecursionError, OverflowError):\n        raise ValueError(\"Invalid Toast authentication response\") from None\n",
+      "path": "backend/modules/integrations_runtime/toast_auth.py",
+      "type": "write_file"
+    },
+    {
+      "content": "\"\"\"Offline authentication contract tests; no real secrets or network.\"\"\"\nimport json\n\nimport pytest\n\nfrom modules.integrations_runtime.toast_auth import (\n    AUTH_PATH,\n    build_toast_login,\n    parse_toast_authentication,\n)\n\n\nORIGIN = \"https://api.example.com\"\nHOSTS = {\"api.example.com\"}\n\n\ndef _login(**overrides):\n    options = dict(origin=ORIGIN, allowed_hosts=HOSTS,\n                   client_id=\"synthetic-id\", client_secret=\"synthetic-secret\",\n                   max_credential_chars=128, max_request_bytes=512)\n    options.update(overrides)\n    return build_toast_login(**options)\n\n\ndef _body(**overrides):\n    token = dict(tokenType=\"Bearer\", accessToken=\"synthetic.token.signature\",\n                 expiresIn=86400, scope=None, idToken=\"discard-this\",\n                 refreshToken=\"discard-this-too\")\n    token.update(overrides)\n    return json.dumps({\"status\": \"SUCCESS\", \"token\": token}).encode()\n\n\ndef _parse(body=None, **overrides):\n    options = dict(max_response_bytes=4096, max_token_chars=1024,\n                   max_expires_seconds=86400, max_scope_chars=512)\n    options.update(overrides)\n    return parse_toast_authentication(_body() if body is None else body, **options)\n\n\ndef test_exact_login_contract():\n    url, body = _login()\n    assert url == ORIGIN + AUTH_PATH\n    assert json.loads(body) == {\n        \"clientId\": \"synthetic-id\",\n        \"clientSecret\": \"synthetic-secret\",\n        \"userAccessType\": \"TOAST_MACHINE_CLIENT\",\n    }\n\n\n@pytest.mark.parametrize(\"overrides\", [\n    {\"origin\": \"http://api.example.com\"},\n    {\"origin\": \"https://other.example.com\"},\n    {\"origin\": \"https://user@api.example.com\"},\n    {\"origin\": \"https://api.example.com/extra\"},\n    {\"client_id\": \"\"}, {\"client_secret\": None},\n    {\"client_secret\": \"secret\\r\\n\"}, {\"client_secret\": \"secret space\"},\n    {\"max_credential_chars\": 2}, {\"max_request_bytes\": 8},\n    {\"max_request_bytes\": True},\n])\ndef test_invalid_login_fails_closed(overrides):\n    with pytest.raises(ValueError):\n        _login(**overrides)\n\n\ndef test_token_contract_and_safe_repr():\n    result = _parse()\n    assert result.access_token == \"synthetic.token.signature\"\n    assert result.expires_in == 86400\n    assert result.scope is None\n    assert not hasattr(result, \"refreshToken\")\n    assert not hasattr(result, \"idToken\")\n    assert \"synthetic\" not in repr(result)\n    assert \"synthetic\" not in str(result)\n    assert _parse(_body(scope=\"orders:read\")).scope == \"orders:read\"\n\n\n@pytest.mark.parametrize(\"overrides\", [\n    {\"tokenType\": \"Basic\"}, {\"accessToken\": \"\"}, {\"accessToken\": \"a b\"},\n    {\"accessToken\": \"a\\r\\nb\"}, {\"accessToken\": \"a\" * 1025},\n    {\"expiresIn\": True}, {\"expiresIn\": 0}, {\"expiresIn\": -1},\n    {\"expiresIn\": 86401}, {\"expiresIn\": \"3600\"}, {\"expiresIn\": 3600.0},\n    {\"scope\": [\"orders:read\"]}, {\"scope\": \"bad\\nscope\"},\n    {\"scope\": \"s\" * 513},\n])\ndef test_invalid_token_response(overrides):\n    with pytest.raises(ValueError, match=\"Invalid Toast authentication response\"):\n        _parse(_body(**overrides))\n\n\n@pytest.mark.parametrize(\"body\", [\n    b'[]', b'{}', b'{\"status\":\"FAILURE\",\"token\":{}}',\n    b'{\"status\":\"SUCCESS\",\"token\":null}', b'not-json',\n    b'{\"status\":\"SUCCESS\",\"status\":\"FAILURE\",\"token\":{}}',\n    b'{\"status\":\"SUCCESS\",\"token\":{\"expiresIn\":NaN}}',\n    b'\\xff', b'{\"secret\":\"do-not-disclose\"',\n])\ndef test_malformed_response_never_exposes_provider_content(body):\n    with pytest.raises(ValueError) as exc:\n        _parse(body)\n    assert \"do-not-disclose\" not in str(exc.value)\n\n\ndef test_response_limits_and_policy_types():\n    with pytest.raises(ValueError):\n        _parse(max_response_bytes=1)\n    with pytest.raises(ValueError):\n        _parse(max_expires_seconds=True)\n    with pytest.raises(ValueError):\n        _parse(max_token_chars=0)\n    assert _parse(_body(expiresIn=3600), max_expires_seconds=3600).expires_in == 3600\n",
+      "path": "backend/tests/test_integrations_toast_auth.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-INTEGRATIONS-TOAST-GATE5D4A",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/integrations_runtime/toast_auth.py",
+        "backend/tests/test_integrations_toast_auth.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_integrations_toast_auth.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-B93B534C5E6E8159F2125615",
+  "mode": "MUTATION",
+  "objective": "Implementar Gate 5D4A: contrato offline Toast login con credenciales sinteticas, URL HTTPS canonica, cuerpo JSON acotado, respuesta SUCCESS Bearer y expiresIn acotado; conservar scope solo como metadato, descartar idToken y refreshToken, errores sanitizados. Sin transporte real, persistencia, autorizacion por claims, SQL ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INTEGRATIONS_TOAST",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "INTEGRATIONS_TOAST"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
