@@ -1,0 +1,59 @@
+{
+  "actions": [
+    {
+      "content": "\"\"\"Bounded retry policy for idempotent REST reads only.\n\nThe budget governs admission of attempts and delays, not cancellation of\nan in-flight operation. The caller must enforce its own transport deadline.\n\"\"\"\nimport math\nimport random\nimport time\n\nfrom .rest_transport import RestHTTPError\n\n_TRANSIENT = frozenset({408, 429, 500, 502, 503, 504})\n\n\ndef retry_rest_read(read, *, max_attempts, budget_seconds, base_delay,\n                    max_delay, clock=time.monotonic, sleep=time.sleep,\n                    jitter=random.random):\n    if type(max_attempts) is not int or max_attempts < 1:\n        raise ValueError(\"Invalid attempt limit\")\n    limits = (budget_seconds, base_delay, max_delay)\n    if any(type(x) not in (int, float) or not math.isfinite(x) or x <= 0\n           for x in limits) or base_delay > max_delay:\n        raise ValueError(\"Invalid retry limits\")\n    started = clock()\n    delay = base_delay\n    last_error = None\n    for attempt in range(max_attempts):\n        remaining = budget_seconds - (clock() - started)\n        if remaining <= 0:\n            if last_error is not None:\n                raise last_error\n            raise TimeoutError(\"REST retry budget exhausted\")\n        try:\n            return read(remaining)\n        except RestHTTPError as exc:\n            if exc.status_code not in _TRANSIENT or attempt + 1 == max_attempts:\n                raise\n            last_error = exc\n            fraction = jitter()\n            if type(fraction) not in (int, float) or not 0 <= fraction <= 1:\n                raise ValueError(\"Invalid retry jitter\")\n            wait = delay * (0.5 + 0.5 * fraction)\n            remaining = budget_seconds - (clock() - started)\n            if wait >= remaining:\n                raise\n            sleep(wait)\n            delay = min(max_delay, delay * 2)\n    raise RuntimeError(\"Unreachable retry state\")\n",
+      "path": "backend/modules/integrations_runtime/rest_retry.py",
+      "type": "write_file"
+    },
+    {
+      "content": "import pytest\n\nfrom modules.integrations_runtime.rest_retry import retry_rest_read\nfrom modules.integrations_runtime.rest_transport import RestHTTPError, RestTransportError\n\n\nclass FakeClock:\n    def __init__(self):\n        self.now = 0\n        self.delays = []\n\n    def clock(self):\n        return self.now\n\n    def sleep(self, seconds):\n        self.delays.append(seconds)\n        self.now += seconds\n\n\ndef _run(read, fake, **kwargs):\n    options = dict(max_attempts=4, budget_seconds=20, base_delay=1,\n                   max_delay=3, clock=fake.clock, sleep=fake.sleep,\n                   jitter=lambda: 1)\n    options.update(kwargs)\n    return retry_rest_read(read, **options)\n\n\ndef test_transient_retry_and_capped_backoff():\n    fake = FakeClock()\n    calls = []\n\n    def read(remaining):\n        calls.append(remaining)\n        if len(calls) < 4:\n            raise RestHTTPError(503)\n        return b\"ok\"\n\n    assert _run(read, fake) == b\"ok\"\n    assert fake.delays == [1, 2, 3]\n    assert calls == [20, 19, 17, 14]\n\n\n@pytest.mark.parametrize(\"status\", [400, 401, 403, 404, 409, 422])\ndef test_permanent_http_errors_not_retried(status):\n    fake = FakeClock()\n    calls = []\n\n    def read(remaining):\n        calls.append(remaining)\n        raise RestHTTPError(status)\n\n    with pytest.raises(RestHTTPError):\n        _run(read, fake)\n    assert len(calls) == 1\n    assert fake.delays == []\n\n\ndef test_security_failure_not_retried():\n    fake = FakeClock()\n\n    def read(remaining):\n        raise RestTransportError(\"Non-public DNS result\")\n\n    with pytest.raises(RestTransportError):\n        _run(read, fake)\n    assert fake.delays == []\n\n\ndef test_attempt_limit():\n    fake = FakeClock()\n\n    def read(remaining):\n        raise RestHTTPError(503)\n\n    with pytest.raises(RestHTTPError):\n        _run(read, fake, max_attempts=2)\n    assert fake.delays == [1]\n\n\ndef test_budget_rejects_delay():\n    fake = FakeClock()\n\n    def read(remaining):\n        fake.now += 0.5\n        raise RestHTTPError(503)\n\n    with pytest.raises(RestHTTPError):\n        _run(read, fake, budget_seconds=1)\n    assert fake.delays == []\n\n\ndef test_jitter():\n    fake = FakeClock()\n\n    def read(remaining):\n        raise RestHTTPError(503)\n\n    with pytest.raises(RestHTTPError):\n        _run(read, fake, max_attempts=2, jitter=lambda: 0)\n    assert fake.delays == [0.5]\n\n\n@pytest.mark.parametrize(\"options\", [\n    {\"max_attempts\": 0}, {\"budget_seconds\": float(\"inf\")},\n    {\"base_delay\": 0}, {\"max_delay\": 0.5},\n])\ndef test_invalid_limits(options):\n    with pytest.raises(ValueError):\n        _run(lambda _: pytest.fail(\"Unexpected read\"), FakeClock(), **options)\n",
+      "path": "backend/tests/test_integrations_rest_retry.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-INTEGRATIONS-TOAST-GATE5C1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/integrations_runtime/rest_retry.py",
+        "backend/tests/test_integrations_rest_retry.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_integrations_rest_retry.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-494C251B5ABF6DD4D0B5F506",
+  "mode": "MUTATION",
+  "objective": "Implementar Gate 5C1 politica acotada de reintentos de lecturas REST con backoff, jitter y presupuesto de admision de intentos; pruebas hermeticas.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INTEGRATIONS_TOAST",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "INTEGRATIONS_TOAST"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
