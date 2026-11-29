@@ -1,0 +1,57 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 35,
+        "paths": [
+          "tools/mirror_sync/worker_repair_auto_loop.py",
+          "tools/mirror_sync/worker_repair_capability_registry.py",
+          "tools/mirror_sync/worker_maintenance_history_readonly.py",
+          "backend/tests/test_worker_repair_learned_capability_registry.py",
+          "backend/tests/test_worker_repair_auto_loop_contract.py"
+        ],
+        "search_terms": [
+          "evidence_certified",
+          "reuse_observed",
+          "previous_repair_certified",
+          "register_learned_capability",
+          "resolve_learned_capability",
+          "source_job_id",
+          "repair_job_id",
+          "SUPERSEDED",
+          "CERTIFIED",
+          "fail_closed",
+          "problem_signature",
+          "register_certified_repair_capability"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-2C10F2774A75B8A363EC48D8",
+  "mode": "READ_ONLY",
+  "objective": "Knowledge Loop Gate4 READ_ONLY: verificar trazabilidad y condiciones de reutilizacion de capacidades aprendidas, especialmente reutilizacion observada sin evidencia certificada, relacion entre incidentes historicos SUPERSEDED, source_job_id, repair_job_id, evidencia terminal y rechazo fail-closed. Analizar solo los contratos/controles de registro y promocion de Worker Repair Auto Loop, Capability Registry y Maintenance History, con pruebas existentes. No reejecutar auditorias generales Gate1-3 ni reparaciones, sin mutacion ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_REPAIR_KNOWLEDGE_LOOP",
+    "conflict_domains": [
+      "WORKER_REPAIR_KNOWLEDGE_LOOP"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
