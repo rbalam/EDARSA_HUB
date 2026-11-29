@@ -59,6 +59,20 @@ async def rdp_preview(request: Request, current_user: Dict = Depends(require_per
     return {"status": "SUCCESS", "data": asdict(result), "meta": {"read_only": True, "persisted": False, "connectivity_verified": False}}
 
 
+@router.post("/remote-access/rdp-export")
+async def rdp_export(request: Request, current_user: Dict = Depends(require_permission("SERVIDORES_VER"))):
+    """Export a basic configuration; never initiate a remote session."""
+    from fastapi.responses import Response
+    from .rdp_metadata_export import render_rdp
+    preview = await rdp_preview(request, current_user)
+    data = preview["data"]
+    return Response(content=render_rdp(data["host"], data["port"]), media_type="application/octet-stream", headers={
+        "Content-Disposition": 'attachment; filename="edarsa-remote.rdp"',
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+    })
+
+
 @router.get("/overview")
 async def overview(current_user: Dict = Depends(get_current_user)):
     """Resumen administrativo unico para la futura UI del Centro."""

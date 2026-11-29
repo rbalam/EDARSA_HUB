@@ -54,6 +54,30 @@ export default function RdpImportPreview() {
     } catch (e) { if (seq.current === id) setError(e.response?.status === 403 ? 'Solicita acceso al administrador de permisos de Servidores.' : 'Revisa la dirección y el puerto en la configuración del escritorio remoto de origen.'); }
     finally { if (seq.current === id) setBusy(false); }
   };
+  const exportRdp = async () => {
+    if (!result || busy) return;
+    const id = seq.current;
+    setBusy(true); setError('');
+    try {
+      const response = await api.post('/integrations-center/remote-access/rdp-export', {
+        address: result.host, port: result.port,
+      }, { responseType: 'blob' });
+      if (seq.current !== id) return;
+      const url = URL.createObjectURL(response.data);
+      const link = document.createElement('a');
+      try {
+        link.href = url;
+        link.download = 'edarsa-remote.rdp';
+        document.body.appendChild(link);
+        link.click();
+      } finally {
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+    } catch {
+      if (seq.current === id) setError('No se pudo generar el archivo. Comprueba tus permisos y vuelve a validar.');
+    } finally { if (seq.current === id) setBusy(false); }
+  };
   return <section className="space-y-4 rounded-lg border p-4" aria-label="Vista previa RDP">
     <h2 className="text-lg font-semibold">Importar escritorio remoto</h2>
     <p>Solo se envían dirección y puerto. No se guarda ni se conecta a ningún equipo.</p>
@@ -66,5 +90,9 @@ export default function RdpImportPreview() {
     <Button type="button" disabled={busy || !address.trim()} onClick={preview}>Validar configuración</Button>
     {error && <p role="alert">{error}</p>}
     {result && <div role="status"><p>Servidor: {result.host}</p><p>Puerto: {result.port}</p><p>Sintaxis válida. Disponibilidad y autorización remota no verificadas.</p></div>}
+    {result && <div className="space-y-2">
+      <p>Configuración básica sin credenciales ni gateway. No conserva opciones avanzadas del archivo original. Úsala solo para equipos a los que tengas acceso autorizado; no inicia una sesión automáticamente.</p>
+      <Button type="button" variant="outline" disabled={busy} onClick={exportRdp}>Descargar configuración RDP</Button>
+    </div>}
   </section>;
 }
