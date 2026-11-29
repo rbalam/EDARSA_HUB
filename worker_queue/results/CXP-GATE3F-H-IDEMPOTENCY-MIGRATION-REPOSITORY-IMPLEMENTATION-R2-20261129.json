@@ -2,8 +2,11 @@
   "base_sha": "5401f4974e5b1d80e10beece524c7939e02acc54",
   "blockers": [],
   "candidate_sha": "dc87f799c091d9e130b2eab325dbeaa3fa567bb0",
-  "certification": "PENDING_AUDIT_EVIDENCE",
+  "certification": "CERTIFIED",
+  "certification_basis": "SHA_BOUND_ATTESTATION_PLUS_ARTIFACT_CONVERGENCE",
+  "certified_source_sha": "dc87f799c091d9e130b2eab325dbeaa3fa567bb0",
   "completed_at_utc": "2026-11-29T18:06:42Z",
+  "converged_head": "081f82a7faba000f2b2fa827f671bfbc20cb3624",
   "development_sha": "dc87f799c091d9e130b2eab325dbeaa3fa567bb0",
   "execution_base_sha": "5401f4974e5b1d80e10beece524c7939e02acc54",
   "executor": "chatgpt-deterministic",
@@ -15,9 +18,9 @@
   "human_summary_language": "es",
   "human_summary_level": "13yo-non-programmer",
   "job_id": "CXP-GATE3F-H-IDEMPOTENCY-MIGRATION-REPOSITORY-IMPLEMENTATION-R2-20261129",
-  "percent_complete": 95,
+  "percent_complete": 100,
   "production_touched": false,
-  "published_at_utc": "2026-11-29T18:08:38Z",
+  "published_at_utc": "2026-11-29T18:09:45Z",
   "quality_gate": "PASS",
   "schema": "edarsahub.worker-result.v2",
   "source_branch": "Edarsahub_Desarrollo",
@@ -26,5 +29,5 @@
   "status": "INTEGRATED",
   "summary_es": "ChatGPT envio cambios exactos; el Worker uso worktree aislado, writer lock y compare-and-swap remoto, publico solo fast-forward y certifico topology 0/0 sin merge, rebase ni force. Produccion no fue tocada.",
   "tests": "PASS",
-  "work_completion": "PENDING_CERTIFICATION"
+  "work_completion": "COMPLETE"
 }
