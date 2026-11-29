@@ -978,9 +978,9 @@ class CavaSociosService:
                     ROUND(b.NivelActual / 100.0, 3) as nivel_pz,
                     b.FechaIngreso as fecha_ingreso
                 FROM CavaSocios_Botellas b
-                INNER JOIN CavaSocios_Socios s ON b.SocioID = s.SocioID
+                INNER JOIN CavaSocios_Socios s ON b.SocioID = s.SocioID AND b.EmpresaID = s.EmpresaID
                 WHERE {where_clause}
-                ORDER BY b.FechaIngreso DESC
+                ORDER BY b.FechaIngreso DESC, b.BotellaID
                 OFFSET %s ROWS FETCH NEXT %s ROWS ONLY
             """, tuple(params + [skip, limit]))
 
@@ -993,7 +993,9 @@ class CavaSociosService:
                 FROM CavaSocios_Botellas b
                 WHERE {where_clause}
             """, tuple(params))
-            resumen = cursor.fetchone() or {"total": len(botellas), "valor_total": 0, "total_volumen_pz": 0}
+            resumen = cursor.fetchone()
+            if resumen is None or type(resumen.get("total")) is not int or resumen["total"] < 0:
+                raise ValueError("No se pudo verificar el total canonico del inventario de Cavas")
 
             return {
                 "botellas": botellas,

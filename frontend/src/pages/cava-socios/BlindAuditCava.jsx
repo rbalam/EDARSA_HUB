@@ -64,14 +64,44 @@ function BlindAuditCavaContent() {
     setLoading(true);
     setError(null);
     try {
-      const params = new URLSearchParams({
-        unidad_negocio_pk: unidadNegocioPk,
-        estatus: 'EN_CAVA',
-        skip: '0',
-        limit: '1000',
-      });
-      const response = await api.get(`/cava-socios/inventario?${params}`);
-      setInventory(response.data?.botellas || []);
+      // El endpoint de inventario admite 500 por pagina. La conciliacion
+      // actual admite hasta 1000; no presentar una pagina parcial como universo.
+      const pageSize = 500;
+      const auditMax = 1000;
+      const readPage = async (skip) => {
+        const params = new URLSearchParams({
+          unidad_negocio_pk: unidadNegocioPk,
+          estatus: 'EN_CAVA',
+          skip: String(skip),
+          limit: String(pageSize),
+        });
+        const response = await api.get(`/cava-socios/inventario?${params}`);
+        return response.data;
+      };
+      const firstPage = await readPage(0);
+      const total = firstPage?.total;
+      if (!Number.isSafeInteger(total) || total <= 0 || total > auditMax ||
+          !Array.isArray(firstPage?.botellas) ||
+          firstPage.botellas.length !== Math.min(total, pageSize)) {
+        setError('No se pudo verificar un inventario completo dentro del alcance actual de la auditoría.');
+        return;
+      }
+      const rows = [...firstPage.botellas];
+      if (total > pageSize) {
+        const secondPage = await readPage(pageSize);
+        if (secondPage?.total !== total || !Array.isArray(secondPage?.botellas) ||
+            secondPage.botellas.length !== total - pageSize) {
+          setError('El inventario cambió o llegó incompleto. Reintenta la captura.');
+          return;
+        }
+        rows.push(...secondPage.botellas);
+      }
+      if (rows.some((row) => !row?.botella_id) ||
+          new Set(rows.map((row) => row.botella_id)).size !== total) {
+        setError('El inventario contiene referencias faltantes o duplicadas. Reintenta la captura.');
+        return;
+      }
+      setInventory(rows);
       setStep('IDENTIFY');
     } catch (err) {
       setError(err?.response?.data?.detail || 'No se pudo cargar el inventario para la etapa de identificación.');

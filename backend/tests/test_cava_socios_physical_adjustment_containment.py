@@ -218,7 +218,8 @@ class TestPhysicalAdjustmentContainment(unittest.TestCase):
             "observation_to_bottle": {"O1": "B1"},
         }
         with patch.object(self.service, "obtener_inventario_global", return_value={
-            "botellas": [{"botella_id": "B1", "porcentaje_restante": 80}]
+            "botellas": [{"botella_id": "B1", "porcentaje_restante": 80}],
+            "total": 1,
         }) as read:
             responses = [
                 self.client.post(
@@ -237,6 +238,76 @@ class TestPhysicalAdjustmentContainment(unittest.TestCase):
         self.assertEqual(responses[0].json()["request_fingerprint"], responses[1].json()["request_fingerprint"])
         self.assertEqual(read.call_count, 2)
         self.assertTrue(all(call.kwargs["empresa_id"] == _UNIT for call in read.call_args_list))
+        self.connection_factory.assert_not_called()
+
+    def test_blind_reconciliation_rejects_incomplete_inventory_before_reconcile(self):
+        self.permissions = {"CAVA_SOCIOS_VER"}
+        payload = {
+            "idempotency_key": "partial-audit",
+            "observations": [],
+            "observation_to_bottle": {},
+        }
+        rows = [{"botella_id": "B1", "porcentaje_restante": 80}]
+        cases = [
+            {"botellas": rows, "total": 1001},
+            {"botellas": rows, "total": 0},
+            {"botellas": rows},
+            {"botellas": rows, "total": True},
+            {"botellas": rows, "total": "1"},
+            {"botellas": None, "total": 0},
+            {"botellas": [], "total": 1},
+        ]
+        for inventory in cases:
+            with self.subTest(inventory=inventory):
+                with patch.object(self.service, "obtener_inventario_global", return_value=inventory):
+                    with patch.object(self.routes, "get_cava_blind_audit_operational_service") as audit:
+                        response = self.client.post(
+                            "/api/cava-socios/auditorias-ciegas/reconciliar",
+                            params={"unidad_negocio_pk": _UNIT}, json=payload,
+                        )
+                self.assertEqual(response.status_code, 409, response.text)
+                audit.assert_not_called()
+        self.connection_factory.assert_not_called()
+
+    def test_blind_reconciliation_distinguishes_empty_complete_inventory(self):
+        with patch.object(self.service, "obtener_inventario_global",
+                          return_value={"botellas": [], "total": 0}):
+            with patch.object(self.routes, "get_cava_blind_audit_operational_service") as audit:
+                response = self.client.post(
+                    "/api/cava-socios/auditorias-ciegas/reconciliar",
+                    params={"unidad_negocio_pk": _UNIT},
+                    json={"idempotency_key": "empty-audit", "observations": [],
+                          "observation_to_bottle": {}},
+                )
+        self.assertEqual(response.status_code, 404, response.text)
+        audit.assert_not_called()
+        self.connection_factory.assert_not_called()
+
+    def test_inventory_summary_missing_fails_closed(self):
+        connection = Mock()
+        cursor = connection.cursor.return_value
+        cursor.fetchall.return_value = []
+        for summary in (None, {}, {"total": None}, {"total": True}, {"total": -1}):
+            with self.subTest(summary=summary):
+                cursor.fetchone.return_value = summary
+                with patch.object(self.service, "_get_connection", return_value=connection):
+                    with self.assertRaisesRegex(ValueError, "total canonico"):
+                        self.service.obtener_inventario_global(empresa_id=_UNIT)
+        self.connection_factory.assert_not_called()
+
+    def test_inventory_query_is_scope_safe_and_stably_ordered(self):
+        connection = Mock()
+        cursor = connection.cursor.return_value
+        cursor.fetchall.return_value = [{"botella_id": "B1"}]
+        cursor.fetchone.return_value = {"total": 1, "valor_total": 0, "total_volumen_pz": 0}
+        with patch.object(self.service, "_get_connection", return_value=connection):
+            result = self.service.obtener_inventario_global(empresa_id=_UNIT, skip=0, limit=500)
+        sql, args = cursor.execute.call_args_list[0].args
+        self.assertIn("b.EmpresaID = s.EmpresaID", sql)
+        self.assertIn("ORDER BY b.FechaIngreso DESC, b.BotellaID", sql)
+        self.assertEqual(args, (_UNIT, 0, 500))
+        self.assertEqual(result["total"], 1)
+        connection.close.assert_called_once()
         self.connection_factory.assert_not_called()
 
 

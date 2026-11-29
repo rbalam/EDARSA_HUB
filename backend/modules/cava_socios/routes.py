@@ -258,7 +258,14 @@ async def reconciliar_auditoria_ciega(
         skip=0,
         limit=1000,
     )
-    rows = inventory.get("botellas") or []
+    rows = inventory.get("botellas")
+    total = inventory.get("total")
+    # Nunca conciliar una pagina parcial como si fuera el universo esperado.
+    if not isinstance(rows, list) or type(total) is not int or total < 0 or total != len(rows):
+        raise HTTPException(
+            status_code=409,
+            detail="Inventario incompleto para auditar. Verifica el alcance o acota por socio o ubicacion.",
+        )
     if not rows:
         raise HTTPException(status_code=404, detail="No hay inventario elegible para auditar")
 
