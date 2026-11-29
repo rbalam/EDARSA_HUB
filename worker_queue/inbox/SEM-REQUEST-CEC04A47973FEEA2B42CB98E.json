@@ -1,0 +1,88 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "_G3_AUDIT_ROOTS = _G3_ROOTS + (\"backend/core/\",)\n",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "_G3_AUDIT_ROOTS = _G3_ROOTS + (\"backend/core/\",)\n_G3_AUDIT_CONTEXT_PATHS: dict[str, frozenset[str]] = {\n    \"BOS.V1.QUALITY\": frozenset({\n        \"backend/server.py\",\n        \"backend/tests_guardrails/test_no_hardcode_unidades.py\",\n    }),\n}\n",
+      "source_sha256": "8fabb793f3faa378bc8005ea58673818747bf338e3da06b6d0a6a3f535ac0b88",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            not value.startswith(_G3_AUDIT_ROOTS)\n",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "            (not value.startswith(_G3_AUDIT_ROOTS)\n             and value not in _G3_AUDIT_CONTEXT_PATHS.get(context, frozenset()))\n",
+      "source_sha256": "080277768d084e28947c11551ade1bdc0c2c5855aedebc9e23bc368d08736ef9",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        \"allowed_path_roots\": _G3_AUDIT_ROOTS,\n",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "        \"allowed_path_roots\": _G3_AUDIT_ROOTS,\n        \"bounded_context_path_ownership\": _G3_AUDIT_CONTEXT_PATHS,\n",
+      "source_sha256": "742c21cfeb2cbba642d9219a59e5ee5de9c2d48b01e63ec08c110a433d01a1de",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "path": "backend/tests/test_worker_mcp_dev_ingress_gate_b.py",
+      "replacement": "\n\ndef test_bos_v1_quality_repository_audit_exact_readonly_scope():\n    builder = sem_caps.resolve_capability(\"REPOSITORY_CONTRACT_AUDIT_BOUNDED\").builder\n    paths = [\"backend/server.py\", \"backend/tests_guardrails/test_no_hardcode_unidades.py\"]\n    def build(context, requested_paths):\n        return builder({\"bounded_context\": context, \"constraints\": {\n            \"paths\": requested_paths, \"search_terms\": [\"fallback\"], \"max_results\": 10,\n        }})\n    job = build(\"BOS.V1.QUALITY\", paths)\n    assert job[\"actions\"] == []\n    assert job[\"checks\"][0][\"type\"] == \"repository_contract_audit\"\n    assert job[\"checks\"][0][\"request\"][\"paths\"] == paths\n    for path in paths:\n        with pytest.raises(sem_caps.SemanticCapabilityError, match=\"SEMANTIC_PATH_FORBIDDEN\"):\n            build(\"CRM\", [path])\n    for path in [\"backend/tests_guardrails/\", \"backend/auditorias_p4/\", \"backend/server.py/extra.py\"]:\n        with pytest.raises(sem_caps.SemanticCapabilityError, match=\"SEMANTIC_PATH_FORBIDDEN\"):\n            build(\"BOS.V1.QUALITY\", [path])\n    entry = next(c for c in sem_caps.capability_catalog() if c[\"code\"] == \"REPOSITORY_CONTRACT_AUDIT_BOUNDED\")\n    assert sorted(entry[\"bounded_context_path_ownership\"][\"BOS.V1.QUALITY\"]) == sorted(paths)\n    for path in paths:\n        with pytest.raises(sem_caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n            sem_caps._dev_validate_path(path, context=\"BOS.V1.QUALITY\")\n",
+      "source_sha256": "951466e2ffa5297efbec7eacbc7adbbd40180a3b404f09f8bf34f8005852bea3",
+      "type": "append_once"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    target.write_text(original, encoding=\"utf-8\")\n\n    state_root = tmp_path / \".git\" / \"universal-worker-queue\"\n",
+      "path": "backend/tests/test_worker_mcp_dev_ingress_gate_b.py",
+      "replacement": "    target.write_text(original, encoding=\"utf-8\")\n\n    # Prepublish validates the real Git base, so the isolated fixture needs a commit.\n    import subprocess\n    subprocess.run([\"git\", \"-C\", str(repo), \"init\", \"-q\"], check=True)\n    subprocess.run([\"git\", \"-C\", str(repo), \"add\", \"backend/modules/demo/sample.py\"], check=True)\n    subprocess.run([\n        \"git\", \"-C\", str(repo), \"-c\", \"user.name=Worker Test\",\n        \"-c\", \"user.email=worker-test@example.invalid\", \"-c\", \"commit.gpgsign=false\",\n        \"commit\", \"-qm\", \"Isolated prepublish fixture\",\n    ], check=True)\n    monkeypatch.setattr(service, \"REPO_ROOT\", repo)\n\n    state_root = tmp_path / \".git\" / \"universal-worker-queue\"\n",
+      "source_sha256": "9cddeeddc7ad5bd73a7c5350a1b11e7a800e1675535aaf1f91f116bef0f9da53",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-BOS-V1-QUALITY-COVERAGE-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_worker_mcp_dev_ingress_gate_b.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_mcp_dev_ingress_gate_b.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-CEC04A47973FEEA2B42CB98E",
+  "mode": "MUTATION",
+  "objective": "Corregir fixture preexistente de publicación para que use repositorio Git temporal con HEAD real y el validador canónico; conservar extensión READ_ONLY V1.0 y prueba de aislamiento aprobadas. Mismos archivos, operaciones y pruebas autorizados; sin relajar controles ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS.V1.QUALITY",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "BOS.V1.QUALITY"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
