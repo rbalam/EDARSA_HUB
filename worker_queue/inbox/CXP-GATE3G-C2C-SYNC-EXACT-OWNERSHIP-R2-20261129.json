@@ -1,0 +1,65 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    \"FINANZAS_CXP\": frozenset({\n        \"backend/database/migrations/20261027_001_finanzas_cxp_payment_idempotency_guard.sql\",\n        \"backend/database/migrations/20261027_001_finanzas_cxp_payment_idempotency_guard_rollback.sql\",\n    }),",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "    \"FINANZAS_CXP\": frozenset({\n        \"backend/database/migrations/20261027_001_finanzas_cxp_payment_idempotency_guard.sql\",\n        \"backend/database/migrations/20261027_001_finanzas_cxp_payment_idempotency_guard_rollback.sql\",\n        \"backend/core/scheduler/jobs/cxp_sync_job.py\",\n    }),",
+      "source_sha256": "8bd3bf29ed2a97799bd9e42e76af4fad2a8a9c559ddb8873e6fe9f18417f200c",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_finanzas_cxp_owns_only_two_exact_idempotency_migrations():\n    expected = (\n        \"backend/database/migrations/20261027_001_finanzas_cxp_payment_idempotency_guard.sql\",\n        \"backend/database/migrations/20261027_001_finanzas_cxp_payment_idempotency_guard_rollback.sql\",\n    )\n    for path in expected:\n        assert caps._dev_validate_path(path, context=\"FINANZAS_CXP\") == path\n        for other_context in (\"FINANZAS\", \"COMERCIAL_POS\", \"RH\", \"WORKER_CONTROL_PLANE\"):\n            with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n                caps._dev_validate_path(path, context=other_context)\n        with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n            caps._dev_validate_path(path, allowed_roots=caps._DEV_TEST_ROOTS, context=\"FINANZAS_CXP\")\n    for forbidden in (\n        \"backend/database/migrations/20261027_002_finanzas_cxp_other.sql\",\n        expected[0] + \".bak\",\n        \"backend/database/migrations/20261128_002_rh_integridad_case_access.sql\",\n        \"backend/database/migrations/20261128_001_comercial_pos_cajas_coa_idempotencia.sql\",\n    ):\n        with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n            caps._dev_validate_path(forbidden, context=\"FINANZAS_CXP\")\n    catalog = {item[\"code\"]: item for item in caps.capability_catalog()}\n    mutation = catalog[\"DEVELOPMENT_MUTATION_BOUNDED\"]\n    assert mutation[\"bounded_context_path_ownership\"][\"FINANZAS_CXP\"] == sorted(expected)\n    assert \"backend/database/migrations/\" not in mutation[\"allowed_path_roots\"]\n",
+      "path": "backend/tests/test_worker_control_plane_context_ownership_gate_p0.py",
+      "replacement": "def test_finanzas_cxp_owns_only_exact_migrations_and_sync_job():\n    expected = (\n        \"backend/database/migrations/20261027_001_finanzas_cxp_payment_idempotency_guard.sql\",\n        \"backend/database/migrations/20261027_001_finanzas_cxp_payment_idempotency_guard_rollback.sql\",\n        \"backend/core/scheduler/jobs/cxp_sync_job.py\",\n    )\n    for path in expected:\n        assert caps._dev_validate_path(path, context=\"FINANZAS_CXP\") == path\n        for other_context in (\"FINANZAS\", \"COMERCIAL_POS\", \"RH\", \"WORKER_CONTROL_PLANE\"):\n            with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n                caps._dev_validate_path(path, context=other_context)\n        with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n            caps._dev_validate_path(path, allowed_roots=caps._DEV_TEST_ROOTS, context=\"FINANZAS_CXP\")\n    for forbidden in (\n        \"backend/core/scheduler/jobs/inteligencia_comercial_sync_job.py\",\n        \"backend/core/scheduler/scheduler_manager.py\",\n        \"backend/core/scheduler/jobs/cxp_sync_job.py.bak\",\n        \"backend/database/migrations/20261027_002_finanzas_cxp_other.sql\",\n        expected[0] + \".bak\",\n        \"backend/database/migrations/20261128_002_rh_integridad_case_access.sql\",\n        \"backend/database/migrations/20261128_001_comercial_pos_cajas_coa_idempotencia.sql\",\n    ):\n        with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n            caps._dev_validate_path(forbidden, context=\"FINANZAS_CXP\")\n    catalog = {item[\"code\"]: item for item in caps.capability_catalog()}\n    mutation = catalog[\"DEVELOPMENT_MUTATION_BOUNDED\"]\n    assert mutation[\"bounded_context_path_ownership\"][\"FINANZAS_CXP\"] == sorted(expected)\n    assert \"backend/database/migrations/\" not in mutation[\"allowed_path_roots\"]\n    assert \"backend/core/\" not in mutation[\"allowed_path_roots\"]\n    assert \"backend/core/scheduler/\" not in mutation[\"allowed_path_roots\"]\n",
+      "source_sha256": "c1d10fc0d6d61b9f29d5c20ab13e7654cd6a5e2fe5bf49de3b3c5442d0324af2",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-CXP-GATE3G-C2C-SYNC-EXACT-OWNERSHIP-R2",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_worker_control_plane_context_ownership_gate_p0.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_control_plane_context_ownership_gate_p0.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "CXP-GATE3G-C2C-SYNC-EXACT-OWNERSHIP-R2-20261129",
+  "mode": "MUTATION",
+  "objective": "Resolver handoff HO-FINANZASCXP-WORKERCONTROLP-BBFC45A69862CA3F Gate CXP 3G-C2C: agregar exclusivamente backend/core/scheduler/jobs/cxp_sync_job.py a la propiedad exacta FINANZAS_CXP en _DEV_CONTEXT_PATH_OWNERSHIP, conservando las dos rutas de migraciones certificadas y todas las demas propiedades. Actualizar prueba existente para verificar lista exacta de tres rutas, rechazo de rutas vecinas de Scheduler, otros dominios y roots de pruebas, sin ampliar roots globales. No modificar job CxP ni Scheduler, no ejecutar SQL, no tocar Produccion. Alcance exclusivamente registro y test existente; no delega permisos SQL ni habilita pagos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
