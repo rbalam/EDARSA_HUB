@@ -1,0 +1,188 @@
+{
+  "base_sha": "181472a6d8ca790c65d3e6e37cdd19ac1a57918e",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-11-29T19:49:23Z",
+  "execution_base_sha": "181472a6d8ca790c65d3e6e37cdd19ac1a57918e",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-16DC7CA9A9D8E90F05685593",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-11-29T19:50:11Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.rh",
+            "connections": [
+              "sql_first"
+            ],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.sql_first.db",
+              "modules.rh.integridad_access_resolver",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "accessrevoked",
+              "coa_expedientes",
+              "fetch_one_dict_readonly",
+              "rh_integridad_casos",
+              "sqlintegritycaseowner"
+            ],
+            "path": "backend/modules/rh/integridad_case_owner_sql.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "SqlIntegrityCaseOwner",
+              "_is_false",
+              "_is_true",
+              "actor_is_active",
+              "load_case_access_facts"
+            ],
+            "tables_referenced": [
+              "COA_Expedientes",
+              "RH_Integridad_CasoAsignaciones",
+              "RH_Integridad_CasoConflictos",
+              "RH_Integridad_CasoRevocaciones",
+              "RH_Integridad_Casos",
+              "Usuario_Catalogo"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.rh",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.rbac_sql.service",
+              "dataclasses",
+              "modules.rh.integridad_access_policy",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "resolve_integrity_case_access"
+            ],
+            "path": "backend/modules/rh/integridad_access_resolver.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "MissingTrustedCaseOwner",
+              "TrustedCaseOwner",
+              "VerifiedCaseFacts",
+              "_deny",
+              "actor_is_active",
+              "load_case_access_facts",
+              "resolve_integrity_case_access"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.core.sql_first",
+            "connections": [
+              "get_sql_connection",
+              "readonly_sql_connection",
+              "sql_first"
+            ],
+            "helpers": [
+              "get_sql_connection",
+              "readonly_sql_connection"
+            ],
+            "imports": [
+              "contextlib",
+              "core.connections.edarsahub_readonly_repository",
+              "core.connections.hrlectura_connection_factory",
+              "core.sql_first.connection_factory"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "fetch_one_dict_readonly",
+              "readonly_sql_connection"
+            ],
+            "path": "backend/core/sql_first/db.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "_rows_to_dicts",
+              "execute_sql",
+              "fetch_all_dict",
+              "fetch_all_dict_readonly",
+              "fetch_one_dict",
+              "fetch_one_dict_readonly",
+              "get_sql_connection",
+              "readonly_sql_connection",
+              "sql_connection"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "sql_first"
+            ],
+            "helpers": [],
+            "imports": [
+              "core.sql_first",
+              "modules.rh.integridad_access_policy",
+              "modules.rh.integridad_case_owner_sql",
+              "pytest",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "accessrevoked",
+              "fetch_one_dict_readonly",
+              "sqlintegritycaseowner"
+            ],
+            "path": "backend/tests/test_rh_integridad_case_owner_sql.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "broken",
+              "fetch",
+              "mock_sql",
+              "sample",
+              "test_bad_identity_scope_denied",
+              "test_canonical_uuid_assignment_and_active_actor",
+              "test_invalid_inputs_never_query",
+              "test_safety_flags_fail_closed",
+              "test_sql_errors_fail_closed",
+              "test_sql_parameterized_readonly_and_no_narratives"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 4,
+          "scanned_files": 5,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-11-29T19:49:23Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
