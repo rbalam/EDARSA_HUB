@@ -1,0 +1,44 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "queries": [
+        {
+          "name": "worker_incident_exact_counts",
+          "sql": "SELECT COUNT_BIG(*) AS candidate_count, COALESCE(SUM(CASE WHEN SourceJobID=N'SEM-REQUEST-14446006023FD9F0BD75B226' THEN 1 ELSE 0 END),0) AS source_exact_count, COALESCE(SUM(CASE WHEN RepairJobID=N'EDARSAHUB-BOS-WK60-R2-A-IDEMPOTENT-DRAFT-RECOVERY-20261125' THEN 1 ELSE 0 END),0) AS repair_exact_count, COALESCE(SUM(CASE WHEN SourceJobID=N'SEM-REQUEST-14446006023FD9F0BD75B226' AND RepairJobID=N'EDARSAHUB-BOS-WK60-R2-A-IDEMPOTENT-DRAFT-RECOVERY-20261125' AND ProblemSignature=N'67ac8f8f5eb27902b8bd' THEN 1 ELSE 0 END),0) AS complete_link_count FROM dbo.Sys_Worker_Incidents WHERE ProjectID=N'EDARSAHUB' AND (SourceJobID=N'SEM-REQUEST-14446006023FD9F0BD75B226' OR RepairJobID=N'EDARSAHUB-BOS-WK60-R2-A-IDEMPOTENT-DRAFT-RECOVERY-20261125' OR ProblemSignature=N'67ac8f8f5eb27902b8bd')"
+        },
+        {
+          "name": "worker_capability_exact_counts",
+          "sql": "SELECT COUNT_BIG(*) AS learned_capability_count, COALESCE(SUM(CASE WHEN SourceJobID=N'SEM-REQUEST-14446006023FD9F0BD75B226' AND CertifiedRepairJobID=N'EDARSAHUB-BOS-WK60-R2-A-IDEMPOTENT-DRAFT-RECOVERY-20261125' AND UPPER(ISNULL(CertificationStatus,N''))=N'CERTIFIED' THEN 1 ELSE 0 END),0) AS certified_registry_link_count FROM dbo.Sys_Worker_Capabilities WHERE CapabilityCode=N'JOB_DRAFT_IDEMPOTENT_RECOVERY' AND CapabilityKind=N'LEARNED_REPAIR'"
+        }
+      ],
+      "source": "EDARSAHUB",
+      "type": "sql_readonly_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-DFCBB2D873AE8EFA1B55E9CA",
+  "mode": "READ_ONLY_SQL",
+  "objective": "Gate7C: verificar en SQL Server EDARSAHUB la procedencia histórica exacta de incidente 67ac8f8f5eb27902b8bd, job fuente SEM-REQUEST-14446006023FD9F0BD75B226, reparación EDARSAHUB-BOS-WK60-R2-A-IDEMPOTENT-DRAFT-RECOVERY-20261125 y capacidad JOB_DRAFT_IDEMPOTENT_RECOVERY. Consulta canónica READ_ONLY_SQL sin PII, solo conteos exactos y certificación del vínculo; no escritura, no Production, no conexión LIVE operativa.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONSOLE",
+    "conflict_domains": [
+      "WORKER_CONSOLE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
