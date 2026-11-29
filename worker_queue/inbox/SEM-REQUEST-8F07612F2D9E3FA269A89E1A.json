@@ -1,0 +1,61 @@
+{
+  "actions": [
+    {
+      "anchor": "register_sql_readonly_profile(\n    SqlReadonlyProfile(\n        profile_code=\"SEC_RBAC_PERMISSION_MATRIX\",",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "# Candidate remote-access permissions; not a proof of global absence.\nregister_sql_readonly_profile(\n    SqlReadonlyProfile(\n        profile_code=\"SEC_RBAC_REMOTE_ACCESS_CATALOG\",\n        description=\"Catalogo RBAC de acceso remoto: candidatos y permisos por rol sin identidades de usuarios.\",\n        bounded_contexts=(\"SEC_RBAC\",),\n        queries=(\n            {\n                \"name\": \"remote_candidate_modules\",\n                \"sql\": (\n                    \"SELECT m.CodigoModulo, m.Activo AS ModuloActivo \"\n                    \"FROM dbo.Usuario_Modulos AS m \"\n                    \"WHERE UPPER(m.CodigoModulo) LIKE '%REMOT%' \"\n                    \"OR UPPER(m.CodigoModulo) LIKE '%RDP%' \"\n                    \"OR UPPER(m.CodigoModulo) LIKE '%SERVIDOR%' \"\n                    \"OR UPPER(m.CodigoModulo) LIKE '%CONEX%' \"\n                    \"OR UPPER(m.CodigoModulo) LIKE '%CONNECT%' \"\n                    \"ORDER BY m.CodigoModulo\"\n                ),\n            },\n            {\n                \"name\": \"remote_candidate_actions\",\n                \"sql\": (\n                    \"SELECT a.CodigoAccion, a.Activo AS AccionActiva \"\n                    \"FROM dbo.Usuario_Acciones AS a ORDER BY a.CodigoAccion\"\n                ),\n            },\n            {\n                \"name\": \"remote_candidate_role_permissions\",\n                \"sql\": (\n                    \"SELECT m.CodigoModulo, a.CodigoAccion, r.CodigoRol, \"\n                    \"m.Activo AS ModuloActivo, a.Activo AS AccionActiva, \"\n                    \"r.Activo AS RolActivo, prm.Activo AS PermisoActivo, \"\n                    \"prm.Permitido, prm.RestriccionSucursal \"\n                    \"FROM dbo.Usuario_PermisosRolModulo AS prm \"\n                    \"JOIN dbo.Usuario_Modulos AS m ON m.ModuloID=prm.ModuloID \"\n                    \"JOIN dbo.Usuario_Acciones AS a ON a.AccionID=prm.AccionID \"\n                    \"JOIN dbo.Usuario_Roles AS r ON r.RolID=prm.RolID \"\n                    \"WHERE UPPER(m.CodigoModulo) LIKE '%REMOT%' \"\n                    \"OR UPPER(m.CodigoModulo) LIKE '%RDP%' \"\n                    \"OR UPPER(m.CodigoModulo) LIKE '%SERVIDOR%' \"\n                    \"OR UPPER(m.CodigoModulo) LIKE '%CONEX%' \"\n                    \"OR UPPER(m.CodigoModulo) LIKE '%CONNECT%' \"\n                    \"OR UPPER(a.CodigoAccion) LIKE '%REMOT%' \"\n                    \"OR UPPER(a.CodigoAccion) LIKE '%RDP%' \"\n                    \"ORDER BY m.CodigoModulo,a.CodigoAccion,r.CodigoRol\"\n                ),\n            },\n        ),\n    )\n)\n",
+      "source_sha256": "27b609844ad8c03ba45027a0de16dd2d44300548a4e294d226e49d021018c96f",
+      "type": "insert_before"
+    },
+    {
+      "content": "import pytest\nfrom modules.worker_ingress.semantic_capabilities import (\n    sql_readonly_profiles, _validate_readonly_sql_query, SemanticCapabilityError,\n)\n\n\ndef test_remote_catalog_is_sealed_and_restricted():\n    profiles = sql_readonly_profiles()\n    profile = profiles[\"SEC_RBAC_REMOTE_ACCESS_CATALOG\"]\n    assert profile.bounded_contexts == (\"SEC_RBAC\",)\n    assert profile.read_only is True\n    assert profile.source == \"EDARSAHUB\"\n    assert profile.login_policy == \"HRLectura\"\n    assert len(profile.queries) == 3\n    assert \"SEC_RBAC_PERMISSION_MATRIX\" in profiles\n    for query in profile.queries:\n        assert _validate_readonly_sql_query(query) == query\n        sql = query[\"sql\"].upper()\n        assert sql.startswith(\"SELECT \")\n        assert \"USUARIO_CATALOGO\" not in sql\n        assert \"USUARIO_ROLESASIGNACION\" not in sql\n        assert \"SELECT *\" not in sql\n    assert \"RestriccionSucursal\" in profile.queries[2][\"sql\"]\n\n\n@pytest.mark.parametrize(\"sql\", [\"DELETE FROM dbo.Usuario_Modulos\", \"SELECT 1; SELECT 2\", \"SELECT 1 -- x\"])\ndef test_unsafe_sql_is_rejected(sql):\n    with pytest.raises(SemanticCapabilityError):\n        _validate_readonly_sql_query({\"name\": \"invalid_query\", \"sql\": sql})\n",
+      "path": "backend/tests/test_worker_sec_rbac_remote_access_catalog.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-EDARSA-CONNECT-G2B3A2-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_worker_sec_rbac_remote_access_catalog.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_sec_rbac_remote_access_catalog.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-8F07612F2D9E3FA269A89E1A",
+  "mode": "MUTATION",
+  "objective": "Implementar exclusivamente el perfil SQL READ_ONLY de candidatos de acceso remoto SEC_RBAC y pruebas del paquete PREP-WORKER_CONTROL-9A02EA27E06E, sin ejecutar SQL ni tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
