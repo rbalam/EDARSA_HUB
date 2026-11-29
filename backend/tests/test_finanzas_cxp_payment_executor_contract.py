@@ -6,6 +6,7 @@ from uuid import UUID
 import pytest
 
 from modules.finanzas.payment_executor.models import (
+    AuthorizationSnapshot,
     DecisionSnapshot,
     Disposition,
     EligibilitySnapshot,
@@ -24,12 +25,12 @@ from modules.finanzas.payment_executor.service import evaluate
 @pytest.fixture
 def snapshot():
     origin = OriginIdentity("a" * 64, UUID("00000000-0000-0000-0000-000000000001"))
-    intent = PaymentIntent(PaymentIdentity(1, 2, origin), Decimal("10.00"))
+    intent = PaymentIntent(PaymentIdentity(1, 2, origin), Decimal("10.00"), revision=3, moneda_id=5)
     return EligibilitySnapshot(
         intent=intent, state=QueueState.PENDIENTE, attempts=0, queue_active=True,
-        decision=DecisionSnapshot(2, origin, Decimal("10.00"), True, True, "AUTORIZADO"),
-        balance=SynchronizedBalance(origin, Decimal("20.00"), True, True),
-        canonical_authorization_state="AUTORIZADA", authorization_scope_matches=True,
+        decision=DecisionSnapshot(2, origin, Decimal("10.00"), True, True, "AUTORIZADO", revision=3, moneda_id=5),
+        balance=SynchronizedBalance(origin, Decimal("20.00"), True, True, moneda_id=5),
+        authorization=AuthorizationSnapshot(4, 2, origin, 3, Decimal("10.00"), 5, "AUTORIZADA", True),
         actor_allowed=True, due_for_execution=True, idempotency_guard_ready=True,
         existing_payment=False,
     )
@@ -51,8 +52,7 @@ def test_amount_must_be_positive_decimal_sql_precision(snapshot, value):
 @pytest.mark.parametrize("field,value", [
     ("queue_active", False), ("actor_allowed", False), ("actor_allowed", 1),
     ("due_for_execution", False), ("idempotency_guard_ready", False),
-    ("canonical_authorization_state", "PENDIENTE"),
-    ("authorization_scope_matches", False), ("attempts", -1),
+    ("authorization", None), ("authorization", True), ("attempts", -1),
     ("attempts", True), ("state", "PENDIENTE"), ("existing_payment", None),
 ])
 def test_fail_closed_missing_or_invalid_controls(snapshot, field, value):
@@ -113,3 +113,51 @@ def test_cancelled_and_inconsistent_history(snapshot):
     assert evaluate(replace(snapshot, state=QueueState.CANCELADO)).disposition is Disposition.CANCELLED
     for state in (QueueState.ERROR, QueueState.EN_PROCESO, QueueState.ENVIADO):
         assert evaluate(replace(snapshot, state=state)).disposition is Disposition.RECONCILE_REQUIRED
+
+
+@pytest.mark.parametrize("field,value", [
+    ("autorizacion_id", 0), ("autorizacion_id", True),
+    ("decision_pago_id", 99), ("decision_pago_id", True),
+    ("revision", 4), ("revision", None), ("revision", True),
+    ("moneda_id", 6), ("moneda_id", None), ("moneda_id", True),
+    ("moneda_id", 32768), ("importe", Decimal("9.99")),
+    ("importe", Decimal("NaN")), ("importe", 10),
+    ("state", "PENDIENTE"), ("active", False), ("active", 1),
+])
+def test_authorization_binding_requires_exact_canonical_facts(snapshot, field, value):
+    assert evaluate(replace(snapshot, authorization=replace(
+        snapshot.authorization, **{field: value}
+    ))).disposition is Disposition.BLOCKED
+
+
+@pytest.mark.parametrize("part,field,value", [
+    ("intent", "revision", None), ("intent", "revision", 4),
+    ("intent", "moneda_id", None), ("intent", "moneda_id", 6),
+    ("decision", "revision", None), ("decision", "revision", 4),
+    ("decision", "moneda_id", None), ("decision", "moneda_id", 6),
+    ("balance", "moneda_id", None), ("balance", "moneda_id", 6),
+])
+def test_missing_or_stale_binding_is_never_claimable(snapshot, part, field, value):
+    assert evaluate(replace(snapshot, **{
+        part: replace(getattr(snapshot, part), **{field: value})
+    })).disposition is Disposition.BLOCKED
+
+
+def test_authorization_origin_and_unit_must_match(snapshot):
+    for origin in (
+        OriginIdentity("b" * 64, snapshot.intent.identity.origin.unidad_negocio_id),
+        OriginIdentity("a" * 64, UUID("00000000-0000-0000-0000-000000000002")),
+    ):
+        assert evaluate(replace(snapshot, authorization=replace(
+            snapshot.authorization, origin=origin
+        ))).disposition is Disposition.BLOCKED
+
+
+def test_legacy_attempt_without_binding_still_requires_reconciliation(snapshot):
+    legacy = replace(snapshot.intent, revision=None, moneda_id=None)
+    attempted = replace(snapshot, intent=legacy, authorization=None,
+                        state=QueueState.ERROR, attempts=1)
+    assert evaluate(attempted).disposition is Disposition.RECONCILE_REQUIRED
+    evidence = ReconciliationEvidence(PaymentAttempt(legacy, 1),
+                                      LookupOutcome.DEFINITELY_NOT_EXECUTED, True)
+    assert evaluate(attempted, evidence).disposition is Disposition.RETRY_REVIEW

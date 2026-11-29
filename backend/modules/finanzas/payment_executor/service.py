@@ -16,6 +16,9 @@ from .models import (
     ReconciliationEvidence,
     DecisionSnapshot,
     SynchronizedBalance,
+    AuthorizationSnapshot,
+    _valid_bigint,
+    valid_moneda_id,
     valid_sql_amount,
 )
 
@@ -108,11 +111,40 @@ def evaluate(
         decision.active is not True
         or decision.selected is not True
         or decision.authorization_state != "AUTORIZADO"
-        or snapshot.canonical_authorization_state != "AUTORIZADA"
-        or snapshot.authorization_scope_matches is not True
     ):
         return _result(Disposition.BLOCKED, "CANONICAL_AUTHORIZATION_NOT_VALID")
-    if not valid_sql_amount(decision.importe) or decision.importe != intent.importe:
+    authorization = snapshot.authorization
+    if (
+        not isinstance(authorization, AuthorizationSnapshot)
+        or not _valid_bigint(authorization.autorizacion_id)
+        or authorization.active is not True
+        or authorization.state != "AUTORIZADA"
+    ):
+        return _result(Disposition.BLOCKED, "CANONICAL_AUTHORIZATION_NOT_VALID")
+    if (
+        not _valid_bigint(authorization.decision_pago_id)
+        or authorization.decision_pago_id != intent.identity.decision_pago_id
+        or not isinstance(authorization.origin, type(intent.identity.origin))
+        or authorization.origin != intent.identity.origin
+    ):
+        return _result(Disposition.BLOCKED, "AUTHORIZATION_IDENTITY_MISMATCH")
+    if (
+        not all(_valid_bigint(v) for v in (intent.revision, decision.revision, authorization.revision))
+        or not (intent.revision == decision.revision == authorization.revision)
+    ):
+        return _result(Disposition.BLOCKED, "AUTHORIZATION_REVISION_MISMATCH")
+    if (
+        not all(valid_moneda_id(v) for v in (
+            intent.moneda_id, decision.moneda_id, authorization.moneda_id, balance.moneda_id
+        ))
+        or not (intent.moneda_id == decision.moneda_id == authorization.moneda_id == balance.moneda_id)
+    ):
+        return _result(Disposition.BLOCKED, "AUTHORIZATION_CURRENCY_MISMATCH")
+    if (
+        not valid_sql_amount(decision.importe)
+        or not valid_sql_amount(authorization.importe)
+        or not (decision.importe == intent.importe == authorization.importe)
+    ):
         return _result(Disposition.BLOCKED, "AUTHORIZED_AMOUNT_MISMATCH")
     if balance.active is not True or balance.fresh is not True:
         return _result(Disposition.BLOCKED, "SYNC_NOT_ELIGIBLE")

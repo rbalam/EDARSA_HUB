@@ -9,7 +9,7 @@ from uuid import UUID
 import pytest
 
 from modules.finanzas.payment_executor.models import (
-    DecisionSnapshot, EligibilitySnapshot, OriginIdentity, PaymentIdentity,
+    AuthorizationSnapshot, DecisionSnapshot, EligibilitySnapshot, OriginIdentity, PaymentIdentity,
     PaymentIntent, QueueState, SynchronizedBalance,
 )
 from modules.finanzas.payment_executor.repository import (
@@ -20,12 +20,12 @@ from modules.finanzas.payment_executor.repository import (
 @pytest.fixture
 def snapshot():
     origin = OriginIdentity("a" * 64, UUID("00000000-0000-0000-0000-000000000001"))
-    intent = PaymentIntent(PaymentIdentity(1, 2, origin), Decimal("10.00"))
+    intent = PaymentIntent(PaymentIdentity(1, 2, origin), Decimal("10.00"), revision=3, moneda_id=5)
     return EligibilitySnapshot(
         intent=intent, state=QueueState.PENDIENTE, attempts=0, queue_active=True,
-        decision=DecisionSnapshot(2, origin, Decimal("10.00"), True, True, "AUTORIZADO"),
-        balance=SynchronizedBalance(origin, Decimal("20.00"), True, True),
-        canonical_authorization_state="AUTORIZADA", authorization_scope_matches=True,
+        decision=DecisionSnapshot(2, origin, Decimal("10.00"), True, True, "AUTORIZADO", revision=3, moneda_id=5),
+        balance=SynchronizedBalance(origin, Decimal("20.00"), True, True, moneda_id=5),
+        authorization=AuthorizationSnapshot(4, 2, origin, 3, Decimal("10.00"), 5, "AUTORIZADA", True),
         actor_allowed=True, due_for_execution=True, idempotency_guard_ready=True,
         existing_payment=False,
     )
@@ -106,7 +106,7 @@ def test_compare_and_set_conflict_rolls_back(snapshot, affected):
 
 
 @pytest.mark.parametrize("field,value", [
-    ("actor_allowed", False), ("authorization_scope_matches", False),
+    ("actor_allowed", False), ("authorization", None),
     ("idempotency_guard_ready", False), ("existing_payment", True),
     ("due_for_execution", False), ("queue_active", False),
 ])
@@ -156,3 +156,13 @@ def test_two_workers_only_one_claim(snapshot):
     assert sum(r.status is ClaimStatus.RECONCILE_REQUIRED for r in results) == 1
     assert sum(r.attempt is not None for r in results) == 1
     assert repo.cas_calls == repo.commit_calls == 1
+
+
+def test_stale_authorization_never_acquires_claim(snapshot):
+    repo = FakeRepository(replace(snapshot, authorization=replace(
+        snapshot.authorization, revision=4
+    )))
+    result = claim_first_attempt(repo, snapshot.intent.identity)
+    assert result.status is ClaimStatus.BLOCKED
+    assert result.attempt is None
+    assert repo.cas_calls == repo.commit_calls == 0

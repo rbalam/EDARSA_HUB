@@ -51,6 +51,11 @@ def _valid_bigint(value: object) -> bool:
     return type(value) is int and 0 < value <= 9223372036854775807
 
 
+def valid_moneda_id(value: object) -> bool:
+    # Usuario_Autorizaciones.MonedaID is SMALLINT; existence must be proven by repository.
+    return type(value) is int and 0 < value <= 32767
+
+
 @dataclass(frozen=True)
 class OriginIdentity:
     hash_origen: str
@@ -88,6 +93,9 @@ class PaymentIdentity:
 class PaymentIntent:
     identity: PaymentIdentity
     importe: Decimal
+    # Legacy attempts may lack these facts; never eligible for a new claim.
+    revision: int | None = None
+    moneda_id: int | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.identity, PaymentIdentity) or not valid_sql_amount(self.importe):
@@ -112,6 +120,25 @@ class DecisionSnapshot:
     active: bool
     selected: bool
     authorization_state: str
+    revision: int | None = None
+    moneda_id: int | None = None
+
+
+@dataclass(frozen=True)
+class AuthorizationSnapshot:
+    """Facts from a locked canonical authorization, not a grant by themselves.
+
+    Revision is a future persistent decision version, not a timestamp inferred
+    from request data. Currency must come from the canonical monetary catalog.
+    """
+    autorizacion_id: int
+    decision_pago_id: int
+    origin: OriginIdentity
+    revision: int
+    importe: Decimal
+    moneda_id: int
+    state: str
+    active: bool
 
 
 @dataclass(frozen=True)
@@ -120,6 +147,7 @@ class SynchronizedBalance:
     importe_disponible: Decimal
     active: bool
     fresh: bool
+    moneda_id: int | None = None
 
 
 @dataclass(frozen=True)
@@ -130,8 +158,7 @@ class EligibilitySnapshot:
     queue_active: bool
     decision: DecisionSnapshot
     balance: SynchronizedBalance
-    canonical_authorization_state: str
-    authorization_scope_matches: bool
+    authorization: AuthorizationSnapshot | None
     actor_allowed: bool
     due_for_execution: bool
     idempotency_guard_ready: bool
