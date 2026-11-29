@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 50,
+        "paths": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/modules/finanzas/cuentas_por_pagar.py",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "COMERCIAL_POS",
+          "bounded_context_path_ownership",
+          "PagoOrigenQueueID",
+          "DecisionPagoID",
+          "idempotency_guard"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-C14FA78DF801F6693989E747",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-FINANZASCXP-WORKERCONTROLP-BFD23779E474BF37 FINANZAS_CXP->WORKER_CONTROL_PLANE] WK Worker 6.0 / WORKER_CONTROL_PLANE: resolver ownership exacto de migraciones SQL Gate CXP 3F-H independiente de MPRO. Reutilizar precedente COMERCIAL_POS y registro canonico, sin ampliar roots globales. Verificar nombres y ausencia de colision de migracion forward/rollback 20261027_001_finanzas_cxp_payment_idempotency_guard.sql y 20261027_001_finanzas_cxp_payment_idempotency_guard_rollback.sql, ownership y autorización verificable por Consent Bridge; devolver alcance exacto, hashes cuando existan, pruebas y rollback, o bloqueo concreto. No ejecutar SQL ni pagos ni tocar Produccion; no repetir auditorias 3F-F/G ni el handoff 3F-J.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
