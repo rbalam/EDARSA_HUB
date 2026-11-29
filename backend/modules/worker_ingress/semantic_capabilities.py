@@ -2375,6 +2375,42 @@ register_sql_readonly_profile(
 )
 
 
+# Inventarios Fisicos: bounded metadata and isolated contract tests.
+register_sql_readonly_profile(
+    SqlReadonlyProfile(
+        profile_code="INVENTARIOS_FISICOS_CARGOS_SCHEMA_METADATA",
+        description="Metadatos sellados de cargos, bitacora, responsabilidad, tareas y workflow; sin filas de negocio.",
+        bounded_contexts=("INVENTARIOS_FISICOS",),
+        source="EDARSAHUB",
+        login_policy="HRLectura",
+        read_only=True,
+        queries=(
+            {"name":"inventarios_cargos_identity","sql":"SELECT DB_NAME() AS database_name,SUSER_SNAME() AS login_name,USER_NAME() AS database_user,HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','VIEW DEFINITION') AS can_view_database_metadata"},
+            {"name":"inventarios_cargos_visibility","sql":"WITH target_tables AS (SELECT v.table_name,t.object_id FROM (VALUES ('Workflow_Inventarios'),('Operativo_CargosResponsabilidad'),('Operativo_HistorialCargos'),('Operativo_ResponsabilidadEconomica'),('Tareas_Inventario')) AS v(table_name) LEFT JOIN sys.tables t ON t.name=v.table_name AND t.schema_id=SCHEMA_ID('dbo')) SELECT 'dbo' AS schema_name,table_name,object_id,CASE WHEN object_id IS NULL THEN 'NOT_VISIBLE_OR_ABSENT' ELSE 'VISIBLE' END AS metadata_status,HAS_PERMS_BY_NAME('dbo.'+QUOTENAME(table_name),'OBJECT','VIEW DEFINITION') AS can_view_object_metadata,HAS_PERMS_BY_NAME('dbo.'+QUOTENAME(table_name),'OBJECT','SELECT') AS can_select_object,COUNT(*) OVER() AS total_rows FROM target_tables ORDER BY table_name"},
+            {"name":"inventarios_cargos_columns","sql":"WITH target_tables AS (SELECT v.table_name,t.object_id FROM (VALUES ('Workflow_Inventarios'),('Operativo_CargosResponsabilidad'),('Operativo_HistorialCargos'),('Operativo_ResponsabilidadEconomica'),('Tareas_Inventario')) AS v(table_name) LEFT JOIN sys.tables t ON t.name=v.table_name AND t.schema_id=SCHEMA_ID('dbo')) SELECT t.table_name,c.column_id,c.name AS column_name,ty.name AS type_name,c.max_length,c.precision,c.scale,c.is_nullable,c.is_identity,c.is_computed,c.default_object_id,COUNT(*) OVER() AS total_rows FROM target_tables t JOIN sys.columns c ON c.object_id=t.object_id JOIN sys.types ty ON ty.user_type_id=c.user_type_id ORDER BY t.table_name,c.column_id"},
+            {"name":"inventarios_cargos_indexes","sql":"WITH target_tables AS (SELECT v.table_name,t.object_id FROM (VALUES ('Workflow_Inventarios'),('Operativo_CargosResponsabilidad'),('Operativo_HistorialCargos'),('Operativo_ResponsabilidadEconomica'),('Tareas_Inventario')) AS v(table_name) LEFT JOIN sys.tables t ON t.name=v.table_name AND t.schema_id=SCHEMA_ID('dbo')) SELECT t.table_name,i.name AS index_name,i.index_id,i.type_desc,i.is_unique,i.is_primary_key,i.is_unique_constraint,i.is_disabled,i.is_hypothetical,i.ignore_dup_key,i.has_filter,ic.key_ordinal,ic.is_included_column,c.name AS column_name,COUNT(*) OVER() AS total_rows FROM target_tables t JOIN sys.indexes i ON i.object_id=t.object_id LEFT JOIN sys.index_columns ic ON ic.object_id=i.object_id AND ic.index_id=i.index_id LEFT JOIN sys.columns c ON c.object_id=ic.object_id AND c.column_id=ic.column_id ORDER BY t.table_name,i.index_id,ic.key_ordinal,ic.column_id"},
+            {"name":"inventarios_cargos_foreign_keys","sql":"WITH target_tables AS (SELECT v.table_name,t.object_id FROM (VALUES ('Workflow_Inventarios'),('Operativo_CargosResponsabilidad'),('Operativo_HistorialCargos'),('Operativo_ResponsabilidadEconomica'),('Tareas_Inventario')) AS v(table_name) LEFT JOIN sys.tables t ON t.name=v.table_name AND t.schema_id=SCHEMA_ID('dbo')) SELECT t.table_name,fk.name AS foreign_key_name,fc.constraint_column_id,c.name AS column_name,rs.name AS referenced_schema,rt.name AS referenced_table,rc.name AS referenced_column,fk.is_disabled,fk.is_not_trusted,fk.delete_referential_action_desc,fk.update_referential_action_desc,COUNT(*) OVER() AS total_rows FROM target_tables t JOIN sys.foreign_keys fk ON fk.parent_object_id=t.object_id JOIN sys.foreign_key_columns fc ON fc.constraint_object_id=fk.object_id JOIN sys.columns c ON c.object_id=fc.parent_object_id AND c.column_id=fc.parent_column_id JOIN sys.tables rt ON rt.object_id=fc.referenced_object_id JOIN sys.schemas rs ON rs.schema_id=rt.schema_id JOIN sys.columns rc ON rc.object_id=fc.referenced_object_id AND rc.column_id=fc.referenced_column_id ORDER BY t.table_name,fk.name,fc.constraint_column_id"},
+            {"name":"inventarios_cargos_constraints","sql":"WITH target_tables AS (SELECT v.table_name,t.object_id FROM (VALUES ('Workflow_Inventarios'),('Operativo_CargosResponsabilidad'),('Operativo_HistorialCargos'),('Operativo_ResponsabilidadEconomica'),('Tareas_Inventario')) AS v(table_name) LEFT JOIN sys.tables t ON t.name=v.table_name AND t.schema_id=SCHEMA_ID('dbo')) SELECT t.table_name,o.name AS constraint_name,o.type_desc,o.parent_object_id,COUNT(*) OVER() AS total_rows FROM target_tables t JOIN sys.objects o ON o.parent_object_id=t.object_id WHERE o.type IN ('C','D','PK','UQ','F') ORDER BY t.table_name,o.name"},
+            {"name":"inventarios_cargos_checks","sql":"WITH target_tables AS (SELECT v.table_name,t.object_id FROM (VALUES ('Workflow_Inventarios'),('Operativo_CargosResponsabilidad'),('Operativo_HistorialCargos'),('Operativo_ResponsabilidadEconomica'),('Tareas_Inventario')) AS v(table_name) LEFT JOIN sys.tables t ON t.name=v.table_name AND t.schema_id=SCHEMA_ID('dbo')) SELECT t.table_name,c.name AS constraint_name,c.is_disabled,c.is_not_trusted,c.parent_column_id,CASE WHEN c.definition IS NULL THEN 0 ELSE 1 END AS definition_visible,COUNT(*) OVER() AS total_rows FROM target_tables t JOIN sys.check_constraints c ON c.parent_object_id=t.object_id ORDER BY t.table_name,c.name"},
+            {"name":"inventarios_cargos_triggers","sql":"WITH target_tables AS (SELECT v.table_name,t.object_id FROM (VALUES ('Workflow_Inventarios'),('Operativo_CargosResponsabilidad'),('Operativo_HistorialCargos'),('Operativo_ResponsabilidadEconomica'),('Tareas_Inventario')) AS v(table_name) LEFT JOIN sys.tables t ON t.name=v.table_name AND t.schema_id=SCHEMA_ID('dbo')) SELECT t.table_name,tr.name AS trigger_name,tr.is_disabled,tr.is_instead_of_trigger,tr.is_not_for_replication,COUNT(*) OVER() AS total_rows FROM target_tables t JOIN sys.triggers tr ON tr.parent_id=t.object_id WHERE tr.parent_class=1 ORDER BY t.table_name,tr.name"},
+            {"name":"inventarios_cargos_rls","sql":"WITH target_tables AS (SELECT v.table_name,t.object_id FROM (VALUES ('Workflow_Inventarios'),('Operativo_CargosResponsabilidad'),('Operativo_HistorialCargos'),('Operativo_ResponsabilidadEconomica'),('Tareas_Inventario')) AS v(table_name) LEFT JOIN sys.tables t ON t.name=v.table_name AND t.schema_id=SCHEMA_ID('dbo')) SELECT t.table_name,p.name AS policy_name,p.is_enabled,pr.predicate_type_desc,pr.operation_desc,COUNT(*) OVER() AS total_rows FROM target_tables t JOIN sys.security_predicates pr ON pr.target_object_id=t.object_id JOIN sys.security_policies p ON p.object_id=pr.object_id ORDER BY t.table_name,p.name,pr.security_predicate_id"},
+        ),
+    )
+)
+
+register_pytest_certification_suite(
+    PytestCertificationSuite(
+        bounded_context="INVENTARIOS_FISICOS",
+        paths=(
+            "backend/tests/test_responsabilidad_calculo_actor_contract.py",
+            "backend/tests/test_inventarios_fisicos_sql_filter_failclosed.py",
+            "backend/tests/test_inventarios_fisicos_workflow_atomic_cycle.py",
+            "backend/tests/test_inventarios_fisicos_metadata_profile_contract.py",
+        ),
+        isolation="HERMETIC_READONLY",
+    )
+)
+
 register_sql_readonly_profile(
     SqlReadonlyProfile(
         profile_code="FINANZAS_CXP_PAYMENT_SCHEMA_METADATA",
