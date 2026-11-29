@@ -88,3 +88,32 @@ def test_gate16i_same_request_has_same_fingerprint():
     first = _service().reconcile(**kwargs)
     second = _service().reconcile(**kwargs)
     assert first["request_fingerprint"] == second["request_fingerprint"]
+
+
+def test_g1p001b1_fingerprint_binds_effective_reconciliation_policy():
+    kwargs = dict(
+        inventory_rows=[{"botella_id": "B1", "porcentaje_restante": 80.0}],
+        observations=[{
+            "observation_id": "O1",
+            "observed_reference": "manual:B1",
+            "observed_quantity": 1,
+            "observed_level_pct": 75.0,
+            "recognition_confidence": 0.85,
+        }],
+        observation_to_bottle={"O1": "B1"},
+        idempotency_key="audit-policy-binding",
+    )
+    service = _service()
+    match = service.reconcile(**kwargs, level_tolerance_pct=5.0, min_recognition_confidence=0.8)
+    difference = service.reconcile(**kwargs, level_tolerance_pct=4.0, min_recognition_confidence=0.8)
+    review = service.reconcile(**kwargs, level_tolerance_pct=5.0, min_recognition_confidence=0.9)
+    repeated = service.reconcile(**kwargs, level_tolerance_pct=5, min_recognition_confidence=0.8)
+    assert [row["outcome"] for row in (match, difference, review)] == [
+        "CONFIRMED", "DIFFERENCE", "REVIEW_REQUIRED",
+    ]
+    assert len({row["request_fingerprint"] for row in (match, difference, review)}) == 3
+    assert repeated["request_fingerprint"] == match["request_fingerprint"]
+    for row in (match, difference, review, repeated):
+        assert row["fingerprint_version"] == 2
+        assert row["automatic_inventory_adjustment"] is False
+        assert row["automatic_inventory_movement"] is False

@@ -122,18 +122,27 @@ def reconcile_blind_audit(
     observation_to_bottle debe provenir de una etapa de identificacion separada
     (manual o IA autorizada). La captura ciega nunca recibe el esperado.
     """
-    if level_tolerance_pct < 0:
-        raise ValueError("level_tolerance_pct no puede ser negativo")
+    if not (0.0 <= level_tolerance_pct <= 100.0):
+        raise ValueError("level_tolerance_pct fuera de rango")
     if not (0.0 <= min_recognition_confidence <= 1.0):
         raise ValueError("min_recognition_confidence fuera de rango")
 
-    exp = {item.bottle_id: item for item in expected}
-    if len(exp) != len(tuple(expected)):
+    expected_items = tuple(expected)
+    exp = {item.bottle_id: item for item in expected_items}
+    if len(exp) != len(expected_items):
         raise ValueError("expected contiene bottle_id duplicado")
 
     obs_list = tuple(observations)
     if len({o.observation_id for o in obs_list}) != len(obs_list):
         raise ValueError("observations contiene observation_id duplicado")
+
+    mapped_bottles = [
+        observation_to_bottle[o.observation_id]
+        for o in obs_list
+        if observation_to_bottle.get(o.observation_id) in exp
+    ]
+    if len(set(mapped_bottles)) != len(mapped_bottles):
+        raise ValueError("Una botella canonica no puede corresponder a varias observaciones")
 
     matched_expected: set[str] = set()
     findings: list[AuditFinding] = []

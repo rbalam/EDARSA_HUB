@@ -88,7 +88,10 @@ class CavaBlindAuditOperationalService:
             outcome = "DIFFERENCE"
 
         fingerprint_payload = {
+            "fingerprint_version": 2,
             "idempotency_key": key,
+            "level_tolerance_pct": float(level_tolerance_pct),
+            "min_recognition_confidence": float(min_recognition_confidence),
             "expected": [
                 {
                     "bottle_id": item.bottle_id,
@@ -125,6 +128,7 @@ class CavaBlindAuditOperationalService:
             "clean": result.clean,
             "idempotency_key": key,
             "request_fingerprint": fingerprint,
+            "fingerprint_version": 2,
             "findings": [
                 {
                     "status": finding.status.value,

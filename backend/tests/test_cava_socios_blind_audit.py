@@ -87,3 +87,32 @@ def test_invalid_percentages_and_confidence_fail_closed():
         ExpectedBottle("B1", 1, 101)
     with pytest.raises(ValueError):
         BlindObservation("O1", "x", recognition_confidence=1.5)
+
+
+def test_g1p001b1_duplicate_canonical_mapping_is_rejected():
+    with pytest.raises(ValueError, match="varias observaciones"):
+        reconcile_blind_audit(
+            [ExpectedBottle("B1")],
+            [BlindObservation("O1", "first"), BlindObservation("O2", "second")],
+            observation_to_bottle={"O1": "B1", "O2": "B1"},
+        )
+
+
+def test_g1p001b1_expected_generator_is_consumed_once():
+    result = reconcile_blind_audit(
+        (item for item in [ExpectedBottle("B1")]),
+        [BlindObservation("O1", "first")],
+        observation_to_bottle={"O1": "B1"},
+    )
+    assert result.clean is True
+
+
+@pytest.mark.parametrize("tolerance", [-1.0, 101.0, float("nan"), float("inf")])
+def test_g1p001b1_invalid_tolerance_is_rejected(tolerance):
+    with pytest.raises(ValueError, match="level_tolerance_pct"):
+        reconcile_blind_audit(
+            [ExpectedBottle("B1")],
+            [BlindObservation("O1", "first")],
+            observation_to_bottle={"O1": "B1"},
+            level_tolerance_pct=tolerance,
+        )
