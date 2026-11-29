@@ -1,0 +1,57 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "profile_code": "COMERCIAL_KPI_CLOSED_SAMPLE_PARITY",
+      "queries": [
+        {
+          "name": "comercial_kpi_identity",
+          "sql": "SELECT DB_NAME() AS database_name,SUSER_SNAME() AS login_name,USER_NAME() AS database_user,HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','VIEW DEFINITION') AS can_view_database_metadata"
+        },
+        {
+          "name": "comercial_kpi_visibility",
+          "sql": "WITH targets AS (SELECT v.object_name,o.object_id,o.type_desc FROM (VALUES ('Comercial_KPIs_Diarios_v2'),('vw_Comercial_KPIs_Diarios_v2_Runtime'),('Comercial_Ventas_Dia_Abiertas_v2'),('Comercial_Metricas_Canonicas'),('Comercial_Metricas_Sinonimos')) AS v(object_name) LEFT JOIN sys.objects o ON o.name=v.object_name AND o.schema_id=SCHEMA_ID('dbo') AND o.type IN ('U','V')) SELECT 'dbo' AS schema_name,object_name,object_id,type_desc,CASE WHEN object_id IS NULL THEN 'NOT_VISIBLE_OR_ABSENT' ELSE 'VISIBLE' END AS metadata_status,HAS_PERMS_BY_NAME('dbo.'+QUOTENAME(object_name),'OBJECT','SELECT') AS can_select_object,COUNT(*) OVER() AS total_rows FROM targets ORDER BY object_name"
+        },
+        {
+          "name": "comercial_kpi_metric_definitions",
+          "sql": "SELECT codigo,operacion,campo_base,numerador,denominador,version,COUNT(*) OVER() AS total_rows FROM dbo.Comercial_Metricas_Canonicas WHERE activo=1 ORDER BY codigo"
+        },
+        {
+          "name": "comercial_kpi_metric_aliases",
+          "sql": "SELECT metrica_codigo,sinonimo,COUNT(*) OVER() AS total_rows FROM dbo.Comercial_Metricas_Sinonimos WHERE activo=1 ORDER BY metrica_codigo,sinonimo"
+        },
+        {
+          "name": "comercial_kpi_closed_sample",
+          "sql": "WITH vigente AS (SELECT unidad_negocio_id,MAX(CAST(fecha_operacion AS date)) AS fecha_vigente FROM dbo.Comercial_Ventas_Dia_Abiertas_v2 WHERE unidad_negocio_id IS NOT NULL AND fecha_operacion IS NOT NULL GROUP BY unidad_negocio_id), muestras AS (SELECT k.unidad_negocio_pk,v.unidad_negocio_id,v.fecha_vigente,MAX(CAST(k.fecha_operacion AS date)) AS fecha_operacion FROM vigente v LEFT JOIN dbo.Comercial_KPIs_Diarios_v2 k ON k.unidad_negocio_id=v.unidad_negocio_id AND k.unidad_negocio_pk IS NOT NULL AND k.fecha_operacion<v.fecha_vigente AND ISNULL(k.activo,1)=1 AND ISNULL(k.es_demo,0)=0 GROUP BY k.unidad_negocio_pk,v.unidad_negocio_id,v.fecha_vigente), base_agg AS (SELECT m.unidad_negocio_pk,m.unidad_negocio_id,m.fecha_operacion,COUNT_BIG(*) AS registros,SUM(k.ventas_total) AS ventas,SUM(k.propinas_total) AS propinas,SUM(k.tickets_total) AS tickets,SUM(k.pax_total) AS pax,COUNT_BIG(CASE WHEN k.ventas_total IS NULL OR k.propinas_total IS NULL OR k.tickets_total IS NULL OR k.pax_total IS NULL THEN 1 END) AS filas_atomos_nulos FROM muestras m JOIN dbo.Comercial_KPIs_Diarios_v2 k ON k.unidad_negocio_pk=m.unidad_negocio_pk AND k.unidad_negocio_id=m.unidad_negocio_id AND k.fecha_operacion>=m.fecha_operacion AND k.fecha_operacion<DATEADD(day,1,m.fecha_operacion) AND ISNULL(k.activo,1)=1 AND ISNULL(k.es_demo,0)=0 GROUP BY m.unidad_negocio_pk,m.unidad_negocio_id,m.fecha_operacion), runtime_agg AS (SELECT m.unidad_negocio_pk,m.unidad_negocio_id,m.fecha_operacion,COUNT_BIG(*) AS registros,SUM(k.ventas_total) AS ventas,SUM(k.propinas_total) AS propinas,SUM(k.tickets_total) AS tickets,SUM(k.pax_total) AS pax,COUNT_BIG(CASE WHEN k.ventas_total IS NULL OR k.propinas_total IS NULL OR k.tickets_total IS NULL OR k.pax_total IS NULL THEN 1 END) AS filas_atomos_nulos FROM muestras m JOIN dbo.vw_Comercial_KPIs_Diarios_v2_Runtime k ON k.unidad_negocio_pk=m.unidad_negocio_pk AND k.unidad_negocio_id=m.unidad_negocio_id AND k.fecha_operacion>=m.fecha_operacion AND k.fecha_operacion<DATEADD(day,1,m.fecha_operacion) GROUP BY m.unidad_negocio_pk,m.unidad_negocio_id,m.fecha_operacion) SELECT CONVERT(varchar(36),m.unidad_negocio_pk) AS unidad_pk,m.unidad_negocio_id,m.fecha_vigente,m.fecha_operacion,b.registros AS base_registros,r.registros AS runtime_registros,b.ventas AS base_ventas,r.ventas AS runtime_ventas,b.propinas AS base_propinas,r.propinas AS runtime_propinas,b.tickets AS base_tickets,r.tickets AS runtime_tickets,b.pax AS base_pax,r.pax AS runtime_pax,b.filas_atomos_nulos AS base_filas_atomos_nulos,r.filas_atomos_nulos AS runtime_filas_atomos_nulos,COUNT(*) OVER() AS total_rows FROM muestras m LEFT JOIN base_agg b ON b.unidad_negocio_pk=m.unidad_negocio_pk AND b.unidad_negocio_id=m.unidad_negocio_id AND b.fecha_operacion=m.fecha_operacion LEFT JOIN runtime_agg r ON r.unidad_negocio_pk=m.unidad_negocio_pk AND r.unidad_negocio_id=m.unidad_negocio_id AND r.fecha_operacion=m.fecha_operacion ORDER BY m.unidad_negocio_id,m.unidad_negocio_pk"
+        }
+      ],
+      "source": "EDARSAHUB",
+      "type": "sql_readonly_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-47D2EDAB6176F6E58503F628",
+  "mode": "READ_ONLY_SQL",
+  "objective": "Ejecutar perfil sellado de diagnóstico G2C para verificar identidad SQL, visibilidad, catálogo KPI y muestra de conciliación de átomos comerciales por unidad y fecha operativa anterior. Solo EDARSAHUB sincronizado, HRLectura, sin LIVE, sin modificaciones ni acceso de escritura a Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
