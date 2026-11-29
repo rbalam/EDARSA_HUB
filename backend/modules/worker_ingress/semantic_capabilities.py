@@ -776,6 +776,7 @@ _DEV_CONTEXT_PATH_OWNERSHIP: dict[str, frozenset[str]] = {
     "FINANZAS_CXP": frozenset({
         "backend/database/migrations/20261027_001_finanzas_cxp_payment_idempotency_guard.sql",
         "backend/database/migrations/20261027_001_finanzas_cxp_payment_idempotency_guard_rollback.sql",
+        "backend/core/scheduler/jobs/cxp_sync_job.py",
     }),
     "CAVA_SOCIOS": frozenset({
         "backend/database/migrations/20261129_001_cava_socios_physical_discrepancy_cases.sql",

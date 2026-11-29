@@ -108,10 +108,11 @@ def test_comercial_pos_owns_only_two_exact_cajas_sql_migrations():
     assert "backend/database/migrations/" not in catalog["DEVELOPMENT_MUTATION_BOUNDED"]["allowed_path_roots"]
 
 
-def test_finanzas_cxp_owns_only_two_exact_idempotency_migrations():
+def test_finanzas_cxp_owns_only_exact_migrations_and_sync_job():
     expected = (
         "backend/database/migrations/20261027_001_finanzas_cxp_payment_idempotency_guard.sql",
         "backend/database/migrations/20261027_001_finanzas_cxp_payment_idempotency_guard_rollback.sql",
+        "backend/core/scheduler/jobs/cxp_sync_job.py",
     )
     for path in expected:
         assert caps._dev_validate_path(path, context="FINANZAS_CXP") == path
@@ -121,6 +122,9 @@ def test_finanzas_cxp_owns_only_two_exact_idempotency_migrations():
         with pytest.raises(caps.SemanticCapabilityError, match="SEMANTIC_DEV_PATH_FORBIDDEN"):
             caps._dev_validate_path(path, allowed_roots=caps._DEV_TEST_ROOTS, context="FINANZAS_CXP")
     for forbidden in (
+        "backend/core/scheduler/jobs/inteligencia_comercial_sync_job.py",
+        "backend/core/scheduler/scheduler_manager.py",
+        "backend/core/scheduler/jobs/cxp_sync_job.py.bak",
         "backend/database/migrations/20261027_002_finanzas_cxp_other.sql",
         expected[0] + ".bak",
         "backend/database/migrations/20261128_002_rh_integridad_case_access.sql",
@@ -132,3 +136,5 @@ def test_finanzas_cxp_owns_only_two_exact_idempotency_migrations():
     mutation = catalog["DEVELOPMENT_MUTATION_BOUNDED"]
     assert mutation["bounded_context_path_ownership"]["FINANZAS_CXP"] == sorted(expected)
     assert "backend/database/migrations/" not in mutation["allowed_path_roots"]
+    assert "backend/core/" not in mutation["allowed_path_roots"]
+    assert "backend/core/scheduler/" not in mutation["allowed_path_roots"]
