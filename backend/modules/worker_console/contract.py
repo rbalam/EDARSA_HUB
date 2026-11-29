@@ -833,6 +833,60 @@ def query_job_detail(
     }
 
 
+
+def build_worker_incident_provenance_readonly_queries(
+    *,
+    source_job_id: str,
+    repair_job_id: str,
+    capability_code: str,
+    problem_signature: str,
+) -> List[Dict[str, str]]:
+    """Build sealed, aggregate-only canonical SQL reads; never accept raw SQL.
+
+    Every external value is validated against a non-quotable alphabet before
+    insertion as a Unicode SQL literal. All equality tests are exact.
+    No incident identifiers, email addresses or recovery events are selected.
+    """
+    import re
+
+    token = re.compile(r"^[A-Z0-9][A-Z0-9._-]{2,120}$")
+    def _clean_token(value: str) -> str:
+        candidate = str(value or "").strip().upper()
+        if not token.fullmatch(candidate):
+            raise ValueError("WORKER_PROVENANCE_SELECTOR_INVALID")
+        return candidate
+
+    src = _clean_token(source_job_id)
+    repair = _clean_token(repair_job_id)
+    capability = _clean_token(capability_code)
+    signature = str(problem_signature or "").strip().lower()
+    if not re.fullmatch(r"[0-9a-f]{20,64}", signature):
+        raise ValueError("WORKER_PROVENANCE_SIGNATURE_INVALID")
+
+    incident_sql = (
+        "SELECT COUNT_BIG(*) AS candidate_count, "
+        f"COALESCE(SUM(CASE WHEN SourceJobID=N'{src}' THEN 1 ELSE 0 END),0) AS source_exact_count, "
+        f"COALESCE(SUM(CASE WHEN RepairJobID=N'{repair}' THEN 1 ELSE 0 END),0) AS repair_exact_count, "
+        f"COALESCE(SUM(CASE WHEN SourceJobID=N'{src}' AND RepairJobID=N'{repair}' "
+        f"AND ProblemSignature=N'{signature}' THEN 1 ELSE 0 END),0) AS complete_link_count "
+        "FROM dbo.Sys_Worker_Incidents "
+        "WHERE ProjectID=N'EDARSAHUB' AND ("
+        f"SourceJobID=N'{src}' OR RepairJobID=N'{repair}' OR ProblemSignature=N'{signature}')"
+    )
+    registry_sql = (
+        "SELECT COUNT_BIG(*) AS learned_capability_count, "
+        f"COALESCE(SUM(CASE WHEN SourceJobID=N'{src}' AND CertifiedRepairJobID=N'{repair}' "
+        "AND UPPER(ISNULL(CertificationStatus,N''))=N'CERTIFIED' "
+        "THEN 1 ELSE 0 END),0) AS certified_registry_link_count "
+        "FROM dbo.Sys_Worker_Capabilities "
+        f"WHERE CapabilityCode=N'{capability}' AND CapabilityKind=N'LEARNED_REPAIR'"
+    )
+    return [
+        {"name": "worker_incident_exact_counts", "sql": incident_sql},
+        {"name": "worker_capability_exact_counts", "sql": registry_sql},
+    ]
+
+
 def query_incidents(
     *,
     incident_state: Optional[str] = None,

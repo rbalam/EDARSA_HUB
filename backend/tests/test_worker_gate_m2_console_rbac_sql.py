@@ -852,3 +852,113 @@ def test_frontend_worker_console_contract_and_bugfixes():
         "getToken",
     ):
         assert token in jsx, f"Token esperado faltante en WorkerConsole.jsx: {token}"
+
+
+
+def test_worker_incident_provenance_exact_aggregate_sql_no_raw_rows():
+    queries = C.build_worker_incident_provenance_readonly_queries(
+        source_job_id="SEM-REQUEST-14446006023FD9F0BD75B226",
+        repair_job_id="EDARSAHUB-BOS-WK60-R2-A-IDEMPOTENT-DRAFT-RECOVERY-20261125",
+        capability_code="JOB_DRAFT_IDEMPOTENT_RECOVERY",
+        problem_signature="67ac8f8f5eb27902b8bd",
+    )
+    assert [q["name"] for q in queries] == [
+        "worker_incident_exact_counts", "worker_capability_exact_counts",
+    ]
+    for query in queries:
+        sql = query["sql"]
+        assert "COUNT_BIG(*)" in sql
+        assert " LIKE " not in sql.upper()
+        assert "OwnerEmail" not in sql and "RecoveryEvents" not in sql
+        assert "INSERT " not in sql.upper() and "DELETE " not in sql.upper()
+    assert "SourceJobID=N'SEM-REQUEST-14446006023FD9F0BD75B226'" in queries[0]["sql"]
+    assert "CertifiedRepairJobID=N'EDARSAHUB-BOS-WK60-R2-A-IDEMPOTENT-DRAFT-RECOVERY-20261125'" in queries[1]["sql"]
+
+
+@pytest.mark.parametrize("field,value", [
+    ("source_job_id", "SRC-1' OR 1=1--"),
+    ("repair_job_id", "REPAIR'"),
+    ("capability_code", "X;DROP"),
+    ("problem_signature", "not-a-hex-fingerprint"),
+])
+def test_worker_incident_provenance_rejects_invalid_selectors(field, value):
+    kwargs = dict(
+        source_job_id="SEM-REQUEST-14446006023FD9F0BD75B226",
+        repair_job_id="EDARSAHUB-BOS-WK60-R2-A-IDEMPOTENT-DRAFT-RECOVERY-20261125",
+        capability_code="JOB_DRAFT_IDEMPOTENT_RECOVERY",
+        problem_signature="67ac8f8f5eb27902b8bd",
+    )
+    kwargs[field] = value
+    with pytest.raises(ValueError):
+        C.build_worker_incident_provenance_readonly_queries(**kwargs)
+
+
+def test_worker_incident_provenance_semantic_requires_sql_superadmin(monkeypatch):
+    from modules.worker_ingress import semantic_capabilities as SC
+
+    payload = {
+        "objective": "Read exact historical incident aggregate provenance",
+        "bounded_context": "WORKER_CONSOLE",
+        "mode": "READ_ONLY_SQL",
+        "request_key": "unit-test-provenance-gate7c",
+        "constraints": dict(
+            source_job_id="SEM-REQUEST-14446006023FD9F0BD75B226",
+            repair_job_id="EDARSAHUB-BOS-WK60-R2-A-IDEMPOTENT-DRAFT-RECOVERY-20261125",
+            capability_code="JOB_DRAFT_IDEMPOTENT_RECOVERY",
+            problem_signature="67ac8f8f5eb27902b8bd",
+        ),
+    }
+    submit = SC.resolve_capability("WORKER_INCIDENT_PROVENANCE_READONLY").submitter
+    assert callable(submit)
+    for access in [
+        {"authorized": False, "is_superadmin": False},
+        {"authorized": True, "is_superadmin": False},
+    ]:
+        monkeypatch.setattr(R, "_check_sql_worker_console_authority", lambda email, a=access: a)
+        with pytest.raises(SC.SemanticCapabilityError, match="WORKER_PROVENANCE_SQL_SUPERADMIN_REQUIRED"):
+            submit(payload, {"email": "test@example.com"})
+
+
+def test_worker_incident_provenance_semantic_publishes_only_canonical_readonly_sql(monkeypatch):
+    from modules.worker_ingress import semantic_capabilities as SC
+    from modules.worker_ingress import service as S
+
+    monkeypatch.setattr(
+        R, "_check_sql_worker_console_authority",
+        lambda email: {"authorized": True, "is_superadmin": True},
+    )
+    seen = []
+
+    def fake_submit(job, *, current_user):
+        seen.append((job, current_user))
+        return {
+            "status": "SUBMITTED",
+            "job_id": job["job_id"],
+            "publication": {"status": "PUBLISHED"},
+            "production_touched": False,
+        }
+
+    monkeypatch.setattr(S, "submit_job", fake_submit)
+    payload = {
+        "objective": "Read exact historical incident aggregate provenance",
+        "bounded_context": "WORKER_CONSOLE",
+        "mode": "READ_ONLY_SQL",
+        "request_key": "unit-test-provenance-gate7c",
+        "constraints": dict(
+            source_job_id="SEM-REQUEST-14446006023FD9F0BD75B226",
+            repair_job_id="EDARSAHUB-BOS-WK60-R2-A-IDEMPOTENT-DRAFT-RECOVERY-20261125",
+            capability_code="JOB_DRAFT_IDEMPOTENT_RECOVERY",
+            problem_signature="67ac8f8f5eb27902b8bd",
+        ),
+    }
+    result = SC.resolve_capability("WORKER_INCIDENT_PROVENANCE_READONLY").submitter(
+        payload, {"email": "superadmin@example.com"},
+    )
+    assert result["publication"]["publication_status"] == "PUBLISHED"
+    assert result["production_touched"] is False
+    job, actor = seen[0]
+    assert actor == {"email": "superadmin@example.com"}
+    assert job["mode"] == "READ_ONLY_SQL"
+    assert job["actions"] == []
+    assert job["checks"][0]["type"] == "sql_readonly_audit"
+    assert all(" LIKE " not in q["sql"].upper() for q in job["checks"][0]["queries"])

@@ -2834,3 +2834,84 @@ _CAPABILITY_METADATA["PREPARED_CHANGE_LIFECYCLE"] = {
     "allowed_constraints": _PREPARED_CHANGE_ALLOWED_CONSTRAINTS,
     "allowed_path_roots": (),
 }
+
+
+# Gate7C: globally scoped provenance aggregates require an authenticated SQL
+# SUPERADMIN. An explicit console-view permission alone is insufficient until
+# tenant/domain scope can be carried through the canonical semantic boundary.
+def _worker_incident_provenance_readonly_submitter(
+    request: Mapping[str, Any],
+    requester: Mapping[str, Any],
+) -> dict[str, Any]:
+    context = _g3_context(request)
+    if context != "WORKER_CONSOLE":
+        raise SemanticCapabilityError("WORKER_PROVENANCE_DOMAIN_FORBIDDEN")
+    c = _g3_constraints(
+        request,
+        {"source_job_id", "repair_job_id", "capability_code", "problem_signature"},
+    )
+    from modules.worker_console import contract as console_contract
+    from modules.worker_console import routes as console_routes
+    from . import service as ingress_service
+
+    email = str(requester.get("email") or "").strip().lower()
+    if not email or "@" not in email:
+        raise SemanticCapabilityError("WORKER_PROVENANCE_IDENTITY_REQUIRED")
+    authority = console_routes._check_sql_worker_console_authority(email)
+    if not isinstance(authority, dict) or not authority.get("authorized") or not authority.get("is_superadmin"):
+        raise SemanticCapabilityError("WORKER_PROVENANCE_SQL_SUPERADMIN_REQUIRED")
+
+    try:
+        queries = console_contract.build_worker_incident_provenance_readonly_queries(
+            source_job_id=c.get("source_job_id"),
+            repair_job_id=c.get("repair_job_id"),
+            capability_code=c.get("capability_code"),
+            problem_signature=c.get("problem_signature"),
+        )
+    except ValueError as exc:
+        raise SemanticCapabilityError(str(exc)) from exc
+
+    job_id = ingress_service._semantic_job_id(request, requester_email=email)
+    raw_job = {
+        "job_id": job_id,
+        "objective": str(request.get("objective") or ""),
+        "mode": "READ_ONLY_SQL",
+        "actions": [],
+        "checks": [{
+            "type": "sql_readonly_audit",
+            "source": "EDARSAHUB",
+            "queries": queries,
+        }],
+        "scheduling": _g3_scheduling(context),
+    }
+    publication = ingress_service.submit_job(
+        raw_job, current_user={"email": email},
+    )
+    state = str((publication.get("publication") or {}).get("status") or "").upper()
+    published_job_id = str(publication.get("job_id") or "")
+    if state not in {"PUBLISHED", "EXISTS"} or published_job_id != job_id:
+        raise SemanticCapabilityError("WORKER_PROVENANCE_PUBLICATION_UNVERIFIED")
+    return {
+        "publication": {
+            "publication_status": state,
+            "repair_job_id": published_job_id,
+        },
+        "job_id": published_job_id,
+        "production_touched": False,
+    }
+
+
+register_capability(
+    SemanticCapability(
+        code="WORKER_INCIDENT_PROVENANCE_READONLY",
+        modes=("READ_ONLY_SQL",),
+        submitter=_worker_incident_provenance_readonly_submitter,
+    )
+)
+_CAPABILITY_METADATA["WORKER_INCIDENT_PROVENANCE_READONLY"] = {
+    "bounded_context_rule": "WORKER_CONSOLE",
+    "allowed_constraints": (
+        "source_job_id", "repair_job_id", "capability_code", "problem_signature",
+    ),
+    "allowed_path_roots": (),
+}
