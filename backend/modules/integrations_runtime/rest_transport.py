@@ -11,6 +11,9 @@ import math
 import re
 import socket
 import ssl
+import time
+from datetime import timezone
+from email.utils import parsedate_to_datetime
 from urllib.parse import urlencode, urlsplit
 
 from .rest_request_policy import build_rest_url, require_non_redirect
@@ -21,9 +24,33 @@ class RestTransportError(RuntimeError):
 
 
 class RestHTTPError(RestTransportError):
-    def __init__(self, status_code):
+    def __init__(self, status_code, *, retry_after_seconds=None):
         self.status_code = status_code
+        self.retry_after_seconds = retry_after_seconds
         super().__init__("REST HTTP status " + str(status_code))
+
+
+def _retry_after_seconds(response):
+    values = [value for name, value in response.getheaders()
+              if name.lower() == "retry-after"]
+    if not values:
+        return None
+    if len(values) != 1:
+        raise RestTransportError("Invalid REST Retry-After")
+    value = values[0].strip()
+    if not value or len(value) > 128 or not value.isascii():
+        raise RestTransportError("Invalid REST Retry-After")
+    if re.fullmatch(r"[0-9]+", value, re.ASCII):
+        return int(value)
+    try:
+        date = parsedate_to_datetime(value)
+        if date.tzinfo is None:
+            date = date.replace(tzinfo=timezone.utc)
+        if date.utcoffset().total_seconds() != 0:
+            raise ValueError("Invalid HTTP date timezone")
+        return max(0.0, date.timestamp() - time.time())
+    except (ValueError, TypeError, OverflowError, OSError):
+        raise RestTransportError("Invalid REST Retry-After") from None
 
 
 def _public_address(host):
@@ -113,7 +140,9 @@ def get_rest_bytes(origin, path, *, allowed_hosts, timeout, max_response_bytes,
         except ValueError:
             raise RestTransportError("REST redirect or invalid status") from None
         if not 200 <= response.status < 300:
-            raise RestHTTPError(response.status)
+            raise RestHTTPError(
+                response.status, retry_after_seconds=_retry_after_seconds(response)
+            )
         if response.getheader("Content-Encoding", "identity").lower() != "identity":
             raise RestTransportError("Unsupported REST content encoding")
         body = response.read(max_response_bytes + 1)

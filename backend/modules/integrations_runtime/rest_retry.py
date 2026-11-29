@@ -40,6 +40,12 @@ def retry_rest_read(read, *, max_attempts, budget_seconds, base_delay,
             if type(fraction) not in (int, float) or not 0 <= fraction <= 1:
                 raise ValueError("Invalid retry jitter")
             wait = delay * (0.5 + 0.5 * fraction)
+            minimum = exc.retry_after_seconds
+            if minimum is not None:
+                if (type(minimum) not in (int, float)
+                        or not math.isfinite(minimum) or minimum < 0):
+                    raise
+                wait = max(wait, minimum)
             remaining = budget_seconds - (clock() - started)
             if wait >= remaining:
                 raise

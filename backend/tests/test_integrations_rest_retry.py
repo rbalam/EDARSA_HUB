@@ -107,3 +107,44 @@ def test_jitter():
 def test_invalid_limits(options):
     with pytest.raises(ValueError):
         _run(lambda _: pytest.fail("Unexpected read"), FakeClock(), **options)
+
+
+def test_retry_after_is_minimum_not_capped_by_local_backoff():
+    fake = FakeClock()
+    calls = []
+
+    def read(remaining):
+        calls.append(remaining)
+        if len(calls) == 1:
+            raise RestHTTPError(429, retry_after_seconds=7)
+        return b"ok"
+
+    assert _run(read, fake) == b"ok"
+    assert fake.delays == [7]
+    assert calls == [20, 13]
+
+
+def test_retry_after_beyond_budget_does_not_retry_early():
+    fake = FakeClock()
+    calls = []
+
+    def read(remaining):
+        calls.append(remaining)
+        raise RestHTTPError(503, retry_after_seconds=20)
+
+    with pytest.raises(RestHTTPError):
+        _run(read, fake)
+    assert fake.delays == []
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize("minimum", [float("inf"), float("nan"), -1, "invalid"])
+def test_invalid_retry_after_metadata_does_not_retry(minimum):
+    fake = FakeClock()
+
+    def read(remaining):
+        raise RestHTTPError(429, retry_after_seconds=minimum)
+
+    with pytest.raises(RestHTTPError):
+        _run(read, fake)
+    assert fake.delays == []

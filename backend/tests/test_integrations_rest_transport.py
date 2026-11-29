@@ -33,6 +33,7 @@ def _mock_transport(monkeypatch, *, addresses=("93.184.216.34",), status=200,
     monkeypatch.setattr(socket, "getaddrinfo", resolver)
     response = Mock(status=status)
     response.getheader.return_value = encoding
+    response.getheaders.return_value = []
     response.read.return_value = body
     connection = Mock()
     connection.getresponse.return_value = response
@@ -153,3 +154,30 @@ def test_sanitized_connection_error(monkeypatch):
 def test_invalid_inputs_fail_before_dns(options):
     with pytest.raises(ValueError):
         _get(**options)
+
+
+@pytest.mark.parametrize("value, expected", [
+    ("12", 12), ("0", 0), ("Thu, 01 Jan 1970 00:00:30 GMT", 20),
+    ("Thu, 01 Jan 1970 00:00:01 GMT", 0),
+])
+def test_retry_after_seconds_or_http_date(monkeypatch, value, expected):
+    _, _, connection, response = _mock_transport(monkeypatch, status=429)
+    response.getheaders.return_value = [("rEtRy-AfTeR", value)]
+    monkeypatch.setattr(transport.time, "time", lambda: 10)
+    with pytest.raises(transport.RestHTTPError) as exc:
+        _get()
+    assert exc.value.retry_after_seconds == expected
+    assert str(exc.value) == "REST HTTP status 429"
+    connection.close.assert_called_once()
+
+
+@pytest.mark.parametrize("values", [
+    ["invalid"], ["-1"], ["1.5"], [""], ["1", "2"], ["9" * 129],
+])
+def test_invalid_retry_after_fails_closed(monkeypatch, values):
+    _, _, connection, response = _mock_transport(monkeypatch, status=503)
+    response.getheaders.return_value = [("Retry-After", value) for value in values]
+    with pytest.raises(transport.RestTransportError, match="Invalid REST Retry-After") as exc:
+        _get()
+    assert not isinstance(exc.value, transport.RestHTTPError)
+    connection.close.assert_called_once()
