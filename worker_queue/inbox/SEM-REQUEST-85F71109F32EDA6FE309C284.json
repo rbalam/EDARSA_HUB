@@ -1,0 +1,65 @@
+{
+  "actions": [
+    {
+      "anchor": "def _sql_readonly_profile_audit_builder(request: Mapping[str, Any]) -> dict[str, Any]:",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "# IA Assistant: metadata discovery only, never a model catalog or data reader.\n_IA_INFERENCE_METADATA_SCOPE_SQL = (\n    \"WITH target_objects AS (\"\n    \"SELECT o.object_id, s.name AS schema_name, o.name AS object_name, \"\n    \"o.type AS object_type FROM sys.objects o \"\n    \"JOIN sys.schemas s ON s.schema_id=o.schema_id \"\n    \"WHERE o.is_ms_shipped=0 AND o.type IN ('U','V') AND (\"\n    \"LOWER(s.name) IN ('ia','ai','llm','ai_gateway','agent_harness','jarvis') \"\n    \"OR LOWER(o.name) LIKE 'ia[_]%' OR LOWER(o.name) LIKE 'ai[_]%' \"\n    \"OR LOWER(o.name) LIKE 'llm[_]%' OR LOWER(o.name) LIKE 'jarvis[_]%' \"\n    \"OR LOWER(o.name) LIKE '%[_]ia[_]%' OR LOWER(o.name) LIKE '%[_]ai[_]%' \"\n    \"OR LOWER(o.name) LIKE '%[_]ia' OR LOWER(o.name) LIKE '%[_]ai' \"\n    \"OR LOWER(o.name) LIKE '%inferencia%' OR LOWER(o.name) LIKE '%inference%' \"\n    \"OR LOWER(o.name) LIKE '%aigateway%' OR LOWER(o.name) LIKE '%ai[_]gateway%' \"\n    \"OR LOWER(o.name) LIKE '%llm%' OR LOWER(o.name) LIKE '%agent[_]harness%'\"\n    \")) \"\n)\n\n\nregister_sql_readonly_profile(\n    SqlReadonlyProfile(\n        profile_code=\"IA_INFERENCE_SCHEMA_METADATA\",\n        description=\"Metadatos visibles de objetos IA/inferencia; sin filas de negocio ni secretos.\",\n        bounded_contexts=(\"IA_ASSISTANT\", \"WORKER_CONTROL_PLANE\"),\n        queries=(\n            {\n                \"name\": \"ia_inference_metadata_identity\",\n                \"sql\": (\n                    \"SELECT DB_NAME() AS database_name, SUSER_SNAME() AS login_name, \"\n                    \"USER_NAME() AS database_user, \"\n                    \"HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','VIEW DEFINITION') \"\n                    \"AS database_metadata_visibility\"\n                ),\n            },\n            {\n                \"name\": \"ia_inference_metadata_objects\",\n                \"sql\": _IA_INFERENCE_METADATA_SCOPE_SQL + (\n                    \"SELECT schema_name, object_name, object_type, \"\n                    \"COUNT_BIG(*) OVER() AS total_rows FROM target_objects \"\n                    \"ORDER BY schema_name,object_name\"\n                ),\n            },\n            {\n                \"name\": \"ia_inference_metadata_columns\",\n                \"sql\": _IA_INFERENCE_METADATA_SCOPE_SQL + (\n                    \"SELECT o.schema_name,o.object_name,c.column_id,c.name AS column_name, \"\n                    \"ty.name AS type_name,c.max_length,c.precision,c.scale,c.is_nullable, \"\n                    \"COUNT_BIG(*) OVER() AS total_rows FROM target_objects o \"\n                    \"JOIN sys.columns c ON c.object_id=o.object_id \"\n                    \"JOIN sys.types ty ON ty.user_type_id=c.user_type_id \"\n                    \"ORDER BY o.schema_name,o.object_name,c.column_id\"\n                ),\n            },\n            {\n                \"name\": \"ia_inference_metadata_relationships\",\n                \"sql\": _IA_INFERENCE_METADATA_SCOPE_SQL + (\n                    \"SELECT o.schema_name,o.object_name,pc.name AS column_name, \"\n                    \"rs.name AS referenced_schema,ro.name AS referenced_object, \"\n                    \"rc.name AS referenced_column,COUNT_BIG(*) OVER() AS total_rows \"\n                    \"FROM target_objects o \"\n                    \"JOIN sys.foreign_key_columns fkc ON fkc.parent_object_id=o.object_id \"\n                    \"JOIN sys.columns pc ON pc.object_id=o.object_id \"\n                    \"AND pc.column_id=fkc.parent_column_id \"\n                    \"JOIN sys.objects ro ON ro.object_id=fkc.referenced_object_id \"\n                    \"JOIN sys.schemas rs ON rs.schema_id=ro.schema_id \"\n                    \"JOIN sys.columns rc ON rc.object_id=ro.object_id \"\n                    \"AND rc.column_id=fkc.referenced_column_id \"\n                    \"ORDER BY o.schema_name,o.object_name,pc.name,rs.name,ro.name,rc.name\"\n                ),\n            },\n        ),\n    )\n)\n\n\n",
+      "source_sha256": "86da97eaef1eb583d7e9c392cf2cf034b1618afcefe370f6c3176b996315ed4a",
+      "type": "insert_before"
+    },
+    {
+      "content": "\"\"\"Hermetic regression for the sealed IA inference schema metadata profile.\"\"\"\n\nimport pytest\n\nfrom modules.worker_ingress import semantic_capabilities as sem\n\nPROFILE = \"IA_INFERENCE_SCHEMA_METADATA\"\n\n\ndef test_profile_registered_with_exact_domains_and_readonly_policy():\n    profile = sem.sql_readonly_profiles()[PROFILE]\n    assert profile.bounded_contexts == (\"IA_ASSISTANT\", \"WORKER_CONTROL_PLANE\")\n    assert profile.source == \"EDARSAHUB\"\n    assert profile.login_policy == \"HRLectura\"\n    assert profile.read_only is True\n    assert PROFILE in {\n        p[\"code\"]: p for p in sem.capability_catalog()\n    }[\"SQL_READONLY_PROFILE_AUDIT\"][\"ownership\"][\"registered_sql_readonly_profiles\"]\n\n\ndef test_profile_queries_are_sealed_and_metadata_only():\n    queries = sem.sql_readonly_profiles()[PROFILE].queries\n    assert {q[\"name\"] for q in queries} == {\n        \"ia_inference_metadata_identity\",\n        \"ia_inference_metadata_objects\",\n        \"ia_inference_metadata_columns\",\n        \"ia_inference_metadata_relationships\",\n    }\n    assert \"HAS_PERMS_BY_NAME\" in queries[0][\"sql\"]\n    for q in queries:\n        sql = q[\"sql\"]\n        assert sem._validate_readonly_sql_query(q) == q\n        assert \"SELECT *\" not in sql.upper()\n        assert \"FROM dbo.\" not in sql\n        assert \"sys.sql_modules\" not in sql\n        assert \"OBJECT_DEFINITION\" not in sql\n        if q[\"name\"] != \"ia_inference_metadata_identity\":\n            assert sql.startswith(\"WITH target_objects AS (\")\n            assert \"sys.objects\" in sql and \"sys.schemas\" in sql\n            assert \"COUNT_BIG(*) OVER() AS total_rows\" in sql\n            assert \"o.type IN ('U','V')\" in sql\n    assert \"sys.columns\" in queries[2][\"sql\"]\n    assert \"sys.foreign_key_columns\" in queries[3][\"sql\"]\n\n\n@pytest.mark.parametrize(\"domain\", [\"IA_ASSISTANT\", \"WORKER_CONTROL_PLANE\"])\ndef test_profile_builds_readonly_job_without_actions(domain):\n    plan = sem._sql_readonly_profile_audit_builder({\n        \"bounded_context\": domain,\n        \"mode\": \"READ_ONLY_SQL\",\n        \"constraints\": {\"profile_code\": PROFILE},\n    })\n    assert plan[\"actions\"] == []\n    assert len(plan[\"checks\"]) == 1\n    check = plan[\"checks\"][0]\n    assert check[\"type\"] == \"sql_readonly_audit\"\n    assert check[\"profile_code\"] == PROFILE\n    assert check[\"source\"] == \"EDARSAHUB\"\n    assert len(check[\"queries\"]) == 4\n    assert sem.resolve_capability(\"SQL_READONLY_PROFILE_AUDIT\").modes == (\n        \"READ_ONLY_SQL\",\n    )\n\n\n@pytest.mark.parametrize(\"domain\", [\"RH\", \"COMERCIAL_POS\", \"FINANZAS\", \"JARVIS\"])\ndef test_profile_rejects_foreign_domains(domain):\n    with pytest.raises(sem.SemanticCapabilityError, match=\"SEMANTIC_SQL_PROFILE_DOMAIN_FORBIDDEN\"):\n        sem._sql_readonly_profile_audit_builder({\n            \"bounded_context\": domain,\n            \"constraints\": {\"profile_code\": PROFILE},\n        })\n\n\ndef test_profile_rejects_caller_supplied_sql():\n    with pytest.raises(sem.SemanticCapabilityError, match=\"SEMANTIC_CONSTRAINTS_UNSUPPORTED\"):\n        sem._sql_readonly_profile_audit_builder({\n            \"bounded_context\": \"IA_ASSISTANT\",\n            \"constraints\": {\n                \"profile_code\": PROFILE,\n                \"sql\": \"SELECT 1\",\n            },\n        })\n",
+      "path": "backend/tests/test_worker_ia_inference_schema_metadata_profile.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-JARVIS-IMP01A2B-SQL-METADATA-R2",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_worker_ia_inference_schema_metadata_profile.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_cava_socios_investigacion_schema_metadata.py",
+        "backend/tests/test_worker_cxp_payment_schema_metadata_profile.py",
+        "backend/tests/test_worker_ia_inference_schema_metadata_profile.py",
+        "backend/tests/test_worker_rls_physical_security_metadata_profile.py",
+        "backend/tests/test_worker_servidores_health_freshness_profile.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-85F71109F32EDA6FE309C284",
+  "mode": "MUTATION",
+  "objective": "Autorizar exclusivamente IMP-01A.2b R2 paquete PREP-WORKER_CONTROL-42692DD2E9EC SHA256 42692dd2e9ec90e6e510dddf0ec28e85bc1ff15c57ada03a409f53c0e43c62c1: mismo perfil sellado IA_INFERENCE_SCHEMA_METADATA reconciliado con CXP certificado y pruebas de regresión. Dos archivos en Desarrollo; conservar Cava y CXP, sin cambios SQL ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
