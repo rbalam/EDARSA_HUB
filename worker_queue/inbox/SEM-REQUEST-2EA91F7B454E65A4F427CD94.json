@@ -1,0 +1,89 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    from tools.mirror_sync.worker_result_semantic_extract import (\n        has_sensitive_marker,",
+      "path": "tools/mirror_sync/worker_result_detail_read.py",
+      "replacement": "    from tools.mirror_sync.worker_result_semantic_extract import (\n        MAX_CONTAINER_ITEMS,\n        has_sensitive_marker,",
+      "source_sha256": "02e212404ea4d4fe51b398318e5395ce4e36107d1c8bc68d9860ad7178a76cd7",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    from worker_result_semantic_extract import (\n        has_sensitive_marker,",
+      "path": "tools/mirror_sync/worker_result_detail_read.py",
+      "replacement": "    from worker_result_semantic_extract import (\n        MAX_CONTAINER_ITEMS,\n        has_sensitive_marker,",
+      "source_sha256": "faa02d024daa03356169d5d6df46b6f904af7e40b57647993446791edf1187dd",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def _extract_repository_contract_evidence(\n",
+      "path": "tools/mirror_sync/worker_result_detail_read.py",
+      "replacement": "def _project_legacy_repository_evidence(candidate: Any) -> dict[str, Any] | None:\n    \"\"\"Recover bounded legacy metadata without changing the source or certification.\"\"\"\n    if not isinstance(candidate, dict) or \"checks\" in candidate:\n        return None\n    if candidate.get(\"status\") != \"PASS\" or candidate.get(\"mode\") != \"READ_ONLY_REPOSITORY\":\n        return None\n    evidence = candidate.get(\"evidence\")\n    if not isinstance(evidence, list) or len(evidence) > MAX_CONTAINER_ITEMS:\n        return None\n    projected = []\n    truncated = False\n    # The previous producer emitted at most 200 items in these four fields.\n    legacy_metadata_limit = 200\n    for raw_entry in evidence:\n        if not isinstance(raw_entry, dict):\n            return None\n        entry = dict(raw_entry)\n        for key in (\"symbols\", \"imports\", \"routes\", \"tables_referenced\"):\n            values = entry.get(key)\n            if not isinstance(values, list) or len(values) <= MAX_CONTAINER_ITEMS:\n                continue\n            if len(values) > legacy_metadata_limit:\n                return None\n            # Validate every chunk, including the discarded tail, using the unchanged sanitizer.\n            for start in range(0, len(values), MAX_CONTAINER_ITEMS):\n                probe = {**candidate, \"evidence\": [{key: values[start:start + MAX_CONTAINER_ITEMS]}]}\n                if sanitize_repository_contract_payload(probe) is None:\n                    return None\n            entry[key] = values[:MAX_CONTAINER_ITEMS]\n            truncated = True\n        projected.append(entry)\n    if not truncated:\n        return None\n    return sanitize_repository_contract_payload({\n        **candidate, \"evidence\": projected, \"truncated\": True,\n    })\n\n\ndef _extract_repository_contract_evidence(\n",
+      "source_sha256": "124b349bae8e471650f47d2d936b34a48079ec124773ffe54bdea7dbbf380e53",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        clean = sanitize_repository_contract_payload(candidate)\n        if clean is None:\n            continue\n",
+      "path": "tools/mirror_sync/worker_result_detail_read.py",
+      "replacement": "        clean = sanitize_repository_contract_payload(candidate)\n        if clean is None:\n            clean = _project_legacy_repository_evidence(candidate)\n        if clean is None:\n            continue\n",
+      "source_sha256": "6aee26b45e90308c12656b673f4852e56501fe6e4826c756312d747be0221ff0",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "path": "backend/tests/test_worker_result_detail_read.py",
+      "replacement": "\n\n\ndef test_legacy_repository_detail_projection_preserves_source_and_security(tmp_path, monkeypatch):\n    from tools.mirror_sync import worker_result_semantic_extract as ex\n\n    results = tmp_path / \"results\"\n    results.mkdir()\n    monkeypatch.setattr(detail, \"RESULTS\", results)\n    job_id = \"SEM-LEGACY-REPO-157\"\n    routes = [f\"/route/{i:03d}\" for i in range(157)]\n    payload = _make_repo_audit_payload(\n        job_id, entries=[{\"path\": \"backend/server.py\", \"routes\": routes}],\n    )\n    source = results / f\"{job_id}.json\"\n    raw = json.dumps(payload)\n    source.write_text(raw, encoding=\"utf-8\")\n    original = payload[\"checks\"][0][\"repository_evidence\"]\n    assert ex.sanitize_repository_contract_payload(original) is None\n    report = detail.collect(job_id)\n    assert report[\"evidence_status\"] == \"TRUNCATED\"\n    assert report[\"evidence_truncated\"] is True\n    recovered = report[\"repository_contract_evidence\"][\"checks\"][0][\"evidence\"][0]\n    assert recovered[\"routes\"] == routes[:ex.MAX_CONTAINER_ITEMS]\n    assert source.read_text(encoding=\"utf-8\") == raw\n\n    # A discarded tail is still checked; no unsafe or malformed value may be hidden by truncation.\n    for invalid in (\"password=synthetic-test-value\", {\"nested\": \"invalid\"}, \"x\" * 257):\n        original[\"evidence\"][0][\"routes\"] = routes[:-1] + [invalid]\n        source.write_text(json.dumps(payload), encoding=\"utf-8\")\n        rejected = detail.collect(job_id)\n        assert rejected[\"evidence_status\"] == \"REJECTED_UNSAFE_OR_OVERSIZED\"\n        assert rejected[\"repository_contract_evidence\"] is None\n\n    original[\"evidence\"][0][\"routes\"] = [f\"/route/{i:03d}\" for i in range(201)]\n    source.write_text(json.dumps(payload), encoding=\"utf-8\")\n    assert detail.collect(job_id)[\"evidence_status\"] == \"REJECTED_UNSAFE_OR_OVERSIZED\"\n",
+      "source_sha256": "6db688564603e004037f7dfe93ae87044ca71e3145a28c4e451331deefcb9612",
+      "type": "append_once"
+    }
+  ],
+  "authorization_ref": "GO-BOS-V1-LEGACY-EVIDENCE-PROJECTION-R1",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_result_detail_read.py",
+        "backend/tests/test_worker_result_detail_read.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_maintenance_history_readonly.py",
+        "backend/tests/test_worker_result_detail_read.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-2EA91F7B454E65A4F427CD94",
+  "mode": "MUTATION",
+  "objective": "Aplicar paquete aprobado de recuperación histórica acotada de evidencia mediante lector de detalle, con regresión de 157 rutas y rechazo de valores inseguros en cola descartada. Preservar sanitizador, artefactos originales, certificaciones y Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
