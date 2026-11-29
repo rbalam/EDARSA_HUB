@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 55,
+        "paths": [
+          "frontend/src/",
+          "backend/modules/integrations_center/",
+          "backend/modules/api_connections/"
+        ],
+        "search_terms": [
+          "integrations-center",
+          "integrations_center",
+          "ultimo_sync_exitoso",
+          "ultima_prueba",
+          "connection_health",
+          "servidores"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-D1779977AF4771F553E8523F",
+  "mode": "READ_ONLY",
+  "objective": "Localizar y verificar contratos de endpoints y pantallas del menu Servidores Universales con salud, ultima prueba, ultimo sync, stale y RBAC; contrastar con componentes SQL/backend previamente certificados, sin cambios ni operaciones LIVE.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
