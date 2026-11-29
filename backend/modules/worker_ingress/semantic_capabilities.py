@@ -770,6 +770,10 @@ _DEV_TEST_ROOTS = ("backend/tests/", "tools/tests/")
 # Reviewed bounded-context ownership for legacy/non-module files.
 # Default mutation scope remains _G3_ROOTS; contexts may only add exact paths.
 _DEV_CONTEXT_PATH_OWNERSHIP: dict[str, frozenset[str]] = {
+    "BOS.V1.QUALITY": frozenset({
+        "backend/server.py",
+        "backend/tests_guardrails/test_no_hardcode_unidades.py",
+    }),
     "AUTH_RBAC": frozenset({
         "backend/core/auth/sql_user_identity.py",
     }),

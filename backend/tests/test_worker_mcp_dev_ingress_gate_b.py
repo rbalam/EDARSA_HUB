@@ -322,5 +322,9 @@ def test_bos_v1_quality_repository_audit_exact_readonly_scope():
     entry = next(c for c in sem_caps.capability_catalog() if c["code"] == "REPOSITORY_CONTRACT_AUDIT_BOUNDED")
     assert sorted(entry["bounded_context_path_ownership"]["BOS.V1.QUALITY"]) == sorted(paths)
     for path in paths:
+        assert sem_caps._dev_validate_path(path, context="BOS.V1.QUALITY") == path
+        with pytest.raises(sem_caps.SemanticCapabilityError, match="SEMANTIC_DEV_PATH_FORBIDDEN"):
+            sem_caps._dev_validate_path(path, context="CRM")
+    for path in ["backend/tests_guardrails/other.py", "backend/auditorias_p4/backup.py", "backend/server.py/extra.py"]:
         with pytest.raises(sem_caps.SemanticCapabilityError, match="SEMANTIC_DEV_PATH_FORBIDDEN"):
             sem_caps._dev_validate_path(path, context="BOS.V1.QUALITY")
