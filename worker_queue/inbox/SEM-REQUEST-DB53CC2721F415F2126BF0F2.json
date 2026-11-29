@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "tools/mirror_sync/worker_lifecycle_recovery.py",
+          "tools/mirror_sync/gate_chain_publisher.py",
+          "tools/mirror_sync/universal_job_dispatcher.py",
+          "tools/mirror_sync/universal_job_bridge.py",
+          "tools/mirror_sync/worker_control_plane.py"
+        ],
+        "search_terms": [
+          "inspect_file_reservations",
+          "reserve_files_preventively",
+          "reservation_id",
+          "conflict_domains",
+          "validate_prepublish_contract",
+          "prepared_id"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-DB53CC2721F415F2126BF0F2",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-ARQCOMMITS-WORKERCONTROLP-583BA73229D2AD5C ARQ_COMMITS->WORKER_CONTROL_PLANE] Investigar brecha transversal de reservas preventivas e integración Git: paquetes PREP-ARQ_COMMITS-CEE9A044D9CA y PREP-ARQ_COMMITS-DB11337FC6E0 liberados por drift del mismo archivo pese a reserva inicial activa. Identificar punto exacto de enforcement faltante, distinguir expiración, escritor externo y bypass, proponer corrección mínima y pruebas reproducibles para Knowledge Loop. No repetir auditoría Git certificada, no modificar código ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
