@@ -2424,6 +2424,8 @@ _CAPABILITY_METADATA["GATE_AUTHORIZATION_LIFECYCLE"] = {
 # Preserves the 6 authorized MCP tools; NEVER writes to drafts/ or auto-publishes mutations.
 _PREPARED_CHANGE_ALLOWED_CONSTRAINTS: tuple[str, ...] = (
     "action",
+    "authorization_ref",
+    "package_sha256",
     "base_head_sha",
     "change_spec",
     "handoff_id",

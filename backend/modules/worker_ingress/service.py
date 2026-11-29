@@ -653,6 +653,69 @@ def build_semantic_job(
     return gate_chain_publisher.validate_template(canonical)
 
 
+def _expand_prepared_submission(
+    payload: Mapping[str, Any], *, current_user: Mapping[str, Any]
+) -> dict[str, Any]:
+    """Expand an explicit package submission through the canonical mutation ingress."""
+    constraints = payload.get("constraints")
+    if (
+        _clean(payload.get("capability")).upper() != "PREPARED_CHANGE_LIFECYCLE"
+        or not isinstance(constraints, Mapping)
+        or _clean(constraints.get("action")).upper() != "SUBMIT"
+    ):
+        return dict(payload)
+    if _clean(payload.get("mode")).upper() != "MUTATION":
+        raise WorkerIngressError("SEMANTIC_CAPABILITY_MODE_MISMATCH")
+    if set(constraints) != {"action", "prepared_id", "package_sha256", "authorization_ref"}:
+        raise WorkerIngressError("SEMANTIC_CONSTRAINTS_UNSUPPORTED")
+    _assert_mutation_rbac(current_user)
+    from tools.mirror_sync import worker_lifecycle_recovery as lifecycle_mod
+    import hmac
+
+    domain = _clean(payload.get("bounded_context")).upper()
+    if not domain:
+        raise WorkerIngressError("BOUNDED_CONTEXT_REQUIRED")
+    try:
+        package = lifecycle_mod.get_prepared_change_package(
+            _clean(constraints.get("prepared_id")), current_user=current_user,
+            domain=domain, state_root=STATE_ROOT, repo_root=REPO_ROOT,
+        )
+    except lifecycle_mod.GateAuthorizationError as exc:
+        raise WorkerIngressError(str(exc)) from exc
+    if package.get("status") != "PREPARED" or package.get("expired") is not False:
+        raise WorkerIngressError("PREPARED_CHANGE_NOT_ACTIVE")
+    digest = _clean(constraints.get("package_sha256"))
+    if not re.fullmatch(r"[0-9a-f]{64}", digest) or not hmac.compare_digest(
+        digest, _clean(package.get("package_sha256"))
+    ):
+        raise WorkerIngressError("PREPARED_CHANGE_INTEGRITY_MISMATCH")
+    if package.get("live_sha_intact") is not True:
+        raise WorkerIngressError("PREPARED_CHANGE_SOURCE_DRIFT")
+    if _clean(package.get("domain")).upper() != domain:
+        raise WorkerIngressError("PREPARED_DOMAIN_MISMATCH")
+    auth_ref = _clean(constraints.get("authorization_ref"))
+    checked = lifecycle_mod.revalidate_gate_authorization_for_mutation(
+        auth_ref, domain=domain, requested_paths=package["target_paths"],
+        requested_operations=package["authorized_operations"],
+        expected_base_head_sha=package["base_head_sha"],
+        state_root=STATE_ROOT, repo_root=REPO_ROOT, verify_live_sha=True,
+    )
+    if checked.get("authorized") is not True:
+        raise WorkerIngressError(str(checked.get("reason") or "AUTHORIZATION_DENIED"))
+    return {
+        "objective": package["objective"],
+        "bounded_context": domain,
+        "mode": "MUTATION",
+        "capability": "DEVELOPMENT_MUTATION_BOUNDED",
+        "request_key": package["request_key"],
+        "constraints": {
+            "authorization_ref": auth_ref,
+            "change_spec": package["change_spec"],
+            "verification_tests": package["verification_tests"],
+        },
+    }
+
+
 def submit_objective(
     request_payload: Mapping[str, Any],
     *,
@@ -660,6 +723,7 @@ def submit_objective(
 ) -> dict[str, Any]:
     payload = dict(request_payload)
     _assert_no_sensitive_keys(payload)
+    payload = _expand_prepared_submission(payload, current_user=current_user)
 
     objective = _clean(payload.get("objective"))
     bounded_context = _clean(payload.get("bounded_context")).upper()
@@ -2930,6 +2994,7 @@ def preflight_semantic_objective(
     payload = dict(request_payload) if isinstance(request_payload, Mapping) else {}
     try:
         _assert_no_sensitive_keys(payload)
+        payload = _expand_prepared_submission(payload, current_user=current_user)
         objective = _clean(payload.get("objective"))
         bounded_context = _clean(payload.get("bounded_context")).upper()
         capability_code = _clean(payload.get("capability")).upper()
