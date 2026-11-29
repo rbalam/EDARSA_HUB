@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 25,
+        "paths": [
+          "backend/core/rbac_helper_sql.py",
+          "backend/core/rbac/",
+          "backend/modules/integrations_center/service.py",
+          "backend/tests/test_rbac_sql_company_scope.py",
+          "backend/tests/test_servers_crud_explicit_rbac_contract.py"
+        ],
+        "search_terms": [
+          "SERVIDORES_VER",
+          "SERVIDORES_EDITAR",
+          "allowed_servers",
+          "company_scope",
+          "require_permission",
+          "SUPERADMIN",
+          "get_connection_detail"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-E8CCE55908D82815E2EBDECE",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-COMUNICACIONES-CONEXIONESCOMU-FF1439D8211614B6 COMUNICACIONES_DNS_REMOTE->CONEXIONES_COMUNICACIONES] G2B.3 coordinar contrato de autorización remota con propietario canónico: verificar RBAC efectivo por empresa/sucursal/servidor y clasificación de protocolos sin reutilizar SERVIDORES_VER como autorización de sesión ni modificar Core. Revisar helpers existentes y pruebas de alcance. No repetir auditoría de esquema.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
