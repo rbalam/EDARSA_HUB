@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/modules/cavas_corporativas/",
+          "backend/tests/test_cavas_corporativas_domain.py",
+          "backend/tests/test_cavas_corporativas_repository.py",
+          "backend/tests/test_cavas_corporativas_service.py"
+        ],
+        "search_terms": [
+          "reservation",
+          "reserva",
+          "capacity",
+          "availability",
+          "lock",
+          "idempotency",
+          "repository",
+          "status"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-7B4492AE3F9F08E563156A66",
+  "mode": "READ_ONLY",
+  "objective": "Preparar IMP01 mediante inspección focalizada de contratos de reservas de cavas corporativas identificados en Gate6, distinguir reserva de capacidad comercial de reserva de inventario, identificar entidades, persistencia, estados, concurrencia y ownership reutilizables. No repetir Gates 0-6. No DDL, SQL, cambios ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "ATENCION_OMNICANAL",
+    "conflict_domains": [
+      "ATENCION_OMNICANAL"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
