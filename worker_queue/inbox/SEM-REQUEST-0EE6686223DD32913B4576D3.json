@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/modules/api_connections/routes.py",
+          "backend/modules/api_connections/repository.py",
+          "backend/modules/api_connections/universal_test_routes.py",
+          "backend/tests/test_api_connections_universal_rbac.py",
+          "backend/tests/test_api_connections_crud_rbac_p0a.py"
+        ],
+        "search_terms": [
+          "test_query_by_connection",
+          "test_query_draft",
+          "execute_test_query",
+          "get_api_connection_access_result",
+          "RBAC_ADMIN",
+          "EmpresaID",
+          "requests.get"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-0EE6686223DD32913B4576D3",
+  "mode": "READ_ONLY",
+  "objective": "Security Hardening R2 READ_ONLY: identificar contratos RBAC, scope EmpresaID y puntos de red de endpoints test-query y test-query-draft en conexiones API; identificar helpers y pruebas reutilizables, sin ejecutar queries ni mutar.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
