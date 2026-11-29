@@ -1,0 +1,59 @@
+{
+  "actions": [
+    {
+      "anchor": "def _worker_pytest_certification_readonly_builder(request):",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "register_pytest_certification_suite(\n    PytestCertificationSuite(\n        bounded_context=\"ARQ_COMMITS\",\n        paths=(\n            \"backend/tests/test_git_divergence_guard_r1.py\",\n            \"backend/tests/test_git_divergence_guard_cli_and_finalize_parity.py\",\n            \"backend/tests/test_universal_worker_scope_concurrency_policy.py\",\n            \"backend/tests/test_universal_worker_deterministic_replay_concurrency.py\",\n            \"backend/tests/test_worker_orphan_index_lock_selfheal.py\",\n        ),\n        isolation=\"HERMETIC_READONLY\",\n    )\n)\n\n\n",
+      "source_sha256": "e1de03b2af5da9d6d187c0b56bef86b055ef0cff5ca09ea5180e910baca3b7bd",
+      "type": "insert_before"
+    }
+  ],
+  "authorization_ref": "GO-ARQ-COMMITS-GIT-CERTIFICATION-R2",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_git_divergence_guard_r1.py",
+        "backend/tests/test_git_divergence_guard_cli_and_finalize_parity.py",
+        "backend/tests/test_universal_worker_scope_concurrency_policy.py",
+        "backend/tests/test_universal_worker_deterministic_replay_concurrency.py",
+        "backend/tests/test_worker_orphan_index_lock_selfheal.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "ARQ-COMMITS-GIT-CERTIFICATION-R2",
+  "mode": "MUTATION",
+  "objective": "Registrar suite fija ARQ_COMMITS hermética mediante el registro existente y verificar las cinco pruebas Git y concurrencia autorizadas",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "ARQ_COMMITS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "ARQ_COMMITS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
