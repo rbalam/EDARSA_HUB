@@ -1,0 +1,56 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/modules/fabric_interna/",
+          "backend/modules/fabric_studio/",
+          "backend/modules/fabric_externa/",
+          "backend/modules/fabric_marketplace/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "FabricProject",
+          "FabricWorkspace",
+          "ExtensionManifest",
+          "ExtensionVersion",
+          "IsolationPolicy",
+          "CertificationReference",
+          "DeploymentAuthorization",
+          "fabric_interna",
+          "fabric_studio",
+          "fabric_externa",
+          "fabric_marketplace"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-6C09B2D571E94A1A313AF662",
+  "mode": "READ_ONLY",
+  "objective": "IMP01 comprobación puntual de contratos Fabric existentes antes de preparar cambios: detectar ownership y evitar duplicar modelos de Fabric Interna, Studio, Externa y Marketplace; no repetir inventario general G0 ni modificar código.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FABRIC_INTERNA",
+    "conflict_domains": [
+      "FABRIC_INTERNA"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
