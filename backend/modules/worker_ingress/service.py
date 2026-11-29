@@ -2743,6 +2743,13 @@ def build_semantic_diagnostic(
     elif code == "SEMANTIC_LIMIT_INVALID":
         rejected_field = "constraints.max_results"
         allowed_correction = "Provide constraints.max_results as an integer between 1 and 100."
+    elif code == "PREPUBLISH_CONTRACT_INVALID":
+        rejected_field = "constraints.change_spec"
+        allowed_correction = (
+            "Validate the exact edit against the canonical base: source SHA-256, "
+            "replacement counts, whitespace, syntax and artifact guards. "
+            "Correct the rejected package before retrying; do not bypass the publisher."
+        )
     elif code == "SEMANTIC_DEV_CHANGE_SPEC_INVALID":
         rejected_field = "constraints.change_spec"
         allowed_correction = "Provide constraints.change_spec as a non-empty list of 1..15 declarative edit items."
