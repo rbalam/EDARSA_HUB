@@ -1,0 +1,93 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    if level_tolerance_pct < 0:\n        raise ValueError(\"level_tolerance_pct no puede ser negativo\")\n    if not (0.0 <= min_recognition_confidence <= 1.0):\n        raise ValueError(\"min_recognition_confidence fuera de rango\")\n\n    exp = {item.bottle_id: item for item in expected}\n    if len(exp) != len(tuple(expected)):\n        raise ValueError(\"expected contiene bottle_id duplicado\")\n\n    obs_list = tuple(observations)\n    if len({o.observation_id for o in obs_list}) != len(obs_list):\n        raise ValueError(\"observations contiene observation_id duplicado\")\n\n    matched_expected: set[str] = set()",
+      "path": "backend/modules/cava_socios/blind_audit.py",
+      "replacement": "    if not (0.0 <= level_tolerance_pct <= 100.0):\n        raise ValueError(\"level_tolerance_pct fuera de rango\")\n    if not (0.0 <= min_recognition_confidence <= 1.0):\n        raise ValueError(\"min_recognition_confidence fuera de rango\")\n\n    expected_items = tuple(expected)\n    exp = {item.bottle_id: item for item in expected_items}\n    if len(exp) != len(expected_items):\n        raise ValueError(\"expected contiene bottle_id duplicado\")\n\n    obs_list = tuple(observations)\n    if len({o.observation_id for o in obs_list}) != len(obs_list):\n        raise ValueError(\"observations contiene observation_id duplicado\")\n\n    mapped_bottles = [\n        observation_to_bottle[o.observation_id]\n        for o in obs_list\n        if observation_to_bottle.get(o.observation_id) in exp\n    ]\n    if len(set(mapped_bottles)) != len(mapped_bottles):\n        raise ValueError(\"Una botella canonica no puede corresponder a varias observaciones\")\n\n    matched_expected: set[str] = set()",
+      "source_sha256": "e23299006b3b2ad89d3f2004aacb61db91a71a4f25d07a47ab79ee12698d568c",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        fingerprint_payload = {\n            \"idempotency_key\": key,",
+      "path": "backend/modules/cava_socios/blind_audit_operational_service.py",
+      "replacement": "        fingerprint_payload = {\n            \"fingerprint_version\": 2,\n            \"idempotency_key\": key,\n            \"level_tolerance_pct\": float(level_tolerance_pct),\n            \"min_recognition_confidence\": float(min_recognition_confidence),",
+      "source_sha256": "e0c666211ab48d70fb2683ed699eb752abf23f7243f472cf2fb4b1db2b041cc4",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            \"request_fingerprint\": fingerprint,",
+      "path": "backend/modules/cava_socios/blind_audit_operational_service.py",
+      "replacement": "            \"request_fingerprint\": fingerprint,\n            \"fingerprint_version\": 2,",
+      "source_sha256": "dace074be2274b505b34e803713f9f3e44dfe1ad52e9c9554ead0ddf8170cae2",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    with pytest.raises(ValueError):\n        BlindObservation(\"O1\", \"x\", recognition_confidence=1.5)",
+      "path": "backend/tests/test_cava_socios_blind_audit.py",
+      "replacement": "    with pytest.raises(ValueError):\n        BlindObservation(\"O1\", \"x\", recognition_confidence=1.5)\n\n\ndef test_g1p001b1_duplicate_canonical_mapping_is_rejected():\n    with pytest.raises(ValueError, match=\"varias observaciones\"):\n        reconcile_blind_audit(\n            [ExpectedBottle(\"B1\")],\n            [BlindObservation(\"O1\", \"first\"), BlindObservation(\"O2\", \"second\")],\n            observation_to_bottle={\"O1\": \"B1\", \"O2\": \"B1\"},\n        )\n\n\ndef test_g1p001b1_expected_generator_is_consumed_once():\n    result = reconcile_blind_audit(\n        (item for item in [ExpectedBottle(\"B1\")]),\n        [BlindObservation(\"O1\", \"first\")],\n        observation_to_bottle={\"O1\": \"B1\"},\n    )\n    assert result.clean is True\n\n\n@pytest.mark.parametrize(\"tolerance\", [-1.0, 101.0, float(\"nan\"), float(\"inf\")])\ndef test_g1p001b1_invalid_tolerance_is_rejected(tolerance):\n    with pytest.raises(ValueError, match=\"level_tolerance_pct\"):\n        reconcile_blind_audit(\n            [ExpectedBottle(\"B1\")],\n            [BlindObservation(\"O1\", \"first\")],\n            observation_to_bottle={\"O1\": \"B1\"},\n            level_tolerance_pct=tolerance,\n        )",
+      "source_sha256": "8ac793740cb4029557b81bb46cf83127791ef2dba76649c82920daa0e402b789",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    assert first[\"request_fingerprint\"] == second[\"request_fingerprint\"]",
+      "path": "backend/tests/test_cava_socios_blind_audit_operational_service.py",
+      "replacement": "    assert first[\"request_fingerprint\"] == second[\"request_fingerprint\"]\n\n\ndef test_g1p001b1_fingerprint_binds_effective_reconciliation_policy():\n    kwargs = dict(\n        inventory_rows=[{\"botella_id\": \"B1\", \"porcentaje_restante\": 80.0}],\n        observations=[{\n            \"observation_id\": \"O1\",\n            \"observed_reference\": \"manual:B1\",\n            \"observed_quantity\": 1,\n            \"observed_level_pct\": 75.0,\n            \"recognition_confidence\": 0.85,\n        }],\n        observation_to_bottle={\"O1\": \"B1\"},\n        idempotency_key=\"audit-policy-binding\",\n    )\n    service = _service()\n    match = service.reconcile(**kwargs, level_tolerance_pct=5.0, min_recognition_confidence=0.8)\n    difference = service.reconcile(**kwargs, level_tolerance_pct=4.0, min_recognition_confidence=0.8)\n    review = service.reconcile(**kwargs, level_tolerance_pct=5.0, min_recognition_confidence=0.9)\n    repeated = service.reconcile(**kwargs, level_tolerance_pct=5, min_recognition_confidence=0.8)\n    assert [row[\"outcome\"] for row in (match, difference, review)] == [\n        \"CONFIRMED\", \"DIFFERENCE\", \"REVIEW_REQUIRED\",\n    ]\n    assert len({row[\"request_fingerprint\"] for row in (match, difference, review)}) == 3\n    assert repeated[\"request_fingerprint\"] == match[\"request_fingerprint\"]\n    for row in (match, difference, review, repeated):\n        assert row[\"fingerprint_version\"] == 2\n        assert row[\"automatic_inventory_adjustment\"] is False\n        assert row[\"automatic_inventory_movement\"] is False",
+      "source_sha256": "4ce43e42a90f70e2367528d84415441e8891be4c28b768737a1e5b4ceb7ba13b",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-CAVA-SOCIOS-G1-P0-01B1-BCD96A490EAD",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/cava_socios/blind_audit.py",
+        "backend/modules/cava_socios/blind_audit_operational_service.py",
+        "backend/tests/test_cava_socios_blind_audit.py",
+        "backend/tests/test_cava_socios_blind_audit_operational_service.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_cava_socios_blind_audit.py",
+        "backend/tests/test_cava_socios_blind_audit_operational_service.py",
+        "backend/tests/test_cava_socios_physical_adjustment_containment.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-C7A82CDACDF856DBC91BD5E4",
+  "mode": "MUTATION",
+  "objective": "G1-P0-01B1: ejecutar exclusivamente paquete preparado PREP-CAVA_SOCIOS-BCD96A490EAD, SHA256 bcd96a490eade81dc529fb2d16348d28e4d118ba9f25d45a31cfb1ec4614cef8. Corregir integridad de conciliación ciega: mapeo duplicado, tolerancias, iterable y huella versionada. Conservar solo lectura y contención G1-P0-01A. Solo Desarrollo, sin SQL ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CAVA_SOCIOS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "CAVA_SOCIOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
