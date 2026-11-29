@@ -4,31 +4,37 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "a89b4dcbd9b6cb8d2fe68b90a98a3ae7bd1c6412",
-  "generated_at_utc": "2026-11-29T03:43:25Z",
+  "generated_at_utc": "2026-11-29T03:44:49Z",
   "history": {
-    "done_total_local": 2503,
+    "done_total_local": 2504,
     "pending_total_local": 0,
     "processing_total_local": 0,
     "rejected_total_local": 1418,
-    "results_total_local": 3680
+    "results_total_local": 3681
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 189,
+      "age_seconds": 273,
       "job_id": "SEM-REQUEST-222127A8D5FB919327D6F304",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2421,
+      "age_seconds": 2505,
       "job_id": "SEM-REQUEST-79CC2F0A1D26AD8093CF3FB9",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3135,
+      "age_seconds": 44,
+      "job_id": "SEM-REQUEST-80E3B2C7CB4A73AA690697F0",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 3219,
       "job_id": "SEM-REQUEST-F5F365E1E1BADC9B60B25595",
       "reason": null,
       "state": "RESULT_READY"
@@ -42,15 +48,15 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 3,
+  "queue_result_ready_recent": 4,
   "queue_running": 0,
   "remote_development_sha": "a89b4dcbd9b6cb8d2fe68b90a98a3ae7bd1c6412",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-11-29T03:43:13Z",
-    "last_receive_utc": "2026-11-29T03:43:08Z",
-    "last_terminal_utc": "2026-11-29T03:40:15Z",
+    "last_cycle_utc": "2026-11-29T03:44:31Z",
+    "last_receive_utc": "2026-11-29T03:44:45Z",
+    "last_terminal_utc": "2026-11-29T03:44:04Z",
     "pid": "444996",
     "runtime_fingerprint": {
       "active_worker_code_tree_sha": "41142ff85da7a7d28b362ec0a4a70a368ffe8ee7",
