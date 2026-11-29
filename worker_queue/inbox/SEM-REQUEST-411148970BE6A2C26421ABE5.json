@@ -1,0 +1,57 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/modules/fabric_marketplace/",
+          "backend/modules/agent_harness/",
+          "backend/modules/worker_mcp/",
+          "backend/core/auth/",
+          "backend/core/"
+        ],
+        "search_terms": [
+          "privacy",
+          "retention",
+          "consent",
+          "license",
+          "provenance",
+          "jurisdiction",
+          "data_residency",
+          "anonymization",
+          "personal_data",
+          "data_scope",
+          "revocation",
+          "audit_trail"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-411148970BE6A2C26421ABE5",
+  "mode": "READ_ONLY",
+  "objective": "Gate 9 Fabric Interna READ_ONLY: identificar contratos tecnicos de privacidad, retencion, consentimiento, licencias, procedencia, segregacion y gobierno de datos aplicables a extensiones privadas. Delimitar brechas de cumplimiento nacional e internacional sin declarar conformidad legal ni aislamiento efectivo; no repetir Gates certificados ni modificar codigo.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FABRIC_INTERNA",
+    "conflict_domains": [
+      "FABRIC_INTERNA"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
