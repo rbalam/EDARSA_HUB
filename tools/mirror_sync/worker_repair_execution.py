@@ -309,50 +309,67 @@ def publish_repair_job(
     enforce_rbac: bool | None = None,
     rbac_authorizer: Any = None,
 ) -> dict[str, Any]:
+    # Publication always requires effective requester RBAC, independent of
+    # optional environment flags used by non-publishing validation callers.
+    if enforce_rbac is False:
+        raise ValueError("REPAIR_RBAC_BYPASS_FORBIDDEN")
+
     template = validate_repair_worker_job(
         incident_id,
         worker_job,
-        enforce_rbac=enforce_rbac,
+        enforce_rbac=True,
         rbac_authorizer=rbac_authorizer,
     )
 
-    plan = {
-        "status": "READY_TO_PUBLISH",
-        "job_id": template["job_id"],
-        "template": template,
-    }
-
-    publication = gate_chain_publisher.publish(
-        plan,
+    # Use the canonical ingress: full prepublish contract, requester SQL RBAC,
+    # idempotent draft/queue checks, convergence and serialized publication.
+    submission = gate_chain_publisher.submit(
+        template,
         remote=remote,
         queue_branch=queue_branch,
+        require_convergence=True,
     )
 
-    status = str(
-        publication.get("status") or ""
-    ).strip()
+    if not isinstance(submission, dict) or submission.get("production_touched") is not False:
+        raise RuntimeError("REPAIR_PUBLICATION_INVALID_RESULT")
+    if submission.get("job_id") != template["job_id"]:
+        raise RuntimeError("REPAIR_PUBLICATION_JOB_MISMATCH")
 
-    if status not in {"PUBLISHED", "EXISTS"}:
+    status = str(submission.get("status") or "").strip().upper()
+    if status not in {"SUBMITTED", "ALREADY_SUBMITTED"}:
         raise RuntimeError(
-            "REPAIR_PUBLICATION_NOT_COMMITTED"
+            "REPAIR_PUBLICATION_NOT_COMMITTED:" + (status or "UNKNOWN")
         )
 
+    published = submission.get("publication")
+    if status == "SUBMITTED":
+        if (
+            not isinstance(published, dict)
+            or published.get("status") != "PUBLISHED"
+            or published.get("job_id") != template["job_id"]
+            or not isinstance(published.get("commit_sha"), str)
+            or len(published["commit_sha"]) != 40
+            or any(ch not in "0123456789abcdef" for ch in published["commit_sha"])
+        ):
+            raise RuntimeError("REPAIR_PUBLICATION_EVIDENCE_INVALID")
+
+    # Preserve the maintenance incident's existing PUBLISHED/EXISTS contract.
+    evidence = {
+        "status": "PUBLISHED" if status == "SUBMITTED" else "EXISTS",
+        "commit_sha": published.get("commit_sha") if isinstance(published, dict) else None,
+    }
     state = maintenance.register_published_repair_attempt(
         incident_id,
         str(template["job_id"]),
-        publication,
+        evidence,
     )
 
     return {
         "incident_id": incident_id,
         "repair_job_id": state.repair_job_id,
         "attempts": state.attempts,
-        "publication_status": (
-            state.repair_publication_state
-        ),
-        "publication_commit": (
-            state.repair_publication_commit
-        ),
+        "publication_status": state.repair_publication_state,
+        "publication_commit": state.repair_publication_commit,
         "production_touched": False,
     }
 

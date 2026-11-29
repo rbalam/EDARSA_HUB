@@ -140,56 +140,148 @@ def test_publication_registers_exactly_one_attempt(
     monkeypatch,
 ):
     _redirect_state(tmp_path, monkeypatch)
-
     incident_id = "WORKER-PUBLISH"
-
     runtime.declare_runtime_incident(
-        incident_id,
-        [
-            "tools/mirror_sync/"
-            "worker_control_plane.py"
-        ],
+        incident_id, ["tools/mirror_sync/worker_control_plane.py"],
     )
-
     job = _job(incident_id)
-
     calls = []
 
-    def fake_publish(plan, **kwargs):
-        calls.append(plan["job_id"])
+    def fake_submit(job_spec, **kwargs):
+        calls.append(job_spec["job_id"])
+        assert kwargs["require_convergence"] is True
+        assert kwargs["remote"] == "origin"
         return {
-            "status": "PUBLISHED",
-            "job_id": plan["job_id"],
-            "commit_sha": "a" * 40,
+            "status": "SUBMITTED",
+            "job_id": job_spec["job_id"],
             "production_touched": False,
+            "publication": {
+                "status": "PUBLISHED",
+                "job_id": job_spec["job_id"],
+                "commit_sha": "a" * 40,
+            },
         }
 
-    monkeypatch.setattr(
-        execution.gate_chain_publisher,
-        "publish",
-        fake_publish,
-    )
+    monkeypatch.setattr(execution.gate_chain_publisher, "submit", fake_submit)
+    approved = lambda _requester: {"allowed": True, "reason": "TEST_SQL_RBAC"}
 
     first = execution.publish_repair_job(
-        incident_id,
-        job,
+        incident_id, job, rbac_authorizer=approved,
     )
-
     second = execution.publish_repair_job(
-        incident_id,
-        job,
+        incident_id, job, rbac_authorizer=approved,
     )
-
-    state = runtime.read_runtime_incident(
-        incident_id
-    )
+    state = runtime.read_runtime_incident(incident_id)
 
     assert first["attempts"] == 1
     assert second["attempts"] == 1
+    assert first["publication_status"] == "PUBLISHED"
     assert state is not None
     assert state.attempts == 1
     assert state.repair_job_id == job["job_id"]
     assert len(calls) == 2
+
+
+def test_publication_rbac_failure_never_reaches_submit(tmp_path, monkeypatch):
+    _redirect_state(tmp_path, monkeypatch)
+    incident_id = "WORKER-RBAC-DENY"
+    runtime.declare_runtime_incident(
+        incident_id, ["tools/mirror_sync/worker_control_plane.py"],
+    )
+    monkeypatch.setattr(
+        execution.gate_chain_publisher, "submit",
+        lambda *_a, **_kw: pytest.fail("unauthorized publication invoked"),
+    )
+    with pytest.raises(ValueError, match="REPAIR_RBAC_DENIED"):
+        execution.publish_repair_job(
+            incident_id, _job(incident_id),
+            rbac_authorizer=lambda _r: {"allowed": False, "reason": "NO_SQL_RBAC"},
+        )
+    with pytest.raises(ValueError, match="REPAIR_RBAC_BYPASS_FORBIDDEN"):
+        execution.publish_repair_job(
+            incident_id, _job(incident_id), enforce_rbac=False,
+        )
+    incident = runtime.read_runtime_incident(incident_id)
+    assert incident.repair_job_id is None
+    assert incident.attempts == 0
+
+
+@pytest.mark.parametrize(
+    "status",
+    ["REQUESTER_DENIED", "BLOCKED_CONVERGENCE", "INVALID_JOB", "RECOVERY_REQUIRED"],
+)
+def test_failed_canonical_submission_does_not_bind_incident(
+    tmp_path, monkeypatch, status,
+):
+    _redirect_state(tmp_path, monkeypatch)
+    incident_id = "WORKER-FAIL-" + status
+    runtime.declare_runtime_incident(
+        incident_id, ["tools/mirror_sync/worker_control_plane.py"],
+    )
+    job = _job(incident_id)
+    monkeypatch.setattr(
+        execution.gate_chain_publisher, "submit",
+        lambda job_spec, **_kw: {
+            "status": status,
+            "job_id": job_spec["job_id"],
+            "production_touched": False,
+        },
+    )
+    with pytest.raises(RuntimeError, match="REPAIR_PUBLICATION_NOT_COMMITTED"):
+        execution.publish_repair_job(
+            incident_id, job,
+            rbac_authorizer=lambda _r: {"allowed": True, "reason": "TEST_SQL_RBAC"},
+        )
+    incident = runtime.read_runtime_incident(incident_id)
+    assert incident.repair_job_id is None
+    assert incident.attempts == 0
+
+
+def test_already_submitted_reuses_canonical_binding(tmp_path, monkeypatch):
+    _redirect_state(tmp_path, monkeypatch)
+    incident_id = "WORKER-ALREADY-SUBMITTED"
+    runtime.declare_runtime_incident(
+        incident_id, ["tools/mirror_sync/worker_control_plane.py"],
+    )
+    job = _job(incident_id)
+    monkeypatch.setattr(
+        execution.gate_chain_publisher, "submit",
+        lambda job_spec, **_kw: {
+            "status": "ALREADY_SUBMITTED",
+            "job_id": job_spec["job_id"],
+            "production_touched": False,
+        },
+    )
+    result = execution.publish_repair_job(
+        incident_id, job,
+        rbac_authorizer=lambda _r: {"allowed": True, "reason": "TEST_SQL_RBAC"},
+    )
+    assert result["publication_status"] == "EXISTS"
+    assert result["attempts"] == 1
+    assert runtime.read_runtime_incident(incident_id).repair_job_id == job["job_id"]
+
+
+def test_unverified_published_evidence_is_rejected(tmp_path, monkeypatch):
+    _redirect_state(tmp_path, monkeypatch)
+    incident_id = "WORKER-PUBLISH-NO-EVIDENCE"
+    runtime.declare_runtime_incident(
+        incident_id, ["tools/mirror_sync/worker_control_plane.py"],
+    )
+    job = _job(incident_id)
+    monkeypatch.setattr(
+        execution.gate_chain_publisher, "submit",
+        lambda job_spec, **_kw: {
+            "status": "SUBMITTED",
+            "job_id": job_spec["job_id"],
+            "production_touched": False,
+        },
+    )
+    with pytest.raises(RuntimeError, match="REPAIR_PUBLICATION_EVIDENCE_INVALID"):
+        execution.publish_repair_job(
+            incident_id, job,
+            rbac_authorizer=lambda _r: {"allowed": True, "reason": "TEST_SQL_RBAC"},
+        )
+    assert runtime.read_runtime_incident(incident_id).repair_job_id is None
 
 
 def test_different_job_cannot_rebind_attempt(
