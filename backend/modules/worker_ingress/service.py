@@ -699,7 +699,12 @@ def submit_objective(
     if capability.submitter is not None:
         submit_payload = (
             {**payload, "_current_user": dict(current_user)}
-            if capability_code in {"CROSS_DOMAIN_HANDOFF_REGISTER", "CROSS_DOMAIN_HANDOFF_SUPERSEDE", "GATE_AUTHORIZATION_LIFECYCLE"}
+            if capability_code in {
+                "CROSS_DOMAIN_HANDOFF_REGISTER",
+                "CROSS_DOMAIN_HANDOFF_SUPERSEDE",
+                "GATE_AUTHORIZATION_LIFECYCLE",
+                "PREPARED_CHANGE_LIFECYCLE",
+            }
             else payload
         )
         try:
@@ -709,6 +714,49 @@ def submit_objective(
 
         if not isinstance(result, dict):
             raise WorkerIngressError("SEMANTIC_CAPABILITY_INVALID_RESPONSE")
+
+        if capability_code == "PREPARED_CHANGE_LIFECYCLE":
+            prep_id = _clean(result.get("prepared_id"))
+            res_id = _clean(result.get("reservation_id"))
+            out_prep: dict[str, Any] = {
+                "status": _clean(result.get("status")) or "OK",
+                "job_id": prep_id or res_id or "PREPARED_CHANGE",
+                "prepared_id": prep_id or None,
+                "reservation_id": res_id or None,
+                "executable": False,
+                "prepared_only": True,
+                "duplicate_prevented": bool(result.get("duplicate_prevented", False)),
+                "production_allowed": False,
+                "production_touched": False,
+                "capability": capability_code,
+                "bounded_context": bounded_context,
+            }
+            for extra_key in (
+                "package_sha256",
+                "target_paths",
+                "paths",
+                "authorized_operations",
+                "source_sha256",
+                "after_sha256",
+                "base_head_sha",
+                "change_spec",
+                "verification_tests",
+                "rollback_plan",
+                "expires_at_utc",
+                "expired",
+                "live_sha_intact",
+                "live_drift_paths",
+                "active_count",
+                "active_reservations",
+                "conflicts",
+                "has_conflicts",
+                "reservation",
+                "reservation_release",
+                "handoff_id",
+            ):
+                if extra_key in result:
+                    out_prep[extra_key] = result.get(extra_key)
+            return out_prep
 
         if capability_code == "GATE_AUTHORIZATION_LIFECYCLE":
             gate_id = _clean(result.get("gate_id"))
@@ -1626,6 +1674,13 @@ def _load_cached_queue_snapshot(state_root: Path) -> tuple[dict[str, Any], bool]
         payload = _read_json_if_object(drafts_dir / f"{jid_stem}.json")
         if not payload:
             continue
+        if (
+            str(payload.get("schema") or "") in {"edarsahub.prepared-change.v1", "edarsahub.file-reservation.v1"}
+            or payload.get("prepared_only") is True
+            or payload.get("executable") is False
+            or str(payload.get("lifecycle_state") or payload.get("status") or "").strip().upper() == "PREPARED"
+        ):
+            continue
         jid = _clean(payload.get("job_id")) or jid_stem
         if not jid or jid in known_non_draft_ids:
             continue
@@ -1704,6 +1759,13 @@ def _load_canonical_request_index(state_root: Path) -> dict[str, dict[str, Any]]
         for path in sorted(folder.glob("*.json"), key=lambda p: p.name):
             raw = _read_json_if_object(path)
             if not raw:
+                continue
+            if dirname == "drafts" and (
+                str(raw.get("schema") or "") in {"edarsahub.prepared-change.v1", "edarsahub.file-reservation.v1"}
+                or raw.get("prepared_only") is True
+                or raw.get("executable") is False
+                or str(raw.get("lifecycle_state") or raw.get("status") or "").strip().upper() == "PREPARED"
+            ):
                 continue
             inner = _extract_envelope_job(raw)
             jid = _clean(inner.get("job_id") or raw.get("job_id")) or path.stem
@@ -2921,6 +2983,30 @@ def preflight_semantic_objective(
             allowed_keys = set(meta.get("allowed_constraints", ()))
             if set(constraints.keys()) - allowed_keys:
                 raise WorkerIngressError("SEMANTIC_CONSTRAINTS_UNSUPPORTED")
+            if capability.code == "PREPARED_CHANGE_LIFECYCLE":
+                from tools.mirror_sync import worker_lifecycle_recovery as lifecycle_mod
+
+                try:
+                    pf_prep = lifecycle_mod.preflight_prepared_change_lifecycle(
+                        payload,
+                        current_user=current_user,
+                        state_root=STATE_ROOT,
+                        repo_root=REPO_ROOT,
+                    )
+                except lifecycle_mod.GateAuthorizationError as exc:
+                    raise WorkerIngressError(str(exc)) from exc
+                return {
+                    **pf_prep,
+                    "schema": "edarsahub.worker-semantic-preflight.v1",
+                    "ok": True,
+                    "capability": capability.code,
+                    "bounded_context": bounded_context,
+                    "mode": requested_mode,
+                    "executable": False,
+                    "prepared_only": True,
+                    "production_allowed": False,
+                    "production_touched": False,
+                }
             if capability.code == "GATE_AUTHORIZATION_LIFECYCLE":
                 from tools.mirror_sync import worker_lifecycle_recovery as lifecycle_mod
 

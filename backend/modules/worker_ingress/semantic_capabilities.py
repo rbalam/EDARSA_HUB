@@ -2418,3 +2418,110 @@ _CAPABILITY_METADATA["GATE_AUTHORIZATION_LIFECYCLE"] = {
     "allowed_constraints": _GATE_AUTH_LIFECYCLE_ALLOWED_CONSTRAINTS,
     "allowed_path_roots": (),
 }
+
+
+# AAP-07A/07B: Preventive file reservations and non-executable PREPARED change exchange.
+# Preserves the 6 authorized MCP tools; NEVER writes to drafts/ or auto-publishes mutations.
+_PREPARED_CHANGE_ALLOWED_CONSTRAINTS: tuple[str, ...] = (
+    "action",
+    "base_head_sha",
+    "change_spec",
+    "handoff_id",
+    "paths",
+    "prepared_id",
+    "reason",
+    "release_reservation",
+    "request_key",
+    "reservation_id",
+    "reserve_files",
+    "rollback_plan",
+    "source_sha256",
+    "ttl_minutes",
+    "verification_tests",
+)
+
+
+def _prepared_change_lifecycle_submitter(
+    request: Mapping[str, Any],
+    requester: Mapping[str, Any],
+) -> dict[str, Any]:
+    from tools.mirror_sync import worker_lifecycle_recovery as lifecycle_mod
+    from . import service as ingress_service
+
+    del requester
+    current_user = request.get("_current_user") if isinstance(request.get("_current_user"), Mapping) else None
+    clean_req = {k: v for k, v in request.items() if not str(k).startswith("_")}
+    constraints = clean_req.get("constraints") if isinstance(clean_req.get("constraints"), Mapping) else {}
+    action = str(constraints.get("action") or "INSPECT_RESERVATIONS").strip().upper()
+    requested_mode = str(clean_req.get("mode") or "READ_ONLY").strip().upper()
+
+    if action in {"RESERVE", "RELEASE_RESERVATION", "PREPARE", "RELEASE_PREPARED"} and requested_mode != "MUTATION":
+        raise SemanticCapabilityError("SEMANTIC_CAPABILITY_MODE_MISMATCH")
+    if action in {"INSPECT_RESERVATIONS", "GET"} and requested_mode not in {"READ_ONLY", "MUTATION"}:
+        raise SemanticCapabilityError("SEMANTIC_CAPABILITY_MODE_MISMATCH")
+
+    try:
+        if action == "INSPECT_RESERVATIONS":
+            lifecycle_mod._validate_authorized_actor_identity(current_user)
+            return lifecycle_mod.inspect_file_reservations(
+                domain=str(clean_req.get("bounded_context") or "") or None,
+                paths=constraints.get("paths") or (),
+                reservation_id=constraints.get("reservation_id"),
+                state_root=ingress_service.STATE_ROOT,
+            )
+        if action == "GET":
+            return lifecycle_mod.get_prepared_change_package(
+                str(constraints.get("prepared_id") or ""),
+                current_user=current_user,
+                domain=str(clean_req.get("bounded_context") or "") or None,
+                state_root=ingress_service.STATE_ROOT,
+                repo_root=ingress_service.REPO_ROOT,
+            )
+        if action == "RESERVE":
+            return lifecycle_mod.reserve_files_preventively(
+                clean_req,
+                current_user=current_user,
+                state_root=ingress_service.STATE_ROOT,
+                repo_root=ingress_service.REPO_ROOT,
+            )
+        if action == "RELEASE_RESERVATION":
+            return lifecycle_mod.release_file_reservation(
+                str(constraints.get("reservation_id") or ""),
+                domain=str(clean_req.get("bounded_context") or ""),
+                reason=str(constraints.get("reason") or ""),
+                current_user=current_user,
+                state_root=ingress_service.STATE_ROOT,
+            )
+        if action == "PREPARE":
+            return lifecycle_mod.register_prepared_change_package(
+                clean_req,
+                current_user=current_user,
+                state_root=ingress_service.STATE_ROOT,
+                repo_root=ingress_service.REPO_ROOT,
+            )
+        if action == "RELEASE_PREPARED":
+            return lifecycle_mod.release_prepared_change_package(
+                str(constraints.get("prepared_id") or ""),
+                domain=str(clean_req.get("bounded_context") or ""),
+                reason=str(constraints.get("reason") or ""),
+                current_user=current_user,
+                release_reservation=bool(constraints.get("release_reservation", True)),
+                state_root=ingress_service.STATE_ROOT,
+            )
+        raise SemanticCapabilityError(f"PREPARED_ACTION_UNSUPPORTED:{action}")
+    except lifecycle_mod.GateAuthorizationError as exc:
+        raise SemanticCapabilityError(str(exc)) from exc
+
+
+register_capability(
+    SemanticCapability(
+        code="PREPARED_CHANGE_LIFECYCLE",
+        modes=("READ_ONLY", "MUTATION"),
+        submitter=_prepared_change_lifecycle_submitter,
+    )
+)
+_CAPABILITY_METADATA["PREPARED_CHANGE_LIFECYCLE"] = {
+    "bounded_context_rule": "ANY_VALID_TOKEN",
+    "allowed_constraints": _PREPARED_CHANGE_ALLOWED_CONSTRAINTS,
+    "allowed_path_roots": (),
+}

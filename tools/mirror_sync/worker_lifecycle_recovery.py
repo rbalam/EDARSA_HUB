@@ -595,6 +595,9 @@ def scan_global_lifecycle_blockers(
                 corrupt_drafts.append(forensic)
                 continue
 
+            if _is_non_executable_prepared_artifact(raw_obj):
+                continue
+
             mode = str(raw_obj.get("mode") or "UNKNOWN").upper()
             bc = str((raw_obj.get("scheduling") or {}).get("bounded_context") or "UNBOUNDED_LEGACY").strip().upper()
             actions = raw_obj.get("actions") if isinstance(raw_obj.get("actions"), list) else []
@@ -847,6 +850,14 @@ def evaluate_draft_recovery_eligibility(
         return {"eligible": False, "action": "DEFER_HISTORICAL_UNADOPTED", "reason": "PRE_CUTOFF_HISTORICAL_DRAFT", "job_id": job_id, "production_touched": False}
 
     # Strict contract & mode checks
+    if _is_non_executable_prepared_artifact(payload):
+        return {
+            "eligible": False,
+            "action": "SKIP_NON_EXECUTABLE_PREPARED",
+            "reason": "PREPARED_PACKAGE_NOT_EXECUTABLE_DRAFT",
+            "job_id": job_id,
+            "production_touched": False,
+        }
     if payload.get("production_allowed") is not False:
         return {"eligible": False, "action": "ESCALATE_POLICY", "reason": "PRODUCTION_FORBIDDEN", "job_id": job_id, "production_touched": False}
     if str(payload.get("job_id") or "").strip() != job_id:
@@ -5658,3 +5669,1300 @@ def verify_certified_package_lineage(
         return {"verified": True, "reason": "CERTIFIED_LINEAGE", "verified_commits": sorted(seen), "production_touched": False}
     except (OSError, ValueError, UnicodeError, subprocess.SubprocessError):
         return deny("PACKAGE_LINEAGE_UNVERIFIABLE")
+
+
+# ---------------------------------------------------------------------------
+# AAP-07A / AAP-07B: Preventive File Reservations & Non-Executable Prepared
+# Change Package Exchange (canonical maintenance namespace; NEVER drafts/).
+# ---------------------------------------------------------------------------
+
+SCHEMA_FILE_RESERVATION = "edarsahub.file-reservation.v1"
+SCHEMA_PREPARED_CHANGE = "edarsahub.prepared-change.v1"
+SCHEMA_PREPARED_CHANGE_PREFLIGHT = "edarsahub.prepared-change-preflight.v1"
+_PREPARED_MIN_TTL_MINUTES = 5
+_RESERVATION_MAX_TTL_MINUTES = 240
+_PREPARED_MAX_TTL_MINUTES = 1440
+
+
+def _is_non_executable_prepared_artifact(payload: Mapping[str, Any] | None) -> bool:
+    """Identify non-executable PREPARED packages or file reservations so they are never recovered as drafts."""
+    if not isinstance(payload, Mapping):
+        return False
+    schema = str(payload.get("schema") or "").strip()
+    if schema in {SCHEMA_PREPARED_CHANGE, SCHEMA_FILE_RESERVATION}:
+        return True
+    if payload.get("prepared_only") is True or payload.get("executable") is False:
+        return True
+    state = str(payload.get("lifecycle_state") or payload.get("status") or "").strip().upper()
+    return state == "PREPARED"
+
+
+def _file_reservations_dir(state_root: Path) -> Path:
+    return state_root / "maintenance" / "file_reservations"
+
+
+def _prepared_changes_dir(state_root: Path) -> Path:
+    return state_root / "maintenance" / "prepared_changes"
+
+
+def _normalize_reservation_paths(
+    paths: Any,
+    *,
+    domain: str,
+    source_sha256: Mapping[str, Any] | None,
+    repo_root: Path,
+) -> tuple[list[str], dict[str, str], str]:
+    from modules.worker_ingress import semantic_capabilities as sem_caps
+
+    if not isinstance(paths, (list, tuple)) or not paths:
+        raise GateAuthorizationError("RESERVATION_EXACT_PATHS_REQUIRED")
+    if len(paths) > 30:
+        raise GateAuthorizationError("RESERVATION_TOO_MANY_PATHS")
+
+    clean_paths: list[str] = []
+    for raw_p in paths:
+        p = str(raw_p or "").strip().lstrip("./")
+        if not p or "*" in p or p.endswith("/"):
+            raise GateAuthorizationError(f"RESERVATION_PATH_NOT_EXACT:{raw_p}")
+        try:
+            sem_caps._dev_validate_path(p, context=domain)
+        except Exception as exc:
+            raise GateAuthorizationError(f"RESERVATION_PATH_FORBIDDEN:{p}") from exc
+        if p not in clean_paths:
+            clean_paths.append(p)
+    clean_paths.sort()
+
+    live_head = ""
+    if (repo_root / ".git").exists():
+        proc = subprocess.run(
+            ["git", "-C", str(repo_root), "rev-parse", "HEAD"],
+            capture_output=True, text=True, check=False, timeout=10,
+        )
+        if proc.returncode == 0:
+            live_head = proc.stdout.strip().lower()
+    if live_head and not _SHA_RE.fullmatch(live_head):
+        raise GateAuthorizationError("RESERVATION_HEAD_UNVERIFIABLE")
+
+    supplied_sha = {
+        str(k).strip().lstrip("./"): str(v).strip().lower()
+        for k, v in (source_sha256.items() if isinstance(source_sha256, Mapping) else ())
+    }
+    verified_sha: dict[str, str] = {}
+    for rel in clean_paths:
+        target = repo_root / rel
+        if target.is_file():
+            actual = hashlib.sha256(target.read_bytes()).hexdigest()
+            exp = supplied_sha.get(rel)
+            if exp is not None and exp != "":
+                if not re.fullmatch(r"[0-9a-f]{64}", exp):
+                    raise GateAuthorizationError(f"RESERVATION_SOURCE_SHA256_INVALID:{rel}")
+                if exp != actual:
+                    raise GateAuthorizationError(f"RESERVATION_SOURCE_SHA256_STALE:{rel}")
+            verified_sha[rel] = actual
+        else:
+            if rel in supplied_sha and supplied_sha[rel]:
+                raise GateAuthorizationError(f"RESERVATION_NEW_FILE_SHA256_UNEXPECTED:{rel}")
+
+    return clean_paths, verified_sha, live_head
+
+
+def _check_agent_guard_path_conflicts(repo_root: Path, requested_paths: set[str], now_epoch: float) -> None:
+    """Fail closed if an active Agent Guard claim already holds any requested path."""
+    claims_dir = repo_root / ".git" / "agent-guard" / "claims"
+    if not claims_dir.is_dir():
+        return
+    for cp in sorted(claims_dir.glob("*.json")):
+        doc = _read_json_safe(cp)
+        if not isinstance(doc, dict):
+            continue
+        status = str(doc.get("status") or "").strip().upper()
+        if status and status not in {"ACTIVE", "CLAIMED"}:
+            continue
+        exp_epoch = doc.get("expires_at_epoch")
+        if isinstance(exp_epoch, (int, float)) and float(exp_epoch) <= now_epoch:
+            continue
+        exp_utc = _parse_iso_utc_dt(doc.get("expires_at_utc"))
+        if exp_utc is not None and exp_utc.timestamp() <= now_epoch:
+            continue
+        claimed_paths: set[str] = set()
+        for key in ("paths", "exact_scope", "files", "allowed_paths"):
+            val = doc.get(key)
+            if isinstance(val, (list, tuple)):
+                for item in val:
+                    p = str(item or "").strip().lstrip("./")
+                    if p:
+                        claimed_paths.add(p)
+        overlap = sorted(requested_paths & claimed_paths)
+        if overlap:
+            cid = _safe_id(str(doc.get("claim_id") or doc.get("agent_id") or cp.stem))
+            raise GateAuthorizationConflictError(f"AGENT_GUARD_CLAIM_CONFLICT:{overlap[0]}:{cid}")
+
+
+def _compute_prepared_change_digest(
+    *,
+    domain: str,
+    request_key: str,
+    objective: str,
+    base_head_sha: str,
+    change_spec: list[dict[str, Any]],
+    source_sha256: Mapping[str, str],
+    verification_tests: list[str],
+    rollback_plan: Mapping[str, Any] | str,
+    target_paths: list[str],
+    authorized_operations: list[str],
+) -> str:
+    basis = {
+        "schema": SCHEMA_PREPARED_CHANGE,
+        "domain": str(domain).strip().upper(),
+        "request_key": str(request_key).strip(),
+        "objective": str(objective).strip(),
+        "base_head_sha": str(base_head_sha).strip().lower(),
+        "change_spec": change_spec,
+        "source_sha256": {str(k): str(v).lower() for k, v in sorted(source_sha256.items())},
+        "verification_tests": sorted(verification_tests),
+        "rollback_plan": dict(rollback_plan) if isinstance(rollback_plan, Mapping) else str(rollback_plan).strip(),
+        "target_paths": sorted(target_paths),
+        "authorized_operations": sorted(authorized_operations),
+        "production_allowed": False,
+    }
+    return hashlib.sha256(
+        json.dumps(basis, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+
+
+def inspect_file_reservations(
+    *,
+    domain: str | None = None,
+    paths: list[str] | tuple[str, ...] = (),
+    reservation_id: str | None = None,
+    state_root: Path | None = None,
+    now_utc: datetime | None = None,
+) -> dict[str, Any]:
+    """Read-only inspection of preventive file reservations (automatically classifies expired entries)."""
+    qroot = state_root or (Path(os.environ.get("EDARSAHUB_ROOT", "/app")) / ".git" / "universal-worker-queue")
+    rdir = _file_reservations_dir(qroot)
+    now = now_utc or datetime.now(timezone.utc)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=timezone.utc)
+
+    clean_dom = str(domain or "").strip().upper()
+    clean_rid = _safe_id(str(reservation_id or "")) if reservation_id else ""
+    req_paths = {str(p).strip().lstrip("./") for p in paths if str(p).strip()}
+
+    active_items: list[dict[str, Any]] = []
+    conflicts: list[dict[str, Any]] = []
+    matched: dict[str, Any] | None = None
+
+    if rdir.is_dir():
+        for p in sorted(rdir.glob("*.json")):
+            doc = _read_json_safe(p)
+            if not isinstance(doc, dict) or doc.get("schema") != SCHEMA_FILE_RESERVATION:
+                continue
+            status = str(doc.get("status") or "").strip().upper()
+            exp_dt = _parse_iso_utc_dt(doc.get("expires_at_utc"))
+            expired = exp_dt is None or exp_dt <= now
+            effective_status = "EXPIRED" if (status == "ACTIVE" and expired) else status
+            summary = {
+                "reservation_id": doc.get("reservation_id"),
+                "status": effective_status,
+                "active": effective_status == "ACTIVE",
+                "expired": expired,
+                "domain": doc.get("domain"),
+                "request_key": doc.get("request_key"),
+                "paths": list(doc.get("paths") or []),
+                "source_sha256": dict(doc.get("source_sha256") or {}),
+                "base_head_sha": doc.get("base_head_sha"),
+                "owner_email": doc.get("owner_email"),
+                "owner_usuario_id": doc.get("owner_usuario_id"),
+                "prepared_id": doc.get("prepared_id"),
+                "handoff_id": doc.get("handoff_id"),
+                "created_at_utc": doc.get("created_at_utc"),
+                "expires_at_utc": doc.get("expires_at_utc"),
+                "released_at_utc": doc.get("released_at_utc"),
+                "release_reason": doc.get("release_reason"),
+                "production_allowed": False,
+                "production_touched": False,
+            }
+            if clean_rid and str(doc.get("reservation_id") or "") == clean_rid:
+                matched = summary
+            if effective_status == "ACTIVE":
+                if not clean_dom or str(doc.get("domain") or "").upper() == clean_dom:
+                    active_items.append(summary)
+                if req_paths:
+                    overlap = sorted(req_paths & set(summary["paths"]))
+                    if overlap:
+                        conflicts.append({
+                            "reservation_id": summary["reservation_id"],
+                            "domain": summary["domain"],
+                            "owner_email": summary["owner_email"],
+                            "overlapping_paths": overlap,
+                            "expires_at_utc": summary["expires_at_utc"],
+                        })
+
+    return {
+        "schema": SCHEMA_FILE_RESERVATION,
+        "found": matched is not None if clean_rid else bool(active_items),
+        "reservation": matched,
+        "active_count": len(active_items),
+        "active_reservations": active_items,
+        "conflicts": conflicts,
+        "has_conflicts": bool(conflicts),
+        "production_allowed": False,
+        "production_touched": False,
+    }
+
+
+def reserve_files_preventively(
+    request: Mapping[str, Any],
+    *,
+    current_user: Mapping[str, Any] | None,
+    state_root: Path | None = None,
+    repo_root: Path | None = None,
+    identity_resolver: Any = None,
+    now_utc: datetime | None = None,
+    dry_run: bool = False,
+) -> dict[str, Any]:
+    """Acquire an idempotent, time-bounded preventive file reservation with SHA-256 & Agent Guard conflict checks."""
+    _assert_no_auth_prompt_injection(request, "file_reservation")
+    if request.get("production_allowed") is True:
+        raise GateAuthorizationError("PRODUCTION_AUTHORIZATION_FORBIDDEN")
+
+    domain = str(request.get("bounded_context") or request.get("domain") or "").strip().upper()
+    if not domain or domain == "*" or "PRODUCTION" in domain or "PRODUCCION" in domain:
+        raise GateAuthorizationError("RESERVATION_DOMAIN_INVALID")
+
+    constraints = request.get("constraints") if isinstance(request.get("constraints"), Mapping) else request
+    if constraints.get("production_allowed") is True:
+        raise GateAuthorizationError("PRODUCTION_AUTHORIZATION_FORBIDDEN")
+
+    actor = _validate_authorized_actor_identity(current_user, identity_resolver=identity_resolver)
+    qroot = state_root or (Path(os.environ.get("EDARSAHUB_ROOT", "/app")) / ".git" / "universal-worker-queue")
+    rroot = repo_root or Path(os.environ.get("EDARSAHUB_ROOT", "/app"))
+
+    raw_key = str(constraints.get("request_key") or request.get("request_key") or "").strip()
+    if not raw_key or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:/-]{2,120}", raw_key):
+        raise GateAuthorizationError("RESERVATION_REQUEST_KEY_REQUIRED")
+
+    raw_ttl = constraints.get("ttl_minutes", 30)
+    if isinstance(raw_ttl, bool):
+        raise GateAuthorizationError("RESERVATION_TTL_INVALID")
+    try:
+        ttl_minutes = int(raw_ttl)
+    except (TypeError, ValueError):
+        raise GateAuthorizationError("RESERVATION_TTL_INVALID") from None
+    if not (_PREPARED_MIN_TTL_MINUTES <= ttl_minutes <= _RESERVATION_MAX_TTL_MINUTES):
+        raise GateAuthorizationError("RESERVATION_TTL_INVALID")
+
+    clean_paths, verified_sha, live_head = _normalize_reservation_paths(
+        constraints.get("paths"),
+        domain=domain,
+        source_sha256=constraints.get("source_sha256") if isinstance(constraints.get("source_sha256"), Mapping) else None,
+        repo_root=rroot,
+    )
+
+    raw_base = str(constraints.get("base_head_sha") or "").strip().lower()
+    if raw_base:
+        if not _SHA_RE.fullmatch(raw_base):
+            raise GateAuthorizationError("RESERVATION_BASE_HEAD_INVALID")
+        if live_head and raw_base != live_head:
+            changed = _git_diff_names_between(rroot, raw_base, live_head)
+            if changed is None:
+                raise GateAuthorizationError("RESERVATION_BASE_HEAD_DIVERGED")
+            if changed & set(clean_paths):
+                raise GateAuthorizationError("RESERVATION_SCOPE_CHANGED_SINCE_BASE")
+        base_head_sha = raw_base
+    else:
+        base_head_sha = live_head
+
+    raw_handoff = str(constraints.get("handoff_id") or "").strip()
+    handoff_id = _safe_id(raw_handoff) if raw_handoff else None
+    raw_prepared = str(constraints.get("prepared_id") or "").strip()
+    prepared_id = _safe_id(raw_prepared) if raw_prepared else None
+
+    now = now_utc or datetime.now(timezone.utc)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=timezone.utc)
+    now_str = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+    exp_str = (now + timedelta(minutes=ttl_minutes)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    _check_agent_guard_path_conflicts(rroot, set(clean_paths), now.timestamp())
+
+    rdir = _file_reservations_dir(qroot)
+    if not dry_run:
+        rdir.mkdir(parents=True, exist_ok=True)
+
+    def _evaluate_locked() -> dict[str, Any]:
+        req_set = set(clean_paths)
+        same_key_active: dict[str, Any] | None = None
+
+        if rdir.is_dir():
+            for p in sorted(rdir.glob("*.json")):
+                doc = _read_json_safe(p)
+                if not isinstance(doc, dict) or doc.get("schema") != SCHEMA_FILE_RESERVATION:
+                    continue
+                if str(doc.get("status") or "").upper() != "ACTIVE":
+                    continue
+                exp_dt = _parse_iso_utc_dt(doc.get("expires_at_utc"))
+                if exp_dt is None or exp_dt <= now:
+                    if not dry_run:
+                        doc["status"] = "EXPIRED"
+                        _atomic_write_json(p, doc)
+                    continue
+                if (
+                    str(doc.get("domain") or "").upper() == domain
+                    and str(doc.get("request_key") or "") == raw_key
+                ):
+                    if (
+                        int(doc.get("owner_usuario_id") or 0) == actor["usuario_id"]
+                        and list(doc.get("paths") or []) == clean_paths
+                        and dict(doc.get("source_sha256") or {}) == verified_sha
+                    ):
+                        same_key_active = doc
+                        continue
+                    raise GateAuthorizationConflictError("RESERVATION_CONFLICT_SCOPE_DRIFT")
+
+                overlap = sorted(req_set & set(doc.get("paths") or ()))
+                if overlap:
+                    raise GateAuthorizationConflictError(
+                        f"FILE_RESERVATION_CONFLICT:{overlap[0]}:{doc.get('reservation_id')}:{doc.get('domain')}"
+                    )
+
+        if same_key_active is not None:
+            return {
+                "schema": SCHEMA_FILE_RESERVATION,
+                "status": "EXISTS",
+                "duplicate_prevented": True,
+                "reservation_id": same_key_active["reservation_id"],
+                "domain": domain,
+                "request_key": raw_key,
+                "paths": list(same_key_active["paths"]),
+                "source_sha256": dict(same_key_active.get("source_sha256") or {}),
+                "base_head_sha": same_key_active.get("base_head_sha"),
+                "owner_email": same_key_active.get("owner_email"),
+                "owner_usuario_id": same_key_active.get("owner_usuario_id"),
+                "expires_at_utc": same_key_active.get("expires_at_utc"),
+                "prepared_id": same_key_active.get("prepared_id"),
+                "handoff_id": same_key_active.get("handoff_id"),
+                "production_allowed": False,
+                "production_touched": False,
+            }
+
+        id_seed = hashlib.sha256(
+            json.dumps({"domain": domain, "request_key": raw_key, "paths": clean_paths}, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest()[:12].upper()
+        rid = _safe_id(f"RES-{domain[:14]}-{id_seed}")
+        if not dry_run and (rdir / f"{rid}.json").exists():
+            rid = _safe_id(f"RES-{domain[:12]}-{id_seed}-{secrets.token_hex(3).upper()}")
+
+        if dry_run:
+            return {
+                "schema": SCHEMA_PREPARED_CHANGE_PREFLIGHT,
+                "ok": True,
+                "status": "PREFLIGHT_READY",
+                "action": "RESERVE",
+                "reservation_id": rid,
+                "domain": domain,
+                "request_key": raw_key,
+                "paths": clean_paths,
+                "source_sha256": verified_sha,
+                "base_head_sha": base_head_sha,
+                "ttl_minutes": ttl_minutes,
+                "expires_at_utc": exp_str,
+                "duplicate_detected": False,
+                "production_allowed": False,
+                "production_touched": False,
+            }
+
+        doc = {
+            "schema": SCHEMA_FILE_RESERVATION,
+            "reservation_id": rid,
+            "status": "ACTIVE",
+            "executable": False,
+            "prepared_only": True,
+            "domain": domain,
+            "request_key": raw_key,
+            "paths": clean_paths,
+            "source_sha256": verified_sha,
+            "base_head_sha": base_head_sha,
+            "ttl_minutes": ttl_minutes,
+            "owner_email": actor["email"],
+            "owner_usuario_id": actor["usuario_id"],
+            "owner_role": actor["role_code"] or actor["role"],
+            "prepared_id": prepared_id,
+            "handoff_id": handoff_id,
+            "created_at_utc": now_str,
+            "expires_at_utc": exp_str,
+            "released_at_utc": None,
+            "released_by_email": None,
+            "release_reason": None,
+            "production_allowed": False,
+            "production_touched": False,
+            "audit_trail": [
+                {
+                    "event": "RESERVATION_ACQUIRED",
+                    "at_utc": now_str,
+                    "actor_email": actor["email"],
+                    "sql_usuario_id": actor["usuario_id"],
+                    "paths": clean_paths,
+                }
+            ],
+        }
+        _atomic_write_json(rdir / f"{rid}.json", doc)
+        return {
+            **doc,
+            "status": "ACTIVE",
+            "duplicate_prevented": False,
+        }
+
+    if dry_run:
+        return _evaluate_locked()
+
+    lock_path = rdir / ".file_reservations.lock"
+    with open(lock_path, "a+", encoding="utf-8") as lock_fh:
+        fcntl.flock(lock_fh.fileno(), fcntl.LOCK_EX)
+        try:
+            return _evaluate_locked()
+        finally:
+            fcntl.flock(lock_fh.fileno(), fcntl.LOCK_UN)
+
+
+def release_file_reservation(
+    reservation_id: str,
+    *,
+    domain: str,
+    reason: str,
+    current_user: Mapping[str, Any] | None,
+    state_root: Path | None = None,
+    identity_resolver: Any = None,
+    now_utc: datetime | None = None,
+) -> dict[str, Any]:
+    """Safely release an active preventive file reservation (owner or SUPERADMIN only, idempotent)."""
+    actor = _validate_authorized_actor_identity(current_user, identity_resolver=identity_resolver)
+    clean_rid = _safe_id(reservation_id)
+    if not clean_rid:
+        raise GateAuthorizationError("RESERVATION_ID_REQUIRED")
+    clean_dom = str(domain or "").strip().upper()
+    if not clean_dom or clean_dom == "*":
+        raise GateAuthorizationError("RESERVATION_DOMAIN_INVALID")
+    clean_reason = str(reason or "").strip()
+    if len(clean_reason) < 3 or len(clean_reason) > 300:
+        raise GateAuthorizationError("RESERVATION_RELEASE_REASON_REQUIRED")
+    _assert_no_auth_prompt_injection(clean_reason, "release_reason")
+
+    qroot = state_root or (Path(os.environ.get("EDARSAHUB_ROOT", "/app")) / ".git" / "universal-worker-queue")
+    rdir = _file_reservations_dir(qroot)
+    rdir.mkdir(parents=True, exist_ok=True)
+    lock_path = rdir / ".file_reservations.lock"
+
+    with open(lock_path, "a+", encoding="utf-8") as lock_fh:
+        fcntl.flock(lock_fh.fileno(), fcntl.LOCK_EX)
+        try:
+            path = rdir / f"{clean_rid}.json"
+            doc = _read_json_safe(path)
+            if not isinstance(doc, dict) or doc.get("schema") != SCHEMA_FILE_RESERVATION:
+                raise GateAuthorizationError("RESERVATION_NOT_FOUND")
+            if str(doc.get("domain") or "").upper() != clean_dom:
+                raise GateAuthorizationError("RESERVATION_DOMAIN_MISMATCH")
+
+            is_owner = (
+                int(doc.get("owner_usuario_id") or 0) == actor["usuario_id"]
+                and str(doc.get("owner_email") or "").strip().lower() == actor["email"]
+            )
+            is_superadmin = str(actor.get("role_code") or "").strip().upper() == "SUPERADMIN"
+            if not (is_owner or is_superadmin):
+                raise GateAuthorizationError("RESERVATION_RELEASE_FORBIDDEN")
+
+            now = now_utc or datetime.now(timezone.utc)
+            if now.tzinfo is None:
+                now = now.replace(tzinfo=timezone.utc)
+            now_str = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+            if str(doc.get("status") or "").upper() == "RELEASED":
+                return {
+                    "schema": SCHEMA_FILE_RESERVATION,
+                    "status": "ALREADY_RELEASED",
+                    "duplicate_prevented": True,
+                    "reservation_id": clean_rid,
+                    "domain": clean_dom,
+                    "paths": list(doc.get("paths") or []),
+                    "released_at_utc": doc.get("released_at_utc"),
+                    "released_by_email": doc.get("released_by_email"),
+                    "release_reason": doc.get("release_reason"),
+                    "production_allowed": False,
+                    "production_touched": False,
+                }
+
+            doc["status"] = "RELEASED"
+            doc["released_at_utc"] = now_str
+            doc["released_by_email"] = actor["email"]
+            doc["release_reason"] = clean_reason
+            trail = doc.get("audit_trail") if isinstance(doc.get("audit_trail"), list) else []
+            trail.append({
+                "event": "RESERVATION_RELEASED",
+                "at_utc": now_str,
+                "actor_email": actor["email"],
+                "sql_usuario_id": actor["usuario_id"],
+                "reason": clean_reason,
+            })
+            doc["audit_trail"] = trail[-50:]
+            _atomic_write_json(path, doc)
+            return {
+                "schema": SCHEMA_FILE_RESERVATION,
+                "status": "RELEASED",
+                "duplicate_prevented": False,
+                "reservation_id": clean_rid,
+                "domain": clean_dom,
+                "paths": list(doc.get("paths") or []),
+                "released_at_utc": now_str,
+                "released_by_email": actor["email"],
+                "release_reason": clean_reason,
+                "production_allowed": False,
+                "production_touched": False,
+            }
+        finally:
+            fcntl.flock(lock_fh.fileno(), fcntl.LOCK_UN)
+
+
+def _validate_prepared_change_spec_against_repo(
+    change_spec: Any,
+    *,
+    domain: str,
+    verification_tests: list[str] | tuple[str, ...],
+    base_head_sha: str,
+    repo_root: Path,
+) -> tuple[list[dict[str, Any]], list[str], list[str], dict[str, str], dict[str, str], list[str], str]:
+    """Validate change_spec deterministically against repo_root with full publisher/bridge contract parity."""
+    from modules.worker_ingress import semantic_capabilities as sem_caps
+
+    if not isinstance(change_spec, list) or not (1 <= len(change_spec) <= sem_caps._DEV_MAX_CHANGES):
+        raise GateAuthorizationError("PREPARED_CHANGE_SPEC_INVALID")
+
+    allowed_item_keys = {
+        "operation", "path", "source_sha256", "expected_sha256",
+        "old_text", "replacement", "anchor", "content",
+        "expected_occurrences", "overwrite",
+    }
+
+    virtual_files: dict[str, str] = {}
+    initial_shas: dict[str, str] = {}
+    built_actions: list[dict[str, Any]] = []
+    target_paths: list[str] = []
+    ops_set: set[str] = set()
+
+    for item in change_spec:
+        if not isinstance(item, Mapping):
+            raise GateAuthorizationError("PREPARED_CHANGE_ITEM_INVALID")
+        if set(item.keys()) - allowed_item_keys:
+            raise GateAuthorizationError("PREPARED_CHANGE_KEYS_UNSUPPORTED")
+        op = str(item.get("operation") or "").strip()
+        if op not in ALLOWED_MUTATION_OPERATIONS:
+            raise GateAuthorizationError(f"PREPARED_CHANGE_OPERATION_FORBIDDEN:{op}")
+        try:
+            rel_path = sem_caps._dev_validate_path(item.get("path"), context=domain)
+        except Exception as exc:
+            raise GateAuthorizationError(f"PREPARED_CHANGE_PATH_FORBIDDEN:{item.get('path')}") from exc
+
+        disk_path = repo_root / rel_path
+        if rel_path in virtual_files:
+            live_text = virtual_files[rel_path]
+            file_exists = True
+        elif disk_path.is_file():
+            live_text = disk_path.read_text(encoding="utf-8")
+            file_exists = True
+            initial_shas[rel_path] = hashlib.sha256(live_text.encode("utf-8")).hexdigest()
+        else:
+            live_text = ""
+            file_exists = False
+
+        raw_src = item.get("source_sha256")
+        raw_exp = item.get("expected_sha256")
+        if isinstance(raw_src, str) and isinstance(raw_exp, str) and raw_src.strip().lower() != raw_exp.strip().lower():
+            raise GateAuthorizationError(f"PREPARED_SOURCE_SHA256_MISMATCH:{rel_path}")
+        supplied_sha = raw_src if raw_src is not None else raw_exp
+
+        if op == "write_file":
+            content = item.get("content")
+            if not isinstance(content, str) or not content:
+                raise GateAuthorizationError("PREPARED_CHANGE_CONTENT_REQUIRED")
+            if len(content.encode("utf-8")) > sem_caps._DEV_MAX_TEXT_BYTES:
+                raise GateAuthorizationError("PREPARED_CHANGE_CONTENT_TOO_LARGE")
+            overwrite = bool(item.get("overwrite", False))
+            actual_sha: str | None = None
+            if file_exists:
+                if not overwrite:
+                    raise GateAuthorizationError(f"PREPARED_CHANGE_FILE_EXISTS:{rel_path}")
+                if not isinstance(supplied_sha, str) or not re.fullmatch(r"[0-9a-f]{64}", supplied_sha.strip().lower()):
+                    raise GateAuthorizationError(f"PREPARED_SOURCE_SHA256_REQUIRED:{rel_path}")
+                actual_sha = hashlib.sha256(live_text.encode("utf-8")).hexdigest()
+                if supplied_sha.strip().lower() != actual_sha:
+                    raise GateAuthorizationError(f"PREPARED_SOURCE_SHA256_MISMATCH:{rel_path}")
+            action: dict[str, Any] = {"type": "write_file", "path": rel_path, "content": content}
+            if file_exists and actual_sha is not None:
+                action["source_sha256"] = actual_sha
+                action["expected_sha256"] = actual_sha
+            virtual_files[rel_path] = content
+        else:
+            if not file_exists:
+                raise GateAuthorizationError(f"PREPARED_SOURCE_FILE_MISSING:{rel_path}")
+            if not isinstance(supplied_sha, str) or not re.fullmatch(r"[0-9a-f]{64}", supplied_sha.strip().lower()):
+                raise GateAuthorizationError(f"PREPARED_SOURCE_SHA256_REQUIRED:{rel_path}")
+            actual_sha = hashlib.sha256(live_text.encode("utf-8")).hexdigest()
+            if supplied_sha.strip().lower() != actual_sha:
+                raise GateAuthorizationError(f"PREPARED_SOURCE_SHA256_MISMATCH:{rel_path}")
+            action = {"type": op, "path": rel_path, "source_sha256": actual_sha}
+            if op == "replace_text":
+                old_text = item.get("old_text")
+                replacement = item.get("replacement")
+                expected_occ = item.get("expected_occurrences", 1)
+                if not isinstance(old_text, str) or not old_text or not isinstance(replacement, str):
+                    raise GateAuthorizationError("PREPARED_CHANGE_REPLACE_FIELDS_INVALID")
+                if type(expected_occ) is not int or not (1 <= expected_occ <= 20):
+                    raise GateAuthorizationError("PREPARED_CHANGE_EXPECTED_OCCURRENCES_INVALID")
+                if len(replacement.encode("utf-8")) > sem_caps._DEV_MAX_TEXT_BYTES:
+                    raise GateAuthorizationError("PREPARED_CHANGE_CONTENT_TOO_LARGE")
+                action["old_text"] = old_text
+                action["replacement"] = replacement
+                action["expected_occurrences"] = expected_occ
+            elif op in {"insert_before", "insert_after"}:
+                anchor = item.get("anchor")
+                replacement = item.get("replacement")
+                if not isinstance(anchor, str) or not anchor or not isinstance(replacement, str):
+                    raise GateAuthorizationError("PREPARED_CHANGE_INSERT_FIELDS_INVALID")
+                if len(replacement.encode("utf-8")) > sem_caps._DEV_MAX_TEXT_BYTES:
+                    raise GateAuthorizationError("PREPARED_CHANGE_CONTENT_TOO_LARGE")
+                action["anchor"] = anchor
+                action["replacement"] = replacement
+            elif op == "append_once":
+                replacement = item.get("replacement")
+                if not isinstance(replacement, str) or not replacement:
+                    raise GateAuthorizationError("PREPARED_CHANGE_APPEND_FIELDS_INVALID")
+                if len(replacement.encode("utf-8")) > sem_caps._DEV_MAX_TEXT_BYTES:
+                    raise GateAuthorizationError("PREPARED_CHANGE_CONTENT_TOO_LARGE")
+                action["replacement"] = replacement
+                action["expected_occurrences"] = 1
+            try:
+                virtual_files[rel_path] = sem_caps._dev_apply_virtual_change(live_text, action)
+            except Exception as exc:
+                raise GateAuthorizationError(f"PREPARED_CHANGE_PREVIEW_FAILED:{exc}") from exc
+
+        built_actions.append(action)
+        ops_set.add(op)
+        if rel_path not in target_paths:
+            target_paths.append(rel_path)
+
+    target_paths.sort()
+    clean_paths, verified_sha, clean_tests, clean_head = _validate_gate_paths_and_hashes(
+        domain=domain,
+        allowed_paths=target_paths,
+        source_sha256=initial_shas,
+        verification_tests=verification_tests,
+        base_head_sha=base_head_sha,
+        repo_root=repo_root,
+    )
+
+    # Full publisher + bridge prepublish contract parity check (syntax, whitespace, schema, base_sha)
+    try:
+        from tools.mirror_sync import gate_chain_publisher as gcp_mod
+        from tools.mirror_sync import universal_job_bridge as ujb_mod
+    except ModuleNotFoundError:
+        import gate_chain_publisher as gcp_mod
+        import universal_job_bridge as ujb_mod
+
+    py_paths = [p for p in clean_paths if p.endswith(".py")]
+    checks: list[dict[str, Any]] = []
+    if py_paths:
+        checks.append({"type": "py_compile", "paths": py_paths})
+    checks.append({"type": "pytest", "paths": clean_tests})
+    checks.append({"type": "git_diff_check"})
+
+    preview_job = {
+        "schema": "edarsahub.worker-job.v2",
+        "job_id": "PREPARED-CONTRACT-DRYRUN-PREVIEW",
+        "target_repo": "rbalam/EDARSA_HUB",
+        "target_branch": "Edarsahub_Desarrollo",
+        "production_allowed": False,
+        "mode": "MUTATION",
+        "objective": "Dry-run contract validation for non-executable prepared change package.",
+        "human_summary_language": "es",
+        "requester": {
+            "email": "prepared-contract@edarsa.com.mx",
+            "project": "EDARSAHUB",
+            "chat": "prepared-validation",
+            "source": "edarsahub-worker-ingress",
+        },
+        "actions": built_actions,
+        "checks": checks,
+        "scheduling": {
+            "project_id": "EDARSAHUB",
+            "bounded_context": domain,
+            "priority_class": "NORMAL",
+            "fairness_weight": 1,
+            "max_parallelism": 1,
+            "resource_claims": [],
+            "conflict_domains": ["GLOBAL_GIT_WRITER", domain],
+        },
+    }
+    try:
+        validated_tpl = gcp_mod.validate_template(preview_job)
+    except Exception as exc:
+        raise GateAuthorizationError(f"PREPARED_CONTRACT_INVALID:{exc}") from exc
+
+    prepub_errors = ujb_mod.validate_prepublish_contract(
+        validated_tpl,
+        repo_root=repo_root,
+        base_ref=clean_head,
+    )
+    if prepub_errors:
+        raise GateAuthorizationError(f"PREPARED_PREPUBLISH_CONTRACT_FAILED:{prepub_errors[0]}")
+
+    after_shas = {
+        rel: hashlib.sha256(txt.encode("utf-8")).hexdigest()
+        for rel, txt in sorted(virtual_files.items())
+    }
+    canonical_spec = [dict(item) for item in change_spec]
+    return canonical_spec, clean_paths, sorted(ops_set), verified_sha, after_shas, clean_tests, clean_head
+
+
+def register_prepared_change_package(
+    request: Mapping[str, Any],
+    *,
+    current_user: Mapping[str, Any] | None,
+    state_root: Path | None = None,
+    repo_root: Path | None = None,
+    identity_resolver: Any = None,
+    now_utc: datetime | None = None,
+    dry_run: bool = False,
+) -> dict[str, Any]:
+    """Store a verified, non-executable PREPARED change package for cross-agent exchange (NEVER drafts/)."""
+    _assert_no_auth_prompt_injection(request, "prepared_change")
+    if request.get("production_allowed") is True:
+        raise GateAuthorizationError("PRODUCTION_AUTHORIZATION_FORBIDDEN")
+
+    domain = str(request.get("bounded_context") or request.get("domain") or "").strip().upper()
+    if not domain or domain == "*" or "PRODUCTION" in domain or "PRODUCCION" in domain:
+        raise GateAuthorizationError("PREPARED_DOMAIN_INVALID")
+
+    constraints = request.get("constraints") if isinstance(request.get("constraints"), Mapping) else request
+    if constraints.get("production_allowed") is True:
+        raise GateAuthorizationError("PRODUCTION_AUTHORIZATION_FORBIDDEN")
+
+    actor = _validate_authorized_actor_identity(current_user, identity_resolver=identity_resolver)
+    qroot = state_root or (Path(os.environ.get("EDARSAHUB_ROOT", "/app")) / ".git" / "universal-worker-queue")
+    rroot = repo_root or Path(os.environ.get("EDARSAHUB_ROOT", "/app"))
+
+    raw_key = str(constraints.get("request_key") or request.get("request_key") or "").strip()
+    if not raw_key or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:/-]{2,120}", raw_key):
+        raise GateAuthorizationError("PREPARED_REQUEST_KEY_REQUIRED")
+
+    objective = str(request.get("objective") or constraints.get("objective") or "").strip()
+    if len(objective) < 10 or len(objective) > 2000:
+        raise GateAuthorizationError("PREPARED_OBJECTIVE_INVALID")
+
+    rollback_plan = constraints.get("rollback_plan")
+    if isinstance(rollback_plan, Mapping):
+        if not rollback_plan:
+            raise GateAuthorizationError("PREPARED_ROLLBACK_PLAN_REQUIRED")
+        clean_rollback: dict[str, Any] | str = dict(rollback_plan)
+    elif isinstance(rollback_plan, str) and len(rollback_plan.strip()) >= 10:
+        clean_rollback = rollback_plan.strip()
+    else:
+        raise GateAuthorizationError("PREPARED_ROLLBACK_PLAN_REQUIRED")
+
+    raw_ttl = constraints.get("ttl_minutes", 120)
+    if isinstance(raw_ttl, bool):
+        raise GateAuthorizationError("PREPARED_TTL_INVALID")
+    try:
+        ttl_minutes = int(raw_ttl)
+    except (TypeError, ValueError):
+        raise GateAuthorizationError("PREPARED_TTL_INVALID") from None
+    if not (_PREPARED_MIN_TTL_MINUTES <= ttl_minutes <= _PREPARED_MAX_TTL_MINUTES):
+        raise GateAuthorizationError("PREPARED_TTL_INVALID")
+
+    canonical_spec, clean_paths, clean_ops, verified_sha, after_shas, clean_tests, clean_head = (
+        _validate_prepared_change_spec_against_repo(
+            constraints.get("change_spec"),
+            domain=domain,
+            verification_tests=constraints.get("verification_tests") or (),
+            base_head_sha=str(constraints.get("base_head_sha") or ""),
+            repo_root=rroot,
+        )
+    )
+
+    package_sha256 = _compute_prepared_change_digest(
+        domain=domain,
+        request_key=raw_key,
+        objective=objective,
+        base_head_sha=clean_head,
+        change_spec=canonical_spec,
+        source_sha256=verified_sha,
+        verification_tests=clean_tests,
+        rollback_plan=clean_rollback,
+        target_paths=clean_paths,
+        authorized_operations=clean_ops,
+    )
+
+    now = now_utc or datetime.now(timezone.utc)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=timezone.utc)
+    now_str = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+    exp_str = (now + timedelta(minutes=ttl_minutes)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    raw_handoff = str(constraints.get("handoff_id") or "").strip()
+    handoff_id = _safe_id(raw_handoff) if raw_handoff else None
+    supplied_res_id = _safe_id(str(constraints.get("reservation_id") or "")) if constraints.get("reservation_id") else None
+    want_reserve = bool(constraints.get("reserve_files", False))
+
+    if supplied_res_id:
+        res_info = inspect_file_reservations(reservation_id=supplied_res_id, state_root=qroot, now_utc=now)
+        res_doc = res_info.get("reservation")
+        if not isinstance(res_doc, dict) or not res_doc.get("active"):
+            raise GateAuthorizationError("PREPARED_RESERVATION_NOT_ACTIVE")
+        if str(res_doc.get("domain") or "").upper() != domain:
+            raise GateAuthorizationError("RESERVATION_DOMAIN_MISMATCH")
+        if int(res_doc.get("owner_usuario_id") or 0) != actor["usuario_id"]:
+            raise GateAuthorizationError("RESERVATION_OWNER_MISMATCH")
+        if not set(clean_paths).issubset(set(res_doc.get("paths") or ())):
+            raise GateAuthorizationError("PREPARED_RESERVATION_SCOPE_INCOMPLETE")
+
+    pdir = _prepared_changes_dir(qroot)
+    if not dry_run:
+        pdir.mkdir(parents=True, exist_ok=True)
+
+    def _run_locked() -> dict[str, Any]:
+        if pdir.is_dir():
+            for p in sorted(pdir.glob("*.json")):
+                doc = _read_json_safe(p)
+                if not isinstance(doc, dict) or doc.get("schema") != SCHEMA_PREPARED_CHANGE:
+                    continue
+                if str(doc.get("status") or "").upper() != "PREPARED":
+                    continue
+                exp_dt = _parse_iso_utc_dt(doc.get("expires_at_utc"))
+                if exp_dt is None or exp_dt <= now:
+                    if not dry_run:
+                        doc["status"] = "EXPIRED"
+                        _atomic_write_json(p, doc)
+                    continue
+                if str(doc.get("domain") or "").upper() == domain and str(doc.get("request_key") or "") == raw_key:
+                    if str(doc.get("package_sha256") or "") == package_sha256:
+                        return {
+                            "schema": SCHEMA_PREPARED_CHANGE,
+                            "status": "EXISTS",
+                            "duplicate_prevented": True,
+                            "prepared_id": doc["prepared_id"],
+                            "package_sha256": package_sha256,
+                            "domain": domain,
+                            "request_key": raw_key,
+                            "target_paths": list(doc.get("target_paths") or []),
+                            "authorized_operations": list(doc.get("authorized_operations") or []),
+                            "source_sha256": dict(doc.get("source_sha256") or {}),
+                            "after_sha256": dict(doc.get("after_sha256") or {}),
+                            "base_head_sha": doc.get("base_head_sha"),
+                            "reservation_id": doc.get("reservation_id"),
+                            "handoff_id": doc.get("handoff_id"),
+                            "expires_at_utc": doc.get("expires_at_utc"),
+                            "executable": False,
+                            "prepared_only": True,
+                            "auto_published": False,
+                            "production_allowed": False,
+                            "production_touched": False,
+                        }
+                    raise GateAuthorizationConflictError("PREPARED_CHANGE_CONFLICT_DRIFT")
+
+        prepared_id = _safe_id(f"PREP-{domain[:14]}-{package_sha256[:12].upper()}")
+        if not dry_run and (pdir / f"{prepared_id}.json").exists():
+            prepared_id = _safe_id(f"PREP-{domain[:12]}-{package_sha256[:12].upper()}-{secrets.token_hex(3).upper()}")
+
+        reservation_id = supplied_res_id
+        if want_reserve and not reservation_id:
+            res_req = {
+                "bounded_context": domain,
+                "request_key": f"res-{raw_key[:100]}",
+                "constraints": {
+                    "paths": clean_paths,
+                    "source_sha256": verified_sha,
+                    "base_head_sha": clean_head,
+                    "ttl_minutes": min(ttl_minutes, _RESERVATION_MAX_TTL_MINUTES),
+                    "prepared_id": prepared_id,
+                    "handoff_id": handoff_id,
+                },
+            }
+            res_out = reserve_files_preventively(
+                res_req,
+                current_user=current_user,
+                state_root=qroot,
+                repo_root=rroot,
+                identity_resolver=identity_resolver,
+                now_utc=now,
+                dry_run=dry_run,
+            )
+            reservation_id = str(res_out.get("reservation_id") or "") or None
+        elif not reservation_id:
+            # Preventive conflict check even when caller didn't ask to create a new reservation
+            active_check = inspect_file_reservations(paths=clean_paths, state_root=qroot, now_utc=now)
+            for conf in active_check.get("conflicts") or []:
+                if conf.get("owner_email") != actor["email"] or str(conf.get("domain") or "").upper() != domain:
+                    ov = (conf.get("overlapping_paths") or ["unknown"])[0]
+                    raise GateAuthorizationConflictError(
+                        f"FILE_RESERVATION_CONFLICT:{ov}:{conf.get('reservation_id')}:{conf.get('domain')}"
+                    )
+
+        if dry_run:
+            return {
+                "schema": SCHEMA_PREPARED_CHANGE_PREFLIGHT,
+                "ok": True,
+                "status": "PREFLIGHT_READY",
+                "action": "PREPARE",
+                "prepared_id": prepared_id,
+                "package_sha256": package_sha256,
+                "domain": domain,
+                "request_key": raw_key,
+                "target_paths": clean_paths,
+                "authorized_operations": clean_ops,
+                "source_sha256": verified_sha,
+                "after_sha256": after_shas,
+                "base_head_sha": clean_head,
+                "verification_tests": clean_tests,
+                "reservation_id": reservation_id,
+                "expires_at_utc": exp_str,
+                "executable": False,
+                "prepared_only": True,
+                "duplicate_detected": False,
+                "production_allowed": False,
+                "production_touched": False,
+            }
+
+        doc = {
+            "schema": SCHEMA_PREPARED_CHANGE,
+            "prepared_id": prepared_id,
+            "status": "PREPARED",
+            "lifecycle_state": "PREPARED",
+            "executable": False,
+            "prepared_only": True,
+            "auto_published": False,
+            "domain": domain,
+            "request_key": raw_key,
+            "objective": objective,
+            "package_sha256": package_sha256,
+            "change_spec": canonical_spec,
+            "target_paths": clean_paths,
+            "authorized_operations": clean_ops,
+            "source_sha256": verified_sha,
+            "after_sha256": after_shas,
+            "base_head_sha": clean_head,
+            "verification_tests": clean_tests,
+            "rollback_plan": clean_rollback,
+            "reservation_id": reservation_id,
+            "handoff_id": handoff_id,
+            "ttl_minutes": ttl_minutes,
+            "created_by_email": actor["email"],
+            "created_by_usuario_id": actor["usuario_id"],
+            "created_by_role": actor["role_code"] or actor["role"],
+            "created_at_utc": now_str,
+            "expires_at_utc": exp_str,
+            "released_at_utc": None,
+            "released_by_email": None,
+            "release_reason": None,
+            "target_branch": "Edarsahub_Desarrollo",
+            "production_allowed": False,
+            "production_touched": False,
+            "audit_trail": [
+                {
+                    "event": "PREPARED_CHANGE_REGISTERED",
+                    "at_utc": now_str,
+                    "actor_email": actor["email"],
+                    "sql_usuario_id": actor["usuario_id"],
+                    "package_sha256": package_sha256,
+                    "reservation_id": reservation_id,
+                }
+            ],
+        }
+        _atomic_write_json(pdir / f"{prepared_id}.json", doc)
+        return {
+            **doc,
+            "duplicate_prevented": False,
+        }
+
+    if dry_run:
+        return _run_locked()
+
+    lock_path = pdir / ".prepared_changes.lock"
+    with open(lock_path, "a+", encoding="utf-8") as lock_fh:
+        fcntl.flock(lock_fh.fileno(), fcntl.LOCK_EX)
+        try:
+            return _run_locked()
+        finally:
+            fcntl.flock(lock_fh.fileno(), fcntl.LOCK_UN)
+
+
+def get_prepared_change_package(
+    prepared_id: str,
+    *,
+    current_user: Mapping[str, Any] | None,
+    domain: str | None = None,
+    state_root: Path | None = None,
+    repo_root: Path | None = None,
+    verify_integrity: bool = True,
+    identity_resolver: Any = None,
+    now_utc: datetime | None = None,
+) -> dict[str, Any]:
+    """Retrieve a non-executable PREPARED change package by ID with cryptographic SHA-256 integrity verification."""
+    _validate_authorized_actor_identity(current_user, identity_resolver=identity_resolver)
+    clean_id = _safe_id(prepared_id)
+    if not clean_id:
+        raise GateAuthorizationError("PREPARED_ID_REQUIRED")
+
+    qroot = state_root or (Path(os.environ.get("EDARSAHUB_ROOT", "/app")) / ".git" / "universal-worker-queue")
+    rroot = repo_root or Path(os.environ.get("EDARSAHUB_ROOT", "/app"))
+    doc = _read_json_safe(_prepared_changes_dir(qroot) / f"{clean_id}.json")
+    if not isinstance(doc, dict) or doc.get("schema") != SCHEMA_PREPARED_CHANGE:
+        raise GateAuthorizationError("PREPARED_CHANGE_NOT_FOUND")
+    if doc.get("production_allowed") is not False or doc.get("executable") is not False:
+        raise GateAuthorizationError("PREPARED_CHANGE_CONTRACT_VIOLATION")
+
+    clean_dom = str(domain or "").strip().upper()
+    if clean_dom and str(doc.get("domain") or "").upper() != clean_dom:
+        raise GateAuthorizationError("PREPARED_DOMAIN_MISMATCH")
+
+    recomputed = _compute_prepared_change_digest(
+        domain=str(doc.get("domain") or ""),
+        request_key=str(doc.get("request_key") or ""),
+        objective=str(doc.get("objective") or ""),
+        base_head_sha=str(doc.get("base_head_sha") or ""),
+        change_spec=list(doc.get("change_spec") or []),
+        source_sha256=doc.get("source_sha256") or {},
+        verification_tests=list(doc.get("verification_tests") or []),
+        rollback_plan=doc.get("rollback_plan") or "",
+        target_paths=list(doc.get("target_paths") or []),
+        authorized_operations=list(doc.get("authorized_operations") or []),
+    )
+    stored_digest = str(doc.get("package_sha256") or "").strip().lower()
+    if not re.fullmatch(r"[0-9a-f]{64}", stored_digest) or not hmac.compare_digest(recomputed, stored_digest):
+        raise GateAuthorizationError("PREPARED_CHANGE_INTEGRITY_MISMATCH")
+
+    now = now_utc or datetime.now(timezone.utc)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=timezone.utc)
+    exp_dt = _parse_iso_utc_dt(doc.get("expires_at_utc"))
+    expired = exp_dt is None or exp_dt <= now
+    state = str(doc.get("status") or "PREPARED").upper()
+    effective_status = "EXPIRED" if (state == "PREPARED" and expired) else state
+
+    live_sha_intact = True
+    live_drift_paths: list[str] = []
+    if verify_integrity and rroot.is_dir():
+        for rel, exp_sha in (doc.get("source_sha256") or {}).items():
+            fp = rroot / rel
+            if not fp.is_file() or hashlib.sha256(fp.read_bytes()).hexdigest() != str(exp_sha).lower():
+                live_sha_intact = False
+                live_drift_paths.append(rel)
+
+    return {
+        "schema": SCHEMA_PREPARED_CHANGE,
+        "found": True,
+        "prepared_id": clean_id,
+        "status": effective_status,
+        "expired": expired,
+        "executable": False,
+        "prepared_only": True,
+        "auto_published": False,
+        "domain": doc.get("domain"),
+        "request_key": doc.get("request_key"),
+        "objective": doc.get("objective"),
+        "package_sha256": stored_digest,
+        "change_spec": list(doc.get("change_spec") or []),
+        "target_paths": list(doc.get("target_paths") or []),
+        "authorized_operations": list(doc.get("authorized_operations") or []),
+        "source_sha256": dict(doc.get("source_sha256") or {}),
+        "after_sha256": dict(doc.get("after_sha256") or {}),
+        "base_head_sha": doc.get("base_head_sha"),
+        "verification_tests": list(doc.get("verification_tests") or []),
+        "rollback_plan": doc.get("rollback_plan"),
+        "reservation_id": doc.get("reservation_id"),
+        "handoff_id": doc.get("handoff_id"),
+        "created_by_email": doc.get("created_by_email"),
+        "created_at_utc": doc.get("created_at_utc"),
+        "expires_at_utc": doc.get("expires_at_utc"),
+        "live_sha_intact": live_sha_intact,
+        "live_drift_paths": sorted(live_drift_paths),
+        "production_allowed": False,
+        "production_touched": False,
+    }
+
+
+def release_prepared_change_package(
+    prepared_id: str,
+    *,
+    domain: str,
+    reason: str,
+    current_user: Mapping[str, Any] | None,
+    release_reservation: bool = True,
+    state_root: Path | None = None,
+    identity_resolver: Any = None,
+    now_utc: datetime | None = None,
+) -> dict[str, Any]:
+    """Safely release a PREPARED package (owner or SUPERADMIN only) and optionally its linked reservation."""
+    actor = _validate_authorized_actor_identity(current_user, identity_resolver=identity_resolver)
+    clean_id = _safe_id(prepared_id)
+    if not clean_id:
+        raise GateAuthorizationError("PREPARED_ID_REQUIRED")
+    clean_dom = str(domain or "").strip().upper()
+    if not clean_dom or clean_dom == "*":
+        raise GateAuthorizationError("PREPARED_DOMAIN_INVALID")
+    clean_reason = str(reason or "").strip()
+    if len(clean_reason) < 3 or len(clean_reason) > 300:
+        raise GateAuthorizationError("PREPARED_RELEASE_REASON_REQUIRED")
+    _assert_no_auth_prompt_injection(clean_reason, "release_reason")
+
+    qroot = state_root or (Path(os.environ.get("EDARSAHUB_ROOT", "/app")) / ".git" / "universal-worker-queue")
+    pdir = _prepared_changes_dir(qroot)
+    pdir.mkdir(parents=True, exist_ok=True)
+    lock_path = pdir / ".prepared_changes.lock"
+
+    linked_res_id: str | None = None
+    with open(lock_path, "a+", encoding="utf-8") as lock_fh:
+        fcntl.flock(lock_fh.fileno(), fcntl.LOCK_EX)
+        try:
+            path = pdir / f"{clean_id}.json"
+            doc = _read_json_safe(path)
+            if not isinstance(doc, dict) or doc.get("schema") != SCHEMA_PREPARED_CHANGE:
+                raise GateAuthorizationError("PREPARED_CHANGE_NOT_FOUND")
+            if str(doc.get("domain") or "").upper() != clean_dom:
+                raise GateAuthorizationError("PREPARED_DOMAIN_MISMATCH")
+
+            is_owner = (
+                int(doc.get("created_by_usuario_id") or 0) == actor["usuario_id"]
+                and str(doc.get("created_by_email") or "").strip().lower() == actor["email"]
+            )
+            is_superadmin = str(actor.get("role_code") or "").strip().upper() == "SUPERADMIN"
+            if not (is_owner or is_superadmin):
+                raise GateAuthorizationError("PREPARED_RELEASE_FORBIDDEN")
+
+            now = now_utc or datetime.now(timezone.utc)
+            if now.tzinfo is None:
+                now = now.replace(tzinfo=timezone.utc)
+            now_str = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+            linked_res_id = str(doc.get("reservation_id") or "").strip() or None
+
+            already = str(doc.get("status") or "").upper() == "RELEASED"
+            if not already:
+                doc["status"] = "RELEASED"
+                doc["lifecycle_state"] = "RELEASED"
+                doc["released_at_utc"] = now_str
+                doc["released_by_email"] = actor["email"]
+                doc["release_reason"] = clean_reason
+                trail = doc.get("audit_trail") if isinstance(doc.get("audit_trail"), list) else []
+                trail.append({
+                    "event": "PREPARED_CHANGE_RELEASED",
+                    "at_utc": now_str,
+                    "actor_email": actor["email"],
+                    "sql_usuario_id": actor["usuario_id"],
+                    "reason": clean_reason,
+                })
+                doc["audit_trail"] = trail[-50:]
+                _atomic_write_json(path, doc)
+        finally:
+            fcntl.flock(lock_fh.fileno(), fcntl.LOCK_UN)
+
+    reservation_release: dict[str, Any] | None = None
+    if release_reservation and linked_res_id:
+        try:
+            reservation_release = release_file_reservation(
+                linked_res_id,
+                domain=clean_dom,
+                reason=clean_reason,
+                current_user=current_user,
+                state_root=qroot,
+                identity_resolver=identity_resolver,
+                now_utc=now_utc,
+            )
+        except GateAuthorizationError:
+            reservation_release = {"reservation_id": linked_res_id, "status": "NOT_FOUND"}
+
+    return {
+        "schema": SCHEMA_PREPARED_CHANGE,
+        "status": "ALREADY_RELEASED" if already else "RELEASED",
+        "duplicate_prevented": already,
+        "prepared_id": clean_id,
+        "domain": clean_dom,
+        "reservation_id": linked_res_id,
+        "reservation_release": reservation_release,
+        "executable": False,
+        "prepared_only": True,
+        "production_allowed": False,
+        "production_touched": False,
+    }
+
+
+def preflight_prepared_change_lifecycle(
+    request: Mapping[str, Any],
+    *,
+    current_user: Mapping[str, Any] | None,
+    state_root: Path | None = None,
+    repo_root: Path | None = None,
+    identity_resolver: Any = None,
+    now_utc: datetime | None = None,
+) -> dict[str, Any]:
+    """Side-effect-free READ_ONLY preflight for AAP-07A/07B PREPARED_CHANGE_LIFECYCLE actions."""
+    qroot = state_root or (Path(os.environ.get("EDARSAHUB_ROOT", "/app")) / ".git" / "universal-worker-queue")
+    rroot = repo_root or Path(os.environ.get("EDARSAHUB_ROOT", "/app"))
+    constraints = request.get("constraints") if isinstance(request.get("constraints"), Mapping) else request
+    action = str(constraints.get("action") or "INSPECT_RESERVATIONS").strip().upper()
+    domain = str(request.get("bounded_context") or request.get("domain") or "").strip().upper()
+
+    if action == "INSPECT_RESERVATIONS":
+        _validate_authorized_actor_identity(current_user, identity_resolver=identity_resolver)
+        info = inspect_file_reservations(
+            domain=domain or None,
+            paths=constraints.get("paths") or (),
+            reservation_id=constraints.get("reservation_id"),
+            state_root=qroot,
+            now_utc=now_utc,
+        )
+        return {"schema": SCHEMA_PREPARED_CHANGE_PREFLIGHT, "ok": True, "status": "PREFLIGHT_READY", "action": action, **info}
+    if action == "GET":
+        info = get_prepared_change_package(
+            str(constraints.get("prepared_id") or ""),
+            current_user=current_user,
+            domain=domain or None,
+            state_root=qroot,
+            repo_root=rroot,
+            identity_resolver=identity_resolver,
+            now_utc=now_utc,
+        )
+        return {"schema": SCHEMA_PREPARED_CHANGE_PREFLIGHT, "ok": True, "action": action, **info}
+    if action == "RESERVE":
+        return reserve_files_preventively(
+            request,
+            current_user=current_user,
+            state_root=qroot,
+            repo_root=rroot,
+            identity_resolver=identity_resolver,
+            now_utc=now_utc,
+            dry_run=True,
+        )
+    if action == "PREPARE":
+        return register_prepared_change_package(
+            request,
+            current_user=current_user,
+            state_root=qroot,
+            repo_root=rroot,
+            identity_resolver=identity_resolver,
+            now_utc=now_utc,
+            dry_run=True,
+        )
+    if action in {"RELEASE_RESERVATION", "RELEASE_PREPARED"}:
+        _validate_authorized_actor_identity(current_user, identity_resolver=identity_resolver)
+        return {
+            "schema": SCHEMA_PREPARED_CHANGE_PREFLIGHT,
+            "ok": True,
+            "status": "PREFLIGHT_READY",
+            "action": action,
+            "domain": domain,
+            "reservation_id": constraints.get("reservation_id"),
+            "prepared_id": constraints.get("prepared_id"),
+            "executable": False,
+            "prepared_only": True,
+            "production_allowed": False,
+            "production_touched": False,
+        }
+    raise GateAuthorizationError(f"PREPARED_ACTION_UNSUPPORTED:{action}")
