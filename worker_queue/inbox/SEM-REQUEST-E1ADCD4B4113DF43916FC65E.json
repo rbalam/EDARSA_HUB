@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/modules/integrations_center/",
+          "backend/modules/integrations_runtime/",
+          "backend/modules/sync_monitor/"
+        ],
+        "search_terms": [
+          "UltimoSyncExitosoUTC",
+          "UltimaPruebaUTC",
+          "LatenciaMs",
+          "_get_stale_threshold",
+          "_attach_health",
+          "_scope_sucursales"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-E1ADCD4B4113DF43916FC65E",
+  "mode": "READ_ONLY",
+  "objective": "Reconciliar contratos del menu Servidores Universales para estados, fechas de sincronizacion, latencia, errores y RBAC sin mutaciones.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
