@@ -1,0 +1,254 @@
+{
+  "base_sha": "10361d06e2a196bdeae4d6027ff1c384a6bf9e29",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-11-29T23:24:10Z",
+  "execution_base_sha": "10361d06e2a196bdeae4d6027ff1c384a6bf9e29",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-C21BCDD76F8CD0B5FF2158D5",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-11-29T23:24:57Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.cava_socios",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "audit_snapshot",
+              "core.connections.edarsahub_writer_connection",
+              "dataclasses",
+              "investigation_scope",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "autocommit",
+              "commit",
+              "execute",
+              "rollback",
+              "sqlauditsnapshotrepository",
+              "sqlwriteridentity",
+              "updlock"
+            ],
+            "path": "backend/modules/cava_socios/audit_snapshot_repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "AuditRepositoryError",
+              "AuditTransactionGuard",
+              "PersistedAudit",
+              "SqlAuditSnapshotRepository",
+              "__init__",
+              "_decode_row",
+              "_read_locked",
+              "_require_writer",
+              "create_or_get",
+              "reconstruct_new_snapshot",
+              "resolve_authorized_scope"
+            ],
+            "tables_referenced": [
+              "CavaSocios_AuditoriaCiega"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.cava_socios",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "investigation_application",
+              "json",
+              "re",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "autocommit",
+              "commit",
+              "execute",
+              "rollback",
+              "sqlinvestigationrepository",
+              "updlock"
+            ],
+            "path": "backend/modules/cava_socios/investigation_repository_sql.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "SQLConnection",
+              "SQLCursor",
+              "SQLInvestigationGuardError",
+              "SQLInvestigationRepository",
+              "__init__",
+              "_hex64",
+              "_row",
+              "close",
+              "commit",
+              "create_or_get",
+              "cursor",
+              "execute",
+              "fetchone",
+              "rollback"
+            ],
+            "tables_referenced": [
+              "COA_ExpedienteEventos",
+              "COA_Expedientes",
+              "CavaSocios_AuditoriaCiega",
+              "CavaSocios_Botellas",
+              "CavaSocios_InvestigacionVinculos"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "core.connections.edarsahub_writer_connection",
+              "dataclasses",
+              "modules.cava_socios.audit_snapshot",
+              "modules.cava_socios.audit_snapshot_repository",
+              "modules.cava_socios.investigation_scope",
+              "pytest",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "autocommit",
+              "commit",
+              "execute",
+              "rollback",
+              "sqlauditsnapshotrepository",
+              "sqlwriteridentity",
+              "updlock"
+            ],
+            "path": "backend/tests/test_cava_socios_audit_snapshot_repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "FakeConnection",
+              "FakeCursor",
+              "Guard",
+              "__init__",
+              "_repo",
+              "_snapshot",
+              "autocommit",
+              "close",
+              "commit",
+              "cursor",
+              "execute",
+              "fetchall",
+              "reconstruct_new_snapshot",
+              "resolve_authorized_scope",
+              "rollback",
+              "test_ambiguous_duplicate_rows_fail_closed",
+              "test_atomic_insert_and_exact_replay_reuse_same_audit",
+              "test_authorization_required_before_lookup_and_insert",
+              "test_changed_request_or_context_cannot_reuse_existing_key",
+              "test_failure_never_reports_success_and_rolls_back",
+              "test_new_snapshot_requires_independent_trusted_reconstruction",
+              "test_no_implicit_connection_or_guard",
+              "test_wrong_writer_never_uses_cursor"
+            ],
+            "tables_referenced": [
+              "CavaSocios_AuditoriaCiega"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "pyodbc"
+            ],
+            "helpers": [],
+            "imports": [
+              "modules.cava_socios.investigation_repository_sql",
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "commit",
+              "rollback",
+              "sqlinvestigationrepository",
+              "updlock"
+            ],
+            "path": "backend/tests/test_cava_socios_investigation_repository_sql.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "test_absent_sql_and_verifiers_fail_closed",
+              "test_fixed_parameterized_sql_and_atomic_triplet",
+              "test_no_live_connection_and_no_inventory_mutation"
+            ],
+            "tables_referenced": [
+              "COA_ExpedienteEventos",
+              "COA_Expedientes",
+              "CavaSocios_Botellas",
+              "CavaSocios_InvestigacionVinculos"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.core.connections",
+            "connections": [
+              "sql_first"
+            ],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.config.edarsahub_config",
+              "core.sql_first.connection_factory",
+              "dataclasses"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "execute",
+              "sqlwriteridentity"
+            ],
+            "path": "backend/core/connections/edarsahub_writer_connection.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "SQLWriterIdentity",
+              "_normalized",
+              "_read_identity",
+              "open_validated_writer_connection",
+              "validate_writer_config",
+              "validate_writer_identity"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 5,
+          "scanned_files": 5,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-11-29T23:24:10Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
