@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 50,
+        "paths": [
+          "backend/modules/rh/integridad_case_owner_sql.py",
+          "backend/modules/rh/integridad_access_resolver.py",
+          "backend/modules/rh/integridad_access_policy.py",
+          "backend/core/sql_first/db.py",
+          "backend/tests/test_rh_integridad_case_owner_sql.py"
+        ],
+        "search_terms": [
+          "SqlIntegrityCaseOwner",
+          "fetch_one_dict_readonly",
+          "COA_Expedientes",
+          "RH_Integridad_Casos",
+          "AccessRevoked",
+          "resolve_integrity_case_access",
+          "readonly_sql_connection"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-16DC7CA9A9D8E90F05685593",
+  "mode": "READ_ONLY",
+  "objective": "Gate8F5B READ_ONLY audit of existing RH SqlIntegrityCaseOwner and resolver contracts against already certified SQL metadata Gate8F3: e.PublicUUID, EmpresaID, UnidadNegocioID and Usuario_Catalogo.Activo confirmed, five RH_Integridad_* tables absent. Identify missing atomic authorized audit-before-read enforcement and runtime integration risks; no SQL execution, schema mutation or Production; do not rerun certified physical metadata audit.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "RH",
+    "conflict_domains": [
+      "RH"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
