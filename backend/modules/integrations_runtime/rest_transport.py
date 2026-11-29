@@ -15,6 +15,7 @@ import time
 from datetime import timezone
 from email.utils import parsedate_to_datetime
 from urllib.parse import urlencode, urlsplit
+from uuid import UUID
 
 from .rest_request_policy import build_rest_url, require_non_redirect
 
@@ -99,11 +100,74 @@ class _PinnedHTTPSConnection(http.client.HTTPSConnection):
 
 def get_rest_bytes(origin, path, *, allowed_hosts, timeout, max_response_bytes,
                    bearer_token=None, query=None):
-    """Execute one GET, returning bytes only for a bounded 2xx response.
+    """Preserve the original bytes-only interface for bounded GET reads."""
+    body, _ = _get_rest(
+        origin, path, allowed_hosts=allowed_hosts, timeout=timeout,
+        max_response_bytes=max_response_bytes, bearer_token=bearer_token,
+        query=query, scope_headers=None, max_link_bytes=None,
+    )
+    return body
 
-    The allowlist must come from trusted configuration. Authentication is
-    optional, via a caller-supplied bearer token; no token acquisition occurs.
+
+def get_rest_response(origin, path, *, allowed_hosts, timeout, max_response_bytes,
+                      bearer_token=None, query=None, scope_headers=None,
+                      max_link_bytes):
+    """Return (body, link_headers) for an authorized synchronization GET.
+
+    Only the supported restaurant scope header can be added. The caller must
+    authorize the connection, token and location before invocation. Link values
+    are untrusted metadata: never follow them as URLs without validation.
     """
+    if type(max_link_bytes) is not int or max_link_bytes < 1:
+        raise ValueError("Invalid REST Link limit")
+    return _get_rest(
+        origin, path, allowed_hosts=allowed_hosts, timeout=timeout,
+        max_response_bytes=max_response_bytes, bearer_token=bearer_token,
+        query=query, scope_headers=scope_headers, max_link_bytes=max_link_bytes,
+    )
+
+
+def _scope_headers(scope_headers):
+    if scope_headers is None:
+        return {}
+    if not isinstance(scope_headers, dict):
+        raise ValueError("Invalid REST scope headers")
+    result = {}
+    for name, value in scope_headers.items():
+        if (not isinstance(name, str)
+                or name.lower() != "toast-restaurant-external-id"
+                or result or not isinstance(value, str)
+                or re.fullmatch(
+                    r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}",
+                    value, re.ASCII,
+                ) is None
+                or UUID(value).int == 0):
+            raise ValueError("Invalid REST scope header")
+        result["Toast-Restaurant-External-ID"] = str(UUID(value))
+    return result
+
+
+def _bounded_link_headers(response, max_link_bytes):
+    if max_link_bytes is None:
+        return ()
+    values = []
+    total = 0
+    for name, value in response.getheaders():
+        if name.lower() != "link":
+            continue
+        if (not isinstance(value, str) or not value
+                or any(ord(c) < 32 or ord(c) > 126 for c in value)):
+            raise RestTransportError("Invalid REST Link metadata")
+        total += len(value) + 1
+        if total > max_link_bytes:
+            raise RestTransportError("REST Link metadata limit exceeded")
+        values.append(value)
+    return tuple(values)
+
+
+def _get_rest(origin, path, *, allowed_hosts, timeout, max_response_bytes,
+              bearer_token, query, scope_headers, max_link_bytes):
+    """Shared GET transport; preserve security and response resource limits."""
     if (
         type(timeout) not in (int, float)
         or not math.isfinite(timeout) or timeout <= 0
@@ -127,6 +191,7 @@ def get_rest_bytes(origin, path, *, allowed_hosts, timeout, max_response_bytes,
     if query:
         target += "?" + urlencode(query)
     headers = {"Accept": "application/json", "Accept-Encoding": "identity"}
+    headers.update(_scope_headers(scope_headers))
     if bearer_token is not None:
         headers["Authorization"] = "Bearer " + bearer_token
     connection = None
@@ -145,10 +210,11 @@ def get_rest_bytes(origin, path, *, allowed_hosts, timeout, max_response_bytes,
             )
         if response.getheader("Content-Encoding", "identity").lower() != "identity":
             raise RestTransportError("Unsupported REST content encoding")
+        links = _bounded_link_headers(response, max_link_bytes)
         body = response.read(max_response_bytes + 1)
         if len(body) > max_response_bytes:
             raise RestTransportError("REST response limit exceeded")
-        return body
+        return body, links
     except (OSError, http.client.HTTPException, ValueError, OverflowError):
         raise RestTransportError("REST connection or protocol failure") from None
     finally:

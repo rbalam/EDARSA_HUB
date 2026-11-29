@@ -181,3 +181,78 @@ def test_invalid_retry_after_fails_closed(monkeypatch, values):
         _get()
     assert not isinstance(exc.value, transport.RestHTTPError)
     connection.close.assert_called_once()
+
+
+_GUID = "4622e7a9-b4be-3fef-9220-b3dad273e0b4"
+
+
+def _get_response(**overrides):
+    options = dict(allowed_hosts={"api.example.com"}, timeout=3,
+                   max_response_bytes=8, max_link_bytes=1024)
+    options.update(overrides)
+    return transport.get_rest_response("https://api.example.com", "/orders", **options)
+
+
+def test_scoped_response_exposes_only_link_metadata(monkeypatch):
+    _, _, connection, response = _mock_transport(monkeypatch)
+    link = '<https://api.example.com/orders?page=2>; rel="next"'
+    response.getheaders.return_value = [
+        ("Link", link), ("Set-Cookie", "private"), ("Authorization", "private"),
+        ("lInK", '<https://api.example.com/orders?page=1>; rel="prev"'),
+    ]
+    body, links = _get_response(
+        scope_headers={"toast-restaurant-external-id": _GUID.upper()},
+        bearer_token="test-token", query={"page": 1},
+    )
+    assert body == b"{}"
+    assert links == (link, '<https://api.example.com/orders?page=1>; rel="prev"')
+    connection.request.assert_called_once_with(
+        "GET", "/orders?page=1",
+        headers={"Accept": "application/json", "Accept-Encoding": "identity",
+                 "Toast-Restaurant-External-ID": _GUID,
+                 "Authorization": "Bearer test-token"},
+    )
+    connection.close.assert_called_once()
+
+
+@pytest.mark.parametrize("headers", [
+    {"Host": "other.example.com"},
+    {"Authorization": "override"},
+    {"Accept-Encoding": "gzip"},
+    {"Toast-Restaurant-External-ID": "bad"},
+    {"Toast-Restaurant-External-ID": "00000000-0000-0000-0000-000000000000"},
+    {"Toast-Restaurant-External-ID": _GUID + "\r\nHost: bad"},
+    {"Toast-Restaurant-External-ID": _GUID, "toast-restaurant-external-id": _GUID},
+])
+def test_scope_rejects_overrides_before_network(headers):
+    with pytest.raises(ValueError):
+        _get_response(scope_headers=headers)
+
+
+@pytest.mark.parametrize("values", [
+    ["x" * 1024], ["x" * 512, "y" * 512], ["bad\r\n"], [""],
+])
+def test_link_metadata_fails_closed(monkeypatch, values):
+    _, _, connection, response = _mock_transport(monkeypatch)
+    response.getheaders.return_value = [("Link", value) for value in values]
+    with pytest.raises(transport.RestTransportError, match="Link metadata"):
+        _get_response()
+    response.read.assert_not_called()
+    connection.close.assert_called_once()
+
+
+def test_original_bytes_interface_ignores_link_metadata(monkeypatch):
+    _, _, _, response = _mock_transport(monkeypatch)
+    response.getheaders.return_value = [("Link", "bad\r\n")]
+    assert _get() == b"{}"
+
+
+def test_no_link_metadata_returns_empty_tuple(monkeypatch):
+    _mock_transport(monkeypatch)
+    assert _get_response() == (b"{}", ())
+
+
+@pytest.mark.parametrize("limit", [0, -1, True, 1.5])
+def test_invalid_link_limit_before_network(limit):
+    with pytest.raises(ValueError):
+        _get_response(max_link_bytes=limit)
