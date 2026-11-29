@@ -1,0 +1,361 @@
+{
+  "base_sha": "7b29f8796f6b8c0e7a324e8a8969e684670cd046",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-11-29T19:30:37Z",
+  "execution_base_sha": "7b29f8796f6b8c0e7a324e8a8969e684670cd046",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-B34F181C7BF7A3742B548B50",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-11-29T19:32:07Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.worker_ingress",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "__future__",
+              "dataclasses",
+              "hashlib",
+              "pathlib",
+              "re",
+              "tools.mirror_sync",
+              "tools.mirror_sync.worker_requester_rbac",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "_sql_readonly_profiles",
+              "register_sql_readonly_profile",
+              "sql_profile_duplicate",
+              "sql_readonly_profiles",
+              "sqlreadonlyprofile"
+            ],
+            "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+            "rbac_contracts": [
+              "Usuario_Roles"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "PytestCertificationSuite",
+              "SemanticCapability",
+              "SemanticCapabilityError",
+              "SqlReadonlyProfile",
+              "_capability_contract_details",
+              "_coa_gate6f_status_seed_builder",
+              "_cross_domain_handoff_register_submitter",
+              "_dev_apply_virtual_change",
+              "_dev_context_owned_paths",
+              "_dev_validate_path",
+              "_development_mutation_bounded_builder",
+              "_g3_constraints",
+              "_g3_context",
+              "_g3_repository_builder",
+              "_g3_result_builder",
+              "_g3_scheduling",
+              "_gate_authorization_lifecycle_submitter",
+              "_handoff_supersede_submitter",
+              "_maintenance_history_readonly_builder",
+              "_prepared_change_lifecycle_submitter",
+              "_read_only_canary_builder",
+              "_repository_contract_audit_builder",
+              "_sec_rbac_gate1b_sql_builder",
+              "_sql_connections_bootstrap_readonly_builder",
+              "_sql_readonly_profile_audit_builder",
+              "_validate_pytest_suite_path",
+              "_validate_readonly_sql_query",
+              "_worker_pytest_certification_readonly_builder",
+              "_worker_repair_bounded_submitter",
+              "_worker_result_detail_builder",
+              "capability_catalog",
+              "pytest_certification_suites",
+              "register_capability",
+              "register_pytest_certification_suite",
+              "register_sql_readonly_profile",
+              "registered_capabilities",
+              "resolve_capability",
+              "sql_readonly_profiles"
+            ],
+            "tables_referenced": [
+              "Alertas_Sistema",
+              "Fiscal_DocumentosEmitidos",
+              "Fiscal_DocumentosEmitidosEstatus",
+              "Sesiones",
+              "Sys_Worker_Capabilities",
+              "Sys_Worker_Incidents",
+              "Sys_Worker_Jobs",
+              "Unidades_Negocio",
+              "Usuario_Acciones",
+              "Usuario_Catalogo",
+              "Usuario_Modulos",
+              "Usuario_PermisosRolModulo",
+              "Usuario_Roles",
+              "Usuario_RolesAsignacion"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "ast",
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "sqlreadonlyprofile"
+            ],
+            "path": "backend/tests/test_rh_integridad_gate8f3_metadata_profile.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "queries",
+              "test_read_only_queries_no_business_rows",
+              "test_target_coverage_and_index_checks"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "modules.worker_ingress",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "sql_readonly_profiles"
+            ],
+            "path": "backend/tests/test_worker_cajas_schema_metadata_profile.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "test_cajas_profile_metadata_only",
+              "test_cajas_profile_rejects_other_domain_and_arbitrary_sql",
+              "test_rh_integridad_profile_fail_closed_for_domain_and_caller_sql",
+              "test_rh_integridad_profile_metadata_only"
+            ],
+            "tables_referenced": [
+              "Usuario_Catalogo"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "modules.integrations_runtime.read_only_sql",
+              "modules.worker_ingress",
+              "pathlib",
+              "pytest",
+              "re",
+              "sys"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "_sql_readonly_profiles",
+              "sql_readonly_profiles"
+            ],
+            "path": "backend/tests/test_worker_catalogo_notification_schema_metadata.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "_build",
+              "_request",
+              "_scope_and_select",
+              "_without_literals",
+              "profile",
+              "queries",
+              "test_builder_rejects_caller_sql_and_scope_overrides",
+              "test_builder_rejects_invalid_or_unknown_profiles",
+              "test_builder_rejects_modes_outside_readonly_sql",
+              "test_builder_rejects_other_domains",
+              "test_builder_results_cannot_mutate_the_registered_sql",
+              "test_canonical_builder_emits_sealed_readonly_job",
+              "test_catalog_publishes_profile_context_and_its_actual_query_count",
+              "test_every_metadata_query_uses_exact_closed_dbo_target_set",
+              "test_multirow_metadata_reports_total_count_and_deterministic_order",
+              "test_profile_is_readonly_and_owned_only_by_notification_context",
+              "test_profile_queries_fit_registry_limits_and_runtime_safety_validator",
+              "test_queries_read_only_metadata_and_never_project_business_values",
+              "test_schema_flags_needed_to_assess_h2_are_retained",
+              "test_visibility_keeps_missing_targets_and_does_not_claim_absence"
+            ],
+            "tables_referenced": [
+              "Usuario_Catalogo"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "modules.integrations_runtime.read_only_sql",
+              "modules.worker_ingress",
+              "pathlib",
+              "pytest",
+              "re",
+              "sys"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "sql_readonly_profiles"
+            ],
+            "path": "backend/tests/test_worker_cava_socios_investigacion_schema_metadata.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "_build",
+              "test_caller_overrides_rejected",
+              "test_catalog_exposes_profile_only_for_cavas",
+              "test_other_domains_rejected",
+              "test_other_modes_rejected",
+              "test_profile_is_sealed_and_builder_is_readonly",
+              "test_queries_only_metadata_no_business_rows_or_definitions"
+            ],
+            "tables_referenced": [
+              "Usuario_Catalogo"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "json",
+              "modules.worker_console",
+              "modules.worker_ingress",
+              "modules.worker_mcp",
+              "os",
+              "pathlib",
+              "pytest",
+              "sys",
+              "time",
+              "tools.mirror_sync"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "_sql_readonly_profiles",
+              "sql_readonly_profiles"
+            ],
+            "path": "backend/tests/test_worker_master_plan_ai_certification.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "_readonly_draft",
+              "_setup_queue",
+              "selective_submit",
+              "test_pillar_a_orphan_queue_publisher_claim_matching_and_domain_isolation",
+              "test_pillar_b_mcp_connector_incident_family_and_converged_runtime_reconciliation",
+              "test_pillar_e_active_knowledge_loop_dynamic_lessons_fail_closed",
+              "test_pillar_h_centro_control_and_worker_console_self_healing_snapshot",
+              "test_pillars_c_and_d_extensible_capabilities_and_reusable_sql_readonly_profiles",
+              "test_pillars_f_and_g_go_context_cache_invalidation_and_chain_isolation"
+            ],
+            "tables_referenced": [
+              "Sesiones",
+              "Unidades_Negocio",
+              "sp_help"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "modules.worker_ingress",
+              "pathlib",
+              "pytest",
+              "sys",
+              "tools.mirror_sync"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "_sql_readonly_profiles",
+              "register_sql_readonly_profile",
+              "sql_readonly_profiles",
+              "sqlreadonlyprofile"
+            ],
+            "path": "backend/tests/test_worker_rls_physical_security_metadata_profile.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "test_rls_physical_security_metadata_expands_to_valid_canonical_readonly_sql_job",
+              "test_rls_physical_security_metadata_profile_registered_and_metadata_only",
+              "test_rls_physical_security_metadata_rejects_caller_sql_and_invalid_constraints",
+              "test_rls_physical_security_metadata_rejects_foreign_domains"
+            ],
+            "tables_referenced": [
+              "Usuario_Catalogo"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "modules.worker_ingress"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "sql_readonly_profiles"
+            ],
+            "path": "backend/tests/test_worker_servidores_health_freshness_profile.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "test_profile_contains_only_sealed_schema_metadata",
+              "test_profile_registered_for_connections_and_worker_owner"
+            ],
+            "tables_referenced": [
+              "SERVIDORES_CONEXIONES"
+            ]
+          }
+        ],
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 8,
+          "scanned_files": 731,
+          "skipped_sensitive": 6
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-11-29T19:30:35Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
