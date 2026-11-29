@@ -1,0 +1,56 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/finanzas/",
+          "backend/modules/comercial/",
+          "backend/modules/comercial_analytics/",
+          "backend/modules/costos_margenes/",
+          "frontend/src/"
+        ],
+        "search_terms": [
+          "rentabilidad",
+          "contribucion",
+          "estado_resultados",
+          "margen",
+          "churn",
+          "MRR",
+          "ARR",
+          "FinOps",
+          "metering",
+          "usage_cost",
+          "costo_cliente"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-66C1CF5E0686A603A02DBDAB",
+  "mode": "READ_ONLY",
+  "objective": "Gate 7 Fabric Comercial READ_ONLY: auditar contratos de rentabilidad, estado de resultados, costos, ingresos y métricas comerciales reutilizables para MRR ARR CAC LTV churn y margen por cliente/aplicación; identificar brechas de medición y conciliación FinOps con Fabric Cloud sin duplicar sus funciones. No repetir Gates 0-6, no modificar código, SQL ni Producción. Independiente del handoff histórico de recuperación cuya evidencia semántica requiere reconciliación.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FABRIC_COMERCIAL",
+    "conflict_domains": [
+      "FABRIC_COMERCIAL"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
