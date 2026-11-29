@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 35,
+        "paths": [
+          "backend/modules/",
+          "backend/tests/",
+          "frontend/src/"
+        ],
+        "search_terms": [
+          "NumParcialidad",
+          "ImpSaldoAnt",
+          "ImpSaldoInsoluto",
+          "complemento_pago",
+          "complemento_de_pago",
+          "ComplementoPago",
+          "DoctoRelacionado"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-9BCC0F1058D0FBE1ADC0CF5B",
+  "mode": "READ_ONLY",
+  "objective": "Auditar exclusivamente contratos PPD y complementos de pago vinculados a CxP: identidad UUID, parcialidades, saldo insoluto, conciliación y estado fiscal independiente de decisión/autorización/pago, localizar propietarios y pruebas existentes; no repetir auditoría general, no ejecutar pagos, SQL ni modificar producción. Identificar brechas verificables sin inferir ausencia si evidencia incompleta.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FINANZAS_CXP",
+    "conflict_domains": [
+      "FINANZAS_CXP"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
