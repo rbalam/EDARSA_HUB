@@ -1,0 +1,61 @@
+{
+  "actions": [
+    {
+      "anchor": "def _sql_readonly_profile_audit_builder(request: Mapping[str, Any]) -> dict[str, Any]:",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "register_sql_readonly_profile(\n    SqlReadonlyProfile(\n        profile_code=\"SCHEDULER_LOCK_PERMISSIONS_METADATA\",\n        description=\"Identidad SQL, visibilidad y permisos efectivos sobre Scheduler_DistributedLocks; sin filas operativas.\",\n        bounded_contexts=(\"SCHEDULER\", \"WORKER_CONTROL_PLANE\"),\n        queries=(\n            {\n                \"name\": \"scheduler_lock_identity\",\n                \"sql\": \"SELECT DB_NAME() AS database_name, SUSER_SNAME() AS login_name, USER_NAME() AS database_user\",\n            },\n            {\n                \"name\": \"scheduler_lock_visibility\",\n                \"sql\": \"SELECT OBJECT_ID('dbo.Scheduler_DistributedLocks', 'U') AS object_id\",\n            },\n            {\n                \"name\": \"scheduler_lock_effective_permissions\",\n                \"sql\": (\n                    \"SELECT permission_name, subentity_name \"\n                    \"FROM sys.fn_my_permissions('dbo.Scheduler_DistributedLocks', 'OBJECT') \"\n                    \"ORDER BY permission_name, subentity_name\"\n                ),\n            },\n        ),\n    )\n)\n\n\n",
+      "source_sha256": "677369ab8a384cbdea699ce1880126813841b33fbe34f6efb8f55febe11fd68d",
+      "type": "insert_before"
+    },
+    {
+      "content": "\"\"\"Hermetic contract tests for sealed Scheduler permission metadata.\"\"\"\nfrom modules.worker_ingress import semantic_capabilities as sem\n\n\nPROFILE = \"SCHEDULER_LOCK_PERMISSIONS_METADATA\"\n\n\ndef test_scheduler_lock_profile_scope():\n    profile = sem.sql_readonly_profiles()[PROFILE]\n    assert profile.read_only is True\n    assert profile.source == \"EDARSAHUB\"\n    assert profile.login_policy == \"HRLectura\"\n    assert set(profile.bounded_contexts) == {\"SCHEDULER\", \"WORKER_CONTROL_PLANE\"}\n\n\ndef test_scheduler_lock_profile_queries_are_fixed_and_read_only():\n    profile = sem.sql_readonly_profiles()[PROFILE]\n    assert profile.queries == (\n        {\n            \"name\": \"scheduler_lock_identity\",\n            \"sql\": \"SELECT DB_NAME() AS database_name, SUSER_SNAME() AS login_name, USER_NAME() AS database_user\",\n        },\n        {\n            \"name\": \"scheduler_lock_visibility\",\n            \"sql\": \"SELECT OBJECT_ID('dbo.Scheduler_DistributedLocks', 'U') AS object_id\",\n        },\n        {\n            \"name\": \"scheduler_lock_effective_permissions\",\n            \"sql\": \"SELECT permission_name, subentity_name FROM sys.fn_my_permissions('dbo.Scheduler_DistributedLocks', 'OBJECT') ORDER BY permission_name, subentity_name\",\n        },\n    )\n    for query in profile.queries:\n        assert sem._validate_readonly_sql_query(query) == query\n",
+      "path": "backend/tests/test_worker_scheduler_lock_permissions_profile.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-SCHEDULER-LOCK-PERMISSIONS-PROFILE-G1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_worker_scheduler_lock_permissions_profile.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_scheduler_lock_permissions_profile.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-E2836DEE70EB823C02A2FB9C",
+  "mode": "MUTATION",
+  "objective": "Registrar perfil sellado SCHEDULER_LOCK_PERMISSIONS_METADATA en registro existente, identidad SQL, visibilidad del objeto y permisos efectivos con sys.fn_my_permissions; pruebas hermeticas; sin alterar validador, permisos ni runtime Scheduler.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
