@@ -47,6 +47,17 @@ def test_development_mutation_builds_valid_v2_job_and_publishes_once(tmp_path, m
     original = "def hello():\n    return 'v1'\n"
     target.write_text(original, encoding="utf-8")
 
+    # Prepublish validates the real Git base, so the isolated fixture needs a commit.
+    import subprocess
+    subprocess.run(["git", "-C", str(repo), "init", "-q"], check=True)
+    subprocess.run(["git", "-C", str(repo), "add", "backend/modules/demo/sample.py"], check=True)
+    subprocess.run([
+        "git", "-C", str(repo), "-c", "user.name=Worker Test",
+        "-c", "user.email=worker-test@example.invalid", "-c", "commit.gpgsign=false",
+        "commit", "-qm", "Isolated prepublish fixture",
+    ], check=True)
+    monkeypatch.setattr(service, "REPO_ROOT", repo)
+
     state_root = tmp_path / ".git" / "universal-worker-queue"
     (state_root / "results").mkdir(parents=True)
     monkeypatch.setattr(sem_caps, "_DEV_REPO_ROOT", repo)
@@ -289,3 +300,27 @@ def test_write_file_overwrite_emits_expected_sha256_for_dispatcher_and_guards_la
     assert pf["ok"] is False
     assert pf["error_code"] == "SEMANTIC_DEV_WRITE_LARGE_SHRINK_BLOCKED"
     assert pf["rejected_field"] == "constraints.change_spec[].content"
+
+
+def test_bos_v1_quality_repository_audit_exact_readonly_scope():
+    builder = sem_caps.resolve_capability("REPOSITORY_CONTRACT_AUDIT_BOUNDED").builder
+    paths = ["backend/server.py", "backend/tests_guardrails/test_no_hardcode_unidades.py"]
+    def build(context, requested_paths):
+        return builder({"bounded_context": context, "constraints": {
+            "paths": requested_paths, "search_terms": ["fallback"], "max_results": 10,
+        }})
+    job = build("BOS.V1.QUALITY", paths)
+    assert job["actions"] == []
+    assert job["checks"][0]["type"] == "repository_contract_audit"
+    assert job["checks"][0]["request"]["paths"] == paths
+    for path in paths:
+        with pytest.raises(sem_caps.SemanticCapabilityError, match="SEMANTIC_PATH_FORBIDDEN"):
+            build("CRM", [path])
+    for path in ["backend/tests_guardrails/", "backend/auditorias_p4/", "backend/server.py/extra.py"]:
+        with pytest.raises(sem_caps.SemanticCapabilityError, match="SEMANTIC_PATH_FORBIDDEN"):
+            build("BOS.V1.QUALITY", [path])
+    entry = next(c for c in sem_caps.capability_catalog() if c["code"] == "REPOSITORY_CONTRACT_AUDIT_BOUNDED")
+    assert sorted(entry["bounded_context_path_ownership"]["BOS.V1.QUALITY"]) == sorted(paths)
+    for path in paths:
+        with pytest.raises(sem_caps.SemanticCapabilityError, match="SEMANTIC_DEV_PATH_FORBIDDEN"):
+            sem_caps._dev_validate_path(path, context="BOS.V1.QUALITY")
