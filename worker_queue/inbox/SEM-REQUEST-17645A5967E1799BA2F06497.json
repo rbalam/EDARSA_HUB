@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/modules/worker_ingress/service.py",
+          "backend/tests/test_worker_p0c_safe_diagnostic.py",
+          "tools/mirror_sync/gate_chain_publisher.py"
+        ],
+        "search_terms": [
+          "INVALID_JOB",
+          "REPOSITORY_ARTIFACT_GUARD_BLOCKED",
+          "PREFLIGHT_READY",
+          "safe_diagnostic"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-17645A5967E1799BA2F06497",
+  "mode": "READ_ONLY",
+  "objective": "Diagnosticar causa exacta de INVALID_JOB 422 tras PREFLIGHT_READY en Catálogo H1, contrastar correcciones P0C y P0C2A ya certificadas, identificar recuperación sin bypass ni nueva mutación; vincular HO-CATALOGOAMPLIA-WORKERCONTROLP-2699DE0617ED9B72.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
