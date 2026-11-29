@@ -1,0 +1,61 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "tools/mirror_sync/worker_maintenance_runtime.py",
+          "tools/mirror_sync/worker_repair_capability_registry.py",
+          "tools/mirror_sync/worker_repair_auto_loop.py",
+          "tools/mirror_sync/worker_maintenance_history_readonly.py",
+          "backend/tests/test_worker_maintenance_history_readonly.py",
+          "backend/tests/test_worker_repair_auto_loop_contract.py",
+          "backend/tests/test_worker_repair_learned_capability_registry.py"
+        ],
+        "search_terms": [
+          "INCIDENT_DIR",
+          "STATE_DIR",
+          "REGISTRY_DIR",
+          "learned_from_incident",
+          "read_runtime_incident",
+          "register_learned_capability",
+          "_register_certified_repair_capability",
+          "SUPERSEDED",
+          "registry_only_links",
+          "INCIDENT_NOT_IN_ACTIVE_INDEX",
+          "_archive_rejected_attempt",
+          "_incident_path",
+          "_load_state",
+          "_atomic_json"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-E8ABB4A6B9ED941FE53661BA",
+  "mode": "READ_ONLY",
+  "objective": "Knowledge Loop Gate7 READ_ONLY bounded source contract audit following certified Gate6. Investigate provenance when learned capability JOB_DRAFT_IDEMPOTENT_RECOVERY references learned_from_incident absent from canonical active maintenance.INCIDENT_DIR; compare sources and lifecycle in worker_maintenance_runtime, worker_repair_capability_registry, worker_repair_auto_loop, worker_maintenance_history_readonly and related tests. Determine whether any archival/supersession/preservation mechanisms exist, how to distinguish a missing historical incident from corrupt provenance without reconstructing records, and what minimal safe diagnostics could be added. Reuse existing code and canonical read-only result reader, RBAC; no repeat prior audits, no mutation, no Production.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_REPAIR_KNOWLEDGE_LOOP",
+    "conflict_domains": [
+      "WORKER_REPAIR_KNOWLEDGE_LOOP"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
