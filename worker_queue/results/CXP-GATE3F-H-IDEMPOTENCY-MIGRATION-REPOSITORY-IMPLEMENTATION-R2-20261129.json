@@ -1,0 +1,30 @@
+{
+  "base_sha": "5401f4974e5b1d80e10beece524c7939e02acc54",
+  "blockers": [],
+  "candidate_sha": "dc87f799c091d9e130b2eab325dbeaa3fa567bb0",
+  "certification": "PENDING_AUDIT_EVIDENCE",
+  "completed_at_utc": "2026-11-29T18:06:42Z",
+  "development_sha": "dc87f799c091d9e130b2eab325dbeaa3fa567bb0",
+  "execution_base_sha": "5401f4974e5b1d80e10beece524c7939e02acc54",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [
+    "backend/database/migrations/20261027_001_finanzas_cxp_payment_idempotency_guard.sql",
+    "backend/database/migrations/20261027_001_finanzas_cxp_payment_idempotency_guard_rollback.sql",
+    "backend/tests/test_finanzas_cxp_payment_idempotency_migration_contract.py"
+  ],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "CXP-GATE3F-H-IDEMPOTENCY-MIGRATION-REPOSITORY-IMPLEMENTATION-R2-20261129",
+  "percent_complete": 95,
+  "production_touched": false,
+  "published_at_utc": "2026-11-29T18:08:38Z",
+  "quality_gate": "PASS",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-11-29T18:06:30Z",
+  "status": "INTEGRATED",
+  "summary_es": "ChatGPT envio cambios exactos; el Worker uso worktree aislado, writer lock y compare-and-swap remoto, publico solo fast-forward y certifico topology 0/0 sin merge, rebase ni force. Produccion no fue tocada.",
+  "tests": "PASS",
+  "work_completion": "PENDING_CERTIFICATION"
+}
