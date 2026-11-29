@@ -83,3 +83,33 @@ def test_publisher_certifies_repository_evidence():
     assert evidence["certification_basis"] == "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE"
     public = publisher.sanitize(result)
     assert public["repository_contract_evidence"]["checks"][0]["evidence"][0]["path"] == "backend/modules/x/router.py"
+
+
+def test_large_repository_entry_respects_canonical_evidence_limit(tmp_path):
+    from tools.mirror_sync import worker_result_semantic_extract as ex
+    from tools.mirror_sync import universal_job_result_publisher as pub
+
+    helper = _load("repo_contract_audit_large", "tools/mirror_sync/repository_contract_audit.py")
+    target = tmp_path / "server.py"
+    target.write_text("\n".join(
+        f"@app.get('/route/{i:03d}')\ndef route_{i:03d}():\n    pass\n"
+        for i in range(157)
+    ), encoding="utf-8")
+    result = helper.scan_repository(tmp_path, {
+        "paths": ["server.py"], "search_terms": ["route"], "max_results": 80,
+    })
+    assert result["truncated"] is True
+    assert result["summary"]["matched_files"] == 1
+    entry = result["evidence"][0]
+    assert len(entry["routes"]) == ex.MAX_CONTAINER_ITEMS
+    assert len(entry["symbols"]) == ex.MAX_CONTAINER_ITEMS
+    assert entry["routes"] == sorted(entry["routes"])
+    assert ex.sanitize_repository_contract_payload(result) is not None
+    worker_result = {
+        "status": "READ_ONLY_COMPLETE", "tests": "PASS", "quality_gate": "PASS",
+        "production_touched": False, "files_changed": [], "blockers": [],
+        "checks": [{"type": "repository_contract_audit", "status": "PASS", "repository_evidence": result}],
+    }
+    assert pub.certification_evidence(worker_result)["certification"] == "CERTIFIED_READ_ONLY"
+    entry["routes"] = ["password=synthetic-test-value"]
+    assert ex.sanitize_repository_contract_payload(result) is None

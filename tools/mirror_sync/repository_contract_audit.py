@@ -9,6 +9,11 @@ import re
 from pathlib import Path
 from typing import Any
 
+if __name__ == "__main__":
+    from worker_result_semantic_extract import MAX_CONTAINER_ITEMS
+else:
+    from tools.mirror_sync.worker_result_semantic_extract import MAX_CONTAINER_ITEMS
+
 ROOT = Path(__file__).resolve().parents[2]
 MAX_FILE_BYTES = 2_000_000
 DEFAULT_EXCLUDED_PARTS = {".git", "node_modules", "dist", "build", "__pycache__", ".venv", "venv", "coverage"}
@@ -104,6 +109,7 @@ def scan_repository(root: Path, request: dict[str, Any]) -> dict[str, Any]:
     evidence: list[dict[str, Any]] = []
     scanned_files = 0
     skipped_sensitive = 0
+    truncated = False
     terms = cfg["search_terms"]
     table_re = re.compile(r"\bdbo\.([A-Za-z_][A-Za-z0-9_]*)", re.I)
     route_re = re.compile(r"@(?:[A-Za-z_][A-Za-z0-9_]*\.)?(?:get|post|put|patch|delete)\(\s*[\"']([^\"']+)", re.I)
@@ -156,18 +162,22 @@ def scan_repository(root: Path, request: dict[str, Any]) -> dict[str, Any]:
                 "path": relative,
                 "matched_terms": matched_terms,
                 "candidate_ownership": _ownership(relative),
-                "symbols": symbols[:200],
-                "imports": imports[:200],
-                "routes": routes[:200],
-                "tables_referenced": tables[:200],
+                "symbols": symbols,
+                "imports": imports,
+                "routes": routes,
+                "tables_referenced": tables,
                 "helpers": sorted(token for token in helper_tokens if token.lower() in lowered),
                 "connections": sorted(token for token in connection_tokens if token.lower() in lowered),
                 "rbac_contracts": sorted(token for token in rbac_tokens if token.lower() in lowered),
                 "scheduler_contracts": sorted(token for token in scheduler_tokens if token.lower() in lowered),
                 "integrations": sorted(token for token in integration_tokens if token.lower() in lowered),
             }
+            for key, values in record.items():
+                if isinstance(values, list) and len(values) > MAX_CONTAINER_ITEMS:
+                    record[key] = values[:MAX_CONTAINER_ITEMS]
+                    truncated = True
             evidence.append(record)
-            if len(evidence) >= cfg["max_results"]:
+            if len(evidence) >= min(cfg["max_results"], MAX_CONTAINER_ITEMS):
                 return {
                     "status": "PASS",
                     "mode": "READ_ONLY_REPOSITORY",
@@ -179,7 +189,7 @@ def scan_repository(root: Path, request: dict[str, Any]) -> dict[str, Any]:
         "status": "PASS",
         "mode": "READ_ONLY_REPOSITORY",
         "summary": {"scanned_files": scanned_files, "matched_files": len(evidence), "skipped_sensitive": skipped_sensitive},
-        "truncated": False,
+        "truncated": truncated,
         "evidence": evidence,
     }
 
