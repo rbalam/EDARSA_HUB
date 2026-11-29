@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "e93eb5370a0b4b728497e84b4e2da64cc5bcaa45",
-  "generated_at_utc": "2026-11-29T05:23:01Z",
+  "generated_at_utc": "2026-11-29T16:58:57Z",
   "history": {
     "done_total_local": 2518,
     "pending_total_local": 0,
@@ -14,32 +14,7 @@
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
-  "jobs": [
-    {
-      "age_seconds": 3152,
-      "job_id": "SEM-REQUEST-48C46DA0653BB0B045453CBB",
-      "reason": null,
-      "state": "RESULT_READY"
-    },
-    {
-      "age_seconds": 3255,
-      "job_id": "SEM-REQUEST-8EAEC89B5C0D5469944A00C7",
-      "reason": null,
-      "state": "RESULT_READY"
-    },
-    {
-      "age_seconds": 3132,
-      "job_id": "SEM-REQUEST-E8CCE55908D82815E2EBDECE",
-      "reason": null,
-      "state": "RESULT_READY"
-    },
-    {
-      "age_seconds": 3400,
-      "job_id": "SEM-REQUEST-F35F6D5A3480F45778AEC991",
-      "reason": null,
-      "state": "RESULT_READY"
-    }
-  ],
+  "jobs": [],
   "local_development_sha": "e93eb5370a0b4b728497e84b4e2da64cc5bcaa45",
   "oldest_pending_age_seconds": 0,
   "production_touched": false,
@@ -48,16 +23,16 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 4,
+  "queue_result_ready_recent": 0,
   "queue_running": 0,
   "remote_development_sha": "e93eb5370a0b4b728497e84b4e2da64cc5bcaa45",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-11-29T05:22:41Z",
-    "last_receive_utc": "2026-11-29T05:22:57Z",
+    "last_cycle_utc": "2026-11-29T16:58:32Z",
+    "last_receive_utc": "2026-11-29T05:24:00Z",
     "last_terminal_utc": "2026-11-29T04:30:48Z",
-    "pid": "1154751",
+    "pid": "91",
     "runtime_fingerprint": {
       "active_worker_code_tree_sha": "5ee0fa8f7cfb566cb7e38b3132d057531488f06d",
       "actual_generation": "20261117-universal-job-worker-lifecycle-v4",
