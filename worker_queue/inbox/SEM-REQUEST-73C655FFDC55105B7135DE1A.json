@@ -1,0 +1,56 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/tests/test_responsabilidad_calculo_actor_contract.py",
+          "backend/tests/test_operativo_compras_scope.py",
+          "backend/tests/conftest.py"
+        ],
+        "search_terms": [
+          "register_pytest_certification_suite",
+          "HERMETIC_READONLY",
+          "PytestCertificationSuite",
+          "monkeypatch",
+          "fixture",
+          "autouse",
+          "requests",
+          "pymssql",
+          "get_sql_connection",
+          "mock",
+          "pytest",
+          "INVENTARIOS_FISICOS"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-73C655FFDC55105B7135DE1A",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-INVENTARIOS-WORKERINGRESS-6903D2D5389C71F5 INVENTARIOS->WORKER_INGRESS] C0-R6B: transferir al propietario del registro de capacidades la ausencia confirmada de suite INVENTARIOS_FISICOS. Verificar contrato de registro de suites fijas e aislamiento HERMETIC_READONLY para los candidatos test_responsabilidad_calculo_actor_contract.py y test_operativo_compras_scope.py, incluyendo fixtures y restricciones de conexiones. Determinar si son admisibles y qué evidencia falta para preparar un cambio acotado; no registrar todavía, no ejecutar pruebas HTTP/LIVE, no declarar certificada la persistencia funcional.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_INGRESS",
+    "conflict_domains": [
+      "WORKER_INGRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
