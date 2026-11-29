@@ -1,0 +1,59 @@
+{
+  "actions": [
+    {
+      "content": "\"\"\"Pure request-target policy for external REST integrations.\n\nThis module performs no DNS, HTTP, credential or database operations.\nThe transport must disable automatic redirects and independently enforce\nits network egress policy (including resolved addresses).\n\"\"\"\nimport re\n\n_LABEL = re.compile(r\"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\", re.ASCII)\n_ORIGIN = re.compile(r\"https://([A-Za-z0-9.-]+)(?::443)?/?\", re.ASCII)\n_PATH = re.compile(r\"/(?:[A-Za-z0-9._~-]+(?:/[A-Za-z0-9._~-]+)*/?)?\", re.ASCII)\n\n\ndef _canonical_host(value):\n    if not isinstance(value, str) or not value.isascii():\n        raise ValueError(\"Invalid REST host\")\n    host = value.lower()\n    labels = host.split(\".\")\n    if (\n        len(host) > 253\n        or len(labels) < 2\n        or not all(_LABEL.fullmatch(label) for label in labels)\n        or not labels[-1][0].isalpha()\n    ):\n        raise ValueError(\"Invalid REST host\")\n    return host\n\n\ndef build_rest_url(origin, path, *, allowed_hosts):\n    \"\"\"Build an HTTPS URL from trusted host configuration and a relative path.\n\n    Only DNS hostnames on the exact allowlist are accepted. Query parameters\n    must be passed separately to the transport, not embedded in the path.\n    \"\"\"\n    if not isinstance(origin, str):\n        raise ValueError(\"Invalid REST origin\")\n    match = _ORIGIN.fullmatch(origin)\n    if match is None:\n        raise ValueError(\"Invalid REST origin\")\n    host = _canonical_host(match.group(1))\n    if not isinstance(allowed_hosts, (tuple, list, set, frozenset)):\n        raise ValueError(\"Invalid REST allowlist\")\n    if host not in {_canonical_host(entry) for entry in allowed_hosts}:\n        raise ValueError(\"REST host not authorized\")\n    if not isinstance(path, str) or not _PATH.fullmatch(path):\n        raise ValueError(\"Invalid REST path\")\n    if any(segment in (\".\", \"..\") for segment in path.split(\"/\")):\n        raise ValueError(\"Invalid REST path segment\")\n    return \"https://\" + host + path\n\n\ndef require_non_redirect(status_code):\n    \"\"\"Reject all 3xx responses; the caller must disable redirects in HTTP.\"\"\"\n    if type(status_code) is not int or not 100 <= status_code <= 599:\n        raise ValueError(\"Invalid HTTP status\")\n    if 300 <= status_code < 400:\n        raise ValueError(\"REST redirects are not permitted\")\n",
+      "path": "backend/modules/integrations_runtime/rest_request_policy.py",
+      "type": "write_file"
+    },
+    {
+      "content": "import pytest\n\nfrom modules.integrations_runtime.rest_request_policy import (\n    build_rest_url,\n    require_non_redirect,\n)\n\n\ndef test_exact_configured_https_destination():\n    assert build_rest_url(\n        \"https://API.example.com:443/\", \"/v1/orders/abc-123\",\n        allowed_hosts={\"api.example.com\"},\n    ) == \"https://api.example.com/v1/orders/abc-123\"\n\n\n@pytest.mark.parametrize(\"origin\", [\n    \"http://api.example.com\", \"https://api.example.com:8443\",\n    \"https://api.example.com@evil.example.com\", \"https://api.example.com.evil.com\",\n    \"https://127.0.0.1\", \"https://[::1]\", \"https://2130706433\",\n    \"https://api.example.com/path\", \"https://api.example.com?x=1\",\n    \"https://api.example.com#fragment\", \" https://api.example.com\",\n    \"https://api.example.com\\n\", \"https://api.example.com.\",\n    \"https://api.example.com\\\\evil.com\",\n])\ndef test_reject_invalid_or_unapproved_origin(origin):\n    with pytest.raises(ValueError):\n        build_rest_url(origin, \"/v1\", allowed_hosts={\"api.example.com\"})\n\n\n@pytest.mark.parametrize(\"path\", [\n    \"//evil.example.com\", \"https://evil.example.com\", \"../v1\",\n    \"/v1/../orders\", \"/v1/./orders\", \"/%2e%2e/orders\", \"/v1%2forders\",\n    \"/v1?x=1\", \"/v1#fragment\", \"/v1\\\\orders\", \"/v1\\n\", \"/v1//orders\",\n])\ndef test_reject_ambiguous_or_absolute_path(path):\n    with pytest.raises(ValueError):\n        build_rest_url(\"https://api.example.com\", path, allowed_hosts={\"api.example.com\"})\n\n\n@pytest.mark.parametrize(\"allowlist\", [[], \"api.example.com\", {\"*.example.com\"}, {\"127.0.0.1\"}])\ndef test_fail_closed_allowlist(allowlist):\n    with pytest.raises(ValueError):\n        build_rest_url(\"https://api.example.com\", \"/v1\", allowed_hosts=allowlist)\n\n\n@pytest.mark.parametrize(\"status\", [300, 301, 302, 303, 304, 307, 308, 399, True, 99, 600])\ndef test_reject_redirect_or_invalid_status(status):\n    with pytest.raises(ValueError):\n        require_non_redirect(status)\n\n\n@pytest.mark.parametrize(\"status\", [200, 204, 400, 429, 500])\ndef test_non_redirect_status_left_to_transport(status):\n    require_non_redirect(status)\n",
+      "path": "backend/tests/test_integrations_rest_request_policy.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-INTEGRATIONS-TOAST-GATE5B1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/integrations_runtime/rest_request_policy.py",
+        "backend/tests/test_integrations_rest_request_policy.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_integrations_rest_request_policy.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-8D7A3F25D202B7533CF918E7",
+  "mode": "MUTATION",
+  "objective": "Implementar politica REST offline Gate 5B1 con allowlist exacta HTTPS, rutas relativas y rechazo 3xx; pruebas hermeticas.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INTEGRATIONS_TOAST",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "INTEGRATIONS_TOAST"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
