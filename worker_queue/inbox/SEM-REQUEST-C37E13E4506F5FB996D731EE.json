@@ -1,0 +1,62 @@
+{
+  "actions": [
+    {
+      "content": "\"\"\"Offline RH confidential-access transaction contract; NOT connected to routes.\n\nNo SQL connection, write or confidential payload reader is implemented here.\nA later, separately authorized gate must implement this port using the canonical\nEDARSAHUB SQL transaction infrastructure and demonstrate real concurrency safety.\n\"\"\"\nfrom __future__ import annotations\n\nfrom dataclasses import dataclass\nfrom typing import Protocol\nfrom uuid import UUID\n\nfrom modules.rh.integridad_access_policy import CaseAction\n\n\n@dataclass(frozen=True)\nclass AuditedAccessReceipt:\n    \"\"\"Attestation returned only by a future server-owned canonical SQL port.\n\n    The port must enforce all checks *inside the same isolation-protected\n    transaction* that writes RH_Integridad_CasoAccesoAuditoria and reads data.\n    A receipt alone never authorizes a route to release case information.\n    \"\"\"\n    actor_id: int\n    case_id: UUID\n    action: CaseAction\n    effective_rbac_checked: bool\n    enterprise_scope_checked: bool\n    unit_scope_checked: bool\n    case_assignment_checked: bool\n    independent_conflict_review_checked: bool\n    no_revocation_checked: bool\n    case_active_checked: bool\n    audit_record_committed: bool\n    protected_read_in_same_transaction: bool\n    transaction_committed: bool\n\n\nclass CanonicalAuditedCaseTransaction(Protocol):\n    \"\"\"Future server-owned port, never HTTP/JWT supplied.\n\n    Must revalidate effective canonical SQL RBAC, actor activity, enterprise\n    and unit scope, active confidential case, independent conflict reviewer,\n    assignment, and any permanent revocation, all in an isolated transaction.\n    Must insert required audit record and perform protected read in SAME\n    transaction. On any failure must roll back and release no payload.\n    Do not use the HRLectura read-only connection for audit writes.\n    \"\"\"\n    def authorize_audit_and_read(\n        self, *, actor_id: int, case_id: UUID, action: CaseAction\n    ) -> AuditedAccessReceipt | None:\n        ...\n\n\n@dataclass(frozen=True)\nclass AuditedAccessGateResult:\n    verified_contract: bool\n    release_enabled: bool\n    reason_code: str\n\n\ndef validate_offline_audited_access(\n    *, actor_id: int, case_id: UUID, action: CaseAction,\n    transaction_port: CanonicalAuditedCaseTransaction | None = None,\n) -> AuditedAccessGateResult:\n    \"\"\"Validate the offline contract, never enable protected data release.\n\n    An arbitrary injected Python port is NOT proof of a durable SQL commit.\n    This function always keeps release_enabled=False until a separate gate\n    certifies a server-owned port and independently wires confidential routes.\n    \"\"\"\n    def deny(reason: str) -> AuditedAccessGateResult:\n        return AuditedAccessGateResult(False, False, reason)\n\n    if type(actor_id) is not int or actor_id <= 0:\n        return deny(\"INVALID_ACTOR\")\n    if not isinstance(case_id, UUID) or case_id.int == 0:\n        return deny(\"INVALID_CASE\")\n    if not isinstance(action, CaseAction):\n        return deny(\"INVALID_ACTION\")\n    if transaction_port is None:\n        return deny(\"TRANSACTION_PORT_NOT_CONFIGURED\")\n    try:\n        receipt = transaction_port.authorize_audit_and_read(\n            actor_id=actor_id, case_id=case_id, action=action\n        )\n        if not isinstance(receipt, AuditedAccessReceipt):\n            return deny(\"AUDIT_RECEIPT_UNAVAILABLE\")\n        if receipt.actor_id != actor_id or receipt.case_id != case_id or receipt.action is not action:\n            return deny(\"AUDIT_RECEIPT_IDENTITY_MISMATCH\")\n        attestations = (\n            receipt.effective_rbac_checked, receipt.enterprise_scope_checked,\n            receipt.unit_scope_checked, receipt.case_assignment_checked,\n            receipt.independent_conflict_review_checked,\n            receipt.no_revocation_checked, receipt.case_active_checked,\n            receipt.audit_record_committed,\n            receipt.protected_read_in_same_transaction,\n            receipt.transaction_committed,\n        )\n        if any(value is not True for value in attestations):\n            return deny(\"TRANSACTIONAL_SECURITY_NOT_VERIFIED\")\n        # Evidence from a mock/port is not an independently certified DB transaction.\n        return AuditedAccessGateResult(True, False, \"OFFLINE_CONTRACT_VERIFIED_NOT_ACTIVATED\")\n    except Exception:\n        return deny(\"TRANSACTIONAL_ACCESS_UNAVAILABLE\")\n",
+      "path": "backend/modules/rh/integridad_audited_access.py",
+      "type": "write_file"
+    },
+    {
+      "content": "\"\"\"Hermetic tests for RH offline audited access contract, no SQL and no routes.\"\"\"\nfrom dataclasses import replace\nfrom uuid import UUID\nimport pytest\n\nfrom modules.rh.integridad_access_policy import CaseAction\nfrom modules.rh.integridad_audited_access import (\n    AuditedAccessReceipt, validate_offline_audited_access,\n)\n\nCASE_ID=UUID(\"11111111-1111-4111-8111-111111111111\")\n\n\nclass StubTransaction:\n    def __init__(self, receipt=None, error=False):\n        self.receipt=receipt\n        self.error=error\n        self.calls=0\n\n    def authorize_audit_and_read(self, *, actor_id, case_id, action):\n        self.calls += 1\n        if self.error:\n            raise RuntimeError(\"sensitive SQL error\")\n        return self.receipt\n\n\ndef receipt():\n    return AuditedAccessReceipt(\n        actor_id=7, case_id=CASE_ID, action=CaseAction.VIEW,\n        effective_rbac_checked=True, enterprise_scope_checked=True,\n        unit_scope_checked=True, case_assignment_checked=True,\n        independent_conflict_review_checked=True, no_revocation_checked=True,\n        case_active_checked=True, audit_record_committed=True,\n        protected_read_in_same_transaction=True, transaction_committed=True,\n    )\n\n\ndef execute(port=None, actor=7, case=CASE_ID, action=CaseAction.VIEW):\n    return validate_offline_audited_access(\n        actor_id=actor, case_id=case, action=action, transaction_port=port\n    )\n\n\ndef test_missing_port_denies_by_default():\n    result=execute()\n    assert not result.verified_contract and not result.release_enabled\n    assert result.reason_code==\"TRANSACTION_PORT_NOT_CONFIGURED\"\n\n\ndef test_attested_offline_contract_never_enables_data_release():\n    port=StubTransaction(receipt())\n    result=execute(port)\n    assert port.calls==1\n    assert result.verified_contract is True\n    assert result.release_enabled is False\n    assert result.reason_code==\"OFFLINE_CONTRACT_VERIFIED_NOT_ACTIVATED\"\n\n\n@pytest.mark.parametrize(\"field\",[\n    \"effective_rbac_checked\",\"enterprise_scope_checked\",\"unit_scope_checked\",\n    \"case_assignment_checked\",\"independent_conflict_review_checked\",\n    \"no_revocation_checked\",\"case_active_checked\",\n    \"audit_record_committed\",\"protected_read_in_same_transaction\",\n    \"transaction_committed\",\n])\n@pytest.mark.parametrize(\"value\",[False,None,1])\ndef test_missing_or_nonboolean_security_attestation_denies(field,value):\n    changed=replace(receipt(),**{field:value})\n    result=execute(StubTransaction(changed))\n    assert not result.verified_contract\n    assert not result.release_enabled\n    assert result.reason_code==\"TRANSACTIONAL_SECURITY_NOT_VERIFIED\"\n\n\n@pytest.mark.parametrize(\"changes\",[\n    {\"actor_id\":8},\n    {\"case_id\":UUID(\"33333333-3333-4333-8333-333333333333\")},\n    {\"action\":CaseAction.VIEW_EVIDENCE},\n])\ndef test_mismatched_receipt_denies(changes):\n    result=execute(StubTransaction(replace(receipt(),**changes)))\n    assert not result.verified_contract and not result.release_enabled\n\n\n@pytest.mark.parametrize(\"kwargs\",[\n    {\"actor\":True},{\"actor\":0},{\"case\":UUID(int=0)},\n    {\"case\":\"not-a-uuid\"},{\"action\":\"INTEGRIDAD_CASO_VER\"},\n])\ndef test_untrusted_inputs_do_not_call_transaction_port(kwargs):\n    port=StubTransaction(receipt())\n    result=execute(port,**kwargs)\n    assert not result.release_enabled\n    assert port.calls==0\n\n\ndef test_no_receipt_or_exception_fails_closed_without_leakage():\n    for port in (StubTransaction(), StubTransaction(error=True)):\n        result=execute(port)\n        assert not result.verified_contract and not result.release_enabled\n        assert \"sensitive\" not in repr(result)\n\n\ndef test_contract_never_exposes_payload_or_uses_sql_connections():\n    from pathlib import Path\n    source=Path(__file__).resolve().parents[1]/\"modules/rh/integridad_audited_access.py\"\n    code=source.read_text(encoding=\"utf-8\")\n    assert \"get_edarsahub_connection\" not in code\n    assert \"sql_connection(\" not in code\n    assert \"execute_sql(\" not in code\n    assert \"release_enabled: bool\" in code\n    assert \"return AuditedAccessGateResult(True, False,\" in code\n",
+      "path": "backend/tests/test_rh_integridad_audited_access.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-RH-INTEGRIDAD-GATE8F5C-AUDITED-ACCESS-PORT-OFFLINE-DEV-R1-20261129",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/rh/integridad_audited_access.py",
+        "backend/tests/test_rh_integridad_audited_access.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_rh_integridad_audited_access.py",
+        "backend/tests/test_rh_integridad_case_owner_sql.py",
+        "backend/tests/test_rh_integridad_access_resolver.py",
+        "backend/tests/test_rh_integridad_access_policy.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-C37E13E4506F5FB996D731EE",
+  "mode": "MUTATION",
+  "objective": "RH Integridad Gate8F5C offline-only canonical audited-access transaction protocol and hermetic regression tests. Enforce fail-closed no port, invalid actors/cases, mismatched receipts, absent or false security attestations, exceptions; no payload release even if stub claims commit. Declare future canonical SQL atomic RBAC/assignment/COI/revocation/audit/read transaction contract without new writer, schema, routes, SQL execution or Production access. Exactly two new RH files.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "RH",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "RH"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
