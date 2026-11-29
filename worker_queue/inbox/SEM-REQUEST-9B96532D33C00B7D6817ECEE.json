@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 80,
+        "paths": [
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "authorize_coa_communication",
+          "authorize_crm_agent",
+          "resolve_authorized_unidad_scope",
+          "NotificationDispatcher",
+          "DeduplicationService",
+          "operational_window",
+          "reservation",
+          "booking",
+          "appointment",
+          "overbooking"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-9B96532D33C00B7D6817ECEE",
+  "mode": "READ_ONLY",
+  "objective": "Gate 6 cierre de auditoría de diseño, no certificación funcional: verificar contratos de pruebas existentes de Agent Harness, aislamiento empresarial, idempotencia, concurrencia y autorización de comunicaciones, identificar cobertura reutilizable y brechas para implementación de reservas omnicanal. Reutilizar resultados Gates 0-5, no repetir auditorías de módulos. Sin cambios ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "ATENCION_OMNICANAL",
+    "conflict_domains": [
+      "ATENCION_OMNICANAL"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
