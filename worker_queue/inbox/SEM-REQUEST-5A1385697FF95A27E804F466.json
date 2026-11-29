@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/core/sql_first/connection_factory.py",
+          "backend/core/sql_first/db.py",
+          "backend/modules/rh/integridad_sql_security_readiness.py",
+          "backend/modules/rh/integridad_audited_access.py"
+        ],
+        "search_terms": [
+          "Encrypt",
+          "TrustServerCertificate",
+          "commit",
+          "rollback",
+          "get_edarsahub_connection",
+          "readonly_sql_connection",
+          "release_enabled"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-5A1385697FF95A27E804F466",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-RH-SQLCONNECTIONS-482C5922D399BA67 RH->SQL_CONNECTIONS_8OF10] Gate8F5H RH Integridad: cross-domain READ_ONLY dependency request to existing SQL_CONNECTIONS_8OF10 owner. Design a bounded evidence and certification plan for secure RH confidential audit-before-read transaction on canonical EDARSAHUB: SQL TLS peer/certificate validation, authorized sync-only transactional execution boundary, least-privilege writer separate from HRLectura, effective grants, one isolated SQL transaction rechecking actor RBAC/enterprise/unit/COI/assignment/revocation and committing mandatory RH_Integridad_CasoAccesoAuditoria before protected payload release, concurrency, rollback, deployment prerequisite for five RH tables. Reuse existing canonical SQL helpers and no parallel writer. No live SQL operation, no code mutations, no credential access, no route activation, no Production. Escalate concrete blockers to authorization gate instead of assuming checks pass. Source Gate8F5G CERTIFIED_READ_ONLY, job SEM-REQUEST-BB49B9E9E7B119D60E2B9EB7.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SQL_CONNECTIONS_8OF10",
+    "conflict_domains": [
+      "SQL_CONNECTIONS_8OF10"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "P0",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
