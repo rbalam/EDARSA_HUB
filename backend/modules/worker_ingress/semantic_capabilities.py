@@ -2172,6 +2172,167 @@ register_sql_readonly_profile(
 )
 
 
+# H2 schema precondition: fixed metadata scope, never recipient/configuration rows.
+# A non-visible object is not proof of absence. Keep all ten expected objects in
+# the visibility query and preserve NULL permission results as unknown.
+_CATALOGO_NOTIFICATION_METADATA_SCOPE_SQL = (
+    "WITH target_tables AS ("
+    "SELECT expected.table_name, t.object_id "
+    "FROM (VALUES "
+    "('Operativo_Notificaciones_Queue'),"
+    "('Operativo_Notificaciones_Log'),"
+    "('Sistema_NotificacionesConfig'),"
+    "('Gobierno_AlertaEvento'),"
+    "('Gobierno_AlertaRegla'),"
+    "('Gobierno_DocumentoVersion'),"
+    "('Gobierno_Documento'),"
+    "('Gobierno_PersonaEmpresaRol'),"
+    "('Usuario_Catalogo'),"
+    "('Usuario_PortalConfiguracion')"
+    ") AS expected(table_name) "
+    "LEFT JOIN sys.schemas s ON s.name='dbo' "
+    "LEFT JOIN sys.tables t ON t.schema_id=s.schema_id "
+    "AND t.name=expected.table_name) "
+)
+
+
+register_sql_readonly_profile(
+    SqlReadonlyProfile(
+        profile_code="CATALOGO_NOTIFICATION_SCHEMA_METADATA",
+        description=(
+            "Metadatos sellados de 10 tablas origen de notificaciones y alcance empresarial "
+            "y de sus relaciones: "
+            "identidad, visibilidad, columnas, claves y restricciones; "
+            "sin filas de negocio ni definiciones SQL."
+        ),
+        bounded_contexts=("CATALOGO_AMPLIADO_NOTIFICATIONS",),
+        source="EDARSAHUB",
+        login_policy="HRLectura",
+        read_only=True,
+        queries=(
+            {
+                "name": "catalogo_notification_identity",
+                "sql": (
+                    "SELECT DB_NAME() AS database_name, SUSER_SNAME() AS login_name, "
+                    "USER_NAME() AS database_user, "
+                    "HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','VIEW DEFINITION') "
+                    "AS can_view_database_metadata"
+                ),
+            },
+            {
+                "name": "catalogo_notification_object_visibility",
+                "sql": _CATALOGO_NOTIFICATION_METADATA_SCOPE_SQL + (
+                    "SELECT 'dbo' AS schema_name, table_name, object_id, "
+                    "CASE WHEN object_id IS NULL THEN 'NOT_VISIBLE_OR_ABSENT' "
+                    "ELSE 'VISIBLE' END AS metadata_status, "
+                    "HAS_PERMS_BY_NAME('dbo.'+QUOTENAME(table_name),"
+                    "'OBJECT','VIEW DEFINITION') AS can_view_object_metadata, "
+                    "HAS_PERMS_BY_NAME('dbo.'+QUOTENAME(table_name),"
+                    "'OBJECT','SELECT') AS can_select_object, "
+                    "COUNT(*) OVER() AS total_rows "
+                    "FROM target_tables ORDER BY table_name"
+                ),
+            },
+            {
+                "name": "catalogo_notification_columns",
+                "sql": _CATALOGO_NOTIFICATION_METADATA_SCOPE_SQL + (
+                    "SELECT t.table_name, c.column_id, c.name AS column_name, "
+                    "ty.name AS type_name, c.max_length, c.precision, c.scale, "
+                    "c.is_nullable, c.is_identity, c.is_computed, "
+                    "c.default_object_id, COUNT(*) OVER() AS total_rows "
+                    "FROM target_tables t "
+                    "JOIN sys.columns c ON c.object_id=t.object_id "
+                    "JOIN sys.types ty ON ty.user_type_id=c.user_type_id "
+                    "ORDER BY t.table_name,c.column_id"
+                ),
+            },
+            {
+                "name": "catalogo_notification_indexes",
+                "sql": _CATALOGO_NOTIFICATION_METADATA_SCOPE_SQL + (
+                    "SELECT t.table_name, i.index_id, i.name AS index_name, "
+                    "i.type_desc, i.is_unique, i.is_primary_key, "
+                    "i.is_unique_constraint, i.is_disabled, i.is_hypothetical, "
+                    "i.has_filter, ic.index_column_id, ic.key_ordinal, "
+                    "ic.is_included_column, ic.is_descending_key, "
+                    "c.name AS column_name, COUNT(*) OVER() AS total_rows "
+                    "FROM target_tables t "
+                    "JOIN sys.indexes i ON i.object_id=t.object_id "
+                    "LEFT JOIN sys.index_columns ic ON ic.object_id=i.object_id "
+                    "AND ic.index_id=i.index_id "
+                    "LEFT JOIN sys.columns c ON c.object_id=ic.object_id "
+                    "AND c.column_id=ic.column_id "
+                    "ORDER BY t.table_name,i.index_id,ic.index_column_id"
+                ),
+            },
+            {
+                "name": "catalogo_notification_foreign_keys",
+                "sql": _CATALOGO_NOTIFICATION_METADATA_SCOPE_SQL + (
+                    "SELECT t.table_name, fk.name AS foreign_key_name, "
+                    "fc.constraint_column_id, c.name AS column_name, "
+                    "rs.name AS referenced_schema, rt.name AS referenced_table, "
+                    "rc.name AS referenced_column, fk.is_disabled, "
+                    "fk.is_not_trusted, fk.is_not_for_replication, "
+                    "fk.delete_referential_action_desc, "
+                    "fk.update_referential_action_desc, "
+                    "COUNT(*) OVER() AS total_rows "
+                    "FROM target_tables t "
+                    "JOIN sys.foreign_keys fk ON fk.parent_object_id=t.object_id "
+                    "JOIN sys.foreign_key_columns fc "
+                    "ON fc.constraint_object_id=fk.object_id "
+                    "JOIN sys.columns c ON c.object_id=t.object_id "
+                    "AND c.column_id=fc.parent_column_id "
+                    "LEFT JOIN sys.tables rt ON rt.object_id=fc.referenced_object_id "
+                    "LEFT JOIN sys.schemas rs ON rs.schema_id=rt.schema_id "
+                    "LEFT JOIN sys.columns rc ON rc.object_id=fc.referenced_object_id "
+                    "AND rc.column_id=fc.referenced_column_id "
+                    "ORDER BY t.table_name,fk.name,fc.constraint_column_id"
+                ),
+            },
+            {
+                "name": "catalogo_notification_check_constraints",
+                "sql": _CATALOGO_NOTIFICATION_METADATA_SCOPE_SQL + (
+                    "SELECT t.table_name, cc.name AS constraint_name, "
+                    "cc.parent_column_id, c.name AS column_name, "
+                    "cc.is_disabled, cc.is_not_trusted, cc.is_not_for_replication, "
+                    "cc.is_system_named, COUNT(*) OVER() AS total_rows "
+                    "FROM target_tables t "
+                    "JOIN sys.check_constraints cc ON cc.parent_object_id=t.object_id "
+                    "LEFT JOIN sys.columns c ON c.object_id=t.object_id "
+                    "AND c.column_id=cc.parent_column_id "
+                    "ORDER BY t.table_name,cc.name"
+                ),
+            },
+            {
+                "name": "catalogo_notification_default_constraints",
+                "sql": _CATALOGO_NOTIFICATION_METADATA_SCOPE_SQL + (
+                    "SELECT t.table_name, dc.name AS constraint_name, "
+                    "dc.parent_column_id, c.name AS column_name, "
+                    "dc.is_system_named, COUNT(*) OVER() AS total_rows "
+                    "FROM target_tables t "
+                    "JOIN sys.default_constraints dc ON dc.parent_object_id=t.object_id "
+                    "JOIN sys.columns c ON c.object_id=t.object_id "
+                    "AND c.column_id=dc.parent_column_id "
+                    "ORDER BY t.table_name,dc.name"
+                ),
+            },
+            {
+                "name": "catalogo_notification_triggers",
+                "sql": _CATALOGO_NOTIFICATION_METADATA_SCOPE_SQL + (
+                    "SELECT t.table_name, tr.name AS trigger_name, tr.type_desc, "
+                    "tr.is_disabled, tr.is_instead_of_trigger, "
+                    "tr.is_not_for_replication, tr.is_ms_shipped, "
+                    "COUNT(*) OVER() AS total_rows "
+                    "FROM target_tables t "
+                    "JOIN sys.triggers tr ON tr.parent_id=t.object_id "
+                    "AND tr.parent_class=1 "
+                    "ORDER BY t.table_name,tr.name"
+                ),
+            },
+        ),
+    )
+)
+
+
 def _sql_readonly_profile_audit_builder(request: Mapping[str, Any]) -> dict[str, Any]:
     context = _g3_context(request)
     c = _g3_constraints(request, {"profile_code"})
