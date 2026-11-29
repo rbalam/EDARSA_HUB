@@ -1,0 +1,97 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "from typing import Any\n\nROOT",
+      "path": "tools/mirror_sync/repository_contract_audit.py",
+      "replacement": "from typing import Any\n\nif __name__ == \"__main__\":\n    from worker_result_semantic_extract import MAX_CONTAINER_ITEMS\nelse:\n    from tools.mirror_sync.worker_result_semantic_extract import MAX_CONTAINER_ITEMS\n\nROOT",
+      "source_sha256": "34467b49760e5b98933fddcbeff9327e2d72319f65ff46510d96551443c49c4e",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    skipped_sensitive = 0\n    terms = cfg[\"search_terms\"]",
+      "path": "tools/mirror_sync/repository_contract_audit.py",
+      "replacement": "    skipped_sensitive = 0\n    truncated = False\n    terms = cfg[\"search_terms\"]",
+      "source_sha256": "2f959d1bc8cf22fc6520ec7f2beb46ca47dca3d2ca9f2c7640fe5cb81f38d234",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                \"symbols\": symbols[:200],\n                \"imports\": imports[:200],\n                \"routes\": routes[:200],\n                \"tables_referenced\": tables[:200],",
+      "path": "tools/mirror_sync/repository_contract_audit.py",
+      "replacement": "                \"symbols\": symbols,\n                \"imports\": imports,\n                \"routes\": routes,\n                \"tables_referenced\": tables,",
+      "source_sha256": "145891360897219f8a1ad732a993af24f0a871a66d4321a85f04b4c892c1117c",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            evidence.append(record)\n            if len(evidence) >= cfg[\"max_results\"]:",
+      "path": "tools/mirror_sync/repository_contract_audit.py",
+      "replacement": "            for key, values in record.items():\n                if isinstance(values, list) and len(values) > MAX_CONTAINER_ITEMS:\n                    record[key] = values[:MAX_CONTAINER_ITEMS]\n                    truncated = True\n            evidence.append(record)\n            if len(evidence) >= min(cfg[\"max_results\"], MAX_CONTAINER_ITEMS):",
+      "source_sha256": "ec39969889751a80b0f547540eca631ec3c6a86c633d5844e960b0abe716a85a",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        \"truncated\": False,\n        \"evidence\": evidence,",
+      "path": "tools/mirror_sync/repository_contract_audit.py",
+      "replacement": "        \"truncated\": truncated,\n        \"evidence\": evidence,",
+      "source_sha256": "9571d688a2d4897ef9b74e2582cdb1e7d194e65e3e1dd2d58eb918aabea132e9",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "path": "backend/tests/test_worker_repository_contract_audit.py",
+      "replacement": "\n\ndef test_large_repository_entry_respects_canonical_evidence_limit(tmp_path):\n    from tools.mirror_sync import worker_result_semantic_extract as ex\n    from tools.mirror_sync import universal_job_result_publisher as pub\n\n    helper = _load(\"repo_contract_audit_large\", \"tools/mirror_sync/repository_contract_audit.py\")\n    target = tmp_path / \"server.py\"\n    target.write_text(\"\\n\".join(\n        f\"@app.get('/route/{i:03d}')\\ndef route_{i:03d}():\\n    pass\\n\"\n        for i in range(157)\n    ), encoding=\"utf-8\")\n    result = helper.scan_repository(tmp_path, {\n        \"paths\": [\"server.py\"], \"search_terms\": [\"route\"], \"max_results\": 80,\n    })\n    assert result[\"truncated\"] is True\n    assert result[\"summary\"][\"matched_files\"] == 1\n    entry = result[\"evidence\"][0]\n    assert len(entry[\"routes\"]) == ex.MAX_CONTAINER_ITEMS\n    assert len(entry[\"symbols\"]) == ex.MAX_CONTAINER_ITEMS\n    assert entry[\"routes\"] == sorted(entry[\"routes\"])\n    assert ex.sanitize_repository_contract_payload(result) is not None\n    worker_result = {\n        \"status\": \"READ_ONLY_COMPLETE\", \"tests\": \"PASS\", \"quality_gate\": \"PASS\",\n        \"production_touched\": False, \"files_changed\": [], \"blockers\": [],\n        \"checks\": [{\"type\": \"repository_contract_audit\", \"status\": \"PASS\", \"repository_evidence\": result}],\n    }\n    assert pub.certification_evidence(worker_result)[\"certification\"] == \"CERTIFIED_READ_ONLY\"\n    entry[\"routes\"] = [\"password=synthetic-test-value\"]\n    assert ex.sanitize_repository_contract_payload(result) is None\n",
+      "source_sha256": "0490ee6a4673aaddc9f1261c69fe1036b47e69e9639a6a30eedb0b70524aa0af",
+      "type": "append_once"
+    }
+  ],
+  "authorization_ref": "GO-BOS-V1-AUDIT-PRODUCER-LIMIT-R1",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/repository_contract_audit.py",
+        "backend/tests/test_worker_repository_contract_audit.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_maintenance_history_readonly.py",
+        "backend/tests/test_worker_repository_contract_audit.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-2D11DABCD754605F38635188",
+  "mode": "MUTATION",
+  "objective": "Aplicar paquete aprobado del productor de evidencia con límites canónicos y regresión de 157 rutas, sin modificar sanitizador ni resultados históricos ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
