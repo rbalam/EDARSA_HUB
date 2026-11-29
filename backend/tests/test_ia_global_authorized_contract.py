@@ -170,3 +170,89 @@ def test_frontend_supports_popup_and_xlsx_txt_pdf():
     assert "export function exportToTXT" in exports
     assert "EDARSA_AI_API_KEY" not in front
     assert "EDARSA_AI_API_KEY" not in data
+
+
+def test_chat_rejects_foreign_session_before_planner_or_catalog(monkeypatch):
+    import asyncio
+    from types import SimpleNamespace
+    from uuid import uuid4
+
+    import pytest
+    from fastapi import HTTPException
+    from modules.ia_assistant import routes
+
+    session_id = uuid4()
+    calls = []
+    monkeypatch.setattr(
+        routes.access, "build_ai_access_context", lambda _user: {"authorized": True}
+    )
+
+    def not_owned(sid, email):
+        calls.append((sid, email))
+        return False
+
+    monkeypatch.setattr(routes.repository, "session_exists_for_user", not_owned)
+    monkeypatch.setattr(
+        routes.query_bridge,
+        "build_readonly_catalog",
+        lambda *_args: pytest.fail("catalog reached before ownership validation"),
+    )
+
+    async def forbidden_planner(*_args, **_kwargs):
+        pytest.fail("planner reached for foreign session")
+
+    monkeypatch.setattr(routes.service, "plan_system_queries", forbidden_planner)
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(routes.chat(
+            routes.ChatRequest(sesion_id=session_id, mensaje="consulta"),
+            SimpleNamespace(app=object()),
+            {"email": "owner@example.com"},
+        ))
+    assert exc.value.status_code == 404
+    assert calls == [(str(session_id), "owner@example.com")]
+
+
+def test_chat_owned_session_reaches_planner_after_ownership(monkeypatch):
+    import asyncio
+    from types import SimpleNamespace
+    from uuid import uuid4
+
+    import pytest
+    from modules.ia_assistant import routes
+
+    class PlannerReached(Exception):
+        pass
+
+    session_id = uuid4()
+    calls = []
+    monkeypatch.setattr(
+        routes.access, "build_ai_access_context", lambda _user: {"authorized": True}
+    )
+
+    def owned(sid, email):
+        calls.append(("ownership", sid, email))
+        return True
+
+    def catalog(_app):
+        calls.append(("catalog",))
+        return []
+
+    async def planner(sid, *_args, **_kwargs):
+        calls.append(("planner", sid))
+        raise PlannerReached
+
+    monkeypatch.setattr(routes.repository, "session_exists_for_user", owned)
+    monkeypatch.setattr(routes.query_bridge, "build_readonly_catalog", catalog)
+    monkeypatch.setattr(routes.query_bridge, "catalog_for_prompt", lambda *_a, **_kw: [])
+    monkeypatch.setattr(routes.service, "plan_system_queries", planner)
+    with pytest.raises(PlannerReached):
+        asyncio.run(routes.chat(
+            routes.ChatRequest(sesion_id=session_id, mensaje="consulta"),
+            SimpleNamespace(app=object()),
+            {"email": "owner@example.com"},
+        ))
+    assert calls == [
+        ("ownership", str(session_id), "owner@example.com"),
+        ("catalog",),
+        ("planner", str(session_id)),
+    ]

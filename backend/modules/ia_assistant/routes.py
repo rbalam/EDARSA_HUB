@@ -289,6 +289,9 @@ async def chat(
         if access_context.get("authorized") is not True:
             raise HTTPException(status_code=403, detail="Alcance IA no autorizado")
 
+        if not repository.session_exists_for_user(session_id, _current_email(current_user)):
+            raise service.SessionNotFoundError("Sesión no encontrada")
+
         catalog = query_bridge.build_readonly_catalog(http_request.app)
         prompt_catalog = query_bridge.catalog_for_prompt(
             catalog,
