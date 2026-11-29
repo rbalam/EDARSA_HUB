@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "e93eb5370a0b4b728497e84b4e2da64cc5bcaa45",
-  "generated_at_utc": "2026-11-29T05:08:51Z",
+  "generated_at_utc": "2026-11-29T05:10:16Z",
   "history": {
     "done_total_local": 2518,
     "pending_total_local": 0,
@@ -16,37 +16,25 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 3566,
-      "job_id": "SEM-REQUEST-15B3F5571D5A75C567D5F5D3",
-      "reason": null,
-      "state": "RESULT_READY"
-    },
-    {
-      "age_seconds": 3587,
-      "job_id": "SEM-REQUEST-449B85F461AB2F4C6BD348E7",
-      "reason": null,
-      "state": "RESULT_READY"
-    },
-    {
-      "age_seconds": 2302,
+      "age_seconds": 2387,
       "job_id": "SEM-REQUEST-48C46DA0653BB0B045453CBB",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2405,
+      "age_seconds": 2490,
       "job_id": "SEM-REQUEST-8EAEC89B5C0D5469944A00C7",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2282,
+      "age_seconds": 2367,
       "job_id": "SEM-REQUEST-E8CCE55908D82815E2EBDECE",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2550,
+      "age_seconds": 2635,
       "job_id": "SEM-REQUEST-F35F6D5A3480F45778AEC991",
       "reason": null,
       "state": "RESULT_READY"
@@ -60,14 +48,14 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 6,
+  "queue_result_ready_recent": 4,
   "queue_running": 0,
   "remote_development_sha": "e93eb5370a0b4b728497e84b4e2da64cc5bcaa45",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-11-29T05:08:44Z",
-    "last_receive_utc": "2026-11-29T05:08:39Z",
+    "last_cycle_utc": "2026-11-29T05:10:08Z",
+    "last_receive_utc": "2026-11-29T05:10:03Z",
     "last_terminal_utc": "2026-11-29T04:30:48Z",
     "pid": "1154751",
     "runtime_fingerprint": {
