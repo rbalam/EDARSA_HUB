@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "source_job_id": "SEM-REQUEST-14446006023FD9F0BD75B226"
+      },
+      "type": "worker_maintenance_history_readonly"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-329A1A4829FD44141C78B7D2",
+  "mode": "READ_ONLY",
+  "objective": "Validación funcional posterior a la corrección CERTIFIED del Gate 5 (commit 3b334eecbe20eae2b06fd70bf4c88948f8045c54): consultar únicamente el origen histórico SEM-REQUEST-14446006023FD9F0BD75B226, comprobar nueva clasificación registry_only_links y lookup_status y distinguir reparación terminal certificada de vínculo completo de incidente. No repetir barrido 116 incidentes ni modificar datos, código, colas o Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_REPAIR_KNOWLEDGE_LOOP",
+    "conflict_domains": [
+      "WORKER_REPAIR_KNOWLEDGE_LOOP"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
