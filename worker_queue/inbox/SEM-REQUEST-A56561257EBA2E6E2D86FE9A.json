@@ -1,0 +1,65 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    default_stage = \"IMPLEMENTATION_INTEGRATED\" if status == \"INTEGRATED\" else (\"RESULT_CERTIFIED\" if cert in TERMINAL_CERTIFICATIONS else \"AUDIT_EXECUTED\")\n    return {\n        \"satisfied\": True,\n        \"resolution_stage\": default_stage,\n        \"capability_used\": eff_cap,\n        \"met_criteria\": criteria,\n        \"unmet_criteria\": [],\n        \"blockers\": [],\n        \"exception_code\": None,\n        \"summary\": \"Evidencia terminal certificada compatible con los criterios de aceptacion.\",\n        \"details\": {},\n    }\n",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "    # Certified generic checks are not proof of domain-specific outcomes.\n    # A repository-only audit must never prove SQL object existence or grants.\n    if domain_criteria:\n        return {\n            \"satisfied\": False,\n            \"resolution_stage\": \"BLOCKER_IDENTIFIED_EVIDENCE_CERTIFIED\",\n            \"capability_used\": eff_cap,\n            \"met_criteria\": [c for c in criteria if c in _GENERIC_ACCEPTANCE_CRITERIA],\n            \"unmet_criteria\": domain_criteria,\n            \"blockers\": [\"DOMAIN_CRITERION_EVIDENCE_REQUIRED\"],\n            \"exception_code\": \"HANDOFF_SEMANTIC_CRITERIA_UNMET\",\n            \"summary\": \"La certificacion generica no demuestra los criterios del dominio.\",\n            \"details\": {},\n        }\n\n    default_stage = \"IMPLEMENTATION_INTEGRATED\" if status == \"INTEGRATED\" else (\"RESULT_CERTIFIED\" if cert in TERMINAL_CERTIFICATIONS else \"AUDIT_EXECUTED\")\n    return {\n        \"satisfied\": True,\n        \"resolution_stage\": default_stage,\n        \"capability_used\": eff_cap,\n        \"met_criteria\": criteria,\n        \"unmet_criteria\": [],\n        \"blockers\": [],\n        \"exception_code\": None,\n        \"summary\": \"Evidencia terminal certificada compatible con los criterios de aceptacion.\",\n        \"details\": {},\n    }\n",
+      "source_sha256": "a978b77b173069061e1b1f57db065f864400cc3298fb28518fdb5676ccbad50e",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_p2b_successor_negative_states_and_controlled_end_to_end_execution(tmp_path, monkeypatch):",
+      "path": "backend/tests/test_worker_universal_multichat_handoff_p2.py",
+      "replacement": "def test_h2b2_generic_repository_evidence_does_not_prove_sql():\n    handoff = {\n        \"requested_capability\": \"REPOSITORY_CONTRACT_AUDIT_BOUNDED\",\n        \"acceptance_criteria\": [\n            \"distinguish_queue_absence_from_metadata_visibility\",\n            \"canonical_queue_schema_and_owner_evidence\",\n            \"production_touched_false\",\n        ],\n    }\n    evidence = {\"status\": \"READ_ONLY_COMPLETE\", \"certification\": \"CERTIFIED_READ_ONLY\"}\n    result = handoff_mod.evaluate_handoff_semantic_satisfaction(handoff, evidence)\n    assert result[\"satisfied\"] is False\n    assert \"distinguish_queue_absence_from_metadata_visibility\" in result[\"unmet_criteria\"]\n    assert \"DOMAIN_CRITERION_EVIDENCE_REQUIRED\" in result[\"blockers\"]\n\n\ndef test_h2b2_generic_only_evidence_remains_compatible():\n    handoff = {\"acceptance_criteria\": [\"tests_pass\", \"quality_gate_pass\", \"production_touched_false\"]}\n    evidence = {\"status\": \"READ_ONLY_COMPLETE\", \"certification\": \"CERTIFIED_READ_ONLY\"}\n    result = handoff_mod.evaluate_handoff_semantic_satisfaction(handoff, evidence)\n    assert result[\"satisfied\"] is True\n\n\ndef test_p2b_successor_negative_states_and_controlled_end_to_end_execution(tmp_path, monkeypatch):",
+      "source_sha256": "8042aad8e28b28613ac748995f81d5f1967e384ab5c8b1461b1a558b87f33d21",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-WK-H2B2-SEMANTIC-ACCEPTANCE-FAILCLOSED-R1-20261129",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_cross_domain_handoff.py",
+        "backend/tests/test_worker_universal_multichat_handoff_p2.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_universal_multichat_handoff_p2.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-A56561257EBA2E6E2D86FE9A",
+  "mode": "MUTATION",
+  "objective": "Fix false-positive cross-domain handoff Section7: generic certified result cannot satisfy domain-specific SQL metadata criteria without explicit evidence. No rewriting handoff records, no SQL writes, no Production. Two surgical replacements and existing p2 suite.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
