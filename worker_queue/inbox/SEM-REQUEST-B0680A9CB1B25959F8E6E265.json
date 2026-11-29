@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-80EB66FE2D272EA6E2917708"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-B0680A9CB1B25959F8E6E265",
+  "mode": "READ_ONLY",
+  "objective": "Diagnosticar exclusivamente evidencia de job SQL_CONNECTIONS_BOOTSTRAP_READONLY SEM-REQUEST-80EB66FE2D272EA6E2917708 marcado CONTRADICTORY_RESULT_ARTIFACT y published_marker_contradicts_non_mutation_result; extraer checks, error concreto, estado marcador y lineage sin confiar en certificacion inválida, sin modificar archivos, jobs, SQL o Production.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_REPAIR_KNOWLEDGE_LOOP",
+    "conflict_domains": [
+      "WORKER_REPAIR_KNOWLEDGE_LOOP"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
