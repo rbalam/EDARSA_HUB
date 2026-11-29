@@ -1,0 +1,56 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 35,
+        "paths": [
+          "tools/mirror_sync/worker_maintenance_history_readonly.py",
+          "tools/mirror_sync/worker_result_reader.py",
+          "tools/mirror_sync/worker_result_integrity.py",
+          "backend/tests/test_worker_maintenance_history_readonly.py",
+          "backend/tests/test_worker_result_reader.py"
+        ],
+        "search_terms": [
+          "read_canonical_result",
+          "_safe_result_summary",
+          "certification",
+          "terminal_result_valid",
+          "published_certification_verified",
+          "PENDING_AUDIT_EVIDENCE",
+          "PUBLISHED_MARKER",
+          "attestation",
+          "result_sha256",
+          "repair_job_id",
+          "RESULT_TERMINAL_VALID"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-406FA565298FE59CBD60BBE0",
+  "mode": "READ_ONLY",
+  "objective": "Knowledge Loop Gate6 READ_ONLY bounded contract verification. Confirm worker_maintenance_history_readonly._safe_result_summary currently reads provisional JSON directly and worker_result_reader.read_canonical_result validates published marker/SHA-bound attestation/terminal job ID and reconciles CERTIFIED; identify minimal migration and tests for fail-closed, symlink, missing marker, tamper/contradiction, ephemeral test fixtures; preserve pseudonymization and existing APIs. Do not repeat Gate5, no mutation/Production.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_REPAIR_KNOWLEDGE_LOOP",
+    "conflict_domains": [
+      "WORKER_REPAIR_KNOWLEDGE_LOOP"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
