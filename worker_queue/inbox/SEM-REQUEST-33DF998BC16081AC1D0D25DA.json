@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "tools/mirror_sync/",
+          "backend/modules/worker_ingress/"
+        ],
+        "search_terms": [
+          "node_modules",
+          "lockfile",
+          "npm",
+          "yarn",
+          "frontend",
+          "pytest",
+          "worktree"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-33DF998BC16081AC1D0D25DA",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-FABRICSTUDIO-WORKERCONTROLP-4A23BD9BF90A66F8 FABRIC_STUDIO->WORKER_CONTROL_PLANE] WK Worker 6.0: resolver dependencia transversal de validación frontend en worktree aislado del Worker. Evidencia certificada SEM-REQUEST-A3837D3A38288B0B2C69EDBC del fallo de SEM-REQUEST-62C072AF82B889CC2A871EBC: pytest 1 passed, 1 failed por MODULE_NOT_FOUND @babel/parser al resolver desde frontend/package.json. Identificar mecanismo canónico de dependencias frontend y validar disponibilidad de parser, React y lucide-react en entorno aislado con versiones del lockfile, sin instalar paquetes arbitrarios, sin alterar worktrees compartidos, sin reducir pruebas ni tocar Producción. Devolver evidencia y ruta de recuperación autorizada; no repetir mutación Fabric ni conceder permisos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
