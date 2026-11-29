@@ -16,12 +16,11 @@ BEGIN TRY
  CREATE TABLE dbo.RH_Integridad_Casos(
   IntegridadCasoID bigint IDENTITY(1,1) NOT NULL CONSTRAINT PK_RH_Integridad_Casos PRIMARY KEY,
   ExpedienteID bigint NOT NULL,
-  PublicUUID uniqueidentifier NOT NULL,
+  -- Case UUID is derived from canonical COA_Expedientes.PublicUUID via ExpedienteID.
   Confidencial bit NOT NULL CONSTRAINT DF_RH_Integridad_Casos_Confidencial DEFAULT(1),
   Activo bit NOT NULL CONSTRAINT DF_RH_Integridad_Casos_Activo DEFAULT(0),
   FechaAltaUTC datetime2(3) NOT NULL CONSTRAINT DF_RH_Integridad_Casos_Fecha DEFAULT(sysutcdatetime()),
   CONSTRAINT UQ_RH_Integridad_Casos_Expediente UNIQUE(ExpedienteID),
-  CONSTRAINT UQ_RH_Integridad_Casos_PublicUUID UNIQUE(PublicUUID),
   CONSTRAINT CK_RH_Integridad_Casos_Confidencial CHECK(Confidencial=1),
   CONSTRAINT FK_RH_Integridad_Casos_Expediente FOREIGN KEY(ExpedienteID) REFERENCES dbo.COA_Expedientes(ExpedienteID)
  );
@@ -51,6 +50,7 @@ BEGIN TRY
   CONSTRAINT UQ_RH_Integridad_CasoConflictos_Asignacion UNIQUE(AsignacionID),
   CONSTRAINT FK_RH_Integridad_Conflictos_Asignacion FOREIGN KEY(AsignacionID) REFERENCES dbo.RH_Integridad_CasoAsignaciones(AsignacionID),
   CONSTRAINT FK_RH_Integridad_Conflictos_Verificador FOREIGN KEY(VerificadoPorUsuarioID) REFERENCES dbo.Usuario_Catalogo(UsuarioID),
+  -- Cross-table COI reviewer independence requires the future trusted SQL case owner.
   CONSTRAINT CK_RH_Integridad_Conflictos_Verificacion CHECK(
    (Verificado=0 AND FechaVerificacionUTC IS NULL AND VerificadoPorUsuarioID IS NULL)
    OR (Verificado=1 AND FechaVerificacionUTC IS NOT NULL AND VerificadoPorUsuarioID IS NOT NULL))

@@ -62,3 +62,19 @@ def test_no_confidential_narratives_in_shared_tables():
     for phrase in ("Testimonio", "Denunciante", "Narrativa"):
         assert phrase not in UP
     assert "FechaUTC datetime2(3)" in UP
+
+def test_no_parallel_public_uuid():
+    assert "PublicUUID uniqueidentifier NOT NULL" not in UP
+    assert "UQ_RH_Integridad_Casos_PublicUUID" not in UP
+    assert "REFERENCES dbo.COA_Expedientes(ExpedienteID)" in UP
+
+
+def test_future_cross_table_conflict_control_not_falsely_claimed():
+    assert "Cross-table COI reviewer independence requires the future trusted SQL case owner." in UP
+
+
+def test_fail_closed_rollback_schema_and_foreign_keys():
+    assert "RH_INTEGRIDAD_ROLLBACK_SCHEMA_NOT_VERIFIED" in DOWN
+    assert "RH_INTEGRIDAD_ROLLBACK_EXTERNAL_DEPENDENCY" in DOWN
+    assert "RH_INTEGRIDAD_ROLLBACK_DATA_PRESENT" in DOWN
+    assert "sys.foreign_keys" in DOWN and "sys.key_constraints" in DOWN
