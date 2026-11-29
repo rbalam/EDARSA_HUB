@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/finanzas/",
+          "backend/core/scheduler/jobs/cxp_sync_job.py",
+          "backend/modules/",
+          "backend/core/"
+        ],
+        "search_terms": [
+          "AUT_TES_PAGOS",
+          "sp_Usuario_CrearAutorizacion",
+          "sp_Usuario_ResolverAutorizacion",
+          "Finanzas_CxP_Sync",
+          "Usuario_Autorizaciones",
+          "Proveedor_Monedas",
+          "RequiereUnidadNegocio",
+          "MonedaID"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-61FE07CAA71070EED7397F7E",
+  "mode": "READ_ONLY",
+  "objective": "CXP Gate 3G-C2A: localizar evidencia reutilizable de vinculo persistente de autorizacion AUT_TES_PAGOS con decision y version, monto exacto, UnidadNegocioID y MonedaID. La auditoria SQL 3G-B2B ya certificada demuestra que Usuario_Autorizaciones tiene Monto y MonedaID pero no UnidadNegocioID y Finanzas_CxP_Sync carece de moneda; no repetirla. Auditar exclusivamente contratos fuente de sincronizacion CxP, repositorios/servicios canonicos de autorizaciones y catálogos monetarios existentes para identificar mecanismo persistente de alcance y moneda de factura, invalidacion/reemision ante cambios y autoridad de SP. Distinguir evidencia de asignacion de autorizadores de persistencia de contexto, no inferir MXN, no hardcode, no usar texto libre como prueba de autorizacion. Entregar alternativas minimas y bloqueo exacto si faltan hechos. No modificar archivos, SQL, Scheduler, permisos, ERP ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FINANZAS_CXP",
+    "conflict_domains": [
+      "FINANZAS_CXP"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
