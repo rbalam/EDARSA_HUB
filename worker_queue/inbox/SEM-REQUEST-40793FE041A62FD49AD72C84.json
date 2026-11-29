@@ -1,0 +1,46 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/tests/test_worker_servidores_health_freshness_profile.py"
+        ],
+        "search_terms": [
+          "register_sql_readonly_profile",
+          "SqlReadonlyProfile",
+          "HAS_PERMS_BY_NAME",
+          "SERVIDORES_HEALTH_FRESHNESS_CONFIG_METADATA"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-40793FE041A62FD49AD72C84",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-INTEGRATIONSTO-WORKERCONTROLP-83553414F56B2218 INTEGRATIONS_TOAST->WORKER_CONTROL_PLANE] Resolver brecha de capacidad para handoff HO-INTEGRATIONSTO-SCHEDULER-CEF0499FF09AAC19: localizar contrato de registro y prueba de perfiles SQL READ_ONLY sellados para verificar permisos efectivos sobre dbo.Scheduler_DistributedLocks sin DML. No repetir auditoria Scheduler, no ejecutar SQL arbitrario, no modificar codigo ni Produccion. Entregar ruta de registro, validaciones y alcance minimo de un perfil especifico; no declarar satisfecha la dependencia original hasta obtener evidencia efectiva.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
