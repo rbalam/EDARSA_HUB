@@ -1,0 +1,67 @@
+{
+  "base_sha": "0f807d00ddfb100eb390852dc3af161e270fcdef",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-11-29T20:21:18Z",
+  "execution_base_sha": "0f807d00ddfb100eb390852dc3af161e270fcdef",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-2CC7CD70F41C95B739CAAE8D",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-11-29T20:23:13Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [
+          "check_failed:pytest"
+        ],
+        "certification": "NOT_CERTIFIED",
+        "evidence_availability": {
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "repository_contract_evidence": "NOT_APPLICABLE",
+          "sql_readonly_evidence": "NOT_APPLICABLE",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "FAILED_RESULT_NO_STRUCTURED_EVIDENCE",
+        "evidence_truncated": false,
+        "failed_checks": [
+          {
+            "assertion_lines": [
+              "E   modules.worker_ingress.service.WorkerIngressError: PREPUBLISH_CONTRACT_INVALID",
+              "FAILED tests/test_worker_mcp_dev_ingress_gate_b.py::test_development_mutation_builds_valid_v2_job_and_publishes_once"
+            ],
+            "output": "============================= test session starts ==============================\nplatform linux -- Python 3.11.18, pytest-9.0.2, pluggy-1.6.0\nrootdir: /tmp/edarsahub-worker-jobs/SEM-REQUEST-D59CD4A2B9795FB8E504791D/backend\nconfigfile: pytest.ini\nplugins: asyncio-1.4.0, anyio-4.12.1\nasyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function\ncollected 5 items\n\ntests/test_worker_mcp_dev_ingress_gate_b.py .F...                        [100%]\n\n=================================== FAILURES ===================================\n_______ test_development_mutation_builds_valid_v2_job_and_publishes_once _______\ntests/test_worker_mcp_dev_ingress_gate_b.py:91: in test_development_mutation_builds_valid_v2_job_and_publishes_once\n    res = service.submit_objective(req, current_user=_admin())\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nmodules/worker_ingress/service.py:759: in submit_objective\n    raise WorkerIngressError(\nE   modules.worker_ingress.service.WorkerIngressError: PREPUBLISH_CONTRACT_INVALID\n------------------------------ Captured log call -------------------------------\nWARNING  edarsahub.worker_ingress:service.py:2908 worker_ingress_semantic_rejected timestamp_utc=2026-11-29T20:14:48Z http_status=400 error_code=PREPUBLISH_CONTRACT_INVALID rejected_field=constraints.change_spec capability=DEVELOPMENT_MUTATION_BOUNDED correlation_id=none\n=========================== short test summary info ============================\nFAILED tests/test_worker_mcp_dev_ingress_gate_b.py::test_development_mutation_builds_valid_v2_job_and_publishes_once\n========================= 1 failed, 4 passed in 0.71s ==========================",
+            "returncode": 1,
+            "status": "FAIL",
+            "type": "pytest"
+          }
+        ],
+        "files_changed": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/tests/test_worker_mcp_dev_ingress_gate_b.py"
+        ],
+        "percent_complete": 80,
+        "production_touched": false,
+        "quality_gate": "FAIL",
+        "result_status": "GIT_TESTS_FAILED",
+        "source_completed_at_utc": "2026-11-29T20:14:48Z",
+        "source_job_id": "SEM-REQUEST-D59CD4A2B9795FB8E504791D",
+        "source_terminal": true,
+        "tests": "FAIL"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-11-29T20:21:18Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
