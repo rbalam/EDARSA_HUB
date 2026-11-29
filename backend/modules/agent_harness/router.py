@@ -29,7 +29,9 @@ def _eligible_skill(step: PlanStep, skill: SkillSpec) -> bool:
         and skill.adoption != 'BLOCKED'
         and skill.domain == step.domain
         and skill.id == step.procedure
-        and set(step.required_capabilities).issubset(skill.required_capabilities)
+        # A plan must declare every capability required by its selected skill.
+        # Otherwise downstream authorization could evaluate an incomplete request.
+        and set(step.required_capabilities) == set(skill.required_capabilities)
         and set(step.required_scopes).issubset(skill.allowed_scopes)
         and RISK_RANK[step.risk] <= RISK_RANK[skill.max_risk]
         and step.data_classification in skill.allowed_data_classifications

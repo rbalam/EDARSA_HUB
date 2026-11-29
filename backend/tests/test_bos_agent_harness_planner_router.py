@@ -76,6 +76,32 @@ def test_router_selects_least_privileged_agent():
     assert decision.executor == 'worker'
 
 
+def test_router_rejects_undeclared_required_skill_capabilities():
+    broader_skill = approved_skill(required_capabilities=('CODE_WRITE', 'SQL_WRITE'))
+    for agent in (
+        approved_agent(),
+        approved_agent(capability_ceiling=('CODE_WRITE', 'SQL_WRITE')),
+    ):
+        with pytest.raises(RouteError, match='NO_ELIGIBLE_ROUTE'):
+            Router().route(step(), [agent], [broader_skill])
+
+
+def test_router_requires_complete_declared_capabilities_in_any_order():
+    item = step(required_capabilities=('SQL_WRITE', 'CODE_WRITE'))
+    skill = approved_skill(required_capabilities=('CODE_WRITE', 'SQL_WRITE'))
+    allowed_agent = approved_agent(capability_ceiling=('CODE_WRITE', 'SQL_WRITE'))
+    decision = Router().route(item, [allowed_agent], [skill])
+    assert decision.skill_id == skill.id
+    assert decision.agent_id == allowed_agent.id
+    with pytest.raises(RouteError, match='NO_ELIGIBLE_ROUTE'):
+        Router().route(item, [approved_agent()], [skill])
+
+
+def test_router_rejects_empty_plan_capabilities_for_nonempty_skill_requirements():
+    with pytest.raises(RouteError, match='NO_ELIGIBLE_ROUTE'):
+        Router().route(step(required_capabilities=()), [approved_agent()], [approved_skill()])
+
+
 def test_router_fails_closed_when_agent_capability_is_insufficient():
     agent = approved_agent(capability_ceiling=())
     with pytest.raises(RouteError, match='NO_ELIGIBLE_ROUTE'):
