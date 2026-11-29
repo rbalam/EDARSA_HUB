@@ -1,0 +1,55 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 80,
+        "paths": [
+          "backend/core/",
+          "tools/mirror_sync/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "migration_runner",
+          "apply_migration",
+          "run_migrations",
+          "SQL_MIGRATION",
+          "sql_sandbox",
+          "SQL_TEST_DATABASE",
+          "SQLSERVER_TEST_DATABASE",
+          "EDARSAHUB_TEST",
+          "EDARSAHUB_DEV",
+          "_rollback.sql",
+          "migration_ledger",
+          "migration_history"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-BACA87AAEA24090ED953AE84",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-FINANZASCXP-WORKERCONTROLP-DF168AF117920541 FINANZAS_CXP->WORKER_CONTROL_PLANE] FINANZAS_CXP Gate 3G-B2C: WK Worker 6.0 / WORKER_CONTROL_PLANE debe identificar y habilitar, mediante infraestructura y autorizaciones canonicas existentes, la via de validacion fisica aislada de las migraciones forward/rollback de idempotencia certificadas en dc87f799c091d9e130b2eab325dbeaa3fa567bb0. Evidencia 3G-B2B SEM-REQUEST-3CD81085060F66DCE60D0E5E confirma ausencia de las cuatro guardas en EDARSAHUB auditado. No aplicar migracion a esa base, no ejecutar DDL/DML, no crear infraestructura paralela ni conceder permisos por handoff. Identificar entorno SQL no productivo aislado verificable, mecanismo canonico de migraciones, exclusiones de rollback en ejecutor, identidad DBA acotada y autorizacion separada; definir pruebas forward, reejecucion, duplicados, concurrencia y rollback con y sin referencias. Devolver via exacta o bloqueo concreto. No repetir auditoria metadata ni afectar otros dominios.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
