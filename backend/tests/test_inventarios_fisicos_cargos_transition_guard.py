@@ -50,7 +50,9 @@ class FakeCursor:
 
 
 class FakeConnection:
-    def __init__(self, affected=1, row=None, fail_execute=False, audit_affected=1, fail_audit=False):
+    def __init__(self, affected=1, row=None, fail_execute=False, audit_affected=1, fail_audit=False, fail_workflow=False, workflow_cerrado=True):
+        self.fail_workflow = fail_workflow
+        self.workflow_cerrado = workflow_cerrado
         self.audit_affected = audit_affected
         self.fail_audit = fail_audit
         self.affected = affected
@@ -79,6 +81,12 @@ class FakeRepo:
     def __init__(self, conn):
         self.conn = conn
         self.opened = False
+
+    def _cerrar_workflow_por_aplicacion(self, cursor, row):
+        self.conn.events.append("workflow_close")
+        if self.conn.fail_workflow:
+            raise RuntimeError("simulated workflow failure")
+        return self.conn.workflow_cerrado
 
     def _get_connection(self):
         self.opened = True
@@ -113,6 +121,7 @@ def test_single_transition_is_guarded_and_read_before_commit():
     conn = FakeConnection(row={"EstatusCargo": "APLICADO"})
     result = _run(conn)
     assert result["estatus_cargo"] == "APLICADO"
+    assert result["workflow_cerrado"] is True
     assert result["log_id"] == conn.calls[2][1][0]
     assert conn.calls[2][1][1:4] == ("C1", "APLICAR", "U1")
     assert conn.calls[2][1][6:8] == ("AUTORIZADO", "APLICADO")
@@ -121,7 +130,7 @@ def test_single_transition_is_guarded_and_read_before_commit():
         ("APLICADO", "C1", "AUTORIZADO"),
     )
     assert conn.calls[1][1] == ("C1",)
-    assert conn.events == ["execute", "execute", "fetch", "execute", "commit", "cursor_close", "connection_close"]
+    assert conn.events == ["execute", "execute", "fetch", "execute", "workflow_close", "commit", "cursor_close", "connection_close"]
 
 
 def test_stale_transition_has_no_success_or_read():
@@ -216,3 +225,110 @@ def test_audit_required_before_opening_connection():
         asyncio.run(_isolated_update()(repo, "C1", {"estatus_cargo": "APLICADO"},
             estado_esperado="AUTORIZADO", log_repo=FakeLogRepo(), log_datos={}))
     assert not repo.opened
+
+
+def test_workflow_failure_rolls_back_cargo_and_audit():
+    conn = FakeConnection(row={"EstatusCargo": "APLICADO"}, fail_workflow=True)
+    with pytest.raises(RuntimeError, match="simulated workflow failure"):
+        _run(conn)
+    assert conn.events == ["execute", "execute", "fetch", "execute", "workflow_close",
+                           "rollback", "cursor_close", "connection_close"]
+
+
+def test_application_can_leave_workflow_open_when_pending():
+    conn = FakeConnection(row={"EstatusCargo": "APLICADO"}, workflow_cerrado=False)
+    assert _run(conn)["workflow_cerrado"] is False
+    assert conn.events[-4:] == ["workflow_close", "commit", "cursor_close", "connection_close"]
+
+
+def test_non_application_does_not_close_workflow():
+    conn = FakeConnection(row={"EstatusCargo": "AUTORIZADO"})
+    result = _run(conn, estado="PENDIENTE", datos={"estatus_cargo": "AUTORIZADO"})
+    assert "workflow_cerrado" not in result
+    assert "workflow_close" not in conn.events
+
+
+class ClosureCursor:
+    def __init__(self, rows, affected=1):
+        self.rows = iter(rows)
+        self.rowcount = affected
+        self.calls = []
+
+    def execute(self, sql, params):
+        self.calls.append((sql, params))
+
+    def fetchone(self):
+        return next(self.rows)
+
+
+def _closure(cursor, row=None):
+    method = _method(_REPO, "CargosEconomicosRepository", "_cerrar_workflow_por_aplicacion")
+    # Remove only the canonical table-map import so the test remains isolated.
+    imports = [n for n in method.body if isinstance(n, ast.ImportFrom)]
+    assert len(imports) == 1 and imports[0].module == "sql_base_repository"
+    assert imports[0].names[0].name == "COLLECTION_TO_TABLE_MAP"
+    method.body.remove(imports[0])
+    ns = {"Dict": Dict, "COLLECTION_TO_TABLE_MAP": {
+        "workflow_inventarios": "Workflow_Inventarios",
+        "responsabilidad_economica": "Operativo_ResponsabilidadEconomica"}}
+    exec(compile(ast.Module(body=[method], type_ignores=[]), str(_REPO), "exec"), ns)
+    from types import SimpleNamespace
+    repo = SimpleNamespace(table_name="Operativo_CargosResponsabilidad", _get_timestamp=lambda: "UTC")
+    return ns[method.name](repo, cursor, {"WorkflowID": "W1", "ResponsabilidadID": "R1"} if row is None else row)
+
+
+def test_workflow_close_uses_only_physical_columns_and_expected_state():
+    cursor = ClosureCursor([{"EstadoWorkflow": "EN_REVISION_FINANCIERA"}, {"Estado": "APROBADO"}, None, None])
+    assert _closure(cursor) is True
+    assert len(cursor.calls) == 5
+    assert "UPDLOCK, HOLDLOCK" in cursor.calls[0][0]
+    assert "NOT EXISTS" in cursor.calls[3][0]
+    sql, params = cursor.calls[4]
+    assert sql == ("UPDATE Workflow_Inventarios SET EstadoWorkflow = %s, FechaUltimaActualizacion = %s "
+                   "WHERE WorkflowID = %s AND EstadoWorkflow = %s")
+    assert params == ("CERRADO", "UTC", "W1", "EN_REVISION_FINANCIERA")
+
+
+@pytest.mark.parametrize("pending", [
+    [{"CargoID": "C2"}],
+    [None, {"ResponsabilidadID": "R2"}],
+])
+def test_pending_items_leave_workflow_open(pending):
+    cursor = ClosureCursor([{"EstadoWorkflow": "EN_REVISION_FINANCIERA"}, {"Estado": "APROBADO"}, *pending])
+    assert _closure(cursor) is False
+    assert not any(sql.startswith("UPDATE") for sql, _ in cursor.calls)
+
+
+@pytest.mark.parametrize("workflow", [None, {"EstadoWorkflow": "CERRADO"}, {"EstadoWorkflow": None}])
+def test_missing_or_wrong_workflow_fails_closed(workflow):
+    cursor = ClosureCursor([workflow])
+    with pytest.raises(RuntimeError, match="CARGO_WORKFLOW_NOT_IN_FINANCIAL_REVIEW"):
+        _closure(cursor)
+
+
+@pytest.mark.parametrize("responsabilidad", [None, {"Estado": "EN_DISPUTA"}, {"Estado": None}])
+def test_missing_or_unapproved_responsibility_fails_closed(responsabilidad):
+    cursor = ClosureCursor([{"EstadoWorkflow": "EN_REVISION_FINANCIERA"}, responsabilidad])
+    with pytest.raises(RuntimeError, match="CARGO_RESPONSIBILITY_NOT_APPROVED"):
+        _closure(cursor)
+
+
+@pytest.mark.parametrize("affected", [0, -1, 2])
+def test_unexpected_workflow_update_rolls_back(affected):
+    cursor = ClosureCursor([{"EstadoWorkflow": "EN_REVISION_FINANCIERA"}, {"Estado": "APROBADO"}, None, None], affected)
+    with pytest.raises(RuntimeError, match="CARGO_WORKFLOW_CLOSE_UNEXPECTED_ROWCOUNT"):
+        _closure(cursor)
+
+
+def test_missing_references_prevent_sql():
+    cursor = ClosureCursor([])
+    with pytest.raises(RuntimeError, match="CARGO_WORKFLOW_REFERENCE_REQUIRED"):
+        _closure(cursor, {})
+    assert not cursor.calls
+
+
+def test_no_second_workflow_commit_or_notification_before_result():
+    method = _method(_SERVICE, "CargosService", "aplicar_cargo")
+    attrs = [n.attr for n in ast.walk(method) if isinstance(n, ast.Attribute)]
+    assert "_cerrar_workflow_si_corresponde" not in attrs
+    assert ast.unparse(method).index("actualizado['workflow_cerrado']") < ast.unparse(method).index("_notificar_cargo_aplicado")

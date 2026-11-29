@@ -240,6 +240,8 @@ class CargosEconomicosRepository(SQLBaseRepository):
             if not log_id:
                 raise RuntimeError("CARGO_AUDIT_ID_MISSING")
             result["log_id"] = log_id
+            if datos["estatus_cargo"] == "APLICADO":
+                result["workflow_cerrado"] = self._cerrar_workflow_por_aplicacion(cursor, row)
             conn.commit()
             return result
         except Exception:
@@ -251,6 +253,62 @@ class CargosEconomicosRepository(SQLBaseRepository):
                     cursor.close()
             finally:
                 conn.close()
+
+    def _cerrar_workflow_por_aplicacion(self, cursor, row: Dict) -> bool:
+        """Cierre dentro de la transaccion del cargo, sin confirmar por separado."""
+        workflow_id = row.get("WorkflowID")
+        responsabilidad_id = row.get("ResponsabilidadID")
+        if not workflow_id or not responsabilidad_id:
+            raise RuntimeError("CARGO_WORKFLOW_REFERENCE_REQUIRED")
+        # Reutilizar el catalogo canonico de tablas del repositorio SQL.
+        from .sql_base_repository import COLLECTION_TO_TABLE_MAP
+        workflows = COLLECTION_TO_TABLE_MAP["workflow_inventarios"]
+        responsabilidades = COLLECTION_TO_TABLE_MAP["responsabilidad_economica"]
+        cursor.execute(
+            f"SELECT EstadoWorkflow FROM {workflows} WITH (UPDLOCK, HOLDLOCK) WHERE WorkflowID = %s",
+            (workflow_id,),
+        )
+        workflow = cursor.fetchone()
+        if not workflow or workflow.get("EstadoWorkflow") != "EN_REVISION_FINANCIERA":
+            raise RuntimeError("CARGO_WORKFLOW_NOT_IN_FINANCIAL_REVIEW")
+
+        cursor.execute(
+            f"SELECT Estado FROM {responsabilidades} WITH (UPDLOCK, HOLDLOCK) "
+            "WHERE ResponsabilidadID = %s AND WorkflowID = %s",
+            (responsabilidad_id, workflow_id),
+        )
+        responsabilidad = cursor.fetchone()
+        if not responsabilidad or responsabilidad.get("Estado") != "APROBADO":
+            raise RuntimeError("CARGO_RESPONSIBILITY_NOT_APPROVED")
+
+        # No cerrar si quedan otros cargos o responsabilidades sin resolver.
+        cursor.execute(
+            f"SELECT TOP 1 CargoID FROM {self.table_name} WITH (UPDLOCK, HOLDLOCK) "
+            "WHERE WorkflowID = %s AND (EstatusCargo IS NULL OR "
+            "EstatusCargo NOT IN (%s, %s, %s, %s))",
+            (workflow_id, "APLICADO", "RECHAZADO", "REVERTIDO", "CANCELADO"),
+        )
+        if cursor.fetchone():
+            return False
+        cursor.execute(
+            f"SELECT TOP 1 r.ResponsabilidadID FROM {responsabilidades} r WITH (UPDLOCK, HOLDLOCK) "
+            "WHERE r.WorkflowID = %s AND (r.Estado IS NULL OR "
+            "(r.Estado NOT IN (%s, %s) AND (r.Estado <> %s OR NOT EXISTS ("
+            f"SELECT 1 FROM {self.table_name} c WITH (UPDLOCK, HOLDLOCK) "
+            "WHERE c.WorkflowID = r.WorkflowID AND c.ResponsabilidadID = r.ResponsabilidadID "
+            "AND c.EstatusCargo = %s))))",
+            (workflow_id, "RECHAZADO", "EXONERADO", "APROBADO", "APLICADO"),
+        )
+        if cursor.fetchone():
+            return False
+        cursor.execute(
+            f"UPDATE {workflows} SET EstadoWorkflow = %s, FechaUltimaActualizacion = %s "
+            "WHERE WorkflowID = %s AND EstadoWorkflow = %s",
+            ("CERRADO", self._get_timestamp(), workflow_id, "EN_REVISION_FINANCIERA"),
+        )
+        if cursor.rowcount != 1:
+            raise RuntimeError("CARGO_WORKFLOW_CLOSE_UNEXPECTED_ROWCOUNT")
+        return True
 
     async def listar_con_filtros(
         self,

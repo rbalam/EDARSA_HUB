@@ -397,10 +397,8 @@ class CargosService:
             raise TransicionInvalidaError("El cargo cambio de estado; actualice y vuelva a consultar.")
         log_id = actualizado["log_id"]
         
-        # Actualizar estado del workflow a CERRADO
-        workflow_id = cargo.get("workflow_id")
-        if workflow_id:
-            await self._cerrar_workflow_si_corresponde(workflow_id, cargo_id)
+        # El repositorio confirma cargo, bitacora y cierre elegible en la misma transaccion.
+        workflow_cerrado = actualizado["workflow_cerrado"]
         
         # NOTIFICACIÓN: Alertar al responsable del cargo aplicado (NO debe romper el flujo)
         await self._notificar_cargo_aplicado(cargo, monto)
@@ -413,7 +411,8 @@ class CargosService:
             accion=AccionCargo.APLICAR,
             estatus_anterior=EstatusCargo(estatus_actual),
             estatus_nuevo=EstatusCargo.APLICADO,
-            mensaje=f"Cargo APLICADO formalmente. Monto: ${monto:,.2f} MXN. Listo para integración con nómina.",
+            mensaje=(f"Cargo APLICADO formalmente. Monto: ${monto:,.2f} MXN. "
+                     + ("Workflow cerrado." if workflow_cerrado else "Workflow en revisión financiera; quedan pendientes.")),
             log_id=log_id
         )
     
@@ -741,24 +740,6 @@ class CargosService:
                 f"Tu rol: {usuario_rol}"
             )
     
-    async def _cerrar_workflow_si_corresponde(self, workflow_id: str, cargo_id: str):
-        """Cierra el workflow si el cargo fue aplicado (FASE B-P2: SQL)."""
-        try:
-            # FASE B-P2: Usar método SQL de repositorio
-            result = self.workflow_repo.find_one_and_update(
-                {"id": workflow_id},
-                {"$set": {
-                    "estado_workflow": "CERRADO",
-                    "cerrado_por_cargo": cargo_id,
-                    "fecha_ultima_actualizacion": datetime.now(timezone.utc)
-                }},
-                return_document=True
-            )
-            if result:
-                logger.info(f"Workflow {workflow_id} cerrado tras aplicación de cargo {cargo_id}")
-        except Exception as e:
-            logger.warning(f"No se pudo cerrar workflow {workflow_id}: {e}")
-
     async def _notificar_cargo_aplicado(self, cargo: Dict, monto: float):
         """
         Envía notificación de cargo aplicado al responsable.
