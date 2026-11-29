@@ -2385,6 +2385,81 @@ register_sql_readonly_profile(
 )
 
 
+# IA Assistant: metadata discovery only, never a model catalog or data reader.
+_IA_INFERENCE_METADATA_SCOPE_SQL = (
+    "WITH target_objects AS ("
+    "SELECT o.object_id, s.name AS schema_name, o.name AS object_name, "
+    "o.type AS object_type FROM sys.objects o "
+    "JOIN sys.schemas s ON s.schema_id=o.schema_id "
+    "WHERE o.is_ms_shipped=0 AND o.type IN ('U','V') AND ("
+    "LOWER(s.name) IN ('ia','ai','llm','ai_gateway','agent_harness','jarvis') "
+    "OR LOWER(o.name) LIKE 'ia[_]%' OR LOWER(o.name) LIKE 'ai[_]%' "
+    "OR LOWER(o.name) LIKE 'llm[_]%' OR LOWER(o.name) LIKE 'jarvis[_]%' "
+    "OR LOWER(o.name) LIKE '%[_]ia[_]%' OR LOWER(o.name) LIKE '%[_]ai[_]%' "
+    "OR LOWER(o.name) LIKE '%[_]ia' OR LOWER(o.name) LIKE '%[_]ai' "
+    "OR LOWER(o.name) LIKE '%inferencia%' OR LOWER(o.name) LIKE '%inference%' "
+    "OR LOWER(o.name) LIKE '%aigateway%' OR LOWER(o.name) LIKE '%ai[_]gateway%' "
+    "OR LOWER(o.name) LIKE '%llm%' OR LOWER(o.name) LIKE '%agent[_]harness%'"
+    ")) "
+)
+
+
+register_sql_readonly_profile(
+    SqlReadonlyProfile(
+        profile_code="IA_INFERENCE_SCHEMA_METADATA",
+        description="Metadatos visibles de objetos IA/inferencia; sin filas de negocio ni secretos.",
+        bounded_contexts=("IA_ASSISTANT", "WORKER_CONTROL_PLANE"),
+        queries=(
+            {
+                "name": "ia_inference_metadata_identity",
+                "sql": (
+                    "SELECT DB_NAME() AS database_name, SUSER_SNAME() AS login_name, "
+                    "USER_NAME() AS database_user, "
+                    "HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','VIEW DEFINITION') "
+                    "AS database_metadata_visibility"
+                ),
+            },
+            {
+                "name": "ia_inference_metadata_objects",
+                "sql": _IA_INFERENCE_METADATA_SCOPE_SQL + (
+                    "SELECT schema_name, object_name, object_type, "
+                    "COUNT_BIG(*) OVER() AS total_rows FROM target_objects "
+                    "ORDER BY schema_name,object_name"
+                ),
+            },
+            {
+                "name": "ia_inference_metadata_columns",
+                "sql": _IA_INFERENCE_METADATA_SCOPE_SQL + (
+                    "SELECT o.schema_name,o.object_name,c.column_id,c.name AS column_name, "
+                    "ty.name AS type_name,c.max_length,c.precision,c.scale,c.is_nullable, "
+                    "COUNT_BIG(*) OVER() AS total_rows FROM target_objects o "
+                    "JOIN sys.columns c ON c.object_id=o.object_id "
+                    "JOIN sys.types ty ON ty.user_type_id=c.user_type_id "
+                    "ORDER BY o.schema_name,o.object_name,c.column_id"
+                ),
+            },
+            {
+                "name": "ia_inference_metadata_relationships",
+                "sql": _IA_INFERENCE_METADATA_SCOPE_SQL + (
+                    "SELECT o.schema_name,o.object_name,pc.name AS column_name, "
+                    "rs.name AS referenced_schema,ro.name AS referenced_object, "
+                    "rc.name AS referenced_column,COUNT_BIG(*) OVER() AS total_rows "
+                    "FROM target_objects o "
+                    "JOIN sys.foreign_key_columns fkc ON fkc.parent_object_id=o.object_id "
+                    "JOIN sys.columns pc ON pc.object_id=o.object_id "
+                    "AND pc.column_id=fkc.parent_column_id "
+                    "JOIN sys.objects ro ON ro.object_id=fkc.referenced_object_id "
+                    "JOIN sys.schemas rs ON rs.schema_id=ro.schema_id "
+                    "JOIN sys.columns rc ON rc.object_id=ro.object_id "
+                    "AND rc.column_id=fkc.referenced_column_id "
+                    "ORDER BY o.schema_name,o.object_name,pc.name,rs.name,ro.name,rc.name"
+                ),
+            },
+        ),
+    )
+)
+
+
 def _sql_readonly_profile_audit_builder(request: Mapping[str, Any]) -> dict[str, Any]:
     context = _g3_context(request)
     c = _g3_constraints(request, {"profile_code"})
