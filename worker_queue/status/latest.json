@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "41cfcd17dc1853417680107899e0b412aea02e24",
-  "generated_at_utc": "2026-11-29T01:31:00Z",
+  "generated_at_utc": "2026-11-29T01:32:21Z",
   "history": {
     "done_total_local": 2495,
     "pending_total_local": 0,
@@ -16,43 +16,37 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 3045,
+      "age_seconds": 3126,
       "job_id": "SEM-REQUEST-04281241A8D531A04F22C536",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2683,
+      "age_seconds": 2763,
       "job_id": "SEM-REQUEST-0985C17C8E38D0A5ADCDF881",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2881,
+      "age_seconds": 2961,
       "job_id": "SEM-REQUEST-1425DDCA59519433FD7A9773",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3571,
-      "job_id": "SEM-REQUEST-A6E315D8EC33B1C7ED7DE5CF",
-      "reason": null,
-      "state": "RESULT_READY"
-    },
-    {
-      "age_seconds": 3207,
+      "age_seconds": 3288,
       "job_id": "SEM-REQUEST-A99B6EFFDEF6AA70F2EFB981",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2990,
+      "age_seconds": 3071,
       "job_id": "SEM-REQUEST-C14FA78DF801F6693989E747",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 249,
+      "age_seconds": 330,
       "job_id": "SEM-REQUEST-F2C2777735063818CD481DDC",
       "reason": null,
       "state": "RESULT_READY"
@@ -66,14 +60,14 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 7,
+  "queue_result_ready_recent": 6,
   "queue_running": 0,
   "remote_development_sha": "41cfcd17dc1853417680107899e0b412aea02e24",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-11-29T01:30:57Z",
-    "last_receive_utc": "2026-11-29T01:30:52Z",
+    "last_cycle_utc": "2026-11-29T01:32:18Z",
+    "last_receive_utc": "2026-11-29T01:32:12Z",
     "last_terminal_utc": "2026-11-29T01:26:51Z",
     "pid": "3575356",
     "runtime_fingerprint": {
