@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/cava_socios/audit_snapshot_repository.py",
+          "backend/modules/cava_socios/investigation_repository_sql.py",
+          "backend/tests/test_cava_socios_audit_snapshot_repository.py",
+          "backend/tests/test_cava_socios_investigation_repository_sql.py",
+          "backend/core/connections/edarsahub_writer_connection.py"
+        ],
+        "search_terms": [
+          "autocommit",
+          "SQLWriterIdentity",
+          "UPDLOCK",
+          "commit",
+          "rollback",
+          "SQLInvestigationRepository",
+          "SqlAuditSnapshotRepository",
+          "execute"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-C21BCDD76F8CD0B5FF2158D5",
+  "mode": "READ_ONLY",
+  "objective": "G1-P0-01B6 bounded read-only audit of Cava Socios SQL audit snapshot and investigation repositories, canonical SQL writer contracts, parameter marker and connection transaction compatibility; identify missing tests and fail-closed blockers. Do not change source, run SQL or access Production.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CAVA_SOCIOS",
+    "conflict_domains": [
+      "CAVA_SOCIOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
