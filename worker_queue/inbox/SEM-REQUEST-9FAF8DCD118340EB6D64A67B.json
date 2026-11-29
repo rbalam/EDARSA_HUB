@@ -1,0 +1,74 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "def query_incidents(\n",
+      "path": "backend/modules/worker_console/contract.py",
+      "replacement": "\ndef build_worker_incident_provenance_readonly_queries(\n    *,\n    source_job_id: str,\n    repair_job_id: str,\n    capability_code: str,\n    problem_signature: str,\n) -> List[Dict[str, str]]:\n    \"\"\"Build sealed, aggregate-only canonical SQL reads; never accept raw SQL.\n\n    Every external value is validated against a non-quotable alphabet before\n    insertion as a Unicode SQL literal. All equality tests are exact.\n    No incident identifiers, email addresses or recovery events are selected.\n    \"\"\"\n    import re\n\n    token = re.compile(r\"^[A-Z0-9][A-Z0-9._-]{2,120}$\")\n    def _clean_token(value: str) -> str:\n        candidate = str(value or \"\").strip().upper()\n        if not token.fullmatch(candidate):\n            raise ValueError(\"WORKER_PROVENANCE_SELECTOR_INVALID\")\n        return candidate\n\n    src = _clean_token(source_job_id)\n    repair = _clean_token(repair_job_id)\n    capability = _clean_token(capability_code)\n    signature = str(problem_signature or \"\").strip().lower()\n    if not re.fullmatch(r\"[0-9a-f]{20,64}\", signature):\n        raise ValueError(\"WORKER_PROVENANCE_SIGNATURE_INVALID\")\n\n    incident_sql = (\n        \"SELECT COUNT_BIG(*) AS candidate_count, \"\n        f\"COALESCE(SUM(CASE WHEN SourceJobID=N'{src}' THEN 1 ELSE 0 END),0) AS source_exact_count, \"\n        f\"COALESCE(SUM(CASE WHEN RepairJobID=N'{repair}' THEN 1 ELSE 0 END),0) AS repair_exact_count, \"\n        f\"COALESCE(SUM(CASE WHEN SourceJobID=N'{src}' AND RepairJobID=N'{repair}' \"\n        f\"AND ProblemSignature=N'{signature}' THEN 1 ELSE 0 END),0) AS complete_link_count \"\n        \"FROM dbo.Sys_Worker_Incidents \"\n        \"WHERE ProjectID=N'EDARSAHUB' AND (\"\n        f\"SourceJobID=N'{src}' OR RepairJobID=N'{repair}' OR ProblemSignature=N'{signature}')\"\n    )\n    registry_sql = (\n        \"SELECT COUNT_BIG(*) AS learned_capability_count, \"\n        f\"COALESCE(SUM(CASE WHEN SourceJobID=N'{src}' AND CertifiedRepairJobID=N'{repair}' \"\n        \"AND UPPER(ISNULL(CertificationStatus,N''))=N'CERTIFIED' \"\n        \"THEN 1 ELSE 0 END),0) AS certified_registry_link_count \"\n        \"FROM dbo.Sys_Worker_Capabilities \"\n        f\"WHERE CapabilityCode=N'{capability}' AND CapabilityKind=N'LEARNED_REPAIR'\"\n    )\n    return [\n        {\"name\": \"worker_incident_exact_counts\", \"sql\": incident_sql},\n        {\"name\": \"worker_capability_exact_counts\", \"sql\": registry_sql},\n    ]\n\n\ndef query_incidents(\n",
+      "source_sha256": "dce1e80cde87ca92690fd7e33f9aa1438716188747309e3522226e53ea4a82b6",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "_CAPABILITY_METADATA[\"PREPARED_CHANGE_LIFECYCLE\"] = {\n    \"bounded_context_rule\": \"ANY_VALID_TOKEN\",\n    \"allowed_constraints\": _PREPARED_CHANGE_ALLOWED_CONSTRAINTS,\n    \"allowed_path_roots\": (),\n}\n",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "_CAPABILITY_METADATA[\"PREPARED_CHANGE_LIFECYCLE\"] = {\n    \"bounded_context_rule\": \"ANY_VALID_TOKEN\",\n    \"allowed_constraints\": _PREPARED_CHANGE_ALLOWED_CONSTRAINTS,\n    \"allowed_path_roots\": (),\n}\n\n\n# Gate7C: globally scoped provenance aggregates require an authenticated SQL\n# SUPERADMIN. An explicit console-view permission alone is insufficient until\n# tenant/domain scope can be carried through the canonical semantic boundary.\ndef _worker_incident_provenance_readonly_submitter(\n    request: Mapping[str, Any],\n    requester: Mapping[str, Any],\n) -> dict[str, Any]:\n    context = _g3_context(request)\n    if context != \"WORKER_CONSOLE\":\n        raise SemanticCapabilityError(\"WORKER_PROVENANCE_DOMAIN_FORBIDDEN\")\n    c = _g3_constraints(\n        request,\n        {\"source_job_id\", \"repair_job_id\", \"capability_code\", \"problem_signature\"},\n    )\n    from modules.worker_console import contract as console_contract\n    from modules.worker_console import routes as console_routes\n    from . import service as ingress_service\n\n    email = str(requester.get(\"email\") or \"\").strip().lower()\n    if not email or \"@\" not in email:\n        raise SemanticCapabilityError(\"WORKER_PROVENANCE_IDENTITY_REQUIRED\")\n    authority = console_routes._check_sql_worker_console_authority(email)\n    if not isinstance(authority, dict) or not authority.get(\"authorized\") or not authority.get(\"is_superadmin\"):\n        raise SemanticCapabilityError(\"WORKER_PROVENANCE_SQL_SUPERADMIN_REQUIRED\")\n\n    try:\n        queries = console_contract.build_worker_incident_provenance_readonly_queries(\n            source_job_id=c.get(\"source_job_id\"),\n            repair_job_id=c.get(\"repair_job_id\"),\n            capability_code=c.get(\"capability_code\"),\n            problem_signature=c.get(\"problem_signature\"),\n        )\n    except ValueError as exc:\n        raise SemanticCapabilityError(str(exc)) from exc\n\n    job_id = ingress_service._semantic_job_id(request, requester_email=email)\n    raw_job = {\n        \"job_id\": job_id,\n        \"objective\": str(request.get(\"objective\") or \"\"),\n        \"mode\": \"READ_ONLY_SQL\",\n        \"actions\": [],\n        \"checks\": [{\n            \"type\": \"sql_readonly_audit\",\n            \"source\": \"EDARSAHUB\",\n            \"queries\": queries,\n        }],\n        \"scheduling\": _g3_scheduling(context),\n    }\n    publication = ingress_service.submit_job(\n        raw_job, current_user={\"email\": email},\n    )\n    state = str((publication.get(\"publication\") or {}).get(\"status\") or \"\").upper()\n    published_job_id = str(publication.get(\"job_id\") or \"\")\n    if state not in {\"PUBLISHED\", \"EXISTS\"} or published_job_id != job_id:\n        raise SemanticCapabilityError(\"WORKER_PROVENANCE_PUBLICATION_UNVERIFIED\")\n    return {\n        \"publication\": {\n            \"publication_status\": state,\n            \"repair_job_id\": published_job_id,\n        },\n        \"job_id\": published_job_id,\n        \"production_touched\": False,\n    }\n\n\nregister_capability(\n    SemanticCapability(\n        code=\"WORKER_INCIDENT_PROVENANCE_READONLY\",\n        modes=(\"READ_ONLY_SQL\",),\n        submitter=_worker_incident_provenance_readonly_submitter,\n    )\n)\n_CAPABILITY_METADATA[\"WORKER_INCIDENT_PROVENANCE_READONLY\"] = {\n    \"bounded_context_rule\": \"WORKER_CONSOLE\",\n    \"allowed_constraints\": (\n        \"source_job_id\", \"repair_job_id\", \"capability_code\", \"problem_signature\",\n    ),\n    \"allowed_path_roots\": (),\n}\n",
+      "source_sha256": "76e8da1ef2f2a92a3b9e1492e70f96d6d4f182fd937f04d0ad949b81f02572da",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        assert token in jsx, f\"Token esperado faltante en WorkerConsole.jsx: {token}\"\n",
+      "path": "backend/tests/test_worker_gate_m2_console_rbac_sql.py",
+      "replacement": "        assert token in jsx, f\"Token esperado faltante en WorkerConsole.jsx: {token}\"\n\n\n\ndef test_worker_incident_provenance_exact_aggregate_sql_no_raw_rows():\n    queries = C.build_worker_incident_provenance_readonly_queries(\n        source_job_id=\"SEM-REQUEST-14446006023FD9F0BD75B226\",\n        repair_job_id=\"EDARSAHUB-BOS-WK60-R2-A-IDEMPOTENT-DRAFT-RECOVERY-20261125\",\n        capability_code=\"JOB_DRAFT_IDEMPOTENT_RECOVERY\",\n        problem_signature=\"67ac8f8f5eb27902b8bd\",\n    )\n    assert [q[\"name\"] for q in queries] == [\n        \"worker_incident_exact_counts\", \"worker_capability_exact_counts\",\n    ]\n    for query in queries:\n        sql = query[\"sql\"]\n        assert \"COUNT_BIG(*)\" in sql\n        assert \" LIKE \" not in sql.upper()\n        assert \"OwnerEmail\" not in sql and \"RecoveryEvents\" not in sql\n        assert \"INSERT \" not in sql.upper() and \"DELETE \" not in sql.upper()\n    assert \"SourceJobID=N'SEM-REQUEST-14446006023FD9F0BD75B226'\" in queries[0][\"sql\"]\n    assert \"CertifiedRepairJobID=N'EDARSAHUB-BOS-WK60-R2-A-IDEMPOTENT-DRAFT-RECOVERY-20261125'\" in queries[1][\"sql\"]\n\n\n@pytest.mark.parametrize(\"field,value\", [\n    (\"source_job_id\", \"SRC-1' OR 1=1--\"),\n    (\"repair_job_id\", \"REPAIR'\"),\n    (\"capability_code\", \"X;DROP\"),\n    (\"problem_signature\", \"not-a-hex-fingerprint\"),\n])\ndef test_worker_incident_provenance_rejects_invalid_selectors(field, value):\n    kwargs = dict(\n        source_job_id=\"SEM-REQUEST-14446006023FD9F0BD75B226\",\n        repair_job_id=\"EDARSAHUB-BOS-WK60-R2-A-IDEMPOTENT-DRAFT-RECOVERY-20261125\",\n        capability_code=\"JOB_DRAFT_IDEMPOTENT_RECOVERY\",\n        problem_signature=\"67ac8f8f5eb27902b8bd\",\n    )\n    kwargs[field] = value\n    with pytest.raises(ValueError):\n        C.build_worker_incident_provenance_readonly_queries(**kwargs)\n\n\ndef test_worker_incident_provenance_semantic_requires_sql_superadmin(monkeypatch):\n    from modules.worker_ingress import semantic_capabilities as SC\n\n    payload = {\n        \"objective\": \"Read exact historical incident aggregate provenance\",\n        \"bounded_context\": \"WORKER_CONSOLE\",\n        \"mode\": \"READ_ONLY_SQL\",\n        \"request_key\": \"unit-test-provenance-gate7c\",\n        \"constraints\": dict(\n            source_job_id=\"SEM-REQUEST-14446006023FD9F0BD75B226\",\n            repair_job_id=\"EDARSAHUB-BOS-WK60-R2-A-IDEMPOTENT-DRAFT-RECOVERY-20261125\",\n            capability_code=\"JOB_DRAFT_IDEMPOTENT_RECOVERY\",\n            problem_signature=\"67ac8f8f5eb27902b8bd\",\n        ),\n    }\n    submit = SC.resolve_capability(\"WORKER_INCIDENT_PROVENANCE_READONLY\").submitter\n    assert callable(submit)\n    for access in [\n        {\"authorized\": False, \"is_superadmin\": False},\n        {\"authorized\": True, \"is_superadmin\": False},\n    ]:\n        monkeypatch.setattr(R, \"_check_sql_worker_console_authority\", lambda email, a=access: a)\n        with pytest.raises(SC.SemanticCapabilityError, match=\"WORKER_PROVENANCE_SQL_SUPERADMIN_REQUIRED\"):\n            submit(payload, {\"email\": \"test@example.com\"})\n\n\ndef test_worker_incident_provenance_semantic_publishes_only_canonical_readonly_sql(monkeypatch):\n    from modules.worker_ingress import semantic_capabilities as SC\n    from modules.worker_ingress import service as S\n\n    monkeypatch.setattr(\n        R, \"_check_sql_worker_console_authority\",\n        lambda email: {\"authorized\": True, \"is_superadmin\": True},\n    )\n    seen = []\n\n    def fake_submit(job, *, current_user):\n        seen.append((job, current_user))\n        return {\n            \"status\": \"SUBMITTED\",\n            \"job_id\": job[\"job_id\"],\n            \"publication\": {\"status\": \"PUBLISHED\"},\n            \"production_touched\": False,\n        }\n\n    monkeypatch.setattr(S, \"submit_job\", fake_submit)\n    payload = {\n        \"objective\": \"Read exact historical incident aggregate provenance\",\n        \"bounded_context\": \"WORKER_CONSOLE\",\n        \"mode\": \"READ_ONLY_SQL\",\n        \"request_key\": \"unit-test-provenance-gate7c\",\n        \"constraints\": dict(\n            source_job_id=\"SEM-REQUEST-14446006023FD9F0BD75B226\",\n            repair_job_id=\"EDARSAHUB-BOS-WK60-R2-A-IDEMPOTENT-DRAFT-RECOVERY-20261125\",\n            capability_code=\"JOB_DRAFT_IDEMPOTENT_RECOVERY\",\n            problem_signature=\"67ac8f8f5eb27902b8bd\",\n        ),\n    }\n    result = SC.resolve_capability(\"WORKER_INCIDENT_PROVENANCE_READONLY\").submitter(\n        payload, {\"email\": \"superadmin@example.com\"},\n    )\n    assert result[\"publication\"][\"publication_status\"] == \"PUBLISHED\"\n    assert result[\"production_touched\"] is False\n    job, actor = seen[0]\n    assert actor == {\"email\": \"superadmin@example.com\"}\n    assert job[\"mode\"] == \"READ_ONLY_SQL\"\n    assert job[\"actions\"] == []\n    assert job[\"checks\"][0][\"type\"] == \"sql_readonly_audit\"\n    assert all(\" LIKE \" not in q[\"sql\"].upper() for q in job[\"checks\"][0][\"queries\"])\n",
+      "source_sha256": "a3150144f46fe62845c946fa5bb2aa6676cf40a79383b5a5c413970007b9360c",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-WK-KNOWLEDGE-LOOP-G7C-SQL-PROVENANCE-BRIDGE-R4-20261129",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_console/contract.py",
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_worker_gate_m2_console_rbac_sql.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_gate_m2_console_rbac_sql.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-9FAF8DCD118340EB6D64A67B",
+  "mode": "MUTATION",
+  "objective": "Gate7C R4 authorized development mutation: add bounded semantic SQL_READONLY provenance capability with canonical publishing and SQL SUPERADMIN fail-closed, exact-match aggregate-only SQL built in existing Worker Console, and hermetic tests. No raw row data, no PII, no new workers/services/endpoints, no Production. Existing handoff preserved. Scope 3 files authorized by GO-WK-KNOWLEDGE-LOOP-G7C-SQL-PROVENANCE-BRIDGE-R4-20261129.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONSOLE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONSOLE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
