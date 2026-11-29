@@ -1,0 +1,55 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/modules/catalogo_ampliado/external_delivery.py",
+          "backend/modules/catalogo_ampliado/repository.py",
+          "backend/core/communications/notifications/repository_sql.py",
+          "backend/modules/catalogo_ampliado/h2_sandbox_contract.py"
+        ],
+        "search_terms": [
+          "queue_exists",
+          "enqueue",
+          "lock_item",
+          "mark_generated",
+          "sql_connection",
+          "uuid5",
+          "commit",
+          "rollback",
+          "NotificacionReferencia",
+          "idempotency_sha256",
+          "EmpresaID"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F5F365E1E1BADC9B60B25595",
+  "mode": "READ_ONLY",
+  "objective": "H2B Gate8H-B READ_ONLY focused canonical repository verification on current converged Development: determine existing queue idempotency and atomic transaction gaps, exact contract between dbo.Gobierno_AlertaEvento and dbo.Operativo_Notificaciones_Queue including UUID 36-char reference, avoid any SQL writes, provider sends or code mutation. Reuse completed H2A certified evidence, do not repeat H1 or prior H2 general audit. Return bounded evidence for designing H2B remediation; no handoff update until semantic criteria satisfied.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CATALOGO_AMPLIADO_NOTIFICATIONS",
+    "conflict_domains": [
+      "CATALOGO_AMPLIADO_NOTIFICATIONS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
