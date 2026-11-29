@@ -1,0 +1,58 @@
+{
+  "actions": [
+    {
+      "anchor": "def _worker_pytest_certification_readonly_builder(request):",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "register_pytest_certification_suite(\n    PytestCertificationSuite(\n        bounded_context=\"COMERCIAL_ANALYTICS\",\n        paths=(\n            \"backend/tests/test_comercial_temporal_selection.py\",\n            \"backend/tests/test_comercial_v2_ventas_dia_fecha_operativa.py\",\n            \"backend/tests/test_comercial_v2_periodos.py\",\n            \"backend/tests/test_comercial_analytics_tickets.py\",\n        ),\n        isolation=\"HERMETIC_READONLY\",\n    )\n)\n\n\n",
+      "source_sha256": "ac1498b4737c2a976e620256ee9c2ee172012873ddcb493943921c1fc0153a5d",
+      "type": "insert_before"
+    }
+  ],
+  "authorization_ref": "GO-COMERCIAL-G2B-PYTEST-SUITE-R2",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_comercial_analytics_tickets.py",
+        "backend/tests/test_comercial_temporal_selection.py",
+        "backend/tests/test_comercial_v2_periodos.py",
+        "backend/tests/test_comercial_v2_ventas_dia_fecha_operativa.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-61A2CE6FCF0416858517B03F",
+  "mode": "MUTATION",
+  "objective": "Preparar registro atomico de suite fija hermetica COMERCIAL_ANALYTICS G2B con reserva exclusiva y sin ejecutar cambios.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
