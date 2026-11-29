@@ -1,0 +1,63 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "register_sql_readonly_profile(\n    SqlReadonlyProfile(\n        profile_code=\"RH_INTEGRIDAD_DENUNCIAS_SCHEMA_METADATA\",\n        description=\"Metadatos de estructuras canónicas para integridad laboral; sin datos personales ni filas de negocio.\",\n        bounded_contexts=(\"RH\",),\n        queries=(\n            {\"name\": \"rh_integridad_tables\", \"sql\": \"SELECT s.name AS schema_name,t.name AS table_name FROM sys.tables t JOIN sys.schemas s ON s.schema_id=t.schema_id WHERE s.name='dbo' AND (t.name IN ('RH_Incidencias_Nomina','RH_Cat_Tipos_Incidencias','Usuario_Catalogo','Unidades_Negocio','Sistema_Empresas','Sistema_Sucursales','Sistema_Tareas','Operativo_Notificaciones_Queue') OR t.name LIKE '%Denuncia%' OR t.name LIKE '%Queja%' OR t.name LIKE '%Expedient%' OR t.name LIKE '%Investig%') ORDER BY t.name\"},\n            {\"name\": \"rh_integridad_columns\", \"sql\": \"SELECT t.name AS table_name,c.column_id,c.name AS column_name,ty.name AS type_name,c.max_length,c.is_nullable FROM sys.tables t JOIN sys.schemas s ON s.schema_id=t.schema_id JOIN sys.columns c ON c.object_id=t.object_id JOIN sys.types ty ON ty.user_type_id=c.user_type_id WHERE s.name='dbo' AND (t.name IN ('RH_Incidencias_Nomina','RH_Cat_Tipos_Incidencias','Usuario_Catalogo','Unidades_Negocio','Sistema_Empresas','Sistema_Sucursales','Sistema_Tareas','Operativo_Notificaciones_Queue') OR t.name LIKE '%Denuncia%' OR t.name LIKE '%Queja%' OR t.name LIKE '%Expedient%' OR t.name LIKE '%Investig%') ORDER BY t.name,c.column_id\"},\n            {\"name\": \"rh_integridad_relationships\", \"sql\": \"SELECT t.name AS table_name,fk.name AS foreign_key_name,c.name AS column_name,rt.name AS referenced_table,rc.name AS referenced_column,fk.is_disabled FROM sys.tables t JOIN sys.schemas s ON s.schema_id=t.schema_id JOIN sys.foreign_keys fk ON fk.parent_object_id=t.object_id JOIN sys.foreign_key_columns fc ON fc.constraint_object_id=fk.object_id JOIN sys.columns c ON c.object_id=t.object_id AND c.column_id=fc.parent_column_id JOIN sys.tables rt ON rt.object_id=fc.referenced_object_id JOIN sys.columns rc ON rc.object_id=rt.object_id AND rc.column_id=fc.referenced_column_id WHERE s.name='dbo' AND (t.name IN ('RH_Incidencias_Nomina','RH_Cat_Tipos_Incidencias','Usuario_Catalogo','Unidades_Negocio','Sistema_Empresas','Sistema_Sucursales','Sistema_Tareas','Operativo_Notificaciones_Queue') OR t.name LIKE '%Denuncia%' OR t.name LIKE '%Queja%' OR t.name LIKE '%Expedient%' OR t.name LIKE '%Investig%') ORDER BY t.name,fk.name,fc.constraint_column_id\"},\n        ),\n    )\n)",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "register_sql_readonly_profile(\n    SqlReadonlyProfile(\n        profile_code=\"RH_INTEGRIDAD_DENUNCIAS_SCHEMA_METADATA\",\n        description=\"Metadatos de estructuras canónicas para integridad laboral; sin datos personales ni filas de negocio.\",\n        bounded_contexts=(\"RH\",),\n        queries=(\n            {\"name\": \"rh_integridad_tables\", \"sql\": \"SELECT s.name AS schema_name,t.name AS table_name FROM sys.tables t JOIN sys.schemas s ON s.schema_id=t.schema_id WHERE s.name='dbo' AND (t.name IN ('RH_Incidencias_Nomina','RH_Cat_Tipos_Incidencias','Usuario_Catalogo','Unidades_Negocio','Sistema_Empresas','Sistema_Sucursales','Sistema_Tareas','Operativo_Notificaciones_Queue') OR t.name LIKE '%Denuncia%' OR t.name LIKE '%Queja%' OR t.name LIKE '%Expedient%' OR t.name LIKE '%Investig%' OR t.name IN ('RH_Integridad_Casos','RH_Integridad_CasoAsignaciones','RH_Integridad_CasoConflictos','RH_Integridad_CasoRevocaciones','RH_Integridad_CasoAccesoAuditoria')) ORDER BY t.name\"},\n            {\"name\": \"rh_integridad_columns\", \"sql\": \"SELECT t.name AS table_name,c.column_id,c.name AS column_name,ty.name AS type_name,c.max_length,c.is_nullable FROM sys.tables t JOIN sys.schemas s ON s.schema_id=t.schema_id JOIN sys.columns c ON c.object_id=t.object_id JOIN sys.types ty ON ty.user_type_id=c.user_type_id WHERE s.name='dbo' AND (t.name IN ('RH_Incidencias_Nomina','RH_Cat_Tipos_Incidencias','Usuario_Catalogo','Unidades_Negocio','Sistema_Empresas','Sistema_Sucursales','Sistema_Tareas','Operativo_Notificaciones_Queue') OR t.name LIKE '%Denuncia%' OR t.name LIKE '%Queja%' OR t.name LIKE '%Expedient%' OR t.name LIKE '%Investig%' OR t.name IN ('RH_Integridad_Casos','RH_Integridad_CasoAsignaciones','RH_Integridad_CasoConflictos','RH_Integridad_CasoRevocaciones','RH_Integridad_CasoAccesoAuditoria')) ORDER BY t.name,c.column_id\"},\n            {\"name\": \"rh_integridad_relationships\", \"sql\": \"SELECT t.name AS table_name,fk.name AS foreign_key_name,c.name AS column_name,rt.name AS referenced_table,rc.name AS referenced_column,fk.is_disabled FROM sys.tables t JOIN sys.schemas s ON s.schema_id=t.schema_id JOIN sys.foreign_keys fk ON fk.parent_object_id=t.object_id JOIN sys.foreign_key_columns fc ON fc.constraint_object_id=fk.object_id JOIN sys.columns c ON c.object_id=t.object_id AND c.column_id=fc.parent_column_id JOIN sys.tables rt ON rt.object_id=fc.referenced_object_id JOIN sys.columns rc ON rc.object_id=rt.object_id AND rc.column_id=fc.referenced_column_id WHERE s.name='dbo' AND (t.name IN ('RH_Incidencias_Nomina','RH_Cat_Tipos_Incidencias','Usuario_Catalogo','Unidades_Negocio','Sistema_Empresas','Sistema_Sucursales','Sistema_Tareas','Operativo_Notificaciones_Queue') OR t.name LIKE '%Denuncia%' OR t.name LIKE '%Queja%' OR t.name LIKE '%Expedient%' OR t.name LIKE '%Investig%' OR t.name IN ('RH_Integridad_Casos','RH_Integridad_CasoAsignaciones','RH_Integridad_CasoConflictos','RH_Integridad_CasoRevocaciones','RH_Integridad_CasoAccesoAuditoria')) ORDER BY t.name,fk.name,fc.constraint_column_id\"},\n\n            {\"name\": \"rh_integridad_identity\", \"sql\": \"SELECT DB_NAME() AS database_name,SUSER_SNAME() AS login_name,USER_NAME() AS database_user\"},\n            {\"name\": \"rh_integridad_key_constraints\", \"sql\": \"SELECT t.name AS table_name,k.name AS constraint_name,k.type_desc,k.is_system_named FROM sys.key_constraints k JOIN sys.tables t ON t.object_id=k.parent_object_id JOIN sys.schemas s ON s.schema_id=t.schema_id WHERE s.name='dbo' AND t.name IN ('RH_Integridad_Casos','RH_Integridad_CasoAsignaciones','RH_Integridad_CasoConflictos','RH_Integridad_CasoRevocaciones','RH_Integridad_CasoAccesoAuditoria') ORDER BY t.name,k.name\"},\n            {\"name\": \"rh_integridad_indexes\", \"sql\": \"SELECT t.name AS table_name,i.name AS index_name,i.is_unique,i.is_primary_key,i.is_disabled FROM sys.indexes i JOIN sys.tables t ON t.object_id=i.object_id JOIN sys.schemas s ON s.schema_id=t.schema_id WHERE s.name='dbo' AND t.name IN ('RH_Integridad_Casos','RH_Integridad_CasoAsignaciones','RH_Integridad_CasoConflictos','RH_Integridad_CasoRevocaciones','RH_Integridad_CasoAccesoAuditoria') AND i.index_id>0 ORDER BY t.name,i.name\"},\n        ),\n    )\n)",
+      "source_sha256": "5c996992126f1c67ab8f20e5bc850f5fcd6d529426dc2fb86af3d815f5ca70f1",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"Gate 8F3 SQL metadata contract: offline-only checks.\"\"\"\nimport ast\nfrom pathlib import Path\n\nSOURCE=(Path(__file__).resolve().parents[2]/\"backend/modules/worker_ingress/semantic_capabilities.py\").read_text(encoding=\"utf-8\")\nTABLES=(\"RH_Integridad_Casos\",\"RH_Integridad_CasoAsignaciones\",\"RH_Integridad_CasoConflictos\",\"RH_Integridad_CasoRevocaciones\",\"RH_Integridad_CasoAccesoAuditoria\")\n\n\ndef queries():\n    tree=ast.parse(SOURCE)\n    for node in ast.walk(tree):\n        if isinstance(node,ast.Call) and isinstance(node.func,ast.Name) and node.func.id==\"SqlReadonlyProfile\":\n            kw={x.arg:x.value for x in node.keywords}\n            if ast.literal_eval(kw[\"profile_code\"])==\"RH_INTEGRIDAD_DENUNCIAS_SCHEMA_METADATA\":\n                assert ast.literal_eval(kw[\"bounded_contexts\"])==(\"RH\",)\n                return {item[\"name\"]:item[\"sql\"] for item in (ast.literal_eval(x) for x in kw[\"queries\"].elts)}\n    raise AssertionError(\"Missing RH profile\")\n\n\ndef test_target_coverage_and_index_checks():\n    q=queries()\n    for key in (\"rh_integridad_tables\",\"rh_integridad_columns\",\"rh_integridad_relationships\",\n                \"rh_integridad_key_constraints\",\"rh_integridad_indexes\"):\n        for name in TABLES:\n            assert \"'\"+name+\"'\" in q[key]\n    assert \"DB_NAME()\" in q[\"rh_integridad_identity\"]\n    assert \"SUSER_SNAME()\" in q[\"rh_integridad_identity\"]\n\n\ndef test_read_only_queries_no_business_rows():\n    q=queries()\n    for key,sql in q.items():\n        code=sql.upper()\n        assert code.startswith(\"SELECT \")\n        assert not any(word in code for word in (\"INSERT INTO \",\"UPDATE \",\"DELETE FROM \",\"CREATE TABLE \",\"ALTER TABLE \",\"DROP TABLE \",\"EXEC \"))\n        assert \"SYS.\" in code or key==\"rh_integridad_identity\"\n        assert \"TESTIMONIO\" not in code and \"NARRATIVA\" not in code\n",
+      "path": "backend/tests/test_rh_integridad_gate8f3_metadata_profile.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-RH-INTEGRIDAD-GATE8F3-METADATA-PROFILE-DEV-R2-20261129",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_rh_integridad_gate8f3_metadata_profile.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_rh_integridad_gate8f3_metadata_profile.py",
+        "backend/tests/test_worker_rh_integridad_migration_path_ownership.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-1C408C15C9E4A92F6E353612",
+  "mode": "MUTATION",
+  "objective": "Gate8F3 R2 prepare certified RH metadata SQL READ_ONLY profile for 5 RH_Integridad case-access tables via single atomic replace of RH profile block and one offline test. Existing SQL profile only; no PII/business rows, no DDL, no SQL execution or Production.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_INGRESS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_INGRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
