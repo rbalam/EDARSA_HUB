@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 15,
+        "paths": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "tools/mirror_sync/universal_job_bridge.py",
+          "tools/mirror_sync/worker_requester_rbac.py"
+        ],
+        "search_terms": [
+          "bounded_context_path_ownership",
+          "_dev_context_owned_paths",
+          "_dev_validate_path",
+          "validate_prepublish_contract",
+          "secret"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-449B85F461AB2F4C6BD348E7",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-ARQCOMMITS-WORKERINGRESS-1804504134B81B44 ARQ_COMMITS->WORKER_INGRESS] Delegar al propietario de ingreso Worker el diagnóstico de ownership exacto para remediar asignación literal de contraseña en workflow Estelar (sin transmitir valor); verificar ruta canónica para cambio autorizado y prevención de regresiones. No habilitar permisos generales, no rotar ni mutar en este diagnóstico.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_INGRESS",
+    "conflict_domains": [
+      "WORKER_INGRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
