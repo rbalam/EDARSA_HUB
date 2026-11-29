@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/cava_socios/",
+          "backend/modules/coa/",
+          "backend/core/connections/edarsahub_writer_connection.py"
+        ],
+        "search_terms": [
+          "SQLInvestigationRepository",
+          "SqlAuditSnapshotRepository",
+          "resolve_authorized_scope",
+          "verify_scope",
+          "verify_evidence",
+          "open_validated_writer_connection",
+          "RBAC",
+          "InvestigationOpening",
+          "create_or_get"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-8E26C2930C205AD34521CED4",
+  "mode": "READ_ONLY",
+  "objective": "G1-P0-01B6 read-only application composition audit: locate CAVA_SOCIOS transaction boundary owner, canonical SQL writer factory and authenticated RBAC/evidence resolvers needed to bind already certified SqlAuditSnapshotRepository and SQLInvestigationRepository, without routes or SQL writes. Distinct from previously certified 5-file repository-level contract audit.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CAVA_SOCIOS",
+    "conflict_domains": [
+      "CAVA_SOCIOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
