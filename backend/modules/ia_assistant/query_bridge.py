@@ -13,6 +13,8 @@ from typing import Any, Dict, Iterable, List, Mapping
 from urllib.parse import quote
 
 import httpx
+from fastapi.routing import APIRoute
+from starlette.routing import Match
 
 MAX_SYSTEM_CALLS = 6
 MAX_CATALOG_FOR_PROMPT = 240
@@ -299,6 +301,62 @@ def _safe_param_value(value: Any, allow_list: bool = False) -> Any:
     raise ValueError("PARAMETRO_NO_SEGURO")
 
 
+def _safe_path_segment(value: Any) -> str:
+    value = _safe_param_value(value)
+    if value is None:
+        raise ValueError("PARAMETRO_PATH_NO_SEGURO")
+    segment = str(value)
+    if (
+        not segment
+        or segment in {".", ".."}
+        or "/" in segment
+        or "\\" in segment
+        or re.search(r"%[0-9a-fA-F]{2}", segment)
+        or any(ord(char) < 32 or ord(char) == 127 for char in segment)
+    ):
+        raise ValueError("PARAMETRO_PATH_NO_SEGURO")
+    return quote(segment, safe="")
+
+
+def _matches_catalog_operation(
+    app: Any,
+    request: httpx.Request,
+    path_template: str,
+    operation_id: str,
+) -> bool:
+    """Verify the first matching ASGI route, not merely the catalog template."""
+    url = request.url
+    scope = {
+        "type": "http",
+        "asgi": {"version": "3.0"},
+        "http_version": "1.1",
+        "method": request.method,
+        "scheme": url.scheme,
+        "path": url.path,
+        "raw_path": url.raw_path.split(b"?", 1)[0],
+        "query_string": url.query,
+        "headers": [(key.lower(), value) for key, value in request.headers.raw],
+        "server": (url.host, url.port),
+        "client": ("127.0.0.1", 123),
+        "root_path": getattr(app, "root_path", "") or "",
+        "app": app,
+    }
+    try:
+        for route in app.routes:
+            match, _ = route.matches(scope)
+            if match is not Match.FULL:
+                continue
+            return (
+                isinstance(route, APIRoute)
+                and route.path_format == path_template
+                and (route.operation_id or route.unique_id) == operation_id
+                and "GET" in (route.methods or ())
+            )
+    except Exception:
+        return False
+    return False
+
+
 def _operation_map(catalog: Iterable[Mapping[str, Any]]) -> Dict[str, Mapping[str, Any]]:
     result: Dict[str, Mapping[str, Any]] = {}
     for row in catalog:
@@ -382,10 +440,9 @@ async def execute_catalog_operation(
                     "ok": False,
                     "error": "PARAMETRO_PATH_REQUERIDO",
                 }
-            value = _safe_param_value(raw_path_params[name])
             rendered_path = rendered_path.replace(
                 placeholder,
-                quote(str(value), safe=""),
+                _safe_path_segment(raw_path_params[name]),
             )
 
         query_params = {
@@ -419,6 +476,20 @@ async def execute_catalog_operation(
             base_url="http://edarsahub.internal",
             timeout=20.0,
         ) as client:
+            request = client.build_request(
+                "GET",
+                rendered_path,
+                params=query_params,
+                headers=headers,
+            )
+            if not _matches_catalog_operation(
+                app, request, path_template, operation_id
+            ):
+                return {
+                    "operation_id": operation_id,
+                    "ok": False,
+                    "error": "RUTA_NO_COINCIDE_CON_CATALOGO",
+                }
             response = await client.get(
                 rendered_path,
                 params=query_params,
