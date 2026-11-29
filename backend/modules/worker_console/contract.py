@@ -859,23 +859,27 @@ def build_worker_incident_provenance_readonly_queries(
     src = _clean_token(source_job_id)
     repair = _clean_token(repair_job_id)
     capability = _clean_token(capability_code)
-    signature = str(problem_signature or "").strip().lower()
-    if not re.fullmatch(r"[0-9a-f]{20,64}", signature):
+    signature_in = str(problem_signature or "").strip()
+    if not re.fullmatch(r"(?i:SIG:)[0-9a-fA-F]{20,64}", signature_in):
         raise ValueError("WORKER_PROVENANCE_SIGNATURE_INVALID")
+    # A SIG: token is a canonical problem signature, not an incident fingerprint.
+    signature = "SIG:" + signature_in[4:].lower()
 
     incident_sql = (
         "SELECT COUNT_BIG(*) AS candidate_count, "
         f"COALESCE(SUM(CASE WHEN SourceJobID=N'{src}' THEN 1 ELSE 0 END),0) AS source_exact_count, "
         f"COALESCE(SUM(CASE WHEN RepairJobID=N'{repair}' THEN 1 ELSE 0 END),0) AS repair_exact_count, "
         f"COALESCE(SUM(CASE WHEN SourceJobID=N'{src}' AND RepairJobID=N'{repair}' "
-        f"AND ProblemSignature=N'{signature}' THEN 1 ELSE 0 END),0) AS complete_link_count "
+        f"AND ProblemSignature=N'{signature}' AND CapabilityCode=N'{capability}' "
+        "THEN 1 ELSE 0 END),0) AS complete_link_count "
         "FROM dbo.Sys_Worker_Incidents "
-        "WHERE ProjectID=N'EDARSAHUB' AND ("
+        "WHERE ProjectID IN (N'EDARSAHUB',N'EDARSAHUB-BOS') AND ("
         f"SourceJobID=N'{src}' OR RepairJobID=N'{repair}' OR ProblemSignature=N'{signature}')"
     )
     registry_sql = (
         "SELECT COUNT_BIG(*) AS learned_capability_count, "
         f"COALESCE(SUM(CASE WHEN SourceJobID=N'{src}' AND CertifiedRepairJobID=N'{repair}' "
+        f"AND ProblemSignature=N'{signature}' "
         "AND UPPER(ISNULL(CertificationStatus,N''))=N'CERTIFIED' "
         "THEN 1 ELSE 0 END),0) AS certified_registry_link_count "
         "FROM dbo.Sys_Worker_Capabilities "

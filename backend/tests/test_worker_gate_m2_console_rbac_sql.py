@@ -860,7 +860,7 @@ def test_worker_incident_provenance_exact_aggregate_sql_no_raw_rows():
         source_job_id="SEM-REQUEST-14446006023FD9F0BD75B226",
         repair_job_id="EDARSAHUB-BOS-WK60-R2-A-IDEMPOTENT-DRAFT-RECOVERY-20261125",
         capability_code="JOB_DRAFT_IDEMPOTENT_RECOVERY",
-        problem_signature="67ac8f8f5eb27902b8bd",
+        problem_signature="SIG:a2212204580bc48aa3c8",
     )
     assert [q["name"] for q in queries] == [
         "worker_incident_exact_counts", "worker_capability_exact_counts",
@@ -873,6 +873,10 @@ def test_worker_incident_provenance_exact_aggregate_sql_no_raw_rows():
         assert "INSERT " not in sql.upper() and "DELETE " not in sql.upper()
     assert "SourceJobID=N'SEM-REQUEST-14446006023FD9F0BD75B226'" in queries[0]["sql"]
     assert "CertifiedRepairJobID=N'EDARSAHUB-BOS-WK60-R2-A-IDEMPOTENT-DRAFT-RECOVERY-20261125'" in queries[1]["sql"]
+    assert "ProjectID IN (N'EDARSAHUB',N'EDARSAHUB-BOS')" in queries[0]["sql"]
+    assert "ProblemSignature=N'SIG:a2212204580bc48aa3c8'" in queries[0]["sql"]
+    assert "CapabilityCode=N'JOB_DRAFT_IDEMPOTENT_RECOVERY'" in queries[0]["sql"]
+    assert "ProblemSignature=N'SIG:a2212204580bc48aa3c8'" in queries[1]["sql"]
 
 
 @pytest.mark.parametrize("field,value", [
@@ -880,17 +884,30 @@ def test_worker_incident_provenance_exact_aggregate_sql_no_raw_rows():
     ("repair_job_id", "REPAIR'"),
     ("capability_code", "X;DROP"),
     ("problem_signature", "not-a-hex-fingerprint"),
+    ("problem_signature", "67ac8f8f5eb27902b8bd"),
+    ("problem_signature", "SIG:xxx\' OR 1=1--"),
 ])
 def test_worker_incident_provenance_rejects_invalid_selectors(field, value):
     kwargs = dict(
         source_job_id="SEM-REQUEST-14446006023FD9F0BD75B226",
         repair_job_id="EDARSAHUB-BOS-WK60-R2-A-IDEMPOTENT-DRAFT-RECOVERY-20261125",
         capability_code="JOB_DRAFT_IDEMPOTENT_RECOVERY",
-        problem_signature="67ac8f8f5eb27902b8bd",
+        problem_signature="SIG:a2212204580bc48aa3c8",
     )
     kwargs[field] = value
     with pytest.raises(ValueError):
         C.build_worker_incident_provenance_readonly_queries(**kwargs)
+
+
+def test_worker_incident_provenance_normalizes_canonical_sig_prefix():
+    queries = C.build_worker_incident_provenance_readonly_queries(
+        source_job_id="SEM-REQUEST-14446006023FD9F0BD75B226",
+        repair_job_id="EDARSAHUB-BOS-WK60-R2-A-IDEMPOTENT-DRAFT-RECOVERY-20261125",
+        capability_code="JOB_DRAFT_IDEMPOTENT_RECOVERY",
+        problem_signature="sig:A2212204580BC48AA3C8",
+    )
+    assert "ProblemSignature=N'SIG:a2212204580bc48aa3c8'" in queries[0]["sql"]
+    assert "ProjectID=N'EDARSAHUB' AND (" not in queries[0]["sql"]
 
 
 def test_worker_incident_provenance_semantic_requires_sql_superadmin(monkeypatch):
@@ -905,7 +922,7 @@ def test_worker_incident_provenance_semantic_requires_sql_superadmin(monkeypatch
             source_job_id="SEM-REQUEST-14446006023FD9F0BD75B226",
             repair_job_id="EDARSAHUB-BOS-WK60-R2-A-IDEMPOTENT-DRAFT-RECOVERY-20261125",
             capability_code="JOB_DRAFT_IDEMPOTENT_RECOVERY",
-            problem_signature="67ac8f8f5eb27902b8bd",
+            problem_signature="SIG:a2212204580bc48aa3c8",
         ),
     }
     submit = SC.resolve_capability("WORKER_INCIDENT_PROVENANCE_READONLY").submitter
@@ -948,7 +965,7 @@ def test_worker_incident_provenance_semantic_publishes_only_canonical_readonly_s
             source_job_id="SEM-REQUEST-14446006023FD9F0BD75B226",
             repair_job_id="EDARSAHUB-BOS-WK60-R2-A-IDEMPOTENT-DRAFT-RECOVERY-20261125",
             capability_code="JOB_DRAFT_IDEMPOTENT_RECOVERY",
-            problem_signature="67ac8f8f5eb27902b8bd",
+            problem_signature="SIG:a2212204580bc48aa3c8",
         ),
     }
     result = SC.resolve_capability("WORKER_INCIDENT_PROVENANCE_READONLY").submitter(
