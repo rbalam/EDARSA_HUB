@@ -1,0 +1,46 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 25,
+        "paths": [
+          "backend/modules/worker_ingress/",
+          "tools/mirror_sync/"
+        ],
+        "search_terms": [
+          "WORKER_PYTEST_CERTIFICATION_READONLY",
+          "HERMETIC_READONLY",
+          "SQL_READONLY_PROFILE_AUDIT",
+          "registered_suite_domains"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-BD3ED5CED03EC26A54A43494",
+  "mode": "READ_ONLY",
+  "objective": "Resolver plan técnico del handoff HO-COMERCIALANALY-WORKERCONTROLP-A857998640B58200: localizar registro canónico de suites herméticas y perfiles SQL sellados, puntos de extensión y pruebas de autorización para incorporar COMERCIAL_ANALYTICS. No repetir auditorías comerciales ni modificar código.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
