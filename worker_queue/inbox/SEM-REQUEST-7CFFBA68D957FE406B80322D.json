@@ -1,0 +1,45 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "backend/modules/worker_mcp/",
+          "backend/modules/worker_ingress/",
+          "tools/mirror_sync/"
+        ],
+        "search_terms": [
+          "PREPARED_ACTION_UNSUPPORTED",
+          "PREPARED_CHANGE_LIFECYCLE"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-7CFFBA68D957FE406B80322D",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-LOGISTICAALMAC-WORKERCONTROLP-4BBF30FFC52E7C33 LOGISTICA.ALMACENES->WORKER_CONTROL_PLANE] Resolver documentación incompleta de PREPARED_CHANGE_LIFECYCLE: recuperar acciones válidas del dispatcher y parámetros, sin repetir auditorías de Logística ni modificar producción. Entregar evidencia de contrato exacto para preparar cambios.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
