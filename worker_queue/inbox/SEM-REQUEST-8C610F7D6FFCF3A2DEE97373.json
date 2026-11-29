@@ -1,0 +1,66 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "        catalog = query_bridge.build_readonly_catalog(http_request.app)\n",
+      "path": "backend/modules/ia_assistant/routes.py",
+      "replacement": "        if not repository.session_exists_for_user(session_id, _current_email(current_user)):\n            raise service.SessionNotFoundError(\"Sesión no encontrada\")\n\n        catalog = query_bridge.build_readonly_catalog(http_request.app)\n",
+      "source_sha256": "8f5dc32432913c7bdde0bfaaf2f96a28bd82d942baed33dc89f672963d48413c",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "path": "backend/tests/test_ia_global_authorized_contract.py",
+      "replacement": "\n\ndef test_chat_rejects_foreign_session_before_planner_or_catalog(monkeypatch):\n    import asyncio\n    from types import SimpleNamespace\n    from uuid import uuid4\n\n    import pytest\n    from fastapi import HTTPException\n    from modules.ia_assistant import routes\n\n    session_id = uuid4()\n    calls = []\n    monkeypatch.setattr(\n        routes.access, \"build_ai_access_context\", lambda _user: {\"authorized\": True}\n    )\n\n    def not_owned(sid, email):\n        calls.append((sid, email))\n        return False\n\n    monkeypatch.setattr(routes.repository, \"session_exists_for_user\", not_owned)\n    monkeypatch.setattr(\n        routes.query_bridge,\n        \"build_readonly_catalog\",\n        lambda *_args: pytest.fail(\"catalog reached before ownership validation\"),\n    )\n\n    async def forbidden_planner(*_args, **_kwargs):\n        pytest.fail(\"planner reached for foreign session\")\n\n    monkeypatch.setattr(routes.service, \"plan_system_queries\", forbidden_planner)\n    with pytest.raises(HTTPException) as exc:\n        asyncio.run(routes.chat(\n            routes.ChatRequest(sesion_id=session_id, mensaje=\"consulta\"),\n            SimpleNamespace(app=object()),\n            {\"email\": \"owner@example.com\"},\n        ))\n    assert exc.value.status_code == 404\n    assert calls == [(str(session_id), \"owner@example.com\")]\n\n\ndef test_chat_owned_session_reaches_planner_after_ownership(monkeypatch):\n    import asyncio\n    from types import SimpleNamespace\n    from uuid import uuid4\n\n    import pytest\n    from modules.ia_assistant import routes\n\n    class PlannerReached(Exception):\n        pass\n\n    session_id = uuid4()\n    calls = []\n    monkeypatch.setattr(\n        routes.access, \"build_ai_access_context\", lambda _user: {\"authorized\": True}\n    )\n\n    def owned(sid, email):\n        calls.append((\"ownership\", sid, email))\n        return True\n\n    def catalog(_app):\n        calls.append((\"catalog\",))\n        return []\n\n    async def planner(sid, *_args, **_kwargs):\n        calls.append((\"planner\", sid))\n        raise PlannerReached\n\n    monkeypatch.setattr(routes.repository, \"session_exists_for_user\", owned)\n    monkeypatch.setattr(routes.query_bridge, \"build_readonly_catalog\", catalog)\n    monkeypatch.setattr(routes.query_bridge, \"catalog_for_prompt\", lambda *_a, **_kw: [])\n    monkeypatch.setattr(routes.service, \"plan_system_queries\", planner)\n    with pytest.raises(PlannerReached):\n        asyncio.run(routes.chat(\n            routes.ChatRequest(sesion_id=session_id, mensaje=\"consulta\"),\n            SimpleNamespace(app=object()),\n            {\"email\": \"owner@example.com\"},\n        ))\n    assert calls == [\n        (\"ownership\", str(session_id), \"owner@example.com\"),\n        (\"catalog\",),\n        (\"planner\", str(session_id)),\n    ]\n",
+      "source_sha256": "49ab1c404ac76d46ae04926bd8fa1655026ed723e9189e18a2b0b444eb856dc5",
+      "type": "append_once"
+    }
+  ],
+  "authorization_ref": "GO-JARVIS-IMP01A1-SESSION-OWNERSHIP",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/ia_assistant/routes.py",
+        "backend/tests/test_ia_global_authorized_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_ia_contextual_comercial_contract.py",
+        "backend/tests/test_ia_global_authorized_contract.py",
+        "backend/tests/test_ia_global_rbac_data_scope_r14.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-8C610F7D6FFCF3A2DEE97373",
+  "mode": "MUTATION",
+  "objective": "Autorizar exclusivamente IMP-01A.1 del paquete PREP-IA_ASSISTANT-DD696348CD20 SHA256 dd696348cd20635dbc3714dd1ed02add963e312b4923dd63737a4e25ee6e8694: validar propiedad de sesión antes del planner y añadir dos pruebas de regresión. Solo Desarrollo; sin cambios de Core, proveedor, datos o Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "IA_ASSISTANT",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "IA_ASSISTANT"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
