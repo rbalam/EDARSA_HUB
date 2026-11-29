@@ -1,0 +1,62 @@
+{
+  "actions": [
+    {
+      "anchor": "    \"RH\": frozenset({",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "    \"CAVA_SOCIOS\": frozenset({\n        \"backend/database/migrations/20261129_001_cava_socios_physical_discrepancy_cases.sql\",\n        \"backend/database/migrations/20261129_001_cava_socios_physical_discrepancy_cases_rollback.sql\",\n    }),\n",
+      "source_sha256": "69e26f77cce4d594e4d925e2a3cecb529687af291f54917cc3b19c50a94e10dd",
+      "type": "insert_before"
+    },
+    {
+      "content": "\"\"\"G1-P0-01B3: exact CAVA_SOCIOS SQL migration ownership; no SQL execution.\"\"\"\nimport pytest\nfrom modules.worker_ingress import semantic_capabilities as caps\n\nFORWARD = \"backend/database/migrations/20261129_001_cava_socios_physical_discrepancy_cases.sql\"\nROLLBACK = \"backend/database/migrations/20261129_001_cava_socios_physical_discrepancy_cases_rollback.sql\"\nEXPECTED = frozenset((FORWARD, ROLLBACK))\n\n\ndef test_only_exact_cava_migrations_owned():\n    assert caps._DEV_CONTEXT_PATH_OWNERSHIP[\"CAVA_SOCIOS\"] == EXPECTED\n    for path in EXPECTED:\n        assert caps._dev_validate_path(path, context=\"CAVA_SOCIOS\") == path\n\n\n@pytest.mark.parametrize(\"domain\", [\"RH\", \"COMERCIAL_POS\", \"WORKER_CONTROL_PLANE\", \"BOS.V1.QUALITY\"])\ndef test_other_domains_denied(domain):\n    for path in EXPECTED:\n        with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n            caps._dev_validate_path(path, context=domain)\n\n\ndef test_no_global_sql_root_or_arbitrary_migration():\n    catalog = {entry[\"code\"]: entry for entry in caps.capability_catalog()}\n    cap = catalog[\"DEVELOPMENT_MUTATION_BOUNDED\"]\n    assert \"backend/database/migrations/\" not in cap[\"allowed_path_roots\"]\n    assert cap[\"bounded_context_path_ownership\"][\"CAVA_SOCIOS\"] == sorted(EXPECTED)\n    for path in (\"backend/database/migrations/20261129_002_cava_socios_other.sql\", FORWARD + \".bak\", \"backend/database/migrations/\"):\n        with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n            caps._dev_validate_path(path, context=\"CAVA_SOCIOS\")\n    for path in EXPECTED:\n        with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n            caps._dev_validate_path(path, allowed_roots=caps._DEV_TEST_ROOTS, context=\"CAVA_SOCIOS\")\n\n\ndef test_no_sql_execution_capability_granted():\n    assert caps._DEV_ALLOWED_OPERATIONS == frozenset({\n        \"replace_text\", \"insert_before\", \"insert_after\", \"append_once\", \"write_file\"\n    })\n",
+      "path": "backend/tests/test_worker_cava_socios_migration_path_ownership.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-CAVA-SOCIOS-G1-P0-01B3-OWNERSHIP-C64373522E19",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_worker_cava_socios_migration_path_ownership.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_cava_socios_migration_path_ownership.py",
+        "backend/tests/test_worker_control_plane_context_ownership_gate_p0.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-796D50755497D0A6EB05B1A2",
+  "mode": "MUTATION",
+  "objective": "G1-P0-01B3 unblock: prepare exact 2 CAVA_SOCIOS SQL forward and rollback migration file ownership paths with static denial tests; no SQL execution, no migration deployment, no Production.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_INGRESS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_INGRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
