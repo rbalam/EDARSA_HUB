@@ -680,6 +680,21 @@ register_pytest_certification_suite(
 
 
 
+register_pytest_certification_suite(
+    PytestCertificationSuite(
+        bounded_context="ARQ_COMMITS",
+        paths=(
+            "backend/tests/test_git_divergence_guard_r1.py",
+            "backend/tests/test_git_divergence_guard_cli_and_finalize_parity.py",
+            "backend/tests/test_universal_worker_scope_concurrency_policy.py",
+            "backend/tests/test_universal_worker_deterministic_replay_concurrency.py",
+            "backend/tests/test_worker_orphan_index_lock_selfheal.py",
+        ),
+        isolation="HERMETIC_READONLY",
+    )
+)
+
+
 def _worker_pytest_certification_readonly_builder(request):
     context = str(request.get("bounded_context") or "").strip().upper()
     suite = _PYTEST_CERTIFICATION_SUITES.get(context)
