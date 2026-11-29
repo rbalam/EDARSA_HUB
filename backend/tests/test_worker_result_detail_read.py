@@ -1177,3 +1177,40 @@ def test_r2_d2_rbac_and_domain_access_enforcement(tmp_path, monkeypatch):
         current_user={"email": "admin@edarsa.mx", "role": "SUPERADMIN"},
     )
     assert ok["evidence_status"] == "COMPLETE"
+
+
+
+def test_legacy_repository_detail_projection_preserves_source_and_security(tmp_path, monkeypatch):
+    from tools.mirror_sync import worker_result_semantic_extract as ex
+
+    results = tmp_path / "results"
+    results.mkdir()
+    monkeypatch.setattr(detail, "RESULTS", results)
+    job_id = "SEM-LEGACY-REPO-157"
+    routes = [f"/route/{i:03d}" for i in range(157)]
+    payload = _make_repo_audit_payload(
+        job_id, entries=[{"path": "backend/server.py", "routes": routes}],
+    )
+    source = results / f"{job_id}.json"
+    raw = json.dumps(payload)
+    source.write_text(raw, encoding="utf-8")
+    original = payload["checks"][0]["repository_evidence"]
+    assert ex.sanitize_repository_contract_payload(original) is None
+    report = detail.collect(job_id)
+    assert report["evidence_status"] == "TRUNCATED"
+    assert report["evidence_truncated"] is True
+    recovered = report["repository_contract_evidence"]["checks"][0]["evidence"][0]
+    assert recovered["routes"] == routes[:ex.MAX_CONTAINER_ITEMS]
+    assert source.read_text(encoding="utf-8") == raw
+
+    # A discarded tail is still checked; no unsafe or malformed value may be hidden by truncation.
+    for invalid in ("password=synthetic-test-value", {"nested": "invalid"}, "x" * 257):
+        original["evidence"][0]["routes"] = routes[:-1] + [invalid]
+        source.write_text(json.dumps(payload), encoding="utf-8")
+        rejected = detail.collect(job_id)
+        assert rejected["evidence_status"] == "REJECTED_UNSAFE_OR_OVERSIZED"
+        assert rejected["repository_contract_evidence"] is None
+
+    original["evidence"][0]["routes"] = [f"/route/{i:03d}" for i in range(201)]
+    source.write_text(json.dumps(payload), encoding="utf-8")
+    assert detail.collect(job_id)["evidence_status"] == "REJECTED_UNSAFE_OR_OVERSIZED"

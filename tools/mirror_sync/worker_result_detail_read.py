@@ -20,6 +20,7 @@ try:
         is_terminal_status,
     )
     from tools.mirror_sync.worker_result_semantic_extract import (
+        MAX_CONTAINER_ITEMS,
         has_sensitive_marker,
         redact_sensitive_text,
         sanitize_repository_contract_payload,
@@ -34,6 +35,7 @@ except ModuleNotFoundError:
         is_terminal_status,
     )
     from worker_result_semantic_extract import (
+        MAX_CONTAINER_ITEMS,
         has_sensitive_marker,
         redact_sensitive_text,
         sanitize_repository_contract_payload,
@@ -207,6 +209,44 @@ def _summarize_repository_evidence(
     )
 
 
+def _project_legacy_repository_evidence(candidate: Any) -> dict[str, Any] | None:
+    """Recover bounded legacy metadata without changing the source or certification."""
+    if not isinstance(candidate, dict) or "checks" in candidate:
+        return None
+    if candidate.get("status") != "PASS" or candidate.get("mode") != "READ_ONLY_REPOSITORY":
+        return None
+    evidence = candidate.get("evidence")
+    if not isinstance(evidence, list) or len(evidence) > MAX_CONTAINER_ITEMS:
+        return None
+    projected = []
+    truncated = False
+    # The previous producer emitted at most 200 items in these four fields.
+    legacy_metadata_limit = 200
+    for raw_entry in evidence:
+        if not isinstance(raw_entry, dict):
+            return None
+        entry = dict(raw_entry)
+        for key in ("symbols", "imports", "routes", "tables_referenced"):
+            values = entry.get(key)
+            if not isinstance(values, list) or len(values) <= MAX_CONTAINER_ITEMS:
+                continue
+            if len(values) > legacy_metadata_limit:
+                return None
+            # Validate every chunk, including the discarded tail, using the unchanged sanitizer.
+            for start in range(0, len(values), MAX_CONTAINER_ITEMS):
+                probe = {**candidate, "evidence": [{key: values[start:start + MAX_CONTAINER_ITEMS]}]}
+                if sanitize_repository_contract_payload(probe) is None:
+                    return None
+            entry[key] = values[:MAX_CONTAINER_ITEMS]
+            truncated = True
+        projected.append(entry)
+    if not truncated:
+        return None
+    return sanitize_repository_contract_payload({
+        **candidate, "evidence": projected, "truncated": True,
+    })
+
+
 def _extract_repository_contract_evidence(
     payload: dict[str, Any],
     checks: list[Any],
@@ -235,6 +275,8 @@ def _extract_repository_contract_evidence(
     sanitized_checks: list[dict[str, Any]] = []
     for candidate in candidates:
         clean = sanitize_repository_contract_payload(candidate)
+        if clean is None:
+            clean = _project_legacy_repository_evidence(candidate)
         if clean is None:
             continue
         for item in clean.get("checks") or []:
