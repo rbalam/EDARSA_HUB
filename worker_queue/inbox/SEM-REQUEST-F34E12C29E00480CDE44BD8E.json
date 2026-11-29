@@ -1,0 +1,61 @@
+{
+  "actions": [
+    {
+      "content": "\"\"\"SQL-first RH integrity case owner (not activated by routes).\n\nOffline artifact: reads canonical EDARSAHUB via existing HRLectura facade only.\nThe authorization resolver remains fail-closed until an explicitly audited runtime\nintegration is approved. No case narratives or evidence are retrieved here.\n\"\"\"\nfrom __future__ import annotations\n\nfrom uuid import UUID\n\nfrom modules.rh.integridad_access_resolver import VerifiedCaseFacts\n\n\n# Parameterized queries; never use names/UUIDs supplied by a request in SQL text.\n# Every case is identified by COA's canonical PublicUUID, never a duplicate RH UUID.\n_CASE_ACCESS_SQL = \"\"\"\nSELECT\n  e.PublicUUID AS CasePublicUUID,\n  e.EmpresaID AS EmpresaID,\n  e.UnidadNegocioID AS UnidadNegocioID,\n  c.Activo AS CaseActive,\n  c.Confidencial AS CaseConfidential,\n  a.UsuarioID AS AssignedActorID,\n  a.AsignacionActiva AS AssignmentActive,\n  a.FechaFinUTC AS AssignmentEndedAt,\n  cf.Verificado AS ConflictChecked,\n  cf.TieneConflicto AS HasConflict,\n  cf.VerificadoPorUsuarioID AS ConflictReviewerID,\n  CAST(CASE WHEN EXISTS (\n    SELECT 1 FROM dbo.RH_Integridad_CasoRevocaciones r\n    WHERE r.AsignacionID = a.AsignacionID AND r.Revocado = 1\n  ) THEN 1 ELSE 0 END AS bit) AS AccessRevoked\nFROM dbo.COA_Expedientes e\nINNER JOIN dbo.RH_Integridad_Casos c ON c.ExpedienteID = e.ExpedienteID\nINNER JOIN dbo.RH_Integridad_CasoAsignaciones a\n ON a.IntegridadCasoID = c.IntegridadCasoID\nLEFT JOIN dbo.RH_Integridad_CasoConflictos cf\n ON cf.AsignacionID = a.AsignacionID\nWHERE e.PublicUUID = %s AND a.UsuarioID = %s\n\"\"\"\n_ACTOR_ACTIVE_SQL = \"\"\"\nSELECT Activo AS ActorActive\nFROM dbo.Usuario_Catalogo\nWHERE UsuarioID = %s\n\"\"\"\n\n\ndef _is_true(value: object) -> bool:\n    return value is True or type(value) is int and value == 1\n\n\ndef _is_false(value: object) -> bool:\n    return value is False or type(value) is int and value == 0\n\n\nclass SqlIntegrityCaseOwner:\n    \"\"\"Server-only TrustedCaseOwner implementation; no implicit routing or grants.\"\"\"\n\n    def load_case_access_facts(\n        self, case_id: UUID, actor_id: int\n    ) -> VerifiedCaseFacts | None:\n        if not isinstance(case_id, UUID) or case_id.int == 0:\n            return None\n        if type(actor_id) is not int or actor_id <= 0:\n            return None\n\n        # Shared connection factory enforces HRLectura and EDARSAHUB identity.\n        from core.sql_first.db import fetch_one_dict_readonly\n        try:\n            row = fetch_one_dict_readonly(_CASE_ACCESS_SQL, [str(case_id), actor_id])\n            if not isinstance(row, dict):\n                return None\n            canonical_id = row.get(\"CasePublicUUID\")\n            if not isinstance(canonical_id, UUID):\n                canonical_id = UUID(str(canonical_id))\n            if canonical_id != case_id:\n                return None\n            empresa_id = row.get(\"EmpresaID\")\n            if type(empresa_id) is not int or empresa_id <= 0:\n                return None\n            unidad = row.get(\"UnidadNegocioID\")\n            if unidad is not None and not isinstance(unidad, UUID):\n                unidad = UUID(str(unidad))\n            if unidad is not None and unidad.int == 0:\n                return None\n            if type(row.get(\"AssignedActorID\")) is not int or row[\"AssignedActorID\"] != actor_id:\n                return None\n\n            reviewer = row.get(\"ConflictReviewerID\")\n            independent = type(reviewer) is int and reviewer > 0 and reviewer != actor_id\n            verified = _is_true(row.get(\"ConflictChecked\")) and independent\n            # Unknown/missing conflict verdict always resolves to conflict=True.\n            no_conflict = verified and _is_false(row.get(\"HasConflict\"))\n            ended = row.get(\"AssignmentEndedAt\") is not None\n            return VerifiedCaseFacts(\n                case_id=canonical_id,\n                empresa_id=empresa_id,\n                unidad_id=unidad,\n                case_active=_is_true(row.get(\"CaseActive\")),\n                case_confidential=_is_true(row.get(\"CaseConfidential\")),\n                assigned_actor_id=actor_id,\n                assignment_active=_is_true(row.get(\"AssignmentActive\")) and not ended,\n                conflict_checked=verified,\n                has_conflict=not no_conflict,\n                access_revoked=not _is_false(row.get(\"AccessRevoked\")),\n            )\n        except Exception:\n            # Do not expose SQL diagnostics or confidential data to the caller.\n            return None\n\n    def actor_is_active(self, actor_id: int) -> bool:\n        if type(actor_id) is not int or actor_id <= 0:\n            return False\n        from core.sql_first.db import fetch_one_dict_readonly\n        try:\n            row = fetch_one_dict_readonly(_ACTOR_ACTIVE_SQL, [actor_id])\n            return isinstance(row, dict) and _is_true(row.get(\"ActorActive\"))\n        except Exception:\n            return False\n",
+      "path": "backend/modules/rh/integridad_case_owner_sql.py",
+      "type": "write_file"
+    },
+    {
+      "content": "\"\"\"Offline-only RH SQL trusted case owner checks, without SQL connections.\"\"\"\nfrom dataclasses import replace\nfrom uuid import UUID\n\nimport pytest\n\nfrom modules.rh.integridad_case_owner_sql import (\n    SqlIntegrityCaseOwner, _ACTOR_ACTIVE_SQL, _CASE_ACCESS_SQL,\n)\n\nCASE_ID = UUID(\"11111111-1111-4111-8111-111111111111\")\nUNIT_ID = UUID(\"22222222-2222-4222-8222-222222222222\")\n\n\ndef sample():\n    return {\n        \"CasePublicUUID\": CASE_ID, \"EmpresaID\": 3, \"UnidadNegocioID\": UNIT_ID,\n        \"CaseActive\": True, \"CaseConfidential\": True,\n        \"AssignedActorID\": 7, \"AssignmentActive\": True, \"AssignmentEndedAt\": None,\n        \"ConflictChecked\": True, \"HasConflict\": False,\n        \"ConflictReviewerID\": 8, \"AccessRevoked\": False,\n    }\n\n\n@pytest.fixture\ndef mock_sql(monkeypatch):\n    from core.sql_first import db\n    calls = []\n    row = sample()\n    def fetch(sql, params, profile=\"default\"):\n        calls.append((sql, params, profile))\n        if sql == _CASE_ACCESS_SQL:\n            return dict(row)\n        if sql == _ACTOR_ACTIVE_SQL:\n            return {\"ActorActive\": True}\n        raise AssertionError(\"unexpected query\")\n    monkeypatch.setattr(db, \"fetch_one_dict_readonly\", fetch)\n    return row, calls\n\n\ndef test_canonical_uuid_assignment_and_active_actor(mock_sql):\n    row, calls = mock_sql\n    owner = SqlIntegrityCaseOwner()\n    facts = owner.load_case_access_facts(CASE_ID, 7)\n    assert facts and facts.case_id == CASE_ID\n    assert facts.empresa_id == 3 and facts.unidad_id == UNIT_ID\n    assert facts.assignment_active and facts.conflict_checked\n    assert not facts.has_conflict and not facts.access_revoked\n    assert owner.actor_is_active(7)\n    assert calls[0][1] == [str(CASE_ID), 7]\n    assert calls[1][1] == [7]\n\n\n@pytest.mark.parametrize(\"changes\", [\n    {\"ConflictReviewerID\": 7}, {\"ConflictReviewerID\": None},\n    {\"ConflictChecked\": False}, {\"HasConflict\": True},\n    {\"HasConflict\": None}, {\"AccessRevoked\": True},\n    {\"AccessRevoked\": None}, {\"AssignmentActive\": False},\n    {\"AssignmentEndedAt\": \"2026-01-01\"},\n    {\"CaseActive\": False}, {\"CaseConfidential\": False},\n])\ndef test_safety_flags_fail_closed(mock_sql, changes):\n    row, _ = mock_sql\n    row.update(changes)\n    facts = SqlIntegrityCaseOwner().load_case_access_facts(CASE_ID, 7)\n    assert facts\n    from modules.rh.integridad_access_policy import CaseAction, CaseAccessContext, authorize_integrity_case\n    context = CaseAccessContext(\n        actor_id=7, case_id=CASE_ID, empresa_id=3, unidad_id=UNIT_ID,\n        identity_verified=True, actor_active=True,\n        case_active=facts.case_active, case_confidential=facts.case_confidential,\n        empresa_scope_verified=True, unidad_scope_verified=True,\n        assignment_verified=True, assignment_active=facts.assignment_active,\n        conflict_check_verified=facts.conflict_checked,\n        has_conflict=facts.has_conflict, access_revoked=facts.access_revoked,\n        sql_permissions_verified=True,\n        explicit_permissions=frozenset({CaseAction.VIEW.value}),\n    )\n    assert not authorize_integrity_case(context, CaseAction.VIEW).allowed\n\n\n@pytest.mark.parametrize(\"change\", [\n    {\"CasePublicUUID\": UUID(\"33333333-3333-4333-8333-333333333333\")},\n    {\"AssignedActorID\": 8}, {\"EmpresaID\": None},\n    {\"EmpresaID\": \"3\"}, {\"UnidadNegocioID\": \"invalid\"},\n])\ndef test_invalid_case_identity_scope_or_actor_returns_no_facts(mock_sql, change):\n    row, _ = mock_sql\n    row.update(change)\n    assert SqlIntegrityCaseOwner().load_case_access_facts(CASE_ID, 7) is None\n\n\ndef test_invalid_inputs_do_not_query_sql(mock_sql):\n    _, calls = mock_sql\n    owner = SqlIntegrityCaseOwner()\n    assert owner.load_case_access_facts(CASE_ID, True) is None\n    assert owner.load_case_access_facts(UUID(int=0), 7) is None\n    assert owner.actor_is_active(False) is False\n    assert calls == []\n\n\ndef test_database_exception_is_fail_closed(monkeypatch):\n    from core.sql_first import db\n    def broken(*args, **kwargs):\n        raise RuntimeError(\"private data\")\n    monkeypatch.setattr(db, \"fetch_one_dict_readonly\", broken)\n    owner = SqlIntegrityCaseOwner()\n    assert owner.load_case_access_facts(CASE_ID, 7) is None\n    assert owner.actor_is_active(7) is False\n\n\ndef test_sql_is_parameterized_read_only_and_no_data_payload():\n    assert _CASE_ACCESS_SQL.count(\"%s\") == 2\n    assert _ACTOR_ACTIVE_SQL.count(\"%s\") == 1\n    for statement in (_CASE_ACCESS_SQL, _ACTOR_ACTIVE_SQL):\n        up = statement.upper()\n        assert up.strip().startswith(\"SELECT \")\n        assert \"INSERT \" not in up and \"UPDATE \" not in up and \"DELETE \" not in up\n        assert \"EVIDENCIA\" not in up and \"TESTIMONIO\" not in up\n    assert \"e.PublicUUID\" in _CASE_ACCESS_SQL\n    assert \"RH_Integridad_CasoRevocaciones\" in _CASE_ACCESS_SQL\n    assert \"a.UsuarioID = %s\" in _CASE_ACCESS_SQL\n",
+      "path": "backend/tests/test_rh_integridad_case_owner_sql.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-RH-INTEGRIDAD-GATE8F5A-TRUSTED-OWNER-OFFLINE-DEV-R1-20261129",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/rh/integridad_case_owner_sql.py",
+        "backend/tests/test_rh_integridad_case_owner_sql.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_rh_integridad_case_owner_sql.py",
+        "backend/tests/test_rh_integridad_access_resolver.py",
+        "backend/tests/test_rh_integridad_access_policy.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F34E12C29E00480CDE44BD8E",
+  "mode": "MUTATION",
+  "objective": "Implement only offline server-side SQL-backed TrustedCaseOwner adapter in RH bounded context with canonical readonly_sql_connection facade, strict parametrized SELECT, COA PublicUUID, verified assignment and independent COI reviewer, immutable revocation existence, valid active user, fail-closed on SQL/errors/unknown and offline pytest. New files only, no route injection or runtime activation, no SQL migration, no database writes, no Production.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "RH",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "RH"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
