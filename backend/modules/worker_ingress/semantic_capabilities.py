@@ -766,6 +766,10 @@ _DEV_CONTEXT_PATH_OWNERSHIP: dict[str, frozenset[str]] = {
         "backend/database/migrations/20261128_001_comercial_pos_cajas_coa_idempotencia.sql",
         "backend/database/migrations/20261128_001_comercial_pos_cajas_coa_idempotencia_rollback.sql",
     }),
+    "FINANZAS_CXP": frozenset({
+        "backend/database/migrations/20261027_001_finanzas_cxp_payment_idempotency_guard.sql",
+        "backend/database/migrations/20261027_001_finanzas_cxp_payment_idempotency_guard_rollback.sql",
+    }),
     "RH": frozenset({
         "backend/database/migrations/20261128_002_rh_integridad_case_access.sql",
         "backend/database/migrations/20261128_002_rh_integridad_case_access_rollback.sql",

@@ -106,3 +106,29 @@ def test_comercial_pos_owns_only_two_exact_cajas_sql_migrations():
     ownership = catalog["DEVELOPMENT_MUTATION_BOUNDED"]["bounded_context_path_ownership"]
     assert ownership["COMERCIAL_POS"] == sorted(expected)
     assert "backend/database/migrations/" not in catalog["DEVELOPMENT_MUTATION_BOUNDED"]["allowed_path_roots"]
+
+
+def test_finanzas_cxp_owns_only_two_exact_idempotency_migrations():
+    expected = (
+        "backend/database/migrations/20261027_001_finanzas_cxp_payment_idempotency_guard.sql",
+        "backend/database/migrations/20261027_001_finanzas_cxp_payment_idempotency_guard_rollback.sql",
+    )
+    for path in expected:
+        assert caps._dev_validate_path(path, context="FINANZAS_CXP") == path
+        for other_context in ("FINANZAS", "COMERCIAL_POS", "RH", "WORKER_CONTROL_PLANE"):
+            with pytest.raises(caps.SemanticCapabilityError, match="SEMANTIC_DEV_PATH_FORBIDDEN"):
+                caps._dev_validate_path(path, context=other_context)
+        with pytest.raises(caps.SemanticCapabilityError, match="SEMANTIC_DEV_PATH_FORBIDDEN"):
+            caps._dev_validate_path(path, allowed_roots=caps._DEV_TEST_ROOTS, context="FINANZAS_CXP")
+    for forbidden in (
+        "backend/database/migrations/20261027_002_finanzas_cxp_other.sql",
+        expected[0] + ".bak",
+        "backend/database/migrations/20261128_002_rh_integridad_case_access.sql",
+        "backend/database/migrations/20261128_001_comercial_pos_cajas_coa_idempotencia.sql",
+    ):
+        with pytest.raises(caps.SemanticCapabilityError, match="SEMANTIC_DEV_PATH_FORBIDDEN"):
+            caps._dev_validate_path(forbidden, context="FINANZAS_CXP")
+    catalog = {item["code"]: item for item in caps.capability_catalog()}
+    mutation = catalog["DEVELOPMENT_MUTATION_BOUNDED"]
+    assert mutation["bounded_context_path_ownership"]["FINANZAS_CXP"] == sorted(expected)
+    assert "backend/database/migrations/" not in mutation["allowed_path_roots"]
