@@ -1,0 +1,69 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "        and set(step.required_capabilities).issubset(skill.required_capabilities)\n",
+      "path": "backend/modules/agent_harness/router.py",
+      "replacement": "        # A plan must declare every capability required by its selected skill.\n        # Otherwise downstream authorization could evaluate an incomplete request.\n        and set(step.required_capabilities) == set(skill.required_capabilities)\n",
+      "source_sha256": "baac825b811a2182f0d59de0494405cfef0de2439a5ae7da7c6cb95c8d331a18",
+      "type": "replace_text"
+    },
+    {
+      "anchor": "def test_router_fails_closed_when_agent_capability_is_insufficient():",
+      "path": "backend/tests/test_bos_agent_harness_planner_router.py",
+      "replacement": "def test_router_rejects_undeclared_required_skill_capabilities():\n    broader_skill = approved_skill(required_capabilities=('CODE_WRITE', 'SQL_WRITE'))\n    for agent in (\n        approved_agent(),\n        approved_agent(capability_ceiling=('CODE_WRITE', 'SQL_WRITE')),\n    ):\n        with pytest.raises(RouteError, match='NO_ELIGIBLE_ROUTE'):\n            Router().route(step(), [agent], [broader_skill])\n\n\ndef test_router_requires_complete_declared_capabilities_in_any_order():\n    item = step(required_capabilities=('SQL_WRITE', 'CODE_WRITE'))\n    skill = approved_skill(required_capabilities=('CODE_WRITE', 'SQL_WRITE'))\n    allowed_agent = approved_agent(capability_ceiling=('CODE_WRITE', 'SQL_WRITE'))\n    decision = Router().route(item, [allowed_agent], [skill])\n    assert decision.skill_id == skill.id\n    assert decision.agent_id == allowed_agent.id\n    with pytest.raises(RouteError, match='NO_ELIGIBLE_ROUTE'):\n        Router().route(item, [approved_agent()], [skill])\n\n\ndef test_router_rejects_empty_plan_capabilities_for_nonempty_skill_requirements():\n    with pytest.raises(RouteError, match='NO_ELIGIBLE_ROUTE'):\n        Router().route(step(required_capabilities=()), [approved_agent()], [approved_skill()])\n\n\n",
+      "source_sha256": "8b66026d32d576c4062ffb4b5f6d695eda5eb23cd768ba2b56be6db67cbd42fb",
+      "type": "insert_before"
+    }
+  ],
+  "authorization_ref": "GO-JARVIS-IMP02A3A-ROUTER-CAPABILITIES",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/agent_harness/router.py",
+        "backend/tests/test_bos_agent_harness_planner_router.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_bos_agent_harness_e2e_simulation.py",
+        "backend/tests/test_bos_agent_harness_planner_router.py",
+        "backend/tests/test_bos_agent_harness_registry.py",
+        "backend/tests/test_bos_agent_harness_security_redteam.py",
+        "backend/tests/test_bos_agent_harness_worker_compiler.py",
+        "backend/tests/test_ia_assistant_harness_catalog.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-DA53E08761A15A3BEF4951C5",
+  "mode": "MUTATION",
+  "objective": "Autorizar exclusivamente IMP-02A.3a paquete PREP-AGENT_HARNESS-B02D5962B6E8 SHA256 b02d5962b6e836f97e15496ad5b22a08fb2d0dac9203f9f5f7d84dfb8eaf61d2: corregir Router para exigir todas las capacidades requeridas por la Skill en PlanStep y pruebas de mínimo privilegio. Dos archivos en Desarrollo; sin ejecutar Skills, modificar SQL, permisos ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "AGENT_HARNESS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "AGENT_HARNESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
