@@ -1,0 +1,58 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "@router.post(\"/test\")\nasync def test_connection(\n    data: TestConnectionRequest,\n    credentials: HTTPAuthorizationCredentials = Depends(security)\n):\n    \"\"\"Prueba la conexión a una URL de API.\"\"\"\n    get_current_user(credentials)\n    result = await test_api_connection_health(url=data.url, api_key=data.api_key)\n    return result\n\n\n@router.post(\"/{api_id}/test\")\nasync def test_connection_by_id(\n    api_id: str,\n    credentials: HTTPAuthorizationCredentials = Depends(security)\n):\n    \"\"\"\n    Prueba la conexión de una API existente por ID.\n    Lee configuración de EDARSAHUB SQL.\n    \"\"\"\n    get_current_user(credentials)\n    result = await test_api_connection_health(api_id=api_id)\n    return result",
+      "path": "backend/modules/api_connections/routes.py",
+      "replacement": "@router.post(\"/test\")\nasync def test_connection(\n    data: TestConnectionRequest,\n    credentials: HTTPAuthorizationCredentials = Depends(security),\n    _admin: dict = Depends(require_explicit_permission(\"RBAC_ADMIN\")),\n):\n    \"\"\"Prueba una URL ad-hoc solo con autorización administrativa explícita.\"\"\"\n    get_current_user(credentials)\n    result = await test_api_connection_health(url=data.url, api_key=data.api_key)\n    return result\n\n\n@router.post(\"/{api_id}/test\")\nasync def test_connection_by_id(\n    api_id: str,\n    credentials: HTTPAuthorizationCredentials = Depends(security),\n    _admin: dict = Depends(require_explicit_permission(\"RBAC_ADMIN\")),\n):\n    \"\"\"\n    Prueba administrativa de una API existente por ID.\n    Lee configuración de EDARSAHUB SQL.\n    \"\"\"\n    get_current_user(credentials)\n    result = await test_api_connection_health(api_id=api_id)\n    return result",
+      "source_sha256": "b07af76d76ffa68dcb931f7dcf6829825e276fc5c23ef6278a8dadf0af454ac2",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-CONEXIONES-SERVIDORES-SECURITY-HARDENING-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/api_connections/routes.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_api_connections_crud_rbac_p0a.py",
+        "backend/tests/test_api_connection_health_internal_auth.py",
+        "backend/tests/test_api_connections_universal_rbac.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-4C3DC92026A15100C5FB9BE6",
+  "mode": "MUTATION",
+  "objective": "Aplicar P0 mínimo: exigir autorización RBAC_ADMIN canónica antes de probar conexiones API por URL o ID, solo Desarrollo y archivo routes.py autorizado. Sin Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
