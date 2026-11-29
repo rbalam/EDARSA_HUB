@@ -1,0 +1,59 @@
+{
+  "actions": [
+    {
+      "content": "\"\"\"Offline contract for Toast Orders API incremental reads.\n\nThe injected fetch callback is responsible for authorized transport, scope,\nresponse size, and validation of the pagination Link header. This module\ndoes not acquire tokens, contact Toast, interpret URLs or persist orders.\n\"\"\"\nimport json\nimport re\nfrom datetime import datetime, timedelta, timezone\nfrom uuid import UUID\n\nfrom .rest_pagination import collect_pages\n\n\nORDERS_PATH = \"/orders/v2/ordersBulk\"\n_EARLIEST = datetime(2015, 12, 1, tzinfo=timezone.utc)\n# Conservative upper bound within the provider's one-month historical limit.\n_MAX_WINDOW = timedelta(days=28)\n\n\ndef _restaurant_guid(value):\n    if not isinstance(value, str) or not re.fullmatch(\n        r\"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\",\n        value,\n    ):\n        raise ValueError(\"Invalid Toast restaurant GUID\")\n    guid = UUID(value)\n    if guid.int == 0:\n        raise ValueError(\"Invalid Toast restaurant GUID\")\n    return str(guid)\n\n\ndef _utc(value):\n    if not isinstance(value, datetime) or value.utcoffset() is None:\n        raise ValueError(\"Toast dates must be timezone-aware\")\n    try:\n        result = value.astimezone(timezone.utc)\n    except (ValueError, OverflowError):\n        raise ValueError(\"Invalid Toast date\") from None\n    if result.microsecond % 1000:\n        raise ValueError(\"Toast date precision exceeds milliseconds\")\n    return result\n\n\ndef _wire_date(value):\n    return value.isoformat(timespec=\"milliseconds\").replace(\"+00:00\", \"Z\")\n\n\ndef _unique_object(pairs):\n    result = {}\n    for key, value in pairs:\n        if key in result:\n            raise ValueError(\"Duplicate JSON field\")\n        result[key] = value\n    return result\n\n\ndef _invalid_constant(_):\n    raise ValueError(\"Invalid JSON constant\")\n\n\ndef collect_toast_orders(fetch, *, restaurant_guid, start, end, page_size,\n                         max_pages, max_window):\n    \"\"\"Return raw order objects for an inclusive/exclusive modification window.\n\n    fetch(path, headers, query) returns (response_bytes, has_next: bool).\n    has_next must be derived by the caller from validated pagination metadata,\n    not from the number of rows. A continuation is rebuilt locally; no remote\n    URL is followed. Location authorization remains the caller's obligation.\n    \"\"\"\n    guid = _restaurant_guid(restaurant_guid)\n    if type(page_size) is not int or not 1 <= page_size <= 100:\n        raise ValueError(\"Invalid Toast page size\")\n    if not isinstance(max_window, timedelta) or not timedelta(0) < max_window <= _MAX_WINDOW:\n        raise ValueError(\"Invalid Toast window limit\")\n    start, end = _utc(start), _utc(end)\n    if not _EARLIEST < start < end or end - start > max_window:\n        raise ValueError(\"Invalid Toast modification window\")\n\n    def fetch_normalized(cursor):\n        page = 1 if cursor is None else int(cursor)\n        body, has_next = fetch(\n            ORDERS_PATH,\n            {\"Toast-Restaurant-External-ID\": guid},\n            {\"startDate\": _wire_date(start), \"endDate\": _wire_date(end),\n             \"page\": page, \"pageSize\": page_size},\n        )\n        if type(body) is not bytes or type(has_next) is not bool:\n            raise ValueError(\"Invalid Toast response contract\")\n        try:\n            rows = json.loads(body, object_pairs_hook=_unique_object,\n                              parse_constant=_invalid_constant)\n        except (ValueError, UnicodeError, RecursionError):\n            raise ValueError(\"Invalid Toast JSON response\") from None\n        if not isinstance(rows, list) or len(rows) > page_size:\n            raise ValueError(\"Invalid Toast orders array\")\n        if has_next and not rows:\n            raise ValueError(\"Empty Toast page with continuation\")\n        return {\"items\": rows, \"next_cursor\": str(page + 1) if has_next else None}\n\n    return collect_pages(fetch_normalized, max_pages=max_pages)\n",
+      "path": "backend/modules/integrations_runtime/toast_orders.py",
+      "type": "write_file"
+    },
+    {
+      "content": "\"\"\"Offline tests for Toast order requests and normalized pagination.\"\"\"\nfrom datetime import datetime, timedelta, timezone\n\nimport pytest\n\nfrom modules.integrations_runtime.toast_orders import collect_toast_orders\n\n\nGUID = \"4622e7a9-b4be-3fef-9220-b3dad273e0b4\"\nSTART = datetime(2026, 1, 2, 8, 0, tzinfo=timezone(timedelta(hours=-6)))\nEND = START + timedelta(hours=1)\n\n\ndef _run(fetch, **kwargs):\n    options = dict(restaurant_guid=GUID, start=START, end=END,\n                   page_size=2, max_pages=3, max_window=timedelta(days=1))\n    options.update(kwargs)\n    return collect_toast_orders(fetch, **options)\n\n\ndef test_request_scope_and_pagination():\n    requests = []\n\n    def fetch(path, headers, query):\n        requests.append((path, headers, query))\n        if query[\"page\"] == 1:\n            return b'[{\"guid\":\"a\"}]', True\n        return b'[{\"guid\":\"b\"},{\"guid\":\"c\"}]', False\n\n    assert _run(fetch) == [{\"guid\": \"a\"}, {\"guid\": \"b\"}, {\"guid\": \"c\"}]\n    for page, (path, headers, query) in enumerate(requests, 1):\n        assert path == \"/orders/v2/ordersBulk\"\n        assert headers == {\"Toast-Restaurant-External-ID\": GUID}\n        assert query == {\"startDate\": \"2026-01-02T14:00:00.000Z\",\n                         \"endDate\": \"2026-01-02T15:00:00.000Z\",\n                         \"page\": page, \"pageSize\": 2}\n    assert len(requests) == 2\n\n\ndef test_empty_final_page():\n    assert _run(lambda *_: (b\"[]\", False)) == []\n\n\n@pytest.mark.parametrize(\"kwargs\", [\n    {\"restaurant_guid\": \"not-a-guid\"},\n    {\"restaurant_guid\": \"00000000-0000-0000-0000-000000000000\"},\n    {\"start\": START.replace(tzinfo=None)},\n    {\"start\": START.replace(microsecond=1)},\n    {\"end\": START},\n    {\"start\": datetime(2015, 12, 1, tzinfo=timezone.utc)},\n    {\"max_window\": timedelta(minutes=1)},\n    {\"max_window\": timedelta(days=29)},\n    {\"page_size\": 101},\n    {\"page_size\": True},\n    {\"max_pages\": 0},\n])\ndef test_invalid_request_never_fetches(kwargs):\n    with pytest.raises(ValueError):\n        _run(lambda *_: pytest.fail(\"Unexpected request\"), **kwargs)\n\n\n@pytest.mark.parametrize(\"response\", [\n    (b'{}', False), (b'[1]', False), (b'bad json', False),\n    (b'[{\"x\":NaN}]', False), (b'[{\"x\":1,\"x\":2}]', False),\n    (b'[{}, {}, {}]', False), (b'[]', True), (b'[]', 0),\n    (\"[]\", False),\n])\ndef test_invalid_response_fails_closed(response):\n    with pytest.raises(ValueError):\n        _run(lambda *_: response)\n\n\ndef test_page_limit_fails_without_partial_result():\n    pages = []\n\n    def fetch(path, headers, query):\n        pages.append(query[\"page\"])\n        return b'[{}]', True\n\n    with pytest.raises(ValueError, match=\"Page limit\"):\n        _run(fetch, max_pages=2)\n    assert pages == [1, 2]\n",
+      "path": "backend/tests/test_integrations_toast_orders.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-INTEGRATIONS-TOAST-GATE5D1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/integrations_runtime/toast_orders.py",
+        "backend/tests/test_integrations_toast_orders.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_integrations_toast_orders.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-A5B7C55166C121C69429864B",
+  "mode": "MUTATION",
+  "objective": "Implementar Gate 5D1: contrato offline Toast ordersBulk, GUID de restaurante, intervalo UTC de modificacion acotado, paginacion numerica via collect_pages existente, array JSON estricto y continuacion explicitamente validada por el caller. Sin red, credenciales, SQL ni Scheduler; pruebas hermeticas.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INTEGRATIONS_TOAST",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "INTEGRATIONS_TOAST"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
