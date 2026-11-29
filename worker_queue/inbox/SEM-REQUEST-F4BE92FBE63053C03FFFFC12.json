@@ -1,0 +1,54 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 35,
+        "paths": [
+          "backend/modules/comercial_analytics/",
+          "backend/modules/comercial_v2/",
+          "backend/modules/dashboard_ejecutivo/",
+          "frontend/src/components/comercial/",
+          "frontend/src/portal-inteligencia/",
+          "backend/tests/test_comercial_analytics_tickets.py"
+        ],
+        "search_terms": [
+          "build_drilldown",
+          "export_pdf",
+          "export_excel",
+          "xlsx",
+          "exportar",
+          "KpiDrilldownDialog",
+          "TicketDrilldownModal",
+          "ticket_identity"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F4BE92FBE63053C03FFFFC12",
+  "mode": "READ_ONLY",
+  "objective": "G8 diagnóstico diferencial de drilldowns comerciales y exportaciones PDF Excel: localizar contratos de filtros exactos, detalle tickets y productos, generadores existentes, trazabilidad y pruebas. No generar archivos ni modificar código; distinguir referencias de funcionalidad comprobada.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
