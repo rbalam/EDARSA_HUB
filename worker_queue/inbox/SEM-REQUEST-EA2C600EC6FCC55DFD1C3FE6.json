@@ -1,0 +1,61 @@
+{
+  "actions": [
+    {
+      "content": "\"\"\"H2B1 offline SQL transaction plan. It does not connect or execute.\n\nOnly direct corporate-owned documents are eligible in this preliminary plan.\nPERSONA/RELACION ownership requires a separately audited scope mapping.\nThis module must not be wired to the H1 canary or Scheduler without H2 certification.\n\"\"\"\nfrom __future__ import annotations\n\nfrom dataclasses import dataclass\nfrom uuid import NAMESPACE_URL, UUID, uuid5\n\nMODULE = \"catalogo_ampliado\"\nEVENT = \"DOCUMENTO_VENCIMIENTO\"\nTEMPLATE = \"catalogo_ampliado_documento_vencimiento\"\nBLOCKED_STATUS = \"sandbox_bloqueado\"\n\n# Bound parameters: AlertID, EmpresaID, QueueID, Canal, DestinatariosJSON,\n# PayloadJSON, RecipientUserID. Caller MUST obtain allowed recipient and payload\n# through canonical SQL/RBAC and NEVER execute this batch from the H1 canary.\nTRANSACTION_SQL = \"\"\"\nSET XACT_ABORT ON;\nBEGIN TRY\n    BEGIN TRANSACTION;\n    DECLARE @AlertID bigint = %s;\n    DECLARE @EmpresaID int = %s;\n    DECLARE @QueueID uniqueidentifier = %s;\n    DECLARE @Canal varchar(50) = %s;\n    DECLARE @DestinatariosJSON nvarchar(max) = %s;\n    DECLARE @PayloadJSON nvarchar(max) = %s;\n    DECLARE @RecipientUserID int = %s;\n\n    IF DB_NAME() <> N'EDARSAHUB'\n        THROW 52001, 'H2B_DATABASE_FORBIDDEN', 1;\n    IF ISJSON(@DestinatariosJSON) <> 1 OR ISJSON(@PayloadJSON) <> 1\n        THROW 52002, 'H2B_JSON_INVALID', 1;\n    IF @Canal NOT IN ('email', 'whatsapp')\n        THROW 52003, 'H2B_CHANNEL_FORBIDDEN', 1;\n\n    -- Lock the same alert row before checking queue. One transaction, no\n    -- separate NotificationRepository.enqueue/lock_item commits.\n    DECLARE @PriorRef varchar(50), @PriorStatus varchar(20);\n    SELECT @PriorRef = a.NotificacionReferencia, @PriorStatus = a.Estado\n    FROM dbo.Gobierno_AlertaEvento a WITH (UPDLOCK, HOLDLOCK)\n    JOIN dbo.Gobierno_DocumentoVersion v ON v.DocumentoVersionID = a.DocumentoVersionID\n    JOIN dbo.Gobierno_Documento d ON d.DocumentoID = v.DocumentoID\n    JOIN dbo.Gobierno_AlertaRegla r ON r.AlertaReglaID = a.AlertaReglaID\n    WHERE a.AlertaEventoID = @AlertID\n      AND d.PropietarioTipo = 'EMPRESA' AND d.EmpresaID = @EmpresaID\n      AND (r.EmpresaID IS NULL OR r.EmpresaID = @EmpresaID)\n      AND r.UsuarioObjetivoID = @RecipientUserID AND r.Activo = 1\n      AND LOWER(r.Canal) = @Canal;\n\n    IF @PriorStatus NOT IN ('PENDIENTE', 'GENERADA') OR @PriorStatus IS NULL\n        THROW 52004, 'H2B_ALERT_SCOPE_OR_STATE_INVALID', 1;\n    IF @PriorRef IS NOT NULL AND @PriorRef <> CONVERT(varchar(36), @QueueID)\n        THROW 52005, 'H2B_IDEMPOTENCY_CONFLICT', 1;\n\n    IF EXISTS (\n        SELECT 1 FROM dbo.Operativo_Notificaciones_Queue WITH (UPDLOCK, HOLDLOCK)\n        WHERE ID = @QueueID\n    )\n    BEGIN\n        IF NOT EXISTS (\n            SELECT 1 FROM dbo.Operativo_Notificaciones_Queue\n            WHERE ID = @QueueID AND Modulo = 'catalogo_ampliado'\n              AND EventoNegocio = 'DOCUMENTO_VENCIMIENTO'\n              AND ReferenciaID = CONVERT(varchar(100), @AlertID)\n              AND Canal = @Canal AND DestinatariosJSON = @DestinatariosJSON\n              AND PayloadJSON = @PayloadJSON AND Estado = 'sandbox_bloqueado'\n        )\n            THROW 52006, 'H2B_EXISTING_QUEUE_PAYLOAD_CONFLICT', 1;\n    END\n    ELSE\n    BEGIN\n        INSERT INTO dbo.Operativo_Notificaciones_Queue\n          (ID, Canal, Modulo, EventoNegocio, ReferenciaID, Prioridad,\n           DestinatariosJSON, TemplateCodigo, PayloadJSON, Estado, Intentos)\n        VALUES\n          (@QueueID, @Canal, 'catalogo_ampliado', 'DOCUMENTO_VENCIMIENTO',\n           CONVERT(varchar(100), @AlertID), 3,\n           @DestinatariosJSON, 'catalogo_ampliado_documento_vencimiento',\n           @PayloadJSON, 'sandbox_bloqueado', 0);\n    END;\n\n    UPDATE dbo.Gobierno_AlertaEvento\n       SET NotificacionReferencia = CONVERT(varchar(36), @QueueID),\n           Estado = 'GENERADA', ErrorMensaje = NULL\n     WHERE AlertaEventoID = @AlertID\n       AND Estado IN ('PENDIENTE', 'GENERADA')\n       AND (NotificacionReferencia IS NULL\n            OR NotificacionReferencia = CONVERT(varchar(36), @QueueID));\n    IF @@ROWCOUNT <> 1\n        THROW 52007, 'H2B_ALERT_UPDATE_CONFLICT', 1;\n    COMMIT TRANSACTION;\nEND TRY\nBEGIN CATCH\n    IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;\n    THROW;\nEND CATCH;\n\"\"\"\n\n\nclass AtomicQueuePlanDenied(ValueError):\n    \"\"\"The plan cannot be assembled without complete sandbox context.\"\"\"\n\n\n@dataclass(frozen=True)\nclass AtomicQueuePlan:\n    \"\"\"Descriptive SQL batch, not an executable repository method.\"\"\"\n    queue_id: str\n    sql: str\n    params: tuple\n    would_send: bool = False\n    would_drain: bool = False\n\n\ndef build_atomic_queue_plan(\n    *, alert_id: int, empresa_id: int, recipient_user_id: int,\n    channel: str, sandbox_key: str, recipients_json: str, payload_json: str,\n) -> AtomicQueuePlan:\n    \"\"\"Build an inert, tenant-scoped, deterministic transaction proposal.\n\n    This does not grant recipient authorization; caller must enforce H2A allowlist\n    with canonical identity and RBAC before future activation. No SQL is run.\n    \"\"\"\n    if any(type(x) is not int or x <= 0 for x in (alert_id, empresa_id, recipient_user_id)):\n        raise AtomicQueuePlanDenied(\"H2B_SCOPE_IDS_INVALID\")\n    channel = str(channel or \"\").strip().lower()\n    if channel not in {\"email\", \"whatsapp\"}:\n        raise AtomicQueuePlanDenied(\"H2B_CHANNEL_FORBIDDEN\")\n    key = str(sandbox_key or \"\").strip()\n    if not key or len(key) > 128:\n        raise AtomicQueuePlanDenied(\"H2B_IDEMPOTENCY_KEY_REQUIRED\")\n    if not isinstance(recipients_json, str) or not recipients_json.strip():\n        raise AtomicQueuePlanDenied(\"H2B_RECIPIENTS_REQUIRED\")\n    if not isinstance(payload_json, str) or not payload_json.strip():\n        raise AtomicQueuePlanDenied(\"H2B_PAYLOAD_REQUIRED\")\n    # UUID5 is unique per tenant, alert, recipient, channel and sandbox key.\n    qid = str(uuid5(NAMESPACE_URL, f\"edarsahub:{MODULE}:h2b1:{empresa_id}:{alert_id}:{recipient_user_id}:{channel}:{key}\"))\n    return AtomicQueuePlan(\n        queue_id=qid,\n        sql=TRANSACTION_SQL,\n        params=(alert_id, empresa_id, UUID(qid), channel, recipients_json, payload_json, recipient_user_id),\n    )\n",
+      "path": "backend/modules/catalogo_ampliado/h2_atomic_queue_contract.py",
+      "type": "write_file"
+    },
+    {
+      "content": "\"\"\"Offline H2B1 contract. No SQL connections, queue writes or message sends.\"\"\"\nfrom __future__ import annotations\n\nimport importlib.util\nfrom pathlib import Path\nimport sys\n\nimport pytest\n\nROOT = Path(__file__).resolve().parents[2]\nFILE = ROOT / \"backend/modules/catalogo_ampliado/h2_atomic_queue_contract.py\"\nH1 = ROOT / \"backend/modules/catalogo_ampliado/canary_delivery.py\"\n\n\n@pytest.fixture()\ndef mod():\n    spec = importlib.util.spec_from_file_location(\"catalogo_gate8hb_h2b1_atomic\", FILE)\n    module = importlib.util.module_from_spec(spec)\n    sys.modules[spec.name] = module\n    try:\n        spec.loader.exec_module(module)\n        yield module\n    finally:\n        sys.modules.pop(spec.name, None)\n\n\ndef _kwargs(**changes):\n    data = {\n        \"alert_id\": 45, \"empresa_id\": 7, \"recipient_user_id\": 9,\n        \"channel\": \"email\", \"sandbox_key\": \"only-offline\",\n        \"recipients_json\": '[{\"user_id\":\"9\",\"email\":\"test@example.invalid\"}]',\n        \"payload_json\": '{\"titulo\":\"Prueba\"}',\n    }\n    data.update(changes)\n    return data\n\n\ndef test_deterministic_tenant_recipient_scoped_plan_and_no_dispatch(mod):\n    a = mod.build_atomic_queue_plan(**_kwargs())\n    b = mod.build_atomic_queue_plan(**_kwargs())\n    assert a == b\n    assert a.would_send is False and a.would_drain is False\n    assert len(a.queue_id) == 36\n    assert a.queue_id != mod.build_atomic_queue_plan(**_kwargs(empresa_id=8)).queue_id\n    assert a.queue_id != mod.build_atomic_queue_plan(**_kwargs(recipient_user_id=10)).queue_id\n    assert a.queue_id != mod.build_atomic_queue_plan(**_kwargs(channel=\"whatsapp\")).queue_id\n\n\n@pytest.mark.parametrize(\"changed,error\", [\n    ({\"alert_id\": 0}, \"H2B_SCOPE_IDS_INVALID\"),\n    ({\"empresa_id\": -1}, \"H2B_SCOPE_IDS_INVALID\"),\n    ({\"recipient_user_id\": True}, \"H2B_SCOPE_IDS_INVALID\"),\n    ({\"channel\": \"sms\"}, \"H2B_CHANNEL_FORBIDDEN\"),\n    ({\"sandbox_key\": \"\"}, \"H2B_IDEMPOTENCY_KEY_REQUIRED\"),\n    ({\"recipients_json\": \"\"}, \"H2B_RECIPIENTS_REQUIRED\"),\n    ({\"payload_json\": \"\"}, \"H2B_PAYLOAD_REQUIRED\"),\n])\ndef test_invalid_plan_rejected(mod, changed, error):\n    with pytest.raises(mod.AtomicQueuePlanDenied, match=error):\n        mod.build_atomic_queue_plan(**_kwargs(**changed))\n\n\ndef test_sql_batch_atomic_and_idempotent(mod):\n    batch = mod.TRANSACTION_SQL\n    assert \"SET XACT_ABORT ON;\" in batch\n    assert batch.index(\"BEGIN TRANSACTION;\") < batch.index(\"INSERT INTO dbo.Operativo_Notificaciones_Queue\")\n    assert batch.index(\"INSERT INTO dbo.Operativo_Notificaciones_Queue\") < batch.index(\"COMMIT TRANSACTION;\")\n    assert \"WITH (UPDLOCK, HOLDLOCK)\" in batch\n    assert \"H2B_IDEMPOTENCY_CONFLICT\" in batch\n    assert \"H2B_EXISTING_QUEUE_PAYLOAD_CONFLICT\" in batch\n    assert \"H2B_ALERT_SCOPE_OR_STATE_INVALID\" in batch\n    assert \"H2B_ALERT_UPDATE_CONFLICT\" in batch\n    assert \"d.PropietarioTipo = 'EMPRESA' AND d.EmpresaID = @EmpresaID\" in batch\n    assert \"r.UsuarioObjetivoID = @RecipientUserID\" in batch\n    assert \"sandbox_bloqueado\" in batch\n    assert \"IF XACT_STATE() <> 0 ROLLBACK TRANSACTION\" in batch\n    assert batch.count(\"%s\") == 7\n\n\ndef test_h1_containment_unchanged_and_no_io_dependencies():\n    source = FILE.read_text(encoding=\"utf-8\")\n    h1 = H1.read_text(encoding=\"utf-8\")\n    assert \"raise RuntimeError(QUARANTINE_ERROR_CODE)\" in h1\n    for forbidden in (\"pymssql\", \"sql_connection\", \"NotificationRepository\", \"smtplib\", \"twilio\", \"requests.\", \"httpx.\", \"asyncio.run\", \"conn.commit(\"):\n        assert forbidden not in source\n",
+      "path": "backend/tests/test_catalogo_ampliado_gate8h_b_h2_atomic_queue_contract.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-CATALOGO-GATE8HB-H2B1-ATOMIC-OFFLINE-R1-20261128",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/catalogo_ampliado/h2_atomic_queue_contract.py",
+        "backend/tests/test_catalogo_ampliado_gate8h_b_h2_atomic_queue_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_catalogo_ampliado_gate8h_b_h2_atomic_queue_contract.py",
+        "backend/tests/test_catalogo_ampliado_gate8h_b_h2_sandbox_contract.py",
+        "backend/tests/test_catalogo_ampliado_gate8h_b_canary.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-EA2C600EC6FCC55DFD1C3FE6",
+  "mode": "MUTATION",
+  "objective": "Implement authorized H2B1 new offline SQL transaction plan + pytest only. Do not invoke transaction, no SQL connection, no notification enqueue, no provider, keep H1 quarantine. Scoped to direct EMPRESA owner, locks alert row with UPDLOCK/HOLDLOCK, deterministic UUID, queue same transaction and fail-closed on conflicting reference/payload; no runtime wiring.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CATALOGO_AMPLIADO_NOTIFICATIONS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "CATALOGO_AMPLIADO_NOTIFICATIONS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
