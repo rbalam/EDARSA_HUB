@@ -3003,6 +3003,21 @@ def evaluate_handoff_semantic_satisfaction(
             "details": {},
         }
 
+    # Certified generic checks are not proof of domain-specific outcomes.
+    # A repository-only audit must never prove SQL object existence or grants.
+    if domain_criteria:
+        return {
+            "satisfied": False,
+            "resolution_stage": "BLOCKER_IDENTIFIED_EVIDENCE_CERTIFIED",
+            "capability_used": eff_cap,
+            "met_criteria": [c for c in criteria if c in _GENERIC_ACCEPTANCE_CRITERIA],
+            "unmet_criteria": domain_criteria,
+            "blockers": ["DOMAIN_CRITERION_EVIDENCE_REQUIRED"],
+            "exception_code": "HANDOFF_SEMANTIC_CRITERIA_UNMET",
+            "summary": "La certificacion generica no demuestra los criterios del dominio.",
+            "details": {},
+        }
+
     default_stage = "IMPLEMENTATION_INTEGRATED" if status == "INTEGRATED" else ("RESULT_CERTIFIED" if cert in TERMINAL_CERTIFICATIONS else "AUDIT_EXECUTED")
     return {
         "satisfied": True,

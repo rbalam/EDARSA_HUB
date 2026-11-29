@@ -522,6 +522,29 @@ def test_p2_section7_semantic_validation_rejects_canary_and_preserves_unsatisfie
     assert after_reconcile["resolution_stage"] == "BLOCKER_IDENTIFIED_EVIDENCE_CERTIFIED"
 
 
+def test_h2b2_generic_repository_evidence_does_not_prove_sql():
+    handoff = {
+        "requested_capability": "REPOSITORY_CONTRACT_AUDIT_BOUNDED",
+        "acceptance_criteria": [
+            "distinguish_queue_absence_from_metadata_visibility",
+            "canonical_queue_schema_and_owner_evidence",
+            "production_touched_false",
+        ],
+    }
+    evidence = {"status": "READ_ONLY_COMPLETE", "certification": "CERTIFIED_READ_ONLY"}
+    result = handoff_mod.evaluate_handoff_semantic_satisfaction(handoff, evidence)
+    assert result["satisfied"] is False
+    assert "distinguish_queue_absence_from_metadata_visibility" in result["unmet_criteria"]
+    assert "DOMAIN_CRITERION_EVIDENCE_REQUIRED" in result["blockers"]
+
+
+def test_h2b2_generic_only_evidence_remains_compatible():
+    handoff = {"acceptance_criteria": ["tests_pass", "quality_gate_pass", "production_touched_false"]}
+    evidence = {"status": "READ_ONLY_COMPLETE", "certification": "CERTIFIED_READ_ONLY"}
+    result = handoff_mod.evaluate_handoff_semantic_satisfaction(handoff, evidence)
+    assert result["satisfied"] is True
+
+
 def test_p2b_successor_negative_states_and_controlled_end_to_end_execution(tmp_path, monkeypatch):
     """P2B + P2D: verify NO_SUCCESSOR_DEFINED, WAITING_AUTHORIZATION, CAPABILITY_REQUIRED, REUSE_EXISTING_JOB, and controlled 9-step successor execution."""
     repo, head_sha, file_sha = _init_git_repo(tmp_path)
