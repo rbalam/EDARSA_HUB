@@ -1,0 +1,33 @@
+{
+  "base_sha": "47f42cb83c7f0100f236dccd69503702c0e515a5",
+  "blockers": [],
+  "candidate_sha": "2ef5f338f2096875f46aa13a9f1f47f5e29c0ce7",
+  "certification": "PENDING_AUDIT_EVIDENCE",
+  "completed_at_utc": "2026-11-29T18:19:17Z",
+  "development_sha": "2ef5f338f2096875f46aa13a9f1f47f5e29c0ce7",
+  "execution_base_sha": "47f42cb83c7f0100f236dccd69503702c0e515a5",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [
+    "backend/modules/finanzas/payment_executor/__init__.py",
+    "backend/modules/finanzas/payment_executor/adapters/__init__.py",
+    "backend/modules/finanzas/payment_executor/adapters/base.py",
+    "backend/modules/finanzas/payment_executor/models.py",
+    "backend/modules/finanzas/payment_executor/service.py",
+    "backend/tests/test_finanzas_cxp_payment_executor_contract.py"
+  ],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "CXP-GATE3G-A-EXECUTOR-OFFLINE-CONTRACT-R1-20261129",
+  "percent_complete": 95,
+  "production_touched": false,
+  "published_at_utc": "2026-11-29T18:20:03Z",
+  "quality_gate": "PASS",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-11-29T18:19:08Z",
+  "status": "INTEGRATED",
+  "summary_es": "ChatGPT envio cambios exactos; el Worker uso worktree aislado, writer lock y compare-and-swap remoto, publico solo fast-forward y certifico topology 0/0 sin merge, rebase ni force. Produccion no fue tocada.",
+  "tests": "PASS",
+  "work_completion": "PENDING_CERTIFICATION"
+}
