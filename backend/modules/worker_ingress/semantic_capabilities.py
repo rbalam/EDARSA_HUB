@@ -702,6 +702,20 @@ register_pytest_certification_suite(
 )
 
 
+register_pytest_certification_suite(
+    PytestCertificationSuite(
+        bounded_context="COMERCIAL_ANALYTICS",
+        paths=(
+            "backend/tests/test_comercial_temporal_selection.py",
+            "backend/tests/test_comercial_v2_ventas_dia_fecha_operativa.py",
+            "backend/tests/test_comercial_v2_periodos.py",
+            "backend/tests/test_comercial_analytics_tickets.py",
+        ),
+        isolation="HERMETIC_READONLY",
+    )
+)
+
+
 def _worker_pytest_certification_readonly_builder(request):
     context = str(request.get("bounded_context") or "").strip().upper()
     suite = _PYTEST_CERTIFICATION_SUITES.get(context)
