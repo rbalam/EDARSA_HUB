@@ -441,7 +441,8 @@ async def sync_to_mongo(credentials: HTTPAuthorizationCredentials = Depends(secu
 async def test_query_by_connection(
     api_id: str,
     data: TestQueryRequest,
-    credentials: HTTPAuthorizationCredentials = Depends(security)
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    _admin: dict = Depends(require_explicit_permission("RBAC_ADMIN")),
 ):
     """
     Prueba una consulta SQL contra una conexión API existente.
@@ -458,6 +459,23 @@ async def test_query_by_connection(
     - Bloquea: DELETE, UPDATE, INSERT, DROP, ALTER, TRUNCATE, EXEC, xp_, sp_
     """
     user = get_current_user(credentials)
+
+    # Validar SQL identity, RBAC y EmpresaID ANTES de descifrar credenciales o consultar.
+    from .universal_test_routes import (
+        get_api_connection_raw_for_auth,
+        get_api_connection_access_result,
+    )
+    connection_raw = get_api_connection_raw_for_auth(api_id)
+    if connection_raw is None:
+        raise HTTPException(status_code=404, detail="Conexión API no encontrada")
+    access = await get_api_connection_access_result(user, connection_raw)
+    if not access.get("allowed"):
+        raise HTTPException(
+            status_code=access.get("status_code", 403),
+            detail=access.get("detail", "Acceso denegado"),
+        )
+    if not connection_raw.get("activo"):
+        raise HTTPException(status_code=409, detail="Conexión API inactiva")
 
     # Importar función de ejecución
     from .repository import execute_test_query
@@ -485,7 +503,8 @@ async def test_query_by_connection(
 @router.post("/test-query-draft")
 async def test_query_draft(
     data: TestQueryDraftRequest,
-    credentials: HTTPAuthorizationCredentials = Depends(security)
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    _admin: dict = Depends(require_explicit_permission("RBAC_ADMIN")),
 ):
     """
     Prueba una consulta SQL sin conexión guardada (para alta nueva).
