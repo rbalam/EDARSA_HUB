@@ -1,0 +1,181 @@
+{
+  "base_sha": "666b0ca8c49603984b097195c2d0b83dbfa0e3a6",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_SQL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-11-29T21:46:08Z",
+  "execution_base_sha": "666b0ca8c49603984b097195c2d0b83dbfa0e3a6",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-16383F4D2B6A041D2C23EF0F",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-11-29T21:47:58Z",
+  "quality_gate": "PASS",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "sql_readonly_evidence": {
+    "checks": [
+      {
+        "connection": "readonly_sql_connection:default",
+        "evidence": [
+          {
+            "columns": [
+              "database_name",
+              "login_name",
+              "database_user"
+            ],
+            "name": "scheduler_lock_identity",
+            "row_count_returned": 1,
+            "rows": [
+              [
+                "EDARSAHUB",
+                "HRLectura",
+                "HRLectura"
+              ]
+            ],
+            "truncated": false
+          },
+          {
+            "columns": [
+              "object_id"
+            ],
+            "name": "scheduler_lock_visibility",
+            "row_count_returned": 1,
+            "rows": [
+              [
+                1921493974
+              ]
+            ],
+            "truncated": false
+          },
+          {
+            "columns": [
+              "permission_name",
+              "subentity_name"
+            ],
+            "name": "scheduler_lock_effective_permissions",
+            "row_count_returned": 26,
+            "rows": [
+              [
+                "ALTER",
+                ""
+              ],
+              [
+                "CONTROL",
+                ""
+              ],
+              [
+                "DELETE",
+                ""
+              ],
+              [
+                "INSERT",
+                ""
+              ],
+              [
+                "REFERENCES",
+                ""
+              ],
+              [
+                "REFERENCES",
+                "AcquiredAt"
+              ],
+              [
+                "REFERENCES",
+                "HeartbeatAt"
+              ],
+              [
+                "REFERENCES",
+                "JobName"
+              ],
+              [
+                "REFERENCES",
+                "LockUntil"
+              ],
+              [
+                "REFERENCES",
+                "OwnerID"
+              ],
+              [
+                "SELECT",
+                ""
+              ],
+              [
+                "SELECT",
+                "AcquiredAt"
+              ],
+              [
+                "SELECT",
+                "HeartbeatAt"
+              ],
+              [
+                "SELECT",
+                "JobName"
+              ],
+              [
+                "SELECT",
+                "LockUntil"
+              ],
+              [
+                "SELECT",
+                "OwnerID"
+              ],
+              [
+                "TAKE OWNERSHIP",
+                ""
+              ],
+              [
+                "UNMASK",
+                ""
+              ],
+              [
+                "UPDATE",
+                ""
+              ],
+              [
+                "UPDATE",
+                "AcquiredAt"
+              ],
+              [
+                "UPDATE",
+                "HeartbeatAt"
+              ],
+              [
+                "UPDATE",
+                "JobName"
+              ],
+              [
+                "UPDATE",
+                "LockUntil"
+              ],
+              [
+                "UPDATE",
+                "OwnerID"
+              ],
+              [
+                "VIEW CHANGE TRACKING",
+                ""
+              ],
+              [
+                "VIEW DEFINITION",
+                ""
+              ]
+            ],
+            "truncated": false
+          }
+        ],
+        "mode": "READ_ONLY_SQL",
+        "status": "PASS"
+      }
+    ]
+  },
+  "started_at_utc": "2026-11-29T21:46:08Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente auditorias SQL de solo lectura mediante la conexion canonica HRLectura, materializo todos los entregables requeridos y no modifico repositorio, base ni Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
