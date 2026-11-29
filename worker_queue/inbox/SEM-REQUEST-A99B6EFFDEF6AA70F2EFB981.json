@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "backend/modules/cava_socios/routes.py",
+          "backend/modules/cava_socios/service.py",
+          "backend/modules/cava_socios/blind_audit_operational_service.py",
+          "frontend/src/pages/cava-socios"
+        ],
+        "search_terms": [
+          "aplicar_ajustes_inventario_fisico",
+          "idempotency_key",
+          "reconcile",
+          "CAVA_SOCIOS_EDITAR",
+          "commit"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-A99B6EFFDEF6AA70F2EFB981",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-CAVASOCIOS-WORKERCONTROLP-FC332D86750DFE34 CAVA_SOCIOS->WORKER_CONTROL_PLANE] Registrar handoff al dominio Worker 6.0 para desbloquear evidencia exacta READ_ONLY de CAVA_SOCIOS G1-P0-01: cuerpos de aplicar_ajustes_inventario_fisico en routes.py y service.py, blind_audit_operational_service.py e InventarioCava.jsx, pruebas, RBAC, investigación, aprobación independiente, transacción, concurrencia, idempotencia, rutas alternativas, líneas y SHA256. Reutilizar capacidades canónicas; no repetir auditorías generales ni modificar código, SQL o Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
