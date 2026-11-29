@@ -1,0 +1,54 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/",
+          "backend/tests/",
+          "frontend/src/"
+        ],
+        "search_terms": [
+          "fierro",
+          "SINIIGA",
+          "REEMO",
+          "SENASICA",
+          "list_vencimientos",
+          "list_due_alert_events",
+          "create_alerta_regla",
+          "ensure_canonical_task_for_alert",
+          "Gobierno_AlertaRegla",
+          "Sistema_Tareas",
+          "asociacion"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-DBAF898749A7D908C8A04FB6",
+  "mode": "READ_ONLY",
+  "objective": "Auditoría complementaria READ_ONLY y acotada: verificar los contratos reales de catálogo empresarial de obligaciones/vencimientos y cualquier implementación específica de fierros ganaderos, registro oficial de animales, trámites regulatorios y asociaciones agropecuarias. Inspeccionar en particular los candidatos ya detectados en backend/modules/catalogo_ampliado: alert_service.py (despachar_alertas, planificar_alertas, Sistema_Tareas), external_delivery.py (Gobierno_AlertaEvento, Operativo_Notificaciones_Queue), h2_atomic_queue_contract.py (Gobierno_AlertaRegla, Gobierno_Documento, Gobierno_DocumentoVersion) y repository.py (list_vencimientos, list_due_alert_events, create_alerta_regla, ensure_canonical_task_for_alert). Confirmar rutas, schemas, ownership, RBAC, scheduler, persistencia y reutilización; buscar fierros, marcas ganaderas, SINIIGA, REEMO, SENASICA, registros y asociaciones. No repetir la auditoría amplia ya certificada, no modificar archivos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "PRIMARY_INDUSTRIES",
+    "conflict_domains": [
+      "PRIMARY_INDUSTRIES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
