@@ -844,6 +844,10 @@ def submit_objective(
             }
             for extra_key in (
                 "consent_request_id",
+                "authorization_class",
+                "authorization_classes",
+                "administrative_scope",
+                "authorized_operations",
                 "approval_id",
                 "approval_path",
                 "approval_url",
@@ -1941,6 +1945,17 @@ def _evaluate_explicit_mutation_authorization(
         authorization_context.get("mutation_authorized") is True
         or bool(auth_classes & {"DEVELOPMENT_MUTATION", "PREAUTHORIZED_CODE_MUTATION"})
     )
+    raw_operations = authorization_context.get("authorized_operations") or ()
+    administrative_operation = raw_operations == "CROSS_DOMAIN_HANDOFF_SUPERSEDE" or (
+        isinstance(raw_operations, (list, tuple, set, frozenset))
+        and "CROSS_DOMAIN_HANDOFF_SUPERSEDE" in raw_operations
+    )
+    if ("ADMINISTRATIVE_MUTATION" in auth_classes
+        or _clean(authorization_context.get("authorization_class")).upper() == "ADMINISTRATIVE_MUTATION"
+        or authorization_context.get("administrative_mutation_authorized") is True
+        or administrative_operation
+        or authorization_context.get("administrative_scope") is not None):
+        return False, "ADMINISTRATIVE_AUTHORIZATION_NOT_VALID_FOR_CODE", auth_id
     if not explicitly_granted:
         return False, "MUTATION_NOT_EXPLICITLY_AUTHORIZED", auth_id
 
@@ -3108,6 +3123,10 @@ def preflight_semantic_objective(
                 }
                 for extra_key in (
                     "consent_request_id",
+                    "authorization_class",
+                    "authorization_classes",
+                    "administrative_scope",
+                    "authorized_operations",
                     "approval_id",
                     "approval_path",
                     "approval_url",

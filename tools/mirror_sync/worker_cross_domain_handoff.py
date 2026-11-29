@@ -832,6 +832,8 @@ def _verify_authorization_ref(
 
     if matched_doc is None:
         raise HandoffSecurityError("HANDOFF_AUTHORIZATION_NOT_FOUND")
+    if lifecycle_rec.has_administrative_authorization_markers(matched_doc):
+        raise HandoffSecurityError("ADMINISTRATIVE_AUTHORIZATION_REQUIRES_SCOPED_VERIFIER")
     if matched_doc.get("production_allowed") is True:
         raise HandoffSecurityError("HANDOFF_PRODUCTION_FORBIDDEN")
     if matched_doc.get("revoked") is True:
@@ -4151,12 +4153,83 @@ def register_cross_domain_handoff(
     }
 
 
+def _normalize_administrative_handoff_scope(scope: Any) -> dict[str, Any]:
+    """Canonical exact administrative request; never carries code permissions."""
+    required = {"handoff_id", "superseded_by_job_id", "reason"}
+    optional = {
+        "expected_source_job_id", "notification_only", "expected_notice_request_key",
+        "expected_notice_gate_id", "certified_job_authorization_ref",
+    }
+    if not isinstance(scope, Mapping) or not required.issubset(scope) or set(scope) - required - optional:
+        raise HandoffSecurityError("ADMINISTRATIVE_SCOPE_INVALID")
+    _assert_no_secrets(scope, "administrative_scope")
+    _assert_no_untrusted_prompt(scope, "administrative_scope")
+    for key in required | (set(scope) & (optional - {"notification_only", "expected_source_job_id"})):
+        if not isinstance(scope[key], str):
+            raise HandoffSecurityError("ADMINISTRATIVE_SCOPE_INVALID")
+    if scope.get("expected_source_job_id") is not None and not isinstance(scope["expected_source_job_id"], str):
+        raise HandoffSecurityError("ADMINISTRATIVE_SCOPE_INVALID")
+    notice = scope.get("notification_only", False)
+    if type(notice) is not bool:
+        raise HandoffSecurityError("HANDOFF_SUPERSEDE_NOTICE_FLAG_INVALID")
+    out = {
+        "handoff_id": _validate_optional_token(scope["handoff_id"], field_name="handoff_id", job_id_style=True),
+        "superseded_by_job_id": _validate_optional_token(scope["superseded_by_job_id"], field_name="superseded_by_job_id", job_id_style=True),
+        "expected_source_job_id": _validate_optional_token(scope.get("expected_source_job_id"), field_name="expected_source_job_id", job_id_style=True),
+        "notification_only": notice,
+        "reason": scope["reason"].strip(),
+    }
+    if not out["handoff_id"] or not out["superseded_by_job_id"] or not 12 <= len(out["reason"]) <= 500:
+        raise HandoffSecurityError("ADMINISTRATIVE_SCOPE_INVALID")
+    notice_fields = ("expected_notice_request_key", "expected_notice_gate_id", "certified_job_authorization_ref")
+    if notice:
+        for key in notice_fields:
+            value = _validate_optional_token(scope.get(key), field_name=key)
+            if value is None:
+                raise HandoffSecurityError("HANDOFF_SUPERSEDE_NOTICE_PROOFS_REQUIRED")
+            out[key] = value
+    elif any(key in scope for key in notice_fields):
+        raise HandoffSecurityError("HANDOFF_SUPERSEDE_NOTICE_FIELDS_FORBIDDEN")
+    return out
+
+
+def validate_administrative_handoff_scope(
+    administrative_scope: Mapping[str, Any],
+    *,
+    domain: str,
+    current_user: Mapping[str, Any] | None,
+    state_root: Path | None = None,
+) -> dict[str, Any]:
+    """Validate consent targets against canonical evidence without granting authority."""
+    scope = _normalize_administrative_handoff_scope(administrative_scope)
+    _preflight_supersede_cross_domain_handoff(
+        {"mode": "MUTATION", "bounded_context": domain, "constraints": scope},
+        current_user=current_user, state_root=state_root, authorization_required=False,
+    )
+    return scope
+
+
 def preflight_supersede_cross_domain_handoff(
     request: Mapping[str, Any],
     *,
     current_user: Mapping[str, Any] | None = None,
     requester: Mapping[str, Any] | None = None,
     state_root: Path | None = None,
+) -> dict[str, Any]:
+    """Public execution preflight always requires a verified authorization."""
+    return _preflight_supersede_cross_domain_handoff(
+        request, current_user=current_user, requester=requester,
+        state_root=state_root, authorization_required=True,
+    )
+
+
+def _preflight_supersede_cross_domain_handoff(
+    request: Mapping[str, Any],
+    *,
+    current_user: Mapping[str, Any] | None = None,
+    requester: Mapping[str, Any] | None = None,
+    state_root: Path | None = None,
+    authorization_required: bool = True,
 ) -> dict[str, Any]:
     """Fail-closed administrative supersession, distinct from certified resolution."""
     qroot = state_root or _default_state_root()
@@ -4178,7 +4251,7 @@ def preflight_supersede_cross_domain_handoff(
     notice_key = _clean(c.get("expected_notice_request_key"))
     notice_gate = _clean(c.get("expected_notice_gate_id"))
     evidence_auth = _clean(c.get("certified_job_authorization_ref"))
-    if not all((hid, jid, auth)):
+    if not all((hid, jid)) or (authorization_required and not auth):
         raise HandoffSecurityError("HANDOFF_SUPERSEDE_PROOFS_REQUIRED")
     if notice_only and not all((notice_key, notice_gate, evidence_auth)):
         raise HandoffSecurityError("HANDOFF_SUPERSEDE_NOTICE_PROOFS_REQUIRED")
@@ -4309,12 +4382,29 @@ def preflight_supersede_cross_domain_handoff(
         current_user=current_user, requester=requester,
         source_domain=source, target_domain=owner, handoff_mode="MUTATION",
     )
-    auth_check = _verify_authorization_ref(
-        auth, source_domain=owner, target_domain=owner,
-        handoff_mode="MUTATION", state_root=qroot,
-    )
-    if auth_check.get("verified") is not True:
-        raise HandoffSecurityError("HANDOFF_SUPERSEDE_AUTHORIZATION_UNVERIFIED")
+    if authorization_required:
+        auth_info = lifecycle_rec.inspect_gate_authorization(auth, state_root=qroot)
+        if lifecycle_rec.has_administrative_authorization_markers(auth_info):
+            scope = _normalize_administrative_handoff_scope({
+                key: value for key, value in c.items() if key != "authorization_ref"
+            })
+            auth_check = lifecycle_rec.revalidate_gate_authorization_for_administration(
+                auth, domain=owner, administrative_scope=scope,
+                current_user=current_user, state_root=qroot,
+            )
+            if auth_check.get("authorized") is not True:
+                raise HandoffSecurityError(
+                    f"HANDOFF_SUPERSEDE_ADMIN_AUTHORIZATION_DENIED:{auth_check.get('reason')}"
+                )
+        else:
+            # Preserve already-issued development authorizations. Administrative
+            # documents never fall back to this broader legacy validation.
+            auth_check = _verify_authorization_ref(
+                auth, source_domain=owner, target_domain=owner,
+                handoff_mode="MUTATION", state_root=qroot,
+            )
+            if auth_check.get("verified") is not True:
+                raise HandoffSecurityError("HANDOFF_SUPERSEDE_AUTHORIZATION_UNVERIFIED")
     evidence = _verify_terminal_result_certification(jid, state_root=qroot)
     if technical_anchor is not None:
         if evidence is None or evidence.get("status") != "READ_ONLY_COMPLETE" or evidence.get("certification") != "CERTIFIED_READ_ONLY":
@@ -4345,7 +4435,7 @@ def preflight_supersede_cross_domain_handoff(
     if state == "SUPERSEDED":
         if (_clean(handoff.get("superseded_by_job_id")) != jid
             or _clean(handoff.get("supersession_reason")) != reason
-            or _clean(handoff.get("supersession_authorization_ref")) != auth
+            or (authorization_required and _clean(handoff.get("supersession_authorization_ref")) != auth)
             or (handoff.get("informational_notice_closed") is True) != notice_only
             or (notice_only and (
                 _clean(handoff.get("supersession_notice_gate_id")) != notice_gate

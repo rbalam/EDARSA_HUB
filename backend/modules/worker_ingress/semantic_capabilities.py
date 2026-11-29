@@ -1507,15 +1507,20 @@ def _capability_contract_details(code: str, meta: Mapping[str, Any]) -> dict[str
             "required_fields": list(_BASE_REQUIRED_OBJECTIVE_FIELDS),
             "required_constraints": ["action", "gate_id"],
             "allowed_operations": ["replace_text", "insert_before", "insert_after", "append_once", "write_file"],
+            "administrative_operations": ["CROSS_DOMAIN_HANDOFF_SUPERSEDE"],
             "formats": {
                 "action": "PREFLIGHT|INSPECT|REQUEST_CONSENT|CONSENT_STATUS|INVALIDATE_STALE|MATERIALIZE|REVOKE",
                 "gate_id": _G3_JOB_ID.pattern,
                 "authorization_id": _DEV_AUTH_REF_RE.pattern,
                 "base_head_sha": r"^[0-9a-f]{40}$",
+                "authorization_class": "DEVELOPMENT_MUTATION|ADMINISTRATIVE_MUTATION",
             },
             "limits": {
                 "max_paths": 30,
                 "ttl_hours_range": [1, 168],
+                "administrative_ttl_hours_range": [1, 24],
+                "administrative_scope_exact_match_required": True,
+                "administrative_code_permissions": False,
                 "consent_ttl_minutes_range": [5, 120],
                 "verifiable_consent_required": True,
                 "interactive_human_consent_bridge": True,
@@ -2305,6 +2310,8 @@ _CAPABILITY_METADATA["CROSS_DOMAIN_HANDOFF_SUPERSEDE"] = {
 # Fail-closed: requires verifiable consent attestation bound to SQL identity & exact scope digest.
 _GATE_AUTH_LIFECYCLE_ALLOWED_CONSTRAINTS: tuple[str, ...] = (
     "action",
+    "authorization_class",
+    "administrative_scope",
     "allowed_paths",
     "authorization_id",
     "authorized_operations",

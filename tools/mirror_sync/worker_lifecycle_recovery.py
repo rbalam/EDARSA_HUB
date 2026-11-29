@@ -1805,6 +1805,27 @@ def materialize_gate_authorization(
     return {**payload, "authorization_path": str(path)}
 
 
+def has_administrative_authorization_markers(doc: Any) -> bool:
+    """Keep inconsistent administrative records out of legacy code authorization paths."""
+    if not isinstance(doc, Mapping):
+        return False
+    classes = doc.get("authorization_classes") or ()
+    operations = doc.get("authorized_operations") or ()
+    if isinstance(classes, str):
+        classes = (classes,)
+    if isinstance(operations, str):
+        operations = (operations,)
+    return (
+        str(doc.get("authorization_class") or "").strip().upper() == ADMINISTRATIVE_AUTHORIZATION_CLASS
+        or (isinstance(classes, (list, tuple, set, frozenset))
+            and ADMINISTRATIVE_AUTHORIZATION_CLASS in classes)
+        or doc.get("administrative_scope") is not None
+        or doc.get("administrative_mutation_authorized") is True
+        or (isinstance(operations, (list, tuple, set, frozenset))
+            and ADMINISTRATIVE_SUPERSEDE_OPERATION in operations)
+    )
+
+
 def verify_gate_authorization(
     gate_id: str,
     *,
@@ -1821,6 +1842,8 @@ def verify_gate_authorization(
     raw = _read_json_safe(path)
     if not isinstance(raw, dict) or raw.get("schema") != SCHEMA_GATE_AUTHORIZATION:
         return {"authorized": False, "reason": "GATE_AUTHORIZATION_NOT_FOUND", "gate_id": clean_gate, "production_touched": False}
+    if has_administrative_authorization_markers(raw):
+        return {"authorized": False, "reason": "ADMINISTRATIVE_AUTHORIZATION_REQUIRES_SCOPED_VERIFIER", "gate_id": clean_gate, "production_touched": False}
     if raw.get("production_allowed") is True:
         return {"authorized": False, "reason": "PRODUCTION_FORBIDDEN", "gate_id": clean_gate, "production_touched": False}
     gate_spec = {
@@ -1872,6 +1895,9 @@ ALLOWED_MUTATION_OPERATIONS = frozenset({
     "append_once",
     "write_file",
 })
+
+ADMINISTRATIVE_AUTHORIZATION_CLASS = "ADMINISTRATIVE_MUTATION"
+ADMINISTRATIVE_SUPERSEDE_OPERATION = "CROSS_DOMAIN_HANDOFF_SUPERSEDE"
 
 _AUTH_SYNTHETIC_EMAILS = frozenset({
     "worker@edarsahub.local",
@@ -2381,10 +2407,13 @@ def compute_authorization_scope_digest(
     rollback_plan: Mapping[str, Any] | str,
     production_allowed: bool = False,
     package_digest: str | None = None,
+    authorization_class: str = "DEVELOPMENT_MUTATION",
+    administrative_scope: Mapping[str, Any] | None = None,
 ) -> str:
     """Compute canonical SHA-256 scope digest binding verifiable consent to exact Gate scope."""
     if production_allowed is not False:
         raise GateAuthorizationError("PRODUCTION_AUTHORIZATION_FORBIDDEN")
+    clean_class = _authorization_class(authorization_class)
     basis: dict[str, Any] = {
         "domain": str(domain or "").strip().upper(),
         "gate_id": _safe_id(gate_id),
@@ -2405,6 +2434,17 @@ def compute_authorization_scope_digest(
         ),
         "production_allowed": False,
     }
+    if clean_class == ADMINISTRATIVE_AUTHORIZATION_CLASS:
+        if basis["authorized_operations"] != [ADMINISTRATIVE_SUPERSEDE_OPERATION]:
+            raise GateAuthorizationError("ADMINISTRATIVE_OPERATION_FORBIDDEN")
+        if allowed_paths or source_sha256 or package_digest is not None:
+            raise GateAuthorizationError("ADMINISTRATIVE_CODE_SCOPE_FORBIDDEN")
+        basis["authorization_class"] = clean_class
+        basis["administrative_scope"] = _normalize_administrative_scope(administrative_scope)
+    elif administrative_scope is not None:
+        raise GateAuthorizationError("ADMINISTRATIVE_SCOPE_REQUIRES_ADMINISTRATIVE_CLASS")
+    # Do not add a default class field to legacy digests: existing consent signatures
+    # and persisted DEVELOPMENT_MUTATION authorizations retain their original bytes.
     if package_digest is not None:
         clean_pkg_digest = str(package_digest or "").strip().lower()
         if not re.fullmatch(r"[0-9a-f]{64}", clean_pkg_digest):
@@ -2922,11 +2962,66 @@ def verify_human_consent_challenge_token(
     return claims
 
 
+def _authorization_class(value: Any) -> str:
+    clean = str(value or "").strip().upper()
+    if clean not in {"DEVELOPMENT_MUTATION", ADMINISTRATIVE_AUTHORIZATION_CLASS}:
+        raise GateAuthorizationError("AUTHORIZATION_CLASS_FORBIDDEN")
+    return clean
+
+
+def _normalize_administrative_scope(scope: Any) -> dict[str, Any]:
+    """Use the handoff's pure canonical normalizer without authorizing or reading state."""
+    from tools.mirror_sync import worker_cross_domain_handoff as hm
+
+    try:
+        return hm._normalize_administrative_handoff_scope(scope)
+    except hm.HandoffError as exc:
+        raise GateAuthorizationError(str(exc)) from exc
+
+
+def _validate_administrative_verification_metadata(
+    *, verification_tests: Any, base_head_sha: str, repo_root: Path,
+) -> tuple[list[str], str]:
+    """Verify administrative tests and repository HEAD without inventing a writable path."""
+    from modules.worker_ingress import semantic_capabilities as sem_caps
+
+    if not isinstance(verification_tests, (list, tuple)) or not verification_tests:
+        raise GateAuthorizationError("AUTHORIZATION_VERIFICATION_TESTS_REQUIRED")
+    clean_tests: list[str] = []
+    for raw_test in verification_tests:
+        test = str(raw_test or "").strip().lstrip("./")
+        if not test or not test.endswith(".py"):
+            raise GateAuthorizationError(f"AUTHORIZATION_TEST_PATH_INVALID:{raw_test}")
+        try:
+            sem_caps._dev_validate_path(test, allowed_roots=sem_caps._DEV_TEST_ROOTS)
+        except Exception as exc:
+            raise GateAuthorizationError(f"AUTHORIZATION_TEST_PATH_FORBIDDEN:{test}") from exc
+        if test not in clean_tests:
+            clean_tests.append(test)
+    clean_head = str(base_head_sha or "").strip().lower()
+    if not re.fullmatch(r"[0-9a-f]{40}", clean_head):
+        raise GateAuthorizationError("AUTHORIZATION_BASE_HEAD_INVALID")
+    try:
+        proc = subprocess.run(
+            ["git", "-C", str(repo_root), "rev-parse", "HEAD"],
+            capture_output=True, text=True, check=False, timeout=10,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise GateAuthorizationError("AUTHORIZATION_HEAD_UNVERIFIABLE") from exc
+    live_head = proc.stdout.strip().lower() if proc.returncode == 0 else ""
+    if not re.fullmatch(r"[0-9a-f]{40}", live_head):
+        raise GateAuthorizationError("AUTHORIZATION_HEAD_UNVERIFIABLE")
+    if live_head != clean_head:
+        raise GateAuthorizationError(f"AUTHORIZATION_HEAD_DIVERGED:{clean_head}!={live_head}")
+    return sorted(clean_tests), clean_head
+
+
 def _validate_consent_bound_scope(
     request: Mapping[str, Any],
     *,
     current_user: Mapping[str, Any] | None,
     repo_root: Path,
+    state_root: Path | None = None,
     identity_resolver: Any = None,
 ) -> dict[str, Any]:
     """Single canonical validator for exact Gate scope fields shared across REQUEST_CONSENT/PREFLIGHT/MATERIALIZE."""
@@ -2947,6 +3042,8 @@ def _validate_consent_bound_scope(
         raise GateAuthorizationError("GATE_AUTHORIZATION_ID_REQUIRED")
 
     actor = _validate_authorized_actor_identity(current_user, identity_resolver=identity_resolver)
+    authorization_class = _authorization_class(constraints.get("authorization_class", "DEVELOPMENT_MUTATION"))
+    is_administrative = authorization_class == ADMINISTRATIVE_AUTHORIZATION_CLASS
 
     objective = str(request.get("objective") or constraints.get("objective") or "").strip()
     if len(objective) < 10 or len(objective) > 2000:
@@ -2960,7 +3057,8 @@ def _validate_consent_bound_scope(
     if not isinstance(raw_ops, (list, tuple)) or not raw_ops:
         raise GateAuthorizationError("AUTHORIZATION_OPERATIONS_REQUIRED")
     clean_ops = sorted({str(op).strip() for op in raw_ops if str(op).strip()})
-    if not clean_ops or set(clean_ops) - ALLOWED_MUTATION_OPERATIONS:
+    permitted_ops = {ADMINISTRATIVE_SUPERSEDE_OPERATION} if is_administrative else ALLOWED_MUTATION_OPERATIONS
+    if not clean_ops or set(clean_ops) - permitted_ops:
         raise GateAuthorizationError("AUTHORIZATION_OPERATION_FORBIDDEN")
 
     raw_ttl = constraints.get("ttl_hours", 24)
@@ -2970,7 +3068,9 @@ def _validate_consent_bound_scope(
         ttl_hours = int(raw_ttl)
     except (TypeError, ValueError):
         raise GateAuthorizationError("AUTHORIZATION_TTL_INVALID") from None
-    if not 1 <= ttl_hours <= 168:
+    if not 1 <= ttl_hours <= (24 if is_administrative else 168):
+        raise GateAuthorizationError("AUTHORIZATION_TTL_INVALID")
+    if is_administrative and (isinstance(raw_ttl, float) or str(raw_ttl).strip() != str(ttl_hours)):
         raise GateAuthorizationError("AUTHORIZATION_TTL_INVALID")
 
     rollback_plan = constraints.get("rollback_plan")
@@ -2983,27 +3083,50 @@ def _validate_consent_bound_scope(
     else:
         raise GateAuthorizationError("AUTHORIZATION_ROLLBACK_PLAN_REQUIRED")
 
-    clean_paths, verified_sha, clean_tests, clean_head = _validate_gate_paths_and_hashes(
-        domain=domain,
-        allowed_paths=constraints.get("allowed_paths") or (),
-        source_sha256=constraints.get("source_sha256") or {},
-        verification_tests=constraints.get("verification_tests") or (),
-        base_head_sha=str(constraints.get("base_head_sha") or ""),
-        repo_root=repo_root,
-    )
-
-    canonical_pkg, package_digest, package_summary = _validate_and_normalize_gate_package(
-        constraints.get("gate_package"),
-        supplied_package_digest=constraints.get("package_digest"),
-        domain=domain,
-        authorized_operations=clean_ops,
-        allowed_paths=clean_paths,
-        source_sha256=verified_sha,
-        base_head_sha=clean_head,
-        ttl_hours=ttl_hours,
-        verification_tests=clean_tests,
-        actor=actor,
-    )
+    administrative_scope: dict[str, Any] | None = None
+    if is_administrative:
+        raw_paths = constraints.get("allowed_paths", [])
+        raw_hashes = constraints.get("source_sha256", {})
+        if (
+            not isinstance(raw_paths, (list, tuple)) or raw_paths
+            or not isinstance(raw_hashes, Mapping) or raw_hashes
+            or constraints.get("gate_package") is not None
+            or constraints.get("package_digest") is not None
+        ):
+            raise GateAuthorizationError("ADMINISTRATIVE_CODE_SCOPE_FORBIDDEN")
+        administrative_scope = _normalize_administrative_scope(constraints.get("administrative_scope"))
+        from tools.mirror_sync import worker_cross_domain_handoff as hm
+        try:
+            administrative_scope = hm.validate_administrative_handoff_scope(
+                administrative_scope, domain=domain, current_user=current_user, state_root=state_root,
+            )
+        except hm.HandoffError as exc:
+            raise GateAuthorizationError(str(exc)) from exc
+        clean_tests, clean_head = _validate_administrative_verification_metadata(
+            verification_tests=constraints.get("verification_tests"),
+            base_head_sha=str(constraints.get("base_head_sha") or ""),
+            repo_root=repo_root,
+        )
+        clean_paths, verified_sha = [], {}
+        canonical_pkg, package_digest, package_summary = None, None, None
+    else:
+        if constraints.get("administrative_scope") is not None:
+            raise GateAuthorizationError("ADMINISTRATIVE_SCOPE_REQUIRES_ADMINISTRATIVE_CLASS")
+        clean_paths, verified_sha, clean_tests, clean_head = _validate_gate_paths_and_hashes(
+            domain=domain,
+            allowed_paths=constraints.get("allowed_paths") or (),
+            source_sha256=constraints.get("source_sha256") or {},
+            verification_tests=constraints.get("verification_tests") or (),
+            base_head_sha=str(constraints.get("base_head_sha") or ""),
+            repo_root=repo_root,
+        )
+        canonical_pkg, package_digest, package_summary = _validate_and_normalize_gate_package(
+            constraints.get("gate_package"),
+            supplied_package_digest=constraints.get("package_digest"),
+            domain=domain, authorized_operations=clean_ops, allowed_paths=clean_paths,
+            source_sha256=verified_sha, base_head_sha=clean_head, ttl_hours=ttl_hours,
+            verification_tests=clean_tests, actor=actor,
+        )
 
     scope_digest = compute_authorization_scope_digest(
         domain=domain,
@@ -3018,17 +3141,25 @@ def _validate_consent_bound_scope(
         rollback_plan=clean_rollback,
         production_allowed=False,
         package_digest=package_digest,
+        authorization_class=authorization_class,
+        administrative_scope=administrative_scope,
     )
 
     raw_handoff = str(constraints.get("handoff_id") or "").strip()
     handoff_id = _safe_id(raw_handoff) if raw_handoff else None
     if raw_handoff and not handoff_id:
         raise GateAuthorizationError("CONSENT_HANDOFF_ID_INVALID")
+    if administrative_scope is not None:
+        if raw_handoff and raw_handoff != administrative_scope["handoff_id"]:
+            raise GateAuthorizationError("CONSENT_HANDOFF_ID_MISMATCH")
+        handoff_id = administrative_scope["handoff_id"]
 
     return {
         "domain": domain,
         "gate_id": gate_id,
         "authorization_id": auth_id,
+        "authorization_class": authorization_class,
+        "administrative_scope": administrative_scope,
         "objective": objective,
         "authorized_operations": clean_ops,
         "allowed_paths": clean_paths,
@@ -3044,6 +3175,21 @@ def _validate_consent_bound_scope(
         "actor": actor,
         "handoff_id": handoff_id,
     }
+
+
+def _validate_persisted_consent_scope(
+    doc: Mapping[str, Any], *, current_user: Mapping[str, Any] | None,
+    state_root: Path, repo_root: Path, identity_resolver: Any = None,
+) -> dict[str, Any]:
+    """Revalidate stored scope through the same canonical path used at consent creation."""
+    bound = _validate_consent_bound_scope(
+        {"bounded_context": doc.get("domain"), "objective": doc.get("objective"), "constraints": dict(doc)},
+        current_user=current_user, repo_root=repo_root, state_root=state_root,
+        identity_resolver=identity_resolver,
+    )
+    if not hmac.compare_digest(bound["scope_digest"], str(doc.get("scope_digest") or "").strip().lower()):
+        raise GateAuthorizationError("CONSENT_SCOPE_MISMATCH")
+    return bound
 
 
 def _resolve_verified_consent_from_request(
@@ -3210,6 +3356,7 @@ def preflight_consent_request(
         request,
         current_user=current_user,
         repo_root=rroot,
+        state_root=qroot,
         identity_resolver=identity_resolver,
     )
     now = now_utc or datetime.now(timezone.utc)
@@ -3316,6 +3463,8 @@ def create_human_consent_request(
                     "consent_request_id": existing_id,
                     "gate_id": existing_doc.get("gate_id"),
                     "authorization_id": existing_doc.get("authorization_id"),
+                    "authorization_class": existing_doc.get("authorization_class", "DEVELOPMENT_MUTATION"),
+                    "administrative_scope": existing_doc.get("administrative_scope"),
                     "domain": existing_doc.get("domain"),
                     "scope_digest": existing_doc.get("scope_digest"),
                     "package_digest": existing_doc.get("package_digest"),
@@ -3367,6 +3516,7 @@ def create_human_consent_request(
                 "auto_approved": False,
                 "gate_id": pf["gate_id"],
                 "authorization_id": pf["authorization_id"],
+                "authorization_class": pf["authorization_class"],
                 "domain": pf["domain"],
                 "objective": pf["objective"],
                 "authorized_operations": pf["authorized_operations"],
@@ -3405,6 +3555,8 @@ def create_human_consent_request(
                 doc["gate_package"] = pf["gate_package"]
                 doc["package_digest"] = pf["package_digest"]
                 doc["package_summary"] = pf["package_summary"]
+            if pf["authorization_class"] == ADMINISTRATIVE_AUTHORIZATION_CLASS:
+                doc["administrative_scope"] = pf["administrative_scope"]
             path = cdir / f"{consent_request_id}.json"
             _atomic_write_json(path, doc)
             return {
@@ -3412,6 +3564,8 @@ def create_human_consent_request(
                 "consent_request_id": consent_request_id,
                 "gate_id": doc["gate_id"],
                 "authorization_id": doc["authorization_id"],
+                "authorization_class": doc["authorization_class"],
+                "administrative_scope": doc.get("administrative_scope"),
                 "domain": doc["domain"],
                 "scope_digest": doc["scope_digest"],
                 "package_digest": doc.get("package_digest"),
@@ -3493,39 +3647,38 @@ def load_human_consent_request_for_review(
             verification_tests=doc.get("verification_tests") or (),
             actor=actor,
         )
-        recomputed_review_scope = compute_authorization_scope_digest(
-            domain=str(doc.get("domain") or ""),
-            gate_id=str(doc.get("gate_id") or ""),
-            objective=str(doc.get("objective") or ""),
-            authorized_operations=doc.get("authorized_operations") or (),
-            allowed_paths=doc.get("allowed_paths") or (),
-            source_sha256=doc.get("source_sha256") or {},
-            base_head_sha=str(doc.get("base_head_sha") or ""),
-            ttl_hours=int(doc.get("ttl_hours") or 24),
-            verification_tests=doc.get("verification_tests") or (),
-            rollback_plan=doc.get("rollback_plan") or "",
-            production_allowed=False,
-            package_digest=review_pkg_digest,
-        )
-        if recomputed_review_scope != str(doc.get("scope_digest") or "").strip().lower():
-            raise GateAuthorizationError("CONSENT_SCOPE_MISMATCH")
+    recomputed_review_scope = compute_authorization_scope_digest(
+        domain=str(doc.get("domain") or ""),
+        gate_id=str(doc.get("gate_id") or ""),
+        objective=str(doc.get("objective") or ""),
+        authorized_operations=doc.get("authorized_operations") or (),
+        allowed_paths=doc.get("allowed_paths") or (),
+        source_sha256=doc.get("source_sha256") or {},
+        base_head_sha=str(doc.get("base_head_sha") or ""),
+        ttl_hours=int(doc.get("ttl_hours") or 24),
+        verification_tests=doc.get("verification_tests") or (),
+        rollback_plan=doc.get("rollback_plan") or "",
+        production_allowed=False,
+        package_digest=review_pkg_digest,
+        authorization_class=doc.get("authorization_class", "DEVELOPMENT_MUTATION"),
+        administrative_scope=doc.get("administrative_scope"),
+    )
+    if recomputed_review_scope != str(doc.get("scope_digest") or "").strip().lower():
+        raise GateAuthorizationError("CONSENT_SCOPE_MISMATCH")
 
     challenge_token: str | None = None
     live_scope_valid = True
     live_scope_error: str | None = None
-    if state == "PENDING_HUMAN_CONSENT":
+    if state == "PENDING_HUMAN_CONSENT" or doc.get("authorization_class") == ADMINISTRATIVE_AUTHORIZATION_CLASS:
         try:
-            _validate_gate_paths_and_hashes(
-                domain=str(doc.get("domain") or ""),
-                allowed_paths=doc.get("allowed_paths") or (),
-                source_sha256=doc.get("source_sha256") or {},
-                verification_tests=doc.get("verification_tests") or (),
-                base_head_sha=str(doc.get("base_head_sha") or ""),
-                repo_root=rroot,
+            _validate_persisted_consent_scope(
+                doc, current_user=human_user, state_root=qroot, repo_root=rroot,
+                identity_resolver=identity_resolver,
             )
         except GateAuthorizationError as exc:
             live_scope_valid = False
             live_scope_error = str(exc)
+    if state == "PENDING_HUMAN_CONSENT":
         challenge_token = issue_human_consent_challenge_token(
             consent_request_id=clean_id,
             scope_digest=str(doc.get("scope_digest") or ""),
@@ -3539,6 +3692,8 @@ def load_human_consent_request_for_review(
         "status": state,
         "gate_id": doc.get("gate_id"),
         "authorization_id": doc.get("authorization_id"),
+        "authorization_class": doc.get("authorization_class", "DEVELOPMENT_MUTATION"),
+        "administrative_scope": doc.get("administrative_scope"),
         "domain": doc.get("domain"),
         "objective": doc.get("objective"),
         "authorized_operations": list(doc.get("authorized_operations") or []),
@@ -3648,6 +3803,11 @@ def record_human_consent_decision(
                 raise GateAuthorizationError("CONSENT_EXPIRED")
             if state == "APPROVED":
                 if clean_decision == "approve":
+                    if doc.get("authorization_class") == ADMINISTRATIVE_AUTHORIZATION_CLASS:
+                        _validate_persisted_consent_scope(
+                            doc, current_user=human_user, state_root=qroot, repo_root=rroot,
+                            identity_resolver=identity_resolver,
+                        )
                     exp_dt = _parse_iso_utc_dt(doc.get("expires_at_utc"))
                     if exp_dt is None or exp_dt <= now:
                         raise GateAuthorizationError("CONSENT_EXPIRED")
@@ -3705,52 +3865,16 @@ def record_human_consent_decision(
                     "production_touched": False,
                 }
 
-            # Re-validate live repo HEAD, file SHA-256, optional package digest, and recomputed scope_digest at approval time!
-            clean_paths, verified_sha, clean_tests, clean_head = _validate_gate_paths_and_hashes(
-                domain=str(doc.get("domain") or ""),
-                allowed_paths=doc.get("allowed_paths") or (),
-                source_sha256=doc.get("source_sha256") or {},
-                verification_tests=doc.get("verification_tests") or (),
-                base_head_sha=str(doc.get("base_head_sha") or ""),
-                repo_root=rroot,
+            # Recheck the exact live scope and digest before creating either approval artifact.
+            bound = _validate_persisted_consent_scope(
+                doc, current_user=human_user, state_root=qroot, repo_root=rroot,
+                identity_resolver=identity_resolver,
             )
-            verified_pkg_digest: str | None = None
-            if doc.get("gate_package") is not None or doc.get("package_digest") is not None:
-                _, verified_pkg_digest, _ = _validate_and_normalize_gate_package(
-                    doc.get("gate_package"),
-                    supplied_package_digest=doc.get("package_digest"),
-                    domain=str(doc.get("domain") or ""),
-                    authorized_operations=doc.get("authorized_operations") or (),
-                    allowed_paths=clean_paths,
-                    source_sha256=verified_sha,
-                    base_head_sha=clean_head,
-                    ttl_hours=int(doc.get("ttl_hours") or 24),
-                    verification_tests=clean_tests,
-                    actor=actor,
-                )
-                if confirm_package_digest is not None:
-                    clean_conf_pkg = str(confirm_package_digest or "").strip().lower()
-                    if not verified_pkg_digest or not hmac.compare_digest(clean_conf_pkg, verified_pkg_digest):
-                        raise GateAuthorizationError("PACKAGE_DIGEST_MISMATCH")
-            elif confirm_package_digest is not None and str(confirm_package_digest or "").strip():
-                raise GateAuthorizationError("PACKAGE_DIGEST_MISMATCH")
-
-            recomputed = compute_authorization_scope_digest(
-                domain=str(doc.get("domain") or ""),
-                gate_id=str(doc.get("gate_id") or ""),
-                objective=str(doc.get("objective") or ""),
-                authorized_operations=doc.get("authorized_operations") or (),
-                allowed_paths=clean_paths,
-                source_sha256=verified_sha,
-                base_head_sha=clean_head,
-                ttl_hours=int(doc.get("ttl_hours") or 24),
-                verification_tests=clean_tests,
-                rollback_plan=doc.get("rollback_plan") or "",
-                production_allowed=False,
-                package_digest=verified_pkg_digest,
-            )
-            if recomputed != expected_digest:
-                raise GateAuthorizationError("CONSENT_SCOPE_MISMATCH")
+            verified_pkg_digest = bound["package_digest"]
+            if confirm_package_digest is not None:
+                clean_conf_pkg = str(confirm_package_digest or "").strip().lower()
+                if clean_conf_pkg != (verified_pkg_digest or ""):
+                    raise GateAuthorizationError("PACKAGE_DIGEST_MISMATCH")
 
             approval_id = _safe_id(f"APPROVAL-{doc['gate_id'][:36]}-{expected_digest[:12].upper()}")
             if (_approvals_dir(qroot) / f"{approval_id}.json").exists():
@@ -3929,6 +4053,8 @@ def inspect_human_consent_request(
         "consent_request_id": cid,
         "gate_id": doc.get("gate_id"),
         "authorization_id": doc.get("authorization_id"),
+        "authorization_class": doc.get("authorization_class", "DEVELOPMENT_MUTATION"),
+        "administrative_scope": doc.get("administrative_scope"),
         "domain": doc.get("domain"),
         "scope_digest": doc.get("scope_digest"),
         "package_digest": doc.get("package_digest"),
@@ -4057,13 +4183,9 @@ def invalidate_stale_consent_request(
                 stale_reason = "CONSENT_EXPIRED"
             else:
                 try:
-                    _validate_gate_paths_and_hashes(
-                        domain=str(doc.get("domain") or ""),
-                        allowed_paths=doc.get("allowed_paths") or (),
-                        source_sha256=doc.get("source_sha256") or {},
-                        verification_tests=doc.get("verification_tests") or (),
-                        base_head_sha=str(doc.get("base_head_sha") or ""),
-                        repo_root=rroot,
+                    _validate_persisted_consent_scope(
+                        doc, current_user=current_user, state_root=qroot, repo_root=rroot,
+                        identity_resolver=identity_resolver,
                     )
                 except GateAuthorizationError as exc:
                     stale_reason = str(exc)
@@ -4494,8 +4616,11 @@ def preflight_gate_authorization_lifecycle(
         recovered_fields = {key: doc.get(key) for key in (
             "authorization_id", "authorized_operations", "allowed_paths",
             "source_sha256", "base_head_sha", "ttl_hours",
-            "verification_tests", "rollback_plan",
+            "verification_tests", "rollback_plan", "authorization_class",
+            "administrative_scope", "handoff_id",
         )}
+        if recovered_fields.get("authorization_class") is None:
+            recovered_fields.pop("authorization_class", None)
         if "gate_package" in doc or "package_digest" in doc:
             recovered_fields["gate_package"] = doc.get("gate_package")
             recovered_fields["package_digest"] = doc.get("package_digest")
@@ -4503,69 +4628,24 @@ def preflight_gate_authorization_lifecycle(
         request = {**request, "objective": doc.get("objective"), "constraints": constraints}
         _assert_no_auth_prompt_injection(request, "authorization_request")
 
-    # PREFLIGHT or MATERIALIZE: validate all 18 bound invariants!
-    objective = str(request.get("objective") or constraints.get("objective") or "").strip()
-    if len(objective) < 10 or len(objective) > 2000:
-        raise GateAuthorizationError("AUTHORIZATION_OBJECTIVE_INVALID")
-
-    auth_id = str(constraints.get("authorization_id") or f"GO-{gate_id}").strip()
-    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:/-]{2,120}", auth_id):
-        raise GateAuthorizationError("AUTHORIZATION_ID_INVALID")
-
-    raw_ops = constraints.get("authorized_operations")
-    if not isinstance(raw_ops, (list, tuple)) or not raw_ops:
-        raise GateAuthorizationError("AUTHORIZATION_OPERATIONS_REQUIRED")
-    clean_ops = sorted({str(op).strip() for op in raw_ops if str(op).strip()})
-    if not clean_ops or set(clean_ops) - ALLOWED_MUTATION_OPERATIONS:
-        raise GateAuthorizationError("AUTHORIZATION_OPERATION_FORBIDDEN")
-
-    ttl_hours = int(constraints.get("ttl_hours") or 24)
-    if not 1 <= ttl_hours <= 168:
-        raise GateAuthorizationError("AUTHORIZATION_TTL_INVALID")
-
-    rollback_plan = constraints.get("rollback_plan")
-    if isinstance(rollback_plan, Mapping):
-        if not rollback_plan:
-            raise GateAuthorizationError("AUTHORIZATION_ROLLBACK_PLAN_REQUIRED")
-    elif not isinstance(rollback_plan, str) or len(rollback_plan.strip()) < 10:
-        raise GateAuthorizationError("AUTHORIZATION_ROLLBACK_PLAN_REQUIRED")
-
-    clean_paths, verified_sha, clean_tests, clean_head = _validate_gate_paths_and_hashes(
-        domain=domain,
-        allowed_paths=constraints.get("allowed_paths") or (),
-        source_sha256=constraints.get("source_sha256") or {},
-        verification_tests=constraints.get("verification_tests") or (),
-        base_head_sha=str(constraints.get("base_head_sha") or ""),
-        repo_root=rroot,
+    # Creation, review, approval and materialization share one exact scope validator.
+    bound = _validate_consent_bound_scope(
+        request, current_user=current_user, repo_root=rroot, state_root=qroot,
+        identity_resolver=identity_resolver,
     )
-
-    canonical_pkg, package_digest, package_summary = _validate_and_normalize_gate_package(
-        constraints.get("gate_package"),
-        supplied_package_digest=constraints.get("package_digest"),
-        domain=domain,
-        authorized_operations=clean_ops,
-        allowed_paths=clean_paths,
-        source_sha256=verified_sha,
-        base_head_sha=clean_head,
-        ttl_hours=ttl_hours,
-        verification_tests=clean_tests,
-        actor=actor,
-    )
-
-    scope_digest = compute_authorization_scope_digest(
-        domain=domain,
-        gate_id=gate_id,
-        objective=objective,
-        authorized_operations=clean_ops,
-        allowed_paths=clean_paths,
-        source_sha256=verified_sha,
-        base_head_sha=clean_head,
-        ttl_hours=ttl_hours,
-        verification_tests=clean_tests,
-        rollback_plan=rollback_plan,
-        production_allowed=False,
-        package_digest=package_digest,
-    )
+    objective = bound["objective"]
+    auth_id = bound["authorization_id"]
+    clean_ops = bound["authorized_operations"]
+    clean_paths = bound["allowed_paths"]
+    verified_sha = bound["source_sha256"]
+    clean_head = bound["base_head_sha"]
+    ttl_hours = bound["ttl_hours"]
+    clean_tests = bound["verification_tests"]
+    rollback_plan = bound["rollback_plan"]
+    canonical_pkg = bound["gate_package"]
+    package_digest = bound["package_digest"]
+    package_summary = bound["package_summary"]
+    scope_digest = bound["scope_digest"]
 
     raw_consent_req_id = str(constraints.get("consent_request_id") or "").strip()
     if raw_consent_req_id:
@@ -4638,6 +4718,9 @@ def preflight_gate_authorization_lifecycle(
         "package_digest": package_digest,
         "package_summary": package_summary,
         "has_gate_package": package_digest is not None,
+        "authorization_class": bound["authorization_class"],
+        "administrative_scope": bound["administrative_scope"],
+        "handoff_id": bound["handoff_id"],
         "actor": actor,
         "consent_verified": consent_verified,
         "production_allowed": False,
@@ -4689,6 +4772,7 @@ def materialize_gate_authorization_authorized(
             expires_dt = now + timedelta(hours=int(pf["ttl_hours"]))
             now_str = now.strftime("%Y-%m-%dT%H:%M:%SZ")
             actor = pf["actor"]
+            is_administrative = pf["authorization_class"] == ADMINISTRATIVE_AUTHORIZATION_CLASS
 
             mat_event: dict[str, Any] = {
                 "event": "MATERIALIZED_AUTHORIZED",
@@ -4704,8 +4788,10 @@ def materialize_gate_authorization_authorized(
                 "gate_id": gate_id,
                 "authorization_id": pf["authorization_id"],
                 "authorization_ref": pf["authorization_id"],
-                "authorization_classes": ["DEVELOPMENT_MUTATION"],
-                "mutation_authorized": True,
+                "authorization_class": pf["authorization_class"],
+                "authorization_classes": [pf["authorization_class"]],
+                "mutation_authorized": not is_administrative,
+                "administrative_mutation_authorized": is_administrative,
                 "production_allowed": False,
                 "production_touched": False,
                 "revoked": False,
@@ -4717,6 +4803,7 @@ def materialize_gate_authorization_authorized(
                 "expires_at_utc": expires_dt.strftime("%Y-%m-%dT%H:%M:%SZ"),
                 "target_branch": "Edarsahub_Desarrollo",
                 "base_head_sha": pf["base_head_sha"],
+                "ttl_hours": pf["ttl_hours"],
                 "objective": pf["objective"],
                 "authorized_operations": pf["authorized_operations"],
                 "source_sha256": pf["source_sha256"],
@@ -4739,6 +4826,21 @@ def materialize_gate_authorization_authorized(
                 },
                 "audit_trail": [mat_event],
             }
+            if is_administrative:
+                payload["administrative_scope"] = pf["administrative_scope"]
+                # Retain the original canonical proof so later use can recheck the
+                # signed digest, rather than trusting a mutable verified=True summary.
+                cv_admin = pf["consent_verified"]
+                cid_admin = str(cv_admin.get("consent_request_id") or "")
+                if cid_admin:
+                    cdoc_admin = _read_json_safe(_consent_requests_dir(qroot) / f"{_safe_id(cid_admin)}.json") or {}
+                    consent_proof = cdoc_admin.get("consent_attestation")
+                else:
+                    raw_constraints = request.get("constraints") if isinstance(request.get("constraints"), Mapping) else request
+                    consent_proof = raw_constraints.get("consent_evidence")
+                if not isinstance(consent_proof, Mapping) or not consent_proof:
+                    raise GateAuthorizationError("CONSENT_VERIFICATION_REQUIRED")
+                payload["consent_attestation"] = dict(consent_proof)
             if pf.get("package_digest") is not None:
                 payload["gate_package"] = pf["gate_package"]
                 payload["package_digest"] = pf["package_digest"]
@@ -4858,6 +4960,11 @@ def inspect_gate_authorization(
         "expired": expired,
         "gate_id": doc.get("gate_id"),
         "authorization_id": doc.get("authorization_id"),
+        "authorization_class": doc.get("authorization_class"),
+        "authorization_classes": list(doc.get("authorization_classes") or []),
+        "administrative_scope": doc.get("administrative_scope"),
+        "administrative_mutation_authorized": doc.get("administrative_mutation_authorized") is True,
+        "mutation_authorized": doc.get("mutation_authorized") is True,
         "domains": domains,
         "allowed_paths": list(((doc.get("scope") or {}).get("allowed_paths") or [])),
         "authorized_operations": list(doc.get("authorized_operations") or []),
@@ -4946,6 +5053,163 @@ def revoke_gate_authorization(
             }
         finally:
             fcntl.flock(lock_fh.fileno(), fcntl.LOCK_UN)
+
+
+def revalidate_gate_authorization_for_administration(
+    authorization_ref: str,
+    *,
+    domain: str,
+    administrative_scope: Mapping[str, Any],
+    current_user: Mapping[str, Any] | None,
+    state_root: Path | None = None,
+    identity_resolver: Any = None,
+    now_utc: datetime | None = None,
+) -> dict[str, Any]:
+    """Verify least-privilege administrative consent without invoking handoff preflight.
+
+    Handoff execution validates live evidence separately. Keeping that call out of
+    this verifier prevents recursive authorization and keeps scope checks explicit.
+    """
+    qroot = state_root or (Path(os.environ.get("EDARSAHUB_ROOT", "/app")) / ".git" / "universal-worker-queue")
+    try:
+        actor = _validate_authorized_actor_identity(current_user, identity_resolver=identity_resolver)
+        clean_domain = str(domain or "").strip().upper()
+        if not clean_domain or clean_domain == "*" or "PRODUCTION" in clean_domain or "PRODUCCION" in clean_domain:
+            raise GateAuthorizationError("AUTHORIZATION_DOMAIN_INVALID")
+        info = inspect_gate_authorization(authorization_ref, state_root=qroot, now_utc=now_utc)
+        if not info.get("found") or not info.get("authorization_path"):
+            raise GateAuthorizationError("GATE_AUTHORIZATION_NOT_FOUND")
+        doc = _read_json_safe(Path(info["authorization_path"]))
+        if not isinstance(doc, dict) or doc.get("schema") != SCHEMA_GATE_AUTHORIZATION:
+            raise GateAuthorizationError("GATE_AUTHORIZATION_NOT_FOUND")
+        if str(authorization_ref or "").strip() not in {
+            doc.get("gate_id"), doc.get("authorization_id"), doc.get("authorization_ref"),
+        }:
+            raise GateAuthorizationError("AUTHORIZATION_REFERENCE_MISMATCH")
+        if (
+            doc.get("authorization_class") != ADMINISTRATIVE_AUTHORIZATION_CLASS
+            or doc.get("authorization_classes") != [ADMINISTRATIVE_AUTHORIZATION_CLASS]
+            or doc.get("administrative_mutation_authorized") is not True
+            or doc.get("mutation_authorized") is not False
+        ):
+            raise GateAuthorizationError("ADMINISTRATIVE_AUTHORIZATION_CLASS_REQUIRED")
+        if doc.get("production_allowed") is not False or doc.get("target_branch") != "Edarsahub_Desarrollo":
+            raise GateAuthorizationError("PRODUCTION_AUTHORIZATION_FORBIDDEN")
+        if doc.get("revoked") is not False:
+            raise GateAuthorizationError("GATE_AUTHORIZATION_REVOKED")
+        now = now_utc or datetime.now(timezone.utc)
+        if now.tzinfo is None:
+            now = now.replace(tzinfo=timezone.utc)
+        granted = _parse_iso_utc_dt(doc.get("granted_at_utc"))
+        expires = _parse_iso_utc_dt(doc.get("expires_at_utc"))
+        ttl = doc.get("ttl_hours")
+        if (
+            type(ttl) is not int or not 1 <= ttl <= 24 or granted is None
+            or expires is None or granted > now or expires <= now
+            or not timedelta(0) < expires - granted <= timedelta(hours=ttl)
+        ):
+            raise GateAuthorizationError("ADMINISTRATIVE_AUTHORIZATION_EXPIRED_OR_TTL_INVALID")
+        scope = doc.get("scope")
+        if not isinstance(scope, Mapping) or scope.get("domains") != [clean_domain]:
+            raise GateAuthorizationError("AUTHORIZATION_DOMAIN_MISMATCH")
+        if (
+            scope.get("allowed_paths") != [] or doc.get("source_sha256") != {}
+            or doc.get("allowed_paths") not in (None, [])
+            or doc.get("authorized_operations") != [ADMINISTRATIVE_SUPERSEDE_OPERATION]
+            or doc.get("gate_package") is not None or doc.get("package_digest") is not None
+        ):
+            raise GateAuthorizationError("ADMINISTRATIVE_CODE_SCOPE_FORBIDDEN")
+        identity = doc.get("authenticated_identity")
+        if (
+            not isinstance(identity, Mapping) or type(doc.get("sql_usuario_id")) is not int
+            or doc["sql_usuario_id"] != actor["usuario_id"]
+            or str(identity.get("id") or "") != str(actor["id"])
+            or str(identity.get("email") or "").strip().lower() != actor["email"]
+            or str(doc.get("granted_by") or "").strip().lower() != actor["email"]
+        ):
+            raise GateAuthorizationError("AUTHORIZATION_IDENTITY_MISMATCH")
+        requested_scope = _normalize_administrative_scope(administrative_scope)
+        approved_scope = _normalize_administrative_scope(doc.get("administrative_scope"))
+        if requested_scope != approved_scope or doc.get("administrative_scope") != approved_scope:
+            raise GateAuthorizationError("ADMINISTRATIVE_SCOPE_MISMATCH")
+        if not re.fullmatch(r"[0-9a-f]{40}", str(doc.get("base_head_sha") or "")) or not doc.get("verification_tests"):
+            raise GateAuthorizationError("ADMINISTRATIVE_VERIFICATION_METADATA_INVALID")
+        digest = compute_authorization_scope_digest(
+            domain=clean_domain, gate_id=str(doc.get("gate_id") or ""),
+            objective=str(doc.get("objective") or ""),
+            authorized_operations=doc["authorized_operations"], allowed_paths=[], source_sha256={},
+            base_head_sha=doc["base_head_sha"], ttl_hours=ttl,
+            verification_tests=doc["verification_tests"], rollback_plan=doc.get("rollback_plan") or "",
+            authorization_class=ADMINISTRATIVE_AUTHORIZATION_CLASS, administrative_scope=approved_scope,
+        )
+        if not hmac.compare_digest(digest, str(doc.get("scope_digest") or "")):
+            raise GateAuthorizationError("CONSENT_SCOPE_MISMATCH")
+        consent = doc.get("consent_evidence")
+        if (
+            not isinstance(consent, Mapping) or consent.get("verified") is not True
+            or consent.get("verified_usuario_id") != actor["usuario_id"]
+            or consent.get("verified_email") != actor["email"] or consent.get("scope_digest") != digest
+        ):
+            raise GateAuthorizationError("CONSENT_VERIFICATION_REQUIRED")
+        # A consent token is valid for issuance; the materialized authorization has
+        # its own bounded expiry. Recheck its signature at that issuance timestamp.
+        proof = verify_consent_attestation(
+            doc.get("consent_attestation"), expected_usuario_id=actor["usuario_id"],
+            expected_email=actor["email"], expected_gate_id=doc["gate_id"],
+            expected_domain=clean_domain, expected_scope_digest=digest, state_root=qroot,
+            now_utc=granted, allow_idempotent_active_gate=True,
+        )
+        consumed = _load_consumed_consents(qroot)
+        keys: list[str] = []
+        if proof.get("nonce"):
+            if proof["nonce"] != consent.get("nonce"):
+                raise GateAuthorizationError("CONSENT_NONCE_MISMATCH")
+            keys.append(f"nonce:{proof['nonce']}")
+        approval_id = str(consent.get("approval_id") or "")
+        if approval_id:
+            verify_consent_attestation(
+                {"channel": "CANONICAL_APPROVAL_RECORD", "approval_id": approval_id},
+                expected_usuario_id=actor["usuario_id"], expected_email=actor["email"],
+                expected_gate_id=doc["gate_id"], expected_domain=clean_domain,
+                expected_scope_digest=digest, state_root=qroot, now_utc=now,
+                allow_idempotent_active_gate=True,
+            )
+            keys.append(f"approval:{approval_id}")
+        if not keys:
+            raise GateAuthorizationError("CONSENT_CONSUMPTION_REQUIRED")
+        for key in keys:
+            entry = consumed.get(key)
+            if (
+                not isinstance(entry, Mapping) or entry.get("gate_id") != doc["gate_id"]
+                or entry.get("domain") != clean_domain or entry.get("scope_digest") != digest
+                or entry.get("usuario_id") != actor["usuario_id"] or entry.get("email") != actor["email"]
+                or entry.get("consumed_at_utc") != doc.get("granted_at_utc")
+            ):
+                raise GateAuthorizationError("CONSENT_CONSUMPTION_MISMATCH")
+        cid = str(consent.get("consent_request_id") or "")
+        if cid:
+            cdoc = _read_json_safe(_consent_requests_dir(qroot) / f"{_safe_id(cid)}.json")
+            if (
+                not isinstance(cdoc, Mapping) or cdoc.get("schema") != SCHEMA_CONSENT_REQUEST
+                or cdoc.get("status") != "CONSUMED" or cdoc.get("human_approved") is not True
+                or cdoc.get("materialized_authorization_id") != doc.get("authorization_id")
+                or cdoc.get("authorization_class") != ADMINISTRATIVE_AUTHORIZATION_CLASS
+                or cdoc.get("administrative_scope") != approved_scope or cdoc.get("scope_digest") != digest
+                or cdoc.get("consent_attestation") != doc.get("consent_attestation")
+                or cdoc.get("requested_by_usuario_id") != actor["usuario_id"]
+                or cdoc.get("requested_by_email") != actor["email"]
+                or cdoc.get("approval_id") != approval_id
+            ):
+                raise GateAuthorizationError("CONSENT_REQUEST_BINDING_MISMATCH")
+        return {
+            "authorized": True, "reason": "ADMINISTRATIVE_AUTHORIZATION_VERIFIED",
+            "authorization_id": doc["authorization_id"], "gate_id": doc["gate_id"],
+            "authorization_class": ADMINISTRATIVE_AUTHORIZATION_CLASS,
+            "administrative_scope": approved_scope, "scope_digest": digest,
+            "expires_at_utc": doc["expires_at_utc"], "production_allowed": False,
+        }
+    except (GateAuthorizationError, TypeError, ValueError, KeyError, AttributeError) as exc:
+        return {"authorized": False, "reason": str(exc), "production_allowed": False}
 
 
 def revalidate_gate_authorization_for_mutation(

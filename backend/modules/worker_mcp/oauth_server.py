@@ -1109,6 +1109,35 @@ def _render_gate_package_review_html(review: dict) -> str:
     )
 
 
+def _render_administrative_scope_review_html(review: dict) -> str:
+    """Show the exact administrative object and preconditions before human approval."""
+    if review.get("authorization_class") != "ADMINISTRATIVE_MUTATION":
+        return ""
+    scope = review.get("administrative_scope")
+    if not isinstance(scope, dict) or not scope:
+        return "<p><strong>Alcance administrativo incompleto.</strong></p>"
+    labels = {
+        "handoff_id": "Entrega pendiente que se reemplaza",
+        "superseded_by_job_id": "Trabajo sucesor certificado",
+        "expected_source_job_id": "Trabajo de origen esperado",
+        "notification_only": "Solo aviso administrativo",
+        "reason": "Motivo",
+        "expected_notice_request_key": "Solicitud del aviso esperada",
+        "expected_notice_gate_id": "Gate del aviso esperado",
+        "certified_job_authorization_ref": "Autorizacion del trabajo certificado",
+    }
+    rows = "".join(
+        f"<dt>{label}</dt><dd><code>{html.escape(str(scope[key]), quote=True)}</code></dd>"
+        for key, label in labels.items() if key in scope
+    )
+    return (
+        "<h3>Alcance administrativo exacto</h3>"
+        "<p>Este permiso permite registrar el reemplazo administrativo indicado. "
+        "Los permisos para modificar codigo, datos SQL y Produccion permanecen deshabilitados.</p>"
+        f"<dl>{rows}</dl>"
+    )
+
+
 def _wants_json_response(request: Request) -> bool:
     accept = str(request.headers.get("accept") or "").lower()
     ctype = str(request.headers.get("content-type") or "").lower()
@@ -1185,6 +1214,7 @@ async def oauth_gate_consent_review(consent_request_id: str, request: Request):
     rollback_raw = review.get("rollback_plan")
     rollback_text = html.escape(str(rollback_raw))
     package_html = _render_gate_package_review_html(review)
+    administrative_html = _render_administrative_scope_review_html(review)
     pkg_digest = str(review.get("package_digest") or "").strip()
     has_pkg_digest = bool(pkg_digest)
     has_pkg_body = isinstance(review.get("gate_package"), dict)
@@ -1232,11 +1262,13 @@ async def oauth_gate_consent_review(consent_request_id: str, request: Request):
             f"<p><strong>HEAD base:</strong> <code>{html.escape(str(review['base_head_sha']))}</code></p>"
             f"<p><strong>Scope digest:</strong> <code>{html.escape(str(review['scope_digest']))}</code></p>"
             f"<p><strong>Operaciones permitidas:</strong> <code>{ops_text}</code></p>"
+            f"<p><strong>Clase de autorizacion:</strong> <code>{html.escape(str(review.get('authorization_class') or 'DEVELOPMENT_MUTATION'))}</code></p>"
             f"<p><strong>TTL:</strong> {int(review.get('ttl_hours') or 0)}h | "
             f"<strong>Expira:</strong> <code>{html.escape(str(review.get('expires_at_utc')))}</code></p>"
             f"<h3>Archivos y SHA-256 exactos</h3><ul>{paths_html}</ul>"
             f"<h3>Pruebas de verificacion</h3><ul>{tests_html}</ul>"
             f"<h3>Plan de rollback</h3><pre>{rollback_text}</pre>"
+            + administrative_html
             + package_html
             + controls
             + "</body></html>"
