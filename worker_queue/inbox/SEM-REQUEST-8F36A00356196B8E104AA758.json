@@ -1,0 +1,103 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    async def actualizar_cargo(self, cargo_id: str, datos: Dict) -> Optional[Dict]:\n        \"\"\"Actualiza un cargo existente.\"\"\"\n        # Mapear campos MongoDB → SQL\n        sql_updates = []\n        params = []\n        \n        field_mapping = {\n            \"estatus_cargo\": \"EstatusCargo\",\n            \"monto_aplicado\": \"MontoFinal\",\n            \"monto_responsabilidad\": \"MontoPropuesto\",\n            \"fecha_autorizacion\": \"FechaAprobacion\",\n            \"autorizado_por\": \"AprobadoPorID\",\n            \"fecha_aplicacion\": \"FechaAprobacion\",  # Alias\n            \"aplicado_por\": \"AprobadoPorID\",  # Alias\n            \"fecha_reversa\": \"FechaRechazo\",\n            \"revertido_por\": \"RechazadoPorID\",\n            \"comentarios\": \"Comentarios\",\n            \"motivo_rechazo\": \"MotivoRechazo\",\n            \"fecha_rechazo\": \"FechaRechazo\",\n            \"rechazado_por_id\": \"RechazadoPorID\",\n            \"fecha_disputa\": \"FechaDisputa\",\n            \"disputado_por_id\": \"DisputadoPorID\",\n            \"motivo_disputa\": \"MotivoDisputa\",\n            \"fecha_resolucion\": \"FechaResolucion\",\n            \"resuelto_por_id\": \"ResueltoPorID\",\n        }\n        \n        for key, value in datos.items():\n            if key in field_mapping:\n                sql_updates.append(f\"{field_mapping[key]} = %s\")\n                params.append(value)\n            elif key == \"fecha_actualizacion\":\n                # Ignorar - SQL no tiene este campo\n                continue\n        \n        if not sql_updates:\n            return await self.get_by_id(cargo_id)\n        \n        params.append(cargo_id)\n        sql = f\"UPDATE {self.table_name} SET {', '.join(sql_updates)} WHERE CargoID = %s\"\n        \n        try:\n            conn = self._get_connection()\n            cursor = conn.cursor()\n            cursor.execute(sql, params)\n            conn.commit()\n            cursor.close()\n            conn.close()\n            \n            return await self.get_by_id(cargo_id)\n            \n        except Exception as e:\n            logger.error(f\"[CARGOS_REPO] Error actualizar_cargo: {e}\")\n            raise\n    \n",
+      "path": "backend/modules/fase2_operativo/repositories/cargos_repository.py",
+      "replacement": "    async def actualizar_cargo(\n        self, cargo_id: str, datos: Dict, *, estado_esperado: str\n    ) -> Optional[Dict]:\n        \"\"\"Compare-and-set del estado; nunca confirma una transicion obsoleta.\"\"\"\n        if not isinstance(cargo_id, str) or not cargo_id.strip():\n            raise ValueError(\"CARGO_ID_REQUIRED\")\n        if not isinstance(estado_esperado, str) or not estado_esperado.strip():\n            raise ValueError(\"CARGO_EXPECTED_STATE_REQUIRED\")\n        if not isinstance(datos, dict) or not datos.get(\"estatus_cargo\"):\n            raise ValueError(\"CARGO_NEW_STATE_REQUIRED\")\n\n        sql_updates = []\n        params = []\n        field_mapping = {\n            \"estatus_cargo\": \"EstatusCargo\",\n            \"monto_aplicado\": \"MontoFinal\",\n            \"monto_responsabilidad\": \"MontoPropuesto\",\n            \"fecha_autorizacion\": \"FechaAprobacion\",\n            \"autorizado_por\": \"AprobadoPorID\",\n            \"fecha_aplicacion\": \"FechaAprobacion\",  # Alias\n            \"aplicado_por\": \"AprobadoPorID\",  # Alias\n            \"fecha_reversa\": \"FechaRechazo\",\n            \"revertido_por\": \"RechazadoPorID\",\n            \"comentarios\": \"Comentarios\",\n            \"motivo_rechazo\": \"MotivoRechazo\",\n            \"fecha_rechazo\": \"FechaRechazo\",\n            \"rechazado_por_id\": \"RechazadoPorID\",\n            \"fecha_disputa\": \"FechaDisputa\",\n            \"disputado_por_id\": \"DisputadoPorID\",\n            \"motivo_disputa\": \"MotivoDisputa\",\n            \"fecha_resolucion\": \"FechaResolucion\",\n            \"resuelto_por_id\": \"ResueltoPorID\",\n        }\n\n        for key, value in datos.items():\n            if key in field_mapping:\n                sql_updates.append(f\"{field_mapping[key]} = %s\")\n                params.append(value)\n\n        params.extend((cargo_id, estado_esperado))\n        sql = (\n            f\"UPDATE {self.table_name} SET {', '.join(sql_updates)} \"\n            \"WHERE CargoID = %s AND EstatusCargo = %s\"\n        )\n        conn = self._get_connection()\n        cursor = None\n        try:\n            cursor = conn.cursor(as_dict=True)\n            cursor.execute(sql, tuple(params))\n            affected = cursor.rowcount\n            if affected == 0:\n                conn.rollback()\n                return None\n            if affected != 1:\n                raise RuntimeError(\"CARGO_TRANSITION_UNEXPECTED_ROWCOUNT\")\n            cursor.execute(\n                f\"SELECT * FROM {self.table_name} WHERE CargoID = %s\",\n                (cargo_id,),\n            )\n            row = cursor.fetchone()\n            if row is None or row.get(\"EstatusCargo\") != datos[\"estatus_cargo\"]:\n                raise RuntimeError(\"CARGO_TRANSITION_UPDATED_ROW_MISSING_OR_INVALID\")\n            result = self._row_to_cargo_dict(row)\n            if result is None:\n                raise RuntimeError(\"CARGO_TRANSITION_RESULT_MISSING\")\n            conn.commit()\n            return result\n        except Exception:\n            conn.rollback()\n            raise\n        finally:\n            try:\n                if cursor is not None:\n                    cursor.close()\n            finally:\n                conn.close()\n\n",
+      "source_sha256": "c40517ea997222db5b7fd2d64d83aa4e63cab8a1387e9c5a7d9fc9268a4d4da2",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        await self.cargos_repo.actualizar_cargo(cargo_id, {\n            \"estatus_cargo\": EstatusCargo.AUTORIZADO.value,\n            \"fecha_autorizacion\": now,\n            \"autorizado_por\": usuario_id,\n        })",
+      "path": "backend/modules/fase2_operativo/services/cargos_service.py",
+      "replacement": "        actualizado = await self.cargos_repo.actualizar_cargo(cargo_id, {\n            \"estatus_cargo\": EstatusCargo.AUTORIZADO.value,\n            \"fecha_autorizacion\": now,\n            \"autorizado_por\": usuario_id,\n        }, estado_esperado=estatus_actual)\n        if actualizado is None:\n            raise TransicionInvalidaError(\"El cargo cambio de estado; actualice y vuelva a consultar.\")",
+      "source_sha256": "899fc966f9b8a4e296049b03b4c22b10d4bb7c23f9dd43befc2ce16e031c22c9",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        await self.cargos_repo.actualizar_cargo(cargo_id, {\n            \"estatus_cargo\": EstatusCargo.APLICADO.value,\n            \"fecha_aplicacion\": now,\n            \"aplicado_por\": usuario_id,\n            \"monto_aplicado\": monto,  # Se registra el monto aplicado\n        })",
+      "path": "backend/modules/fase2_operativo/services/cargos_service.py",
+      "replacement": "        actualizado = await self.cargos_repo.actualizar_cargo(cargo_id, {\n            \"estatus_cargo\": EstatusCargo.APLICADO.value,\n            \"fecha_aplicacion\": now,\n            \"aplicado_por\": usuario_id,\n            \"monto_aplicado\": monto,  # Se registra el monto aplicado\n        }, estado_esperado=estatus_actual)\n        if actualizado is None:\n            raise TransicionInvalidaError(\"El cargo cambio de estado; actualice y vuelva a consultar.\")",
+      "source_sha256": "c0e50ec07029d8765a3db4e6567e43b1d9294280b5e12bf181f1c12495623926",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        await self.cargos_repo.actualizar_cargo(cargo_id, {\n            \"estatus_cargo\": EstatusCargo.RECHAZADO.value,\n        })",
+      "path": "backend/modules/fase2_operativo/services/cargos_service.py",
+      "replacement": "        actualizado = await self.cargos_repo.actualizar_cargo(cargo_id, {\n            \"estatus_cargo\": EstatusCargo.RECHAZADO.value,\n        }, estado_esperado=estatus_actual)\n        if actualizado is None:\n            raise TransicionInvalidaError(\"El cargo cambio de estado; actualice y vuelva a consultar.\")",
+      "source_sha256": "c7e63c242211687395696520e841fe6d302057cd7bb5383c40c4bc852972ea09",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        await self.cargos_repo.actualizar_cargo(cargo_id, {\n            \"estatus_cargo\": EstatusCargo.REVERTIDO.value,\n            \"fecha_reversa\": now,\n            \"revertido_por\": usuario_id,\n            \"monto_revertido\": monto,\n        })",
+      "path": "backend/modules/fase2_operativo/services/cargos_service.py",
+      "replacement": "        actualizado = await self.cargos_repo.actualizar_cargo(cargo_id, {\n            \"estatus_cargo\": EstatusCargo.REVERTIDO.value,\n            \"fecha_reversa\": now,\n            \"revertido_por\": usuario_id,\n            \"monto_revertido\": monto,\n        }, estado_esperado=estatus_actual)\n        if actualizado is None:\n            raise TransicionInvalidaError(\"El cargo cambio de estado; actualice y vuelva a consultar.\")",
+      "source_sha256": "3687b9852c385607d2baa12576d3a2c690c09cae7a6f03c2b577c60e7088dee3",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        await self.cargos_repo.actualizar_cargo(cargo_id, {\n            \"estatus_cargo\": EstatusCargo.CANCELADO.value,\n        })",
+      "path": "backend/modules/fase2_operativo/services/cargos_service.py",
+      "replacement": "        actualizado = await self.cargos_repo.actualizar_cargo(cargo_id, {\n            \"estatus_cargo\": EstatusCargo.CANCELADO.value,\n        }, estado_esperado=estatus_actual)\n        if actualizado is None:\n            raise TransicionInvalidaError(\"El cargo cambio de estado; actualice y vuelva a consultar.\")",
+      "source_sha256": "c899a140f5b7e7ae37596887cf5b37d314c5134154d5521dca2d317a0553103e",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"Isolated cargo compare-and-set contract; no runtime imports or SQL.\"\"\"\nimport ast\nimport asyncio\nfrom pathlib import Path\nfrom typing import Dict, Optional\n\nimport pytest\n\n_ROOT = Path(__file__).resolve().parents[1] / \"modules/fase2_operativo\"\n_REPO = _ROOT / \"repositories/cargos_repository.py\"\n_SERVICE = _ROOT / \"services/cargos_service.py\"\n\n\ndef _method(path, cls, name):\n    tree = ast.parse(path.read_text(encoding=\"utf-8\"))\n    target = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == cls)\n    return next(n for n in target.body if isinstance(n, ast.AsyncFunctionDef) and n.name == name)\n\n\ndef _isolated_update():\n    method = _method(_REPO, \"CargosEconomicosRepository\", \"actualizar_cargo\")\n    ns = {\"Dict\": Dict, \"Optional\": Optional}\n    exec(compile(ast.Module(body=[method], type_ignores=[]), str(_REPO), \"exec\"), ns)\n    return ns[method.name]\n\n\nclass FakeCursor:\n    def __init__(self, conn):\n        self.conn = conn\n        self.rowcount = conn.affected\n\n    def execute(self, sql, params):\n        self.conn.events.append(\"execute\")\n        self.conn.calls.append((sql, params))\n        if self.conn.fail_execute:\n            raise RuntimeError(\"simulated execute failure\")\n\n    def fetchone(self):\n        self.conn.events.append(\"fetch\")\n        return self.conn.row\n\n    def close(self):\n        self.conn.events.append(\"cursor_close\")\n\n\nclass FakeConnection:\n    def __init__(self, affected=1, row=None, fail_execute=False):\n        self.affected = affected\n        self.row = row\n        self.fail_execute = fail_execute\n        self.calls = []\n        self.events = []\n\n    def cursor(self, as_dict=False):\n        assert as_dict is True\n        return FakeCursor(self)\n\n    def commit(self):\n        self.events.append(\"commit\")\n\n    def rollback(self):\n        self.events.append(\"rollback\")\n\n    def close(self):\n        self.events.append(\"connection_close\")\n\n\nclass FakeRepo:\n    table_name = \"Operativo_CargosResponsabilidad\"\n\n    def __init__(self, conn):\n        self.conn = conn\n        self.opened = False\n\n    def _get_connection(self):\n        self.opened = True\n        return self.conn\n\n    def _row_to_cargo_dict(self, row):\n        return {\"estatus_cargo\": row[\"EstatusCargo\"]}\n\n\ndef _run(conn, cargo_id=\"C1\", estado=\"AUTORIZADO\", datos=None):\n    return asyncio.run(_isolated_update()(FakeRepo(conn), cargo_id,\n        {\"estatus_cargo\": \"APLICADO\"} if datos is None else datos,\n        estado_esperado=estado))\n\n\ndef test_single_transition_is_guarded_and_read_before_commit():\n    conn = FakeConnection(row={\"EstatusCargo\": \"APLICADO\"})\n    assert _run(conn) == {\"estatus_cargo\": \"APLICADO\"}\n    assert conn.calls[0] == (\n        \"UPDATE Operativo_CargosResponsabilidad SET EstatusCargo = %s WHERE CargoID = %s AND EstatusCargo = %s\",\n        (\"APLICADO\", \"C1\", \"AUTORIZADO\"),\n    )\n    assert conn.calls[1][1] == (\"C1\",)\n    assert conn.events == [\"execute\", \"execute\", \"fetch\", \"commit\", \"cursor_close\", \"connection_close\"]\n\n\ndef test_stale_transition_has_no_success_or_read():\n    conn = FakeConnection(affected=0)\n    assert _run(conn) is None\n    assert len(conn.calls) == 1\n    assert conn.events == [\"execute\", \"rollback\", \"cursor_close\", \"connection_close\"]\n\n\n@pytest.mark.parametrize(\"affected\", [-1, 2])\ndef test_unexpected_rowcount_rolls_back(affected):\n    conn = FakeConnection(affected=affected)\n    with pytest.raises(RuntimeError, match=\"UNEXPECTED_ROWCOUNT\"):\n        _run(conn)\n    assert conn.events == [\"execute\", \"rollback\", \"cursor_close\", \"connection_close\"]\n\n\n@pytest.mark.parametrize(\"row\", [None, {\"EstatusCargo\": \"CANCELADO\"}])\ndef test_missing_or_wrong_result_rolls_back(row):\n    conn = FakeConnection(row=row)\n    with pytest.raises(RuntimeError, match=\"UPDATED_ROW_MISSING_OR_INVALID\"):\n        _run(conn)\n    assert conn.events == [\"execute\", \"execute\", \"fetch\", \"rollback\", \"cursor_close\", \"connection_close\"]\n\n\ndef test_sql_error_rolls_back():\n    conn = FakeConnection(fail_execute=True)\n    with pytest.raises(RuntimeError, match=\"simulated\"):\n        _run(conn)\n    assert conn.events == [\"execute\", \"rollback\", \"cursor_close\", \"connection_close\"]\n\n\n@pytest.mark.parametrize(\"cargo_id,estado,datos\", [\n    (\"\", \"AUTORIZADO\", {\"estatus_cargo\": \"APLICADO\"}),\n    (\"C1\", \"\", {\"estatus_cargo\": \"APLICADO\"}),\n    (\"C1\", \"AUTORIZADO\", {}),\n])\ndef test_invalid_arguments_never_open_connection(cargo_id, estado, datos):\n    repo = FakeRepo(FakeConnection())\n    with pytest.raises(ValueError):\n        asyncio.run(_isolated_update()(repo, cargo_id, datos, estado_esperado=estado))\n    assert repo.opened is False\n\n\n@pytest.mark.parametrize(\"name\", [\"autorizar_cargo\", \"aplicar_cargo\", \"rechazar_cargo\", \"revertir_cargo\", \"cancelar_cargo\"])\ndef test_service_guards_all_transitions_before_log(name):\n    method = _method(_SERVICE, \"CargosService\", name)\n    assignments = [(i, node) for i, node in enumerate(method.body)\n        if isinstance(node, ast.Assign) and isinstance(node.value, ast.Await)\n        and isinstance(node.value.value, ast.Call)\n        and isinstance(node.value.value.func, ast.Attribute)\n        and node.value.value.func.attr == \"actualizar_cargo\"]\n    assert len(assignments) == 1\n    index, assignment = assignments[0]\n    call = assignment.value.value\n    expected = next(k.value for k in call.keywords if k.arg == \"estado_esperado\")\n    assert isinstance(expected, ast.Name) and expected.id == \"estatus_actual\"\n    guard = method.body[index + 1]\n    assert isinstance(guard, ast.If)\n    assert ast.unparse(guard.test) == \"actualizado is None\"\n    assert isinstance(guard.body[0], ast.Raise)\n    assert guard.body[0].exc.func.id == \"TransicionInvalidaError\"\n    log_calls = [n for n in ast.walk(method) if isinstance(n, ast.Call)\n        and isinstance(n.func, ast.Attribute) and n.func.attr == \"registrar_log\"]\n    assert len(log_calls) == 1 and log_calls[0].lineno > guard.lineno\n",
+      "path": "backend/tests/test_inventarios_fisicos_cargos_transition_guard.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-INVENTARIOS-C0-R7C1-CARGO-TRANSITION-CAS-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/fase2_operativo/repositories/cargos_repository.py",
+        "backend/modules/fase2_operativo/services/cargos_service.py",
+        "backend/tests/test_inventarios_fisicos_cargos_transition_guard.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_inventarios_fisicos_cargos_transition_guard.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-8F36A00356196B8E104AA758",
+  "mode": "MUTATION",
+  "objective": "Ejecutar exclusivamente paquete autorizado PREP-INVENTARIOS_FI-93134DA78B26 SHA256 93134da78b267ee29d96e24ebd8b87d78f6c6ac293c403fb9e5ee81d64e6f793: R7C1 guarda SQL compare-and-set de cinco transiciones de cargos, rollback y lectura antes de commit, pruebas aisladas. Sin cambios de esquema, SQL LIVE ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INVENTARIOS_FISICOS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "INVENTARIOS_FISICOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
