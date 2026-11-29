@@ -14,7 +14,10 @@ from uuid import UUID
 import io
 import logging
 
-from .service import get_cava_socios_service
+from .service import (
+    AjusteFisicoRequiereAprobacionError,
+    get_cava_socios_service,
+)
 from .persona_link_service import get_cava_socios_persona_link_service
 from .blind_audit_operational_service import get_cava_blind_audit_operational_service
 from core.auth.sql_user_identity import enrich_current_user_with_sql_id
@@ -212,7 +215,7 @@ class InventarioFisicoItem(BaseModel):
 
 
 class InventarioFisicoAplicarRequest(BaseModel):
-    """Schema para conciliar y aplicar ajustes de inventario físico al Kardex."""
+    """Contrato anterior conservado para rechazar ajustes automáticos explícitamente."""
     conteos: List[InventarioFisicoItem]
     observaciones_generales: Optional[str] = "Auditoría física de cava"
 
@@ -672,7 +675,7 @@ async def aplicar_ajustes_inventario_fisico(
     current_user: Dict = Depends(require_explicit_permission("CAVA_SOCIOS_EDITAR"))
 ):
     """
-    Concilia auditoría física vs stock teórico y aplica ajustes automáticos al Kardex.
+    Rechaza ajustes automáticos hasta contar con el flujo de aprobación operativa.
 
     Permisos: CAVA_SOCIOS_EDITAR
     """
@@ -687,6 +690,17 @@ async def aplicar_ajustes_inventario_fisico(
             observaciones_generales=data.observaciones_generales or "Auditoría física de cava",
             usuario_id=usuario_id
         )
+    except AjusteFisicoRequiereAprobacionError as exc:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": exc.code,
+                "message": str(exc),
+                "requires_review": True,
+                "automatic_inventory_adjustment": False,
+                "automatic_inventory_movement": False,
+            },
+        ) from exc
     except Exception as e:
         logger.error(f"[CavaSocios] Error aplicando ajustes de inventario físico: {e}")
         raise HTTPException(status_code=500, detail="Error interno del servidor")

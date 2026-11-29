@@ -21,6 +21,19 @@ from core.sql_first.connection_factory import get_edarsahub_pymssql_connection
 logger = logging.getLogger(__name__)
 
 
+class AjusteFisicoRequiereAprobacionError(PermissionError):
+    """El flujo anterior no permite verificar una aprobación operativa."""
+
+    code = "CAVA_SOCIOS_AJUSTE_FISICO_REQUIERE_APROBACION"
+
+    def __init__(self):
+        super().__init__(
+            "Los ajustes físicos requieren investigación y aprobación operativa. "
+            "La aplicación automática de ajustes está deshabilitada. "
+            "Utiliza la auditoría ciega para revisar diferencias sin modificar el inventario."
+        )
+
+
 class CavaSociosService:
     """Servicio principal para el módulo Cava de Socios."""
 
@@ -1213,151 +1226,13 @@ class CavaSociosService:
 
     def aplicar_ajustes_inventario_fisico(self, empresa_id: str, conteos: List[Dict[str, Any]],
                                           observaciones_generales: str, usuario_id: str) -> Dict[str, Any]:
-        """Aplica conciliación física vs teórica y registra movimientos de ajuste en el Kardex."""
-        conn = self._get_connection()
-        try:
-            cursor = conn.cursor(as_dict=True)
-            ajustes_realizados = []
+        """Rechaza el ajuste automático antes de abrir una conexión de inventario.
 
-            for item in conteos:
-                botella_id = item['botella_id']
-                nivel_fisico_pct = float(item.get('nivel_fisico_pct', 100.0) or 0.0)
-                encontrada = item.get('encontrada', True)
-                obs_item = item.get('observaciones', '')
-
-                cursor.execute("""
-                    SELECT b.*, s.SocioID, s.NombreCompleto
-                    FROM CavaSocios_Botellas b
-                    INNER JOIN CavaSocios_Socios s ON b.SocioID = s.SocioID
-                    WHERE b.BotellaID = %s AND b.EmpresaID = %s
-                """, (botella_id, empresa_id))
-                botella = cursor.fetchone()
-                if not botella:
-                    continue
-
-                nivel_teorico = float(botella['NivelActual'] or 100.0)
-
-                if not encontrada or nivel_fisico_pct <= 0:
-                    # Botella consumida o no encontrada
-                    diferencia = 0.0 - nivel_teorico
-                    cursor_upd = conn.cursor()
-                    cursor_upd.execute("""
-                        UPDATE CavaSocios_Botellas SET
-                            NivelActual = 0,
-                            EstatusBotella = %s,
-                            FechaConsumo = GETUTCDATE(),
-                            FechaModificacion = GETUTCDATE(),
-                            UsuarioModificacionID = %s
-                        WHERE BotellaID = %s
-                    """, ('CONSUMIDA' if encontrada else 'EXTRAVIADA', usuario_id, botella_id))
-
-                    mov_id = str(uuid.uuid4())
-                    cursor_upd.execute("""
-                        INSERT INTO CavaSocios_Movimientos (
-                            MovimientoID, EmpresaID, BotellaID, SocioID,
-                            TipoMovimiento, NivelAnterior, NivelNuevo, CantidadConsumida,
-                            MotivoMovimiento, UsuarioCreacionID, Observaciones
-                        ) VALUES (
-                            %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s
-                        )
-                    """, (
-                        mov_id, empresa_id, botella_id, botella['SocioID'],
-                        'AJUSTE_FISICO_FALTANTE', nivel_teorico, 0, nivel_teorico,
-                        'Ajuste físico: Botella agotada o no encontrada en auditoría',
-                        usuario_id, f"{observaciones_generales}. {obs_item}".strip()
-                    ))
-
-                    ajustes_realizados.append({
-                        "botella_id": botella_id,
-                        "producto_nombre": botella['ProductoNombre'],
-                        "tipo": "FALTANTE_TOTAL",
-                        "diferencia_pz": round(diferencia / 100.0, 3)
-                    })
-
-                elif nivel_fisico_pct < nivel_teorico:
-                    # Faltante parcial
-                    diferencia = nivel_fisico_pct - nivel_teorico
-                    cursor_upd = conn.cursor()
-                    cursor_upd.execute("""
-                        UPDATE CavaSocios_Botellas SET
-                            NivelActual = %s,
-                            FechaModificacion = GETUTCDATE(),
-                            UsuarioModificacionID = %s
-                        WHERE BotellaID = %s
-                    """, (nivel_fisico_pct, usuario_id, botella_id))
-
-                    mov_id = str(uuid.uuid4())
-                    cursor_upd.execute("""
-                        INSERT INTO CavaSocios_Movimientos (
-                            MovimientoID, EmpresaID, BotellaID, SocioID,
-                            TipoMovimiento, NivelAnterior, NivelNuevo, CantidadConsumida,
-                            MotivoMovimiento, UsuarioCreacionID, Observaciones
-                        ) VALUES (
-                            %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s
-                        )
-                    """, (
-                        mov_id, empresa_id, botella_id, botella['SocioID'],
-                        'AJUSTE_FISICO_FALTANTE', nivel_teorico, nivel_fisico_pct, abs(diferencia),
-                        f"Ajuste físico faltante: Disminución de {abs(diferencia):.1f}% (PZ)",
-                        usuario_id, f"{observaciones_generales}. {obs_item}".strip()
-                    ))
-
-                    ajustes_realizados.append({
-                        "botella_id": botella_id,
-                        "producto_nombre": botella['ProductoNombre'],
-                        "tipo": "FALTANTE_PARCIAL",
-                        "diferencia_pz": round(diferencia / 100.0, 3)
-                    })
-
-                elif nivel_fisico_pct > nivel_teorico:
-                    # Sobrante parcial
-                    diferencia = nivel_fisico_pct - nivel_teorico
-                    cursor_upd = conn.cursor()
-                    cursor_upd.execute("""
-                        UPDATE CavaSocios_Botellas SET
-                            NivelActual = %s,
-                            FechaModificacion = GETUTCDATE(),
-                            UsuarioModificacionID = %s
-                        WHERE BotellaID = %s
-                    """, (nivel_fisico_pct, usuario_id, botella_id))
-
-                    mov_id = str(uuid.uuid4())
-                    cursor_upd.execute("""
-                        INSERT INTO CavaSocios_Movimientos (
-                            MovimientoID, EmpresaID, BotellaID, SocioID,
-                            TipoMovimiento, NivelAnterior, NivelNuevo, CantidadConsumida,
-                            MotivoMovimiento, UsuarioCreacionID, Observaciones
-                        ) VALUES (
-                            %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s
-                        )
-                    """, (
-                        mov_id, empresa_id, botella_id, botella['SocioID'],
-                        'AJUSTE_FISICO_SOBRANTE', nivel_teorico, nivel_fisico_pct, 0,
-                        f"Ajuste físico sobrante: Incremento de {diferencia:.1f}% (PZ)",
-                        usuario_id, f"{observaciones_generales}. {obs_item}".strip()
-                    ))
-
-                    ajustes_realizados.append({
-                        "botella_id": botella_id,
-                        "producto_nombre": botella['ProductoNombre'],
-                        "tipo": "SOBRANTE_PARCIAL",
-                        "diferencia_pz": round(diferencia / 100.0, 3)
-                    })
-
-            conn.commit()
-            logger.info(f"[CavaSocios] Auditoría de inventario físico aplicada: {len(ajustes_realizados)} discrepancias ajustadas")
-            return {
-                "total_revisadas": len(conteos),
-                "total_ajustes": len(ajustes_realizados),
-                "ajustes": ajustes_realizados,
-                "mensaje": f"Se aplicaron {len(ajustes_realizados)} ajustes físicos al Kardex satisfactoriamente"
-            }
-        except Exception as e:
-            conn.rollback()
-            logger.error(f"[CavaSocios] Error aplicando ajustes físicos: {e}")
-            raise
-        finally:
-            conn.close()
+        G1-P0-01A contiene el flujo anterior, que no verifica aprobación operativa
+        ni idempotencia transaccional. También bloquea llamadas internas al servicio.
+        La conciliación sin escrituras conserva su servicio canónico de auditoría ciega.
+        """
+        raise AjusteFisicoRequiereAprobacionError()
 
     def obtener_etiqueta_botella(self, botella_id: str, empresa_id: str) -> Dict[str, Any]:
         """Obtiene información resumida de una botella para generar su etiqueta de resguardo."""
