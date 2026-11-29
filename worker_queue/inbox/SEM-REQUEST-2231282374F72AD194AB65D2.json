@@ -1,0 +1,65 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "_DEV_CONTEXT_PATH_OWNERSHIP: dict[str, frozenset[str]] = {\n",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "_DEV_CONTEXT_PATH_OWNERSHIP: dict[str, frozenset[str]] = {\n    \"BOS.V1.QUALITY\": frozenset({\n        \"backend/server.py\",\n        \"backend/tests_guardrails/test_no_hardcode_unidades.py\",\n    }),\n",
+      "source_sha256": "2d2e7f56992695afb867540c7706c3d07d13a017bc83790aeaa089a961bf1b93",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    for path in paths:\n        with pytest.raises(sem_caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n            sem_caps._dev_validate_path(path, context=\"BOS.V1.QUALITY\")\n",
+      "path": "backend/tests/test_worker_mcp_dev_ingress_gate_b.py",
+      "replacement": "    for path in paths:\n        assert sem_caps._dev_validate_path(path, context=\"BOS.V1.QUALITY\") == path\n        with pytest.raises(sem_caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n            sem_caps._dev_validate_path(path, context=\"CRM\")\n    for path in [\"backend/tests_guardrails/other.py\", \"backend/auditorias_p4/backup.py\", \"backend/server.py/extra.py\"]:\n        with pytest.raises(sem_caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n            sem_caps._dev_validate_path(path, context=\"BOS.V1.QUALITY\")\n",
+      "source_sha256": "4956328494f9e004661e082fd74d414049c796e077bd472d6fa261eb57d96dc2",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-BOS-V1-QUALITY-EXACT-MUTATION-OWNERSHIP-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_worker_mcp_dev_ingress_gate_b.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_mcp_dev_ingress_gate_b.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-2231282374F72AD194AB65D2",
+  "mode": "MUTATION",
+  "objective": "Aplicar exclusivamente el paquete aprobado de habilitación exacta de rutas de modificación V1.0, con pruebas de aislamiento, preservando RBAC, autorización específica de cambios funcionales posteriores y prohibición de Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS.V1.QUALITY",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "BOS.V1.QUALITY"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
