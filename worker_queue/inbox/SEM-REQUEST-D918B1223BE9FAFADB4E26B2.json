@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/modules/worker_mcp/",
+          "tools/mirror_sync/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "published_marker_contradicts_non_mutation_result",
+          "CONTRADICTORY_RESULT_ARTIFACT",
+          "HANDOFF_SEMANTIC_CRITERIA_UNMET",
+          "DOMAIN_CRITERION_EVIDENCE_REQUIRED"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-D918B1223BE9FAFADB4E26B2",
+  "mode": "READ_ONLY",
+  "objective": "Diagnosticar en solo lectura la contradicción de artefactos terminales del Gate 7, identificar reglas de reconciliación y pruebas existentes para published_marker_contradicts_non_mutation_result y validación semántica histórica de handoffs. Producir evidencia técnica para el handoff existente sin alterar marcadores, código ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
