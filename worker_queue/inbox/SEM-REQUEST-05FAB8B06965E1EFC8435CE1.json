@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/modules/worker_mcp/",
+          "backend/modules/worker_ingress/",
+          "tools/mirror_sync/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "bounded_context_path_ownership",
+          "SEMANTIC_PATH_FORBIDDEN",
+          "_READONLY_CONTEXT_PATH_OWNERSHIP",
+          "_AUDIT_CONTEXT_PATH_OWNERSHIP",
+          "portal_proveedores_repository_sql.py"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-05FAB8B06965E1EFC8435CE1",
+  "mode": "READ_ONLY",
+  "objective": "Preparar plan tecnico acotado para handoff HO-COMUNICACIONES-WORKERCONTROLP-35CC0842C71504D7. Localizar registro de ownership exacto de auditoria READ_ONLY, validadores y tests existentes, identificar mecanismo para dos rutas fiscales sin ampliar roots ni permisos globales. Solo evidencia de repositorio, no mutacion ni produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
