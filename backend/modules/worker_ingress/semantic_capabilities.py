@@ -2125,6 +2125,48 @@ register_sql_readonly_profile(
 )
 
 
+register_sql_readonly_profile(
+    SqlReadonlyProfile(
+        profile_code="RLS_PHYSICAL_SECURITY_METADATA",
+        description="Metadatos fisicos READ_ONLY de politicas, predicados, tablas, esquemas y funciones RLS en EDARSAHUB bajo HRLectura; sin filas de negocio ni datos personales.",
+        bounded_contexts=("RLS_GATE0",),
+        source="EDARSAHUB",
+        login_policy="HRLectura",
+        read_only=True,
+        queries=(
+            {
+                "name": "rls_identity",
+                "sql": "SELECT DB_NAME() AS database_name, SUSER_SNAME() AS login_name, USER_NAME() AS database_user",
+            },
+            {
+                "name": "rls_security_policies",
+                "sql": "SELECT s.name AS schema_name, sp.name AS policy_name, sp.object_id AS policy_object_id, sp.is_enabled, sp.is_schema_bound, sp.is_not_for_replication, sp.create_date, sp.modify_date FROM sys.security_policies sp JOIN sys.schemas s ON s.schema_id = sp.schema_id ORDER BY s.name, sp.name",
+            },
+            {
+                "name": "rls_security_predicates",
+                "sql": "SELECT ps.name AS policy_schema, sp.name AS policy_name, sp.is_enabled, pr.security_predicate_id, pr.predicate_type_desc, pr.operation_desc, ts.name AS target_schema, to_obj.name AS target_object_name, to_obj.type_desc AS target_object_type, pr.predicate_definition FROM sys.security_predicates pr JOIN sys.security_policies sp ON sp.object_id = pr.object_id JOIN sys.schemas ps ON ps.schema_id = sp.schema_id JOIN sys.objects to_obj ON to_obj.object_id = pr.target_object_id JOIN sys.schemas ts ON ts.schema_id = to_obj.schema_id ORDER BY ps.name, sp.name, ts.name, to_obj.name, pr.security_predicate_id",
+            },
+            {
+                "name": "rls_protected_tables_and_schemas",
+                "sql": "SELECT ts.name AS schema_name, t.name AS table_name, t.object_id AS table_object_id, COUNT(pr.security_predicate_id) AS predicate_count, SUM(CASE WHEN sp.is_enabled = 1 THEN 1 ELSE 0 END) AS enabled_policy_count FROM sys.tables t JOIN sys.schemas ts ON ts.schema_id = t.schema_id LEFT JOIN sys.security_predicates pr ON pr.target_object_id = t.object_id LEFT JOIN sys.security_policies sp ON sp.object_id = pr.object_id WHERE pr.security_predicate_id IS NOT NULL OR LOWER(ts.name) IN ('security', 'sec', 'rls') OR t.name LIKE '%RLS%' OR t.name LIKE '%Security%' GROUP BY ts.name, t.name, t.object_id ORDER BY ts.name, t.name",
+            },
+            {
+                "name": "rls_schemas",
+                "sql": "SELECT s.schema_id, s.name AS schema_name, USER_NAME(s.principal_id) AS schema_owner FROM sys.schemas s WHERE LOWER(s.name) IN ('dbo', 'security', 'sec', 'rls') OR EXISTS (SELECT 1 FROM sys.security_policies sp WHERE sp.schema_id = s.schema_id) ORDER BY s.name",
+            },
+            {
+                "name": "rls_predicate_functions",
+                "sql": "SELECT s.name AS schema_name, o.name AS function_name, o.object_id AS function_object_id, o.type AS object_type, o.type_desc, COALESCE(sm.is_schema_bound, OBJECTPROPERTY(o.object_id, 'IsSchemaBound')) AS is_schema_bound, CASE WHEN sm.definition IS NULL THEN 0 ELSE 1 END AS definition_visible, CASE WHEN sm.definition IS NULL THEN NULL WHEN CHARINDEX('SESSION_CONTEXT', UPPER(sm.definition)) > 0 THEN 1 ELSE 0 END AS references_session_context, LEN(sm.definition) AS definition_length, o.create_date, o.modify_date FROM sys.objects o JOIN sys.schemas s ON s.schema_id = o.schema_id LEFT JOIN sys.sql_modules sm ON sm.object_id = o.object_id WHERE o.type IN ('IF', 'TF', 'FN') AND (EXISTS (SELECT 1 FROM sys.sql_expression_dependencies d JOIN sys.security_policies sp ON sp.object_id = d.referencing_id WHERE d.referenced_id = o.object_id) OR LOWER(s.name) IN ('security', 'sec', 'rls') OR LOWER(o.name) LIKE '%rls%' OR LOWER(o.name) LIKE '%predicat%' OR LOWER(o.name) LIKE '%security_policy%') ORDER BY s.name, o.name",
+            },
+            {
+                "name": "rls_function_parameters",
+                "sql": "SELECT s.name AS schema_name, o.name AS function_name, p.parameter_id, p.name AS parameter_name, ty.name AS type_name, p.max_length, p.is_nullable FROM sys.parameters p JOIN sys.objects o ON o.object_id = p.object_id JOIN sys.schemas s ON s.schema_id = o.schema_id JOIN sys.types ty ON ty.user_type_id = p.user_type_id WHERE o.type IN ('IF', 'TF', 'FN') AND (EXISTS (SELECT 1 FROM sys.sql_expression_dependencies d JOIN sys.security_policies sp ON sp.object_id = d.referencing_id WHERE d.referenced_id = o.object_id) OR LOWER(s.name) IN ('security', 'sec', 'rls') OR LOWER(o.name) LIKE '%rls%' OR LOWER(o.name) LIKE '%predicat%' OR LOWER(o.name) LIKE '%security_policy%') ORDER BY s.name, o.name, p.parameter_id",
+            },
+        ),
+    )
+)
+
+
 def _sql_readonly_profile_audit_builder(request: Mapping[str, Any]) -> dict[str, Any]:
     context = _g3_context(request)
     c = _g3_constraints(request, {"profile_code"})
