@@ -1,0 +1,91 @@
+{
+  "base_sha": "214853db4a33ddfb8aceb5734d3bc109a99452f0",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-11-29T21:10:46Z",
+  "execution_base_sha": "214853db4a33ddfb8aceb5734d3bc109a99452f0",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-A3837D3A38288B0B2C69EDBC",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-11-29T21:19:37Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [
+          "check_failed:pytest"
+        ],
+        "certification": "NOT_CERTIFIED",
+        "evidence_availability": {
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "repository_contract_evidence": "NOT_APPLICABLE",
+          "sql_readonly_evidence": "NOT_APPLICABLE",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "FAILED_RESULT_NO_STRUCTURED_EVIDENCE",
+        "evidence_truncated": false,
+        "failed_checks": [
+          {
+            "assertion_lines": [
+              "E   AssertionError: node:internal/modules/cjs/loader:1517",
+              "E       const err = new Error(message);",
+              "E                   ^",
+              "E     Error: Cannot find module '@babel/parser'",
+              "E     Require stack:",
+              "E     - /tmp/edarsahub-worker-jobs/SEM-REQUEST-62C072AF82B889CC2A871EBC/frontend/package.json",
+              "E         at Module._resolveFilename (node:internal/modules/cjs/loader:1517:15)",
+              "E         at wrapResolveFilename (node:internal/modules/cjs/loader:1071:27)",
+              "E         at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1095:10)",
+              "E         at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1122:12)",
+              "E         at Module._load (node:internal/modules/cjs/loader:1294:5)",
+              "E         at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)",
+              "E         at Module.require (node:internal/modules/cjs/loader:1617:12)",
+              "E         at require (node:internal/modules/helpers:153:16)",
+              "E         at file:///tmp/edarsahub-worker-jobs/SEM-REQUEST-62C072AF82B889CC2A871EBC/[eval1]:8:19",
+              "E         at ModuleJob.run (node:internal/modules/esm/module_job:439:25) {",
+              "E       code: 'MODULE_NOT_FOUND',",
+              "E       requireStack: [",
+              "E         '/tmp/edarsahub-worker-jobs/SEM-REQUEST-62C072AF82B889CC2A871EBC/frontend/package.json'",
+              "E       ]",
+              "E     }",
+              "E     Node.js v24.19.0",
+              "E   assert 1 == 0",
+              "E    +  where 1 = CompletedProcess(args=['node', '--input-type=module', '-e', '\\nimport assert from \"node:assert/strict\";\\nimport { read...'/tmp/edarsahub-worker-jobs/SEM-REQUEST-62C072AF82B889CC2A871EBC/frontend/package.json'\\n  ]\\n}\\n\\nNode.js v24.19.0\\n\").returncode",
+              "FAILED tests/test_fabric_studio_visual_library_contract.py::test_jsx_syntax_and_shared_ui_import_contracts"
+            ],
+            "output": "============================= test session starts ==============================\nplatform linux -- Python 3.11.18, pytest-9.0.2, pluggy-1.6.0\nrootdir: /tmp/edarsahub-worker-jobs/SEM-REQUEST-62C072AF82B889CC2A871EBC/backend\nconfigfile: pytest.ini\nplugins: anyio-4.12.1, asyncio-1.4.0\nasyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function\ncollected 2 items\n\ntests/test_fabric_studio_visual_library_contract.py .F                   [100%]\n\n=================================== FAILURES ===================================\n________________ test_jsx_syntax_and_shared_ui_import_contracts ________________\ntests/test_fabric_studio_visual_library_contract.py:56: in test_jsx_syntax_and_shared_ui_import_contracts\n    run_node(r\"\"\"\ntests/test_fabric_studio_visual_library_contract.py:23: in run_node\n    assert result.returncode == 0, result.stdout + result.stderr\nE   AssertionError: node:internal/modules/cjs/loader:1517\nE       const err = new Error(message);\nE                   ^\nE     \nE     Error: Cannot find module '@babel/parser'\nE     Require stack:\nE     - /tmp/edarsahub-worker-jobs/SEM-REQUEST-62C072AF82B889CC2A871EBC/frontend/package.json\nE         at Module._resolveFilename (node:internal/modules/cjs/loader:1517:15)\nE         at wrapResolveFilename (node:internal/modules/cjs/loader:1071:27)\nE         at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1095:10)\nE         at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1122:12)\nE         at Module._load (node:internal/modules/cjs/loader:1294:5)\nE         at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)\nE         at Module.require (node:internal/modules/cjs/loader:1617:12)\nE         at require (node:internal/modules/helpers:153:16)\nE         at file:///tmp/edarsahub-worker-jobs/SEM-REQUEST-62C072AF82B889CC2A871EBC/[eval1]:8:19\nE         at ModuleJob.run (node:internal/modules/esm/module_job:439:25) {\nE       code: 'MODULE_NOT_FOUND',\nE       requireStack: [\nE         '/tmp/edarsahub-worker-jobs/SEM-REQUEST-62C072AF82B889CC2A871EBC/frontend/package.json'\nE       ]\nE     }\nE     \nE     Node.js v24.19.0\nE     \nE   assert 1 == 0\nE    +  where 1 = CompletedProcess(args=['node', '--input-type=module', '-e', '\\nimport assert from \"node:assert/strict\";\\nimport { read...'/tmp/edarsahub-worker-jobs/SEM-REQUEST-62C072AF82B889CC2A871EBC/frontend/package.json'\\n  ]\\n}\\n\\nNode.js v24.19.0\\n\").returncode\n=========================== short test summary info ============================\nFAILED tests/test_fabric_studio_visual_library_contract.py::test_jsx_syntax_and_shared_ui_import_contracts\n========================= 1 failed, 1 passed in 0.15s ==========================",
+            "returncode": 1,
+            "status": "FAIL",
+            "type": "pytest"
+          }
+        ],
+        "files_changed": [
+          "backend/tests/test_fabric_studio_visual_library_contract.py",
+          "frontend/src/components/fabric-studio/VisualToolLibrary.jsx",
+          "frontend/src/components/fabric-studio/toolCatalog.js"
+        ],
+        "percent_complete": 80,
+        "production_touched": false,
+        "quality_gate": "FAIL",
+        "result_status": "GIT_TESTS_FAILED",
+        "source_completed_at_utc": "2026-11-27T06:33:36Z",
+        "source_job_id": "SEM-REQUEST-62C072AF82B889CC2A871EBC",
+        "source_terminal": true,
+        "tests": "FAIL"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-11-29T21:10:46Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
