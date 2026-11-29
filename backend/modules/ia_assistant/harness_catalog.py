@@ -8,7 +8,10 @@ from __future__ import annotations
 
 from typing import Mapping
 
-from modules.agent_harness.transversal_capability_registry import list_domain_capabilities
+from modules.agent_harness.transversal_capability_registry import (
+    DomainCapabilitySpec,
+    list_domain_capabilities,
+)
 from modules.ia_assistant import access
 
 
@@ -16,7 +19,8 @@ class HarnessCatalogAccessDenied(PermissionError):
     pass
 
 
-def describe_registered_capabilities(current_user: dict) -> dict:
+def resolve_catalog_visibility(current_user: dict) -> tuple[str, tuple[DomainCapabilitySpec, ...]]:
+    """Resolve SQL principal and visible metadata; never authorize execution."""
     context = access.build_ai_access_context(current_user)
     if (
         not isinstance(context, Mapping)
@@ -34,12 +38,18 @@ def describe_registered_capabilities(current_user: dict) -> dict:
         raise HarnessCatalogAccessDenied("IA_HARNESS_CATALOG_RBAC_DENIED")
     permissions = frozenset(code.strip().upper() for code in codes if code.strip())
 
+    visible = tuple(
+        spec for spec in list_domain_capabilities()
+        if permissions.intersection(spec.accepted_permissions)
+        and not spec.side_effect and not spec.approval_required
+    )
+    return str(context["usuario_id"]).strip(), visible
+
+
+def describe_registered_capabilities(current_user: dict) -> dict:
+    _, visible = resolve_catalog_visibility(current_user)
     items = []
-    for spec in list_domain_capabilities():
-        if not permissions.intersection(spec.accepted_permissions):
-            continue
-        if spec.side_effect or spec.approval_required:
-            continue
+    for spec in visible:
         items.append({
             "code": spec.code,
             "domain": spec.domain,
