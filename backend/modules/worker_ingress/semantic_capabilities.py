@@ -2977,5 +2977,8 @@ _CAPABILITY_METADATA["WORKER_INCIDENT_PROVENANCE_READONLY"] = {
     "allowed_constraints": (
         "source_job_id", "repair_job_id", "capability_code", "problem_signature",
     ),
+    "required_constraints": (
+        "source_job_id", "repair_job_id", "capability_code", "problem_signature",
+    ),
     "allowed_path_roots": (),
 }
