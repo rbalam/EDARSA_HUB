@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/modules/fase2_operativo/repositories",
+          "backend/modules/fase2_operativo/services/cargos_service.py",
+          "backend/modules/fase2_operativo/db_utils.py",
+          "backend/core/mongo_stub.py"
+        ],
+        "search_terms": [
+          "pymongo",
+          "mongo_stub",
+          "SQLBaseRepository",
+          "BaseRepository",
+          "get_sql_repository",
+          "get_db",
+          "get_connection",
+          "get_sql_connection",
+          "find_one_and_update"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-53B7F862843E520664B942B9",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-INVENTARIOS-INVENTARIOSFIS-6387365F55247399 INVENTARIOS->INVENTARIOS_FISICOS] Delegar al dominio INVENTARIOS_FISICOS la verificación diferencial P0 de persistencia de tareas, workflows y cargos: distinguir compatibilidad histórica Mongo de dependencia operativa efectiva, rastrear repositorio base y resolución SQL canónica, documentar evidencia y pendientes sin repetir auditoría general ni modificar código. Fuente: resultado certificado de Inventarios Físicos del 19 nov.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INVENTARIOS_FISICOS",
+    "conflict_domains": [
+      "INVENTARIOS_FISICOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
