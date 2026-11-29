@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 65,
+        "paths": [
+          "backend/modules/cava_socios/routes.py",
+          "backend/modules/cava_socios/service.py",
+          "backend/modules/cava_socios/blind_audit_operational_service.py",
+          "backend/modules/cava_socios/blind_audit.py",
+          "backend/tests/test_cava_socios_physical_adjustment_containment.py"
+        ],
+        "search_terms": [
+          "reconcile",
+          "aplicar_ajustes_inventario_fisico",
+          "CavaSocios_Movimientos",
+          "_resolve_cava_scope",
+          "idempotency_key",
+          "approval",
+          "autoriz"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-56770D2B913512CD573FF430",
+  "mode": "READ_ONLY",
+  "objective": "G1-P0-01B CAVA_SOCIOS: delimitar implementación nueva, sin repetir G1-P0-01A certificado. Verificar contratos existentes de auditoría ciega stateless, scope RBAC, inventario, Kardex y posibles puntos de aprobación de ajustes. Determinar brechas exactas para expediente persistente, investigación, autorización independiente, transacción, concurrencia e idempotencia. No escribir SQL ni archivos y no tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CAVA_SOCIOS",
+    "conflict_domains": [
+      "CAVA_SOCIOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
