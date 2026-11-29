@@ -1,0 +1,59 @@
+{
+  "actions": [
+    {
+      "content": "\"\"\"Pure decision policy; trusted server-side adapters must supply verified evidence.\nNot an authentication, signature verification, or execution authority.\n\"\"\"\nfrom dataclasses import dataclass\nfrom datetime import datetime\nfrom typing import Optional\nfrom .domain import Product, Release, Listing, InstallationRequest, Visibility\n\n\n@dataclass(frozen=True)\nclass VerifiedEvidence:\n    reference: str\n    purpose: str\n    product_id: str\n    release_id: str\n    artifact_sha256: str\n    manifest_sha256: str\n    organization_ref: str\n    actor_ref: str\n    active: bool\n    expires_at: datetime\n\n\ndef _matches(evidence, reference, purpose, product, release, organization, actor, now):\n    if not isinstance(evidence, VerifiedEvidence) or evidence.active is not True:\n        return False\n    if not all(isinstance(v, str) and v.strip() for v in (reference, organization, actor)):\n        return False\n    if not isinstance(now, datetime) or not isinstance(evidence.expires_at, datetime):\n        return False\n    if now.utcoffset() is None or evidence.expires_at.utcoffset() is None:\n        return False\n    return (\n        now < evidence.expires_at\n        and (evidence.reference, evidence.purpose, evidence.product_id,\n             evidence.release_id, evidence.artifact_sha256, evidence.manifest_sha256,\n             evidence.organization_ref, evidence.actor_ref)\n        == (reference, purpose, product.product_id, release.release_id,\n            release.artifact_sha256, release.manifest_sha256, organization, actor)\n    )\n\n\ndef can_publish(product: Product, release: Release, listing: Listing, *,\n                actor_ref: str, organization_ref: str, authorization_ref: str,\n                certification: Optional[VerifiedEvidence],\n                authorization: Optional[VerifiedEvidence], now: datetime) -> bool:\n    if not isinstance(product, Product) or not isinstance(release, Release) or not isinstance(listing, Listing):\n        return False\n    if organization_ref != product.owner_organization_ref:\n        return False\n    if release.product_id != product.product_id or listing.product_id != product.product_id or listing.release_id != release.release_id:\n        return False\n    return (\n        _matches(certification, listing.certification_ref, \"CERTIFY_RELEASE\", product, release, organization_ref, actor_ref, now)\n        and _matches(authorization, authorization_ref, \"PUBLISH_\" + listing.visibility.value, product, release, organization_ref, actor_ref, now)\n    )\n\n\ndef can_install(product: Product, release: Release, listing: Listing, request: InstallationRequest, *,\n                actor_ref: str, organization_ref: str,\n                certification: Optional[VerifiedEvidence],\n                entitlement: Optional[VerifiedEvidence],\n                authorization: Optional[VerifiedEvidence], now: datetime) -> bool:\n    if not isinstance(product, Product) or not isinstance(release, Release) or not isinstance(listing, Listing) or not isinstance(request, InstallationRequest):\n        return False\n    if release.product_id != product.product_id or listing.product_id != product.product_id or listing.release_id != release.release_id:\n        return False\n    if request.release_id != release.release_id or request.organization_ref != organization_ref:\n        return False\n    # Non-public listings have no cross-organization distribution at this stage.\n    if listing.visibility is not Visibility.PUBLIC and organization_ref != product.owner_organization_ref:\n        return False\n    return (\n        _matches(certification, listing.certification_ref, \"CERTIFY_RELEASE\", product, release, organization_ref, actor_ref, now)\n        and _matches(entitlement, request.entitlement_ref, \"ENTITLE_INSTALL\", product, release, organization_ref, actor_ref, now)\n        and _matches(authorization, request.authorization_ref, \"AUTHORIZE_INSTALL\", product, release, organization_ref, actor_ref, now)\n    )\n",
+      "path": "backend/modules/fabric_marketplace/security_policy.py",
+      "type": "write_file"
+    },
+    {
+      "content": "from dataclasses import replace\nfrom datetime import datetime, timedelta, timezone\nimport pytest\nfrom modules.fabric_marketplace.domain import Product, Release, Listing, InstallationRequest, Visibility\nfrom modules.fabric_marketplace.security_policy import VerifiedEvidence, can_publish, can_install\n\nNOW = datetime(2026, 11, 29, tzinfo=timezone.utc)\nP = Product(\"p\", \"publisher\", \"org\")\nR = Release(\"r\", \"p\", \"1\", \"a\"*64, \"b\"*64)\nL = Listing(\"p\", \"r\", Visibility.PUBLIC, \"cert\")\nI = InstallationRequest(\"r\", \"org\", \"license\", \"auth\")\n\n\ndef evidence(ref, purpose):\n    return VerifiedEvidence(ref, purpose, \"p\", \"r\", \"a\"*64, \"b\"*64, \"org\", \"actor\", True, NOW + timedelta(hours=1))\n\n\ndef publish(**overrides):\n    args = dict(actor_ref=\"actor\", organization_ref=\"org\", authorization_ref=\"auth\",\n                certification=evidence(\"cert\", \"CERTIFY_RELEASE\"),\n                authorization=evidence(\"auth\", \"PUBLISH_PUBLIC\"), now=NOW)\n    args.update(overrides)\n    return can_publish(P, R, L, **args)\n\n\ndef install(**overrides):\n    args = dict(actor_ref=\"actor\", organization_ref=\"org\",\n                certification=evidence(\"cert\", \"CERTIFY_RELEASE\"),\n                entitlement=evidence(\"license\", \"ENTITLE_INSTALL\"),\n                authorization=evidence(\"auth\", \"AUTHORIZE_INSTALL\"), now=NOW)\n    args.update(overrides)\n    return can_install(P, R, L, I, **args)\n\n\ndef test_valid_decisions():\n    assert publish()\n    assert install()\n\n\n@pytest.mark.parametrize(\"field,value\", [\n    (\"reference\", \"other\"), (\"purpose\", \"OTHER\"), (\"product_id\", \"other\"),\n    (\"release_id\", \"other\"), (\"artifact_sha256\", \"c\"*64),\n    (\"manifest_sha256\", \"c\"*64), (\"organization_ref\", \"other\"),\n    (\"actor_ref\", \"other\"), (\"active\", False), (\"expires_at\", NOW),\n    (\"expires_at\", NOW.replace(tzinfo=None)),\n])\ndef test_evidence_mismatch_denied(field, value):\n    assert not publish(certification=replace(evidence(\"cert\", \"CERTIFY_RELEASE\"), **{field: value}))\n    assert not install(entitlement=replace(evidence(\"license\", \"ENTITLE_INSTALL\"), **{field: value}))\n\n\ndef test_missing_and_wrong_scope_denied():\n    assert not publish(authorization=None)\n    assert not publish(organization_ref=\"other\")\n    assert not publish(authorization=evidence(\"auth\", \"PUBLISH_PRIVATE\"))\n    assert not install(certification=None)\n    assert not install(entitlement=None)\n    assert not install(authorization=None)\n    assert not install(organization_ref=\"other\")\n    assert not install(actor_ref=\"other\")\n    assert not install(now=NOW.replace(tzinfo=None))\n\n\ndef test_private_cross_organization_denied():\n    listing = replace(L, visibility=Visibility.PRIVATE)\n    request = replace(I, organization_ref=\"other\")\n    def other(ref, purpose):\n        return replace(evidence(ref, purpose), organization_ref=\"other\")\n    assert not can_install(P, R, listing, request, actor_ref=\"actor\", organization_ref=\"other\",\n                           certification=other(\"cert\", \"CERTIFY_RELEASE\"),\n                           entitlement=other(\"license\", \"ENTITLE_INSTALL\"),\n                           authorization=other(\"auth\", \"AUTHORIZE_INSTALL\"), now=NOW)\n",
+      "path": "backend/tests/test_fabric_marketplace_security_policy.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-FABRIC-MARKETPLACE-G2B",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/fabric_marketplace/security_policy.py",
+        "backend/tests/test_fabric_marketplace_security_policy.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_fabric_marketplace_security_policy.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-B02207C9652387BFF9E0DFCA",
+  "mode": "MUTATION",
+  "objective": "Gate 2B implementar politica pura fail closed de publicacion e instalacion con evidencia suministrada exclusivamente por futuros adaptadores confiables, vinculacion de actor organizacion producto release digests finalidad vigencia y referencias; pruebas positivas y negativas; sin autoridad operativa ni SQL.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FABRIC.MARKETPLACE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "FABRIC.MARKETPLACE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
