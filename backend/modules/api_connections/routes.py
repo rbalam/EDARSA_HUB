@@ -386,9 +386,10 @@ async def delete_api(
 @router.post("/test")
 async def test_connection(
     data: TestConnectionRequest,
-    credentials: HTTPAuthorizationCredentials = Depends(security)
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    _admin: dict = Depends(require_explicit_permission("RBAC_ADMIN")),
 ):
-    """Prueba la conexión a una URL de API."""
+    """Prueba una URL ad-hoc solo con autorización administrativa explícita."""
     get_current_user(credentials)
     result = await test_api_connection_health(url=data.url, api_key=data.api_key)
     return result
@@ -397,10 +398,11 @@ async def test_connection(
 @router.post("/{api_id}/test")
 async def test_connection_by_id(
     api_id: str,
-    credentials: HTTPAuthorizationCredentials = Depends(security)
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    _admin: dict = Depends(require_explicit_permission("RBAC_ADMIN")),
 ):
     """
-    Prueba la conexión de una API existente por ID.
+    Prueba administrativa de una API existente por ID.
     Lee configuración de EDARSAHUB SQL.
     """
     get_current_user(credentials)
