@@ -162,12 +162,19 @@ class CargosEconomicosRepository(SQLBaseRepository):
             logger.error(f"[CARGOS_REPO] Error get_cargo_activo_por_responsabilidad: {e}")
             raise
     
-    async def actualizar_cargo(self, cargo_id: str, datos: Dict) -> Optional[Dict]:
-        """Actualiza un cargo existente."""
-        # Mapear campos MongoDB → SQL
+    async def actualizar_cargo(
+        self, cargo_id: str, datos: Dict, *, estado_esperado: str
+    ) -> Optional[Dict]:
+        """Compare-and-set del estado; nunca confirma una transicion obsoleta."""
+        if not isinstance(cargo_id, str) or not cargo_id.strip():
+            raise ValueError("CARGO_ID_REQUIRED")
+        if not isinstance(estado_esperado, str) or not estado_esperado.strip():
+            raise ValueError("CARGO_EXPECTED_STATE_REQUIRED")
+        if not isinstance(datos, dict) or not datos.get("estatus_cargo"):
+            raise ValueError("CARGO_NEW_STATE_REQUIRED")
+
         sql_updates = []
         params = []
-        
         field_mapping = {
             "estatus_cargo": "EstatusCargo",
             "monto_aplicado": "MontoFinal",
@@ -188,35 +195,50 @@ class CargosEconomicosRepository(SQLBaseRepository):
             "fecha_resolucion": "FechaResolucion",
             "resuelto_por_id": "ResueltoPorID",
         }
-        
+
         for key, value in datos.items():
             if key in field_mapping:
                 sql_updates.append(f"{field_mapping[key]} = %s")
                 params.append(value)
-            elif key == "fecha_actualizacion":
-                # Ignorar - SQL no tiene este campo
-                continue
-        
-        if not sql_updates:
-            return await self.get_by_id(cargo_id)
-        
-        params.append(cargo_id)
-        sql = f"UPDATE {self.table_name} SET {', '.join(sql_updates)} WHERE CargoID = %s"
-        
+
+        params.extend((cargo_id, estado_esperado))
+        sql = (
+            f"UPDATE {self.table_name} SET {', '.join(sql_updates)} "
+            "WHERE CargoID = %s AND EstatusCargo = %s"
+        )
+        conn = self._get_connection()
+        cursor = None
         try:
-            conn = self._get_connection()
-            cursor = conn.cursor()
-            cursor.execute(sql, params)
+            cursor = conn.cursor(as_dict=True)
+            cursor.execute(sql, tuple(params))
+            affected = cursor.rowcount
+            if affected == 0:
+                conn.rollback()
+                return None
+            if affected != 1:
+                raise RuntimeError("CARGO_TRANSITION_UNEXPECTED_ROWCOUNT")
+            cursor.execute(
+                f"SELECT * FROM {self.table_name} WHERE CargoID = %s",
+                (cargo_id,),
+            )
+            row = cursor.fetchone()
+            if row is None or row.get("EstatusCargo") != datos["estatus_cargo"]:
+                raise RuntimeError("CARGO_TRANSITION_UPDATED_ROW_MISSING_OR_INVALID")
+            result = self._row_to_cargo_dict(row)
+            if result is None:
+                raise RuntimeError("CARGO_TRANSITION_RESULT_MISSING")
             conn.commit()
-            cursor.close()
-            conn.close()
-            
-            return await self.get_by_id(cargo_id)
-            
-        except Exception as e:
-            logger.error(f"[CARGOS_REPO] Error actualizar_cargo: {e}")
+            return result
+        except Exception:
+            conn.rollback()
             raise
-    
+        finally:
+            try:
+                if cursor is not None:
+                    cursor.close()
+            finally:
+                conn.close()
+
     async def listar_con_filtros(
         self,
         estatus: Optional[str] = None,

@@ -326,11 +326,13 @@ class CargosService:
         await self._validar_permiso_por_monto(monto, usuario_rol, "AUTORIZAR")
         
         now = datetime.now(timezone.utc)
-        await self.cargos_repo.actualizar_cargo(cargo_id, {
+        actualizado = await self.cargos_repo.actualizar_cargo(cargo_id, {
             "estatus_cargo": EstatusCargo.AUTORIZADO.value,
             "fecha_autorizacion": now,
             "autorizado_por": usuario_id,
-        })
+        }, estado_esperado=estatus_actual)
+        if actualizado is None:
+            raise TransicionInvalidaError("El cargo cambio de estado; actualice y vuelva a consultar.")
         
         log_id = await self.log_repo.registrar_log(
             cargo_id=cargo_id,
@@ -382,12 +384,14 @@ class CargosService:
         await self._validar_permiso_por_monto(monto, usuario_rol, "APLICAR")
         
         now = datetime.now(timezone.utc)
-        await self.cargos_repo.actualizar_cargo(cargo_id, {
+        actualizado = await self.cargos_repo.actualizar_cargo(cargo_id, {
             "estatus_cargo": EstatusCargo.APLICADO.value,
             "fecha_aplicacion": now,
             "aplicado_por": usuario_id,
             "monto_aplicado": monto,  # Se registra el monto aplicado
-        })
+        }, estado_esperado=estatus_actual)
+        if actualizado is None:
+            raise TransicionInvalidaError("El cargo cambio de estado; actualice y vuelva a consultar.")
         
         log_id = await self.log_repo.registrar_log(
             cargo_id=cargo_id,
@@ -445,9 +449,11 @@ class CargosService:
         monto = cargo.get("monto_responsabilidad", 0)
         await self._validar_permiso_por_monto(monto, usuario_rol, "RECHAZAR")
         
-        await self.cargos_repo.actualizar_cargo(cargo_id, {
+        actualizado = await self.cargos_repo.actualizar_cargo(cargo_id, {
             "estatus_cargo": EstatusCargo.RECHAZADO.value,
-        })
+        }, estado_esperado=estatus_actual)
+        if actualizado is None:
+            raise TransicionInvalidaError("El cargo cambio de estado; actualice y vuelva a consultar.")
         
         log_id = await self.log_repo.registrar_log(
             cargo_id=cargo_id,
@@ -506,12 +512,14 @@ class CargosService:
             )
         
         now = datetime.now(timezone.utc)
-        await self.cargos_repo.actualizar_cargo(cargo_id, {
+        actualizado = await self.cargos_repo.actualizar_cargo(cargo_id, {
             "estatus_cargo": EstatusCargo.REVERTIDO.value,
             "fecha_reversa": now,
             "revertido_por": usuario_id,
             "monto_revertido": monto,
-        })
+        }, estado_esperado=estatus_actual)
+        if actualizado is None:
+            raise TransicionInvalidaError("El cargo cambio de estado; actualice y vuelva a consultar.")
         
         log_id = await self.log_repo.registrar_log(
             cargo_id=cargo_id,
@@ -559,9 +567,11 @@ class CargosService:
         monto = cargo.get("monto_responsabilidad", 0)
         await self._validar_permiso_por_monto(monto, usuario_rol, "CANCELAR")
         
-        await self.cargos_repo.actualizar_cargo(cargo_id, {
+        actualizado = await self.cargos_repo.actualizar_cargo(cargo_id, {
             "estatus_cargo": EstatusCargo.CANCELADO.value,
-        })
+        }, estado_esperado=estatus_actual)
+        if actualizado is None:
+            raise TransicionInvalidaError("El cargo cambio de estado; actualice y vuelva a consultar.")
         
         log_id = await self.log_repo.registrar_log(
             cargo_id=cargo_id,
