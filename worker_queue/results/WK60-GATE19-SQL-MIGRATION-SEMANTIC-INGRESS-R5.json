@@ -1,0 +1,41 @@
+{
+  "base_sha": "2ef5f338f2096875f46aa13a9f1f47f5e29c0ce7",
+  "blockers": [
+    "check_failed:pytest"
+  ],
+  "candidate_sha": "3627c5211a2b60b836624827bda6b9ea8016cba0",
+  "certification": "NOT_CERTIFIED",
+  "completed_at_utc": "2026-11-29T18:25:03Z",
+  "execution_base_sha": "2ef5f338f2096875f46aa13a9f1f47f5e29c0ce7",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [
+    "backend/modules/worker_ingress/semantic_capabilities.py",
+    "backend/modules/worker_ingress/service.py",
+    "backend/modules/worker_mcp/oauth_server.py",
+    "backend/tests/test_worker_gate19_sql_authorization.py",
+    "backend/tests/test_worker_gate19_sql_consent_review.py",
+    "backend/tests/test_worker_gate19_sql_dispatch_authorization.py",
+    "backend/tests/test_worker_sql_migration_integration_gate6.py",
+    "backend/tests/test_worker_sql_migration_semantic_gate19.py",
+    "tools/mirror_sync/gate_chain_controller.py",
+    "tools/mirror_sync/sql_migration_development.py",
+    "tools/mirror_sync/universal_job_dispatcher.py",
+    "tools/mirror_sync/worker_cross_domain_handoff.py",
+    "tools/mirror_sync/worker_lifecycle_recovery.py"
+  ],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "WK60-GATE19-SQL-MIGRATION-SEMANTIC-INGRESS-R5",
+  "percent_complete": 80,
+  "production_touched": false,
+  "published_at_utc": "2026-11-29T18:26:17Z",
+  "quality_gate": "FAIL",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-11-29T18:24:57Z",
+  "status": "GIT_TESTS_FAILED",
+  "summary_es": "La orden de ChatGPT no se integro porque una validacion o candado fallo. El worker se detuvo sin ampliar el alcance y sin tocar Produccion.",
+  "tests": "FAIL",
+  "work_completion": "NOT_CERTIFIED"
+}
