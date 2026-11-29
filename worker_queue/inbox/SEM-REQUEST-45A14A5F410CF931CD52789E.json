@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-3062435676622CA02D21CA66"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-45A14A5F410CF931CD52789E",
+  "mode": "READ_ONLY",
+  "objective": "Recuperar evidencia terminal detallada del job C0-R7A integrado SEM-REQUEST-3062435676622CA02D21CA66, commit 26524e64ca5e5162906df424a23038d56b914986, para reconciliar PENDING_AUDIT_EVIDENCE. Verificar checks py_compile, pytest, git_diff_check y sincronizacion sin repetir mutacion ni ejecutar pruebas nuevas; distinguir evidencia ausente y certificacion efectiva.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INVENTARIOS_FISICOS",
+    "conflict_domains": [
+      "INVENTARIOS_FISICOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
