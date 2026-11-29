@@ -1,0 +1,54 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "frontend/src/pages/Servidores.js",
+          "frontend/src/pages/SyncMonitor.js",
+          "frontend/src/services/serversService.js",
+          "backend/modules/integrations_center/routes.py",
+          "backend/modules/api_connections/routes.py"
+        ],
+        "search_terms": [
+          "get",
+          "post",
+          "integrations-center",
+          "sync",
+          "health",
+          "get_current_user",
+          "require_permission",
+          "SERVIDORES_VER",
+          "test"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-9C980D9532E970964D903358",
+  "mode": "READ_ONLY",
+  "objective": "Auditar exclusivamente el contrato real frontend-endpoints de Servidores Universales: Servidores.js, SyncMonitor.js y serversService.js contra integrations_center/routes.py y api_connections/routes.py; extraer rutas, auth/RBAC y manejo de estados sin repetir busqueda general ni ejecutar conexiones LIVE. No mutaciones.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
