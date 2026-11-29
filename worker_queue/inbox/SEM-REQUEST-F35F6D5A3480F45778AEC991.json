@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 35,
+        "paths": [
+          "backend/modules/comercial_analytics/",
+          "backend/modules/comercial_v2/",
+          "backend/modules/dashboard_ejecutivo/",
+          "backend/core/kpis_canonicos/"
+        ],
+        "search_terms": [
+          "get_current_user",
+          "get_unidades_permitidas",
+          "execute_readonly_query_params",
+          "pagination",
+          "CREATE_INDEX",
+          "timeout",
+          "cache",
+          "check_live_guard_rail",
+          "fail_closed"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F35F6D5A3480F45778AEC991",
+  "mode": "READ_ONLY",
+  "objective": "G9 inspección diferencial de seguridad y rendimiento comercial: controles fail closed, consultas parametrizadas, paginación, índices SQL declarados, límites, cache y guardas NO LIVE. Identificar riesgos sin ejecutar consultas externas ni modificar. No repetir pruebas estáticas ya certificadas.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
