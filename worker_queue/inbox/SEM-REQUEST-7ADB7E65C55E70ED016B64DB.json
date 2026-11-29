@@ -1,0 +1,65 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "        if state == \"RETURNED_TO_SOURCE\":\n            try:\n                resumed_jid = _clean(record.get(\"resumed_job_id\"))\n",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "        if state == \"RETURNED_TO_SOURCE\":\n            try:\n                # Reassess legacy generic certifications once under the current\n                # fail-closed domain criteria, without rerunning completed jobs.\n                # Do not disturb a resumed source or a certified successor.\n                prior_sem = record.get(\"semantic_validation\")\n                criteria = list(record.get(\"acceptance_criteria\") or [])\n                domain_criteria = [x for x in criteria if x not in _GENERIC_ACCEPTANCE_CRITERIA]\n                if (\n                    record.get(\"dependency_satisfied\") is True\n                    and domain_criteria\n                    and not record.get(\"source_resumed\")\n                    and not record.get(\"resumed_job_id\")\n                    and not record.get(\"successor_spec\")\n                    and isinstance(prior_sem, Mapping)\n                    and prior_sem.get(\"satisfied\") is True\n                    and not prior_sem.get(\"capability_used\")\n                    and not prior_sem.get(\"details\")\n                ):\n                    old_jid = _clean(record.get(\"resolution_job_id\"))\n                    verified = (\n                        _verify_terminal_result_certification(old_jid, state_root=qroot)\n                        if old_jid else None\n                    )\n                    if verified is not None:\n                        reassessed = evaluate_handoff_semantic_satisfaction(record, verified)\n                        if reassessed[\"satisfied\"] is False:\n                            # Preserve historical certification and evidence link\n                            # while invalidating only the unsupported dependency.\n                            record[\"previous_semantic_validation\"] = dict(prior_sem)\n                            record[\"semantic_validation\"] = reassessed\n                            record[\"dependency_satisfied\"] = False\n                            record[\"lifecycle_state\"] = \"ESCALATED_HUMAN_REQUIRED\"\n                            record[\"next_allowed_action\"] = \"RESOLVE_SEMANTIC_BLOCKER\"\n                            record[\"requires_human_intervention\"] = True\n                            record[\"human_intervention_reason\"] = reassessed[\"summary\"]\n                            record[\"has_executor\"] = False\n                            record[\"executor_status\"] = \"SEMANTIC_BLOCKER\"\n                            record[\"exception_code\"] = reassessed[\"exception_code\"]\n                            record[\"exception_reason\"] = reassessed[\"summary\"]\n                            record[\"resolution_stage\"] = reassessed[\"resolution_stage\"]\n                            record[\"updated_at_utc\"] = utc_now()\n                            _append_history(\n                                record, \"HISTORICAL_SEMANTIC_REVALIDATION\",\n                                details={\"resolution_job_id\": old_jid,\n                                         \"unmet_criteria\": reassessed[\"unmet_criteria\"]},\n                            )\n                            save_handoff(record, state_root=qroot)\n                            reclassified_ids.append(hid)\n                            continue\n\n                resumed_jid = _clean(record.get(\"resumed_job_id\"))\n",
+      "source_sha256": "f37a3a22be282ea743b69838b3c05ac666d8bfc647dbfb7ac4cb28ad2371be70",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_h2b2_generic_repository_evidence_does_not_prove_sql():",
+      "path": "backend/tests/test_worker_universal_multichat_handoff_p2.py",
+      "replacement": "def test_h2b2_historical_return_revalidates_once_without_losing_certification(tmp_path):\n    qroot = _setup_queue(tmp_path)\n    actor = _canonical_actor()\n    registered = handoff_mod.register_cross_domain_handoff(\n        {\n            \"objective\": \"Verify SQL notification queue visibility in EDARSAHUB.\",\n            \"bounded_context\": \"CATALOGO_AMPLIADO_NOTIFICATIONS\",\n            \"mode\": \"READ_ONLY\",\n            \"request_key\": \"h2b2-historical-revalidate-1\",\n            \"constraints\": {\n                \"target_domain\": \"CONEXIONES_COMUNICACIONES\",\n                \"acceptance_criteria\": [\n                    \"distinguish_queue_absence_from_metadata_visibility\",\n                    \"production_touched_false\",\n                ],\n                \"auto_dispatch\": False,\n            },\n        },\n        current_user=actor, state_root=qroot,\n    )\n    hid = registered[\"handoff_id\"]\n    job_id = \"SEM-H2B2-HIST-REPO-1\"\n    _write_certified_result(qroot, job_id, domain=\"CONEXIONES_COMUNICACIONES\")\n    original = handoff_mod.load_handoff(hid, state_root=qroot)\n    original[\"resolution_job_id\"] = job_id\n    original[\"lifecycle_state\"] = \"RETURNED_TO_SOURCE\"\n    original[\"dependency_satisfied\"] = True\n    original[\"certification\"] = \"CERTIFIED_READ_ONLY\"\n    original[\"semantic_validation\"] = {\n        \"satisfied\": True, \"capability_used\": None, \"details\": {},\n        \"met_criteria\": original[\"acceptance_criteria\"], \"unmet_criteria\": [],\n    }\n    old_link = {\"resolution_job_id\": job_id, \"certification\": \"CERTIFIED_READ_ONLY\"}\n    original[\"evidence_link\"] = dict(old_link)\n    handoff_mod.save_handoff(original, state_root=qroot)\n\n    handoff_mod.reconcile_cross_domain_handoffs(state_root=qroot)\n    first = handoff_mod.load_handoff(hid, state_root=qroot)\n    assert first[\"lifecycle_state\"] == \"ESCALATED_HUMAN_REQUIRED\"\n    assert first[\"dependency_satisfied\"] is False\n    assert first[\"certification\"] == \"CERTIFIED_READ_ONLY\"\n    assert first[\"evidence_link\"] == old_link\n    assert first[\"semantic_validation\"][\"satisfied\"] is False\n    assert \"distinguish_queue_absence_from_metadata_visibility\" in first[\"semantic_validation\"][\"unmet_criteria\"]\n    previous_history = first[\"history_count\"] if \"history_count\" in first else len(first.get(\"history\", []))\n    handoff_mod.reconcile_cross_domain_handoffs(state_root=qroot)\n    second = handoff_mod.load_handoff(hid, state_root=qroot)\n    assert second[\"dependency_satisfied\"] is False\n    assert second[\"evidence_link\"] == old_link\n    assert (second[\"history_count\"] if \"history_count\" in second else len(second.get(\"history\", []))) == previous_history\n\n\ndef test_h2b2_generic_repository_evidence_does_not_prove_sql():",
+      "source_sha256": "7bb91153c2bd6514617c950ff617de294800b00d390d9bd7ec2c3f56b058fccb",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-WK-H2B2-HISTORICAL-RECONCILE-FAILCLOSED-R1-20261129",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_cross_domain_handoff.py",
+        "backend/tests/test_worker_universal_multichat_handoff_p2.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_universal_multichat_handoff_p2.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-7ADB7E65C55E70ED016B64DB",
+  "mode": "MUTATION",
+  "objective": "Re-evaluate legacy H2B2 RETURNED_TO_SOURCE generic certification using existing current failclosed semantic validator, one time, only when source not resumed, no successor, missing criterion-specific evidence. Preserve historical certification/evidence_link and do not create or publish new SQL jobs or modify Production. Add regression verifying idempotent reevaluation.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
