@@ -1,0 +1,44 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "queries": [
+        {
+          "name": "worker_incident_exact_counts",
+          "sql": "SELECT COUNT_BIG(*) AS candidate_count, COALESCE(SUM(CASE WHEN SourceJobID=N'SEM-REQUEST-14446006023FD9F0BD75B226' THEN 1 ELSE 0 END),0) AS source_exact_count, COALESCE(SUM(CASE WHEN RepairJobID=N'EDARSAHUB-BOS-WK60-R2-A-IDEMPOTENT-DRAFT-RECOVERY-20261125' THEN 1 ELSE 0 END),0) AS repair_exact_count, COALESCE(SUM(CASE WHEN SourceJobID=N'SEM-REQUEST-14446006023FD9F0BD75B226' AND RepairJobID=N'EDARSAHUB-BOS-WK60-R2-A-IDEMPOTENT-DRAFT-RECOVERY-20261125' AND ProblemSignature=N'SIG:a2212204580bc48aa3c8' AND CapabilityCode=N'JOB_DRAFT_IDEMPOTENT_RECOVERY' THEN 1 ELSE 0 END),0) AS complete_link_count FROM dbo.Sys_Worker_Incidents WHERE ProjectID IN (N'EDARSAHUB',N'EDARSAHUB-BOS') AND (SourceJobID=N'SEM-REQUEST-14446006023FD9F0BD75B226' OR RepairJobID=N'EDARSAHUB-BOS-WK60-R2-A-IDEMPOTENT-DRAFT-RECOVERY-20261125' OR ProblemSignature=N'SIG:a2212204580bc48aa3c8')"
+        },
+        {
+          "name": "worker_capability_exact_counts",
+          "sql": "SELECT COUNT_BIG(*) AS learned_capability_count, COALESCE(SUM(CASE WHEN SourceJobID=N'SEM-REQUEST-14446006023FD9F0BD75B226' AND CertifiedRepairJobID=N'EDARSAHUB-BOS-WK60-R2-A-IDEMPOTENT-DRAFT-RECOVERY-20261125' AND ProblemSignature=N'SIG:a2212204580bc48aa3c8' AND UPPER(ISNULL(CertificationStatus,N''))=N'CERTIFIED' THEN 1 ELSE 0 END),0) AS certified_registry_link_count FROM dbo.Sys_Worker_Capabilities WHERE CapabilityCode=N'JOB_DRAFT_IDEMPOTENT_RECOVERY' AND CapabilityKind=N'LEARNED_REPAIR'"
+        }
+      ],
+      "source": "EDARSAHUB",
+      "type": "sql_readonly_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-B2144885D8D01BF34F9E9C83",
+  "mode": "READ_ONLY_SQL",
+  "objective": "Gate7C R5 READ_ONLY_SQL: verificar en SQL Server canónico EDARSAHUB el vínculo exacto del caso histórico JOB_DRAFT_IDEMPOTENT_RECOVERY usando source job y repair job terminales reales (ambos previamente certificados), ProblemSignature canónica SIG:a2212204580bc48aa3c8 distinta de fingerprint de incidente. Leer exclusivamente agregados sin PII, sin SQL arbitrario ni escrituras; no inferir linkage por coincidencias parciales, preservar Production.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONSOLE",
+    "conflict_domains": [
+      "WORKER_CONSOLE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
