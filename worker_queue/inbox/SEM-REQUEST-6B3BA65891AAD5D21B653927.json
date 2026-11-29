@@ -1,0 +1,113 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    if not isinstance(payload, dict):\n        return None\n    percent = payload.get(\"percent_complete\")\n    return {\n        \"status\": _bounded_code(payload.get(\"status\")),",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "    if not isinstance(payload, dict):\n        return None\n    if payload.get(\"job_id\") != repair_job_id:\n        return None\n    percent = payload.get(\"percent_complete\")\n    return {\n        \"status\": _bounded_code(payload.get(\"status\")),",
+      "source_sha256": "5fb301f2625e1cfd6c839122055dcaa7416b614ff160fca18e3b8f020acb222f",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        \"production_touched\": payload.get(\"production_touched\") is True,\n    }\n\n\n\ndef _superseded_linkage",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "        \"production_touched\": (\n            payload.get(\"production_touched\")\n            if type(payload.get(\"production_touched\")) is bool\n            else None\n        ),\n    }\n\n\ndef _terminal_repair_certified(result: dict | None) -> bool:\n    return bool(\n        result\n        and result.get(\"status\") == \"INTEGRATED\"\n        and result.get(\"certification\") == \"CERTIFIED\"\n        and result.get(\"quality_gate\") == \"PASS\"\n        and result.get(\"tests\") == \"PASS\"\n        and result.get(\"production_touched\") is False\n    )\n\n\ndef _superseded_linkage",
+      "source_sha256": "59a3db0fe71036b197dd56548d0dc6d893cbed4017413925851698a7c9e6a4d4",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            \"capability_code\": (\n                incident.get(\"capability_code\")\n                or payload.get(\"capability_code\")\n            ),\n        })\n\n    capabilities: list[dict] = []",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "            \"capability_code\": (\n                incident.get(\"capability_code\")\n                or payload.get(\"capability_code\")\n            ),\n            \"state\": str(\n                payload.get(\"state\") or incident.get(\"state\") or \"UNKNOWN\"\n            ).upper(),\n            \"repair_job_id\": (\n                payload.get(\"repair_job_id\") or incident.get(\"repair_job_id\")\n            ),\n        })\n\n    capabilities: list[dict] = []",
+      "source_sha256": "924b646482a72155c4829c3e7d2758b4434846d981dc0851520dffa9e645b9a1",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        source_job_id = evidence.get(\"source_job_id\")\n        repair_job_id = evidence.get(\"repair_job_id\")\n        capabilities.append({",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "        # A matching signature is not evidence of certified repair reuse.\n        certified_reuse_rows = [\n            row for row in reuse_rows\n            if row[\"capability_code\"] == code\n            and row[\"state\"] == \"CERTIFIED\"\n            and _terminal_repair_certified(\n                _safe_result_summary(row[\"repair_job_id\"])\n            )\n        ]\n        source_job_id = evidence.get(\"source_job_id\")\n        repair_job_id = evidence.get(\"repair_job_id\")\n        capabilities.append({",
+      "source_sha256": "f2c725745f4b36ff767148b500446b639c8da3ad3a83649b3e1231c2a6cc6a4f",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            \"reuse_observed\": bool(reuse_rows),\n            \"reuse_incident_count\": len(reuse_rows),\n            \"reuse_incident_fingerprints\": [",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "            \"reuse_observed\": bool(reuse_rows),\n            \"reuse_incident_count\": len(reuse_rows),\n            \"reuse_certified_count\": len(certified_reuse_rows),\n            \"reuse_certification_status\": (\n                \"CERTIFIED_REPAIR_REUSE\" if certified_reuse_rows\n                else \"HISTORICAL_MATCH_ONLY\" if reuse_rows\n                else \"NOT_OBSERVED\"\n            ),\n            \"reuse_certified_incident_fingerprints\": [\n                _fingerprint(row[\"incident_id\"])\n                for row in certified_reuse_rows[:10]\n            ],\n            \"reuse_incident_fingerprints\": [",
+      "source_sha256": "35b1688d469ad598f738876351a195771fae3a36fe90916516684c91eddc0bdc",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    return {\n        \"source_job_fingerprint\": _fingerprint(source_job_id),\n        \"match_count\": len(matches),\n        \"matches\": matches,\n        \"raw_identifiers_exposed\": False,\n    }\n\n\ndef collect(",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "    registry_only_links: list[dict] = []\n    for capability in learned_capabilities:\n        evidence = getattr(capability, \"evidence\", {}) or {}\n        if evidence.get(\"source_job_id\") != source_job_id:\n            continue\n        incident_id = getattr(capability, \"learned_from_incident\", None)\n        if not isinstance(incident_id, str) or not incident_id:\n            continue\n        if incident_id in by_incident:\n            continue\n        repair_job_id = evidence.get(\"repair_job_id\")\n        result = _safe_result_summary(repair_job_id)\n        registry_only_links.append({\n            \"capability\": _bounded_code(str(getattr(capability, \"code\", \"\") or \"\")),\n            \"incident_fingerprint\": _fingerprint(incident_id),\n            \"repair_job_fingerprint\": (\n                _fingerprint(repair_job_id)\n                if isinstance(repair_job_id, str)\n                and SAFE_JOB_ID.fullmatch(repair_job_id)\n                else None\n            ),\n            \"registry_claims_certified\": (\n                evidence.get(\"certified\") is True\n                and str(evidence.get(\"certification\") or \"\").upper() == \"CERTIFIED\"\n            ),\n            \"repair_result\": result,\n            \"repair_terminal_certified\": _terminal_repair_certified(result),\n            \"linkage_certified\": False,\n            \"linkage_status\": \"INCIDENT_NOT_IN_ACTIVE_INDEX\",\n        })\n\n    return {\n        \"source_job_fingerprint\": _fingerprint(source_job_id),\n        \"match_count\": len(matches),\n        \"matches\": matches,\n        \"registry_only_links\": registry_only_links[:50],\n        \"lookup_status\": (\n            \"PARTIAL_INCIDENT_INDEX\" if matches and registry_only_links\n            else \"INCIDENT_LINKS_FOUND\" if matches\n            else \"REGISTRY_REFERENCE_NOT_INDEXED\" if registry_only_links\n            else \"NO_MATCH_IN_ACTIVE_INDEX\"\n        ),\n        \"raw_identifiers_exposed\": False,\n    }\n\n\ndef collect(",
+      "source_sha256": "23c6bf96095d565179208ad0ac9f77b6cd18471356dd2b33c463e265781405be",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    assert item[\"reuse_incident_count\"] == 1\n\n    serialized = json.dumps(summary)",
+      "path": "backend/tests/test_worker_maintenance_history_readonly.py",
+      "replacement": "    assert item[\"reuse_incident_count\"] == 1\n    assert item[\"reuse_certified_count\"] == 0\n    assert item[\"reuse_certification_status\"] == \"HISTORICAL_MATCH_ONLY\"\n\n    serialized = json.dumps(summary)",
+      "source_sha256": "6bd85067704d2f60351b4160a700fc30f5b09aac85741c6b76fcd17c348664e7",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    serialized = json.dumps(summary)\n    for raw_identifier in (\n        origin_incident,\n        reuse_incident,\n        source_job_id,\n        repair_job_id,\n    ):\n        assert raw_identifier not in serialized",
+      "path": "backend/tests/test_worker_maintenance_history_readonly.py",
+      "replacement": "    serialized = json.dumps(summary)\n    for raw_identifier in (\n        origin_incident,\n        reuse_incident,\n        source_job_id,\n        repair_job_id,\n    ):\n        assert raw_identifier not in serialized\n\n\ndef test_g5_registry_only_reference_is_not_certified_linkage(tmp_path, monkeypatch):\n    incident_dir = tmp_path / \"incidents\"\n    result_dir = tmp_path / \"results\"\n    incident_dir.mkdir()\n    result_dir.mkdir()\n    source, incident, repair = \"SOURCE-REGISTRY-ONLY-123\", \"INCIDENT-MISSING-234\", \"REPAIR-CERTIFIED-345\"\n    _write(result_dir, repair + \".json\", {\n        \"job_id\": repair, \"status\": \"INTEGRATED\",\n        \"certification\": \"CERTIFIED\", \"quality_gate\": \"PASS\",\n        \"tests\": \"PASS\", \"production_touched\": False,\n    })\n    learned = SimpleNamespace(\n        code=\"REGISTRY_ONLY_CAPABILITY\", problem_signature=\"REGISTRY_ONLY_FAILURE\",\n        learned_from_incident=incident, incident_ids=(incident,), reusable=True,\n        incident_patterns=(),\n        evidence={\"source_job_id\": source, \"repair_job_id\": repair,\n                  \"certified\": True, \"certification\": \"CERTIFIED\"},\n    )\n    monkeypatch.setattr(maintenance, \"INCIDENT_DIR\", incident_dir)\n    monkeypatch.setattr(audit, \"RESULTS_DIR\", result_dir)\n    monkeypatch.setattr(planner, \"registered_capabilities\", lambda: ())\n    monkeypatch.setattr(registry, \"iter_learned_capabilities\", lambda: (learned,))\n    focused = audit.collect(source)[\"focused_linkage\"]\n    assert focused[\"match_count\"] == 0\n    assert focused[\"lookup_status\"] == \"REGISTRY_REFERENCE_NOT_INDEXED\"\n    row = focused[\"registry_only_links\"][0]\n    assert row[\"repair_terminal_certified\"] is True\n    assert row[\"linkage_certified\"] is False\n    assert row[\"linkage_status\"] == \"INCIDENT_NOT_IN_ACTIVE_INDEX\"\n    encoded = json.dumps(focused)\n    assert source not in encoded and incident not in encoded and repair not in encoded\n\n\ndef test_g5_reuse_requires_matching_certified_result(tmp_path, monkeypatch):\n    incident_dir = tmp_path / \"incidents\"\n    result_dir = tmp_path / \"results\"\n    incident_dir.mkdir()\n    result_dir.mkdir()\n    origin = \"INCIDENT-ORIGIN-123\"\n    for name, state, capability, repair in (\n        (origin, \"CERTIFIED\", \"LEARNED_TEST\", \"REPAIR-ORIGIN\"),\n        (\"INCIDENT-MATCH-ONLY\", \"REPAIR_REQUIRED\", \"LEARNED_TEST\", None),\n        (\"INCIDENT-OTHER-CAPABILITY\", \"CERTIFIED\", \"OTHER_CODE\", \"REPAIR-OTHER\"),\n        (\"INCIDENT-VERIFIED-REUSE\", \"CERTIFIED\", \"LEARNED_TEST\", \"REPAIR-REUSE\"),\n    ):\n        _write(incident_dir, name + \".json\", {\n            \"incident_id\": name, \"state\": state, \"problem_signature\": \"COMMON_SIGNATURE\",\n            \"capability_code\": capability, \"repair_job_id\": repair,\n            \"attempts\": 1, \"production_touched\": False,\n        })\n    for repair in (\"REPAIR-OTHER\", \"REPAIR-REUSE\"):\n        _write(result_dir, repair + \".json\", {\n            \"job_id\": repair, \"status\": \"INTEGRATED\",\n            \"certification\": \"CERTIFIED\", \"quality_gate\": \"PASS\",\n            \"tests\": \"PASS\", \"production_touched\": False,\n        })\n    learned = SimpleNamespace(\n        code=\"LEARNED_TEST\", problem_signature=\"COMMON_SIGNATURE\",\n        learned_from_incident=origin, incident_ids=(origin,), reusable=True,\n        incident_patterns=(),\n        evidence={\"source_job_id\": \"SOURCE-ORIGIN\", \"repair_job_id\": \"REPAIR-ORIGIN\",\n                  \"certified\": True, \"certification\": \"CERTIFIED\"},\n    )\n    monkeypatch.setattr(maintenance, \"INCIDENT_DIR\", incident_dir)\n    monkeypatch.setattr(audit, \"RESULTS_DIR\", result_dir)\n    monkeypatch.setattr(planner, \"registered_capabilities\", lambda: ())\n    monkeypatch.setattr(registry, \"iter_learned_capabilities\", lambda: (learned,))\n    row = audit.collect()[\"learned_registry\"][\"capabilities\"][0]\n    assert row[\"reuse_incident_count\"] == 3\n    assert row[\"reuse_certified_count\"] == 1\n    assert row[\"reuse_certification_status\"] == \"CERTIFIED_REPAIR_REUSE\"\n\n\ndef test_g5_mismatched_job_or_missing_production_flag_fails_closed(tmp_path, monkeypatch):\n    result_dir = tmp_path / \"results\"\n    result_dir.mkdir()\n    monkeypatch.setattr(audit, \"RESULTS_DIR\", result_dir)\n    _write(result_dir, \"REPAIR-TEST-123.json\", {\n        \"job_id\": \"WRONG-ID-999\", \"status\": \"INTEGRATED\",\n        \"certification\": \"CERTIFIED\", \"quality_gate\": \"PASS\",\n        \"tests\": \"PASS\", \"production_touched\": False,\n    })\n    assert audit._safe_result_summary(\"REPAIR-TEST-123\") is None\n    _write(result_dir, \"REPAIR-TEST-123.json\", {\n        \"job_id\": \"REPAIR-TEST-123\", \"status\": \"INTEGRATED\",\n        \"certification\": \"CERTIFIED\", \"quality_gate\": \"PASS\", \"tests\": \"PASS\",\n    })\n    result = audit._safe_result_summary(\"REPAIR-TEST-123\")\n    assert result[\"production_touched\"] is None\n    assert audit._terminal_repair_certified(result) is False",
+      "source_sha256": "38ea1884aa87f5c9a965c64e1e619ad7ae4b13da606df5f3a629a5c7a063b94c",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-WK-KNOWLEDGE-LOOP-G5-PROVENANCE-EXTRACTOR-R1-20261129",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_maintenance_history_readonly.py",
+        "backend/tests/test_worker_maintenance_history_readonly.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_maintenance_history_readonly.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-6B3BA65891AAD5D21B653927",
+  "mode": "MUTATION",
+  "objective": "Gate5 R1: corregir extractor del Knowledge Loop para verificar que el job_id del resultado coincida con el solicitado, denegar certificación si falta bandera production_touched, distinguir coincidencias por firma de reutilizaciones con incidentes y reparaciones certificadas, exponer vínculo seudonimizado de registro sin incidente en índice activo. Solo dos archivos Desarrollo, pruebas regresión e idempotencia; no modificar producción ni incidentes.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_REPAIR_KNOWLEDGE_LOOP",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_REPAIR_KNOWLEDGE_LOOP"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
