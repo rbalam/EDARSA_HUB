@@ -1,0 +1,296 @@
+{
+  "base_sha": "4fafceadd6ebd74c1bbb47d0b40070dc8953b03e",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-11-29T17:40:47Z",
+  "execution_base_sha": "4fafceadd6ebd74c1bbb47d0b40070dc8953b03e",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-8C19572177D00FDDDDAC51A3",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-11-29T17:43:40Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "modules.fase2_operativo",
+              "modules.fase2_operativo.services",
+              "os"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "fase2_operativo"
+            ],
+            "path": "backend/tests/test_operativo_compras_scope.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "test_automatizacion_scope_filter_uses_legacy_server_ids",
+              "test_legacy_server_ids_are_derived_from_canonical_units",
+              "test_legacy_server_ids_global_scope_returns_none"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "asyncio",
+              "fastapi",
+              "modules.scheduler_trigger_preview",
+              "pathlib",
+              "pytest",
+              "sys",
+              "types"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "mongo_stub"
+            ],
+            "path": "backend/tests/test_preview_scheduler_http_trigger.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler",
+              "scheduler_manager"
+            ],
+            "symbols": [
+              "FakeKey",
+              "FakeLock",
+              "FakeManager",
+              "_clear",
+              "_preview_enabled",
+              "_valid_claims",
+              "fake_acquire",
+              "release",
+              "run_job_now",
+              "test_authorize_accepts_expected_github_oidc",
+              "test_busy_owner_skips_external_execution",
+              "test_closed_sales_trigger_preserves_administrative_pause",
+              "test_decode_accepts_push_event",
+              "test_decode_rejects_wrong_ref",
+              "test_decode_rejects_wrong_repository",
+              "test_decode_rejects_wrong_workflow",
+              "test_open_sales_trigger_invokes_only_canonical_job",
+              "test_trigger_fails_closed_outside_preview",
+              "test_trigger_kill_switch_can_disable",
+              "test_trigger_module_does_not_import_business_jobs_directly",
+              "test_trigger_requires_bearer_oidc",
+              "test_trigger_requires_preview_web_role",
+              "test_trigger_uses_existing_owner_contracts"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "ast",
+              "asyncio",
+              "inspect",
+              "pathlib",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "fase2_operativo"
+            ],
+            "path": "backend/tests/test_responsabilidad_calculo_actor_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "FakeHTTPException",
+              "FakeResponsabilidadService",
+              "__init__",
+              "_isolated_calcular",
+              "calcular_responsabilidad",
+              "test_calcular_audits_authenticated_actor_not_spoofed_identity",
+              "test_calcular_missing_identity_fails_closed_with_403",
+              "test_calcular_no_longer_accepts_caller_usuario_id"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "conftest",
+              "os",
+              "pytest",
+              "requests",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "fase2_operativo"
+            ],
+            "path": "backend/tests/test_responsabilidad_economica.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "TestAuthAndHealth",
+              "TestNoRegression",
+              "TestResponsabilidadCalcularEndpoint",
+              "TestResponsabilidadCalculo",
+              "TestResponsabilidadConfiguracion",
+              "TestResponsabilidadListar",
+              "TestResponsabilidadPorWorkflow",
+              "TestWorkflowStateTransition",
+              "auth_token",
+              "test_auth_login",
+              "test_auth_login_working",
+              "test_calcular_already_exists_returns_409",
+              "test_calcular_forzar_recalculo",
+              "test_calcular_requires_authentication",
+              "test_calcular_workflow_con_faltantes_grandes",
+              "test_calcular_workflow_con_faltantes_menores_minimo",
+              "test_calcular_workflow_not_found",
+              "test_calcular_workflow_solo_sobrantes",
+              "test_dashboard_kpis_working",
+              "test_get_configuracion",
+              "test_get_responsabilidad_by_workflow_existing",
+              "test_get_responsabilidad_by_workflow_not_found",
+              "test_get_responsabilidad_list",
+              "test_get_responsabilidad_list_with_filters",
+              "test_get_responsabilidad_pagination",
+              "test_health_check",
+              "test_put_configuracion_tolerancia",
+              "test_put_configuracion_update_and_persist",
+              "test_sobrantes_no_compensan_faltantes",
+              "test_tolerancia_aplicada",
+              "test_workflow_estado_en_revision_financiera",
+              "test_workflows_list_working"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "asyncio",
+              "core.scheduler.locks.distributed_lock",
+              "core.scheduler.locks.sql_lock_repository",
+              "inspect",
+              "pathlib",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "mongo_stub"
+            ],
+            "path": "backend/tests/test_scheduler_sql_lock.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "symbols": [
+              "BrokenRepository",
+              "FakeRepository",
+              "IdentityConnection",
+              "IdentityCursor",
+              "__init__",
+              "acquire",
+              "cleanup_expired",
+              "close",
+              "cursor",
+              "ensure_table_exists",
+              "execute",
+              "fetchone",
+              "force_release",
+              "get_all_locks",
+              "get_lock_info",
+              "heartbeat",
+              "is_locked",
+              "release",
+              "scenario",
+              "test_acquire_does_not_open_nested_transaction",
+              "test_job_logger_has_no_db_dependency",
+              "test_lock_manager_returns_sql_lock",
+              "test_lock_source_has_no_legacy_fallback",
+              "test_manager_validates_contract",
+              "test_repository_rejects_wrong_login_and_closes",
+              "test_repository_uses_atomic_sql_contract",
+              "test_sql_lock_acquire_heartbeat_release",
+              "test_sql_lock_fails_closed_when_acquire_denied",
+              "test_sql_lock_fails_closed_when_repository_raises",
+              "test_sql_lock_is_locked_fails_closed"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "asyncio",
+              "core.communications.providers.email_smtp_provider",
+              "core.communications.providers.twilio_provider",
+              "dotenv",
+              "modules.fase2_operativo.services.email_service",
+              "os",
+              "sys"
+            ],
+            "integrations": [
+              "sap",
+              "twilio"
+            ],
+            "matched_terms": [
+              "fase2_operativo"
+            ],
+            "path": "backend/tests/test_smtp_neubox.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "Colors",
+              "main",
+              "print_fail",
+              "print_info",
+              "print_ok",
+              "print_warn",
+              "test_email_service",
+              "test_send_email",
+              "test_smtp_provider",
+              "test_twilio_still_works"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 6,
+          "scanned_files": 713,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-11-29T17:40:46Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
