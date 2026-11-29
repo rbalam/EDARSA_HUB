@@ -1,0 +1,62 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    async def incrementar_ciclo(self, workflow_id: str) -> Optional[Dict]:\n        \"\"\"\n        Incrementa el ciclo de reasignación de un workflow.\n        \n        MIGRADO A SQL: Usa UPDATE con incremento explícito.\n        No usa $inc de MongoDB, hace SELECT + UPDATE.\n        \n        Args:\n            workflow_id: ID del workflow (WorkflowID en SQL)\n            \n        Returns:\n            Workflow actualizado o None si no existe\n        \"\"\"\n        # Obtener workflow actual\n        workflow = await self.get_by_id(workflow_id)\n        if not workflow:\n            logger.warning(f\"[WORKFLOW_REPO] Workflow no encontrado: {workflow_id}\")\n            return None\n        \n        # Calcular nuevo ciclo\n        ciclo_actual = workflow.get(\"ciclo_actual\", 0) or 0\n        nuevo_ciclo = ciclo_actual + 1\n        \n        # Actualizar\n        return await self.update(workflow_id, {\n            \"ciclo_actual\": nuevo_ciclo,\n            \"fecha_ultima_actualizacion\": datetime.now(timezone.utc)\n        })\n    \n",
+      "path": "backend/modules/fase2_operativo/repositories/workflow_repository.py",
+      "replacement": "    async def incrementar_ciclo(self, workflow_id: str) -> Optional[Dict]:\n        \"\"\"Incrementar en SQL y recuperar la fila dentro de la misma transaccion.\"\"\"\n        if not isinstance(workflow_id, str) or not workflow_id.strip():\n            raise ValueError(\"WORKFLOW_ID_REQUIRED\")\n\n        repo = self._sql_repo\n        id_field = repo._get_id_field_name()\n        cycle_field = repo._map_field(\"ciclo_actual\")\n        updated_field = repo._map_field(\"fecha_ultima_actualizacion\")\n        sql = (\n            f\"UPDATE {repo.table_name} \"\n            f\"SET {cycle_field} = COALESCE({cycle_field}, 0) + 1, \"\n            f\"{updated_field} = %s WHERE {id_field} = %s\"\n        )\n        conn = repo._get_connection()\n        cursor = None\n        try:\n            cursor = conn.cursor(as_dict=True)\n            cursor.execute(sql, (repo._get_timestamp(), workflow_id))\n            affected = cursor.rowcount\n            if affected == 0:\n                conn.commit()\n                return None\n            if affected != 1:\n                raise RuntimeError(\"WORKFLOW_CYCLE_UNEXPECTED_ROWCOUNT\")\n            cursor.execute(\n                f\"SELECT * FROM {repo.table_name} WHERE {id_field} = %s\",\n                (workflow_id,),\n            )\n            row = cursor.fetchone()\n            if row is None:\n                raise RuntimeError(\"WORKFLOW_CYCLE_UPDATED_ROW_MISSING\")\n            result = repo._row_to_dict(row)\n            conn.commit()\n            return result\n        except Exception:\n            conn.rollback()\n            raise\n        finally:\n            try:\n                if cursor is not None:\n                    cursor.close()\n            finally:\n                conn.close()\n\n",
+      "source_sha256": "bf803e12146943f844dda6f318aa64a1bed4ce0c3693eab8c31149a84626d5bb",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"Isolated contract tests for atomic workflow cycle increments.\"\"\"\nimport ast\nimport asyncio\nfrom pathlib import Path\nfrom types import SimpleNamespace\nfrom typing import Dict, Optional\n\nimport pytest\n\n\n_SOURCE = Path(__file__).resolve().parents[1] / \"modules/fase2_operativo/repositories/workflow_repository.py\"\n\n\ndef _method():\n    tree = ast.parse(_SOURCE.read_text(encoding=\"utf-8\"))\n    cls = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == \"WorkflowRepository\")\n    method = next(n for n in cls.body if isinstance(n, ast.AsyncFunctionDef) and n.name == \"incrementar_ciclo\")\n    ns = dict(Optional=Optional, Dict=Dict)\n    exec(compile(ast.fix_missing_locations(ast.Module(body=[method], type_ignores=[])), str(_SOURCE), \"exec\"), ns)\n    return ns[\"incrementar_ciclo\"]\n\n\nclass FakeConnection:\n    def __init__(self, affected=1, row=None, fail_select=False):\n        self.events = []\n        self.rowcount = affected\n        self.row = row\n        self.fail_select = fail_select\n\n    def cursor(self, as_dict=False):\n        assert as_dict is True\n        self.events.append(\"cursor\")\n        return self\n\n    def execute(self, sql, params):\n        self.events.append((sql, params))\n        if sql.startswith(\"SELECT\") and self.fail_select:\n            raise RuntimeError(\"select failed\")\n\n    def fetchone(self):\n        self.events.append(\"fetch\")\n        return self.row\n\n    def commit(self):\n        self.events.append(\"commit\")\n\n    def rollback(self):\n        self.events.append(\"rollback\")\n\n    def close(self):\n        self.events.append(\"close\")\n\n\ndef _run(conn, workflow_id=\"wf-1\"):\n    repo = SimpleNamespace(\n        table_name=\"Workflow_Inventarios\",\n        _get_id_field_name=lambda: \"WorkflowID\",\n        _map_field=lambda key: {\n            \"ciclo_actual\": \"CicloActual\",\n            \"fecha_ultima_actualizacion\": \"FechaUltimaActualizacion\",\n        }[key],\n        _get_timestamp=lambda: \"utc-now\",\n        _get_connection=lambda: conn,\n        _row_to_dict=lambda row: {\"ciclo_actual\": row[\"CicloActual\"]},\n    )\n    return asyncio.run(_method()(SimpleNamespace(_sql_repo=repo), workflow_id))\n\n\ndef test_atomic_update_then_read_then_commit():\n    conn = FakeConnection(row={\"CicloActual\": 8})\n    assert _run(conn) == {\"ciclo_actual\": 8}\n    assert conn.events == [\n        \"cursor\",\n        (\"UPDATE Workflow_Inventarios SET CicloActual = COALESCE(CicloActual, 0) + 1, FechaUltimaActualizacion = %s WHERE WorkflowID = %s\", (\"utc-now\", \"wf-1\")),\n        (\"SELECT * FROM Workflow_Inventarios WHERE WorkflowID = %s\", (\"wf-1\",)),\n        \"fetch\", \"commit\", \"close\", \"close\",\n    ]\n\n\ndef test_missing_workflow_returns_none():\n    conn = FakeConnection(affected=0)\n    assert _run(conn) is None\n    assert conn.events[-3:] == [\"commit\", \"close\", \"close\"]\n    assert len([e for e in conn.events if isinstance(e, tuple)]) == 1\n\n\n@pytest.mark.parametrize(\"conn\", [\n    FakeConnection(affected=2),\n    FakeConnection(affected=-1),\n    FakeConnection(row=None),\n    FakeConnection(fail_select=True),\n])\ndef test_unexpected_result_rolls_back(conn):\n    with pytest.raises(RuntimeError):\n        _run(conn)\n    assert \"commit\" not in conn.events\n    assert conn.events[-3:] == [\"rollback\", \"close\", \"close\"]\n\n\n@pytest.mark.parametrize(\"workflow_id\", [\"\", \" \", None])\ndef test_invalid_id_never_opens_connection(workflow_id):\n    conn = FakeConnection()\n    with pytest.raises(ValueError):\n        _run(conn, workflow_id)\n    assert conn.events == []\n",
+      "path": "backend/tests/test_inventarios_fisicos_workflow_atomic_cycle.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-INVENTARIOS-C0-R7B-WORKFLOW-ATOMIC-CYCLE-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/fase2_operativo/repositories/workflow_repository.py",
+        "backend/tests/test_inventarios_fisicos_workflow_atomic_cycle.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_inventarios_fisicos_workflow_atomic_cycle.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-737242D80DA82CEA5A1CB662",
+  "mode": "MUTATION",
+  "objective": "Ejecutar exclusivamente paquete R7B PREP-INVENTARIOS_FI-AEB9790F9A03 autorizado: incremento atomico de ciclo de workflow, lectura dentro de la transaccion, rollback y regresiones aisladas en Desarrollo, sin SQL LIVE ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INVENTARIOS_FISICOS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "INVENTARIOS_FISICOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
