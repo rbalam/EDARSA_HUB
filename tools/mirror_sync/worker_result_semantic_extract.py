@@ -287,13 +287,18 @@ def _sanitize_repo_entry_string(value: Any, *, max_length: int = 512, allow_empt
     return stripped
 
 
-def sanitize_repository_contract_payload(value: Any) -> dict[str, Any] | None:
-    if not isinstance(value, dict):
+def sanitize_repository_contract_payload(value: Any, *, diagnostics: list[str] | None = None) -> dict[str, Any] | None:
+    def reject(code: str) -> None:
+        if diagnostics is not None:
+            diagnostics.append(code)
         return None
+
+    if not isinstance(value, dict):
+        return reject("INVALID_PAYLOAD")
     raw_checks = value.get("checks")
     if isinstance(raw_checks, list):
         if not raw_checks or len(raw_checks) > MAX_CONTAINER_ITEMS:
-            return None
+            return reject("CHECK_LIMIT_EXCEEDED")
         candidates = raw_checks
     elif (
         value.get("status") == "PASS"
@@ -302,49 +307,49 @@ def sanitize_repository_contract_payload(value: Any) -> dict[str, Any] | None:
     ):
         candidates = [value]
     else:
-        return None
+        return reject("INVALID_PAYLOAD")
 
     list_entry_keys = tuple(k for k in ALLOWED_REPOSITORY_ENTRY_KEYS if k not in {"path", "candidate_ownership"})
     sanitized_checks = []
     for check in candidates:
         if not isinstance(check, dict):
-            return None
+            return reject("INVALID_CHECK")
         if check.get("status") != "PASS" or check.get("mode") != "READ_ONLY_REPOSITORY":
-            return None
+            return reject("INVALID_CHECK_STATUS")
         summary, summary_ok = sanitize_repository_summary(check.get("summary"))
         if not summary_ok:
-            return None
+            return reject("INVALID_SUMMARY")
         evidence = check.get("evidence")
         if not isinstance(evidence, list) or len(evidence) > MAX_CONTAINER_ITEMS:
-            return None
+            return reject("ENTRY_LIMIT_EXCEEDED")
         entries = []
         for entry in evidence:
             if not isinstance(entry, dict):
-                return None
+                return reject("INVALID_ENTRY")
             clean_entry: dict[str, Any] = {}
             if "path" in entry:
                 clean_path = _sanitize_repo_entry_string(entry.get("path"), max_length=512, allow_empty=False)
                 if clean_path is None:
-                    return None
+                    return reject("INVALID_PATH")
                 clean_entry["path"] = clean_path
             if "candidate_ownership" in entry:
                 clean_owner = _sanitize_repo_entry_string(
                     entry.get("candidate_ownership"), max_length=128, allow_empty=True
                 )
                 if clean_owner is None:
-                    return None
+                    return reject("INVALID_OWNERSHIP")
                 clean_entry["candidate_ownership"] = clean_owner
             for list_key in list_entry_keys:
                 if list_key not in entry:
                     continue
                 raw_list = entry.get(list_key)
                 if not isinstance(raw_list, list) or len(raw_list) > MAX_CONTAINER_ITEMS:
-                    return None
+                    return reject("INVALID_FIELD_LIST")
                 clean_list: list[str] = []
                 for item in raw_list:
                     clean_item = _sanitize_repo_entry_string(item, max_length=256, allow_empty=False)
                     if clean_item is None:
-                        return None
+                        return reject("INVALID_FIELD_VALUE")
                     clean_list.append(clean_item)
                 clean_entry[list_key] = clean_list
             entries.append(clean_entry)
@@ -370,7 +375,7 @@ def sanitize_repository_contract_payload(value: Any) -> dict[str, Any] | None:
                 if len(encoded) <= MAX_SERIALIZED_BYTES:
                     break
             if len(encoded) > MAX_SERIALIZED_BYTES:
-                return None
+                return reject("SERIALIZED_SIZE_EXCEEDED")
     return result
 
 

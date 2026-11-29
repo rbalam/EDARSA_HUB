@@ -214,6 +214,23 @@ def test_repository_evidence_internal_limits_and_public_certification(symbols, a
     assert certification["percent_complete"] == (100 if accepted else 95)
 
 
+@pytest.mark.parametrize("symbols, expected_code", [
+    (["safe_symbol"] * 100, None),
+    (["safe_symbol"] * 101, "INVALID_FIELD_LIST"),
+    (["x" * 257], "INVALID_FIELD_VALUE"),
+    (["password=synthetic-placeholder"], "INVALID_FIELD_VALUE"),
+])
+def test_repository_evidence_optional_rejection_diagnostics(symbols, expected_code):
+    from tools.mirror_sync import worker_result_semantic_extract as ex
+
+    evidence = {"status": "PASS", "mode": "READ_ONLY_REPOSITORY", "summary": {"scanned_files": 1, "matched_files": 1, "skipped_sensitive": 0}, "evidence": [{"path": "backend/modules/example.py", "symbols": symbols}]}
+    codes = []
+    result = ex.sanitize_repository_contract_payload(evidence, diagnostics=codes)
+    assert result == ex.sanitize_repository_contract_payload(evidence)
+    assert codes == ([expected_code] if expected_code else [])
+    assert (result is None) == (expected_code is not None)
+
+
 def test_ingress_preserves_sanitized_maintenance_evidence():
     from modules.worker_ingress.service import _safe_terminal_fields
 
