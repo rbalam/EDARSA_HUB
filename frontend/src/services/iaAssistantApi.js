@@ -14,6 +14,11 @@ export const iaHealth = () =>
     api.get('/ia/health')
   );
 
+export const listarCapacidades = () =>
+  unwrap(
+    api.get('/ia/capacidades')
+  );
+
 export const listarSesiones = () =>
   unwrap(
     api.get('/ia/sesiones')
@@ -72,6 +77,7 @@ export const enviarMensaje = (
 
 export default {
   iaHealth,
+  listarCapacidades,
   listarSesiones,
   crearSesion,
   obtenerMensajes,

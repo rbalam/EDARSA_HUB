@@ -89,7 +89,7 @@ def test_all_endpoints_require_explicit_ia_permission():
                 or ""
             )
 
-    assert len(endpoints) == 6
+    assert len(endpoints) == 7
 
     for endpoint in endpoints:
         assert (

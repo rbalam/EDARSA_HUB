@@ -18,6 +18,7 @@ from core.rbac.middleware import (
 )
 from modules.ia_assistant import access
 from modules.ia_assistant import contextual
+from modules.ia_assistant import harness_catalog
 from modules.ia_assistant import query_bridge
 from modules.ia_assistant import repository
 from modules.ia_assistant import service
@@ -146,6 +147,24 @@ async def health(
 ):
     _current_email(current_user)
     return service.health()
+
+
+@router.get("/capacidades")
+async def listar_capacidades(
+    current_user: dict = Depends(
+        require_explicit_permission_dual(
+            IA_PERMISSION
+        )
+    ),
+):
+    _current_email(current_user)
+    try:
+        return harness_catalog.describe_registered_capabilities(current_user)
+    except harness_catalog.HarnessCatalogAccessDenied as exc:
+        raise HTTPException(
+            status_code=403,
+            detail="Catálogo de capacidades IA no autorizado",
+        ) from exc
 
 
 @router.get("/sesiones")
