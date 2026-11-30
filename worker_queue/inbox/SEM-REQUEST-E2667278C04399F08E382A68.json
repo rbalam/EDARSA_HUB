@@ -1,0 +1,45 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "profile_code": "CAJAS_INCIDENCIAS_NAVIGATION_METADATA",
+      "queries": [
+        {
+          "name": "cajas_navigation_identity",
+          "sql": "SELECT DB_NAME() AS database_name, SUSER_SNAME() AS login_name, USER_NAME() AS database_user, HAS_PERMS_BY_NAME('dbo.Sistema_ModulosMenus','OBJECT','SELECT') AS menu_select_allowed, HAS_PERMS_BY_NAME('dbo.Sistema_Modulos','OBJECT','SELECT') AS module_select_allowed"
+        },
+        {
+          "name": "cajas_navigation_exact_route",
+          "sql": "WITH target_menu AS (SELECT m.Codigo AS menu_code, m.Ruta AS menu_path, m.Activo AS menu_active, mo.Codigo AS module_code, mo.Activo AS module_active FROM dbo.Sistema_ModulosMenus m LEFT JOIN dbo.Sistema_Modulos mo ON mo.ModuloID=m.ModuloID WHERE m.Ruta='/comercial/cajas/incidencias') SELECT n.total_rows, t.menu_code,t.menu_path,t.menu_active,t.module_code,t.module_active FROM (SELECT COUNT_BIG(*) AS total_rows FROM target_menu) n LEFT JOIN target_menu t ON 1=1 ORDER BY t.menu_code"
+        }
+      ],
+      "source": "EDARSAHUB",
+      "type": "sql_readonly_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-E2667278C04399F08E382A68",
+  "mode": "READ_ONLY_SQL",
+  "objective": "JARVIS IMP-07B2A: verificar mediante perfil SQL sellado CAJAS_INCIDENCIAS_NAVIGATION_METADATA la identidad EDARSAHUB/HRLectura y los metadatos del menú para la ruta exacta /comercial/cajas/incidencias; devolver evidencia terminal de presencia/ausencia y clasificación existente para ARQ_COMMITS, sin filas de negocio, usuarios, roles, cambios SQL, archivos ni Producción. No inferir nuevos permisos ni eludir Enterprise Navigation Guardian.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "ARQ_COMMITS",
+    "conflict_domains": [
+      "ARQ_COMMITS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
