@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 80,
+        "paths": [
+          "tools/mirror_sync/worker_lifecycle_recovery.py",
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "tools/mirror_sync/universal_job_dispatcher.py"
+        ],
+        "search_terms": [
+          "sql_migration_development",
+          "sql_migration_scope",
+          "reserve_files_preventively",
+          "FILE_RESERVATION_CONFLICT",
+          "release_file_reservation",
+          "fairness",
+          "starvation"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-151B118FF48DA1BB95D32D8E",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-LOGISTICS-WORKERCONTROLP-30FF92875DE4FF6F LOGISTICS->WORKER_CONTROL_PLANE] Resolver dependencia de LOGISTICS Gate 4B mediante mecanismo canonico existente de preparacion, inspeccion y validacion de migraciones SQL exclusivamente en Desarrollo, sin aplicar DDL ni modificar archivos. Recuperar evidencia previa, ownership, autorizaciones y mecanismo de guardia de ambiente, concurrencia rollback, aislamiento multiempresa e idempotencia estructural. No duplicar capacidades ni auditorias certificadas.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
