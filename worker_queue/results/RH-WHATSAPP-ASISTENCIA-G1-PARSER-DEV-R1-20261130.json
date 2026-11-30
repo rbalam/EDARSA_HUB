@@ -2,8 +2,11 @@
   "base_sha": "560e1f165e93644876b2f942d89817e9c02f13e8",
   "blockers": [],
   "candidate_sha": "1cef478a27cc43a41f8131a1fdd0f6afe367e8ed",
-  "certification": "PENDING_AUDIT_EVIDENCE",
+  "certification": "CERTIFIED",
+  "certification_basis": "SHA_BOUND_ATTESTATION_PLUS_ARTIFACT_CONVERGENCE",
+  "certified_source_sha": "1cef478a27cc43a41f8131a1fdd0f6afe367e8ed",
   "completed_at_utc": "2026-11-30T14:37:34Z",
+  "converged_head": "1cef478a27cc43a41f8131a1fdd0f6afe367e8ed",
   "development_sha": "1cef478a27cc43a41f8131a1fdd0f6afe367e8ed",
   "execution_base_sha": "560e1f165e93644876b2f942d89817e9c02f13e8",
   "executor": "chatgpt-deterministic",
@@ -14,9 +17,9 @@
   "human_summary_language": "es",
   "human_summary_level": "13yo-non-programmer",
   "job_id": "RH-WHATSAPP-ASISTENCIA-G1-PARSER-DEV-R1-20261130",
-  "percent_complete": 95,
+  "percent_complete": 100,
   "production_touched": false,
-  "published_at_utc": "2026-11-30T14:39:03Z",
+  "published_at_utc": "2026-11-30T14:40:14Z",
   "quality_gate": "PASS",
   "schema": "edarsahub.worker-result.v2",
   "source_branch": "Edarsahub_Desarrollo",
@@ -25,5 +28,5 @@
   "status": "INTEGRATED",
   "summary_es": "ChatGPT envio cambios exactos; el Worker uso worktree aislado, writer lock y compare-and-swap remoto, publico solo fast-forward y certifico topology 0/0 sin merge, rebase ni force. Produccion no fue tocada.",
   "tests": "PASS",
-  "work_completion": "PENDING_CERTIFICATION"
+  "work_completion": "COMPLETE"
 }
