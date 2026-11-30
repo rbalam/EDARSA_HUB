@@ -1,0 +1,63 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/hospitality/",
+          "backend/modules/primary/",
+          "backend/modules/eventos/",
+          "backend/modules/produccion/",
+          "backend/modules/inventarios/",
+          "backend/modules/rrhh/",
+          "backend/modules/comercial/",
+          "frontend/src/modules/hospitality/"
+        ],
+        "search_terms": [
+          "agroturismo",
+          "rural",
+          "experiencias",
+          "reservas",
+          "booking",
+          "recurso",
+          "ganado",
+          "animal",
+          "granja",
+          "agricultura",
+          "turismo",
+          "evento",
+          "capacity",
+          "cupo",
+          "glamping"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-08D066A8A3EEAAFC907A2BC5",
+  "mode": "READ_ONLY",
+  "objective": "Hospitality Diseño 2A — extensión agro/rural READ_ONLY diferencial. Auditar exclusivamente la integración del nuevo nicho Agroturismo y Turismo Rural en la arquitectura ya existente de Hospitality: Tours/Experiencias, Recursos Reservables, Camping/Glamping, reservas por cupos, grupos escolares, granjas/ranchos/haciendas, actividades agrícolas/ganaderas y bienestar animal. Identificar reutilización efectiva en módulos Primary, Producción, Eventos, RRHH, Comercial, Inventarios, Finanzas y Hospitality sin inventar contratos ni duplicar datos. Extraer rutas, modelos, endpoints, ownership, RBAC, Scheduler, pruebas y brechas demostrables; no repetir Gates G0/G1/G2 previamente certificados. Solo lectura, ningún cambio en archivos, SQL ni Producción. Entregar recomendaciones P0-P3 y criterios de aceptación.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "HOSPITALITY",
+    "conflict_domains": [
+      "HOSPITALITY"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
