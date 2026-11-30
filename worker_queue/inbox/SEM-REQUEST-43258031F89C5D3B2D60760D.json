@@ -1,0 +1,65 @@
+{
+  "actions": [
+    {
+      "anchor": "register_sql_readonly_profile(\n    SqlReadonlyProfile(\n        profile_code=\"SCHEDULER_LOCK_PERMISSIONS_METADATA\",",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "# Complementary metadata discovery: reuse the existing IA scope as an exclusion.\n# A matching name/column is only a candidate, never proof of an inference catalog.\n_IA_INFERENCE_CATALOG_SCOPE_SQL = _IA_INFERENCE_METADATA_SCOPE_SQL.rstrip() + (\n    \", candidate_objects AS (\"\n    \"SELECT o.object_id, s.name AS schema_name, o.name AS object_name, \"\n    \"o.type AS object_type FROM sys.objects o \"\n    \"JOIN sys.schemas s ON s.schema_id=o.schema_id \"\n    \"WHERE o.is_ms_shipped=0 AND o.type IN ('U','V') \"\n    \"AND NOT EXISTS (SELECT 1 FROM target_objects p WHERE p.object_id=o.object_id) \"\n    \"AND NOT (s.name='dbo' AND o.name IN (\"\n    \"'Servidores_Conexiones','Servidores_ConexionEstado',\"\n    \"'Sistema_ServidoresConexionEstado','Sistema_ConfiguracionOperativa')) \"\n    \"AND (LOWER(s.name)='finops' OR LOWER(o.name) LIKE '%finops%' \"\n    \"OR LOWER(o.name) LIKE 'sistema[_]config%' \"\n    \"OR LOWER(o.name) LIKE 'global[_]config%' \"\n    \"OR ((LOWER(o.name) LIKE '%model%' OR LOWER(o.name) LIKE '%proveedor%' \"\n    \"OR LOWER(o.name) LIKE '%provider%') \"\n    \"AND (LOWER(o.name) LIKE '%tarif%' OR LOWER(o.name) LIKE '%cost%' \"\n    \"OR LOWER(o.name) LIKE '%price%' OR LOWER(o.name) LIKE '%consum%' \"\n    \"OR LOWER(o.name) LIKE '%budget%' OR LOWER(o.name) LIKE '%presupuest%' \"\n    \"OR LOWER(o.name) LIKE '%politic%' OR LOWER(o.name) LIKE '%policy%' \"\n    \"OR LOWER(o.name) LIKE '%catalog%' OR LOWER(o.name) LIKE '%token%' \"\n    \"OR LOWER(o.name) LIKE '%limit%')) \"\n    \"OR (EXISTS (SELECT 1 FROM sys.columns m WHERE m.object_id=o.object_id \"\n    \"AND (LOWER(m.name) LIKE '%model%' OR LOWER(m.name) LIKE '%proveedor%' \"\n    \"OR LOWER(m.name) LIKE '%provider%')) \"\n    \"AND EXISTS (SELECT 1 FROM sys.columns b WHERE b.object_id=o.object_id \"\n    \"AND (LOWER(b.name) LIKE '%token%' OR LOWER(b.name) LIKE '%cost%' \"\n    \"OR LOWER(b.name) LIKE '%tarif%' OR LOWER(b.name) LIKE '%budget%' \"\n    \"OR LOWER(b.name) LIKE '%presupuest%' OR LOWER(b.name) LIKE '%limit%')))\"\n    \")) \"\n)\n\n\nregister_sql_readonly_profile(\n    SqlReadonlyProfile(\n        profile_code=\"IA_INFERENCE_CATALOG_METADATA\",\n        description=\"Metadatos candidatos de catalogos transversales de inferencia y FinOps, sin filas ni secretos.\",\n        bounded_contexts=(\"IA_ASSISTANT\", \"WORKER_CONTROL_PLANE\"),\n        queries=(\n            {\n                \"name\": \"ia_catalog_metadata_identity\",\n                \"sql\": (\n                    \"SELECT DB_NAME() AS database_name, SUSER_SNAME() AS login_name, \"\n                    \"USER_NAME() AS database_user, \"\n                    \"HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','VIEW DEFINITION') \"\n                    \"AS database_metadata_visibility\"\n                ),\n            },\n            {\n                \"name\": \"ia_catalog_metadata_objects\",\n                \"sql\": _IA_INFERENCE_CATALOG_SCOPE_SQL + (\n                    \"SELECT schema_name,object_name,object_type, \"\n                    \"COUNT_BIG(*) OVER() AS total_rows FROM candidate_objects \"\n                    \"ORDER BY schema_name,object_name\"\n                ),\n            },\n            {\n                \"name\": \"ia_catalog_metadata_columns\",\n                \"sql\": _IA_INFERENCE_CATALOG_SCOPE_SQL + (\n                    \"SELECT o.schema_name,o.object_name,c.column_id,c.name AS column_name, \"\n                    \"ty.name AS type_name,c.max_length,c.precision,c.scale,c.is_nullable, \"\n                    \"COUNT_BIG(*) OVER() AS total_rows FROM candidate_objects o \"\n                    \"JOIN sys.columns c ON c.object_id=o.object_id \"\n                    \"JOIN sys.types ty ON ty.user_type_id=c.user_type_id \"\n                    \"ORDER BY o.schema_name,o.object_name,c.column_id\"\n                ),\n            },\n            {\n                \"name\": \"ia_catalog_metadata_relationships\",\n                \"sql\": _IA_INFERENCE_CATALOG_SCOPE_SQL + (\n                    \"SELECT o.schema_name,o.object_name,pc.name AS column_name, \"\n                    \"rs.name AS referenced_schema,ro.name AS referenced_object, \"\n                    \"rc.name AS referenced_column,COUNT_BIG(*) OVER() AS total_rows \"\n                    \"FROM candidate_objects o \"\n                    \"JOIN sys.foreign_key_columns fkc ON fkc.parent_object_id=o.object_id \"\n                    \"JOIN sys.columns pc ON pc.object_id=o.object_id \"\n                    \"AND pc.column_id=fkc.parent_column_id \"\n                    \"JOIN sys.objects ro ON ro.object_id=fkc.referenced_object_id \"\n                    \"JOIN sys.schemas rs ON rs.schema_id=ro.schema_id \"\n                    \"JOIN sys.columns rc ON rc.object_id=ro.object_id \"\n                    \"AND rc.column_id=fkc.referenced_column_id \"\n                    \"ORDER BY o.schema_name,o.object_name,pc.name,rs.name,ro.name,rc.name\"\n                ),\n            },\n        ),\n    )\n)\n\n\n",
+      "source_sha256": "bfb1642e7b073cd1c23dcd80e1598f7761c160ac6dc3ec8d9f461e206fdf2d4f",
+      "type": "insert_before"
+    },
+    {
+      "anchor": "def test_profile_registered_with_exact_domains_and_readonly_policy():",
+      "path": "backend/tests/test_worker_ia_inference_schema_metadata_profile.py",
+      "replacement": "CATALOG_PROFILE = \"IA_INFERENCE_CATALOG_METADATA\"\n\n\ndef test_catalog_profile_is_complementary_sealed_metadata():\n    profile = sem.sql_readonly_profiles()[CATALOG_PROFILE]\n    assert profile.bounded_contexts == (\"IA_ASSISTANT\", \"WORKER_CONTROL_PLANE\")\n    assert profile.source == \"EDARSAHUB\"\n    assert profile.login_policy == \"HRLectura\"\n    assert profile.read_only is True\n    assert CATALOG_PROFILE in {\n        p[\"code\"]: p for p in sem.capability_catalog()\n    }[\"SQL_READONLY_PROFILE_AUDIT\"][\"ownership\"][\"registered_sql_readonly_profiles\"]\n    assert {q[\"name\"] for q in profile.queries} == {\n        \"ia_catalog_metadata_identity\",\n        \"ia_catalog_metadata_objects\",\n        \"ia_catalog_metadata_columns\",\n        \"ia_catalog_metadata_relationships\",\n    }\n    assert \"HAS_PERMS_BY_NAME\" in profile.queries[0][\"sql\"]\n    for q in profile.queries:\n        sql = q[\"sql\"]\n        assert sem._validate_readonly_sql_query(q) == q\n        assert \"SELECT *\" not in sql.upper()\n        assert \"FROM dbo.\" not in sql and \"JOIN dbo.\" not in sql\n        assert \"sys.sql_modules\" not in sql\n        assert \"OBJECT_DEFINITION\" not in sql\n        assert \"PayloadMongo\" not in sql\n        if q[\"name\"] != \"ia_catalog_metadata_identity\":\n            assert sql.startswith(sem._IA_INFERENCE_METADATA_SCOPE_SQL.rstrip())\n            assert \"candidate_objects AS (\" in sql\n            assert \"NOT EXISTS (SELECT 1 FROM target_objects p\" in sql\n            assert \"o.type IN ('U','V')\" in sql\n            assert \"COUNT_BIG(*) OVER() AS total_rows\" in sql\n            for table in (\"Servidores_Conexiones\", \"Servidores_ConexionEstado\",\n                          \"Sistema_ServidoresConexionEstado\", \"Sistema_ConfiguracionOperativa\"):\n                assert \"'\" + table + \"'\" in sql\n            for term in (\"finops\", \"model\", \"provider\", \"proveedor\", \"token\", \"budget\",\n                         \"presupuest\", \"limit\", \"sistema[_]config\", \"global[_]config\"):\n                assert term in sql.lower()\n    assert \"sys.columns\" in profile.queries[2][\"sql\"]\n    assert \"sys.foreign_key_columns\" in profile.queries[3][\"sql\"]\n\n\n@pytest.mark.parametrize(\"domain\", [\"IA_ASSISTANT\", \"WORKER_CONTROL_PLANE\"])\ndef test_catalog_profile_builds_only_sealed_readonly_checks(domain):\n    plan = sem._sql_readonly_profile_audit_builder({\n        \"bounded_context\": domain,\n        \"mode\": \"READ_ONLY_SQL\",\n        \"constraints\": {\"profile_code\": CATALOG_PROFILE},\n    })\n    assert plan[\"actions\"] == []\n    assert len(plan[\"checks\"]) == 1\n    check = plan[\"checks\"][0]\n    assert check[\"type\"] == \"sql_readonly_audit\"\n    assert check[\"profile_code\"] == CATALOG_PROFILE\n    assert check[\"source\"] == \"EDARSAHUB\"\n    assert check[\"queries\"] == list(sem.sql_readonly_profiles()[CATALOG_PROFILE].queries)\n\n\n@pytest.mark.parametrize(\"domain\", [\"RH\", \"COMERCIAL_POS\", \"FINANZAS\", \"JARVIS\"])\ndef test_catalog_profile_rejects_foreign_domains(domain):\n    with pytest.raises(sem.SemanticCapabilityError, match=\"SEMANTIC_SQL_PROFILE_DOMAIN_FORBIDDEN\"):\n        sem._sql_readonly_profile_audit_builder({\n            \"bounded_context\": domain,\n            \"constraints\": {\"profile_code\": CATALOG_PROFILE},\n        })\n\n\ndef test_catalog_profile_rejects_caller_sql():\n    with pytest.raises(sem.SemanticCapabilityError, match=\"SEMANTIC_CONSTRAINTS_UNSUPPORTED\"):\n        sem._sql_readonly_profile_audit_builder({\n            \"bounded_context\": \"IA_ASSISTANT\",\n            \"constraints\": {\"profile_code\": CATALOG_PROFILE, \"sql\": \"SELECT 1\"},\n        })\n\n\n",
+      "source_sha256": "e887cf0d0b26fdfc880a551f328b125dab09817ab0463e6c415791fec7d428a5",
+      "type": "insert_before"
+    }
+  ],
+  "authorization_ref": "GO-JARVIS-IMP01A2E-INFERENCE-CATALOG-METADATA",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_worker_ia_inference_schema_metadata_profile.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_ia_inference_schema_metadata_profile.py",
+        "backend/tests/test_worker_servidores_health_freshness_profile.py",
+        "backend/tests/test_worker_sql_readonly_audit.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-43258031F89C5D3B2D60760D",
+  "mode": "MUTATION",
+  "objective": "JARVIS IMP-01A2E: registrar solamente el complemento IA_INFERENCE_CATALOG_METADATA y sus pruebas hermeticas autorizadas. Reutilizar el alcance IA previo como exclusion, excluir tablas de salud de conexiones, consultar exclusivamente metadatos SQL fijos sin filas operativas. Mantener exactos dominios, HRLectura, EDARSAHUB, actions vacias, validacion de SQL y perfiles existentes. Desarrollo exclusivamente.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
