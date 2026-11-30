@@ -1,0 +1,66 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "            allowed_keys = set(meta.get(\"allowed_constraints\", ()))\n            if set(constraints.keys()) - allowed_keys:\n                raise WorkerIngressError(\"SEMANTIC_CONSTRAINTS_UNSUPPORTED\")",
+      "path": "backend/modules/worker_ingress/service.py",
+      "replacement": "            allowed_keys = set(meta.get(\"allowed_constraints\", ()))\n            if set(constraints.keys()) - allowed_keys:\n                raise WorkerIngressError(\"SEMANTIC_CONSTRAINTS_UNSUPPORTED\")\n            required_keys = set(meta.get(\"required_constraints\", ()))\n            if required_keys - set(constraints.keys()):\n                raise WorkerIngressError(\"SEMANTIC_REQUIRED_CONSTRAINTS_MISSING\")",
+      "source_sha256": "e562d9b1b4bba109e4f8147f8545fa370e68f2632ffda5f3158a79d934fe56b7",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    ok = service.preflight_semantic_objective(req, current_user=_admin())\n    assert ok[\"ok\"] is True\n    assert ok[\"status\"] == \"PREFLIGHT_READY\"\n    assert ok[\"duplicate_detected\"] is False\n    assert ok[\"production_allowed\"] is False\n\n    # Equivalent/existing job detected cleanly as EXISTS (no duplicates)\n    (state_root / \"results\" / \"EDARSAHUB-AGENTES-IA-GATE5-TEST-001.json\").write_text(\"{}\", encoding=\"utf-8\")\n    dup = service.preflight_semantic_objective(req, current_user=_admin())\n    assert dup[\"ok\"] is True\n    assert dup[\"status\"] == \"EXISTS\"\n    assert dup[\"duplicate_prevented\"] is True",
+      "path": "backend/tests/test_worker_contract_stabilization_preflight.py",
+      "replacement": "    # A mutation without a materialized Gate authorization must fail closed.\n    ok = service.preflight_semantic_objective(req, current_user=_admin())\n    assert ok[\"ok\"] is False\n    assert ok[\"error_code\"] == \"PREPUBLISH_CONTRACT_INVALID\"\n    assert ok[\"production_touched\"] is False\n\n    # A historical result with the same job ID cannot bypass this preflight.\n    (state_root / \"results\" / \"EDARSAHUB-AGENTES-IA-GATE5-TEST-001.json\").write_text(\"{}\", encoding=\"utf-8\")\n    dup = service.preflight_semantic_objective(req, current_user=_admin())\n    assert dup[\"ok\"] is False\n    assert dup[\"error_code\"] == \"PREPUBLISH_CONTRACT_INVALID\"",
+      "source_sha256": "929087e440fe1a7a53314a7b1b579f24a2175732f126dba8c155f4040c65b3cc",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-WK-H2B2-PROVENANCE-PREFLIGHT-G2R-20261130",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/service.py",
+        "backend/tests/test_worker_contract_stabilization_preflight.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_gate_m2_console_rbac_sql.py",
+        "backend/tests/test_worker_contract_stabilization_preflight.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-53C926AE34EBE732308C4E98",
+  "mode": "MUTATION",
+  "objective": "Reparar G2R en Desarrollo mediante exactamente dos cambios: preflight valida required_constraints del Catalogo antes de publicacion; prueba Agentes IA valida rechazo de mutacion no autorizada y no permite que un resultado previo eluda contrato. No alterar SQL, SUPERADMIN, no ocultar errores ni tocar Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
