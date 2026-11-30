@@ -1,0 +1,44 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "backend/modules/",
+          "backend/core/"
+        ],
+        "search_terms": [
+          "WORKER_INCIDENT_PROVENANCE_READONLY",
+          "WORKER_PROVENANCE_SELECTOR_INVALID"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-BB88C7D91872AA6CC12A67A5",
+  "mode": "READ_ONLY",
+  "objective": "WK Hardening 4 READ_ONLY: localizar en backend/modules y backend/core el propietario y contrato exacto de WORKER_INCIDENT_PROVENANCE_READONLY y el rechazo WORKER_PROVENANCE_SELECTOR_INVALID. Inspeccionar solo metadatos de contratos y selectores, no SQL operativo, sin escrituras, no repetir auditoria mirror_sync.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
