@@ -33,3 +33,26 @@ def parse_attendance_command(message: str) -> AttendanceCommand | None:
     text = "".join(c for c in text if not unicodedata.combining(c))
     text = re.sub(r"\s+", " ", text).strip().upper()
     return _COMMANDS.get(text)
+
+
+class JourneyState(str, Enum):
+    """Estado logico de una jornada, independiente de SQL y WhatsApp."""
+    FUERA = "FUERA"
+    ACTIVA = "ACTIVA"
+    EN_PAUSA = "EN_PAUSA"
+    FINALIZADA = "FINALIZADA"
+
+
+_NEXT_STATE = {
+    (JourneyState.FUERA, AttendanceCommand.ENTRADA): JourneyState.ACTIVA,
+    (JourneyState.ACTIVA, AttendanceCommand.PAUSA): JourneyState.EN_PAUSA,
+    (JourneyState.EN_PAUSA, AttendanceCommand.REANUDAR): JourneyState.ACTIVA,
+    (JourneyState.ACTIVA, AttendanceCommand.SALIDA): JourneyState.FINALIZADA,
+}
+
+
+def next_journey_state(state: JourneyState, command: AttendanceCommand) -> JourneyState | None:
+    """Valida transiciones fail-closed sin persistencia ni llamadas externas."""
+    if not isinstance(state, JourneyState) or not isinstance(command, AttendanceCommand):
+        return None
+    return _NEXT_STATE.get((state, command))
