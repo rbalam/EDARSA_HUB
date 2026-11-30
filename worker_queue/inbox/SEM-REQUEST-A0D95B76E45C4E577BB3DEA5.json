@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/core/rbac/",
+          "backend/core/rbac_sql/",
+          "backend/modules/"
+        ],
+        "search_terms": [
+          "Usuario_PermisosRolModulo",
+          "Usuario_Modulos",
+          "require_explicit_permission",
+          "can_access_servidor",
+          "get_permission_scope_by_code",
+          "create_module",
+          "assign_permission"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-A0D95B76E45C4E577BB3DEA5",
+  "mode": "READ_ONLY",
+  "objective": "Gate 2B.3B: inspeccionar contrato canónico de autorización explícita y administración RBAC para diseñar alta mínima de módulo de acceso remoto reutilizando acciones existentes; identificar validadores, servicios, auditoría y alcance por empresa/sucursal/servidor. No conceder permisos, no ejecutar SQL, no repetir auditoría de catálogo.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
