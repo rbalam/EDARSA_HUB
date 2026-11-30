@@ -277,3 +277,52 @@ def get_legacy_server_ids_for_unidad_scope(
         and _normalize(unit.get("unidad_negocio_pk") or unit.get("id")) in allowed
     }
     return sorted(server_ids)
+
+
+async def require_cargo_workflow_scope(current_user, permission_code, workflow, record):
+    """Autoriza un objeto por su workflow persistido, nunca por selector cliente."""
+    from core.corporate_filters.request_resolver import resolve_authorized_unidad_scope
+
+    denied = HTTPException(status_code=403, detail="No tiene alcance para este registro.")
+    if not workflow or not record:
+        raise denied
+    server = _normalize_key(workflow.get("server_id") or workflow.get("servidor_id"))
+    branch = _normalize_key(workflow.get("sucursal_id"))
+    record_branch = _normalize_key(record.get("sucursal_id"))
+    record_server = _normalize_key(record.get("server_id") or record.get("servidor_id"))
+    if not server or not branch or not record_branch or (record_server and record_server != server):
+        raise denied
+
+    # Identidad SQL ligada al mismo email autenticado por el middleware explicito.
+    email = _normalize(current_user.get("email"))
+    if not email:
+        raise denied
+    usuario_id = resolve_sql_usuario_id({"email": email})
+    if not usuario_id or usuario_id <= 0:
+        raise denied
+
+    units = UnidadesService.get_all(force_refresh=True)
+    server_units = [u for u in units if _normalize_key(u.get("server_id")) == server]
+    candidates = []
+    for unit in server_units:
+        labels = {_normalize_key(unit.get(k)) for k in ("codigo", "nombre", "unidad_negocio_codigo", "unidad_negocio_nombre")}
+        labels.discard("")
+        if branch in labels:
+            candidates.append(unit)
+    if len(candidates) != 1:
+        raise denied
+    pk = _normalize(candidates[0].get("unidad_negocio_pk"))
+    if not pk:
+        raise denied
+
+    scope = await resolve_authorized_unidad_scope(
+        {"_sql_usuario_id": usuario_id}, permission_code, pk
+    )
+    labels = {_normalize_key(scope.unidad_codigo), _normalize_key(scope.unidad_nombre)}
+    labels.discard("")
+    if (scope.access_denied or _normalize_key(scope.unidad_pk) != _normalize_key(pk)
+            or _normalize_key(scope.server_id) != server
+            or scope.active_units_on_server != len(server_units)
+            or branch not in labels or record_branch not in labels):
+        raise denied
+    return scope
