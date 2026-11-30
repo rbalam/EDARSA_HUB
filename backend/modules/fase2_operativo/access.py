@@ -326,3 +326,43 @@ async def require_cargo_workflow_scope(current_user, permission_code, workflow, 
             or branch not in labels or record_branch not in labels):
         raise denied
     return scope
+
+
+async def get_cargos_query_scope(current_user, permission_code):
+    """Pares servidor/etiquetas autorizados; alcance vacio nunca es global."""
+    from core.corporate_filters.request_resolver import resolve_authorized_unidad_scope
+
+    email = _normalize(current_user.get("email"))
+    usuario_id = resolve_sql_usuario_id({"email": email}) if email else None
+    if not usuario_id or usuario_id <= 0:
+        raise HTTPException(status_code=403, detail="Identidad SQL requerida.")
+    units = UnidadesService.get_all(force_refresh=True)
+    topology = Counter(_normalize_key(u.get("server_id")) for u in units)
+    label_counts = Counter()
+    candidates = []
+    for unit in units:
+        server = _normalize_key(unit.get("server_id"))
+        pk = _normalize(unit.get("unidad_negocio_pk"))
+        labels = {_normalize_key(unit.get(k)) for k in (
+            "codigo", "nombre", "unidad_negocio_codigo", "unidad_negocio_nombre")}
+        labels.discard("")
+        for label in labels:
+            label_counts[(server, label)] += 1
+        candidates.append((server, pk, labels))
+    allowed = []
+    for server, pk, labels in candidates:
+        if not server or not pk or not labels:
+            continue
+        scope = await resolve_authorized_unidad_scope(
+            {"_sql_usuario_id": usuario_id}, permission_code, pk)
+        canonical = {_normalize_key(scope.unidad_codigo), _normalize_key(scope.unidad_nombre)}
+        canonical.discard("")
+        if (scope.access_denied or _normalize_key(scope.unidad_pk) != _normalize_key(pk)
+                or _normalize_key(scope.server_id) != server
+                or scope.active_units_on_server != topology[server]
+                or canonical != labels):
+            continue
+        unique = tuple(sorted(label for label in canonical if label_counts[(server, label)] == 1))
+        if unique:
+            allowed.append((server, unique))
+    return allowed

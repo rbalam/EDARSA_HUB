@@ -50,7 +50,7 @@ from ..schemas.cargos_schemas import (
     ElegibilidadCargoResponse,
 )
 from ..db_utils import get_database
-from ..access import require_cargo_workflow_scope
+from ..access import require_cargo_workflow_scope, get_cargos_query_scope
 
 # RBAC - Fase 2D
 from core.rbac.middleware import require_permission, require_explicit_permission
@@ -156,11 +156,13 @@ async def listar_cargos(
     workflow_id: Optional[str] = Query(None, description="Filtrar por workflow"),
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=200),
-    current_user: dict = Depends(require_permission("CARGOS_VER")),
+    current_user: dict = Depends(require_explicit_permission("CARGOS_VER")),
     service: CargosService = Depends(get_cargos_service)
 ):
     """Lista cargos económicos con filtros opcionales."""
+    scope = await get_cargos_query_scope(current_user, "CARGOS_VER")
     resultado = await service.listar_cargos(
+        scope=scope,
         estatus=estatus,
         sucursal_id=sucursal_id,
         responsable_id=responsable_id,
@@ -181,11 +183,12 @@ async def listar_cargos(
     description="Lista cargos pendientes de autorización. Requiere permiso CARGOS_VER."
 )
 async def obtener_pendientes(
-    current_user: dict = Depends(require_permission("CARGOS_VER")),
+    current_user: dict = Depends(require_explicit_permission("CARGOS_VER")),
     service: CargosService = Depends(get_cargos_service)
 ):
     """Obtiene cargos pendientes de autorización."""
-    return await service.obtener_pendientes_autorizacion()
+    scope = await get_cargos_query_scope(current_user, "CARGOS_VER")
+    return await service.obtener_pendientes_autorizacion(scope=scope)
 
 
 @router.get(
@@ -195,11 +198,12 @@ async def obtener_pendientes(
     description="Lista cargos que han sido aplicados. Requiere permiso CARGOS_VER."
 )
 async def obtener_aplicados(
-    current_user: dict = Depends(require_permission("CARGOS_VER")),
+    current_user: dict = Depends(require_explicit_permission("CARGOS_VER")),
     service: CargosService = Depends(get_cargos_service)
 ):
     """Obtiene cargos aplicados."""
-    return await service.obtener_aplicados()
+    scope = await get_cargos_query_scope(current_user, "CARGOS_VER")
+    return await service.obtener_aplicados(scope=scope)
 
 
 @router.get(
@@ -209,11 +213,12 @@ async def obtener_aplicados(
     description="Obtiene métricas agregadas de cargos económicos. Requiere permiso CARGOS_VER."
 )
 async def obtener_metricas(
-    current_user: dict = Depends(require_permission("CARGOS_VER")),
+    current_user: dict = Depends(require_explicit_permission("CARGOS_VER")),
     service: CargosService = Depends(get_cargos_service)
 ):
     """Obtiene métricas agregadas de cargos."""
-    return await service.obtener_metricas()
+    scope = await get_cargos_query_scope(current_user, "CARGOS_VER")
+    return await service.obtener_metricas(scope=scope)
 
 
 @router.get(

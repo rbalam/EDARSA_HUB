@@ -592,10 +592,12 @@ class CargosService:
         responsable_id: Optional[str] = None,
         workflow_id: Optional[str] = None,
         skip: int = 0,
-        limit: int = 50
+        limit: int = 50,
+        *, scope: list
     ) -> Dict:
         """Lista cargos con filtros."""
         resultado = await self.cargos_repo.listar_con_filtros(
+            scope=scope,
             estatus=estatus,
             sucursal_id=sucursal_id,
             responsable_id=responsable_id,
@@ -603,47 +605,49 @@ class CargosService:
             skip=skip,
             limit=limit
         )
-        
+
         items = [self._mapear_a_response(c) for c in resultado["items"]]
         return {"total": resultado["total"], "items": items}
-    
-    async def obtener_pendientes_autorizacion(self) -> CargosPendientesResponse:
+
+    async def obtener_pendientes_autorizacion(self, *, scope: list) -> CargosPendientesResponse:
         """Obtiene cargos pendientes de autorización."""
         resultado = await self.cargos_repo.listar_con_filtros(
+            scope=scope,
             estatus=EstatusCargo.PENDIENTE.value,
             limit=100
         )
-        
-        monto_total = sum(c.get("monto_responsabilidad", 0) for c in resultado["items"])
+
+        monto_total = resultado["monto_total_propuesto"]
         items = [self._mapear_a_response(c) for c in resultado["items"]]
-        
+
         return CargosPendientesResponse(
             total=resultado["total"],
             monto_total_pendiente=round(monto_total, 2),
             items=items
         )
-    
-    async def obtener_aplicados(self) -> CargosAplicadosResponse:
+
+    async def obtener_aplicados(self, *, scope: list) -> CargosAplicadosResponse:
         """Obtiene cargos aplicados."""
         resultado = await self.cargos_repo.listar_con_filtros(
+            scope=scope,
             estatus=EstatusCargo.APLICADO.value,
             limit=100
         )
-        
-        monto_total = sum(c.get("monto_aplicado", 0) for c in resultado["items"])
+
+        monto_total = resultado["monto_total_aplicado"]
         items = [self._mapear_a_response(c) for c in resultado["items"]]
-        
+
         return CargosAplicadosResponse(
             total=resultado["total"],
             monto_total_aplicado=round(monto_total, 2),
             items=items
         )
-    
+
     async def obtener_log_cargo(self, cargo_id: str) -> CargoLogListResponse:
         """Obtiene el historial de log de un cargo."""
         # Verificar que el cargo existe
         await self._obtener_cargo(cargo_id)
-        
+
         logs = await self.log_repo.get_by_cargo(cargo_id)
         items = [
             CargoLogResponse(
@@ -663,19 +667,19 @@ class CargosService:
             )
             for log in logs
         ]
-        
+
         return CargoLogListResponse(
             cargo_id=cargo_id,
             total=len(items),
             items=items
         )
-    
-    async def obtener_metricas(self) -> CargosMetricasResponse:
+
+    async def obtener_metricas(self, *, scope: list) -> CargosMetricasResponse:
         """Obtiene métricas agregadas de cargos."""
-        metricas_base = await self.cargos_repo.obtener_metricas()
-        por_estatus = await self.cargos_repo.contar_por_estatus()
-        monto_autorizado = await self.cargos_repo.obtener_monto_autorizado_total()
-        
+        metricas_base = await self.cargos_repo.obtener_metricas(scope=scope)
+        por_estatus = await self.cargos_repo.contar_por_estatus(scope=scope)
+        monto_autorizado = await self.cargos_repo.obtener_monto_autorizado_total(scope=scope)
+
         return CargosMetricasResponse(
             total_cargos=metricas_base.get("total_cargos", 0),
             por_estatus=por_estatus,
@@ -686,7 +690,7 @@ class CargosService:
             promedio_tiempo_autorizacion_horas=None,  # TODO: Calcular
             promedio_tiempo_aplicacion_horas=None,    # TODO: Calcular
         )
-    
+
     # ==================== MÉTODOS PRIVADOS ====================
     
     async def _obtener_responsabilidad(self, responsabilidad_id: str) -> Optional[Dict]:

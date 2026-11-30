@@ -338,6 +338,32 @@ class CargosEconomicosRepository(SQLBaseRepository):
             raise RuntimeError("CARGO_WORKFLOW_CLOSE_UNEXPECTED_ROWCOUNT")
         return True
 
+    def _cargo_scope_predicate(self, scope: list):
+        """Scope obligatorio, correlacion por workflow y etiquetas de la misma unidad."""
+        from .sql_base_repository import COLLECTION_TO_TABLE_MAP
+        if not isinstance(scope, list):
+            raise ValueError("CARGO_QUERY_SCOPE_REQUIRED")
+        if not scope:
+            return "1=0", []
+        workflow_table = COLLECTION_TO_TABLE_MAP["workflow_inventarios"]
+        clauses, params = [], []
+        for server, labels in scope:
+            if not isinstance(server, str) or not server or not isinstance(labels, tuple) or not labels:
+                raise ValueError("CARGO_QUERY_SCOPE_INVALID")
+            if any(not isinstance(label, str) or not label for label in labels):
+                raise ValueError("CARGO_QUERY_SCOPE_INVALID")
+            slots = ", ".join(["%s"] * len(labels))
+            clauses.append(
+                f"(LOWER(LTRIM(RTRIM(w.ServerID))) COLLATE Latin1_General_100_BIN2 = %s "
+                f"AND LOWER(LTRIM(RTRIM(w.SucursalID))) COLLATE Latin1_General_100_BIN2 IN ({slots}) "
+                f"AND LOWER(LTRIM(RTRIM(c.SucursalID))) COLLATE Latin1_General_100_BIN2 IN ({slots}))"
+            )
+            params.extend([server, *labels, *labels])
+        return (
+            f"EXISTS (SELECT 1 FROM {workflow_table} w WHERE w.WorkflowID = c.WorkflowID AND ("
+            + " OR ".join(clauses) + "))", params
+        )
+
     async def listar_con_filtros(
         self,
         estatus: Optional[str] = None,
@@ -347,35 +373,39 @@ class CargosEconomicosRepository(SQLBaseRepository):
         fecha_desde: Optional[datetime] = None,
         fecha_hasta: Optional[datetime] = None,
         skip: int = 0,
-        limit: int = 50
+        limit: int = 50,
+        *, scope: list
     ) -> Dict:
         """Lista cargos con filtros opcionales."""
-        conditions = []
-        params = []
+        predicate, params = self._cargo_scope_predicate(scope)
+        conditions = [predicate]
 
         if estatus:
-            conditions.append("EstatusCargo = %s")
+            conditions.append("c.EstatusCargo = %s")
             params.append(estatus)
         if sucursal_id:
-            conditions.append("SucursalID = %s")
+            conditions.append("c.SucursalID = %s")
             params.append(sucursal_id)
         if responsable_id:
-            conditions.append("ResponsableID = %s")
+            conditions.append("c.ResponsableID = %s")
             params.append(responsable_id)
         if workflow_id:
-            conditions.append("WorkflowID = %s")
+            conditions.append("c.WorkflowID = %s")
             params.append(workflow_id)
         if fecha_desde:
-            conditions.append("FechaPropuesta >= %s")
+            conditions.append("c.FechaPropuesta >= %s")
             params.append(fecha_desde)
         if fecha_hasta:
-            conditions.append("FechaPropuesta <= %s")
+            conditions.append("c.FechaPropuesta <= %s")
             params.append(fecha_hasta)
 
         where_clause = " AND ".join(conditions) if conditions else "1=1"
 
         # Count query
-        count_sql = f"SELECT COUNT(*) as total FROM {self.table_name} WHERE {where_clause}"
+        count_sql = f"""SELECT COUNT(*) as total,
+            ISNULL(SUM(c.MontoPropuesto), 0) as monto_total_propuesto,
+            ISNULL(SUM(c.MontoFinal), 0) as monto_total_aplicado
+            FROM {self.table_name} c WHERE {where_clause}"""
 
         # Data query con paginación
         data_sql = self._select_cargo_con_historial() + f"""
@@ -390,7 +420,7 @@ class CargosEconomicosRepository(SQLBaseRepository):
 
             # Obtener total
             cursor.execute(count_sql, params)
-            total = cursor.fetchone()["total"]
+            totals = cursor.fetchone()
 
             # Obtener datos
             cursor.execute(data_sql, params)
@@ -400,25 +430,28 @@ class CargosEconomicosRepository(SQLBaseRepository):
             conn.close()
 
             items = [self._row_to_cargo_dict(row) for row in rows]
-            return {"total": total, "items": items}
+            return {"total": totals["total"], "items": items,
+                    "monto_total_propuesto": float(totals["monto_total_propuesto"]),
+                    "monto_total_aplicado": float(totals["monto_total_aplicado"])}
 
         except Exception as e:
             logger.error(f"[CARGOS_REPO] Error listar_con_filtros: {e}")
             raise
 
-    async def contar_por_estatus(self) -> Dict[str, int]:
+    async def contar_por_estatus(self, *, scope: list) -> Dict[str, int]:
         """Cuenta cargos agrupados por estatus."""
+        predicate, params = self._cargo_scope_predicate(scope)
         sql = f"""
             SELECT EstatusCargo, COUNT(*) as count
-            FROM {self.table_name}
-            WHERE EstatusCargo IS NOT NULL
+            FROM {self.table_name} c
+            WHERE c.EstatusCargo IS NOT NULL AND {predicate}
             GROUP BY EstatusCargo
         """
 
         try:
             conn = self._get_connection()
-            cursor = conn.cursor()
-            cursor.execute(sql)
+            cursor = conn.cursor(as_dict=True)
+            cursor.execute(sql, params)
             rows = cursor.fetchall()
             cursor.close()
             conn.close()
@@ -427,23 +460,25 @@ class CargosEconomicosRepository(SQLBaseRepository):
 
         except Exception as e:
             logger.error(f"[CARGOS_REPO] Error contar_por_estatus: {e}")
-            return {}
+            raise
 
-    async def obtener_metricas(self) -> Dict:
+    async def obtener_metricas(self, *, scope: list) -> Dict:
         """Obtiene métricas agregadas de cargos."""
+        predicate, params = self._cargo_scope_predicate(scope)
         sql = f"""
             SELECT
                 COUNT(*) as total_cargos,
                 ISNULL(SUM(MontoPropuesto), 0) as monto_total_propuesto,
                 ISNULL(SUM(MontoFinal), 0) as monto_total_aplicado,
                 ISNULL(SUM(CASE WHEN EstatusCargo = 'REVERTIDO' THEN MontoFinal ELSE 0 END), 0) as monto_total_revertido
-            FROM {self.table_name}
+            FROM {self.table_name} c
+            WHERE {predicate}
         """
 
         try:
             conn = self._get_connection()
-            cursor = conn.cursor()
-            cursor.execute(sql)
+            cursor = conn.cursor(as_dict=True)
+            cursor.execute(sql, params)
             row = cursor.fetchone()
             cursor.close()
             conn.close()
@@ -464,25 +499,21 @@ class CargosEconomicosRepository(SQLBaseRepository):
 
         except Exception as e:
             logger.error(f"[CARGOS_REPO] Error obtener_metricas: {e}")
-            return {
-                "total_cargos": 0,
-                "monto_total_propuesto": 0,
-                "monto_total_aplicado": 0,
-                "monto_total_revertido": 0,
-            }
+            raise
 
-    async def obtener_monto_autorizado_total(self) -> float:
+    async def obtener_monto_autorizado_total(self, *, scope: list) -> float:
         """Suma de montos de cargos en estado AUTORIZADO."""
+        predicate, params = self._cargo_scope_predicate(scope)
         sql = f"""
             SELECT ISNULL(SUM(MontoPropuesto), 0) as total
-            FROM {self.table_name}
-            WHERE EstatusCargo = 'AUTORIZADO'
+            FROM {self.table_name} c
+            WHERE c.EstatusCargo = 'AUTORIZADO' AND {predicate}
         """
 
         try:
             conn = self._get_connection()
-            cursor = conn.cursor()
-            cursor.execute(sql)
+            cursor = conn.cursor(as_dict=True)
+            cursor.execute(sql, params)
             row = cursor.fetchone()
             cursor.close()
             conn.close()
@@ -491,7 +522,7 @@ class CargosEconomicosRepository(SQLBaseRepository):
 
         except Exception as e:
             logger.error(f"[CARGOS_REPO] Error obtener_monto_autorizado_total: {e}")
-            return 0.0
+            raise
 
     def _row_to_cargo_dict(self, row: Dict) -> Optional[Dict]:
         """
