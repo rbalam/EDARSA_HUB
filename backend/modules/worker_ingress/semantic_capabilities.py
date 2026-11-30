@@ -1578,7 +1578,7 @@ def _capability_contract_details(code: str, meta: Mapping[str, Any]) -> dict[str
 
     return {
         "required_fields": list(_BASE_REQUIRED_OBJECTIVE_FIELDS),
-        "required_constraints": [],
+        "required_constraints": list(meta.get("required_constraints", ())),
         "allowed_operations": [],
         "formats": {},
         "limits": {},
