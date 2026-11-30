@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 12,
+        "paths": [
+          "backend/modules/integrations_runtime/api_local_sync.py",
+          "backend/modules/api_connections/universal_test_routes.py",
+          "backend/modules/integrations_runtime/rest_transport.py"
+        ],
+        "search_terms": [
+          "execute_api_local_readonly",
+          "request_get",
+          "allow_redirects",
+          "resolve_api_local_sync_config",
+          "get_api_connection_access_result",
+          "get_rest_bytes",
+          "_public_address"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-BADACAC7AD251ECB2F4DA1FF",
+  "mode": "READ_ONLY",
+  "objective": "Gate R3 READ_ONLY focused: detect API_LOCAL private egress SSRF risk in synchronization, authorization sequencing, company scope, SQL destinations and credential handling. Inspect only api_local_sync and related outbound call path; do not repeat R2B or server_registry audit; no code/SQL writes nor production.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
