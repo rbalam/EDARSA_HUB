@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 75,
+        "paths": [
+          "backend/modules/cava_socios/service.py",
+          "backend/modules/cava_socios/routes.py",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "registrar_consumo",
+          "NivelActual",
+          "monto_descorche",
+          "generar_cargo_descorche",
+          "CONSUMO_PARCIAL",
+          "UPDLOCK",
+          "HOLDLOCK",
+          "_crear_cargo"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-494EF153DC564D1A774E7341",
+  "mode": "READ_ONLY",
+  "objective": "CAVA_SOCIOS ONLY G1-P0-01B7 read-only targeted consumption financial and inventory integrity: inspect registrar_consumo atomicity concurrency level zero bug, corkage amount 350 hardcode, charge policy, legal approval scope and tests. Exclude COA domain, its repositories, gates, migrations and all SQL mutation. Existing audit of physical adjustments already certified and must not repeat.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CAVA_SOCIOS",
+    "conflict_domains": [
+      "CAVA_SOCIOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
