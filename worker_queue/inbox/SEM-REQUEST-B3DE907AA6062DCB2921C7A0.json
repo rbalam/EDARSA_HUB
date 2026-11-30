@@ -1,0 +1,57 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    return {\n        \"required_fields\": list(_BASE_REQUIRED_OBJECTIVE_FIELDS),\n        \"required_constraints\": [],\n        \"allowed_operations\": [],\n        \"formats\": {},\n        \"limits\": {},\n        \"ownership\": ownership,\n        \"safe_example\": {\n            \"objective\": \"Verificar salud de ingreso semantico READ_ONLY.\",\n            \"bounded_context\": \"WORKER_INGRESS\",\n            \"mode\": \"READ_ONLY\",\n            \"capability\": code,\n            \"constraints\": {},\n        },\n    }",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "    return {\n        \"required_fields\": list(_BASE_REQUIRED_OBJECTIVE_FIELDS),\n        \"required_constraints\": list(meta.get(\"required_constraints\", ())),\n        \"allowed_operations\": [],\n        \"formats\": {},\n        \"limits\": {},\n        \"ownership\": ownership,\n        \"safe_example\": {\n            \"objective\": \"Verificar salud de ingreso semantico READ_ONLY.\",\n            \"bounded_context\": \"WORKER_INGRESS\",\n            \"mode\": \"READ_ONLY\",\n            \"capability\": code,\n            \"constraints\": {},\n        },\n    }",
+      "source_sha256": "c541dfdd1592f20312bbf2f09ba896a980e44e0bac02745a507d1a93cd8d0203",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-WK-H2B2-PROVENANCE-CATALOG-G3-20261130",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_gate_m2_console_rbac_sql.py",
+        "backend/tests/test_worker_contract_stabilization_preflight.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-B3DE907AA6062DCB2921C7A0",
+  "mode": "MUTATION",
+  "objective": "G3: corregir solo fallback de capability_catalog para heredar required_constraints de metadatos canónicos, haciendo efectivo fail closed de preflight existente. Sin cambios SQL, RBAC o Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
