@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 15,
+        "paths": [
+          "tools/mirror_sync/worker_result_reader.py",
+          "tools/mirror_sync/worker_result_integrity.py",
+          "tools/mirror_sync/worker_lifecycle_recovery.py"
+        ],
+        "search_terms": [
+          "parse_published_marker",
+          "_verify_published_result_bytes",
+          "classify_source_consistency",
+          "reconcile_historical_queue_artifacts"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-67800645678B2117EAEBCFC5",
+  "mode": "READ_ONLY",
+  "objective": "WK Hardening 4: preparar plan forense READ_ONLY de contraste de published marker, sha256 de JSON y atestacion del job SEM-REQUEST-D55AB9B85E07ABA5BEB13871. Auditar exclusivamente contratos de worker_result_reader e integrity y lifecycle recovery; devolver puntos de verificacion y propuesta reversible con pruebas, sin modificar ni certificar resultados.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
