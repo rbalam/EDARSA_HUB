@@ -1,0 +1,62 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "from pathlib import Path\nimport sys\n\nFORBIDDEN = [\n    \"130MID\",\n    \"130QRO\",\n    \"130° MERIDA\",\n    \"130° QUERETARO\",\n    \"LA ESTELAR\",\n    \"CIENFUEGOS\",\n    \"ORIGEN\",\n    \"ESTELAR\",\n]\n\nALLOWLIST = [\n    \"tests_guardrails/test_no_hardcode_unidades.py\",\n    \"reporte_hardcodes_criticos.txt\",\n    \"auditoria_unidades_hardcodeadas.txt\",\n]\n\nhits = []\n\nfor root in [Path(\"/app/backend\"), Path(\"/app/frontend/src\")]:\n    if not root.exists():\n        continue\n\n    for p in root.rglob(\"*\"):\n        if not p.is_file():\n            continue\n        sp = str(p)\n\n        if any(x in sp for x in [\"venv\", \"__pycache__\", \".git\", \"node_modules\"]):\n            continue\n\n        if any(a in sp for a in ALLOWLIST):\n            continue\n\n        if p.suffix not in [\".py\", \".js\", \".jsx\", \".ts\", \".tsx\"]:\n            continue\n\n        txt = p.read_text(errors=\"ignore\")\n\n        for term in FORBIDDEN:\n            if term in txt:\n                hits.append((sp, term))\n\nif hits:\n    print(\"FAIL - hardcodes de unidades encontrados:\")\n    for f, t in hits[:300]:\n        print(f\"{f}: {t}\")\n    sys.exit(1)\n\nprint(\"OK - sin hardcodes de unidades\")\n",
+      "path": "backend/tests_guardrails/test_no_hardcode_unidades.py",
+      "replacement": "\"\"\"Conservative detection of legacy unit literals; matches require review.\n\nHistorical signatures are test-only sentinels, not the operational catalog.\n\"\"\"\nfrom pathlib import Path\n\nREPO_ROOT = Path(__file__).resolve().parents[2]\nFORBIDDEN = (\n    \"130MID\",\n    \"130QRO\",\n    \"130° MERIDA\",\n    \"130° QUERETARO\",\n    \"LA ESTELAR\",\n    \"CIENFUEGOS\",\n    \"ORIGEN\",\n    \"ESTELAR\",\n)\nSOURCE_ROOTS = (\"backend\", \"frontend/src\")\nSOURCE_SUFFIXES = {\".py\", \".js\", \".jsx\", \".ts\", \".tsx\"}\nNON_RUNTIME_DIRS = {\".git\", \"venv\", \".venv\", \"__pycache__\", \"node_modules\"}\nEXCLUDED_PREFIXES = (\n    (\"backend\", \"tests\"),\n    (\"backend\", \"tests_guardrails\"),\n    (\"backend\", \"auditorias_p4\"),\n)\n\n\ndef scan_unit_literals(repo_root=REPO_ROOT):\n    \"\"\"Return deterministic review candidates; never exit during import.\"\"\"\n    root = Path(repo_root)\n    hits = []\n    for relative_root in SOURCE_ROOTS:\n        source_root = root / relative_root\n        if not source_root.is_dir():\n            raise FileNotFoundError(f\"Missing source root: {relative_root}\")\n        for path in sorted(source_root.rglob(\"*\")):\n            relative = path.relative_to(root)\n            parts = relative.parts\n            if any(part in NON_RUNTIME_DIRS for part in parts[:-1]):\n                continue\n            if any(parts[:len(prefix)] == prefix for prefix in EXCLUDED_PREFIXES):\n                continue\n            if not path.is_file() or path.suffix not in SOURCE_SUFFIXES:\n                continue\n            text = path.read_text(encoding=\"utf-8\")\n            for term in FORBIDDEN:\n                if term in text:\n                    hits.append((relative.as_posix(), term))\n    return hits\n\n\ndef test_no_hardcode_unidades():\n    hits = scan_unit_literals()\n    assert not hits, (\n        f\"{len(hits)} coincidencias de unidades para revisión; primeras 300:\\n\"\n        + \"\\n\".join(f\"{path}: {term}\" for path, term in hits[:300])\n    )\n\n\nif __name__ == \"__main__\":\n    test_no_hardcode_unidades()\n    print(\"OK - sin coincidencias de unidades\")\n",
+      "source_sha256": "0711eb3554b5ff9910ac392975aca530aa3248ac757f1f457b587dfc1e9e3293",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"Unit tests of the guardrail mechanism, not a clean-code attestation.\"\"\"\nimport importlib.util\nfrom pathlib import Path\n\nimport pytest\n\n\ndef _load_guardrail():\n    path = Path(__file__).resolve().parents[1] / \"tests_guardrails/test_no_hardcode_unidades.py\"\n    spec = importlib.util.spec_from_file_location(\"bos_v1_unit_guardrail\", path)\n    module = importlib.util.module_from_spec(spec)\n    spec.loader.exec_module(module)\n    return module\n\n\ndef _put(root, path, value):\n    target = root / path\n    target.parent.mkdir(parents=True, exist_ok=True)\n    target.write_text(value, encoding=\"utf-8\")\n\n\ndef test_guardrail_import_is_inert(monkeypatch):\n    def fail(*args, **kwargs):\n        raise AssertionError(\"source traversal during collection\")\n    monkeypatch.setattr(Path, \"rglob\", fail)\n    assert callable(_load_guardrail().test_no_hardcode_unidades)\n\n\ndef test_guardrail_preserves_detection_and_exact_scope(tmp_path):\n    guard = _load_guardrail()\n    for path in (\n        \"backend/modules/ventas/runtime.py\",\n        \"frontend/src/ventas.ts\",\n        \"backend/modules/tests_guardrails_like/runtime.py\",\n        \"backend/modules/auditorias_p4/runtime.py\",\n    ):\n        _put(tmp_path, path, 'UNIT = \"130MID\"')\n    for path in (\n        \"backend/tests/test_fixture.py\",\n        \"backend/tests_guardrails/test_fixture.py\",\n        \"backend/auditorias_p4/backup.py\",\n        \"frontend/src/node_modules/vendor.js\",\n    ):\n        _put(tmp_path, path, 'UNIT = \"130MID\"')\n    assert guard.scan_unit_literals(tmp_path) == [\n        (\"backend/modules/auditorias_p4/runtime.py\", \"130MID\"),\n        (\"backend/modules/tests_guardrails_like/runtime.py\", \"130MID\"),\n        (\"backend/modules/ventas/runtime.py\", \"130MID\"),\n        (\"frontend/src/ventas.ts\", \"130MID\"),\n    ]\n\n\ndef test_guardrail_missing_root_fails_closed(tmp_path):\n    (tmp_path / \"backend\").mkdir()\n    with pytest.raises(FileNotFoundError, match=\"frontend/src\"):\n        _load_guardrail().scan_unit_literals(tmp_path)\n",
+      "path": "backend/tests/test_bos_v1_unit_guardrail.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-BOS-V1-UNIT-GUARDRAIL-COLLECTION-FIX-R2",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests_guardrails/test_no_hardcode_unidades.py",
+        "backend/tests/test_bos_v1_unit_guardrail.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_bos_v1_unit_guardrail.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-8B21895251EFDFBCD4937FC9",
+  "mode": "MUTATION",
+  "objective": "Aplicar exclusivamente paquete guardrail aprobado PREP-BOS.V1.QUALITY-8490386FC302: importación inerte, prueba pytest explícita, exclusiones precisas, detección conservadora y pruebas aisladas. No certificar limpieza global ni tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS.V1.QUALITY",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "BOS.V1.QUALITY"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
