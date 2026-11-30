@@ -1,0 +1,62 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/fase2_operativo/services/responsabilidad_service.py",
+          "backend/modules/fase2_operativo/repositories/responsabilidad_repository.py",
+          "backend/modules/fase2_operativo/repositories/sql_base_repository.py",
+          "backend/modules/fase2_operativo/schemas/responsabilidad_schemas.py",
+          "backend/modules/fase2_operativo/services/cargos_service.py",
+          "backend/tests/test_responsabilidad_economica.py",
+          "backend/tests/test_responsabilidad_aprobaciones.py",
+          "backend/tests/test_responsabilidad_aprobaciones_v2.py",
+          "frontend/src/components/fase2_operativo/ResponsabilidadCard.jsx",
+          "frontend/src/components/fase2_operativo/ResponsabilidadAccionesModal.jsx"
+        ],
+        "search_terms": [
+          "monto_propuesto_mxn",
+          "monto_no_justificado",
+          "MontoNoJustificado",
+          "MontoTotal",
+          "calculado_por",
+          "responsable_id",
+          "responsable_nombre",
+          "monto_aprobado",
+          "MetadatosJSON",
+          "_map_field",
+          "forzar_recalculo",
+          "cargo_minimo_mxn"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-592455DFA704ED6C3D490F81",
+  "mode": "READ_ONLY",
+  "objective": "R7C3C2B0: verificar y certificar brecha concreta de persistencia responsabilidad->cargo, no repetir auditoria de metadatos ni seguridad R7C3C0. En HEAD 5b4e014333dec32317786f2506e3517c19e3cb4b, responsabilidad_service calcula monto_propuesto_mxn como faltantes fuera de tolerancia y calculado_por como actor; SQLBaseRepository FIELD_MAPPING Operativo_ResponsabilidadEconomica solo define monto_total, monto_justificado, monto_no_justificado, responsable_id y responsable_nombre; create/update transforman campo no mapeado a PascalCase sin validacion. cargos_service usa monto_propuesto_mxn y calculado_por como afectado. Identificar contrato funcional y persistencia de monto aprobado, asignacion del responsable real, server/sucursal, metadatos existentes y pruebas de calculo/aprobacion. Diferenciar monto no justificado de monto efectivamente aprobado, sin elegir equivalencia por inferencia ni introducir columnas paralelas. Entregar evidencia focalizada para correccion atomica e idempotente; no SQL LIVE, no modificaciones.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INVENTARIOS_FISICOS",
+    "conflict_domains": [
+      "INVENTARIOS_FISICOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
