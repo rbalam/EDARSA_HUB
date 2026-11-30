@@ -1,0 +1,64 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "WORKER_CONSOLE_ENTERPRISE_MENU_V1 = \"worker_console_enterprise_menu_v1\"\n\n_ALLOWED = {\n    CHAPUR_CONNECTION_DISCOVERY_V1,\n    CHAPUR_NORTE_OPERATIONAL_VISIBILITY_V1,\n    API_FACTORY_PERSISTENCE_STATE_V1,\n    CHAPUR_EXTERNAL_INTEGRATION_READINESS_V1,\n    SQL_RUNTIME_PRINCIPAL_PERMISSIONS_V1,\n    WORKER_OPERATIONS_SQL_STATE_V1,\n    WORKER_CONSOLE_ENTERPRISE_MENU_V1,\n}\n\n\ndef is_allowed_readonly_audit_profile(value: str) -> bool:\n    return str(value or \"\").strip() in _ALLOWED\n\n\ndef build_readonly_audit_checks(profile: str) -> List[Dict[str, Any]]:\n    name = str(profile or \"\").strip()\n",
+      "path": "tools/mirror_sync/readonly_audit_profiles.py",
+      "replacement": "WORKER_CONSOLE_ENTERPRISE_MENU_V1 = \"worker_console_enterprise_menu_v1\"\nCOMERCIAL_KPI_CATALOG_STATE_V1 = \"comercial_kpi_catalog_state_v1\"\n\n_ALLOWED = {\n    CHAPUR_CONNECTION_DISCOVERY_V1,\n    CHAPUR_NORTE_OPERATIONAL_VISIBILITY_V1,\n    API_FACTORY_PERSISTENCE_STATE_V1,\n    CHAPUR_EXTERNAL_INTEGRATION_READINESS_V1,\n    SQL_RUNTIME_PRINCIPAL_PERMISSIONS_V1,\n    WORKER_OPERATIONS_SQL_STATE_V1,\n    WORKER_CONSOLE_ENTERPRISE_MENU_V1,\n    COMERCIAL_KPI_CATALOG_STATE_V1,\n}\n\n\ndef is_allowed_readonly_audit_profile(value: str) -> bool:\n    return str(value or \"\").strip() in _ALLOWED\n\n\ndef build_readonly_audit_checks(profile: str) -> List[Dict[str, Any]]:\n    name = str(profile or \"\").strip()\n    if name == COMERCIAL_KPI_CATALOG_STATE_V1:\n        return [{\n            \"type\": \"sql_readonly_audit\",\n            \"source\": \"EDARSAHUB\",\n            \"max_rows\": 100,\n            \"queries\": [\n                {\n                    \"name\": \"comercial_catalog_identity\",\n                    \"sql\": \"SELECT DB_NAME() AS database_name,SUSER_SNAME() AS login_name,USER_NAME() AS database_user,HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','VIEW DEFINITION') AS can_view_database_metadata\",\n                },\n                {\n                    \"name\": \"comercial_catalog_definitions\",\n                    \"sql\": \"SELECT codigo,label,descripcion,formato,operacion,campo_base,numerador,denominador,excluye_propina,fuente_tabla,orden,version,activo,created_at,updated_at,COUNT(*) OVER() AS total_rows FROM dbo.Comercial_Metricas_Canonicas ORDER BY codigo\",\n                },\n                {\n                    \"name\": \"comercial_catalog_aliases\",\n                    \"sql\": \"SELECT sinonimo,metrica_codigo,activo,COUNT(*) OVER() AS total_rows FROM dbo.Comercial_Metricas_Sinonimos ORDER BY sinonimo\",\n                },\n                {\n                    \"name\": \"comercial_catalog_columns\",\n                    \"sql\": \"SELECT o.name AS object_name,c.name AS column_name,t.name AS type_name,c.max_length,c.precision,c.scale,c.is_nullable,c.is_identity,COUNT(*) OVER() AS total_rows FROM sys.objects o JOIN sys.columns c ON c.object_id=o.object_id JOIN sys.types t ON t.user_type_id=c.user_type_id WHERE o.schema_id=SCHEMA_ID('dbo') AND o.name IN ('Comercial_Metricas_Canonicas','Comercial_Metricas_Sinonimos') ORDER BY o.name,c.column_id\",\n                },\n                {\n                    \"name\": \"comercial_catalog_unique_keys\",\n                    \"sql\": \"SELECT o.name AS object_name,i.name AS index_name,i.is_unique,i.is_primary_key,i.is_disabled,i.has_filter,c.name AS column_name,ic.key_ordinal,COUNT(*) OVER() AS total_rows FROM sys.objects o JOIN sys.indexes i ON i.object_id=o.object_id JOIN sys.index_columns ic ON ic.object_id=i.object_id AND ic.index_id=i.index_id JOIN sys.columns c ON c.object_id=ic.object_id AND c.column_id=ic.column_id WHERE o.schema_id=SCHEMA_ID('dbo') AND o.name IN ('Comercial_Metricas_Canonicas','Comercial_Metricas_Sinonimos') AND i.is_unique=1 AND ic.key_ordinal>0 ORDER BY o.name,i.name,ic.key_ordinal\",\n                },\n                {\n                    \"name\": \"comercial_runtime_definition_fingerprint\",\n                    \"sql\": \"SELECT o.name AS object_name,o.type_desc,CONVERT(varchar(64),HASHBYTES('SHA2_256',OBJECT_DEFINITION(o.object_id)),2) AS definition_sha256,COUNT(*) OVER() AS total_rows FROM sys.objects o WHERE o.schema_id=SCHEMA_ID('dbo') AND o.name IN ('Comercial_KPIs_Diarios_v2','Comercial_Ventas_Dia_Abiertas_v2','vw_Comercial_KPIs_Diarios_v2_Runtime') ORDER BY o.name\",\n                },\n            ],\n        }]\n",
+      "source_sha256": "fc03f50211a3fefffbb283e9d89e0f1fa7e39091887f5fb21681ccaeb0b5b06b",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"Sealed READ_ONLY SQL profile for Comercial KPI catalog and Runtime fingerprint.\"\"\"\nimport pytest\nfrom tools.mirror_sync import readonly_audit_profiles as profiles\n\n\ndef test_profile_is_allowlisted_and_select_only():\n    code = profiles.COMERCIAL_KPI_CATALOG_STATE_V1\n    assert profiles.is_allowed_readonly_audit_profile(code)\n    check, = profiles.build_readonly_audit_checks(code)\n    assert check[\"type\"] == \"sql_readonly_audit\"\n    assert check[\"source\"] == \"EDARSAHUB\"\n    assert check[\"max_rows\"] == 100\n    assert len(check[\"queries\"]) == 6\n    assert {q[\"name\"] for q in check[\"queries\"]} == {\n        \"comercial_catalog_identity\",\n        \"comercial_catalog_definitions\",\n        \"comercial_catalog_aliases\",\n        \"comercial_catalog_columns\",\n        \"comercial_catalog_unique_keys\",\n        \"comercial_runtime_definition_fingerprint\",\n    }\n    for q in check[\"queries\"]:\n        sql = q[\"sql\"]\n        upper = sql.upper()\n        assert upper.startswith(\"SELECT \")\n        assert \";\" not in sql and \"--\" not in sql and \"/*\" not in sql\n        for forbidden in (\" INSERT \", \" UPDATE \", \" DELETE \", \" MERGE \", \" DROP \", \" ALTER \", \" CREATE \", \" EXEC \", \" GRANT \", \" DENY \", \" REVOKE \"):\n            assert forbidden not in f\" {upper} \"\n        if q[\"name\"] != \"comercial_catalog_identity\":\n            assert \"COUNT(*) OVER() AS total_rows\" in sql\n\n\ndef test_definitions_include_inactive_records_and_runtime_fingerprint():\n    check, = profiles.build_readonly_audit_checks(profiles.COMERCIAL_KPI_CATALOG_STATE_V1)\n    by_name = {q[\"name\"]: q[\"sql\"] for q in check[\"queries\"]}\n    assert \"activo\" in by_name[\"comercial_catalog_definitions\"]\n    assert \"activo\" in by_name[\"comercial_catalog_aliases\"]\n    assert \"WHERE activo=1\" not in by_name[\"comercial_catalog_definitions\"]\n    assert \"WHERE activo=1\" not in by_name[\"comercial_catalog_aliases\"]\n    assert \"OBJECT_DEFINITION\" in by_name[\"comercial_runtime_definition_fingerprint\"]\n    assert \"HASHBYTES('SHA2_256'\" in by_name[\"comercial_runtime_definition_fingerprint\"]\n\n\ndef test_unknown_profile_is_not_allowlisted():\n    assert not profiles.is_allowed_readonly_audit_profile(\"comercial_kpi_catalog_unknown\")\n",
+      "path": "backend/tests/test_comercial_kpi_catalog_native_audit_profile.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-COMERCIAL-G2D-NATIVE-PROFILE-R2",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/readonly_audit_profiles.py",
+        "backend/tests/test_comercial_kpi_catalog_native_audit_profile.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_comercial_kpi_catalog_native_audit_profile.py",
+        "backend/tests/test_worker_named_readonly_audit_profiles.py",
+        "backend/tests/test_worker_sql_migration_semantic_gate19.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-1B171D1134412F69868B9A0D",
+  "mode": "MUTATION",
+  "objective": "Preparar perfil nativo sellado READ_ONLY_SQL Comercial de seis consultas para catalogo, alias, estructura, indices unicos y huella de objetos Runtime. No contiene DML ni concede escritura ni toca Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
