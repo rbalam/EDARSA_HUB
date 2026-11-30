@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/core/server_registry.py",
+          "backend/modules/api_connections/assignment_repository.py",
+          "backend/core/connection_resolver.py"
+        ],
+        "search_terms": [
+          "oauth",
+          "client_id",
+          "client_secret",
+          "credential_version",
+          "credential_ref",
+          "auth_type",
+          "get_decrypted_credentials",
+          "rol_conexion",
+          "ambiente",
+          "environment"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-61444598B37AB187E35EFF98",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-INTEGRATIONSTO-CONEXIONESCOMU-41A5410D6486837F INTEGRATIONS_TOAST->CONEXIONES_COMUNICACIONES] Delegar al dominio CONEXIONES_COMUNICACIONES el contrato canonico de credenciales OAuth machine-client para sincronizacion Toast y otros proveedores. Reutilizar auditoria certificada SEM-REQUEST-C7C04D5BB99EBCFC3D666F5B: universal_test_routes get_api_connection_access_result valida SERVIDORES_VER y empresa, pero get_api_connection_with_secret es API_LOCAL y admite fallback plaintext; no es suficiente para machine-client ni permiso de sincronizacion por unidad. Identificar almacenamiento canonico existente de clientId/clientSecret cifrado y version opaca de credencial, autorizacion efectiva de servicio por conexion/empresa/unidad/ambiente antes del descifrado, origen autorizado y revocacion; especificar contrato reutilizable sin exponer secretos ni modificar consumidores legacy. Coordinar SEC_RBAC si falta permiso de sincronizacion. No repetir auditoria ni crear tablas, credenciales, cache, permiso o endpoint paralelo. READ_ONLY, sin consultas LIVE, DDL/DML, cambios de codigo ni Produccion. Devolver contrato verificable y plan reversible de implementacion si requiere autorizacion separada.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
