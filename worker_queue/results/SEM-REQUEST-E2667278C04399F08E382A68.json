@@ -1,0 +1,80 @@
+{
+  "base_sha": "1cef478a27cc43a41f8131a1fdd0f6afe367e8ed",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_SQL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-11-30T14:38:34Z",
+  "execution_base_sha": "1cef478a27cc43a41f8131a1fdd0f6afe367e8ed",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-E2667278C04399F08E382A68",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-11-30T14:46:21Z",
+  "quality_gate": "PASS",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "sql_readonly_evidence": {
+    "checks": [
+      {
+        "connection": "readonly_sql_connection:default",
+        "evidence": [
+          {
+            "columns": [
+              "database_name",
+              "login_name",
+              "database_user",
+              "menu_select_allowed",
+              "module_select_allowed"
+            ],
+            "name": "cajas_navigation_identity",
+            "row_count_returned": 1,
+            "rows": [
+              [
+                "EDARSAHUB",
+                "HRLectura",
+                "HRLectura",
+                1,
+                1
+              ]
+            ],
+            "truncated": false
+          },
+          {
+            "columns": [
+              "total_rows",
+              "menu_code",
+              "menu_path",
+              "menu_active",
+              "module_code",
+              "module_active"
+            ],
+            "name": "cajas_navigation_exact_route",
+            "row_count_returned": 1,
+            "rows": [
+              [
+                "0",
+                null,
+                null,
+                null,
+                null,
+                null
+              ]
+            ],
+            "truncated": false
+          }
+        ],
+        "mode": "READ_ONLY_SQL",
+        "status": "PASS"
+      }
+    ]
+  },
+  "started_at_utc": "2026-11-30T14:38:33Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente auditorias SQL de solo lectura mediante la conexion canonica HRLectura, materializo todos los entregables requeridos y no modifico repositorio, base ni Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
