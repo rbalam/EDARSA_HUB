@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-5A1385697FF95A27E804F466"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-FF990C31E767173B6E9FA0B6",
+  "mode": "READ_ONLY",
+  "objective": "Gate8F5I targeted READ_ONLY detail extraction of already certified handoff resolution job SEM-REQUEST-5A1385697FF95A27E804F466. Recover precise evidence, distinguish static audit from semantic fulfillment. Avoid duplicate audits and new mutation, LIVE SQL, Production; report actual next blocker for existing HO-RH-SQLCONNECTIONS-482C5922D399BA67.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "RH",
+    "conflict_domains": [
+      "RH"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
