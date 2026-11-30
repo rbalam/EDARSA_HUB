@@ -1,0 +1,51 @@
+{
+  "actions": [
+    {
+      "anchor": "    \"comercial.clientes\": {",
+      "path": "frontend/src/config/enterpriseNavigationRegistry.json",
+      "replacement": "    \"comercial.cajas_incidencias\": {\n      \"groupId\": \"comercial-clientes\",\n      \"sectionId\": \"operacion-comercial\",\n      \"label\": \"Incidencias de Cajas\",\n      \"expectedPath\": \"/comercial/cajas/incidencias\",\n      \"order\": 25,\n      \"status\": \"comingSoon\"\n    },\n",
+      "source_sha256": "af1182de0b71ac84538fbd18eaaffcc2a9a01c6cb9bea37cab27a5e3a6d5a12d",
+      "type": "insert_before"
+    }
+  ],
+  "authorization_ref": "GO-JARVIS-IMP07B2C-CAJAS-NAV-CLASSIFICATION",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_worker_console_enterprise_menu_contract.py",
+        "backend/tests/test_incidencias_caja_routes.py",
+        "backend/tests/test_worker_cajas_navigation_metadata_profile.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-B7FD2D120DBC494935694A63",
+  "mode": "MUTATION",
+  "objective": "JARVIS IMP-07B2C: aplicar exclusivamente la clasificación comingSoon de la ruta existente /comercial/cajas/incidencias en el registro Enterprise; sin alta SQL, permisos nuevos, exenciones, activación ni cambios de ruta. Ejecutar verificaciones autorizadas y devolver evidencia certificada. Desarrollo exclusivamente.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "ARQ_COMMITS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "ARQ_COMMITS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
