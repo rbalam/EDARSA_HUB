@@ -3070,6 +3070,9 @@ def preflight_semantic_objective(
             allowed_keys = set(meta.get("allowed_constraints", ()))
             if set(constraints.keys()) - allowed_keys:
                 raise WorkerIngressError("SEMANTIC_CONSTRAINTS_UNSUPPORTED")
+            required_keys = set(meta.get("required_constraints", ()))
+            if required_keys - set(constraints.keys()):
+                raise WorkerIngressError("SEMANTIC_REQUIRED_CONSTRAINTS_MISSING")
             if capability.code == "PREPARED_CHANGE_LIFECYCLE":
                 from tools.mirror_sync import worker_lifecycle_recovery as lifecycle_mod
 

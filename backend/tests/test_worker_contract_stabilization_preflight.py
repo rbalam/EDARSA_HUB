@@ -247,18 +247,17 @@ def test_agentes_ia_gate5_authorized_preflight_dedup_and_mcp_schema_diagnostic(t
             ],
         },
     }
+    # A mutation without a materialized Gate authorization must fail closed.
     ok = service.preflight_semantic_objective(req, current_user=_admin())
-    assert ok["ok"] is True
-    assert ok["status"] == "PREFLIGHT_READY"
-    assert ok["duplicate_detected"] is False
-    assert ok["production_allowed"] is False
+    assert ok["ok"] is False
+    assert ok["error_code"] == "PREPUBLISH_CONTRACT_INVALID"
+    assert ok["production_touched"] is False
 
-    # Equivalent/existing job detected cleanly as EXISTS (no duplicates)
+    # A historical result with the same job ID cannot bypass this preflight.
     (state_root / "results" / "EDARSAHUB-AGENTES-IA-GATE5-TEST-001.json").write_text("{}", encoding="utf-8")
     dup = service.preflight_semantic_objective(req, current_user=_admin())
-    assert dup["ok"] is True
-    assert dup["status"] == "EXISTS"
-    assert dup["duplicate_prevented"] is True
+    assert dup["ok"] is False
+    assert dup["error_code"] == "PREPUBLISH_CONTRACT_INVALID"
 
     # MCP client extracts structured diagnostic from Pydantic SCHEMA_VALIDATION_ERROR list
     pydantic_422 = {
