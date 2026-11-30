@@ -1,0 +1,57 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/modules/ia_assistant/service.py",
+          "backend/modules/ia_assistant/routes.py",
+          "backend/modules/ia_assistant/access.py",
+          "backend/modules/ia_assistant/inference_policy.py",
+          "backend/core/ai_gateway_policy_adapter.py",
+          "backend/core/agent_execution_gate.py",
+          "backend/core/agent_capability_policy.py",
+          "backend/tests/test_ia_assistant_inference_policy.py"
+        ],
+        "search_terms": [
+          "LlmChat",
+          "with_model",
+          "send_message",
+          "Usage",
+          "prompt_tokens",
+          "completion_tokens",
+          "ModelCandidate",
+          "PolicyContext",
+          "prepare_public_inference_route"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-7E291C7DF6B83A0D925A1F3E",
+  "mode": "READ_ONLY",
+  "objective": "JARVIS IMP-01A3A: inspección focalizada para materializar diseño compatibilidad IA Assistant con AI Gateway existente. Revisar _send_llm, enviar_mensaje, plan_system_queries, plan_contextual_actions, access/RBAC, inference_policy y adapters. Determinar seam mínimo para sustituir proveedor/modelo fijo por preparación de ruta canónica y ejecución compatible; derivación de PolicyContext/ModelCandidate desde fuentes confiables; conservación de UX/respuestas/sesiones; disponibilidad de usage real. Documentar riesgo de prompt/context egress: contexto SQL autorizado no implica clasificación PUBLIC. Reutilizar AI Gateway, Execution Gate y contrato Gate3 ya certificado. Sin router paralelo, sin asumir catálogos inexistentes, sin cambio código/SQL, sin secretos/filas, sin egress ni Producción. Entregar gaps, pruebas y rollback.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "UNIVERSAL_AI_INTEGRATION",
+    "conflict_domains": [
+      "UNIVERSAL_AI_INTEGRATION"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
