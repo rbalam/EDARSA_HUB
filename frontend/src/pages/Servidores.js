@@ -15,6 +15,7 @@ import { Switch } from '@/components/ui/switch';
 import { Plus, Edit, Trash2, Database, Settings, Loader2, Check, Filter, Code, CheckCircle2, AlertCircle, Wifi, WifiOff, Globe, Link2, Clock, Zap, Building2, Eye, EyeOff, RefreshCw, GripVertical, TestTube2, AlertTriangle, Play, Table2, LayoutGrid, List, Minus, Maximize2, X, Move, Mail, History, ScrollText, User } from 'lucide-react';
 import { toast } from 'sonner';
 import RdpImportPreview from '@/components/RdpImportPreview';
+import EnterpriseTabLabel from '@/components/navigation/EnterpriseTabLabel';
 import QueryConfigWizard from '@/components/QueryConfigWizard';
 import UniversalQueryTester from '@/components/UniversalQueryTester';
 import { formatNombreSucursal } from '@/lib/formatSucursal';
@@ -1694,7 +1695,9 @@ const Servidores = () => {
             <Code className="h-4 w-4" />
             API Factory
           </TabsTrigger>
-          <TabsTrigger value="remote-access">Acceso remoto</TabsTrigger>
+          <TabsTrigger value="remote-access" data-enterprise-tab-id="sistema.servidores.remote-access">
+            <EnterpriseTabLabel tabId="sistema.servidores.remote-access">Acceso remoto</EnterpriseTabLabel>
+          </TabsTrigger>
           <TabsTrigger value="bitacora" className="flex items-center gap-2" data-testid="tab-bitacora-core">
             <History className="h-4 w-4" />
             Bitácora
