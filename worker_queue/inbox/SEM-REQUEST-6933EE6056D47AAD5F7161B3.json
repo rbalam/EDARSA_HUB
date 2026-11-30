@@ -1,0 +1,62 @@
+{
+  "actions": [
+    {
+      "anchor": "def _sql_readonly_profile_audit_builder(request: Mapping[str, Any]) -> dict[str, Any]:\n",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "# Sealed navigation catalog lookup for an existing Cajas route. This is\n# metadata discovery only: the result cannot grant a permission or a menu.\nregister_sql_readonly_profile(\n    SqlReadonlyProfile(\n        profile_code=\"CAJAS_INCIDENCIAS_NAVIGATION_METADATA\",\n        description=\"Identidad y metadatos de menu SQL para la ruta exacta de incidencias de caja; sin datos de negocio, usuarios ni roles.\",\n        bounded_contexts=(\"ARQ_COMMITS\", \"COMERCIAL_POS\"),\n        queries=(\n            {\n                \"name\": \"cajas_navigation_identity\",\n                \"sql\": (\n                    \"SELECT DB_NAME() AS database_name, SUSER_SNAME() AS login_name, \"\n                    \"USER_NAME() AS database_user, \"\n                    \"HAS_PERMS_BY_NAME('dbo.Sistema_ModulosMenus','OBJECT','SELECT') AS menu_select_allowed, \"\n                    \"HAS_PERMS_BY_NAME('dbo.Sistema_Modulos','OBJECT','SELECT') AS module_select_allowed\"\n                ),\n            },\n            {\n                \"name\": \"cajas_navigation_exact_route\",\n                \"sql\": (\n                    \"WITH target_menu AS (\"\n                    \"SELECT m.Codigo AS menu_code, m.Ruta AS menu_path, \"\n                    \"m.Activo AS menu_active, mo.Codigo AS module_code, \"\n                    \"mo.Activo AS module_active \"\n                    \"FROM dbo.Sistema_ModulosMenus m \"\n                    \"LEFT JOIN dbo.Sistema_Modulos mo ON mo.ModuloID=m.ModuloID \"\n                    \"WHERE m.Ruta='/comercial/cajas/incidencias') \"\n                    \"SELECT n.total_rows, t.menu_code,t.menu_path,t.menu_active,\"\n                    \"t.module_code,t.module_active \"\n                    \"FROM (SELECT COUNT_BIG(*) AS total_rows FROM target_menu) n \"\n                    \"LEFT JOIN target_menu t ON 1=1 \"\n                    \"ORDER BY t.menu_code\"\n                ),\n            },\n        ),\n    )\n)\n\n\n",
+      "source_sha256": "299c4b1ab7e813b1d567a9eeedccea6de6d6feafd901bc25e66dac54c2ec6adc",
+      "type": "insert_before"
+    },
+    {
+      "content": "\"\"\"Sealed exact-route navigation lookup, without SQL execution or permissions.\"\"\"\nimport pytest\n\nfrom modules.worker_ingress import semantic_capabilities as sem\n\nPROFILE = \"CAJAS_INCIDENCIAS_NAVIGATION_METADATA\"\n\n\ndef test_profile_is_exact_readonly_catalog_metadata():\n    profile = sem.sql_readonly_profiles()[PROFILE]\n    assert profile.bounded_contexts == (\"ARQ_COMMITS\", \"COMERCIAL_POS\")\n    assert profile.source == \"EDARSAHUB\"\n    assert profile.login_policy == \"HRLectura\"\n    assert profile.read_only is True\n    identity, route = profile.queries\n    assert identity[\"name\"] == \"cajas_navigation_identity\"\n    assert route[\"name\"] == \"cajas_navigation_exact_route\"\n    assert \"HAS_PERMS_BY_NAME\" in identity[\"sql\"]\n    sql = route[\"sql\"]\n    assert \"WHERE m.Ruta='/comercial/cajas/incidencias'\" in sql\n    assert \"FROM dbo.Sistema_ModulosMenus m\" in sql\n    assert \"LEFT JOIN dbo.Sistema_Modulos mo ON mo.ModuloID=m.ModuloID\" in sql\n    assert \"COUNT_BIG(*) AS total_rows\" in sql\n    assert \"LEFT JOIN target_menu t ON 1=1\" in sql\n    assert \"SELECT *\" not in sql.upper()\n    assert \"dbo.Usuario_\" not in sql\n    assert \"dbo.Finanzas_\" not in sql\n    for query in profile.queries:\n        assert sem._validate_readonly_sql_query(query) == query\n\n\n@pytest.mark.parametrize(\"domain\", [\"ARQ_COMMITS\", \"COMERCIAL_POS\"])\ndef test_builder_uses_sealed_profile_without_actions(domain):\n    plan = sem._sql_readonly_profile_audit_builder({\n        \"bounded_context\": domain,\n        \"mode\": \"READ_ONLY_SQL\",\n        \"constraints\": {\"profile_code\": PROFILE},\n    })\n    assert plan[\"actions\"] == []\n    assert plan[\"checks\"] == [{\n        \"type\": \"sql_readonly_audit\",\n        \"source\": \"EDARSAHUB\",\n        \"profile_code\": PROFILE,\n        \"queries\": list(sem.sql_readonly_profiles()[PROFILE].queries),\n    }]\n\n\n@pytest.mark.parametrize(\"domain\", [\"IA_ASSISTANT\", \"RH\", \"WORKER_CONTROL_PLANE\"])\ndef test_other_domains_are_denied(domain):\n    with pytest.raises(sem.SemanticCapabilityError, match=\"SEMANTIC_SQL_PROFILE_DOMAIN_FORBIDDEN\"):\n        sem._sql_readonly_profile_audit_builder({\n            \"bounded_context\": domain,\n            \"constraints\": {\"profile_code\": PROFILE},\n        })\n\n\n@pytest.mark.parametrize(\"extra\", [{\"sql\": \"SELECT 1\"}, {\"route\": \"/other\"}])\ndef test_callers_cannot_override_sql_or_route(extra):\n    with pytest.raises(sem.SemanticCapabilityError, match=\"SEMANTIC_CONSTRAINTS_UNSUPPORTED\"):\n        sem._sql_readonly_profile_audit_builder({\n            \"bounded_context\": \"COMERCIAL_POS\",\n            \"constraints\": {\"profile_code\": PROFILE, **extra},\n        })\n",
+      "path": "backend/tests/test_worker_cajas_navigation_metadata_profile.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-JARVIS-IMP07B2A-CAJAS-NAV-METADATA",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_worker_cajas_navigation_metadata_profile.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_cajas_navigation_metadata_profile.py",
+        "backend/tests/test_worker_ia_inference_schema_metadata_profile.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-6933EE6056D47AAD5F7161B3",
+  "mode": "MUTATION",
+  "objective": "Autorizar exclusivamente IMP-07B2A paquete PREP-WORKER_CONTROL-2B39496748FA SHA256 2b39496748fa68f27c8176ad05b6eb00138e31dbfdc17d3f87b655c49026e545: registrar perfil sellado de lectura de menú exacto Cajas mediante HRLectura, reutilizando SQL_READONLY_PROFILE_AUDIT y pruebas. Dos archivos en Desarrollo; sin ejecutar SQL, alterar tablas, permisos, navegación, Guardian ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
