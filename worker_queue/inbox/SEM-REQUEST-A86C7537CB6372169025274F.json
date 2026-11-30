@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "profile_code": "IA_INFERENCE_CATALOG_METADATA",
+      "queries": [
+        {
+          "name": "ia_catalog_metadata_identity",
+          "sql": "SELECT DB_NAME() AS database_name, SUSER_SNAME() AS login_name, USER_NAME() AS database_user, HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','VIEW DEFINITION') AS database_metadata_visibility"
+        },
+        {
+          "name": "ia_catalog_metadata_objects",
+          "sql": "WITH target_objects AS (SELECT o.object_id, s.name AS schema_name, o.name AS object_name, o.type AS object_type FROM sys.objects o JOIN sys.schemas s ON s.schema_id=o.schema_id WHERE o.is_ms_shipped=0 AND o.type IN ('U','V') AND (LOWER(s.name) IN ('ia','ai','llm','ai_gateway','agent_harness','jarvis') OR LOWER(o.name) LIKE 'ia[_]%' OR LOWER(o.name) LIKE 'ai[_]%' OR LOWER(o.name) LIKE 'llm[_]%' OR LOWER(o.name) LIKE 'jarvis[_]%' OR LOWER(o.name) LIKE '%[_]ia[_]%' OR LOWER(o.name) LIKE '%[_]ai[_]%' OR LOWER(o.name) LIKE '%[_]ia' OR LOWER(o.name) LIKE '%[_]ai' OR LOWER(o.name) LIKE '%inferencia%' OR LOWER(o.name) LIKE '%inference%' OR LOWER(o.name) LIKE '%aigateway%' OR LOWER(o.name) LIKE '%ai[_]gateway%' OR LOWER(o.name) LIKE '%llm%' OR LOWER(o.name) LIKE '%agent[_]harness%')), candidate_objects AS (SELECT o.object_id, s.name AS schema_name, o.name AS object_name, o.type AS object_type FROM sys.objects o JOIN sys.schemas s ON s.schema_id=o.schema_id WHERE o.is_ms_shipped=0 AND o.type IN ('U','V') AND NOT EXISTS (SELECT 1 FROM target_objects p WHERE p.object_id=o.object_id) AND NOT (s.name='dbo' AND o.name IN ('Servidores_Conexiones','Servidores_ConexionEstado','Sistema_ServidoresConexionEstado','Sistema_ConfiguracionOperativa')) AND (LOWER(s.name)='finops' OR LOWER(o.name) LIKE '%finops%' OR LOWER(o.name) LIKE 'sistema[_]config%' OR LOWER(o.name) LIKE 'global[_]config%' OR ((LOWER(o.name) LIKE '%model%' OR LOWER(o.name) LIKE '%proveedor%' OR LOWER(o.name) LIKE '%provider%') AND (LOWER(o.name) LIKE '%tarif%' OR LOWER(o.name) LIKE '%cost%' OR LOWER(o.name) LIKE '%price%' OR LOWER(o.name) LIKE '%consum%' OR LOWER(o.name) LIKE '%budget%' OR LOWER(o.name) LIKE '%presupuest%' OR LOWER(o.name) LIKE '%politic%' OR LOWER(o.name) LIKE '%policy%' OR LOWER(o.name) LIKE '%catalog%' OR LOWER(o.name) LIKE '%token%' OR LOWER(o.name) LIKE '%limit%')) OR (EXISTS (SELECT 1 FROM sys.columns m WHERE m.object_id=o.object_id AND (LOWER(m.name) LIKE '%model%' OR LOWER(m.name) LIKE '%proveedor%' OR LOWER(m.name) LIKE '%provider%')) AND EXISTS (SELECT 1 FROM sys.columns b WHERE b.object_id=o.object_id AND (LOWER(b.name) LIKE '%token%' OR LOWER(b.name) LIKE '%cost%' OR LOWER(b.name) LIKE '%tarif%' OR LOWER(b.name) LIKE '%budget%' OR LOWER(b.name) LIKE '%presupuest%' OR LOWER(b.name) LIKE '%limit%'))))) SELECT schema_name,object_name,object_type, COUNT_BIG(*) OVER() AS total_rows FROM candidate_objects ORDER BY schema_name,object_name"
+        },
+        {
+          "name": "ia_catalog_metadata_columns",
+          "sql": "WITH target_objects AS (SELECT o.object_id, s.name AS schema_name, o.name AS object_name, o.type AS object_type FROM sys.objects o JOIN sys.schemas s ON s.schema_id=o.schema_id WHERE o.is_ms_shipped=0 AND o.type IN ('U','V') AND (LOWER(s.name) IN ('ia','ai','llm','ai_gateway','agent_harness','jarvis') OR LOWER(o.name) LIKE 'ia[_]%' OR LOWER(o.name) LIKE 'ai[_]%' OR LOWER(o.name) LIKE 'llm[_]%' OR LOWER(o.name) LIKE 'jarvis[_]%' OR LOWER(o.name) LIKE '%[_]ia[_]%' OR LOWER(o.name) LIKE '%[_]ai[_]%' OR LOWER(o.name) LIKE '%[_]ia' OR LOWER(o.name) LIKE '%[_]ai' OR LOWER(o.name) LIKE '%inferencia%' OR LOWER(o.name) LIKE '%inference%' OR LOWER(o.name) LIKE '%aigateway%' OR LOWER(o.name) LIKE '%ai[_]gateway%' OR LOWER(o.name) LIKE '%llm%' OR LOWER(o.name) LIKE '%agent[_]harness%')), candidate_objects AS (SELECT o.object_id, s.name AS schema_name, o.name AS object_name, o.type AS object_type FROM sys.objects o JOIN sys.schemas s ON s.schema_id=o.schema_id WHERE o.is_ms_shipped=0 AND o.type IN ('U','V') AND NOT EXISTS (SELECT 1 FROM target_objects p WHERE p.object_id=o.object_id) AND NOT (s.name='dbo' AND o.name IN ('Servidores_Conexiones','Servidores_ConexionEstado','Sistema_ServidoresConexionEstado','Sistema_ConfiguracionOperativa')) AND (LOWER(s.name)='finops' OR LOWER(o.name) LIKE '%finops%' OR LOWER(o.name) LIKE 'sistema[_]config%' OR LOWER(o.name) LIKE 'global[_]config%' OR ((LOWER(o.name) LIKE '%model%' OR LOWER(o.name) LIKE '%proveedor%' OR LOWER(o.name) LIKE '%provider%') AND (LOWER(o.name) LIKE '%tarif%' OR LOWER(o.name) LIKE '%cost%' OR LOWER(o.name) LIKE '%price%' OR LOWER(o.name) LIKE '%consum%' OR LOWER(o.name) LIKE '%budget%' OR LOWER(o.name) LIKE '%presupuest%' OR LOWER(o.name) LIKE '%politic%' OR LOWER(o.name) LIKE '%policy%' OR LOWER(o.name) LIKE '%catalog%' OR LOWER(o.name) LIKE '%token%' OR LOWER(o.name) LIKE '%limit%')) OR (EXISTS (SELECT 1 FROM sys.columns m WHERE m.object_id=o.object_id AND (LOWER(m.name) LIKE '%model%' OR LOWER(m.name) LIKE '%proveedor%' OR LOWER(m.name) LIKE '%provider%')) AND EXISTS (SELECT 1 FROM sys.columns b WHERE b.object_id=o.object_id AND (LOWER(b.name) LIKE '%token%' OR LOWER(b.name) LIKE '%cost%' OR LOWER(b.name) LIKE '%tarif%' OR LOWER(b.name) LIKE '%budget%' OR LOWER(b.name) LIKE '%presupuest%' OR LOWER(b.name) LIKE '%limit%'))))) SELECT o.schema_name,o.object_name,c.column_id,c.name AS column_name, ty.name AS type_name,c.max_length,c.precision,c.scale,c.is_nullable, COUNT_BIG(*) OVER() AS total_rows FROM candidate_objects o JOIN sys.columns c ON c.object_id=o.object_id JOIN sys.types ty ON ty.user_type_id=c.user_type_id ORDER BY o.schema_name,o.object_name,c.column_id"
+        },
+        {
+          "name": "ia_catalog_metadata_relationships",
+          "sql": "WITH target_objects AS (SELECT o.object_id, s.name AS schema_name, o.name AS object_name, o.type AS object_type FROM sys.objects o JOIN sys.schemas s ON s.schema_id=o.schema_id WHERE o.is_ms_shipped=0 AND o.type IN ('U','V') AND (LOWER(s.name) IN ('ia','ai','llm','ai_gateway','agent_harness','jarvis') OR LOWER(o.name) LIKE 'ia[_]%' OR LOWER(o.name) LIKE 'ai[_]%' OR LOWER(o.name) LIKE 'llm[_]%' OR LOWER(o.name) LIKE 'jarvis[_]%' OR LOWER(o.name) LIKE '%[_]ia[_]%' OR LOWER(o.name) LIKE '%[_]ai[_]%' OR LOWER(o.name) LIKE '%[_]ia' OR LOWER(o.name) LIKE '%[_]ai' OR LOWER(o.name) LIKE '%inferencia%' OR LOWER(o.name) LIKE '%inference%' OR LOWER(o.name) LIKE '%aigateway%' OR LOWER(o.name) LIKE '%ai[_]gateway%' OR LOWER(o.name) LIKE '%llm%' OR LOWER(o.name) LIKE '%agent[_]harness%')), candidate_objects AS (SELECT o.object_id, s.name AS schema_name, o.name AS object_name, o.type AS object_type FROM sys.objects o JOIN sys.schemas s ON s.schema_id=o.schema_id WHERE o.is_ms_shipped=0 AND o.type IN ('U','V') AND NOT EXISTS (SELECT 1 FROM target_objects p WHERE p.object_id=o.object_id) AND NOT (s.name='dbo' AND o.name IN ('Servidores_Conexiones','Servidores_ConexionEstado','Sistema_ServidoresConexionEstado','Sistema_ConfiguracionOperativa')) AND (LOWER(s.name)='finops' OR LOWER(o.name) LIKE '%finops%' OR LOWER(o.name) LIKE 'sistema[_]config%' OR LOWER(o.name) LIKE 'global[_]config%' OR ((LOWER(o.name) LIKE '%model%' OR LOWER(o.name) LIKE '%proveedor%' OR LOWER(o.name) LIKE '%provider%') AND (LOWER(o.name) LIKE '%tarif%' OR LOWER(o.name) LIKE '%cost%' OR LOWER(o.name) LIKE '%price%' OR LOWER(o.name) LIKE '%consum%' OR LOWER(o.name) LIKE '%budget%' OR LOWER(o.name) LIKE '%presupuest%' OR LOWER(o.name) LIKE '%politic%' OR LOWER(o.name) LIKE '%policy%' OR LOWER(o.name) LIKE '%catalog%' OR LOWER(o.name) LIKE '%token%' OR LOWER(o.name) LIKE '%limit%')) OR (EXISTS (SELECT 1 FROM sys.columns m WHERE m.object_id=o.object_id AND (LOWER(m.name) LIKE '%model%' OR LOWER(m.name) LIKE '%proveedor%' OR LOWER(m.name) LIKE '%provider%')) AND EXISTS (SELECT 1 FROM sys.columns b WHERE b.object_id=o.object_id AND (LOWER(b.name) LIKE '%token%' OR LOWER(b.name) LIKE '%cost%' OR LOWER(b.name) LIKE '%tarif%' OR LOWER(b.name) LIKE '%budget%' OR LOWER(b.name) LIKE '%presupuest%' OR LOWER(b.name) LIKE '%limit%'))))) SELECT o.schema_name,o.object_name,pc.name AS column_name, rs.name AS referenced_schema,ro.name AS referenced_object, rc.name AS referenced_column,COUNT_BIG(*) OVER() AS total_rows FROM candidate_objects o JOIN sys.foreign_key_columns fkc ON fkc.parent_object_id=o.object_id JOIN sys.columns pc ON pc.object_id=o.object_id AND pc.column_id=fkc.parent_column_id JOIN sys.objects ro ON ro.object_id=fkc.referenced_object_id JOIN sys.schemas rs ON rs.schema_id=ro.schema_id JOIN sys.columns rc ON rc.object_id=ro.object_id AND rc.column_id=fkc.referenced_column_id ORDER BY o.schema_name,o.object_name,pc.name,rs.name,ro.name,rc.name"
+        }
+      ],
+      "source": "EDARSAHUB",
+      "type": "sql_readonly_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-A86C7537CB6372169025274F",
+  "mode": "READ_ONLY_SQL",
+  "objective": "JARVIS IMP-01A2F: ejecutar perfil sellado IA_INFERENCE_CATALOG_METADATA certificado en SEM-REQUEST-43258031F89C5D3B2D60760D; identificar candidatos de catalogos transversales inferencia y FinOps, identidad EDARSAHUB HRLectura, objetos columnas y FK, sin filas de negocio ni secretos ni modificaciones. Evaluar visibilidad y truncamiento; no repetir perfiles anteriores.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "IA_ASSISTANT",
+    "conflict_domains": [
+      "IA_ASSISTANT"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
