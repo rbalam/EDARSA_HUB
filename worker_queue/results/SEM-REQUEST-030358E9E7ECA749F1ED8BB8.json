@@ -1,0 +1,589 @@
+{
+  "base_sha": "560e1f165e93644876b2f942d89817e9c02f13e8",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-11-30T14:36:50Z",
+  "execution_base_sha": "560e1f165e93644876b2f942d89817e9c02f13e8",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-030358E9E7ECA749F1ED8BB8",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-11-30T14:48:01Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [],
+        "certification": "CERTIFIED_READ_ONLY",
+        "evidence_availability": {
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "repository_contract_evidence": "COMPLETE",
+          "sql_readonly_evidence": "NOT_APPLICABLE",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "COMPLETE",
+        "evidence_summary": {
+          "check_count": 1,
+          "entries_returned": 11,
+          "matched_files": 11,
+          "scanned_files": 12,
+          "skipped_sensitive": 10
+        },
+        "evidence_truncated": false,
+        "failed_checks": [],
+        "files_changed": [],
+        "percent_complete": 100,
+        "production_touched": false,
+        "quality_gate": "PASS",
+        "repository_contract_evidence": {
+          "checks": [
+            {
+              "evidence": [
+                {
+                  "candidate_ownership": "backend.modules.rbac_context_sql",
+                  "connections": [
+                    "get_sql_connection",
+                    "sql_first"
+                  ],
+                  "helpers": [
+                    "get_sql_connection"
+                  ],
+                  "imports": [
+                    "core.auth.sql_user_identity",
+                    "core.sql_first.db",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "connection",
+                    "cursor",
+                    "empresa_id",
+                    "get_user_context",
+                    "permission",
+                    "sucursal_id",
+                    "unidad_negocio_id"
+                  ],
+                  "path": "backend/modules/rbac_context_sql/context_service.py",
+                  "rbac_contracts": [
+                    "Usuario_Roles",
+                    "Usuario_RolesContexto"
+                  ],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "RBACContextService",
+                    "_matches_scope",
+                    "get_user_context"
+                  ],
+                  "tables_referenced": [
+                    "Sistema_Empresas",
+                    "Sistema_Modulos",
+                    "Sistema_Sucursales",
+                    "Unidades_Negocio",
+                    "Usuario_Acciones",
+                    "Usuario_Catalogo",
+                    "Usuario_Modulos",
+                    "Usuario_PermisosRolModulo",
+                    "Usuario_Roles",
+                    "Usuario_RolesContexto"
+                  ]
+                },
+                {
+                  "candidate_ownership": "backend.core.rbac_sql",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.rbac_sql.service"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "empresa_id",
+                    "permission"
+                  ],
+                  "path": "backend/core/rbac_sql/runtime.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "can_access_empresa_sql",
+                    "can_access_permission_sql",
+                    "can_access_servidor_sql",
+                    "can_access_sucursal_sql",
+                    "can_access_unidad_sql",
+                    "can_access_unit_metadata_sql",
+                    "get_permission_scope_by_code_sql",
+                    "get_scope_assignment_state_sql",
+                    "get_user_access_context_sql"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.core.rbac_sql",
+                  "connections": [
+                    "sql_first"
+                  ],
+                  "helpers": [],
+                  "imports": [
+                    "core.sql_first.db"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "empresa_id",
+                    "permission"
+                  ],
+                  "path": "backend/core/rbac_sql/service.py",
+                  "rbac_contracts": [
+                    "Usuario_Roles"
+                  ],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "RBACSQLService",
+                    "_has_superadmin_role",
+                    "build_context",
+                    "can_access_empresa",
+                    "can_access_permission",
+                    "can_access_servidor",
+                    "can_access_sucursal",
+                    "can_access_unidad",
+                    "can_access_unit_metadata",
+                    "get_effective_permissions",
+                    "get_empresas",
+                    "get_permission_scope_by_code",
+                    "get_roles",
+                    "get_scope_assignment_state",
+                    "get_servidores",
+                    "get_sucursales",
+                    "get_unidades"
+                  ],
+                  "tables_referenced": [
+                    "Servidores_Conexiones",
+                    "Sistema_SucursalServidorMapeo",
+                    "Sistema_Sucursales",
+                    "Unidades_Negocio",
+                    "Usuario_Acciones",
+                    "Usuario_EmpresasAsignacion",
+                    "Usuario_Modulos",
+                    "Usuario_PermisosRolModulo",
+                    "Usuario_Roles",
+                    "Usuario_RolesAsignacion",
+                    "Usuario_ServidoresAsignacion",
+                    "Usuario_SucursalesAsignacion"
+                  ]
+                },
+                {
+                  "candidate_ownership": "backend.core.rbac",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.corporate_filters.service",
+                    "core.unidades_service",
+                    "middleware",
+                    "schemas",
+                    "service"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "permission"
+                  ],
+                  "path": "backend/core/rbac/__init__.py",
+                  "rbac_contracts": [
+                    "Usuario_Roles"
+                  ],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.core.rbac",
+                  "connections": [
+                    "get_sql_connection",
+                    "sql_first"
+                  ],
+                  "helpers": [
+                    "get_sql_connection"
+                  ],
+                  "imports": [
+                    "core.corporate_filters.service",
+                    "core.rbac_helper_sql",
+                    "core.security",
+                    "core.sql_first.db",
+                    "core.unidades_service",
+                    "fastapi",
+                    "fastapi.security",
+                    "functools",
+                    "logging",
+                    "service",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "connection",
+                    "cursor",
+                    "permission"
+                  ],
+                  "path": "backend/core/rbac/middleware.py",
+                  "rbac_contracts": [
+                    "Usuario_Roles",
+                    "get_current_user"
+                  ],
+                  "routes": [
+                    "/cargos/{id}/aplicar",
+                    "/endpoint"
+                  ],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "RBACAllDependency",
+                    "RBACAnyDependency",
+                    "RBACDependency",
+                    "RBACExplicitDependency",
+                    "RBACExplicitDualDependency",
+                    "__call__",
+                    "__init__",
+                    "_get_db",
+                    "get_current_user_from_token",
+                    "get_current_user_with_permissions",
+                    "require_all_permissions",
+                    "require_any_permission",
+                    "require_explicit_permission",
+                    "require_explicit_permission_dual",
+                    "require_permission"
+                  ],
+                  "tables_referenced": [
+                    "Usuario_Acciones",
+                    "Usuario_Catalogo",
+                    "Usuario_Modulos",
+                    "Usuario_PermisosRolModulo",
+                    "Usuario_Roles",
+                    "Usuario_RolesAsignacion"
+                  ]
+                },
+                {
+                  "candidate_ownership": "backend.core.rbac",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.corporate_filters.service",
+                    "core.unidades_service",
+                    "datetime",
+                    "logging",
+                    "repository_sql",
+                    "typing",
+                    "uuid"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "sucursal_id"
+                  ],
+                  "path": "backend/core/rbac/repository.py",
+                  "rbac_contracts": [
+                    "Usuario_Roles"
+                  ],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "RBACRepository",
+                    "__init__",
+                    "_ensure_indexes",
+                    "asignar_rol",
+                    "create_permiso",
+                    "create_rol",
+                    "delete_rol",
+                    "get_all_permisos",
+                    "get_all_roles",
+                    "get_audit_logs",
+                    "get_nivel_jerarquia_usuario",
+                    "get_permiso_by_codigo",
+                    "get_permisos_usuario",
+                    "get_rol_by_id",
+                    "get_rol_by_nombre",
+                    "get_roles_usuario",
+                    "log_verificacion",
+                    "revocar_rol",
+                    "seed_permisos",
+                    "seed_roles",
+                    "update_rol"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.core.rbac",
+                  "connections": [
+                    "get_sql_connection",
+                    "sql_first"
+                  ],
+                  "helpers": [
+                    "get_sql_connection"
+                  ],
+                  "imports": [
+                    "core.corporate_filters.service",
+                    "core.sql_first.db",
+                    "core.unidades_service",
+                    "datetime",
+                    "json",
+                    "logging",
+                    "os",
+                    "pymssql",
+                    "typing",
+                    "uuid"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "commit",
+                    "connection",
+                    "cursor",
+                    "permission",
+                    "rollback",
+                    "sucursal_id"
+                  ],
+                  "path": "backend/core/rbac/repository_sql.py",
+                  "rbac_contracts": [
+                    "Usuario_Roles"
+                  ],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "RBACRepositorySQL",
+                    "__init__",
+                    "_get_connection",
+                    "_invalidate_cache",
+                    "_is_cache_valid",
+                    "asignar_rol",
+                    "create_rol",
+                    "delete_rol",
+                    "get_all_permisos",
+                    "get_all_roles",
+                    "get_audit_logs",
+                    "get_nivel_jerarquia_usuario",
+                    "get_permiso_by_codigo",
+                    "get_permisos_usuario",
+                    "get_rbac_repository_sql",
+                    "get_rol_by_id",
+                    "get_rol_by_nombre",
+                    "get_roles_usuario",
+                    "log_verificacion",
+                    "revocar_rol",
+                    "seed_permisos",
+                    "seed_roles",
+                    "update_rol"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.core.rbac",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.corporate_filters.service",
+                    "core.security",
+                    "core.unidades_service",
+                    "fastapi",
+                    "fastapi.security",
+                    "logging",
+                    "middleware",
+                    "os",
+                    "schemas",
+                    "service",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "permission",
+                    "sucursal_id"
+                  ],
+                  "path": "backend/core/rbac/routes.py",
+                  "rbac_contracts": [
+                    "get_current_user"
+                  ],
+                  "routes": [
+                    "/asignar",
+                    "/audit",
+                    "/mis-permisos",
+                    "/permisos",
+                    "/revocar",
+                    "/roles",
+                    "/roles/{rol_id}",
+                    "/usuario/{user_id}/permisos",
+                    "/verificar"
+                  ],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "_get_db",
+                    "actualizar_rol",
+                    "asignar_rol",
+                    "crear_rol",
+                    "eliminar_rol",
+                    "get_current_user",
+                    "get_rbac_service",
+                    "listar_permisos",
+                    "listar_roles",
+                    "obtener_audit_logs",
+                    "obtener_mis_permisos",
+                    "obtener_permisos_usuario",
+                    "obtener_rol",
+                    "revocar_rol",
+                    "verificar_permiso"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.core.rbac",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.corporate_filters.service",
+                    "core.unidades_service",
+                    "datetime",
+                    "enum",
+                    "pydantic",
+                    "typing",
+                    "uuid"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "sucursal_id"
+                  ],
+                  "path": "backend/core/rbac/schemas.py",
+                  "rbac_contracts": [
+                    "RBAC_Permisos"
+                  ],
+                  "routes": [],
+                  "scheduler_contracts": [
+                    "scheduler"
+                  ],
+                  "symbols": [
+                    "AccionPermiso",
+                    "AsignacionRol",
+                    "AsignacionRolCreate",
+                    "AsignacionRolResponse",
+                    "ModuloSistema",
+                    "Permiso",
+                    "PermisoCreate",
+                    "PermisoResponse",
+                    "PermisoUsuarioResponse",
+                    "RBACAuditLog",
+                    "RolRBAC",
+                    "RolRBACCreate",
+                    "RolRBACResponse",
+                    "RolRBACUpdate",
+                    "VerificacionPermisoResponse"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.core.rbac",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.corporate_filters.service",
+                    "core.unidades_service",
+                    "logging",
+                    "repository",
+                    "schemas",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "permission",
+                    "sucursal_id"
+                  ],
+                  "path": "backend/core/rbac/service.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "PermisoDenegadoError",
+                    "RBACService",
+                    "__init__",
+                    "_get_permisos_from_legacy_role",
+                    "asignar_rol_a_usuario",
+                    "check_all_permissions",
+                    "check_any_permission",
+                    "check_permission",
+                    "create_rol",
+                    "delete_rol",
+                    "ensure_initialized",
+                    "get_all_permisos",
+                    "get_all_roles",
+                    "get_audit_logs",
+                    "get_rbac_service",
+                    "get_rol",
+                    "get_user_permissions",
+                    "initialize",
+                    "require_permission",
+                    "revocar_rol_de_usuario",
+                    "update_rol"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.core.auth",
+                  "connections": [
+                    "get_sql_connection",
+                    "sql_first"
+                  ],
+                  "helpers": [
+                    "get_sql_connection"
+                  ],
+                  "imports": [
+                    "core.sql_first.db",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "connection",
+                    "cursor"
+                  ],
+                  "path": "backend/core/auth/sql_user_identity.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [
+                    "scheduler"
+                  ],
+                  "symbols": [
+                    "SystemPrincipalResolutionError",
+                    "enrich_current_user_with_sql_id",
+                    "resolve_alertas_scheduler_current_user",
+                    "resolve_sql_user_identity",
+                    "resolve_sql_usuario_id",
+                    "resolve_system_principal_current_user"
+                  ],
+                  "tables_referenced": [
+                    "Usuario_Catalogo"
+                  ]
+                }
+              ],
+              "mode": "READ_ONLY_REPOSITORY",
+              "status": "PASS",
+              "summary": {
+                "matched_files": 11,
+                "scanned_files": 12,
+                "skipped_sensitive": 10
+              },
+              "truncated": false
+            }
+          ]
+        },
+        "result_status": "READ_ONLY_COMPLETE",
+        "source_completed_at_utc": "2026-11-30T14:25:23Z",
+        "source_job_id": "SEM-REQUEST-6E6EF33AE424F0C75FC65294",
+        "source_terminal": true,
+        "tests": "PASS",
+        "work_completion": "COMPLETE"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-11-30T14:36:50Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
