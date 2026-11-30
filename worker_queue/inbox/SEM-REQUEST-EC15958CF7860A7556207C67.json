@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/modules/worker_ingress/",
+          "backend/tests/",
+          "tools/mirror_sync/"
+        ],
+        "search_terms": [
+          "HANDOFF_SUCCESSOR_ID_FIELDS_INVALID",
+          "existing_handoff_id",
+          "successor_spec",
+          "CROSS_DOMAIN_HANDOFF_REGISTER"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-EC15958CF7860A7556207C67",
+  "mode": "READ_ONLY",
+  "objective": "Diagnosticar exclusivamente en READ_ONLY el contrato del validador de handoffs, error HANDOFF_SUCCESSOR_ID_FIELDS_INVALID cuando se usa existing_handoff_id para FIN_MARGENES_RBAC Gate3. Identificar reglas exactas de identificadores source/dependency/successor, pruebas de update y procedimiento canónico para asignar executor sin duplicar el handoff existente. No modificar archivos ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
