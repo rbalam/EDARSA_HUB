@@ -1,0 +1,59 @@
+{
+  "actions": [
+    {
+      "content": "\"\"\"Parser seguro de comandos de asistencia WhatsApp; sin efectos SQL ni mensajes.\n\nEl adaptador futuro debera verificar firma del proveedor, PersonaID, RBAC,\nidempotencia y estado de jornada antes de realizar cualquier registro.\n\"\"\"\nfrom __future__ import annotations\nimport re\nimport unicodedata\nfrom enum import Enum\n\nclass AttendanceCommand(str, Enum):\n    ENTRADA = \"ENTRADA\"\n    PAUSA = \"PAUSA\"\n    REANUDAR = \"REANUDAR\"\n    SALIDA = \"SALIDA\"\n\n_COMMANDS = {\n    \"ENTRADA\": AttendanceCommand.ENTRADA,\n    \"INICIAR JORNADA\": AttendanceCommand.ENTRADA,\n    \"PAUSA\": AttendanceCommand.PAUSA,\n    \"INICIAR PAUSA\": AttendanceCommand.PAUSA,\n    \"REANUDAR\": AttendanceCommand.REANUDAR,\n    \"TERMINAR PAUSA\": AttendanceCommand.REANUDAR,\n    \"SALIDA\": AttendanceCommand.SALIDA,\n    \"TERMINAR JORNADA\": AttendanceCommand.SALIDA,\n}\n\ndef parse_attendance_command(message: str) -> AttendanceCommand | None:\n    \"\"\"Reconoce un comando completo o devuelve None; nunca ejecuta una marcacion.\"\"\"\n    if not isinstance(message, str) or not message or len(message) > 128:\n        return None\n    text = unicodedata.normalize(\"NFKD\", message)\n    text = \"\".join(c for c in text if not unicodedata.combining(c))\n    text = re.sub(r\"\\s+\", \" \", text).strip().upper()\n    return _COMMANDS.get(text)\n",
+      "path": "backend/modules/rh/whatsapp_attendance.py",
+      "type": "write_file"
+    },
+    {
+      "content": "\"\"\"Contrato hermetico de parseo de comandos RH WhatsApp.\"\"\"\nfrom modules.rh.whatsapp_attendance import AttendanceCommand, parse_attendance_command\n\ndef test_entrada_salida():\n    assert parse_attendance_command(\" entrada \") is AttendanceCommand.ENTRADA\n    assert parse_attendance_command(\"terminar jornada\") is AttendanceCommand.SALIDA\n\ndef test_pausa_reanudar():\n    assert parse_attendance_command(\"Iniciar pausa\") is AttendanceCommand.PAUSA\n    assert parse_attendance_command(\"reanudár\") is AttendanceCommand.REANUDAR\n\ndef test_rechazo_ambiguos():\n    for value in (\"\", \"entrada ahora\", \"mi entrada ayer\", \"SALIDA 123\",\n                  \"ENTRADA\\nSALIDA\", \"x\" * 129, None, 5, {}, []):\n        assert parse_attendance_command(value) is None\n",
+      "path": "backend/tests/test_rh_whatsapp_attendance.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-RH-WHATSAPP-ASISTENCIA-G1-20261130",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/rh/whatsapp_attendance.py",
+        "backend/tests/test_rh_whatsapp_attendance.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_rh_whatsapp_attendance.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "RH-WHATSAPP-ASISTENCIA-G1-PARSER-DEV-R1-20261130",
+  "mode": "MUTATION",
+  "objective": "Implementar exclusivamente parser seguro sin efectos SQL ni envio de mensajes y tests del Gate RH-WHATSAPP-ASISTENCIA-G1 en Desarrollo. Integracion webhook/PersonaID/RBAC y marcaciones aun pendiente; no certificar funcionalidad completa.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "RH",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "RH"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
