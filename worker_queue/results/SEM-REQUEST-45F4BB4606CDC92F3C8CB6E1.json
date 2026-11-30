@@ -1,0 +1,54 @@
+{
+  "base_sha": "1cef478a27cc43a41f8131a1fdd0f6afe367e8ed",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-11-30T14:39:57Z",
+  "execution_base_sha": "1cef478a27cc43a41f8131a1fdd0f6afe367e8ed",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-45F4BB4606CDC92F3C8CB6E1",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-11-30T14:43:36Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [],
+        "certification": "PENDING_AUDIT_EVIDENCE",
+        "evidence_availability": {
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "repository_contract_evidence": "NOT_APPLICABLE",
+          "sql_readonly_evidence": "NOT_APPLICABLE",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "ABSENT",
+        "evidence_truncated": false,
+        "failed_checks": [],
+        "files_changed": [
+          "backend/modules/rh/whatsapp_attendance.py",
+          "backend/tests/test_rh_whatsapp_attendance.py"
+        ],
+        "percent_complete": 95,
+        "production_touched": false,
+        "quality_gate": "PASS",
+        "result_status": "INTEGRATED",
+        "source_completed_at_utc": "2026-11-30T14:37:34Z",
+        "source_job_id": "RH-WHATSAPP-ASISTENCIA-G1-PARSER-DEV-R1-20261130",
+        "source_terminal": true,
+        "tests": "PASS"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-11-30T14:39:57Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
