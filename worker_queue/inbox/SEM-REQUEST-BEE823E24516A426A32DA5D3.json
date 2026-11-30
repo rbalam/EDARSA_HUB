@@ -1,0 +1,54 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 70,
+        "paths": [
+          "backend/core/communications/routes.py",
+          "backend/core/communications/providers/twilio_provider.py",
+          "backend/core/communications/providers/whatsapp_provider.py",
+          "backend/modules/rh/routes.py",
+          "backend/modules/rh/repository.py",
+          "backend/modules/cava_socios/persona_link_service.py"
+        ],
+        "search_terms": [
+          "webhook",
+          "Signature",
+          "PersonaID",
+          "telefono",
+          "ColaboradorID",
+          "RH_Colaboradores_Expediente",
+          "RBAC",
+          "sucursal"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-BEE823E24516A426A32DA5D3",
+  "mode": "READ_ONLY",
+  "objective": "Auditoria de solo lectura RH WhatsApp G1.3: revisar webhook entrante Twilio/Meta y firma, normalizacion de telefono, vinculo explicito telefono-colaborador-PersonaID, RBAC y aislamiento empresa/sucursal. No matching automatico, no SQL de negocio, no cambios, no mensajes reales y no Produccion. No repetir parser ni validador certificados. Entregar evidencia y brechas.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "RH",
+    "conflict_domains": [
+      "RH"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
