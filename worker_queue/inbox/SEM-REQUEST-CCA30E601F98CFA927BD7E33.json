@@ -1,0 +1,64 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "_DEV_CONTEXT_PATH_OWNERSHIP: dict[str, frozenset[str]] = {\n",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "_DEV_CONTEXT_PATH_OWNERSHIP: dict[str, frozenset[str]] = {\n    \"COMERCIAL_ANALYTICS\": frozenset({\n        \"backend/core/kpis_canonicos/service.py\",\n        \"backend/database/migrations/20261130_001_comercial_kpi_catalog_v1.sql\",\n        \"backend/database/migrations/20261130_001_comercial_kpi_catalog_v1_rollback.sql\",\n    }),\n",
+      "source_sha256": "1107ca6c18d18b8581d8c11224d1d02a84c4fe66b8859a40e505d2d2f1f4771b",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"Exact Comercial KPI ownership; no SQL execution or global path grants.\"\"\"\nimport pytest\nfrom modules.worker_ingress import semantic_capabilities as caps\n\nEXPECTED = frozenset({\n    \"backend/core/kpis_canonicos/service.py\",\n    \"backend/database/migrations/20261130_001_comercial_kpi_catalog_v1.sql\",\n    \"backend/database/migrations/20261130_001_comercial_kpi_catalog_v1_rollback.sql\",\n})\n\n\ndef test_exact_comercial_kpi_paths():\n    assert caps._DEV_CONTEXT_PATH_OWNERSHIP[\"COMERCIAL_ANALYTICS\"] == EXPECTED\n    for path in EXPECTED:\n        assert caps._dev_validate_path(path, context=\"COMERCIAL_ANALYTICS\") == path\n\n\ndef test_other_domains_cannot_inherit_comercial_paths():\n    domains = set(caps._DEV_CONTEXT_PATH_OWNERSHIP) | {\"WORKER_CONTROL_PLANE\", \"WORKER_INGRESS\"}\n    for domain in domains - {\"COMERCIAL_ANALYTICS\"}:\n        for path in EXPECTED:\n            with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n                caps._dev_validate_path(path, context=domain)\n\n\ndef test_no_broad_core_or_migration_permission():\n    cap = next(c for c in caps.capability_catalog() if c[\"code\"] == \"DEVELOPMENT_MUTATION_BOUNDED\")\n    assert \"backend/core/\" not in cap[\"allowed_path_roots\"]\n    assert \"backend/database/migrations/\" not in cap[\"allowed_path_roots\"]\n    assert cap[\"bounded_context_path_ownership\"][\"COMERCIAL_ANALYTICS\"] == sorted(EXPECTED)\n    for path in (\n        \"backend/core/kpis_canonicos/other.py\",\n        \"backend/core/utils/operational_window.py\",\n        \"backend/database/migrations/20261130_002_comercial_other.sql\",\n    ):\n        with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n            caps._dev_validate_path(path, context=\"COMERCIAL_ANALYTICS\")\n    for path in EXPECTED:\n        with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n            caps._dev_validate_path(path, allowed_roots=caps._DEV_TEST_ROOTS, context=\"COMERCIAL_ANALYTICS\")\n\n\ndef test_no_sql_execution_operation_granted():\n    assert caps._DEV_ALLOWED_OPERATIONS == frozenset({\n        \"replace_text\", \"insert_before\", \"insert_after\", \"append_once\", \"write_file\"\n    })\n",
+      "path": "backend/tests/test_comercial_kpi_catalog_migration_ownership.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-COMERCIAL-G1-G2D-EXACT-OWNERSHIP-R2",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_comercial_kpi_catalog_migration_ownership.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_comercial_kpi_catalog_migration_ownership.py",
+        "backend/tests/test_worker_cava_socios_migration_path_ownership.py",
+        "backend/tests/test_worker_mcp_dev_ingress_gate_b.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-CCA30E601F98CFA927BD7E33",
+  "mode": "MUTATION",
+  "objective": "Preparar ownership exacto de tres archivos para COMERCIAL_ANALYTICS: servicio KPI canonico existente y futura pareja de migraciones inertes forward/rollback del catalogo V1. Coordinar G1 corte canonico y G2D sin ampliar roots, sin ejecutar SQL ni crear migraciones, sin tocar Produccion. Solamente registro y prueba de aislamiento.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
