@@ -1,0 +1,43 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "tools/mirror_sync/"
+        ],
+        "search_terms": [
+          "WORKER_PROVENANCE_SELECTOR_INVALID",
+          "WORKER_INCIDENT_PROVENANCE_READONLY"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-D8AEDDCB1D28699AA863CD8E",
+  "mode": "READ_ONLY",
+  "objective": "WK Hardening4: diagnosticar exclusivamente el contrato del selector de WORKER_INCIDENT_PROVENANCE_READONLY y discrepancia preflight vs submit 400 WORKER_PROVENANCE_SELECTOR_INVALID; identificar precondiciones/ownership, sin ejecutar SQL ni modificar archivos o certificaciones.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
