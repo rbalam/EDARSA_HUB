@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 12,
+        "paths": [
+          "backend/modules/cava_socios/routes.py",
+          "backend/modules/cava_socios/investigation_transaction_guard.py",
+          "backend/modules/cava_socios/investigation_workflow.py",
+          "backend/modules/cava_socios/service.py"
+        ],
+        "search_terms": [
+          "open_verified_discrepancy",
+          "investigation_transaction_guard",
+          "resolve_investigation_scope",
+          "aplicar_ajustes_inventario_fisico",
+          "verify_scope",
+          "verify_evidence"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-3BCE4A46CC94890AF8B134F3",
+  "mode": "READ_ONLY",
+  "objective": "G1-P0-01B7: verificar exclusivamente vinculacion de investigation_workflow con guard transaccional y endpoints existentes, detectar rutas de bypass de investigacion previa en ajustes fisicos y determinar controles RBAC pendientes. No repetir auditoria de esquema ni repositorios; no ejecutar SQL.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CAVA_SOCIOS",
+    "conflict_domains": [
+      "CAVA_SOCIOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
