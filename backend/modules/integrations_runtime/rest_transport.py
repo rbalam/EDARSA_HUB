@@ -1,4 +1,4 @@
-"""Bounded HTTPS GET transport for authorized external synchronization.
+"""Bounded HTTPS transport for authorized reads and Toast machine login.
 
 Caller supplies canonical connection settings, an already resolved secret
 and resource limits. No secret storage, proxy, redirect or retry is provided.
@@ -18,6 +18,7 @@ from urllib.parse import urlencode, urlsplit
 from uuid import UUID
 
 from .rest_request_policy import build_rest_url, require_non_redirect
+from .toast_auth import AUTH_PATH, build_toast_login, parse_toast_authentication
 
 
 class RestTransportError(RuntimeError):
@@ -194,11 +195,61 @@ def _get_rest(origin, path, *, allowed_hosts, timeout, max_response_bytes,
     headers.update(_scope_headers(scope_headers))
     if bearer_token is not None:
         headers["Authorization"] = "Bearer " + bearer_token
+    return _exchange("GET", host, target, headers, timeout=timeout,
+                     max_response_bytes=max_response_bytes,
+                     max_link_bytes=max_link_bytes)
+
+
+def authenticate_toast(origin, *, allowed_hosts, client_id, client_secret,
+                       timeout, max_credential_chars, max_request_bytes,
+                       max_response_bytes, max_token_chars,
+                       max_expires_seconds, max_scope_chars):
+    """Perform one bounded machine login on an already authorized connection.
+
+    Caller owns credential resolution, environment policy, authorization,
+    quota admission and token lifetime accounting. Never automatically retry
+    login, even on ambiguous transport failure. No persistence or logging.
+    """
+    if (type(timeout) not in (int, float) or not math.isfinite(timeout)
+            or timeout <= 0
+            or any(type(limit) is not int or limit <= 0 for limit in (
+                max_response_bytes, max_token_chars, max_expires_seconds,
+                max_scope_chars))):
+        raise ValueError("Invalid Toast authentication resource limits")
+    url, payload = build_toast_login(
+        origin, allowed_hosts=allowed_hosts, client_id=client_id,
+        client_secret=client_secret, max_credential_chars=max_credential_chars,
+        max_request_bytes=max_request_bytes,
+    )
+    response_body, _ = _exchange(
+        "POST", urlsplit(url).hostname, AUTH_PATH,
+        {"Accept": "application/json", "Accept-Encoding": "identity",
+         "Content-Type": "application/json"},
+        timeout=timeout, max_response_bytes=max_response_bytes,
+        max_link_bytes=None, request_body=payload,
+    )
+    return parse_toast_authentication(
+        response_body, max_response_bytes=max_response_bytes,
+        max_token_chars=max_token_chars, max_expires_seconds=max_expires_seconds,
+        max_scope_chars=max_scope_chars,
+    )
+
+
+def _exchange(method, host, target, headers, *, timeout, max_response_bytes,
+              max_link_bytes, request_body=None):
+    """Private shared HTTPS exchange; only GET or the fixed Toast login."""
+    if not ((method == "GET" and request_body is None)
+            or (method == "POST" and target == AUTH_PATH
+                and type(request_body) is bytes)):
+        raise ValueError("Unsupported REST exchange")
     connection = None
     try:
         address = _public_address(host)
         connection = _PinnedHTTPSConnection(host, address, timeout)
-        connection.request("GET", target, headers=headers)
+        if method == "GET":
+            connection.request("GET", target, headers=headers)
+        else:
+            connection.request("POST", target, body=request_body, headers=headers)
         response = connection.getresponse()
         try:
             require_non_redirect(response.status)
