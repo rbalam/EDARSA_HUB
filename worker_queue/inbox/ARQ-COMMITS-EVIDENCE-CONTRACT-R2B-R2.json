@@ -1,0 +1,64 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    repository_evidence = sanitize_repository_evidence(result)\n    if repository_evidence is not None:\n        public[\"repository_contract_evidence\"] = repository_evidence\n",
+      "path": "tools/mirror_sync/universal_job_result_publisher.py",
+      "replacement": "    repository_evidence = sanitize_repository_evidence(result)\n    if repository_evidence is not None:\n        public[\"repository_contract_evidence\"] = repository_evidence\n    # Reuse the canonical validator for safe diagnostics; never publish raw rejected evidence.\n    repository_diagnostics: list[str] = []\n    for check in result.get(\"checks\") or []:\n        if isinstance(check, dict) and check.get(\"type\") == \"repository_contract_audit\":\n            sanitize_repository_contract_payload(check.get(\"repository_evidence\"), diagnostics=repository_diagnostics)\n    if repository_diagnostics:\n        public[\"repository_evidence_rejection_codes\"] = sorted(set(repository_diagnostics))\n",
+      "source_sha256": "7f477c10bb7d798b1fe5f832068592d32dcbc1b8cae841214b439f56c0a208d9",
+      "type": "replace_text"
+    },
+    {
+      "anchor": "def test_ingress_preserves_sanitized_maintenance_evidence():",
+      "path": "backend/tests/test_worker_maintenance_history_readonly.py",
+      "replacement": "def test_public_repository_rejection_codes_preserve_certification_and_hide_values():\n    from tools.mirror_sync import universal_job_result_publisher as pub\n\n    evidence = {\"status\": \"PASS\", \"mode\": \"READ_ONLY_REPOSITORY\", \"summary\": {\"scanned_files\": 1, \"matched_files\": 1, \"skipped_sensitive\": 0}, \"evidence\": [{\"path\": \"backend/modules/example.py\", \"symbols\": [\"x\" * 257]}]}\n    result = {\"status\": \"READ_ONLY_COMPLETE\", \"certification\": \"CERTIFIED_READ_ONLY\", \"tests\": \"PASS\", \"quality_gate\": \"PASS\", \"production_touched\": False, \"percent_complete\": 100, \"files_changed\": [], \"blockers\": [], \"checks\": [{\"type\": \"repository_contract_audit\", \"status\": \"PASS\", \"repository_evidence\": evidence}]}\n    public = pub.sanitize(result)\n    assert public[\"repository_evidence_rejection_codes\"] == [\"INVALID_FIELD_VALUE\"]\n    assert public[\"certification\"] == \"NOT_CERTIFIED\"\n    assert \"repository_contract_evidence\" not in public\n    assert \"x\" * 257 not in json.dumps(public)\n    evidence[\"evidence\"][0][\"symbols\"] = [\"safe_symbol\"]\n    public = pub.sanitize(result)\n    assert \"repository_evidence_rejection_codes\" not in public\n    assert public[\"certification\"] == \"CERTIFIED_READ_ONLY\"\n\n\n",
+      "source_sha256": "0a720b33f1e68bbd6dd4dfa2d738fced90ceb92e6d349281ff026b8e897e2b06",
+      "type": "insert_before"
+    }
+  ],
+  "authorization_ref": "GO-ARQ-COMMITS-EVIDENCE-CONTRACT-R2B-R2",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/universal_job_result_publisher.py",
+        "backend/tests/test_worker_maintenance_history_readonly.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_maintenance_history_readonly.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "ARQ-COMMITS-EVIDENCE-CONTRACT-R2B-R2",
+  "mode": "MUTATION",
+  "objective": "Ejecutar paquete exacto R2B autorizado: publicar códigos estáticos de rechazo y pruebas, sin modificar criterios de certificación ni producción",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "ARQ_COMMITS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "ARQ_COMMITS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
