@@ -16,6 +16,7 @@ CHAPUR_EXTERNAL_INTEGRATION_READINESS_V1 = "chapur_external_integration_readines
 SQL_RUNTIME_PRINCIPAL_PERMISSIONS_V1 = "sql_runtime_principal_permissions_v1"
 WORKER_OPERATIONS_SQL_STATE_V1 = "worker_operations_sql_state_v1"
 WORKER_CONSOLE_ENTERPRISE_MENU_V1 = "worker_console_enterprise_menu_v1"
+COMERCIAL_KPI_CATALOG_STATE_V1 = "comercial_kpi_catalog_state_v1"
 
 _ALLOWED = {
     CHAPUR_CONNECTION_DISCOVERY_V1,
@@ -25,6 +26,7 @@ _ALLOWED = {
     SQL_RUNTIME_PRINCIPAL_PERMISSIONS_V1,
     WORKER_OPERATIONS_SQL_STATE_V1,
     WORKER_CONSOLE_ENTERPRISE_MENU_V1,
+    COMERCIAL_KPI_CATALOG_STATE_V1,
 }
 
 
@@ -34,6 +36,38 @@ def is_allowed_readonly_audit_profile(value: str) -> bool:
 
 def build_readonly_audit_checks(profile: str) -> List[Dict[str, Any]]:
     name = str(profile or "").strip()
+    if name == COMERCIAL_KPI_CATALOG_STATE_V1:
+        return [{
+            "type": "sql_readonly_audit",
+            "source": "EDARSAHUB",
+            "max_rows": 100,
+            "queries": [
+                {
+                    "name": "comercial_catalog_identity",
+                    "sql": "SELECT DB_NAME() AS database_name,SUSER_SNAME() AS login_name,USER_NAME() AS database_user,HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','VIEW DEFINITION') AS can_view_database_metadata",
+                },
+                {
+                    "name": "comercial_catalog_definitions",
+                    "sql": "SELECT codigo,label,descripcion,formato,operacion,campo_base,numerador,denominador,excluye_propina,fuente_tabla,orden,version,activo,created_at,updated_at,COUNT(*) OVER() AS total_rows FROM dbo.Comercial_Metricas_Canonicas ORDER BY codigo",
+                },
+                {
+                    "name": "comercial_catalog_aliases",
+                    "sql": "SELECT sinonimo,metrica_codigo,activo,COUNT(*) OVER() AS total_rows FROM dbo.Comercial_Metricas_Sinonimos ORDER BY sinonimo",
+                },
+                {
+                    "name": "comercial_catalog_columns",
+                    "sql": "SELECT o.name AS object_name,c.name AS column_name,t.name AS type_name,c.max_length,c.precision,c.scale,c.is_nullable,c.is_identity,COUNT(*) OVER() AS total_rows FROM sys.objects o JOIN sys.columns c ON c.object_id=o.object_id JOIN sys.types t ON t.user_type_id=c.user_type_id WHERE o.schema_id=SCHEMA_ID('dbo') AND o.name IN ('Comercial_Metricas_Canonicas','Comercial_Metricas_Sinonimos') ORDER BY o.name,c.column_id",
+                },
+                {
+                    "name": "comercial_catalog_unique_keys",
+                    "sql": "SELECT o.name AS object_name,i.name AS index_name,i.is_unique,i.is_primary_key,i.is_disabled,i.has_filter,c.name AS column_name,ic.key_ordinal,COUNT(*) OVER() AS total_rows FROM sys.objects o JOIN sys.indexes i ON i.object_id=o.object_id JOIN sys.index_columns ic ON ic.object_id=i.object_id AND ic.index_id=i.index_id JOIN sys.columns c ON c.object_id=ic.object_id AND c.column_id=ic.column_id WHERE o.schema_id=SCHEMA_ID('dbo') AND o.name IN ('Comercial_Metricas_Canonicas','Comercial_Metricas_Sinonimos') AND i.is_unique=1 AND ic.key_ordinal>0 ORDER BY o.name,i.name,ic.key_ordinal",
+                },
+                {
+                    "name": "comercial_runtime_definition_fingerprint",
+                    "sql": "SELECT o.name AS object_name,o.type_desc,CONVERT(varchar(64),HASHBYTES('SHA2_256',OBJECT_DEFINITION(o.object_id)),2) AS definition_sha256,COUNT(*) OVER() AS total_rows FROM sys.objects o WHERE o.schema_id=SCHEMA_ID('dbo') AND o.name IN ('Comercial_KPIs_Diarios_v2','Comercial_Ventas_Dia_Abiertas_v2','vw_Comercial_KPIs_Diarios_v2_Runtime') ORDER BY o.name",
+                },
+            ],
+        }]
     if name == WORKER_CONSOLE_ENTERPRISE_MENU_V1:
         return [
             {
