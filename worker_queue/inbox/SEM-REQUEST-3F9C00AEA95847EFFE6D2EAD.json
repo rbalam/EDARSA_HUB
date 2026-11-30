@@ -1,0 +1,56 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/fase2_operativo/routes/workflow_routes.py",
+          "backend/modules/fase2_operativo/routes/responsabilidad_routes.py",
+          "backend/modules/fase2_operativo/services/workflow_service.py",
+          "backend/modules/fase2_operativo/access.py",
+          "backend/core/corporate_filters/service.py",
+          "backend/core/unidades_service.py",
+          "backend/core/rbac_sql/service.py"
+        ],
+        "search_terms": [
+          "get_allowed_unidad_pks",
+          "resolve_operativo_unit_filter",
+          "get_permission_scope_by_code",
+          "sucursal_origen_id",
+          "sucursal_ids",
+          "sucursal_id",
+          "server_id",
+          "unidad_negocio_pk",
+          "restriccion_sucursal"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-3F9C00AEA95847EFFE6D2EAD",
+  "mode": "READ_ONLY",
+  "objective": "R7C3A descubrir contrato canonico de alcance de cargos y responsabilidades: relacion WorkflowID con par ServerID/SucursalID, representacion persistida de sucursal, permisos efectivos por unidad, compatibilidad de filtros de listados y agregados; identificar helpers existentes para evitar expansion por servidor compartido. Solo lectura; no repetir auditoria de metadatos ni gates certificados.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INVENTARIOS_FISICOS",
+    "conflict_domains": [
+      "INVENTARIOS_FISICOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
