@@ -1,0 +1,55 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 45,
+        "paths": [
+          "backend/modules/integrations_runtime/",
+          "backend/modules/api_connections/",
+          "backend/modules/integrations_center/",
+          "backend/core/rbac_sql/"
+        ],
+        "search_terms": [
+          "get_api_connection_access_result",
+          "validate_api_connection_access",
+          "get_api_connection_with_secret",
+          "get_decrypted_credentials",
+          "resolve_api_local_sync_config",
+          "ensure_external_identifier",
+          "materialize_external_sucursal_scope_atomic",
+          "credential_version",
+          "environment",
+          "prefer_sql",
+          "mongo_fallback"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-C7C04D5BB99EBCFC3D666F5B",
+  "mode": "READ_ONLY",
+  "objective": "Gate 5D5: auditar contratos canonicos de acceso a conexion, identidad/version de credencial, ambiente, empresa/unidad y restaurant GUID externo para futura sincronizacion Toast. Identificar firmas y ownership reutilizables, control RBAC previo a descifrado, fail closed sin fallback plaintext/Mongo, alcance de sincronizacion no LIVE. Solo metadatos de codigo sanitizados en rutas no sensibles, no valores secretos, sin HTTP, SQL ni Produccion. Reutilizar auditoria de token y cuotas ya certificada.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INTEGRATIONS_TOAST",
+    "conflict_domains": [
+      "INTEGRATIONS_TOAST"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
