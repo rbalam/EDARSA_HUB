@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 65,
+        "paths": [
+          "backend/modules/costos_margenes/routes_precios.py",
+          "backend/modules/costos_margenes/routes.py",
+          "backend/modules/costos_margenes/reglas_margen_service.py",
+          "backend/modules/costos_margenes/reglas_margen_repository.py",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "aprobar",
+          "aplicar",
+          "permission",
+          "superadmin",
+          "sucursal",
+          "empresa",
+          "costos_margenes"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-AA4F19EB7E4A2F0B9BBEAE8F",
+  "mode": "READ_ONLY",
+  "objective": "Gate 2 READ_ONLY Finanzas Margenes RBAC: inspeccionar contratos de autorizacion de solicitudes de precio y configuracion, pruebas existentes y restricciones efectivas por usuario rol empresa sucursal; localizar pruebas positivas y negativas y evidenciar brechas sin afirmar que se ejecutaron. No modificar codigo, SQL ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_MARGENES_RBAC",
+    "conflict_domains": [
+      "FIN_MARGENES_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
