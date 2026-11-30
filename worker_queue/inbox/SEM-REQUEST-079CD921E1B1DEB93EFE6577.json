@@ -1,0 +1,62 @@
+{
+  "actions": [
+    {
+      "content": "\"\"\"Cavas G1-P0-01B6: offline application composition for persisted audits and COA.\n\nNo route, database factory, permission grant or SQL migration is registered\nhere. Caller must provide trusted SQL-backed repositories, canonical scope,\nbottle ownership rows and evidence resolved server-side. Audit commit and COA\ncase commit are separate, recoverable, idempotent transactions; never pretend\nthat both transactions are one distributed atomic transaction.\n\"\"\"\nfrom __future__ import annotations\n\nfrom typing import Mapping, Protocol, Sequence\nfrom uuid import UUID\n\nfrom .audit_snapshot import AuditSnapshot, verified_audit_findings\nfrom .audit_snapshot_repository import PersistedAudit\nfrom .blind_audit import BlindAuditStatus\nfrom .evidence_chain import EvidenceReference\nfrom .investigation_application import (\n    InvestigationRepository, PersistedInvestigation,\n    prepare_investigation, register_investigation,\n)\nfrom .investigation_scope import InvestigationScope\n\n_INVESTIGABLE = frozenset({\n    BlindAuditStatus.MISSING, BlindAuditStatus.QUANTITY_MISMATCH,\n    BlindAuditStatus.LEVEL_MISMATCH, BlindAuditStatus.REVIEW_REQUIRED,\n})\n\n\nclass InvestigationWorkflowError(ValueError):\n    pass\n\n\nclass AuditRepository(Protocol):\n    def create_or_get(self, snapshot: AuditSnapshot) -> PersistedAudit: ...\n\n\ndef open_verified_discrepancy(\n    *,\n    snapshot: AuditSnapshot,\n    scope: InvestigationScope,\n    bottle_id: UUID,\n    bottle_row: Mapping[str, object],\n    evidence: Sequence[EvidenceReference],\n    audit_repository: AuditRepository,\n    investigation_repository: InvestigationRepository,\n) -> PersistedInvestigation:\n    \"\"\"Persist immutable audit then create-or-get one existing finding in COA.\n\n    The repositories must independently revalidate current RBAC, custody and\n    evidence inside each respective SQL transaction. A prior committed audit\n    remains safe if the subsequent COA insert fails; same-key retry resumes.\n    \"\"\"\n    if (\n        not isinstance(snapshot, AuditSnapshot)\n        or not isinstance(scope, InvestigationScope)\n        or not isinstance(bottle_id, UUID) or bottle_id.int == 0\n        or not isinstance(bottle_row, Mapping)\n        or audit_repository is None\n        or investigation_repository is None\n        or not callable(getattr(audit_repository, \"create_or_get\", None))\n        or not callable(getattr(investigation_repository, \"create_or_get\", None))\n    ):\n        raise InvestigationWorkflowError(\"TRUSTED_COMPOSITION_REQUIRED\")\n    # Verify a full, immutable snapshot and its company/unit/branch scope\n    # BEFORE any SQL writes. Select only a unique investigable discrepancy.\n    findings = verified_audit_findings(snapshot, scope=scope)\n    matches = [\n        finding for finding in findings\n        if finding.expected_bottle_id == str(bottle_id)\n        and finding.status in _INVESTIGABLE\n    ]\n    if len(matches) != 1:\n        raise InvestigationWorkflowError(\"UNIQUE_INVESTIGABLE_FINDING_REQUIRED\")\n    if not evidence:\n        raise InvestigationWorkflowError(\"AUDIT_EVIDENCE_REQUIRED\")\n\n    persisted = audit_repository.create_or_get(snapshot)\n    if (\n        not isinstance(persisted, PersistedAudit)\n        or not isinstance(persisted.audit_id, UUID)\n        or persisted.audit_id.int == 0\n        or persisted.snapshot != snapshot\n    ):\n        raise InvestigationWorkflowError(\"PERSISTED_AUDIT_NOT_CONFIRMED\")\n\n    opening = prepare_investigation(\n        scope=scope, audit_id=persisted.audit_id,\n        audit_fingerprint=snapshot.audit_fingerprint,\n        finding=matches[0], bottle_row=bottle_row,\n        evidence=evidence,\n    )\n    return register_investigation(opening, repository=investigation_repository)\n",
+      "path": "backend/modules/cava_socios/investigation_workflow.py",
+      "type": "write_file"
+    },
+    {
+      "content": "\"\"\"Hermetic B6 application-composition contract; no live SQL or routes.\"\"\"\nfrom unittest.mock import Mock\nfrom uuid import UUID\n\nimport pytest\n\nfrom modules.cava_socios.investigation_workflow import (\n    InvestigationWorkflowError, open_verified_discrepancy,\n)\nfrom modules.cava_socios.investigation_scope import InvestigationScope\nfrom modules.cava_socios.audit_snapshot import AuditSnapshot\n\n_SCOPE = InvestigationScope(\n    1, UUID(\"11111111-1111-4111-8111-111111111111\"), 2, 3,\n)\n_BOTTLE = UUID(\"22222222-2222-4222-8222-222222222222\")\n_SNAPSHOT = AuditSnapshot(_SCOPE, \"a\" * 64, \"b\" * 64, 2, \"{}\", \"c\" * 64)\n\n\ndef test_unbound_application_fails_without_sql_or_side_effects():\n    with pytest.raises(InvestigationWorkflowError, match=\"TRUSTED_COMPOSITION_REQUIRED\"):\n        open_verified_discrepancy(\n            snapshot=_SNAPSHOT, scope=_SCOPE, bottle_id=_BOTTLE,\n            bottle_row={}, evidence=(), audit_repository=None,\n            investigation_repository=None,\n        )\n\n\ndef test_missing_finding_does_not_persist(monkeypatch):\n    from modules.cava_socios import investigation_workflow as workflow\n    monkeypatch.setattr(workflow, \"verified_audit_findings\", lambda snapshot, scope: ())\n    audits, cases = Mock(), Mock()\n    with pytest.raises(InvestigationWorkflowError, match=\"UNIQUE_INVESTIGABLE_FINDING_REQUIRED\"):\n        open_verified_discrepancy(\n            snapshot=_SNAPSHOT, scope=_SCOPE, bottle_id=_BOTTLE,\n            bottle_row={}, evidence=(), audit_repository=audits,\n            investigation_repository=cases,\n        )\n    audits.create_or_get.assert_not_called()\n    cases.create_or_get.assert_not_called()\n\n\ndef test_no_evidence_does_not_persist(monkeypatch):\n    from modules.cava_socios import investigation_workflow as workflow\n    from modules.cava_socios.blind_audit import AuditFinding, BlindAuditStatus\n    finding = AuditFinding(\n        status=BlindAuditStatus.MISSING, expected_bottle_id=str(_BOTTLE),\n        observation_id=None, expected_quantity=1, observed_quantity=0,\n        expected_level_pct=80, observed_level_pct=None, reason=\"MISSING\",\n    )\n    monkeypatch.setattr(workflow, \"verified_audit_findings\", lambda snapshot, scope: (finding,))\n    audits, cases = Mock(), Mock()\n    with pytest.raises(InvestigationWorkflowError, match=\"AUDIT_EVIDENCE_REQUIRED\"):\n        open_verified_discrepancy(\n            snapshot=_SNAPSHOT, scope=_SCOPE, bottle_id=_BOTTLE,\n            bottle_row={}, evidence=(), audit_repository=audits,\n            investigation_repository=cases,\n        )\n    audits.create_or_get.assert_not_called()\n    cases.create_or_get.assert_not_called()\n\n\ndef test_unconfirmed_persisted_audit_does_not_create_case(monkeypatch):\n    from modules.cava_socios import investigation_workflow as workflow\n    from modules.cava_socios.blind_audit import AuditFinding, BlindAuditStatus\n    finding = AuditFinding(\n        status=BlindAuditStatus.MISSING, expected_bottle_id=str(_BOTTLE),\n        observation_id=None, expected_quantity=1, observed_quantity=0,\n        expected_level_pct=80, observed_level_pct=None, reason=\"MISSING\",\n    )\n    monkeypatch.setattr(workflow, \"verified_audit_findings\", lambda snapshot, scope: (finding,))\n    audits, cases = Mock(), Mock()\n    audits.create_or_get.return_value = None\n    with pytest.raises(InvestigationWorkflowError, match=\"PERSISTED_AUDIT_NOT_CONFIRMED\"):\n        open_verified_discrepancy(\n            snapshot=_SNAPSHOT, scope=_SCOPE, bottle_id=_BOTTLE,\n            bottle_row={}, evidence=(object(),), audit_repository=audits,\n            investigation_repository=cases,\n        )\n    audits.create_or_get.assert_called_once_with(_SNAPSHOT)\n    cases.create_or_get.assert_not_called()\n",
+      "path": "backend/tests/test_cava_socios_investigation_workflow.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-CAVA-SOCIOS-G1-P0-01B6-COMPOSITION-F7E93671BCD3",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/cava_socios/investigation_workflow.py",
+        "backend/tests/test_cava_socios_investigation_workflow.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_cava_socios_audit_snapshot_repository.py",
+        "backend/tests/test_cava_socios_investigation_application.py",
+        "backend/tests/test_cava_socios_investigation_repository_sql.py",
+        "backend/tests/test_cava_socios_investigation_workflow.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-079CD921E1B1DEB93EFE6577",
+  "mode": "MUTATION",
+  "objective": "Renew expired G1-P0-01B6 prepared application-only two-file composition on converged Development HEAD. Exact same source contents, no routes, no SQL execution, no Production. Supersedes expired PREP-CAVA_SOCIOS-D6378C988A33.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CAVA_SOCIOS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "CAVA_SOCIOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
