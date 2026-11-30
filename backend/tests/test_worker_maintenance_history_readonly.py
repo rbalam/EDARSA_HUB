@@ -231,6 +231,22 @@ def test_repository_evidence_optional_rejection_diagnostics(symbols, expected_co
     assert (result is None) == (expected_code is not None)
 
 
+def test_public_repository_rejection_codes_preserve_certification_and_hide_values():
+    from tools.mirror_sync import universal_job_result_publisher as pub
+
+    evidence = {"status": "PASS", "mode": "READ_ONLY_REPOSITORY", "summary": {"scanned_files": 1, "matched_files": 1, "skipped_sensitive": 0}, "evidence": [{"path": "backend/modules/example.py", "symbols": ["x" * 257]}]}
+    result = {"status": "READ_ONLY_COMPLETE", "certification": "CERTIFIED_READ_ONLY", "tests": "PASS", "quality_gate": "PASS", "production_touched": False, "percent_complete": 100, "files_changed": [], "blockers": [], "checks": [{"type": "repository_contract_audit", "status": "PASS", "repository_evidence": evidence}]}
+    public = pub.sanitize(result)
+    assert public["repository_evidence_rejection_codes"] == ["INVALID_FIELD_VALUE"]
+    assert public["certification"] == "NOT_CERTIFIED"
+    assert "repository_contract_evidence" not in public
+    assert "x" * 257 not in json.dumps(public)
+    evidence["evidence"][0]["symbols"] = ["safe_symbol"]
+    public = pub.sanitize(result)
+    assert "repository_evidence_rejection_codes" not in public
+    assert public["certification"] == "CERTIFIED_READ_ONLY"
+
+
 def test_ingress_preserves_sanitized_maintenance_evidence():
     from modules.worker_ingress.service import _safe_terminal_fields
 

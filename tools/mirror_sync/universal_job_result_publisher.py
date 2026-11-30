@@ -1705,6 +1705,13 @@ def sanitize(result: dict[str, Any]) -> dict[str, Any]:
     repository_evidence = sanitize_repository_evidence(result)
     if repository_evidence is not None:
         public["repository_contract_evidence"] = repository_evidence
+    # Reuse the canonical validator for safe diagnostics; never publish raw rejected evidence.
+    repository_diagnostics: list[str] = []
+    for check in result.get("checks") or []:
+        if isinstance(check, dict) and check.get("type") == "repository_contract_audit":
+            sanitize_repository_contract_payload(check.get("repository_evidence"), diagnostics=repository_diagnostics)
+    if repository_diagnostics:
+        public["repository_evidence_rejection_codes"] = sorted(set(repository_diagnostics))
     semantic_evidence = sanitize_semantic_evidence(result)
     if semantic_evidence is not None:
         public["worker_result_semantic_evidence"] = semantic_evidence
