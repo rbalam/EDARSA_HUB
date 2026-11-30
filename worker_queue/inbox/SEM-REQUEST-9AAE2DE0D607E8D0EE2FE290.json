@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/modules/comercial_v2/",
+          "backend/core/utils/operational_window.py"
+        ],
+        "search_terms": [
+          "Sync_Sales",
+          "IdTransaccion",
+          "NumeroTicket",
+          "row_hash",
+          "fecha_operacion",
+          "ventas_sin_propina",
+          "devoluciones",
+          "moneda",
+          "operational_window"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-9AAE2DE0D607E8D0EE2FE290",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-INTEGRATIONSTO-COMERCIALANALY-C9C9B473B923E57C INTEGRATIONS_TOAST->COMERCIAL_ANALYTICS] Gate 6B: coordinar con COMERCIAL_ANALYTICS contrato canonico para detalle de ventas Toast sobre Sync_Sales y reconciliacion KPI, usando evidencia certificada SEM-REQUEST-8BA8DE3186EF7CA8B78A1564 y codigo existente. Hallazgos: comercial_detail_adapter solo admite MPro/SR; load_to_sync_sales en backend/scripts/pilot_backfill_sync_sales.py deduplica por NumeroTicket y fecha calendario con NOLOCK, usa fallback time.time() como id y solo inserta; no garantiza identidad estable ni actualizacion de ordenes modificadas, anulaciones o devoluciones. No extender ese writer directamente a Toast. Definir contrato de identidad externa estable, unidad/empresa/conexion, fecha operativa canonica, moneda y Decimal, revision monotona, conciliacion sin sobrescribir KPIs, y transaccion/idempotencia concurrente. Verificar esquema fisico por perfil metadata autorizado antes de cambios. Reusar homologation.py y perfiles existentes; no tabla ni motor paralelo. READ_ONLY, sin consultas LIVE, DDL/DML, cambios de codigo ni Produccion. No repetir auditoria Gate6A.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
