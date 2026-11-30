@@ -1,0 +1,60 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/core/config.py",
+          "backend/core/config/",
+          "backend/core/rbac_sql/",
+          "backend/modules/configuracion/",
+          "backend/modules/sistema/",
+          "backend/modules/catalogos/",
+          "backend/modules/catalogos_workflow_sql/"
+        ],
+        "search_terms": [
+          "AI_INFERENCE",
+          "ModelCandidate",
+          "inference_cost_usd",
+          "budget_limits",
+          "llm",
+          "finops",
+          "modelo_ia",
+          "proveedor_ia",
+          "ai_gateway",
+          "inferencia",
+          "model_provider",
+          "model_catalog",
+          "provider_catalog"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F59F3583A9E7626F5E44E937",
+  "mode": "READ_ONLY",
+  "objective": "JARVIS IMP-01A2C: localizar fuentes canónicas de configuración y RBAC para resolver candidatos de inferencia, alcances proveedor/modelo y presupuestos desde servidor. Auditoría nueva y acotada a módulos genéricos de configuración, sistema, catálogos y RBAC SQL; no repetir auditoría IA_ASSISTANT/AI Gateway ni perfil IA_INFERENCE_SCHEMA_METADATA ya certificado. Buscar contratos reutilizables y referencias SQL de configuración/modelos/tarifas/límites; no leer secretos, no filas de negocio, no activar transporte ni modificar código/SQL/Producción. Si no hay fuente identificable, devolver evidencia y delimitar metadatos adicionales requeridos antes de diseñar persistencia.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "UNIVERSAL_AI_INTEGRATION",
+    "conflict_domains": [
+      "UNIVERSAL_AI_INTEGRATION"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
