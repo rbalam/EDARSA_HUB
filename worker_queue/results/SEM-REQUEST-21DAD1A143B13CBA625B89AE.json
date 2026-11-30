@@ -1,0 +1,3245 @@
+{
+  "base_sha": "20c68f345b47a476f2c9da9ba10bc8152f9fe9a9",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-11-30T14:11:30Z",
+  "execution_base_sha": "20c68f345b47a476f2c9da9ba10bc8152f9fe9a9",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-21DAD1A143B13CBA625B89AE",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-11-30T14:13:10Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [],
+        "certification": "CERTIFIED_READ_ONLY",
+        "evidence_availability": {
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "repository_contract_evidence": "TRUNCATED",
+          "sql_readonly_evidence": "NOT_APPLICABLE",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "TRUNCATED",
+        "evidence_summary": {
+          "check_count": 1,
+          "entries_returned": 68,
+          "matched_files": 100,
+          "scanned_files": 1601,
+          "skipped_sensitive": 592
+        },
+        "evidence_truncated": true,
+        "failed_checks": [],
+        "files_changed": [],
+        "percent_complete": 100,
+        "production_touched": false,
+        "quality_gate": "PASS",
+        "repository_contract_evidence": {
+          "checks": [
+            {
+              "evidence": [
+                {
+                  "candidate_ownership": "backend.modules.catalogos",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.corporate_filters.service",
+                    "core.db",
+                    "core.server_registry",
+                    "core.unidades_service",
+                    "datetime",
+                    "logging",
+                    "modules.catalogos.schemas",
+                    "typing"
+                  ],
+                  "integrations": [
+                    "banorte",
+                    "bbva"
+                  ],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/catalogos/repository.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "activar_registro_catalogo",
+                    "actualizar_registro_catalogo",
+                    "contar_registros_tabla",
+                    "crear_registro_catalogo",
+                    "desactivar_registro_catalogo",
+                    "ejecutar_ddl_tablas_nuevas",
+                    "escape_sql_string",
+                    "execute_edarsa_query",
+                    "get_edarsa_hub_connection",
+                    "listar_registros_catalogo",
+                    "obtener_conteos_tablas",
+                    "obtener_estructura_tabla",
+                    "obtener_registro_catalogo",
+                    "verificar_tablas_nuevas"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.modules.comercial",
+                  "connections": [
+                    "sql_first"
+                  ],
+                  "helpers": [],
+                  "imports": [
+                    "calendar",
+                    "core.config.edarsahub_config",
+                    "core.corporate_filters.service",
+                    "core.db",
+                    "core.rbac_helper_sql",
+                    "core.rbac_sql.service",
+                    "core.security",
+                    "core.server_registry",
+                    "core.source_resolver",
+                    "core.system_type_utils",
+                    "core.unidades_service",
+                    "core.user_access_context",
+                    "core.utils.date_filters",
+                    "core.utils.operational_window",
+                    "datetime",
+                    "fastapi",
+                    "logging",
+                    "modules.comercial.adapters",
+                    "modules.comercial.cache_service",
+                    "modules.comercial.queries.mpro",
+                    "modules.comercial.queries.softrestaurant",
+                    "modules.comercial.repository",
+                    "modules.comercial.service",
+                    "modules.comercial_analytics.repository_tickets",
+                    "modules.comercial_v2.repository_readonly",
+                    "pymssql",
+                    "pytz",
+                    "service",
+                    "ticket_service",
+                    "typing",
+                    "zoneinfo"
+                  ],
+                  "integrations": [
+                    "mpro",
+                    "softrestaurant"
+                  ],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/comercial/routes.py",
+                  "rbac_contracts": [
+                    "get_current_user"
+                  ],
+                  "routes": [
+                    "/comercial/dashboard/{server_id}",
+                    "/comercial/detalle-movimientos/{server_id}",
+                    "/comercial/detalle-ventas-agrupado/{server_id}",
+                    "/comercial/mesas/{server_id}",
+                    "/comercial/metas/{server_id}",
+                    "/comercial/precios-constantes/{server_id}",
+                    "/comercial/reporte-pax/{server_id}",
+                    "/comercial/sucursales/{server_id}",
+                    "/comercial/tablero-ejecutivo",
+                    "/comercial/ticket-perfecto/{server_id}",
+                    "/comercial/ticket-venta/{server_id}",
+                    "/comercial/ventas-tiempo/{server_id}"
+                  ],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "_active_server_ids",
+                    "_agrupar_por_unidad",
+                    "_dashboard_unit_resolution_sucursal",
+                    "_empty_mesas_unidad",
+                    "_filtrar_server",
+                    "_safe_float",
+                    "_safe_int",
+                    "_tablero_ejecutivo_internal",
+                    "check_live_guard_rail",
+                    "comercial_dashboard",
+                    "comercial_detalle_movimientos",
+                    "comercial_detalle_ventas_agrupado",
+                    "comercial_mesas",
+                    "comercial_metas",
+                    "comercial_reporte_pax",
+                    "comercial_ticket_perfecto",
+                    "comercial_ticket_venta",
+                    "comercial_ventas_tiempo",
+                    "cte_para",
+                    "empty_response",
+                    "get_user_context_or_403",
+                    "get_ventas_dia_snapshot_from_edarsahub",
+                    "obtener_sucursales",
+                    "resolver_codigo_dedup",
+                    "sql_fecha",
+                    "tablero_ejecutivo",
+                    "validate_server_access_rbac",
+                    "ventas_precios_constantes"
+                  ],
+                  "tables_referenced": [
+                    "Comercial_Inteligencia_VentasDetalleProducto",
+                    "Sync_Mesas",
+                    "Unidades_Negocio"
+                  ]
+                },
+                {
+                  "candidate_ownership": "backend.modules.comercial",
+                  "connections": [
+                    "get_sql_connection",
+                    "sql_first"
+                  ],
+                  "helpers": [
+                    "get_sql_connection"
+                  ],
+                  "imports": [
+                    "calendar",
+                    "core.config.edarsahub_config",
+                    "core.corporate_filters.service",
+                    "core.db",
+                    "core.empresa_resolver",
+                    "core.kpis_canonicos",
+                    "core.server_registry",
+                    "core.source_resolver",
+                    "core.sql_first.connection_factory",
+                    "core.sql_first.db",
+                    "core.unidades_service",
+                    "core.utils.date_filters",
+                    "core.utils.operational_window",
+                    "datetime",
+                    "fastapi",
+                    "logging",
+                    "modules.comercial",
+                    "modules.comercial.adapters",
+                    "modules.comercial.queries.mpro",
+                    "modules.comercial.queries.softrestaurant",
+                    "os",
+                    "pymssql",
+                    "pytz",
+                    "time",
+                    "typing",
+                    "zoneinfo"
+                  ],
+                  "integrations": [
+                    "mpro",
+                    "softrestaurant"
+                  ],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/comercial/service.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "CacheStatus",
+                    "DataStatus",
+                    "LiveStatus",
+                    "SourceRealStatus",
+                    "SourceUsed",
+                    "_calcular_variacion_pct",
+                    "_cargar_catalogo_unidades_negocio",
+                    "_fecha_fin_exclusiva",
+                    "_get_edarsahub_tablero_config",
+                    "_get_kpis_periodo_edarsahub",
+                    "_get_ultimo_dia_con_datos_edarsahub",
+                    "_get_ventas_abiertas_edarsahub",
+                    "_mapear_codigo_a_unidad_negocio_pk",
+                    "_metricas_periodo",
+                    "_normalizar_clave_unidad",
+                    "_obtener_codigo_canonico_mpro",
+                    "_obtener_config_mpro_canonica",
+                    "_obtener_kpis_tablero_desde_edarsahub",
+                    "_obtener_servidor_conexion",
+                    "_obtener_sucursales_mpro_desde_resolver",
+                    "_pct",
+                    "_query_edarsahub_tablero",
+                    "_resolver_unidad_pks_dashboard",
+                    "_ventas_periodo_canonicas",
+                    "add_pk",
+                    "agregar_totales",
+                    "build_unit_response",
+                    "calcular_consumo_promedio",
+                    "calcular_porcentaje_cumplimiento",
+                    "calcular_ticket_promedio",
+                    "classify_connection_error",
+                    "get_dashboard_kpis_from_edarsahub",
+                    "get_kpis_mpro",
+                    "get_kpis_mpro_con_estado",
+                    "get_kpis_mpro_por_sucursal",
+                    "get_kpis_softrestaurant",
+                    "get_last_valid_snapshot_edarsahub",
+                    "guardar_metas",
+                    "obtener_metas",
+                    "obtener_sucursales_servidor",
+                    "obtener_unidad_negocio_edarsahub",
+                    "procesar_ventas_sucursal",
+                    "resolver_unidad_pks_dashboard"
+                  ],
+                  "tables_referenced": [
+                    "Comercial_KPIs_Diarios_v2",
+                    "Servidores_Conexiones",
+                    "Sync_Metas_Comerciales",
+                    "Unidades_Negocio"
+                  ]
+                },
+                {
+                  "candidate_ownership": "backend.modules.comercial",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.db",
+                    "core.server_registry",
+                    "logging",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/comercial/services/benchmark_sectorial_service.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "_competidor_precios_por_categoria",
+                    "_conn",
+                    "_desviacion",
+                    "_mapa_empresas",
+                    "_nuestros_precios_por_categoria",
+                    "_q",
+                    "_semaforo",
+                    "sectores_disponibles",
+                    "vista_interno",
+                    "vista_por_segmento",
+                    "vista_vs_sector"
+                  ],
+                  "tables_referenced": [
+                    "Comercial_Competidores",
+                    "Comercial_CompetidoresMenuItems",
+                    "Sistema_EmpresasServidores",
+                    "Sync_Productos"
+                  ]
+                },
+                {
+                  "candidate_ownership": "backend.modules.comercial",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "competidores_service",
+                    "core.corporate_filters.service",
+                    "core.db",
+                    "core.server_registry",
+                    "core.unidades_service",
+                    "datetime",
+                    "logging",
+                    "perfil_unidad_service",
+                    "pricing_schemas",
+                    "typing",
+                    "uuid"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/comercial/services/benchmark_service.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "_get_conn",
+                    "_row_to_benchmark",
+                    "actualizar_benchmark",
+                    "crear_benchmark",
+                    "inactivar_benchmark",
+                    "listar_benchmarks",
+                    "obtener_benchmark_por_id",
+                    "obtener_benchmarks_producto",
+                    "obtener_estado_preparacion_ia",
+                    "obtener_precios_competencia_producto",
+                    "obtener_resumen_benchmark",
+                    "validar_benchmark"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.modules.comercial",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.corporate_filters.service",
+                    "core.db",
+                    "core.server_registry",
+                    "core.unidades_service",
+                    "datetime",
+                    "logging",
+                    "typing",
+                    "uuid"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/comercial/services/competidores_enterprise_service.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "_get_conn",
+                    "buscar_competidor_catalogo",
+                    "crear_competidor_catalogo",
+                    "desrelacionar_competidor_unidad",
+                    "estadisticas_competidores_unidad",
+                    "listar_competidores_por_unidad",
+                    "obtener_competidor_por_unidad",
+                    "obtener_unidades_del_competidor",
+                    "obtener_unidades_permitidas",
+                    "relacionar_competidor_unidad",
+                    "sql_str",
+                    "validar_acceso_unidad"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.modules.comercial",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.corporate_filters.service",
+                    "core.db",
+                    "core.server_registry",
+                    "core.unidades_service",
+                    "datetime",
+                    "json",
+                    "logging",
+                    "pricing_schemas",
+                    "typing",
+                    "uuid"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/comercial/services/competidores_service.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "_get_conn",
+                    "_row_to_competidor",
+                    "_row_to_menu_item",
+                    "actualizar_competidor",
+                    "actualizar_menu_item",
+                    "crear_competidor",
+                    "crear_menu_item",
+                    "inactivar_competidor",
+                    "inactivar_menu_item",
+                    "listar_competidores",
+                    "listar_menu_items",
+                    "obtener_competidor_por_id",
+                    "obtener_estadisticas_competidores",
+                    "obtener_estadisticas_menu_items",
+                    "obtener_menu_item_por_id"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.modules.comercial",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.corporate_filters.service",
+                    "core.db",
+                    "core.server_registry",
+                    "core.unidades_service",
+                    "decimal",
+                    "enum",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/comercial/services/impuestos_service.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "EstadoFiscal",
+                    "ResultadoResolucionImpuesto",
+                    "__init__",
+                    "_get_edarsahub_connection",
+                    "get_estado_fiscal_producto",
+                    "get_productos_sin_impuesto",
+                    "resolver_tasa_impuesto",
+                    "to_dict"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.modules.comercial",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "bs4",
+                    "core.db",
+                    "core.object_storage",
+                    "core.server_registry",
+                    "csv",
+                    "docx",
+                    "emergentintegrations.llm.chat",
+                    "io",
+                    "json",
+                    "logging",
+                    "openpyxl",
+                    "os",
+                    "re",
+                    "requests",
+                    "tempfile",
+                    "typing",
+                    "uuid"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/comercial/services/ingesta_competencia_service.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "_conn",
+                    "_docx_a_texto",
+                    "_find_or_create_competidor",
+                    "_ia_extraer",
+                    "_insert_staging",
+                    "_normaliza_filas",
+                    "_parse_json_array",
+                    "_q",
+                    "_row_to_dict",
+                    "_scrape_link",
+                    "actualizar_filas",
+                    "confirmar_ingesta",
+                    "crear_ingesta_archivo",
+                    "crear_ingesta_link",
+                    "generar_plantilla_excel",
+                    "listar_ingestas",
+                    "obtener_ingesta",
+                    "parse_tabular",
+                    "pick",
+                    "rechazar_ingesta"
+                  ],
+                  "tables_referenced": [
+                    "Comercial_Ingesta_Competencia"
+                  ]
+                },
+                {
+                  "candidate_ownership": "backend.modules.comercial",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.corporate_filters.service",
+                    "core.db",
+                    "core.server_registry",
+                    "core.unidades_service",
+                    "datetime",
+                    "logging",
+                    "typing",
+                    "uuid"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/comercial/services/listas_competidores_service.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "_ensure_tablas_listas_existen",
+                    "_get_conn",
+                    "actualizar_lista_competidores",
+                    "agregar_competidor_a_lista",
+                    "crear_lista_competidores",
+                    "desactivar_lista_competidores",
+                    "listar_competidores_de_lista",
+                    "listar_listas_competidores",
+                    "obtener_ids_competidores_de_lista",
+                    "obtener_lista_competidores",
+                    "obtener_listas_de_competidor",
+                    "quitar_competidor_de_lista"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.modules.comercial",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.corporate_filters.service",
+                    "core.db",
+                    "core.server_registry",
+                    "core.unidades_service",
+                    "datetime",
+                    "json",
+                    "logging",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/comercial/services/metricas_ia_service.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "_get_conn",
+                    "obtener_estadisticas_competidores_benchmark",
+                    "obtener_metricas_dashboard_ia"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.modules.comercial",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.corporate_filters.service",
+                    "core.db",
+                    "core.server_registry",
+                    "core.unidades_service",
+                    "datetime",
+                    "logging",
+                    "pricing_schemas",
+                    "typing",
+                    "uuid"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/comercial/services/perfil_unidad_service.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "_get_conn",
+                    "_row_to_perfil",
+                    "actualizar_perfil_digital",
+                    "crear_perfil_digital",
+                    "inactivar_perfil_digital",
+                    "listar_perfiles_digitales",
+                    "obtener_perfil_por_id",
+                    "obtener_perfil_por_unidad",
+                    "obtener_urls_perfil",
+                    "verificar_perfil_completo"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.modules.comercial",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.corporate_filters.service",
+                    "core.db",
+                    "core.server_registry",
+                    "core.unidades_service",
+                    "datetime",
+                    "enum",
+                    "logging",
+                    "modules.costos_margenes.redondeo",
+                    "modules.costos_margenes.reglas_margen_service",
+                    "typing",
+                    "uuid"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/comercial/services/precios_sugeridos_consolidado_service.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "EstadoRevision",
+                    "FuenteSugerencia",
+                    "_calcular_precio_vino",
+                    "_es_vino",
+                    "_get_conn",
+                    "_normalizar_uuid",
+                    "_obtener_rangos_vinos",
+                    "actualizar_rango_vino",
+                    "crear_rango_vino",
+                    "desactivar_rango_vino",
+                    "obtener_precios_sugeridos",
+                    "obtener_rangos_vinos"
+                  ],
+                  "tables_referenced": [
+                    "Comercial_ClasificacionesProducto",
+                    "Producto_MapeoOrigen"
+                  ]
+                },
+                {
+                  "candidate_ownership": "backend.modules.comercial",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.corporate_filters.service",
+                    "core.db",
+                    "core.server_registry",
+                    "core.unidades_service",
+                    "dataclasses",
+                    "decimal",
+                    "enum",
+                    "math",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/comercial/services/precios_vinos_service.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "EstadoCalculo",
+                    "MetodoRedondeo",
+                    "ResultadoPrecioSugerido",
+                    "_get_conn_params",
+                    "_redondear",
+                    "calcular_precio_sugerido_vino",
+                    "calcular_precios_vinos_masivo",
+                    "clasificar_producto_comercial",
+                    "get_estadisticas_calculo",
+                    "obtener_costo_base_vino",
+                    "obtener_rango_margen",
+                    "obtener_regla_vinos",
+                    "obtener_tasa_impuesto",
+                    "to_dict"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.modules.comercial",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "benchmark_service",
+                    "competidores_service",
+                    "core.corporate_filters.service",
+                    "core.db",
+                    "core.server_registry",
+                    "core.unidades_service",
+                    "datetime",
+                    "dotenv",
+                    "emergentintegrations.llm.chat",
+                    "enum",
+                    "json",
+                    "logging",
+                    "modules.comercial.services.listas_competidores_service",
+                    "os",
+                    "perfil_unidad_service",
+                    "pricing_schemas",
+                    "pricing_sugerido_service",
+                    "typing",
+                    "uuid"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/comercial/services/pricing_ai_service.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "ConfianzaIA",
+                    "EstadoAnalisisIA",
+                    "TipoAnalisisIA",
+                    "_calcular_confianza_analisis",
+                    "_ensure_tabla_analisis_existe",
+                    "_get_conn",
+                    "_get_llm_key",
+                    "_guardar_analisis_ia",
+                    "_obtener_competidores_para_contexto",
+                    "_obtener_contexto_unidad",
+                    "_obtener_datos_producto",
+                    "analizar_benchmark_con_ia",
+                    "analizar_producto_con_ia",
+                    "generar_justificacion_con_ia",
+                    "obtener_analisis_ia",
+                    "sugerir_comparables_con_ia"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.modules.comercial",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "benchmark_service",
+                    "core.corporate_filters.service",
+                    "core.db",
+                    "core.server_registry",
+                    "core.unidades_service",
+                    "datetime",
+                    "impuestos_service",
+                    "logging",
+                    "math",
+                    "precios_vinos_service",
+                    "pricing_schemas",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/comercial/services/pricing_sugerido_service.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "_calcular_posicion_vs_competencia",
+                    "_es_producto_vino",
+                    "_get_conn",
+                    "_obtener_costo_producto",
+                    "_obtener_nombre_producto",
+                    "_redondear",
+                    "calcular_precio_sugerido_base",
+                    "calcular_precios_masivo",
+                    "obtener_estadisticas_calculo"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.modules.comercial",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.db",
+                    "core.server_registry",
+                    "logging",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/comercial/services/unidad_resolver.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "_conn",
+                    "resolver_server_id"
+                  ],
+                  "tables_referenced": [
+                    "Sistema_EmpresasServidores"
+                  ]
+                },
+                {
+                  "candidate_ownership": "backend.modules.comercial_analytics",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "__future__",
+                    "core.db",
+                    "core.server_registry",
+                    "datetime",
+                    "modules.comercial.ticket_service",
+                    "modules.comercial_v2.ticket_contract",
+                    "ticket_identity",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/comercial_analytics/repository_tickets.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "_date_string",
+                    "_ensure_unit_allowed",
+                    "_execute",
+                    "_execute_readonly_query_params",
+                    "_fallback_ticket_from_comercial",
+                    "_latest_snapshot_operation_date",
+                    "_list_current_day_with_comercial_merge",
+                    "_normalize_allowed_units",
+                    "_required",
+                    "get_ticket_detail",
+                    "list_discounts",
+                    "list_tickets",
+                    "summarize_current_day_tickets"
+                  ],
+                  "tables_referenced": [
+                    "Comercial_Ventas_Dia_Abiertas_v2"
+                  ]
+                },
+                {
+                  "candidate_ownership": "backend.modules.comercial_benchmark",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.db",
+                    "core.kpis_canonicos",
+                    "core.server_registry",
+                    "core.unidades_service",
+                    "logging",
+                    "typing"
+                  ],
+                  "integrations": [
+                    "mpro"
+                  ],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/comercial_benchmark/repository.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "_conn",
+                    "_identidad_por_codigo",
+                    "_identidad_por_pk",
+                    "agg_producto_por_unidad",
+                    "agg_unidades",
+                    "cobertura_detalle",
+                    "top_productos_unidad"
+                  ],
+                  "tables_referenced": [
+                    "Comercial_Inteligencia_VentasDetalleProducto",
+                    "Comercial_KPIs_Diarios_v2",
+                    "Unidades_Negocio"
+                  ]
+                },
+                {
+                  "candidate_ownership": "backend.modules.comercial_enriquecido",
+                  "connections": [
+                    "get_sql_connection",
+                    "sql_first"
+                  ],
+                  "helpers": [
+                    "get_sql_connection"
+                  ],
+                  "imports": [
+                    "core.db",
+                    "core.server_registry",
+                    "core.sql_first.db",
+                    "logging",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/comercial_enriquecido/repository.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "ComercialEnriquecidoRepository",
+                    "_build_where",
+                    "_conn",
+                    "_count",
+                    "_distinct",
+                    "actualizar",
+                    "catalogos_filtros",
+                    "crear",
+                    "get_by_id",
+                    "importar",
+                    "listar",
+                    "set_activo"
+                  ],
+                  "tables_referenced": [
+                    "Comercial_Productos_Enriquecidos",
+                    "Sync_Productos"
+                  ]
+                },
+                {
+                  "candidate_ownership": "backend.modules.comercial_v2",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.config.edarsahub_config",
+                    "core.corporate_filters.service",
+                    "core.db",
+                    "core.server_registry",
+                    "core.text_normalizer",
+                    "core.unidades_service",
+                    "core.utils.operational_window",
+                    "datetime",
+                    "decimal",
+                    "logging",
+                    "os",
+                    "pytz",
+                    "schemas",
+                    "traceback",
+                    "typing",
+                    "uuid"
+                  ],
+                  "integrations": [
+                    "mpro",
+                    "softrestaurant"
+                  ],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/comercial_v2/repository_comercial_edarsahub.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "_execute_query",
+                    "_get_edarsahub_config",
+                    "_nvarchar_literal",
+                    "_ventas_dia_supports_detalle_json",
+                    "get_kpis_diarios_v2",
+                    "get_last_sync_log",
+                    "get_stats_by_unidad_v2",
+                    "get_stats_kpis_diarios_v2",
+                    "get_sucursales_mpro",
+                    "get_unidades_negocio_config",
+                    "insert_sync_log",
+                    "upsert_kpi_diario",
+                    "upsert_ventas_dia_abiertas"
+                  ],
+                  "tables_referenced": [
+                    "Comercial_KPIs_Diarios_v2",
+                    "Comercial_Ventas_Dia_Abiertas_v2",
+                    "Servidores_Conexiones",
+                    "Unidades_Negocio"
+                  ]
+                },
+                {
+                  "candidate_ownership": "backend.modules.comercial_v2",
+                  "connections": [
+                    "sql_first"
+                  ],
+                  "helpers": [],
+                  "imports": [
+                    "collections",
+                    "core.connections.pos_runtime_resolver",
+                    "core.server_registry",
+                    "core.sql_first.connection_factory",
+                    "core.unidades_service",
+                    "datetime",
+                    "decimal",
+                    "logging",
+                    "mappers",
+                    "mpro_closed_api",
+                    "repository_comercial_edarsahub",
+                    "schemas",
+                    "sys",
+                    "time",
+                    "typing",
+                    "uuid"
+                  ],
+                  "integrations": [
+                    "mpro",
+                    "softrestaurant"
+                  ],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/comercial_v2/sync_comercial_edarsahub.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [
+                    "scheduler"
+                  ],
+                  "symbols": [
+                    "_agrupar_ventas_cerradas_por_fecha_operacion",
+                    "_get_config_canonica_por_codigo",
+                    "_get_config_value",
+                    "_is_metric_key_for_operational_group",
+                    "_is_number_for_operational_group",
+                    "_normalizar_distinct_key",
+                    "_normalizar_fecha_hora_value",
+                    "_normalizar_fecha_operacion_value",
+                    "_recalcular_derivados_ventas_cerradas",
+                    "_resolver_unidad_negocio_pk_from_config",
+                    "_resolver_unidad_negocio_pk_obligatoria",
+                    "_row_to_dict",
+                    "_sync_codigos_unidades_activas",
+                    "_validar_payload_kpi_unidad_pk",
+                    "build_softrestaurant_ventas_cerradas_query",
+                    "execute_query_on_server",
+                    "get_server_connection_config",
+                    "sync_mpro_ventas_cerradas",
+                    "sync_softrestaurant_ventas_cerradas",
+                    "sync_todas_unidades_ventas_cerradas",
+                    "sync_unidad_ventas_cerradas",
+                    "test_sync_una_unidad_mpro",
+                    "test_sync_una_unidad_softrestaurant"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.modules.compras",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.server_registry",
+                    "datetime",
+                    "logging",
+                    "os",
+                    "pytds",
+                    "sys",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/compras/historical_kpis_repository.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "check_table_exists",
+                    "create_table_if_not_exists",
+                    "get_edarsahub_connection",
+                    "get_edarsahub_server",
+                    "upsert_compras_kpi_historico"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.modules.compras",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.corporate_filters.service",
+                    "core.db",
+                    "core.secret_manager",
+                    "core.server_registry",
+                    "core.unidades_service",
+                    "dataclasses",
+                    "logging",
+                    "modules.compras.repository_compras_sql",
+                    "typing"
+                  ],
+                  "integrations": [
+                    "mpro",
+                    "softrestaurant"
+                  ],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/compras/repository.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "ComprasQueryResult",
+                    "_decrypt_server_password",
+                    "get_compras_params",
+                    "get_db",
+                    "get_server_by_id",
+                    "init_compras_repository",
+                    "is_stub_mode",
+                    "query_detalle_factura_mpro",
+                    "query_detalle_pedido_mpro",
+                    "query_facturas_proveedor_mpro",
+                    "query_inventarios_fisicos_mpro",
+                    "query_inventarios_fisicos_sr",
+                    "query_pedidos_vigentes_mpro",
+                    "query_pedidos_vigentes_sr",
+                    "save_compras_params",
+                    "validate_table_exists"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.modules.configuracion",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.context_resolver",
+                    "core.db",
+                    "core.server_registry",
+                    "core.source_resolver",
+                    "dataclasses",
+                    "datetime",
+                    "logging",
+                    "modules.automatizacion.queries_mpro",
+                    "modules.automatizacion.queries_soft",
+                    "typing"
+                  ],
+                  "integrations": [
+                    "mpro",
+                    "softrestaurant"
+                  ],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/configuracion/services/almacenes_sync_service.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "SyncAlmacenesResult",
+                    "sincronizar_almacenes_desde_origen",
+                    "success",
+                    "to_dict",
+                    "total_sincronizados"
+                  ],
+                  "tables_referenced": [
+                    "Servidores_Conexiones"
+                  ]
+                },
+                {
+                  "candidate_ownership": "backend.modules.consultas_sql",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/consultas_sql/README.md",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.modules.costos_margenes",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.corporate_filters.service",
+                    "core.db",
+                    "core.server_registry",
+                    "core.unidades_service",
+                    "datetime",
+                    "decimal",
+                    "logging",
+                    "typing",
+                    "uuid"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/costos_margenes/reglas_margen_repository.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "_get_conn",
+                    "_safe_decimal",
+                    "_safe_isoformat",
+                    "actualizar_regla",
+                    "cargar_reglas_margen_vigentes",
+                    "crear_regla",
+                    "desactivar_regla",
+                    "determinar_severidad",
+                    "listar_reglas",
+                    "obtener_estadisticas_reglas",
+                    "obtener_regla_por_id",
+                    "obtener_umbrales_severidad",
+                    "resolver_regla_aplicable",
+                    "verificar_duplicado_regla"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.modules.costos_margenes",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.corporate_filters.service",
+                    "core.db",
+                    "core.server_registry",
+                    "core.unidades_service",
+                    "datetime",
+                    "decimal",
+                    "logging",
+                    "modules.costos_margenes.configuracion_repository",
+                    "modules.costos_margenes.reglas_margen_repository",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/costos_margenes/reglas_margen_service.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "AlertasMargenError",
+                    "__init__",
+                    "_get_conn",
+                    "_safe_decimal",
+                    "_seleccionar_regla_margen_desde_contexto",
+                    "_validar_nivel_aplicacion",
+                    "_validar_porcentaje",
+                    "_validar_severidad",
+                    "_validar_vigencia",
+                    "actualizar_regla_margen",
+                    "crear_regla_margen",
+                    "desactivar_regla_margen",
+                    "evaluar_margen_producto",
+                    "listar_reglas_margen",
+                    "obtener_estadisticas",
+                    "obtener_regla",
+                    "obtener_umbrales",
+                    "resolver_margen_esperado",
+                    "resolver_margenes_esperados_batch",
+                    "scope_rank"
+                  ],
+                  "tables_referenced": [
+                    "Producto_Catalogo"
+                  ]
+                },
+                {
+                  "candidate_ownership": "backend.modules.costos_margenes",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.corporate_filters.service",
+                    "core.db",
+                    "core.server_registry",
+                    "core.unidades_service",
+                    "datetime",
+                    "decimal",
+                    "typing"
+                  ],
+                  "integrations": [
+                    "mpro"
+                  ],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/costos_margenes/repository.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "_get_edarsahub_connection",
+                    "_mpro_comercial_where",
+                    "_mpro_menu_pos_where",
+                    "_safe_decimal",
+                    "get_familias_productos",
+                    "get_insumos_producto",
+                    "get_producto_by_id",
+                    "get_productos_con_costos",
+                    "get_receta_elaborado",
+                    "get_receta_producto",
+                    "get_resumen_costos_margenes",
+                    "get_subfamilias_productos",
+                    "get_sync_status",
+                    "get_unidades_negocio"
+                  ],
+                  "tables_referenced": [
+                    "Comercial_ClasificacionesProducto",
+                    "Comercial_MPRO_MenuPOS_Sync",
+                    "Producto_MapeoOrigen"
+                  ]
+                },
+                {
+                  "candidate_ownership": "backend.modules.costos_margenes",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.db",
+                    "core.server_registry",
+                    "datetime",
+                    "decimal",
+                    "typing",
+                    "uuid"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/costos_margenes/repository_precios.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "_generar_folio",
+                    "_get_edarsahub_connection",
+                    "_mapear_solicitud",
+                    "_registrar_historial",
+                    "_safe_decimal",
+                    "calcular_simulacion",
+                    "cambiar_estatus_solicitud",
+                    "crear_solicitud_cambio_precio",
+                    "guardar_simulacion",
+                    "listar_solicitudes",
+                    "obtener_datos_producto_para_simulacion",
+                    "obtener_historial_solicitud",
+                    "obtener_solicitud"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.modules.finanzas",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "asyncio",
+                    "core.corporate_filters.service",
+                    "core.db",
+                    "core.security",
+                    "core.server_registry",
+                    "core.unidades_service",
+                    "datetime",
+                    "fastapi",
+                    "logging",
+                    "server",
+                    "typing"
+                  ],
+                  "integrations": [
+                    "mpro",
+                    "softrestaurant"
+                  ],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/finanzas/health.py",
+                  "rbac_contracts": [
+                    "get_current_user"
+                  ],
+                  "routes": [
+                    "/quick",
+                    "/servers/{server_id}",
+                    "/tables"
+                  ],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "check_edarsahub_tables",
+                    "check_server_connectivity",
+                    "get_finanzas_health",
+                    "get_finanzas_health_quick",
+                    "get_server_health",
+                    "get_tables_status"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.modules.finanzas",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.server_registry",
+                    "datetime",
+                    "logging",
+                    "os",
+                    "pytds",
+                    "sys",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/finanzas/historical_kpis_repository.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "check_table_exists",
+                    "create_table_if_not_exists",
+                    "get_edarsahub_connection",
+                    "get_edarsahub_server",
+                    "get_finanzas_historico_stats",
+                    "upsert_finanzas_kpi_historico"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.modules.finanzas",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.corporate_filters.service",
+                    "core.db",
+                    "core.security",
+                    "core.server_registry",
+                    "core.unidades_service",
+                    "fastapi",
+                    "logging",
+                    "models",
+                    "server",
+                    "service",
+                    "typing"
+                  ],
+                  "integrations": [
+                    "softrestaurant"
+                  ],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/finanzas/propinas_tpv/routes.py",
+                  "rbac_contracts": [
+                    "get_current_user"
+                  ],
+                  "routes": [
+                    "/config",
+                    "/config/all",
+                    "/config/{config_id}",
+                    "/detectar-esquema-todos",
+                    "/detectar-esquema/{server_id}",
+                    "/health",
+                    "/inicializar",
+                    "/preview",
+                    "/resumen",
+                    "/sincronizar",
+                    "/{propina_id}",
+                    "/{propina_id}/pago"
+                  ],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "_get_empresas_codigos_sql",
+                    "_get_server_from_registry",
+                    "_list_softrestaurant_servers",
+                    "actualizar_config",
+                    "crear_config",
+                    "detectar_esquema",
+                    "detectar_esquema_todos",
+                    "get_db",
+                    "get_user_server_ids_permitidos",
+                    "health_check",
+                    "inicializar_modulo",
+                    "listar_configs",
+                    "listar_propinas",
+                    "obtener_config",
+                    "obtener_propina",
+                    "preview_propinas",
+                    "registrar_pago",
+                    "resumen_propinas",
+                    "sincronizar_propinas"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.modules.finanzas",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.corporate_filters.service",
+                    "core.security",
+                    "core.server_registry",
+                    "core.unidades_service",
+                    "fastapi",
+                    "logging",
+                    "models",
+                    "server",
+                    "service",
+                    "service_sql",
+                    "typing"
+                  ],
+                  "integrations": [
+                    "softrestaurant"
+                  ],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/finanzas/propinas_tpv/routes_sql.py",
+                  "rbac_contracts": [
+                    "get_current_user"
+                  ],
+                  "routes": [
+                    "/cache/invalidar",
+                    "/cache/stats",
+                    "/config",
+                    "/config/all",
+                    "/config/{config_id}",
+                    "/detectar-esquema-todos",
+                    "/detectar-esquema/{server_id}",
+                    "/health",
+                    "/inicializar-sql",
+                    "/preview",
+                    "/resumen",
+                    "/sincronizar",
+                    "/{propina_id}",
+                    "/{propina_id}/pago"
+                  ],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "_get_server_from_registry",
+                    "_list_softrestaurant_servers",
+                    "actualizar_config_sql",
+                    "cache_stats",
+                    "crear_config_sql",
+                    "detectar_esquema",
+                    "detectar_esquema_todos",
+                    "get_db",
+                    "health_check_sql",
+                    "inicializar_modulo_sql",
+                    "invalidar_cache",
+                    "listar_configs_sql",
+                    "listar_propinas_sql",
+                    "obtener_config_sql",
+                    "obtener_propina_sql",
+                    "preview_propinas",
+                    "registrar_pago_sql",
+                    "resumen_propinas_sql",
+                    "sincronizar_propinas_sql"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.modules.finanzas",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.corporate_filters.service",
+                    "core.server_registry",
+                    "core.unidades_service",
+                    "datetime",
+                    "logging",
+                    "models",
+                    "repository",
+                    "typing",
+                    "uuid"
+                  ],
+                  "integrations": [
+                    "mpro",
+                    "softrestaurant"
+                  ],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/finanzas/propinas_tpv/service.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "PropinasTPVService",
+                    "__init__",
+                    "actualizar_config",
+                    "crear_config",
+                    "inicializar_modulo",
+                    "listar_configs",
+                    "obtener_config",
+                    "obtener_propinas",
+                    "obtener_resumen",
+                    "registrar_pago",
+                    "sincronizar_propinas"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.modules.finanzas",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "cache_manager",
+                    "core.corporate_filters.service",
+                    "core.server_registry",
+                    "core.unidades_service",
+                    "datetime",
+                    "logging",
+                    "models",
+                    "repository",
+                    "sql_repository",
+                    "typing",
+                    "uuid"
+                  ],
+                  "integrations": [
+                    "softrestaurant"
+                  ],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/finanzas/propinas_tpv/service_sql.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "PropinasTPVSQLService",
+                    "__init__",
+                    "actualizar_config",
+                    "crear_config",
+                    "inicializar_modulo",
+                    "invalidar_cache_completo",
+                    "listar_configs",
+                    "obtener_cache_stats",
+                    "obtener_config",
+                    "obtener_propina_por_id",
+                    "obtener_propinas",
+                    "obtener_resumen",
+                    "registrar_pago",
+                    "sincronizar_propinas"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.modules.finanzas",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.corporate_filters.service",
+                    "core.db",
+                    "core.server_registry",
+                    "core.unidades_service",
+                    "datetime",
+                    "logging",
+                    "sql_scripts",
+                    "typing",
+                    "uuid"
+                  ],
+                  "integrations": [
+                    "softrestaurant"
+                  ],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/finanzas/propinas_tpv/sql_repository.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "PropinasTPVSQLRepository",
+                    "__init__",
+                    "_config_default",
+                    "_escape_sql",
+                    "_execute_hub_query",
+                    "_format_config",
+                    "_format_propinas_result",
+                    "_get_default_config",
+                    "_registrar_historial",
+                    "_resumen_vacio",
+                    "actualizar_config",
+                    "contar_propinas",
+                    "crear_config",
+                    "crear_tablas",
+                    "get_edarsa_hub_server",
+                    "listar_configs",
+                    "obtener_config_vigente",
+                    "obtener_propina_por_id",
+                    "obtener_propinas",
+                    "obtener_resumen",
+                    "registrar_pago",
+                    "upsert_propina"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.modules.finanzas",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.corporate_filters.service",
+                    "core.db",
+                    "core.server_registry",
+                    "core.unidades_service",
+                    "datetime",
+                    "decimal",
+                    "logging",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/finanzas/repository_bancarios.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "_execute_edarsahub",
+                    "_get_valid_usuario_id",
+                    "_sql_literal",
+                    "_unidad_scope_condition",
+                    "actualizar_cuenta_bancaria",
+                    "crear_cuenta_bancaria",
+                    "crear_saldo_bancario",
+                    "cuenta_tiene_saldos_vigentes",
+                    "desactivar_cuenta_bancaria",
+                    "existe_alias",
+                    "existe_numero_cuenta",
+                    "existe_saldo_vigente",
+                    "get_banco_by_id",
+                    "get_bancos_activos",
+                    "get_cuenta_by_id",
+                    "get_cuentas_bancarias",
+                    "get_empresa_id_for_unidad",
+                    "get_historial_saldo",
+                    "get_saldo_bancario_total",
+                    "get_saldo_by_id",
+                    "get_saldos_cuenta",
+                    "get_ultimo_saldo_vigente",
+                    "marcar_saldo_cancelado",
+                    "marcar_saldo_corregido"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.modules.finanzas",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "asyncio",
+                    "core.corporate_filters.service",
+                    "core.db",
+                    "core.server_registry",
+                    "core.source_resolver",
+                    "core.unidades_service",
+                    "datetime",
+                    "logging",
+                    "server",
+                    "time",
+                    "typing"
+                  ],
+                  "integrations": [
+                    "mpro",
+                    "softrestaurant"
+                  ],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/finanzas/repository_cortes_z.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "RepositoryCortesZ",
+                    "__init__",
+                    "_execute_query_with_server_id",
+                    "_find_server_id_by_name",
+                    "_get_active_server_ids",
+                    "_get_cortes_mpro_by_server",
+                    "_get_cortes_softrest_by_server",
+                    "_get_server_config",
+                    "get_all_cortes_z",
+                    "get_all_cortes_z_from_servers",
+                    "get_all_cortes_z_with_status",
+                    "get_cortes_z_by_server_id",
+                    "get_cortes_z_mpro",
+                    "get_cortes_z_repository",
+                    "get_cortes_z_softrestaurant"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.modules.finanzas",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.corporate_filters.service",
+                    "core.server_registry",
+                    "core.unidades_service",
+                    "datetime",
+                    "logging",
+                    "sql_subprocess_helper",
+                    "typing"
+                  ],
+                  "integrations": [
+                    "mpro"
+                  ],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/finanzas/repository_mpro.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "FinanzasRepositoryMPRO",
+                    "__init__",
+                    "_execute_query",
+                    "_get_credentials",
+                    "get_cuentas_por_pagar",
+                    "get_proveedores",
+                    "get_resumen_antiguedad",
+                    "get_resumen_por_proveedor",
+                    "get_resumen_por_sucursal",
+                    "get_sucursales"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.modules.finanzas",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.corporate_filters.service",
+                    "core.db",
+                    "core.server_registry",
+                    "core.unidades_service",
+                    "datetime",
+                    "logging",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/finanzas/repository_real.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "FinanzasRepositoryReal",
+                    "__init__",
+                    "_execute_query",
+                    "_get_server",
+                    "get_config_tpv",
+                    "get_cortes_caja",
+                    "get_cuentas_por_pagar",
+                    "get_cxp_por_proveedor",
+                    "get_estatus_cierre",
+                    "get_estatus_pago",
+                    "get_pendientes_deposito",
+                    "get_resumen_cxp",
+                    "get_resumen_ingresos",
+                    "get_sucursales",
+                    "marcar_deposito"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.modules.integrations_center",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/integrations_center/EDARSA_CONNECT_MASTER_DESIGN.md",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [
+                    "scheduler"
+                  ],
+                  "symbols": [],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.modules.integrations_center",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "__future__",
+                    "routes",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/integrations_center/__init__.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "__getattr__"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.modules.integrations_center",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "__future__",
+                    "api.admin_core_connections",
+                    "collections",
+                    "core.rbac_helper_sql",
+                    "core.server_registry",
+                    "homologation",
+                    "homologation_repository",
+                    "modules.api_connections.repository",
+                    "modules.sync_historicos.catalog_service",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/integrations_center/service.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "_attach_health",
+                    "_bool",
+                    "_id_key",
+                    "_normalize_connection",
+                    "_scope_sucursales",
+                    "get_catalogs",
+                    "get_communications_summary",
+                    "get_connection_detail",
+                    "get_overview",
+                    "list_connections"
+                  ],
+                  "tables_referenced": [
+                    "Servidores_ConexionEstado",
+                    "Servidores_Conexiones"
+                  ]
+                },
+                {
+                  "candidate_ownership": "backend.modules.integrations_runtime",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "__future__",
+                    "core.server_registry",
+                    "dataclasses",
+                    "read_only_sql",
+                    "requests",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/integrations_runtime/api_local_sync.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "ApiLocalSyncConfig",
+                    "ApiLocalSyncError",
+                    "classify_api_local_http_error",
+                    "execute_api_local_readonly",
+                    "resolve_api_local_sync_config"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.modules.rh",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.config.edarsahub_config",
+                    "core.corporate_filters.service",
+                    "core.db",
+                    "core.unidades_service",
+                    "logging",
+                    "os",
+                    "re",
+                    "typing"
+                  ],
+                  "integrations": [
+                    "mpro"
+                  ],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/rh/repository.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "escape_sql_string",
+                    "execute_hub_query",
+                    "execute_hub_query_params",
+                    "get_db",
+                    "get_edarsa_hub_server",
+                    "get_edarsa_hub_server_sync",
+                    "get_script_reclutamiento",
+                    "init_rh_repository",
+                    "query_actualizar_candidato",
+                    "query_actualizar_colaborador",
+                    "query_actualizar_estatus_flujo",
+                    "query_actualizar_puesto",
+                    "query_actualizar_tipo_incidencia",
+                    "query_actualizar_vacante",
+                    "query_asistencias_colaborador",
+                    "query_auditoria_colaborador",
+                    "query_crear_candidato",
+                    "query_crear_colaborador",
+                    "query_crear_flujo_nomina",
+                    "query_crear_incidencia",
+                    "query_crear_puesto",
+                    "query_crear_tipo_incidencia",
+                    "query_crear_vacante",
+                    "query_dar_baja_colaborador",
+                    "query_dashboard_reclutamiento",
+                    "query_dashboard_rh",
+                    "query_desactivar_tipo_incidencia",
+                    "query_eliminar_candidato",
+                    "query_eliminar_puesto",
+                    "query_eliminar_vacante",
+                    "query_incidencias_colaborador",
+                    "query_insertar_incidencia_importacion",
+                    "query_listar_asistencias",
+                    "query_listar_auditoria_fiscal",
+                    "query_listar_candidatos",
+                    "query_listar_colaboradores",
+                    "query_listar_flujos_nomina",
+                    "query_listar_incidencias",
+                    "query_listar_puestos",
+                    "query_listar_sucursales",
+                    "query_listar_tipos_incidencias",
+                    "query_listar_vacantes",
+                    "query_obtener_colaborador",
+                    "query_obtener_colaboradores_activos_para_importacion",
+                    "query_obtener_estatus_flujo",
+                    "query_obtener_tipos_incidencias_validos",
+                    "query_registrar_asistencia",
+                    "query_validar_asistencia",
+                    "query_verificar_colaboradores_puesto",
+                    "query_verificar_flujo_existente",
+                    "validate_identifier"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.modules.sync_historicos",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.db",
+                    "core.server_registry",
+                    "core.utils.operational_window",
+                    "datetime",
+                    "decimal",
+                    "logging",
+                    "models",
+                    "typing",
+                    "uuid"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/sync_historicos/repository.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "SyncHistoricosRepository",
+                    "__init__",
+                    "_execute",
+                    "actualizar_fin_ejecucion",
+                    "create_tables_if_not_exist",
+                    "get_ultimo_sync",
+                    "registrar_inicio_ejecucion",
+                    "upsert_venta_historica",
+                    "upsert_venta_por_dia_semana",
+                    "upsert_venta_por_hora"
+                  ],
+                  "tables_referenced": [
+                    "Servidores_Conexiones"
+                  ]
+                },
+                {
+                  "candidate_ownership": "backend.modules.sync_historicos",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.db",
+                    "core.server_registry",
+                    "core.system_capability_integration",
+                    "core.utils.operational_window",
+                    "datetime",
+                    "decimal",
+                    "hashlib",
+                    "json",
+                    "logging",
+                    "models",
+                    "repository",
+                    "typing",
+                    "uuid"
+                  ],
+                  "integrations": [
+                    "mpro",
+                    "softrestaurant"
+                  ],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/sync_historicos/service.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "SyncHistoricosService",
+                    "__init__",
+                    "_calcular_rango_fechas",
+                    "_generar_sync_run_id",
+                    "_obtener_ventas_dia_mpro",
+                    "_obtener_ventas_dia_softrestaurant",
+                    "_obtener_ventas_por_hora_mpro",
+                    "_obtener_ventas_por_hora_softrestaurant",
+                    "inicializar_infraestructura",
+                    "sync_ventas_historicas",
+                    "sync_ventas_por_dia_semana",
+                    "sync_ventas_por_hora"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.modules.sync_historicos",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.db",
+                    "core.server_registry",
+                    "core.utils.operational_window",
+                    "datetime",
+                    "decimal",
+                    "logging",
+                    "models",
+                    "service",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/sync_historicos/sync_ventas.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "ejecutar_sync_ventas_dry_run",
+                    "ejecutar_sync_ventas_por_dia_semana_dry_run",
+                    "ejecutar_sync_ventas_por_dia_semana_real",
+                    "ejecutar_sync_ventas_por_hora_dry_run",
+                    "ejecutar_sync_ventas_por_hora_real",
+                    "ejecutar_sync_ventas_real",
+                    "inicializar_tablas_sync",
+                    "verificar_estado_sync"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.modules.sync_recetas",
+                  "connections": [
+                    "sql_first"
+                  ],
+                  "helpers": [],
+                  "imports": [
+                    "core.db",
+                    "core.server_registry",
+                    "core.sql_first.connection_factory",
+                    "datetime",
+                    "decimal",
+                    "hashlib",
+                    "models",
+                    "typing",
+                    "uuid",
+                    "zoneinfo"
+                  ],
+                  "integrations": [
+                    "mpro",
+                    "softrestaurant"
+                  ],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/sync_recetas/sync_recetas.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "_cat",
+                    "_contar_productos_con_receta_mpro",
+                    "_contar_productos_con_receta_sr",
+                    "_dec",
+                    "_ejecutar_sync",
+                    "_execute_pos_query_strict",
+                    "_guardar_catalogo_filtros",
+                    "_guardar_compuestos",
+                    "_guardar_elaborados",
+                    "_guardar_familias",
+                    "_guardar_insumos",
+                    "_guardar_productos",
+                    "_guardar_recetas",
+                    "_guardar_subfamilias",
+                    "_obtener_compuestos_mpro",
+                    "_obtener_compuestos_sr",
+                    "_obtener_elaborados_sr",
+                    "_obtener_familias_mpro",
+                    "_obtener_familias_sr",
+                    "_obtener_filtros_catalogo_sr",
+                    "_obtener_insumos_mpro",
+                    "_obtener_insumos_sr",
+                    "_obtener_productos_mpro",
+                    "_obtener_productos_sr",
+                    "_obtener_recetas_mpro",
+                    "_obtener_recetas_sr",
+                    "_obtener_subfamilias_mpro",
+                    "_obtener_subfamilias_sr",
+                    "_registrar_ejecucion",
+                    "_sql_text",
+                    "_sync_mpro",
+                    "_sync_servidor",
+                    "_sync_softrestaurant",
+                    "ejecutar_sync_recetas_dry_run",
+                    "ejecutar_sync_recetas_real"
+                  ],
+                  "tables_referenced": [
+                    "Sync_Productos",
+                    "Sync_Productos_Recetas"
+                  ]
+                },
+                {
+                  "candidate_ownership": "backend.modules.universal_query",
+                  "connections": [
+                    "sql_first"
+                  ],
+                  "helpers": [],
+                  "imports": [
+                    "core.corporate_filters.service",
+                    "core.rbac.middleware",
+                    "core.rbac_helper_sql",
+                    "core.security",
+                    "core.server_registry",
+                    "core.sql_first.connection_factory",
+                    "core.unidades_service",
+                    "datetime",
+                    "decimal",
+                    "fastapi",
+                    "httpx",
+                    "logging",
+                    "modules.integrations_runtime.read_only_sql",
+                    "pydantic",
+                    "pymssql",
+                    "re",
+                    "server",
+                    "time",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/modules/universal_query/routes.py",
+                  "rbac_contracts": [
+                    "get_current_user"
+                  ],
+                  "routes": [
+                    "/servers/{server_id}/universal-query-test"
+                  ],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "APIConfig",
+                    "SQLConfig",
+                    "UniversalQueryRequest",
+                    "_execute_api_test",
+                    "_execute_connection_test",
+                    "_execute_diagnostic_test",
+                    "_execute_sql_test",
+                    "apply_row_limit",
+                    "execute_api_request",
+                    "execute_sql_on_server",
+                    "execute_universal_query_test",
+                    "get_server_and_validate",
+                    "mask_sensitive_headers",
+                    "serialize_value",
+                    "substitute_parameters",
+                    "validate_sql_query"
+                  ],
+                  "tables_referenced": [
+                    "Servidores_Conexiones"
+                  ]
+                },
+                {
+                  "candidate_ownership": "backend.modules.worker_ingress",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "__future__",
+                    "core.rbac.middleware",
+                    "fastapi",
+                    "modules.worker_mcp.oauth_pkce",
+                    "modules.worker_mcp.oauth_server",
+                    "schemas",
+                    "semantic_capabilities",
+                    "service",
+                    "service_credential",
+                    "tools.mirror_sync.worker_runtime_fingerprint",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "runtime_convergence"
+                  ],
+                  "path": "backend/modules/worker_ingress/routes.py",
+                  "rbac_contracts": [],
+                  "routes": [
+                    "/auth/exchange",
+                    "/capabilities",
+                    "/context",
+                    "/jobs",
+                    "/jobs/{job_id}",
+                    "/objectives",
+                    "/objectives/preflight",
+                    "/runtime-convergence"
+                  ],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "_bearer_credential",
+                    "_raise_for_submit_status",
+                    "_require_ingress_mcp_scope",
+                    "_require_submit_mcp_scope_dependency",
+                    "exchange_worker_service_credential",
+                    "list_worker_semantic_capabilities",
+                    "preflight_worker_objective",
+                    "read_worker_go_context",
+                    "read_worker_job_status",
+                    "read_worker_runtime_convergence",
+                    "submit_worker_job",
+                    "submit_worker_objective"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.modules.worker_ingress",
+                  "connections": [
+                    "get_sql_connection",
+                    "sql_first"
+                  ],
+                  "helpers": [
+                    "get_sql_connection"
+                  ],
+                  "imports": [
+                    "__future__",
+                    "dataclasses",
+                    "hashlib",
+                    "pathlib",
+                    "re",
+                    "tools.mirror_sync",
+                    "tools.mirror_sync.worker_requester_rbac",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "runtime_convergence"
+                  ],
+                  "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+                  "rbac_contracts": [
+                    "Usuario_Roles"
+                  ],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "PytestCertificationSuite",
+                    "SemanticCapability",
+                    "SemanticCapabilityError",
+                    "SqlReadonlyProfile",
+                    "_capability_contract_details",
+                    "_coa_gate6f_status_seed_builder",
+                    "_cross_domain_handoff_register_submitter",
+                    "_dev_apply_virtual_change",
+                    "_dev_context_owned_paths",
+                    "_dev_validate_path",
+                    "_development_mutation_bounded_builder",
+                    "_g3_constraints",
+                    "_g3_context",
+                    "_g3_repository_builder",
+                    "_g3_result_builder",
+                    "_g3_scheduling",
+                    "_gate_authorization_lifecycle_submitter",
+                    "_handoff_supersede_submitter",
+                    "_maintenance_history_readonly_builder",
+                    "_prepared_change_lifecycle_submitter",
+                    "_read_only_canary_builder",
+                    "_repository_contract_audit_builder",
+                    "_sec_rbac_gate1b_sql_builder",
+                    "_sql_connections_bootstrap_readonly_builder",
+                    "_sql_readonly_profile_audit_builder",
+                    "_validate_pytest_suite_path",
+                    "_validate_readonly_sql_query",
+                    "_worker_pytest_certification_readonly_builder",
+                    "_worker_repair_bounded_submitter",
+                    "_worker_result_detail_builder",
+                    "capability_catalog",
+                    "pytest_certification_suites",
+                    "register_capability",
+                    "register_pytest_certification_suite",
+                    "register_sql_readonly_profile",
+                    "registered_capabilities",
+                    "resolve_capability",
+                    "sql_readonly_profiles"
+                  ],
+                  "tables_referenced": [
+                    "Alertas_Sistema",
+                    "Fiscal_DocumentosEmitidos",
+                    "Fiscal_DocumentosEmitidosEstatus",
+                    "Sesiones",
+                    "Sys_Worker_Capabilities",
+                    "Sys_Worker_Incidents",
+                    "Sys_Worker_Jobs",
+                    "Unidades_Negocio",
+                    "Usuario_Acciones",
+                    "Usuario_Catalogo",
+                    "Usuario_Modulos",
+                    "Usuario_PermisosRolModulo",
+                    "Usuario_Roles",
+                    "Usuario_RolesAsignacion"
+                  ]
+                },
+                {
+                  "candidate_ownership": "backend.modules.worker_ingress",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "__future__",
+                    "datetime",
+                    "hashlib",
+                    "hmac",
+                    "inspect",
+                    "json",
+                    "logging",
+                    "os",
+                    "pathlib",
+                    "re",
+                    "semantic_capabilities",
+                    "subprocess",
+                    "tempfile",
+                    "threading",
+                    "time",
+                    "tools.mirror_sync",
+                    "tools.mirror_sync.gate_chain_controller",
+                    "tools.mirror_sync.gate_chain_reconciler",
+                    "tools.mirror_sync.universal_job_bridge",
+                    "tools.mirror_sync.universal_job_result_publisher",
+                    "tools.mirror_sync.worker_job_factory",
+                    "tools.mirror_sync.worker_lifecycle_recovery",
+                    "tools.mirror_sync.worker_result_integrity",
+                    "tools.mirror_sync.worker_result_reader",
+                    "tools.mirror_sync.worker_result_semantic_extract",
+                    "tools.mirror_sync.worker_result_status",
+                    "tools.mirror_sync.worker_runtime_fingerprint",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "runtime_convergence"
+                  ],
+                  "path": "backend/modules/worker_ingress/service.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [
+                    "scheduler"
+                  ],
+                  "symbols": [
+                    "WorkerIngressError",
+                    "__init__",
+                    "_assert_idempotent_request_binding",
+                    "_assert_mutation_rbac",
+                    "_assert_no_sensitive_keys",
+                    "_attach_publication_diagnostic",
+                    "_canonical_request_fingerprint",
+                    "_check_unpublished_draft_idempotency",
+                    "_clean",
+                    "_ev_channel",
+                    "_evaluate_explicit_mutation_authorization",
+                    "_expand_prepared_submission",
+                    "_extract_bounded_context",
+                    "_extract_envelope_job",
+                    "_extract_user_roles_and_perms",
+                    "_fast_extract_result_bounded_context",
+                    "_find_existing_job_state",
+                    "_infer_canonical_job_domain",
+                    "_is_convergence_recovery_request",
+                    "_job_matches_domain",
+                    "_legacy_job_id_matches_domain",
+                    "_legacy_semantic_job_id",
+                    "_load_cached_queue_snapshot",
+                    "_load_canonical_request_index",
+                    "_load_certified_domain_results",
+                    "_normalize_error_code",
+                    "_parse_utc_timestamp",
+                    "_queue_dir_signature",
+                    "_read_disk_snapshot_index",
+                    "_read_existing_request_job",
+                    "_read_json_if_object",
+                    "_read_remote_worker_result",
+                    "_read_unpublished_draft",
+                    "_requester_from_authenticated_user",
+                    "_require_mutation_runtime_convergence",
+                    "_resolve_existing_semantic_job",
+                    "_resolve_job_domain",
+                    "_safe_terminal_fields",
+                    "_scan_json_dir_stats",
+                    "_semantic_job_id",
+                    "_submit_through_canonical_publisher",
+                    "_verify_authorization_scope",
+                    "_write_disk_snapshot_index_best_effort",
+                    "assert_status_read_access",
+                    "build_canonical_job",
+                    "build_semantic_diagnostic",
+                    "build_semantic_job",
+                    "classify_publication_diagnostic",
+                    "get_job_status",
+                    "preflight_semantic_objective",
+                    "resolve_go_context",
+                    "submit_job",
+                    "submit_objective"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.modules.worker_mcp",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "__future__",
+                    "datetime",
+                    "json",
+                    "oauth_pkce",
+                    "oauth_security",
+                    "os",
+                    "pathlib",
+                    "re",
+                    "socket",
+                    "time",
+                    "typing",
+                    "urllib.error",
+                    "urllib.parse",
+                    "urllib.request"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "runtime_convergence"
+                  ],
+                  "path": "backend/modules/worker_mcp/client.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "WorkerMcpAuthorizationError",
+                    "WorkerMcpBackendError",
+                    "WorkerMcpUpstreamUnavailableError",
+                    "WorkerMcpValidationError",
+                    "__init__",
+                    "_extract_auth_error",
+                    "_extract_unavailable_reason",
+                    "_extract_validation_reason",
+                    "_handle_readonly_status_error",
+                    "_probe_worker_access",
+                    "_request_json",
+                    "_sanitize_diagnostic_hint",
+                    "classify_mcp_connector_incident_family",
+                    "exchange_service_credential",
+                    "extract_safe_publication_diagnostic",
+                    "extract_safe_validation_diagnostic",
+                    "get_go_context",
+                    "get_job_status",
+                    "get_runtime_convergence",
+                    "list_capabilities",
+                    "preflight_objective",
+                    "record_mcp_connector_incident",
+                    "submit_objective",
+                    "verify_worker_access",
+                    "verify_worker_access_grant"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.modules.worker_mcp",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "auth",
+                    "client",
+                    "config",
+                    "contextvars",
+                    "datetime",
+                    "json",
+                    "logging",
+                    "mcp.server",
+                    "mcp.server.auth.middleware.auth_context",
+                    "mcp.server.auth.middleware.bearer_auth",
+                    "mcp.server.auth.provider",
+                    "mcp.server.auth.settings",
+                    "mcp.server.fastmcp",
+                    "mcp.server.fastmcp.exceptions",
+                    "mcp.server.mcpserver.exceptions",
+                    "mcp.server.transport_security",
+                    "mcp.types",
+                    "oauth_discovery",
+                    "oauth_pkce",
+                    "oauth_security",
+                    "os",
+                    "pathlib",
+                    "pydantic",
+                    "re",
+                    "starlette.routing",
+                    "time",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "runtime_convergence"
+                  ],
+                  "path": "backend/modules/worker_mcp/server.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "McpOAuthBoundaryEndpoint",
+                    "ToolError",
+                    "__call__",
+                    "__init__",
+                    "_attach_oauth_stepup_boundary",
+                    "_authorized_bearer_token",
+                    "_backend_url",
+                    "_bearer_token",
+                    "_extract_tool_scope_checks",
+                    "_intercept_send",
+                    "_log_mcp_tool_error",
+                    "_raise_mapped_upstream_error",
+                    "_replay_receive",
+                    "_safe_capability_name",
+                    "_safe_correlation_id",
+                    "_send_forbidden",
+                    "_send_insufficient_scope",
+                    "_send_json",
+                    "_send_unauthorized",
+                    "_step_up_scope_string",
+                    "_wrapped_streamable_http_app",
+                    "build_mcp_server",
+                    "build_transport_security",
+                    "build_www_authenticate_header",
+                    "get_go_context_tool",
+                    "get_job_status_tool",
+                    "get_runtime_convergence_tool",
+                    "list_capabilities_tool",
+                    "preflight_objective_tool",
+                    "submit_objective_tool"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.modules.worker_runtime_wake",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "__future__",
+                    "datetime",
+                    "fastapi",
+                    "fastapi.responses",
+                    "fcntl",
+                    "json",
+                    "os",
+                    "pathlib",
+                    "re",
+                    "shutil",
+                    "subprocess",
+                    "sys",
+                    "time",
+                    "urllib.error",
+                    "urllib.request"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "runtime_convergence"
+                  ],
+                  "path": "backend/modules/worker_runtime_wake/routes.py",
+                  "rbac_contracts": [],
+                  "routes": [
+                    "/internal/worker/wake"
+                  ],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "_active_job_id",
+                    "_active_worker_code_tree",
+                    "_converge_development_if_safe",
+                    "_converge_running_watchdog_if_stale",
+                    "_current_worker_code_tree",
+                    "_effective_runtime_status",
+                    "_ensure_recovery_supervisor_services",
+                    "_ensure_supervisor_definition",
+                    "_expected_platform_system_deps_drift",
+                    "_git_binary",
+                    "_github_api_queue_sha",
+                    "_heartbeat_age_seconds",
+                    "_is_production_environment",
+                    "_register_preferred_job",
+                    "_remote_queue_sha",
+                    "_restart_worker",
+                    "_run_supervisor_worker_action",
+                    "_runtime_git",
+                    "_supervisor_running_pid",
+                    "_supervisor_status",
+                    "_watchdog_process_start_epoch",
+                    "_watchdog_repo_is_canonical",
+                    "ensure_worker_runtime_on_preview_startup",
+                    "wake_worker"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.core.insumos_service.py",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.db",
+                    "core.server_registry",
+                    "logging",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/core/insumos_service.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "InsumosService",
+                    "_conn",
+                    "get_by_codigo",
+                    "get_by_id",
+                    "listar"
+                  ],
+                  "tables_referenced": [
+                    "Sync_Productos_Insumos"
+                  ]
+                },
+                {
+                  "candidate_ownership": "backend.core.inventarios",
+                  "connections": [
+                    "get_sql_connection",
+                    "sql_first"
+                  ],
+                  "helpers": [
+                    "get_sql_connection",
+                    "resolver_canonico"
+                  ],
+                  "imports": [
+                    "__future__",
+                    "core.inventarios.resolver_canonico",
+                    "core.server_registry",
+                    "core.sql_first.db",
+                    "dataclasses",
+                    "logging",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/core/inventarios/canonizacion_productos_service.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "CoberturaUnidad",
+                    "_scalar",
+                    "calcular_cobertura_dry_run",
+                    "canonizar_productos"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.core.inventarios",
+                  "connections": [
+                    "get_sql_connection",
+                    "sql_first"
+                  ],
+                  "helpers": [
+                    "corporate_identity_resolver",
+                    "get_sql_connection"
+                  ],
+                  "imports": [
+                    "__future__",
+                    "core.corporate_identity_resolver",
+                    "core.server_registry",
+                    "core.sql_first.db",
+                    "dataclasses",
+                    "logging",
+                    "typing"
+                  ],
+                  "integrations": [
+                    "mpro",
+                    "softrestaurant"
+                  ],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/core/inventarios/resolver_canonico.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "ResultadoResolucion",
+                    "_fetchall",
+                    "_get_conn",
+                    "_server_id_de_unidad",
+                    "_tabla_existe",
+                    "clear_resolver_caches",
+                    "ok",
+                    "pendiente",
+                    "precargar_productos_mapeo",
+                    "resolver_almacen_id",
+                    "resolver_empresa_id",
+                    "resolver_producto_id",
+                    "resolver_sucursal_id",
+                    "resolver_tipo_movimiento_desde_concepto",
+                    "resolver_tipo_movimiento_por_codigo"
+                  ],
+                  "tables_referenced": [
+                    "Sistema_Empresas",
+                    "Sistema_Sucursales",
+                    "Unidades_Negocio"
+                  ]
+                },
+                {
+                  "candidate_ownership": "backend.core.kpis_canonicos",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.db",
+                    "core.server_registry",
+                    "core.unidades_service",
+                    "logging",
+                    "threading",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/core/kpis_canonicos/service.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "KPIsCanonicosService",
+                    "_Catalogo",
+                    "_conn",
+                    "_div0",
+                    "_identidad",
+                    "_metricas_para_agregado",
+                    "_safe_div",
+                    "agregados_por_unidad",
+                    "aplicar_definicion",
+                    "calcular_metrica",
+                    "cargar",
+                    "definicion",
+                    "defs",
+                    "kpis_por_unidad",
+                    "metricas_disponibles",
+                    "refrescar",
+                    "resolver_metrica",
+                    "resumen_desde_agregados",
+                    "resumen_periodo",
+                    "resumen_periodo_desglosado",
+                    "runtime_dia_operativo_actual_predicate",
+                    "series_periodo",
+                    "sinonimos"
+                  ],
+                  "tables_referenced": [
+                    "Comercial_KPIs_Diarios_v2",
+                    "Comercial_Metricas_Canonicas",
+                    "Comercial_Metricas_Sinonimos",
+                    "Comercial_Ventas_Dia_Abiertas_v2",
+                    "vw_Comercial_KPIs_Diarios_v2_Runtime"
+                  ]
+                },
+                {
+                  "candidate_ownership": "backend.core.productos_service.py",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.db",
+                    "core.server_registry",
+                    "logging",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/core/productos_service.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "ProductosService",
+                    "_conn",
+                    "contar",
+                    "get_by_codigo",
+                    "get_by_id",
+                    "listar"
+                  ],
+                  "tables_referenced": [
+                    "Sync_Productos"
+                  ]
+                },
+                {
+                  "candidate_ownership": "backend.core.recetas_service.py",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.db",
+                    "core.server_registry",
+                    "logging",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/core/recetas_service.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "RecetasService",
+                    "_conn",
+                    "get_componentes",
+                    "get_componentes_bulk",
+                    "get_componentes_by_producto_id",
+                    "get_costo_total"
+                  ],
+                  "tables_referenced": [
+                    "Sync_Productos_Recetas"
+                  ]
+                },
+                {
+                  "candidate_ownership": "backend.core.server_registry.py",
+                  "connections": [
+                    "get_sql_connection",
+                    "sql_first"
+                  ],
+                  "helpers": [
+                    "get_sql_connection"
+                  ],
+                  "imports": [
+                    "core.config.edarsahub_config",
+                    "core.connections.operational_scope",
+                    "core.db",
+                    "core.secret_manager",
+                    "core.sql_first.db",
+                    "core.system_type_utils",
+                    "datetime",
+                    "json",
+                    "logging",
+                    "os",
+                    "pymssql",
+                    "typing",
+                    "uuid"
+                  ],
+                  "integrations": [
+                    "mpro",
+                    "softrestaurant"
+                  ],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/core/server_registry.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "_execute_sql_write",
+                    "_get_server_by_id_from_sql",
+                    "_get_servers_from_sql",
+                    "_get_unidades_from_sql",
+                    "_parse_json_field",
+                    "_parse_tipos_movimiento",
+                    "_serialize_catalog_field",
+                    "_sql_row_to_server_dict",
+                    "create_server",
+                    "delete_server",
+                    "filter_servers_by_user_permissions",
+                    "get_connection_config",
+                    "get_decrypted_credentials",
+                    "get_server_by_id",
+                    "get_server_by_unidad_codigo",
+                    "get_server_connection_info",
+                    "get_server_connection_info_with_secrets",
+                    "get_server_sucursales",
+                    "get_visible_servers_for_operaciones",
+                    "list_operational_servers",
+                    "list_servers",
+                    "list_unidades_negocio",
+                    "map_sql_to_api_server_response",
+                    "mask_sensitive_fields",
+                    "normalize_server_record",
+                    "normalize_system_type",
+                    "normalize_unidad_codigo",
+                    "resolve_server_context",
+                    "resolve_unidad_by_server_sucursal",
+                    "update_server",
+                    "validate_registry_integrity",
+                    "validate_server_payload"
+                  ],
+                  "tables_referenced": [
+                    "Servidores_Conexiones"
+                  ]
+                },
+                {
+                  "candidate_ownership": "backend.core.sync",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.server_registry",
+                    "logging",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/core/sync/server_resolver.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "assert_server_available",
+                    "get_server_for_unidad"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend",
+                  "connections": [
+                    "get_sql_connection",
+                    "sql_first"
+                  ],
+                  "helpers": [
+                    "get_sql_connection",
+                    "resolver_canonico"
+                  ],
+                  "imports": [
+                    "core.inventarios.resolver_canonico",
+                    "core.server_registry",
+                    "core.sql_first.db",
+                    "dotenv",
+                    "os",
+                    "sys"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/tests/diag_bridge_resolucion.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "importlib.util",
+                    "pathlib",
+                    "subprocess",
+                    "time"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "runtime_convergence"
+                  ],
+                  "path": "backend/tests/test_bootstrap_watchdog_safety_contract.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "_load_watchdog_for_test",
+                    "body",
+                    "fake_run",
+                    "test_all_watchdog_supervisor_restarts_are_production_guarded",
+                    "test_bootstrap_can_recover_stale_universal_worker_without_mirror_dependency",
+                    "test_bootstrap_dirty_shared_app_defers",
+                    "test_bootstrap_explicitly_excludes_production",
+                    "test_bootstrap_installs_and_starts_universal_worker_independently",
+                    "test_bootstrap_may_restart_mirror_only_after_ff",
+                    "test_bootstrap_never_stashes_or_uses_destructive_git",
+                    "test_bootstrap_only_allows_strict_fast_forward",
+                    "test_bootstrap_owns_control_plane_runtime_convergence",
+                    "test_bootstrap_recovers_stale_preview_backend_out_of_band",
+                    "test_bootstrap_requires_explicit_persistent_authorization",
+                    "test_bootstrap_state_writes_are_outside_shared_worktree",
+                    "test_confirmed_stopped_fatal_or_exited_backend_recovers_immediately",
+                    "test_consecutive_failures_require_threshold_before_restart",
+                    "test_control_plane_convergence_remains_fail_closed",
+                    "test_control_plane_convergence_requires_clean_canonical_development",
+                    "test_control_plane_convergence_requires_runtime_ack",
+                    "test_control_plane_convergence_uses_dependency_identity_not_head_only",
+                    "test_cooldown_blocks_running_unhealthy_but_not_confirmed_stopped",
+                    "test_healthy_probe_resets_consecutive_failure_counter",
+                    "test_mirror_enable_requires_health_gate_before_clearing_kill_switch",
+                    "test_mirror_supervisor_does_not_autostart",
+                    "test_persistent_unhealthy_route_recovers_after_threshold",
+                    "test_pod_bootstrap_forces_fail_closed_state",
+                    "test_regression_unconfirmed_restart_never_poisons_cooldown_stamp",
+                    "test_supervisor_restart_timeout_exceeds_stopwaitsecs_and_handles_timeout_expired",
+                    "test_transient_probe_timeout_does_not_restart_running_backend",
+                    "timeout_run"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend",
+                  "connections": [],
+                  "helpers": [],
+                  "imports": [
+                    "core.db",
+                    "core.server_registry",
+                    "dotenv",
+                    "os",
+                    "pytest"
+                  ],
+                  "integrations": [
+                    "mpro",
+                    "softrestaurant"
+                  ],
+                  "matched_terms": [
+                    "server_registry"
+                  ],
+                  "path": "backend/tests/test_catalogo_filtros_nolive.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "symbols": [
+                    "_q",
+                    "test_mpro_categoria_poblada_en_sync_productos",
+                    "test_mpro_dimensiones_distintas_no_vacias",
+                    "test_sr_categorias_son_clasificacion_venta_canonica",
+                    "test_sr_filtros_tres_niveles_por_unidad"
+                  ],
+                  "tables_referenced": []
+                }
+              ],
+              "mode": "READ_ONLY_REPOSITORY",
+              "status": "PASS",
+              "summary": {
+                "matched_files": 100,
+                "scanned_files": 1601,
+                "skipped_sensitive": 592
+              },
+              "truncated": true
+            }
+          ]
+        },
+        "result_status": "READ_ONLY_COMPLETE",
+        "source_completed_at_utc": "2026-11-29T21:11:13Z",
+        "source_job_id": "SEM-REQUEST-E30D6528CD0D88D937DC0014",
+        "source_terminal": true,
+        "tests": "PASS",
+        "work_completion": "COMPLETE"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-11-30T14:11:30Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
