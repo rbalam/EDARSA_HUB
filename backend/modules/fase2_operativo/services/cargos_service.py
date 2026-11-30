@@ -79,7 +79,7 @@ class PermisoInsuficienteError(CargosServiceError):
 class CargosService:
     """
     Servicio para gestión de cargos económicos.
-    
+
     Implementa el ciclo de vida completo:
     - Evaluación de elegibilidad
     - Creación de propuesta
@@ -88,12 +88,12 @@ class CargosService:
     - Rechazo
     - Reversa controlada
     """
-    
+
     # Umbrales de autorización por rol
     UMBRAL_SUPERVISOR = 500.0
     UMBRAL_GERENTE = 2000.0
     UMBRAL_DIRECCION = 10000.0
-    
+
     # Jerarquía de roles
     JERARQUIA_ROLES = {
         "AFECTADO": 0,
@@ -102,7 +102,7 @@ class CargosService:
         "DIRECCION": 3,
         "ADMIN": 4,
     }
-    
+
     def __init__(self, db):
         self.db = db
         self._is_stub = self._check_is_stub(db)
@@ -110,7 +110,7 @@ class CargosService:
         self.log_repo = CargosLogRepository(db)
         self.responsabilidad_repo = ResponsabilidadRepository(db)
         self.workflow_repo = WorkflowRepository(db)
-    
+
     def _check_is_stub(self, db) -> bool:
         """Verifica si estamos usando StubDatabase."""
         if db is None:
@@ -120,20 +120,20 @@ class CargosService:
             return isinstance(db, StubDatabase)
         except ImportError:
             return False
-    
+
     # ==================== ELEGIBILIDAD ====================
-    
+
     async def evaluar_elegibilidad(self, responsabilidad_id: str) -> ElegibilidadCargoResponse:
         """
         Evalúa si una responsabilidad es elegible para generar cargo.
-        
+
         Criterios de elegibilidad:
         1. Responsabilidad existe
         2. Estado = APROBADO
         3. No existe controversia activa (EN_DISPUTA)
         4. No existe exoneración
         5. No existe cargo activo previo
-        
+
         Returns:
             ElegibilidadCargoResponse con el resultado de la evaluación
         """
@@ -145,11 +145,11 @@ class CargosService:
                 es_elegible=False,
                 motivo="Responsabilidad no encontrada"
             )
-        
+
         estado = responsabilidad.get("estado", "")
         workflow_id = responsabilidad.get("workflow_id", "")
         monto = responsabilidad.get("monto_propuesto_mxn", 0.0)
-        
+
         # 2. Verificar estado APROBADO
         if estado != EstadoResponsabilidad.APROBADO.value:
             if estado == EstadoResponsabilidad.EN_DISPUTA.value:
@@ -186,7 +186,7 @@ class CargosService:
                 workflow_id=workflow_id,
                 estado_responsabilidad=estado
             )
-        
+
         # 3. Verificar que no exista cargo activo previo
         cargo_existente = await self.cargos_repo.get_cargo_activo_por_responsabilidad(responsabilidad_id)
         if cargo_existente:
@@ -199,7 +199,7 @@ class CargosService:
                 tiene_cargo_previo=True,
                 cargo_previo_id=cargo_existente.get("id")
             )
-        
+
         # 4. Verificar monto mínimo
         if monto <= 0:
             return ElegibilidadCargoResponse(
@@ -210,7 +210,7 @@ class CargosService:
                 estado_responsabilidad=estado,
                 monto_disponible=monto
             )
-        
+
         # Elegible
         return ElegibilidadCargoResponse(
             responsabilidad_id=responsabilidad_id,
@@ -223,9 +223,9 @@ class CargosService:
             tiene_exoneracion=False,
             tiene_cargo_previo=False
         )
-    
+
     # ==================== CREACIÓN DE CARGO ====================
-    
+
     async def crear_propuesta_cargo(
         self,
         responsabilidad_id: str,
@@ -235,16 +235,16 @@ class CargosService:
     ) -> CargoAccionResponse:
         """
         Crea una propuesta de cargo económico.
-        
+
         Requiere que la responsabilidad sea elegible.
         Estado inicial: PENDIENTE
-        
+
         Args:
             responsabilidad_id: ID de la responsabilidad origen
             usuario_id: Usuario que crea la propuesta
             usuario_rol: Rol del usuario
             comentario: Justificación
-            
+
         Returns:
             CargoAccionResponse con el resultado
         """
@@ -252,13 +252,13 @@ class CargosService:
         elegibilidad = await self.evaluar_elegibilidad(responsabilidad_id)
         if not elegibilidad.es_elegible:
             raise NoElegibleParaCargoError(elegibilidad.motivo)
-        
+
         # Obtener datos de la responsabilidad
         responsabilidad = await self._obtener_responsabilidad(responsabilidad_id)
-        
+
         now = datetime.now(timezone.utc)
         cargo_id = str(uuid.uuid4())
-        
+
         # Crear el cargo
         datos_cargo = {
             "id": cargo_id,
@@ -276,9 +276,9 @@ class CargosService:
             "fecha_propuesta": now,
             "propuesto_por": usuario_id,
         }
-        
+
         await self.cargos_repo.crear_cargo(datos_cargo)
-        
+
         # Registrar en log
         log_id = await self.log_repo.registrar_log(
             cargo_id=cargo_id,
@@ -290,9 +290,9 @@ class CargosService:
             comentario=comentario,
             monto_al_momento=datos_cargo["monto_responsabilidad"]
         )
-        
+
         logger.info(f"Propuesta de cargo creada: {cargo_id} por {usuario_id}")
-        
+
         return CargoAccionResponse(
             success=True,
             cargo_id=cargo_id,
@@ -302,9 +302,9 @@ class CargosService:
             mensaje=f"Propuesta de cargo creada exitosamente. Monto: ${datos_cargo['monto_responsabilidad']:,.2f} MXN",
             log_id=log_id
         )
-    
+
     # ==================== AUTORIZACIÓN ====================
-    
+
     async def autorizar_cargo(
         self,
         cargo_id: str,
@@ -319,31 +319,35 @@ class CargosService:
         """
         cargo = await self._obtener_cargo(cargo_id)
         estatus_actual = cargo.get("estatus_cargo", "")
-        
+
         await self._validar_transicion(estatus_actual, EstatusCargo.AUTORIZADO.value)
-        
-        monto = cargo.get("monto_responsabilidad", 0)
+
+        monto = cargo["_monto_propuesto_sql"]
+        if monto is None:
+            raise TransicionInvalidaError("Monto propuesto no disponible.")
         await self._validar_permiso_por_monto(monto, usuario_rol, "AUTORIZAR")
-        
+
         now = datetime.now(timezone.utc)
         actualizado = await self.cargos_repo.actualizar_cargo(cargo_id, {
             "estatus_cargo": EstatusCargo.AUTORIZADO.value,
             "fecha_autorizacion": now,
             "autorizado_por": usuario_id,
-        }, estado_esperado=estatus_actual, log_repo=self.log_repo, log_datos={
+        }, estado_esperado=estatus_actual,
+            montos_esperados=(cargo["_monto_propuesto_sql"], cargo["_monto_final_sql"]),
+            log_repo=self.log_repo, log_datos={
             "accion": AccionCargo.AUTORIZAR.value,
             "usuario_id": usuario_id,
             "usuario_rol": usuario_rol,
             "comentario": comentario,
-            "monto_al_momento": monto,
+            "monto_al_momento": float(monto),
             "motivo_codigo": motivo_codigo,
         })
         if actualizado is None:
-            raise TransicionInvalidaError("El cargo cambio de estado; actualice y vuelva a consultar.")
+            raise TransicionInvalidaError("El cargo cambio de estado o monto; actualice y vuelva a consultar.")
         log_id = actualizado["log_id"]
-        
+
         logger.info(f"Cargo {cargo_id} autorizado por {usuario_id}")
-        
+
         return CargoAccionResponse(
             success=True,
             cargo_id=cargo_id,
@@ -353,9 +357,9 @@ class CargosService:
             mensaje=f"Cargo autorizado exitosamente. Monto: ${monto:,.2f} MXN. Pendiente aplicación.",
             log_id=log_id
         )
-    
+
     # ==================== APLICACIÓN ====================
-    
+
     async def aplicar_cargo(
         self,
         cargo_id: str,
@@ -367,41 +371,45 @@ class CargosService:
         """
         Aplica formalmente un cargo autorizado.
         Transición: AUTORIZADO → APLICADO
-        
+
         Este es el punto de no retorno. El cargo queda registrado
         para integración con nómina/ERP.
         """
         cargo = await self._obtener_cargo(cargo_id)
         estatus_actual = cargo.get("estatus_cargo", "")
-        
+
         await self._validar_transicion(estatus_actual, EstatusCargo.APLICADO.value)
-        
-        monto = cargo.get("monto_responsabilidad", 0)
+
+        monto = cargo["_monto_propuesto_sql"]
+        if monto is None:
+            raise TransicionInvalidaError("Monto propuesto no disponible.")
         await self._validar_permiso_por_monto(monto, usuario_rol, "APLICAR")
-        
+
         actualizado = await self.cargos_repo.actualizar_cargo(cargo_id, {
             "estatus_cargo": EstatusCargo.APLICADO.value,
             "monto_aplicado": monto,  # Se registra el monto aplicado
-        }, estado_esperado=estatus_actual, log_repo=self.log_repo, log_datos={
+        }, estado_esperado=estatus_actual,
+            montos_esperados=(cargo["_monto_propuesto_sql"], cargo["_monto_final_sql"]),
+            log_repo=self.log_repo, log_datos={
             "accion": AccionCargo.APLICAR.value,
             "usuario_id": usuario_id,
             "usuario_rol": usuario_rol,
             "comentario": comentario,
-            "monto_al_momento": monto,
+            "monto_al_momento": float(monto),
             "motivo_codigo": motivo_codigo,
         })
         if actualizado is None:
-            raise TransicionInvalidaError("El cargo cambio de estado; actualice y vuelva a consultar.")
+            raise TransicionInvalidaError("El cargo cambio de estado o monto; actualice y vuelva a consultar.")
         log_id = actualizado["log_id"]
-        
+
         # El repositorio confirma cargo, bitacora y cierre elegible en la misma transaccion.
         workflow_cerrado = actualizado["workflow_cerrado"]
-        
+
         # NOTIFICACIÓN: Alertar al responsable del cargo aplicado (NO debe romper el flujo)
-        await self._notificar_cargo_aplicado(cargo, monto)
-        
+        await self._notificar_cargo_aplicado(cargo, float(monto))
+
         logger.info(f"Cargo {cargo_id} APLICADO por {usuario_id}. Monto: ${monto:,.2f}")
-        
+
         return CargoAccionResponse(
             success=True,
             cargo_id=cargo_id,
@@ -412,9 +420,9 @@ class CargosService:
                      + ("Workflow cerrado." if workflow_cerrado else "Workflow en revisión financiera; quedan pendientes.")),
             log_id=log_id
         )
-    
+
     # ==================== RECHAZO ====================
-    
+
     async def rechazar_cargo(
         self,
         cargo_id: str,
@@ -426,33 +434,37 @@ class CargosService:
         """
         Rechaza un cargo pendiente.
         Transición: PENDIENTE → RECHAZADO
-        
+
         El cargo no procedía según la evaluación.
         """
         cargo = await self._obtener_cargo(cargo_id)
         estatus_actual = cargo.get("estatus_cargo", "")
-        
+
         await self._validar_transicion(estatus_actual, EstatusCargo.RECHAZADO.value)
-        
-        monto = cargo.get("monto_responsabilidad", 0)
+
+        monto = cargo["_monto_propuesto_sql"]
+        if monto is None:
+            raise TransicionInvalidaError("Monto propuesto no disponible.")
         await self._validar_permiso_por_monto(monto, usuario_rol, "RECHAZAR")
-        
+
         actualizado = await self.cargos_repo.actualizar_cargo(cargo_id, {
             "estatus_cargo": EstatusCargo.RECHAZADO.value,
-        }, estado_esperado=estatus_actual, log_repo=self.log_repo, log_datos={
+        }, estado_esperado=estatus_actual,
+            montos_esperados=(cargo["_monto_propuesto_sql"], cargo["_monto_final_sql"]),
+            log_repo=self.log_repo, log_datos={
             "accion": AccionCargo.RECHAZAR.value,
             "usuario_id": usuario_id,
             "usuario_rol": usuario_rol,
             "comentario": comentario,
-            "monto_al_momento": monto,
+            "monto_al_momento": float(monto),
             "motivo_codigo": motivo_codigo,
         })
         if actualizado is None:
-            raise TransicionInvalidaError("El cargo cambio de estado; actualice y vuelva a consultar.")
+            raise TransicionInvalidaError("El cargo cambio de estado o monto; actualice y vuelva a consultar.")
         log_id = actualizado["log_id"]
-        
+
         logger.info(f"Cargo {cargo_id} RECHAZADO por {usuario_id}")
-        
+
         return CargoAccionResponse(
             success=True,
             cargo_id=cargo_id,
@@ -462,9 +474,9 @@ class CargosService:
             mensaje=f"Cargo RECHAZADO. El cargo de ${monto:,.2f} MXN no procedía.",
             log_id=log_id
         )
-    
+
     # ==================== REVERSA ====================
-    
+
     async def revertir_cargo(
         self,
         cargo_id: str,
@@ -476,7 +488,7 @@ class CargosService:
         """
         Revierte un cargo ya aplicado.
         Transición: APLICADO → REVERTIDO
-        
+
         Operación crítica que requiere:
         - Motivo detallado (mínimo 20 caracteres)
         - Rol de autorización suficiente
@@ -484,37 +496,41 @@ class CargosService:
         """
         cargo = await self._obtener_cargo(cargo_id)
         estatus_actual = cargo.get("estatus_cargo", "")
-        
+
         await self._validar_transicion(estatus_actual, EstatusCargo.REVERTIDO.value)
-        
-        monto = cargo.get("monto_aplicado", cargo.get("monto_responsabilidad", 0))
-        
+
+        monto = cargo["_monto_final_sql"]
+        if monto is None:
+            raise TransicionInvalidaError("Monto aplicado no disponible.")
+
         # Reversa siempre requiere nivel alto
         if self.JERARQUIA_ROLES.get(usuario_rol, 0) < self.JERARQUIA_ROLES["GERENTE_OPS"]:
             raise PermisoInsuficienteError(
                 f"Reversa de cargo requiere rol GERENTE_OPS o superior. Tu rol: {usuario_rol}"
             )
-        
+
         now = datetime.now(timezone.utc)
         actualizado = await self.cargos_repo.actualizar_cargo(cargo_id, {
             "estatus_cargo": EstatusCargo.REVERTIDO.value,
             "fecha_reversa": now,
             "revertido_por": usuario_id,
             "monto_revertido": monto,
-        }, estado_esperado=estatus_actual, log_repo=self.log_repo, log_datos={
+        }, estado_esperado=estatus_actual,
+            montos_esperados=(cargo["_monto_propuesto_sql"], cargo["_monto_final_sql"]),
+            log_repo=self.log_repo, log_datos={
             "accion": AccionCargo.REVERTIR.value,
             "usuario_id": usuario_id,
             "usuario_rol": usuario_rol,
             "comentario": motivo_reversa,
-            "monto_al_momento": monto,
+            "monto_al_momento": float(monto),
             "motivo_codigo": motivo_codigo,
         })
         if actualizado is None:
-            raise TransicionInvalidaError("El cargo cambio de estado; actualice y vuelva a consultar.")
+            raise TransicionInvalidaError("El cargo cambio de estado o monto; actualice y vuelva a consultar.")
         log_id = actualizado["log_id"]
-        
+
         logger.warning(f"REVERSA DE CARGO {cargo_id} por {usuario_id}. Monto: ${monto:,.2f}. Motivo: {motivo_reversa[:50]}...")
-        
+
         return CargoAccionResponse(
             success=True,
             cargo_id=cargo_id,
@@ -524,9 +540,9 @@ class CargosService:
             mensaje=f"Cargo REVERTIDO. Monto revertido: ${monto:,.2f} MXN.",
             log_id=log_id
         )
-    
+
     # ==================== CANCELACIÓN ====================
-    
+
     async def cancelar_cargo(
         self,
         cargo_id: str,
@@ -541,28 +557,32 @@ class CargosService:
         """
         cargo = await self._obtener_cargo(cargo_id)
         estatus_actual = cargo.get("estatus_cargo", "")
-        
+
         await self._validar_transicion(estatus_actual, EstatusCargo.CANCELADO.value)
-        
-        monto = cargo.get("monto_responsabilidad", 0)
+
+        monto = cargo["_monto_propuesto_sql"]
+        if monto is None:
+            raise TransicionInvalidaError("Monto propuesto no disponible.")
         await self._validar_permiso_por_monto(monto, usuario_rol, "CANCELAR")
-        
+
         actualizado = await self.cargos_repo.actualizar_cargo(cargo_id, {
             "estatus_cargo": EstatusCargo.CANCELADO.value,
-        }, estado_esperado=estatus_actual, log_repo=self.log_repo, log_datos={
+        }, estado_esperado=estatus_actual,
+            montos_esperados=(cargo["_monto_propuesto_sql"], cargo["_monto_final_sql"]),
+            log_repo=self.log_repo, log_datos={
             "accion": AccionCargo.CANCELAR.value,
             "usuario_id": usuario_id,
             "usuario_rol": usuario_rol,
             "comentario": comentario,
-            "monto_al_momento": monto,
+            "monto_al_momento": float(monto),
             "motivo_codigo": motivo_codigo,
         })
         if actualizado is None:
-            raise TransicionInvalidaError("El cargo cambio de estado; actualice y vuelva a consultar.")
+            raise TransicionInvalidaError("El cargo cambio de estado o monto; actualice y vuelva a consultar.")
         log_id = actualizado["log_id"]
-        
+
         logger.info(f"Cargo {cargo_id} CANCELADO por {usuario_id}")
-        
+
         return CargoAccionResponse(
             success=True,
             cargo_id=cargo_id,
@@ -572,19 +592,19 @@ class CargosService:
             mensaje=f"Cargo CANCELADO. El cargo de ${monto:,.2f} MXN no será aplicado.",
             log_id=log_id
         )
-    
+
     # ==================== CONSULTAS ====================
-    
+
     async def obtener_cargo(self, cargo_id: str) -> CargoEconomicoResponse:
         """Obtiene un cargo por su ID."""
         cargo = await self._obtener_cargo(cargo_id)
         return self._mapear_a_response(cargo)
-    
+
     async def obtener_cargo_por_responsabilidad(self, responsabilidad_id: str) -> Optional[CargoEconomicoResponse]:
         """Obtiene el cargo asociado a una responsabilidad."""
         cargo = await self.cargos_repo.get_by_responsabilidad(responsabilidad_id)
         return self._mapear_a_response(cargo) if cargo else None
-    
+
     async def listar_cargos(
         self,
         estatus: Optional[str] = None,
@@ -692,7 +712,7 @@ class CargosService:
         )
 
     # ==================== MÉTODOS PRIVADOS ====================
-    
+
     async def _obtener_responsabilidad(self, responsabilidad_id: str) -> Optional[Dict]:
         """Obtiene un registro de responsabilidad (FASE B-P2: SQL)."""
         registro = await self.responsabilidad_repo.get_by_id(responsabilidad_id)
@@ -700,14 +720,14 @@ class CargosService:
             # FASE B-P2: Usar método SQL de repositorio
             registro = self.responsabilidad_repo.find_one({"id": responsabilidad_id})
         return registro
-    
+
     async def _obtener_cargo(self, cargo_id: str) -> Dict:
         """Obtiene un cargo o lanza excepción."""
         cargo = await self.cargos_repo.get_by_id(cargo_id)
         if not cargo:
             raise CargoNoEncontradoError(f"Cargo no encontrado: {cargo_id}")
         return cargo
-    
+
     async def _validar_transicion(self, estatus_actual: str, estatus_nuevo: str):
         """Valida que la transición de estado sea válida."""
         try:
@@ -715,14 +735,14 @@ class CargosService:
             estatus_nuevo_enum = EstatusCargo(estatus_nuevo)
         except ValueError as e:
             raise TransicionInvalidaError(f"Estado inválido: {e}")
-        
+
         transiciones_permitidas = TRANSICIONES_CARGO_VALIDAS.get(estatus_actual_enum, [])
         if estatus_nuevo_enum not in transiciones_permitidas:
             raise TransicionInvalidaError(
                 f"Transición no válida: {estatus_actual} → {estatus_nuevo}. "
                 f"Transiciones permitidas: {[t.value for t in transiciones_permitidas]}"
             )
-    
+
     async def _validar_permiso_por_monto(self, monto: float, usuario_rol: str, accion: str):
         """Valida que el usuario tenga permiso según el monto y su rol."""
         if monto <= self.UMBRAL_SUPERVISOR:
@@ -731,43 +751,43 @@ class CargosService:
             nivel_requerido = "GERENTE_OPS"
         else:
             nivel_requerido = "DIRECCION"
-        
+
         nivel_usuario = self.JERARQUIA_ROLES.get(usuario_rol, 0)
         nivel_necesario = self.JERARQUIA_ROLES.get(nivel_requerido, 3)
-        
+
         if nivel_usuario < nivel_necesario:
             raise PermisoInsuficienteError(
                 f"Permiso insuficiente para {accion}. Monto ${monto:,.2f} requiere rol {nivel_requerido} o superior. "
                 f"Tu rol: {usuario_rol}"
             )
-    
+
     async def _notificar_cargo_aplicado(self, cargo: Dict, monto: float):
         """
         Envía notificación de cargo aplicado al responsable.
-        
+
         IMPORTANTE: Esta función NO debe lanzar excepciones.
         El cargo ya fue aplicado, la notificación es complementaria.
         """
         try:
             from .notification_service import get_notification_service
-            
+
             notification_service = get_notification_service(self.db)
-            
+
             # Obtener datos del responsable
             responsable_id = cargo.get("responsable_id")
             if not responsable_id:
                 logger.debug("Cargo sin responsable_id, notificación omitida")
                 return
-            
+
             # FASE B-P2: En arquitectura SQL-only, notificaciones se basan en datos del cargo
             # No consultamos MongoDB para usuarios/workflows - usamos datos ya disponibles
             logger.debug("[CARGOS] Modo SQL-only: notificación simplificada")
-            
+
             # Obtener nombre de sucursal del cargo si está disponible
             sucursal_nombre = cargo.get("sucursal_nombre", "Sucursal")
             responsable_nombre = cargo.get("responsable_nombre", "Usuario")
             workflow_id = cargo.get("workflow_id", "")
-            
+
             await notification_service.notificar_cargo_aplicado(
                 cargo_id=cargo.get("id", ""),
                 workflow_id=workflow_id,
@@ -777,14 +797,14 @@ class CargosService:
                 destinatario_email=cargo.get("responsable_email", ""),
                 destinatario_nombre=responsable_nombre
             )
-            
+
             logger.info(f"Notificación de cargo aplicado enviada a {cargo.get('responsable_email', 'sin email')}")
-            
+
         except Exception as e:
             # NO romper el flujo si falla la notificación
             logger.error(f"Error enviando notificación de cargo (no crítico): {e}")
 
-    
+
     def _mapear_a_response(self, cargo: Dict) -> CargoEconomicoResponse:
         """Mapea un documento de BD a CargoEconomicoResponse."""
         return CargoEconomicoResponse(

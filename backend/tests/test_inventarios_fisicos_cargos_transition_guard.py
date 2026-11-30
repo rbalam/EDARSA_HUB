@@ -4,6 +4,7 @@ import asyncio
 from pathlib import Path
 from typing import Dict, Optional
 from datetime import datetime, timezone
+from decimal import Decimal
 import uuid
 
 import pytest
@@ -21,7 +22,7 @@ def _method(path, cls, name):
 
 def _isolated_update():
     method = _method(_REPO, "CargosEconomicosRepository", "actualizar_cargo")
-    ns = {"Dict": Dict, "Optional": Optional}
+    ns = {"Dict": Dict, "Optional": Optional, "Decimal": Decimal}
     exec(compile(ast.Module(body=[method], type_ignores=[]), str(_REPO), "exec"), ns)
     return ns[method.name]
 
@@ -111,10 +112,12 @@ def _audit():
             "comentario": "Test aislado", "monto_al_momento": 1.25}
 
 
-def _run(conn, cargo_id="C1", estado="AUTORIZADO", datos=None):
+def _run(conn, cargo_id="C1", estado="AUTORIZADO", datos=None,
+         montos=(Decimal("1.25"), None)):
     return asyncio.run(_isolated_update()(FakeRepo(conn), cargo_id,
         {"estatus_cargo": "APLICADO"} if datos is None else datos,
-        estado_esperado=estado, log_repo=FakeLogRepo(), log_datos=_audit()))
+        estado_esperado=estado, montos_esperados=montos,
+        log_repo=FakeLogRepo(), log_datos=_audit()))
 
 
 def test_single_transition_is_guarded_and_read_before_commit():
@@ -126,8 +129,9 @@ def test_single_transition_is_guarded_and_read_before_commit():
     assert conn.calls[2][1][1:4] == ("C1", "APLICAR", "U1")
     assert conn.calls[2][1][6:8] == ("AUTORIZADO", "APLICADO")
     assert conn.calls[0] == (
-        "UPDATE Operativo_CargosResponsabilidad SET EstatusCargo = %s WHERE CargoID = %s AND EstatusCargo = %s",
-        ("APLICADO", "C1", "AUTORIZADO"),
+        "UPDATE Operativo_CargosResponsabilidad SET EstatusCargo = %s WHERE CargoID = %s AND EstatusCargo = %s "
+        "AND MontoPropuesto = CONVERT(decimal(18,2), %s) AND MontoFinal IS NULL",
+        ("APLICADO", "C1", "AUTORIZADO", "1.25"),
     )
     assert conn.calls[1][1] == ("C1",)
     assert conn.events == ["execute", "execute", "fetch", "execute", "workflow_close", "commit", "cursor_close", "connection_close"]
@@ -171,7 +175,7 @@ def test_sql_error_rolls_back():
 def test_invalid_arguments_never_open_connection(cargo_id, estado, datos):
     repo = FakeRepo(FakeConnection())
     with pytest.raises(ValueError):
-        asyncio.run(_isolated_update()(repo, cargo_id, datos, estado_esperado=estado, log_repo=FakeLogRepo(), log_datos=_audit()))
+        asyncio.run(_isolated_update()(repo, cargo_id, datos, estado_esperado=estado, montos_esperados=(Decimal("1.25"), None), log_repo=FakeLogRepo(), log_datos=_audit()))
     assert repo.opened is False
 
 
@@ -188,6 +192,8 @@ def test_service_guards_all_transitions_before_log(name):
     call = assignment.value.value
     expected = next(k.value for k in call.keywords if k.arg == "estado_esperado")
     assert isinstance(expected, ast.Name) and expected.id == "estatus_actual"
+    amounts = next(k.value for k in call.keywords if k.arg == "montos_esperados")
+    assert ast.unparse(amounts) == "(cargo['_monto_propuesto_sql'], cargo['_monto_final_sql'])"
     guard = method.body[index + 1]
     assert isinstance(guard, ast.If)
     assert ast.unparse(guard.test) == "actualizado is None"
@@ -223,7 +229,7 @@ def test_audit_required_before_opening_connection():
     repo = FakeRepo(FakeConnection())
     with pytest.raises(ValueError, match="CARGO_AUDIT_REQUIRED"):
         asyncio.run(_isolated_update()(repo, "C1", {"estatus_cargo": "APLICADO"},
-            estado_esperado="AUTORIZADO", log_repo=FakeLogRepo(), log_datos={}))
+            estado_esperado="AUTORIZADO", montos_esperados=(Decimal("1.25"), None), log_repo=FakeLogRepo(), log_datos={}))
     assert not repo.opened
 
 
@@ -368,7 +374,7 @@ def test_application_alias_rejected_before_sql(field):
     repo = FakeRepo(FakeConnection())
     with pytest.raises(ValueError, match="CARGO_APPLICATION_IDENTITY_IN_HISTORY_ONLY"):
         asyncio.run(_isolated_update()(repo, "C1", {"estatus_cargo": "APLICADO", field: "X"},
-            estado_esperado="AUTORIZADO", log_repo=FakeLogRepo(), log_datos=_audit()))
+            estado_esperado="AUTORIZADO", montos_esperados=(Decimal("1.25"), None), log_repo=FakeLogRepo(), log_datos=_audit()))
     assert not repo.opened
 
 
@@ -403,3 +409,45 @@ def test_all_cargo_reads_use_canonical_projection(name):
     method = _method(_REPO, "CargosEconomicosRepository", name)
     attrs = [n.attr for n in ast.walk(method) if isinstance(n, ast.Attribute)]
     assert "_select_cargo_con_historial" in attrs
+
+def test_cas_guards_both_amounts_and_preserves_decimal_cents():
+    conn = FakeConnection(affected=0)
+    assert _run(conn, montos=(Decimal("1200.01"), Decimal("0.00"))) is None
+    sql, params = conn.calls[0]
+    assert "MontoPropuesto = CONVERT(decimal(18,2), %s)" in sql
+    assert "MontoFinal = CONVERT(decimal(18,2), %s)" in sql
+    assert params[-2:] == ("1200.01", "0.00")
+    assert "commit" not in conn.events and len(conn.calls) == 1
+
+
+@pytest.mark.parametrize("montos", [None, (), (None, None), (1.25, None),
+    (Decimal("NaN"), None), (Decimal("1.234"), None),
+    (Decimal("9999999999999999.99"), None), (Decimal("1.25"), 0.0)])
+def test_invalid_or_lossy_expected_amounts_fail_before_connection(montos):
+    repo = FakeRepo(FakeConnection())
+    with pytest.raises(ValueError, match="CARGO_EXPECTED_AMOUNT"):
+        asyncio.run(_isolated_update()(repo, "C1", {"estatus_cargo": "APLICADO"},
+            estado_esperado="AUTORIZADO", montos_esperados=montos,
+            log_repo=FakeLogRepo(), log_datos=_audit()))
+    assert not repo.opened
+
+
+@pytest.mark.parametrize("datos", [
+    {"estatus_cargo": "APLICADO", "monto_aplicado": Decimal("2.00")},
+    {"estatus_cargo": "AUTORIZADO", "monto_aplicado": Decimal("1.25")},
+    {"estatus_cargo": "AUTORIZADO", "monto_responsabilidad": Decimal("2.00")},
+])
+def test_transition_cannot_change_authorized_amount(datos):
+    repo = FakeRepo(FakeConnection())
+    with pytest.raises(ValueError, match="CARGO_(APPLICATION_AMOUNT|PROPOSED_AMOUNT)"):
+        asyncio.run(_isolated_update()(repo, "C1", datos,
+            estado_esperado="AUTORIZADO", montos_esperados=(Decimal("1.25"), None),
+            log_repo=FakeLogRepo(), log_datos=_audit()))
+    assert not repo.opened
+
+
+def test_raw_sql_amounts_are_not_reconstructed_from_float():
+    proposed = Decimal("90071992547409.91")
+    mapped = _identity_mapping({"MontoPropuesto": proposed, "MontoFinal": None})
+    assert mapped["_monto_propuesto_sql"] is proposed
+    assert mapped["_monto_final_sql"] is None

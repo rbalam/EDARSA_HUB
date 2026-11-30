@@ -13,6 +13,7 @@ FASE B-P1-D: Migración completa a EDARSAHUB SQL Server
 """
 from typing import Optional, List, Dict
 from datetime import datetime, timezone
+from decimal import Decimal
 import uuid
 import logging
 
@@ -26,37 +27,37 @@ class CargosEconomicosRepository(SQLBaseRepository):
     Repository para la tabla Operativo_CargosResponsabilidad.
     Reemplaza acceso MongoDB por SQL Server EDARSAHUB.
     """
-    
+
     def __init__(self, db=None):
         """
         Inicializa el repository SQL.
-        
+
         Args:
             db: IGNORADO - Solo para compatibilidad. Todo va a SQL.
         """
         super().__init__("cargos_economicos")
         logger.info(f"[CARGOS_REPO] Inicializado con SQL → {self.table_name}")
-    
+
     def _ensure_indexes(self):
         """
         DEPRECATED: Índices manejados por DDL de SQL Server.
         Método vacío para compatibilidad.
         """
         pass
-    
+
     async def crear_cargo(self, datos: Dict) -> str:
         """
         Crea un nuevo registro de cargo económico en SQL.
-        
+
         Args:
             datos: Dict con los datos del cargo
-            
+
         Returns:
             ID del cargo creado (CargoID)
         """
         now = datetime.now(timezone.utc)
         cargo_id = datos.get("id") or str(uuid.uuid4()).upper()
-        
+
         # Mapeo de datos MongoDB → SQL
         sql_data = {
             "CargoID": cargo_id,
@@ -73,12 +74,12 @@ class CargosEconomicosRepository(SQLBaseRepository):
             "AprobadoPorID": datos.get("autorizado_por", ""),
             "Comentarios": datos.get("comentarios", ""),
         }
-        
+
         # Construir INSERT
         columns = ", ".join(sql_data.keys())
         placeholders = ", ".join(["%s"] * len(sql_data))
         sql = f"INSERT INTO {self.table_name} ({columns}) VALUES ({placeholders})"
-        
+
         try:
             conn = self._get_connection()
             cursor = conn.cursor()
@@ -86,14 +87,14 @@ class CargosEconomicosRepository(SQLBaseRepository):
             conn.commit()
             cursor.close()
             conn.close()
-            
+
             logger.info(f"[CARGOS_REPO] Cargo creado: {cargo_id} para responsabilidad {datos.get('responsabilidad_id')}")
             return cargo_id
-            
+
         except Exception as e:
             logger.error(f"[CARGOS_REPO] Error crear_cargo: {e}")
             raise
-    
+
     def _select_cargo_con_historial(self, *, top_one: bool = False) -> str:
         """Proyecta cada evento desde la bitacora sin atribuir historia ambigua."""
         from .sql_base_repository import COLLECTION_TO_TABLE_MAP
@@ -191,7 +192,7 @@ class CargosEconomicosRepository(SQLBaseRepository):
 
     async def actualizar_cargo(
         self, cargo_id: str, datos: Dict, *, estado_esperado: str,
-        log_repo, log_datos: Dict
+        montos_esperados: tuple, log_repo, log_datos: Dict
     ) -> Optional[Dict]:
         """Confirma estado y bitacora de cargo en una sola transaccion."""
         if not isinstance(cargo_id, str) or not cargo_id.strip():
@@ -204,12 +205,30 @@ class CargosEconomicosRepository(SQLBaseRepository):
         if not isinstance(log_datos, dict) or not log_datos.get("accion") or not log_datos.get("usuario_id"):
             raise ValueError("CARGO_AUDIT_REQUIRED")
 
+        if not isinstance(montos_esperados, tuple) or len(montos_esperados) != 2:
+            raise ValueError("CARGO_EXPECTED_AMOUNTS_REQUIRED")
+        monto_propuesto, monto_final = montos_esperados
+        for value in montos_esperados:
+            if value is None and monto_final is None and monto_propuesto is not None:
+                continue
+            if (not isinstance(value, Decimal) or not value.is_finite()
+                    or abs(value) > Decimal("9999999999999999.99")
+                    or value != value.quantize(Decimal("0.01"))
+                    or Decimal(str(float(value))) != value):
+                raise ValueError("CARGO_EXPECTED_AMOUNT_INVALID_OR_LOSSY")
+        if monto_propuesto is None:
+            raise ValueError("CARGO_EXPECTED_AMOUNT_INVALID_OR_LOSSY")
+        if "monto_responsabilidad" in datos:
+            raise ValueError("CARGO_PROPOSED_AMOUNT_IMMUTABLE_IN_TRANSITION")
+        if "monto_aplicado" in datos and (
+                datos["estatus_cargo"] != "APLICADO" or datos["monto_aplicado"] != monto_propuesto):
+            raise ValueError("CARGO_APPLICATION_AMOUNT_MISMATCH")
+
         sql_updates = []
         params = []
         field_mapping = {
             "estatus_cargo": "EstatusCargo",
             "monto_aplicado": "MontoFinal",
-            "monto_responsabilidad": "MontoPropuesto",
             "fecha_autorizacion": "FechaAprobacion",
             "autorizado_por": "AprobadoPorID",
             "fecha_reversa": "FechaRechazo",
@@ -233,10 +252,16 @@ class CargosEconomicosRepository(SQLBaseRepository):
                 sql_updates.append(f"{field_mapping[key]} = %s")
                 params.append(value)
 
-        params.extend((cargo_id, estado_esperado))
+        params.extend((cargo_id, estado_esperado, format(monto_propuesto, "f")))
+        final_guard = "MontoFinal IS NULL"
+        if monto_final is not None:
+            final_guard = "MontoFinal = CONVERT(decimal(18,2), %s)"
+            params.append(format(monto_final, "f"))
         sql = (
             f"UPDATE {self.table_name} SET {', '.join(sql_updates)} "
-            "WHERE CargoID = %s AND EstatusCargo = %s"
+            "WHERE CargoID = %s AND EstatusCargo = %s "
+            "AND MontoPropuesto = CONVERT(decimal(18,2), %s) "
+            f"AND {final_guard}"
         )
         conn = self._get_connection()
         cursor = None
@@ -539,6 +564,8 @@ class CargosEconomicosRepository(SQLBaseRepository):
             "sucursal_id": row.get("SucursalID"),
             "responsable_id": row.get("ResponsableID"),
             "responsable_nombre": row.get("ResponsableNombre"),
+            "_monto_propuesto_sql": row.get("MontoPropuesto"),
+            "_monto_final_sql": row.get("MontoFinal"),
             "monto_responsabilidad": float(row.get("MontoPropuesto") or 0),
             "monto_aplicado": float(row.get("MontoFinal") or 0),
             "monto_revertido": 0.0,  # Calculado por lógica de negocio
@@ -569,24 +596,24 @@ class CargosLogRepository(SQLBaseRepository):
     Repository para la tabla Operativo_HistorialCargos (auditoría).
     Reemplaza acceso MongoDB por SQL Server EDARSAHUB.
     """
-    
+
     def __init__(self, db=None):
         """
         Inicializa el repository SQL.
-        
+
         Args:
             db: IGNORADO - Solo para compatibilidad. Todo va a SQL.
         """
         super().__init__("cargos_economicos_log")
         logger.info(f"[CARGOS_LOG_REPO] Inicializado con SQL → {self.table_name}")
-    
+
     def _ensure_indexes(self):
         """
         DEPRECATED: Índices manejados por DDL de SQL Server.
         Método vacío para compatibilidad.
         """
         pass
-    
+
     def _insertar_log(
         self,
         cursor,
@@ -685,7 +712,7 @@ class CargosLogRepository(SQLBaseRepository):
             WHERE CargoID = %s
             ORDER BY Fecha DESC
         """
-        
+
         try:
             conn = self._get_connection()
             cursor = conn.cursor()
@@ -693,20 +720,20 @@ class CargosLogRepository(SQLBaseRepository):
             rows = cursor.fetchall()
             cursor.close()
             conn.close()
-            
+
             return [self._row_to_log_dict(row) for row in rows]
-            
+
         except Exception as e:
             logger.error(f"[CARGOS_LOG_REPO] Error get_by_cargo: {e}")
             return []
-    
+
     async def get_ultimos_logs(self, limit: int = 50) -> List[Dict]:
         """Obtiene los últimos logs del sistema."""
         sql = f"""
             SELECT TOP {limit} * FROM {self.table_name}
             ORDER BY Fecha DESC
         """
-        
+
         try:
             conn = self._get_connection()
             cursor = conn.cursor()
@@ -714,13 +741,13 @@ class CargosLogRepository(SQLBaseRepository):
             rows = cursor.fetchall()
             cursor.close()
             conn.close()
-            
+
             return [self._row_to_log_dict(row) for row in rows]
-            
+
         except Exception as e:
             logger.error(f"[CARGOS_LOG_REPO] Error get_ultimos_logs: {e}")
             return []
-    
+
     async def contar_acciones_por_usuario(self, usuario_id: str) -> Dict[str, int]:
         """Cuenta las acciones realizadas por un usuario."""
         sql = f"""
@@ -729,7 +756,7 @@ class CargosLogRepository(SQLBaseRepository):
             WHERE UsuarioID = %s
             GROUP BY Accion
         """
-        
+
         try:
             conn = self._get_connection()
             cursor = conn.cursor()
@@ -737,20 +764,20 @@ class CargosLogRepository(SQLBaseRepository):
             rows = cursor.fetchall()
             cursor.close()
             conn.close()
-            
+
             return {row["Accion"]: row["count"] for row in rows if row["Accion"]}
-            
+
         except Exception as e:
             logger.error(f"[CARGOS_LOG_REPO] Error contar_acciones_por_usuario: {e}")
             return {}
-    
+
     def _row_to_log_dict(self, row: Dict) -> Optional[Dict]:
         """
         Convierte una fila SQL a formato compatible con la API.
         """
         if not row:
             return None
-        
+
         # Parsear detalle JSON si existe
         detalle = row.get("Detalle", "{}")
         import json
@@ -758,7 +785,7 @@ class CargosLogRepository(SQLBaseRepository):
             detalle_dict = json.loads(detalle) if detalle else {}
         except Exception:
             detalle_dict = {"raw": detalle}
-        
+
         return {
             "id": row.get("HistorialID"),
             "cargo_id": row.get("CargoID"),
@@ -774,7 +801,7 @@ class CargosLogRepository(SQLBaseRepository):
             "ip_address": detalle_dict.get("ip_address"),
             "user_agent": detalle_dict.get("user_agent"),
         }
-    
+
     # Métodos de compatibilidad para código legacy
     def _serialize_id(self, doc: Optional[Dict]) -> Optional[Dict]:
         """Compatibilidad - No necesario en SQL."""
