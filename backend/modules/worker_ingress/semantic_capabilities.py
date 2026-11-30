@@ -2686,6 +2686,96 @@ register_sql_readonly_profile(
 )
 
 
+# Complementary metadata discovery: reuse the existing IA scope as an exclusion.
+# A matching name/column is only a candidate, never proof of an inference catalog.
+_IA_INFERENCE_CATALOG_SCOPE_SQL = _IA_INFERENCE_METADATA_SCOPE_SQL.rstrip() + (
+    ", candidate_objects AS ("
+    "SELECT o.object_id, s.name AS schema_name, o.name AS object_name, "
+    "o.type AS object_type FROM sys.objects o "
+    "JOIN sys.schemas s ON s.schema_id=o.schema_id "
+    "WHERE o.is_ms_shipped=0 AND o.type IN ('U','V') "
+    "AND NOT EXISTS (SELECT 1 FROM target_objects p WHERE p.object_id=o.object_id) "
+    "AND NOT (s.name='dbo' AND o.name IN ("
+    "'Servidores_Conexiones','Servidores_ConexionEstado',"
+    "'Sistema_ServidoresConexionEstado','Sistema_ConfiguracionOperativa')) "
+    "AND (LOWER(s.name)='finops' OR LOWER(o.name) LIKE '%finops%' "
+    "OR LOWER(o.name) LIKE 'sistema[_]config%' "
+    "OR LOWER(o.name) LIKE 'global[_]config%' "
+    "OR ((LOWER(o.name) LIKE '%model%' OR LOWER(o.name) LIKE '%proveedor%' "
+    "OR LOWER(o.name) LIKE '%provider%') "
+    "AND (LOWER(o.name) LIKE '%tarif%' OR LOWER(o.name) LIKE '%cost%' "
+    "OR LOWER(o.name) LIKE '%price%' OR LOWER(o.name) LIKE '%consum%' "
+    "OR LOWER(o.name) LIKE '%budget%' OR LOWER(o.name) LIKE '%presupuest%' "
+    "OR LOWER(o.name) LIKE '%politic%' OR LOWER(o.name) LIKE '%policy%' "
+    "OR LOWER(o.name) LIKE '%catalog%' OR LOWER(o.name) LIKE '%token%' "
+    "OR LOWER(o.name) LIKE '%limit%')) "
+    "OR (EXISTS (SELECT 1 FROM sys.columns m WHERE m.object_id=o.object_id "
+    "AND (LOWER(m.name) LIKE '%model%' OR LOWER(m.name) LIKE '%proveedor%' "
+    "OR LOWER(m.name) LIKE '%provider%')) "
+    "AND EXISTS (SELECT 1 FROM sys.columns b WHERE b.object_id=o.object_id "
+    "AND (LOWER(b.name) LIKE '%token%' OR LOWER(b.name) LIKE '%cost%' "
+    "OR LOWER(b.name) LIKE '%tarif%' OR LOWER(b.name) LIKE '%budget%' "
+    "OR LOWER(b.name) LIKE '%presupuest%' OR LOWER(b.name) LIKE '%limit%')))"
+    ")) "
+)
+
+
+register_sql_readonly_profile(
+    SqlReadonlyProfile(
+        profile_code="IA_INFERENCE_CATALOG_METADATA",
+        description="Metadatos candidatos de catalogos transversales de inferencia y FinOps, sin filas ni secretos.",
+        bounded_contexts=("IA_ASSISTANT", "WORKER_CONTROL_PLANE"),
+        queries=(
+            {
+                "name": "ia_catalog_metadata_identity",
+                "sql": (
+                    "SELECT DB_NAME() AS database_name, SUSER_SNAME() AS login_name, "
+                    "USER_NAME() AS database_user, "
+                    "HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','VIEW DEFINITION') "
+                    "AS database_metadata_visibility"
+                ),
+            },
+            {
+                "name": "ia_catalog_metadata_objects",
+                "sql": _IA_INFERENCE_CATALOG_SCOPE_SQL + (
+                    "SELECT schema_name,object_name,object_type, "
+                    "COUNT_BIG(*) OVER() AS total_rows FROM candidate_objects "
+                    "ORDER BY schema_name,object_name"
+                ),
+            },
+            {
+                "name": "ia_catalog_metadata_columns",
+                "sql": _IA_INFERENCE_CATALOG_SCOPE_SQL + (
+                    "SELECT o.schema_name,o.object_name,c.column_id,c.name AS column_name, "
+                    "ty.name AS type_name,c.max_length,c.precision,c.scale,c.is_nullable, "
+                    "COUNT_BIG(*) OVER() AS total_rows FROM candidate_objects o "
+                    "JOIN sys.columns c ON c.object_id=o.object_id "
+                    "JOIN sys.types ty ON ty.user_type_id=c.user_type_id "
+                    "ORDER BY o.schema_name,o.object_name,c.column_id"
+                ),
+            },
+            {
+                "name": "ia_catalog_metadata_relationships",
+                "sql": _IA_INFERENCE_CATALOG_SCOPE_SQL + (
+                    "SELECT o.schema_name,o.object_name,pc.name AS column_name, "
+                    "rs.name AS referenced_schema,ro.name AS referenced_object, "
+                    "rc.name AS referenced_column,COUNT_BIG(*) OVER() AS total_rows "
+                    "FROM candidate_objects o "
+                    "JOIN sys.foreign_key_columns fkc ON fkc.parent_object_id=o.object_id "
+                    "JOIN sys.columns pc ON pc.object_id=o.object_id "
+                    "AND pc.column_id=fkc.parent_column_id "
+                    "JOIN sys.objects ro ON ro.object_id=fkc.referenced_object_id "
+                    "JOIN sys.schemas rs ON rs.schema_id=ro.schema_id "
+                    "JOIN sys.columns rc ON rc.object_id=ro.object_id "
+                    "AND rc.column_id=fkc.referenced_column_id "
+                    "ORDER BY o.schema_name,o.object_name,pc.name,rs.name,ro.name,rc.name"
+                ),
+            },
+        ),
+    )
+)
+
+
 register_sql_readonly_profile(
     SqlReadonlyProfile(
         profile_code="SCHEDULER_LOCK_PERMISSIONS_METADATA",
