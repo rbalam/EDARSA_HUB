@@ -100,12 +100,12 @@ class _PinnedHTTPSConnection(http.client.HTTPSConnection):
 
 
 def get_rest_bytes(origin, path, *, allowed_hosts, timeout, max_response_bytes,
-                   bearer_token=None, query=None):
+                   bearer_token=None, query=None, api_key=None):
     """Preserve the original bytes-only interface for bounded GET reads."""
     body, _ = _get_rest(
         origin, path, allowed_hosts=allowed_hosts, timeout=timeout,
         max_response_bytes=max_response_bytes, bearer_token=bearer_token,
-        query=query, scope_headers=None, max_link_bytes=None,
+        query=query, scope_headers=None, max_link_bytes=None, api_key=api_key,
     )
     return body
 
@@ -125,6 +125,7 @@ def get_rest_response(origin, path, *, allowed_hosts, timeout, max_response_byte
         origin, path, allowed_hosts=allowed_hosts, timeout=timeout,
         max_response_bytes=max_response_bytes, bearer_token=bearer_token,
         query=query, scope_headers=scope_headers, max_link_bytes=max_link_bytes,
+        api_key=None,
     )
 
 
@@ -167,7 +168,7 @@ def _bounded_link_headers(response, max_link_bytes):
 
 
 def _get_rest(origin, path, *, allowed_hosts, timeout, max_response_bytes,
-              bearer_token, query, scope_headers, max_link_bytes):
+              bearer_token, query, scope_headers, max_link_bytes, api_key):
     """Shared GET transport; preserve security and response resource limits."""
     if (
         type(timeout) not in (int, float)
@@ -186,6 +187,12 @@ def _get_rest(origin, path, *, allowed_hosts, timeout, max_response_bytes,
                for k, v in query.items())
     ):
         raise ValueError("Invalid REST query")
+    if api_key is not None and (
+        not isinstance(api_key, str) or not 1 <= len(api_key) <= 4096
+        or not api_key.isascii()
+        or any(ord(ch) < 33 or ord(ch) > 126 for ch in api_key)
+    ):
+        raise ValueError("Invalid API key")
     url = build_rest_url(origin, path, allowed_hosts=allowed_hosts)
     host = urlsplit(url).hostname
     target = path
@@ -193,6 +200,8 @@ def _get_rest(origin, path, *, allowed_hosts, timeout, max_response_bytes,
         target += "?" + urlencode(query)
     headers = {"Accept": "application/json", "Accept-Encoding": "identity"}
     headers.update(_scope_headers(scope_headers))
+    if api_key is not None:
+        headers["X-API-Key"] = api_key
     if bearer_token is not None:
         headers["Authorization"] = "Bearer " + bearer_token
     return _exchange("GET", host, target, headers, timeout=timeout,

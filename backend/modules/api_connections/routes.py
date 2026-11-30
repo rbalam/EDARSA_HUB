@@ -506,104 +506,75 @@ async def test_query_draft(
     credentials: HTTPAuthorizationCredentials = Depends(security),
     _admin: dict = Depends(require_explicit_permission("RBAC_ADMIN")),
 ):
-    """
-    Prueba una consulta SQL sin conexión guardada (para alta nueva).
+    """Read-only draft test using the bounded public HTTPS transport.
 
-    Requiere URL y opcionalmente API key.
-
-    SEGURIDAD:
-    - Valida SQL (solo SELECT permitido)
-    - No guarda credenciales
-    - Registra auditoría
+    No private/intranet destination is admitted by the canonical transport.
+    Enterprise private egress requires a separately authorized SQL policy.
     """
+    import json
     import time
-    import requests
+    from urllib.parse import urlsplit
     from modules.consultas_sql.validator import get_validator
+    from modules.integrations_runtime.rest_transport import (
+        get_rest_bytes, RestHTTPError, RestTransportError,
+    )
 
-    user = get_current_user(credentials)
-
-    # 1. Validar SQL
-    validator = get_validator()
-    validation = validator.validate_sql_text(data.sql_query, strict_mode=True)
-
+    get_current_user(credentials)
+    validation = get_validator().validate_sql_text(data.sql_query, strict_mode=True)
     if not validation.is_valid:
-        errors = [e['message'] for e in validation.errors]
         return {
-            "success": False,
-            "error": "SQL no válido",
-            "validation_errors": errors,
-            "sql_blocked": True
+            "success": False, "error": "SQL no válido",
+            "validation_errors": [item["message"] for item in validation.errors],
+            "sql_blocked": True,
         }
-
-    # 2. Ejecutar consulta
-    start_time = time.time()
 
     try:
-        headers = {"x-api-key": data.api_key} if data.api_key else {}
+        parsed = urlsplit(data.url)
+        if (parsed.scheme != "https" or not parsed.hostname
+                or parsed.username is not None or parsed.password is not None
+                or parsed.query or parsed.fragment or parsed.port not in (None, 443)):
+            raise ValueError("Invalid HTTPS URL")
+        origin, path = "https://" + parsed.netloc, parsed.path or "/"
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=403, detail="Destino API no permitido")
 
-        response = requests.get(
-            data.url,
-            headers=headers,
-            params={"sql": data.sql_query},
-            timeout=data.timeout
+    started = time.monotonic()
+    try:
+        body = get_rest_bytes(
+            origin, path, allowed_hosts={parsed.hostname.lower()},
+            timeout=data.timeout, max_response_bytes=65536,
+            api_key=data.api_key, query={"sql": data.sql_query},
         )
-
-        elapsed_ms = round((time.time() - start_time) * 1000, 2)
-
-        if response.status_code == 200:
-            try:
-                response_data = response.json()
-
-                rows = []
-                columns = []
-
-                if isinstance(response_data, list):
-                    rows = response_data[:20]
-                    if rows and isinstance(rows[0], dict):
-                        columns = list(rows[0].keys())
-                elif isinstance(response_data, dict):
-                    if 'data' in response_data:
-                        rows = response_data['data'][:20] if isinstance(response_data['data'], list) else []
-                    elif 'results' in response_data:
-                        rows = response_data['results'][:20] if isinstance(response_data['results'], list) else []
-                    if rows and isinstance(rows[0], dict):
-                        columns = list(rows[0].keys())
-
-                return {
-                    "success": True,
-                    "status_code": 200,
-                    "response_time_ms": elapsed_ms,
-                    "rows_count": len(rows),
-                    "columns": columns,
-                    "preview_data": rows,
-                    "message": f"Consulta ejecutada ({len(rows)} filas)"
-                }
-
-            except Exception:
-                return {
-                    "success": True,
-                    "status_code": 200,
-                    "response_time_ms": elapsed_ms,
-                    "message": "Respuesta no es JSON válido"
-                }
-        else:
-            return {
-                "success": False,
-                "status_code": response.status_code,
-                "response_time_ms": elapsed_ms,
-                "error": f"HTTP {response.status_code}"
-            }
-
-    except requests.exceptions.Timeout:
+    except ValueError:
+        raise HTTPException(status_code=403, detail="Destino API no permitido")
+    except RestHTTPError as exc:
         return {
-            "success": False,
-            "error": f"Timeout ({data.timeout}s)"
+            "success": False, "status_code": exc.status_code,
+            "response_time_ms": round((time.monotonic() - started) * 1000, 2),
+            "error": f"HTTP {exc.status_code}",
         }
-    except requests.exceptions.ConnectionError:
+    except RestTransportError:
+        return {"success": False, "error": "Conexión rechazada por política de seguridad"}
+
+    elapsed_ms = round((time.monotonic() - started) * 1000, 2)
+    try:
+        result = json.loads(body)
+    except (UnicodeDecodeError, ValueError):
         return {
-            "success": False,
-            "error": "Sin conexión a la API"
+            "success": True, "status_code": 200, "response_time_ms": elapsed_ms,
+            "message": "Respuesta no es JSON válido",
         }
-    except Exception as e:
-        logging.error(f"[API_CONNECTIONS][TEST-QUERY-DRAFT] Error: {e}")
-        raise HTTPException(status_code=500, detail="Error ejecutando consulta")
+    if isinstance(result, list):
+        rows = result[:20]
+    elif isinstance(result, dict):
+        value = result.get("data", result.get("results", []))
+        rows = value[:20] if isinstance(value, list) else []
+    else:
+        rows = []
+    return {
+        "success": True, "status_code": 200, "response_time_ms": elapsed_ms,
+        "rows_count": len(rows),
+        "columns": list(rows[0].keys()) if rows and isinstance(rows[0], dict) else [],
+        "preview_data": rows,
+        "message": f"Consulta ejecutada ({len(rows)} filas)",
+    }
