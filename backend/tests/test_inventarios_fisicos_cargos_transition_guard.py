@@ -332,3 +332,74 @@ def test_no_second_workflow_commit_or_notification_before_result():
     attrs = [n.attr for n in ast.walk(method) if isinstance(n, ast.Attribute)]
     assert "_cerrar_workflow_si_corresponde" not in attrs
     assert ast.unparse(method).index("actualizado['workflow_cerrado']") < ast.unparse(method).index("_notificar_cargo_aplicado")
+
+
+def _identity_mapping(row):
+    method = _method(_REPO, "CargosEconomicosRepository", "_row_to_cargo_dict")
+    ns = {"Dict": Dict, "Optional": Optional}
+    exec(compile(ast.Module(body=[method], type_ignores=[]), str(_REPO), "exec"), ns)
+    return ns[method.name](None, row)
+
+
+def test_approval_and_application_are_distinct_history_events():
+    approval = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    application = datetime(2026, 1, 2, tzinfo=timezone.utc)
+    result = _identity_mapping({
+        "CargoID": "C1", "EstatusCargo": "APLICADO",
+        "AprobadoPorID": "LEGACY_OVERWRITTEN", "FechaAprobacion": application,
+        "AutorizadorHistorial": "U1", "FechaAutorizacionHistorial": approval,
+        "AplicadorHistorial": "U2", "FechaAplicacionHistorial": application,
+    })
+    assert result["autorizado_por"] == "U1"
+    assert result["aplicado_por"] == "U2"
+    assert result["fecha_autorizacion"] == approval.isoformat()
+    assert result["fecha_aplicacion"] == application.isoformat()
+
+
+def test_legacy_alias_never_fabricates_missing_history():
+    result = _identity_mapping({"AprobadoPorID": "U_UNKNOWN",
+                                "FechaAprobacion": datetime.now(timezone.utc)})
+    assert all(result[key] is None for key in (
+        "autorizado_por", "aplicado_por", "fecha_autorizacion", "fecha_aplicacion"))
+
+
+@pytest.mark.parametrize("field", ["fecha_aplicacion", "aplicado_por"])
+def test_application_alias_rejected_before_sql(field):
+    repo = FakeRepo(FakeConnection())
+    with pytest.raises(ValueError, match="CARGO_APPLICATION_IDENTITY_IN_HISTORY_ONLY"):
+        asyncio.run(_isolated_update()(repo, "C1", {"estatus_cargo": "APLICADO", field: "X"},
+            estado_esperado="AUTORIZADO", log_repo=FakeLogRepo(), log_datos=_audit()))
+    assert not repo.opened
+
+
+def test_application_service_does_not_overwrite_approval_columns():
+    method = _method(_SERVICE, "CargosService", "aplicar_cargo")
+    calls = [n for n in ast.walk(method) if isinstance(n, ast.Call)
+             and isinstance(n.func, ast.Attribute) and n.func.attr == "actualizar_cargo"]
+    assert len(calls) == 1
+    assert {k.value for k in calls[0].args[1].keys} == {"estatus_cargo", "monto_aplicado"}
+
+
+def test_history_projection_is_single_query_and_ambiguity_safe():
+    method = _method(_REPO, "CargosEconomicosRepository", "_select_cargo_con_historial")
+    imports = [n for n in method.body if isinstance(n, ast.ImportFrom)]
+    assert len(imports) == 1 and imports[0].names[0].name == "COLLECTION_TO_TABLE_MAP"
+    method.body.remove(imports[0])
+    ns = {"COLLECTION_TO_TABLE_MAP": {"cargos_economicos_log": "Operativo_HistorialCargos"}}
+    exec(compile(ast.Module(body=[method], type_ignores=[]), str(_REPO), "exec"), ns)
+    sql = ns[method.name](FakeRepo(FakeConnection()), top_one=True)
+    assert "SELECT TOP 1 c.*" in sql
+    assert sql.count("OUTER APPLY") == 2
+    assert sql.count("CASE WHEN COUNT(*) = 1") == 4
+    assert sql.count("h.CargoID = c.CargoID") == 2
+    assert "h.Accion = 'AUTORIZAR'" in sql and "h.Accion = 'APLICAR'" in sql
+    assert "h.EstadoAnterior = 'PENDIENTE' AND h.EstadoNuevo = 'AUTORIZADO'" in sql
+    assert "h.EstadoAnterior = 'AUTORIZADO' AND h.EstadoNuevo = 'APLICADO'" in sql
+
+
+@pytest.mark.parametrize("name", ["get_by_id", "get_by_responsabilidad",
+                                  "get_cargo_activo_por_responsabilidad", "listar_con_filtros"])
+def test_all_cargo_reads_use_canonical_projection(name):
+    method = _method(_REPO, "CargosEconomicosRepository", name)
+    attrs = [n.attr for n in ast.walk(method) if isinstance(n, ast.Attribute)]
+    assert "_select_cargo_con_historial" in attrs

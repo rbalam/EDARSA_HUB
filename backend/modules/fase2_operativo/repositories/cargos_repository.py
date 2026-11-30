@@ -94,74 +94,101 @@ class CargosEconomicosRepository(SQLBaseRepository):
             logger.error(f"[CARGOS_REPO] Error crear_cargo: {e}")
             raise
     
+    def _select_cargo_con_historial(self, *, top_one: bool = False) -> str:
+        """Proyecta cada evento desde la bitacora sin atribuir historia ambigua."""
+        from .sql_base_repository import COLLECTION_TO_TABLE_MAP
+        historial = COLLECTION_TO_TABLE_MAP["cargos_economicos_log"]
+        top = "TOP 1 " if top_one else ""
+        return f"""
+            SELECT {top}c.*,
+                a.AutorizadorHistorial, a.FechaAutorizacionHistorial,
+                p.AplicadorHistorial, p.FechaAplicacionHistorial
+            FROM {self.table_name} c
+            OUTER APPLY (
+                SELECT
+                    CASE WHEN COUNT(*) = 1 THEN MAX(UsuarioID) END AS AutorizadorHistorial,
+                    CASE WHEN COUNT(*) = 1 THEN MAX(Fecha) END AS FechaAutorizacionHistorial
+                FROM {historial} h
+                WHERE h.CargoID = c.CargoID AND h.Accion = 'AUTORIZAR'
+                  AND h.EstadoAnterior = 'PENDIENTE' AND h.EstadoNuevo = 'AUTORIZADO'
+            ) a
+            OUTER APPLY (
+                SELECT
+                    CASE WHEN COUNT(*) = 1 THEN MAX(UsuarioID) END AS AplicadorHistorial,
+                    CASE WHEN COUNT(*) = 1 THEN MAX(Fecha) END AS FechaAplicacionHistorial
+                FROM {historial} h
+                WHERE h.CargoID = c.CargoID AND h.Accion = 'APLICAR'
+                  AND h.EstadoAnterior = 'AUTORIZADO' AND h.EstadoNuevo = 'APLICADO'
+            ) p
+        """
+
     async def get_by_id(self, cargo_id: str) -> Optional[Dict]:
         """Obtiene un cargo por su CargoID."""
-        sql = f"SELECT * FROM {self.table_name} WHERE CargoID = %s"
-        
+        sql = self._select_cargo_con_historial() + " WHERE c.CargoID = %s"
+
         try:
             conn = self._get_connection()
-            cursor = conn.cursor()
+            cursor = conn.cursor(as_dict=True)
             cursor.execute(sql, (cargo_id,))
             row = cursor.fetchone()
             cursor.close()
             conn.close()
-            
+
             return self._row_to_cargo_dict(row) if row else None
-            
+
         except Exception as e:
             logger.error(f"[CARGOS_REPO] Error get_by_id: {e}")
             raise
-    
+
     async def get_by_responsabilidad(self, responsabilidad_id: str) -> Optional[Dict]:
         """
         Obtiene el cargo asociado a una responsabilidad.
         Retorna el más reciente si hay varios.
         """
-        sql = f"""
-            SELECT TOP 1 * FROM {self.table_name}
-            WHERE ResponsabilidadID = %s
-            ORDER BY FechaPropuesta DESC
+        sql = self._select_cargo_con_historial(top_one=True) + """
+            WHERE c.ResponsabilidadID = %s
+            ORDER BY c.FechaPropuesta DESC, c.CargoID DESC
         """
-        
+
         try:
             conn = self._get_connection()
-            cursor = conn.cursor()
+            cursor = conn.cursor(as_dict=True)
             cursor.execute(sql, (responsabilidad_id,))
             row = cursor.fetchone()
             cursor.close()
             conn.close()
-            
+
             return self._row_to_cargo_dict(row) if row else None
-            
+
         except Exception as e:
             logger.error(f"[CARGOS_REPO] Error get_by_responsabilidad: {e}")
             raise
-    
+
     async def get_cargo_activo_por_responsabilidad(self, responsabilidad_id: str) -> Optional[Dict]:
         """
         Obtiene un cargo activo (no terminal) para una responsabilidad.
         Estados activos: PENDIENTE, AUTORIZADO, APLICADO
         """
-        sql = f"""
-            SELECT TOP 1 * FROM {self.table_name}
-            WHERE ResponsabilidadID = %s
-              AND EstatusCargo IN ('PENDIENTE', 'AUTORIZADO', 'APLICADO')
+        sql = self._select_cargo_con_historial(top_one=True) + """
+            WHERE c.ResponsabilidadID = %s
+              AND c.EstatusCargo IN ('PENDIENTE', 'AUTORIZADO', 'APLICADO')
+            ORDER BY c.FechaPropuesta DESC, c.CargoID DESC
         """
-        
+
         try:
             conn = self._get_connection()
-            cursor = conn.cursor()
+            cursor = conn.cursor(as_dict=True)
             cursor.execute(sql, (responsabilidad_id,))
             row = cursor.fetchone()
             cursor.close()
             conn.close()
-            
+
             return self._row_to_cargo_dict(row) if row else None
-            
+
         except Exception as e:
             logger.error(f"[CARGOS_REPO] Error get_cargo_activo_por_responsabilidad: {e}")
             raise
-    
+
     async def actualizar_cargo(
         self, cargo_id: str, datos: Dict, *, estado_esperado: str,
         log_repo, log_datos: Dict
@@ -185,8 +212,6 @@ class CargosEconomicosRepository(SQLBaseRepository):
             "monto_responsabilidad": "MontoPropuesto",
             "fecha_autorizacion": "FechaAprobacion",
             "autorizado_por": "AprobadoPorID",
-            "fecha_aplicacion": "FechaAprobacion",  # Alias
-            "aplicado_por": "AprobadoPorID",  # Alias
             "fecha_reversa": "FechaRechazo",
             "revertido_por": "RechazadoPorID",
             "comentarios": "Comentarios",
@@ -199,6 +224,9 @@ class CargosEconomicosRepository(SQLBaseRepository):
             "fecha_resolucion": "FechaResolucion",
             "resuelto_por_id": "ResueltoPorID",
         }
+
+        if "fecha_aplicacion" in datos or "aplicado_por" in datos:
+            raise ValueError("CARGO_APPLICATION_IDENTITY_IN_HISTORY_ONLY")
 
         for key, value in datos.items():
             if key in field_mapping:
@@ -324,7 +352,7 @@ class CargosEconomicosRepository(SQLBaseRepository):
         """Lista cargos con filtros opcionales."""
         conditions = []
         params = []
-        
+
         if estatus:
             conditions.append("EstatusCargo = %s")
             params.append(estatus)
@@ -343,42 +371,41 @@ class CargosEconomicosRepository(SQLBaseRepository):
         if fecha_hasta:
             conditions.append("FechaPropuesta <= %s")
             params.append(fecha_hasta)
-        
+
         where_clause = " AND ".join(conditions) if conditions else "1=1"
-        
+
         # Count query
         count_sql = f"SELECT COUNT(*) as total FROM {self.table_name} WHERE {where_clause}"
-        
+
         # Data query con paginación
-        data_sql = f"""
-            SELECT * FROM {self.table_name}
+        data_sql = self._select_cargo_con_historial() + f"""
             WHERE {where_clause}
-            ORDER BY FechaPropuesta DESC
+            ORDER BY c.FechaPropuesta DESC, c.CargoID DESC
             OFFSET {skip} ROWS FETCH NEXT {limit} ROWS ONLY
         """
-        
+
         try:
             conn = self._get_connection()
-            cursor = conn.cursor()
-            
+            cursor = conn.cursor(as_dict=True)
+
             # Obtener total
             cursor.execute(count_sql, params)
             total = cursor.fetchone()["total"]
-            
+
             # Obtener datos
             cursor.execute(data_sql, params)
             rows = cursor.fetchall()
-            
+
             cursor.close()
             conn.close()
-            
+
             items = [self._row_to_cargo_dict(row) for row in rows]
             return {"total": total, "items": items}
-            
+
         except Exception as e:
             logger.error(f"[CARGOS_REPO] Error listar_con_filtros: {e}")
             raise
-    
+
     async def contar_por_estatus(self) -> Dict[str, int]:
         """Cuenta cargos agrupados por estatus."""
         sql = f"""
@@ -387,7 +414,7 @@ class CargosEconomicosRepository(SQLBaseRepository):
             WHERE EstatusCargo IS NOT NULL
             GROUP BY EstatusCargo
         """
-        
+
         try:
             conn = self._get_connection()
             cursor = conn.cursor()
@@ -395,24 +422,24 @@ class CargosEconomicosRepository(SQLBaseRepository):
             rows = cursor.fetchall()
             cursor.close()
             conn.close()
-            
+
             return {row["EstatusCargo"]: row["count"] for row in rows if row["EstatusCargo"]}
-            
+
         except Exception as e:
             logger.error(f"[CARGOS_REPO] Error contar_por_estatus: {e}")
             return {}
-    
+
     async def obtener_metricas(self) -> Dict:
         """Obtiene métricas agregadas de cargos."""
         sql = f"""
-            SELECT 
+            SELECT
                 COUNT(*) as total_cargos,
                 ISNULL(SUM(MontoPropuesto), 0) as monto_total_propuesto,
                 ISNULL(SUM(MontoFinal), 0) as monto_total_aplicado,
                 ISNULL(SUM(CASE WHEN EstatusCargo = 'REVERTIDO' THEN MontoFinal ELSE 0 END), 0) as monto_total_revertido
             FROM {self.table_name}
         """
-        
+
         try:
             conn = self._get_connection()
             cursor = conn.cursor()
@@ -420,7 +447,7 @@ class CargosEconomicosRepository(SQLBaseRepository):
             row = cursor.fetchone()
             cursor.close()
             conn.close()
-            
+
             if row:
                 return {
                     "total_cargos": row["total_cargos"] or 0,
@@ -434,7 +461,7 @@ class CargosEconomicosRepository(SQLBaseRepository):
                 "monto_total_aplicado": 0,
                 "monto_total_revertido": 0,
             }
-            
+
         except Exception as e:
             logger.error(f"[CARGOS_REPO] Error obtener_metricas: {e}")
             return {
@@ -443,7 +470,7 @@ class CargosEconomicosRepository(SQLBaseRepository):
                 "monto_total_aplicado": 0,
                 "monto_total_revertido": 0,
             }
-    
+
     async def obtener_monto_autorizado_total(self) -> float:
         """Suma de montos de cargos en estado AUTORIZADO."""
         sql = f"""
@@ -451,7 +478,7 @@ class CargosEconomicosRepository(SQLBaseRepository):
             FROM {self.table_name}
             WHERE EstatusCargo = 'AUTORIZADO'
         """
-        
+
         try:
             conn = self._get_connection()
             cursor = conn.cursor()
@@ -459,13 +486,13 @@ class CargosEconomicosRepository(SQLBaseRepository):
             row = cursor.fetchone()
             cursor.close()
             conn.close()
-            
+
             return float(row["total"]) if row else 0.0
-            
+
         except Exception as e:
             logger.error(f"[CARGOS_REPO] Error obtener_monto_autorizado_total: {e}")
             return 0.0
-    
+
     def _row_to_cargo_dict(self, row: Dict) -> Optional[Dict]:
         """
         Convierte una fila SQL a formato compatible con la API.
@@ -473,7 +500,7 @@ class CargosEconomicosRepository(SQLBaseRepository):
         """
         if not row:
             return None
-        
+
         return {
             "id": row.get("CargoID"),
             "responsabilidad_id": row.get("ResponsabilidadID"),
@@ -487,19 +514,19 @@ class CargosEconomicosRepository(SQLBaseRepository):
             "estatus_cargo": row.get("EstatusCargo"),
             "origen": "RESPONSABILIDAD_ECONOMICA",
             "fecha_propuesta": row.get("FechaPropuesta").isoformat() if row.get("FechaPropuesta") else None,
-            "fecha_autorizacion": row.get("FechaAprobacion").isoformat() if row.get("FechaAprobacion") else None,
-            "fecha_aplicacion": row.get("FechaAprobacion").isoformat() if row.get("FechaAprobacion") else None,
+            "fecha_autorizacion": row["FechaAutorizacionHistorial"].isoformat() if row.get("FechaAutorizacionHistorial") else None,
+            "fecha_aplicacion": row["FechaAplicacionHistorial"].isoformat() if row.get("FechaAplicacionHistorial") else None,
             "fecha_reversa": row.get("FechaRechazo").isoformat() if row.get("FechaRechazo") else None,
             "propuesto_por": None,  # No existe en SQL
-            "autorizado_por": row.get("AprobadoPorID"),
-            "aplicado_por": row.get("AprobadoPorID"),
+            "autorizado_por": row.get("AutorizadorHistorial") or None,
+            "aplicado_por": row.get("AplicadorHistorial") or None,
             "revertido_por": row.get("RechazadoPorID"),
             "comentarios": row.get("Comentarios"),
             "motivo_rechazo": row.get("MotivoRechazo"),
             "fecha_creacion": row.get("FechaPropuesta").isoformat() if row.get("FechaPropuesta") else None,
             "fecha_actualizacion": row.get("FechaPropuesta").isoformat() if row.get("FechaPropuesta") else None,
         }
-    
+
     # Métodos de compatibilidad para código legacy
     def _serialize_id(self, doc: Optional[Dict]) -> Optional[Dict]:
         """Compatibilidad - No necesario en SQL."""

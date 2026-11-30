@@ -379,11 +379,8 @@ class CargosService:
         monto = cargo.get("monto_responsabilidad", 0)
         await self._validar_permiso_por_monto(monto, usuario_rol, "APLICAR")
         
-        now = datetime.now(timezone.utc)
         actualizado = await self.cargos_repo.actualizar_cargo(cargo_id, {
             "estatus_cargo": EstatusCargo.APLICADO.value,
-            "fecha_aplicacion": now,
-            "aplicado_por": usuario_id,
             "monto_aplicado": monto,  # Se registra el monto aplicado
         }, estado_esperado=estatus_actual, log_repo=self.log_repo, log_datos={
             "accion": AccionCargo.APLICAR.value,
