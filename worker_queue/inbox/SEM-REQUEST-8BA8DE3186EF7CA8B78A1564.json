@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/modules/integrations_runtime/sync_ledger.py",
+          "backend/modules/integrations_center/",
+          "backend/modules/sync_historicos/"
+        ],
+        "search_terms": [
+          "Sistema_MapeoTablasVersion",
+          "Sistema_MapeoColumnasVersion",
+          "Sistema_VersionesSistemas",
+          "Sync_Control_Ejecuciones",
+          "idempotency_key",
+          "fecha_operativa",
+          "Sync_Ventas",
+          "unidad_negocio_id"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-8BA8DE3186EF7CA8B78A1564",
+  "mode": "READ_ONLY",
+  "objective": "Gate 6A anticipado READ_ONLY independiente de credenciales: identificar contratos de homologacion de ordenes Toast hacia datos de ventas sincronizados EDARSAHUB existentes, version de sistema, mapeo de tablas/columnas, ledger de ejecucion, identidad externa e idempotencia, contexto de unidad y fecha operativa. Reutilizar infraestructura SQL-first y catalogos existentes; no certificar esquema fisico a partir del codigo, no crear tablas Toast, no escribir SQL, no activar red, no ejecutar sincronizacion ni tocar Produccion. No repetir auditorias de seguridad, credenciales o paginacion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INTEGRATIONS_TOAST",
+    "conflict_domains": [
+      "INTEGRATIONS_TOAST"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
