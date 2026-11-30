@@ -1,0 +1,80 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    }\n  ]\n}\n",
+      "path": "frontend/src/config/enterpriseTabRegistry.json",
+      "replacement": "    },\n    {\n      \"id\": \"sistema.servidores.remote-access\",\n      \"groupId\": \"plataforma-integraciones\",\n      \"sectionId\": \"datos-infraestructura\",\n      \"label\": \"Acceso remoto\",\n      \"parentScreen\": \"sistema.servidores\",\n      \"parentRoute\": \"/servidores\",\n      \"order\": 50,\n      \"status\": \"comingSoon\"\n    }\n  ]\n}\n",
+      "source_sha256": "49d3e0e4fa9b1c88ab8ce3d044268b3256e00f04969f1a8e0b08991021544e10",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "import RdpImportPreview from '@/components/RdpImportPreview';\n",
+      "path": "frontend/src/pages/Servidores.js",
+      "replacement": "import RdpImportPreview from '@/components/RdpImportPreview';\nimport EnterpriseTabLabel from '@/components/navigation/EnterpriseTabLabel';\n",
+      "source_sha256": "7413181a2b14bd1f132a3b9b9d0239f0a126ff4452b7f59ac16c002afb30be32",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "          <TabsTrigger value=\"remote-access\">Acceso remoto</TabsTrigger>\n",
+      "path": "frontend/src/pages/Servidores.js",
+      "replacement": "          <TabsTrigger value=\"remote-access\" data-enterprise-tab-id=\"sistema.servidores.remote-access\">\n            <EnterpriseTabLabel tabId=\"sistema.servidores.remote-access\">Acceso remoto</EnterpriseTabLabel>\n          </TabsTrigger>\n",
+      "source_sha256": "95b9e6ec4e563b3435525c90753f0e239cd239f0999441c817201f8cf5fb3de7",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"Enterprise classification for RDP configuration preview; not remote activation.\"\"\"\nimport json\nfrom pathlib import Path\n\nROOT = Path(__file__).resolve().parents[2]\nREG = ROOT / \"frontend/src/config/enterpriseTabRegistry.json\"\nPAGE = ROOT / \"frontend/src/pages/Servidores.js\"\n\n\ndef test_remote_access_tab_inherits_canonical_servers_location_without_claiming_release():\n    tabs = json.loads(REG.read_text(encoding=\"utf-8\"))[\"tabs\"]\n    by_id = {item[\"id\"]: item for item in tabs}\n    assert len(by_id) == len(tabs)\n    parent = by_id[\"sistema.servidores.api-factory\"]\n    remote = by_id[\"sistema.servidores.remote-access\"]\n    for key in (\"groupId\", \"sectionId\", \"parentScreen\", \"parentRoute\"):\n        assert remote[key] == parent[key]\n    assert remote[\"status\"] == \"comingSoon\"\n    assert \"releasedAt\" not in remote and not remote.get(\"legacy\")\n    assert remote[\"parentRoute\"] == \"/servidores\"\n\n\ndef test_existing_rdp_preview_is_preserved_and_new_tab_has_enterprise_id():\n    page = PAGE.read_text(encoding=\"utf-8\")\n    assert 'from \\'@/components/navigation/EnterpriseTabLabel\\'' in page\n    assert '<TabsTrigger value=\"remote-access\" data-enterprise-tab-id=\"sistema.servidores.remote-access\">' in page\n    assert '<EnterpriseTabLabel tabId=\"sistema.servidores.remote-access\">Acceso remoto</EnterpriseTabLabel>' in page\n    assert '<TabsContent value=\"remote-access\"><RdpImportPreview /></TabsContent>' in page\n",
+      "path": "backend/tests/test_edarsa_connect_enterprise_tab_contract.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-JARVIS-IMP07B1-RDP-TAB",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_edarsa_connect_enterprise_tab_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_edarsa_connect_enterprise_tab_contract.py",
+        "backend/tests/test_edarsa_connect_rdp_metadata_export.py",
+        "backend/tests/test_edarsa_connect_rdp_metadata_import.py",
+        "backend/tests/test_edarsa_connect_rdp_preview.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-497E8C93EBD8A4D639837BF2",
+  "mode": "MUTATION",
+  "objective": "Autorizar exclusivamente IMP-07B1 paquete PREP-ARQ_COMMITS-2C511F59B4FD SHA256 2c511f59b4fd859fc1c7601ced7d0d586f05a16ecaed49767b9b8454fe83fe88: clasificación Enterprise del tab Acceso remoto existente en Servidores, estado comingSoon, reutilizar EnterpriseTabLabel, conservar vista previa RDP y permisos. Tres archivos en Desarrollo; sin modificar Guardian, SQL, RBAC, conectividad ni Producción. No cerrar todavía el handoff de compilación.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "ARQ_COMMITS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "ARQ_COMMITS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
