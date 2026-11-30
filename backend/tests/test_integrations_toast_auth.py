@@ -5,6 +5,9 @@ import pytest
 
 from modules.integrations_runtime.toast_auth import (
     AUTH_PATH,
+    ToastCredentialIdentity,
+    create_toast_lease,
+    evaluate_toast_lease,
     build_toast_login,
     parse_toast_authentication,
 )
@@ -108,3 +111,84 @@ def test_response_limits_and_policy_types():
     with pytest.raises(ValueError):
         _parse(max_token_chars=0)
     assert _parse(_body(expiresIn=3600), max_expires_seconds=3600).expires_in == 3600
+
+
+def _identity(**overrides):
+    values = dict(connection_id="connection-1", environment="sandbox",
+                  credential_identity="opaque-client", credential_version="v1")
+    values.update(overrides)
+    return ToastCredentialIdentity(**values)
+
+
+def _lease(**overrides):
+    values = dict(authentication=_parse(_body(expiresIn=120)),
+                  identity=_identity(), started_at=100.0,
+                  completed_at=105.0, renewal_margin_seconds=20)
+    values.update(overrides)
+    return create_toast_lease(**values)
+
+
+def test_conservative_cutoff_and_clock_high_water_mark():
+    lease = _lease()
+    assert lease.renew_at == 200
+    observed = evaluate_toast_lease(lease, current_identity=_identity(),
+                                   observed_at=199.5)
+    assert observed.authentication is lease.authentication
+    assert observed.last_observed == 199.5
+    with pytest.raises(ValueError, match="regressed"):
+        evaluate_toast_lease(observed, current_identity=_identity(),
+                             observed_at=199)
+    assert evaluate_toast_lease(observed, current_identity=_identity(),
+                                observed_at=200) is None
+
+
+@pytest.mark.parametrize("overrides", [
+    {"connection_id": "connection-2"},
+    {"environment": "production"},
+    {"credential_identity": "opaque-other"},
+    {"credential_version": "v2"},
+])
+def test_identity_change_invalidates_lease(overrides):
+    assert evaluate_toast_lease(_lease(), current_identity=_identity(**overrides),
+                                observed_at=106) is None
+
+
+@pytest.mark.parametrize("overrides", [
+    {"started_at": -1}, {"started_at": float("inf")},
+    {"started_at": True}, {"completed_at": float("nan")},
+    {"completed_at": 99}, {"completed_at": 200},
+    {"renewal_margin_seconds": -1}, {"renewal_margin_seconds": 120},
+    {"renewal_margin_seconds": True},
+    {"renewal_margin_seconds": float("inf")},
+    {"started_at": 10 ** 500},
+])
+def test_invalid_lease_inputs_fail_closed(overrides):
+    with pytest.raises(ValueError):
+        _lease(**overrides)
+
+
+@pytest.mark.parametrize("now", [104, -1, True, float("nan"), float("inf")])
+def test_invalid_clock_samples_fail_closed(now):
+    with pytest.raises(ValueError):
+        evaluate_toast_lease(_lease(), current_identity=_identity(),
+                             observed_at=now)
+
+
+@pytest.mark.parametrize("overrides", [
+    {"connection_id": ""}, {"environment": " sandbox"},
+    {"credential_identity": "a\nb"}, {"credential_version": None},
+])
+def test_invalid_identity(overrides):
+    with pytest.raises(ValueError):
+        _identity(**overrides)
+
+
+def test_sensitive_values_absent_from_repr():
+    lease = _lease()
+    for value in (lease, lease.identity, lease.authentication):
+        assert "synthetic.token" not in repr(value)
+        assert "opaque-client" not in repr(value)
+        assert "connection-1" not in repr(value)
+    with pytest.raises(ValueError) as exc:
+        _identity(credential_identity="do-not-disclose\n")
+    assert "do-not-disclose" not in str(exc.value)

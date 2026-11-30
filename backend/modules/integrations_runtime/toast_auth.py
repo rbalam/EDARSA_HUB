@@ -6,6 +6,7 @@ persistence, token caching, scope authorization or JWT verification.
 The login body and returned access token are sensitive.
 """
 import json
+import math
 import re
 from dataclasses import dataclass, field
 
@@ -109,3 +110,108 @@ def parse_toast_authentication(body, *, max_response_bytes, max_token_chars,
         return ToastAuthentication(access, expiry, scope)
     except (ValueError, UnicodeError, RecursionError, OverflowError):
         raise ValueError("Invalid Toast authentication response") from None
+
+
+@dataclass(frozen=True, repr=False)
+class ToastCredentialIdentity:
+    """Opaque canonical identifiers, not the credential or an authorization."""
+    connection_id: str
+    environment: str
+    credential_identity: str
+    credential_version: str
+
+    def __post_init__(self):
+        if any(not isinstance(value, str) or not value
+               or value != value.strip()
+               or any(ord(c) < 33 or ord(c) > 126 for c in value)
+               for value in (self.connection_id, self.environment,
+                             self.credential_identity, self.credential_version)):
+            raise ValueError("Invalid Toast credential identity")
+
+
+def _monotonic_sample(value):
+    if type(value) not in (int, float) or value < 0:
+        raise ValueError("Invalid Toast monotonic sample")
+    try:
+        result = float(value)
+    except OverflowError:
+        raise ValueError("Invalid Toast monotonic sample") from None
+    if not math.isfinite(result):
+        raise ValueError("Invalid Toast monotonic sample")
+    return result
+
+
+@dataclass(frozen=True, repr=False)
+class ToastTokenLease:
+    """Process-local value only; never serialize, log or persist this lease.
+
+    The caller must obtain the current canonical identity and authorize
+    every use. Samples must come from the same monotonic clock and process.
+    Carry forward the lease returned by evaluate_toast_lease so the
+    monotonic high-water mark is not lost. This is not a cache, a lock,
+    a credential resolver or a distributed quota mechanism.
+    """
+    identity: ToastCredentialIdentity
+    authentication: ToastAuthentication
+    renew_at: float
+    last_observed: float
+
+    def __post_init__(self):
+        if (type(self.identity) is not ToastCredentialIdentity
+                or type(self.authentication) is not ToastAuthentication
+                or not isinstance(self.authentication.access_token, str)
+                or _BEARER.fullmatch(self.authentication.access_token) is None
+                or type(self.authentication.expires_in) is not int
+                or self.authentication.expires_in <= 0):
+            raise ValueError("Invalid Toast token lease")
+        deadline = _monotonic_sample(self.renew_at)
+        observed = _monotonic_sample(self.last_observed)
+        if deadline <= observed:
+            raise ValueError("Toast token lease no longer reusable")
+
+
+def create_toast_lease(authentication, *, identity, started_at, completed_at,
+                       renewal_margin_seconds):
+    """Compute a conservative reuse cutoff from the start of authentication.
+
+    Clock values are injected by the caller. The margin includes the
+    caller's required minimum remaining request lifetime.
+    """
+    if (type(authentication) is not ToastAuthentication
+            or type(identity) is not ToastCredentialIdentity
+            or type(authentication.expires_in) is not int
+            or authentication.expires_in <= 0):
+        raise ValueError("Invalid Toast authentication lease input")
+    start = _monotonic_sample(started_at)
+    end = _monotonic_sample(completed_at)
+    margin = _monotonic_sample(renewal_margin_seconds)
+    if end < start:
+        raise ValueError("Toast monotonic clock regressed")
+    if margin >= authentication.expires_in:
+        raise ValueError("Invalid Toast renewal margin")
+    try:
+        cutoff = start + (authentication.expires_in - margin)
+    except OverflowError:
+        raise ValueError("Invalid Toast lease deadline") from None
+    if not math.isfinite(cutoff) or cutoff <= end:
+        raise ValueError("Toast token lease no longer reusable")
+    return ToastTokenLease(identity, authentication, cutoff, end)
+
+
+def evaluate_toast_lease(lease, *, current_identity, observed_at):
+    """Return an updated reusable lease, or None on rotation or expiry.
+
+    A regressing clock is an error, not a signal to renew automatically.
+    The caller must discard invalid leases and separately coordinate any
+    renewal under the canonical authorization and admission policy.
+    """
+    if (type(lease) is not ToastTokenLease
+            or type(current_identity) is not ToastCredentialIdentity):
+        raise ValueError("Invalid Toast token lease context")
+    now = _monotonic_sample(observed_at)
+    if now < lease.last_observed:
+        raise ValueError("Toast monotonic clock regressed")
+    if current_identity != lease.identity or now >= lease.renew_at:
+        return None
+    return ToastTokenLease(lease.identity, lease.authentication,
+                           lease.renew_at, now)
