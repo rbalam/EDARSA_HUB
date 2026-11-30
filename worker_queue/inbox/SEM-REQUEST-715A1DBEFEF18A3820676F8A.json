@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "tools/mirror_sync/worker_lifecycle_recovery.py",
+          "backend/modules/worker_ingress/semantic_capabilities.py"
+        ],
+        "search_terms": [
+          "REQUEST_CONSENT",
+          "authorization_ref",
+          "scope_digest",
+          "consent_request_id",
+          "MATERIALIZE",
+          "INSPECT",
+          "preflight_gate_authorization_lifecycle",
+          "create_human_consent_request",
+          "materialize_gate_authorization"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-715A1DBEFEF18A3820676F8A",
+  "mode": "READ_ONLY",
+  "objective": "Auditoría READ_ONLY dirigida para aclarar el contrato de GateAuthorizationLifecycle. Inspeccionar específicamente worker_lifecycle_recovery.py y semantic_capabilities.py para identificar la firma y campos requeridos por REQUEST_CONSENT, INSPECT, PREFLIGHT y MATERIALIZE; confirmar en qué etapa debe existir authorization_ref, cómo se calcula scope_digest, cómo se genera consent_request_id y cuál es la ruta de aprobación humana. El objetivo es diagnosticar el error previo, no intentar la mutación. No inferir campos no documentados, no conceder autorizaciones, no cambiar código ni tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_INGRESS",
+    "conflict_domains": [
+      "WORKER_INGRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
