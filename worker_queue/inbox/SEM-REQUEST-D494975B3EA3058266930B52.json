@@ -1,0 +1,63 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/fase2_operativo/services/responsabilidad_service.py",
+          "backend/modules/fase2_operativo/services/cargos_service.py",
+          "backend/modules/fase2_operativo/services/workflow_service.py",
+          "backend/modules/fase2_operativo/repositories/workflow_repository.py",
+          "backend/modules/fase2_operativo/repositories/detalle_diferencias_repository.py",
+          "backend/modules/fase2_operativo/repositories/responsabilidad_repository.py",
+          "backend/modules/fase2_operativo/schemas/workflow_schemas.py",
+          "backend/modules/fase2_operativo/schemas/responsabilidad_schemas.py"
+        ],
+        "search_terms": [
+          "ResponsableID",
+          "ResponsableNombre",
+          "responsable_id",
+          "responsable_nombre",
+          "asignado_a",
+          "asignado_por",
+          "inventariado_por",
+          "contado_por",
+          "diferencia_valor",
+          "monto_propuesto",
+          "MontoNoJustificado",
+          "MetadatosJSON",
+          "usuario_id",
+          "calculado_por",
+          "monto_aprobado"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-D494975B3EA3058266930B52",
+  "mode": "READ_ONLY",
+  "objective": "R7C3C2B1: auditar procedencia de identidad del afectado y semantica de monto, solo archivos del dominio INVENTARIOS_FISICOS. Trazar responsable real desde workflow, tarea, diferencias y responsabilidad hasta ResponsableID/ResponsableNombre. No usar calculado_por como afectado. Determinar si MontoNoJustificado equivale al monto propuesto de faltantes fuera de tolerancia o solo al total bruto no justificado; revisar calculo, aprobacion y mapeo. Verificar uso previsto de MetadatosJSON para snapshot aprobado sin columnas nuevas. Solo lectura, sin SQL LIVE, sin repetir auditoria R7C3C2B0, sin modificaciones.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INVENTARIOS_FISICOS",
+    "conflict_domains": [
+      "INVENTARIOS_FISICOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
