@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 25,
+        "paths": [
+          "backend/modules/worker_ingress/",
+          "backend/modules/worker_mcp/",
+          "tools/mirror_sync/"
+        ],
+        "search_terms": [
+          "SEMANTIC_CAPABILITY_MODE_MISMATCH",
+          "PREPARED_CHANGE_LIFECYCLE",
+          "prepared_only",
+          "register_prepared_change_package"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-9DB64D07686B307A52A70F73",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-FABRICCLOUD-WORKERCONTROLP-82A102AFCEB7C545 FABRIC.CLOUD->WORKER_CONTROL_PLANE] WK Worker 6.0: resolver discrepancia específica del ingreso MCP PREPARED_CHANGE_LIFECYCLE, action PREPARE, mode READ_ONLY. Preflight READY para PREP-FABRIC.CLOUD-19F6C083806E, package_sha256 19f6c083806ecebc159d000b5dfae716ee62a1c3464f943b61e5a5b46e8949e9, request_key fabric-cloud-gate1a-prepared-r1, base HEAD 20c68f345b47a476f2c9da9ba10bc8152f9fe9a9, reserve_files=false, tres archivos nuevos y prueba. Submit de idéntico payload devuelve VALIDATION_ERROR_422:SEMANTIC_CAPABILITY_MODE_MISMATCH aunque registry admite READ_ONLY y MUTATION. Verificar ruta de validación MCP/backend y semántica por acción, identificar causa exacta o bloqueo, reutilizar solución existente, devolver procedimiento comprobable para registrar paquete no ejecutable sin ampliar permisos. No repetir auditorías generales ni consentimiento anterior; no mutar código, reservar archivos, evadir controles ni tocar Producción en este diagnóstico.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
