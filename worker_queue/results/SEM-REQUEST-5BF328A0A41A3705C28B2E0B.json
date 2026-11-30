@@ -1,0 +1,1107 @@
+{
+  "base_sha": "1cef478a27cc43a41f8131a1fdd0f6afe367e8ed",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-11-30T15:40:34Z",
+  "execution_base_sha": "1cef478a27cc43a41f8131a1fdd0f6afe367e8ed",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-5BF328A0A41A3705C28B2E0B",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-11-30T15:41:38Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "incidenciascaja"
+            ],
+            "path": "frontend/src/App.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "enterprisenavigation"
+            ],
+            "path": "frontend/src/config/enterpriseNavigationRegistry.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "enterprisenavigation"
+            ],
+            "path": "frontend/src/config/enterpriseNavigationRegistry.json",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "enterpriseroute"
+            ],
+            "path": "frontend/src/config/enterpriseRouteBaseline.json",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "enterprisenavigation"
+            ],
+            "path": "frontend/src/pages/Layout.js",
+            "rbac_contracts": [
+              "menu-permissions"
+            ],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "incidenciascaja"
+            ],
+            "path": "frontend/src/pages/comercial/IncidenciasCaja.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "enterprisenavigation"
+            ],
+            "path": "frontend/src/components/navigation/EnterpriseNavigationMenu.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "enterprisenavigation"
+            ],
+            "path": "frontend/src/components/navigation/EnterpriseTabLabel.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "fastapi",
+              "modules.comercial.adapters",
+              "modules.comercial.canonical_detail_routes",
+              "modules.comercial.repository",
+              "modules.comercial.router_filter",
+              "modules.comercial.routes",
+              "modules.comercial.schemas",
+              "modules.finanzas.incidencias_caja_routes"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "incidencias_caja"
+            ],
+            "path": "backend/modules/comercial/__init__.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "get_router",
+              "init_comercial_module"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.finanzas",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.rbac_sql.service",
+              "dataclasses",
+              "modules.finanzas.incidencias_caja_context",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "cajas_incidencias",
+              "incidencias_caja"
+            ],
+            "path": "backend/modules/finanzas/incidencias_caja_access.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "AccesoCajaDenegado",
+              "AccesoCajaValidado",
+              "validar_acceso_creacion_caja"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.finanzas",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "dataclasses",
+              "modules.finanzas.incidencias_caja_context",
+              "modules.finanzas.incidencias_caja_contracts",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "incidencias_caja"
+            ],
+            "path": "backend/modules/finanzas/incidencias_caja_application.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "DependenciasCrearCaja",
+              "PersistenciaCajaNoDisponible",
+              "RepositorioExpedientesCaja",
+              "crear_si_no_existe",
+              "preparar_expediente_v1",
+              "registrar_expediente_v1"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.finanzas",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "dataclasses",
+              "modules.finanzas.incidencias_caja_workflow",
+              "typing"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "incidencias_caja"
+            ],
+            "path": "backend/modules/finanzas/incidencias_caja_authorization_adapter.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "AutorizacionCajaNoVerificable",
+              "EstadoAutorizacionCajaCanonica",
+              "proyectar_autorizacion_caja"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.finanzas",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "dataclasses",
+              "modules.finanzas.incidencias_caja_authorization_adapter",
+              "modules.finanzas.incidencias_caja_workflow",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "incidencias_caja"
+            ],
+            "path": "backend/modules/finanzas/incidencias_caja_authorization_followup.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "evaluar_seguimiento_con_autorizacion_sql"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.finanzas",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "dataclasses",
+              "hashlib",
+              "modules.finanzas.incidencias_caja_contracts",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "incidencias_caja"
+            ],
+            "path": "backend/modules/finanzas/incidencias_caja_context.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "AlcanceCaja",
+              "CajasContextError",
+              "MotivoCajaCatalogo",
+              "RegistroCajaValidado",
+              "preparar_registro_caja"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.finanzas",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "decimal",
+              "enum",
+              "pydantic",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "incidencias_caja"
+            ],
+            "path": "backend/modules/finanzas/incidencias_caja_contracts.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "IncidenciaCajaCreate",
+              "IncidenciaCajaRead",
+              "TipoIncidenciaCaja"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.finanzas",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.communications.notifications.schemas",
+              "dataclasses",
+              "enum",
+              "urllib.parse"
+            ],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "incidencias_caja"
+            ],
+            "path": "backend/modules/finanzas/incidencias_caja_notifications.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "EventoCajaNotificable",
+              "IntencionComunicacion",
+              "NotificacionCajaNoAutorizada",
+              "SolicitudNotificacionCaja",
+              "preparar_intencion_whatsapp_caja"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.finanzas",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "dataclasses",
+              "modules.finanzas.incidencias_caja_access",
+              "modules.finanzas.incidencias_caja_application",
+              "modules.finanzas.incidencias_caja_context",
+              "modules.finanzas.incidencias_caja_contracts",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "incidencias_caja"
+            ],
+            "path": "backend/modules/finanzas/incidencias_caja_orchestration.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "CatalogoCajaNoVerificable",
+              "ResolutoresCajaCanonicos",
+              "preparar_caja_autenticada_v1"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.finanzas",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "dataclasses",
+              "enum"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "incidencias_caja"
+            ],
+            "path": "backend/modules/finanzas/incidencias_caja_policy.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "DecisionOperacionCaja",
+              "MomentoAutorizacion",
+              "PermisoOrigen",
+              "evaluar_operacion",
+              "validar_alcance_empresa_unidad"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.finanzas",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "core.rbac_sql.service",
+              "core.security",
+              "fastapi",
+              "modules.finanzas.incidencias_caja_access",
+              "modules.finanzas.incidencias_caja_contracts"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "cajas_incidencias",
+              "incidencias_caja"
+            ],
+            "path": "backend/modules/finanzas/incidencias_caja_routes.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [
+              "/bootstrap"
+            ],
+            "scheduler_contracts": [],
+            "symbols": [
+              "obtener_bootstrap_cajas"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.finanzas",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "dataclasses",
+              "enum",
+              "modules.finanzas.incidencias_caja_policy"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "incidencias_caja"
+            ],
+            "path": "backend/modules/finanzas/incidencias_caja_workflow.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "EstadoAutorizacion",
+              "EstadoConciliacion",
+              "EstadoOperacion",
+              "EstadoVistoBueno",
+              "SeguimientoIncidenciaCaja",
+              "SituacionIncidenciaCaja",
+              "evaluar_seguimiento_v1"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.worker_ingress",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "__future__",
+              "dataclasses",
+              "hashlib",
+              "modules.worker_console",
+              "pathlib",
+              "re",
+              "tools.mirror_sync",
+              "tools.mirror_sync.worker_requester_rbac",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "cajas_incidencias"
+            ],
+            "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+            "rbac_contracts": [
+              "Usuario_Roles"
+            ],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "symbols": [
+              "PytestCertificationSuite",
+              "SemanticCapability",
+              "SemanticCapabilityError",
+              "SqlReadonlyProfile",
+              "_capability_contract_details",
+              "_coa_gate6f_status_seed_builder",
+              "_cross_domain_handoff_register_submitter",
+              "_dev_apply_virtual_change",
+              "_dev_context_owned_paths",
+              "_dev_validate_path",
+              "_development_mutation_bounded_builder",
+              "_g3_constraints",
+              "_g3_context",
+              "_g3_repository_builder",
+              "_g3_result_builder",
+              "_g3_scheduling",
+              "_gate_authorization_lifecycle_submitter",
+              "_handoff_supersede_submitter",
+              "_maintenance_history_readonly_builder",
+              "_prepared_change_lifecycle_submitter",
+              "_read_only_canary_builder",
+              "_repository_contract_audit_builder",
+              "_sec_rbac_gate1b_sql_builder",
+              "_sql_connections_bootstrap_readonly_builder",
+              "_sql_readonly_profile_audit_builder",
+              "_validate_pytest_suite_path",
+              "_validate_readonly_sql_query",
+              "_worker_incident_provenance_readonly_submitter",
+              "_worker_pytest_certification_readonly_builder",
+              "_worker_repair_bounded_submitter",
+              "_worker_result_detail_builder",
+              "capability_catalog",
+              "pytest_certification_suites",
+              "register_capability",
+              "register_pytest_certification_suite",
+              "register_sql_readonly_profile",
+              "registered_capabilities",
+              "resolve_capability",
+              "sql_readonly_profiles"
+            ],
+            "tables_referenced": [
+              "Alertas_Sistema",
+              "Comercial_KPIs_Diarios_v2",
+              "Comercial_Metricas_Canonicas",
+              "Comercial_Metricas_Sinonimos",
+              "Comercial_Ventas_Dia_Abiertas_v2",
+              "Fiscal_DocumentosEmitidos",
+              "Fiscal_DocumentosEmitidosEstatus",
+              "Scheduler_DistributedLocks",
+              "Sesiones",
+              "Sistema_Modulos",
+              "Sistema_ModulosMenus",
+              "Sys_Worker_Capabilities",
+              "Sys_Worker_Incidents",
+              "Sys_Worker_Jobs",
+              "Unidades_Negocio",
+              "Usuario_Acciones",
+              "Usuario_Catalogo",
+              "Usuario_Modulos",
+              "Usuario_PermisosRolModulo",
+              "Usuario_Roles",
+              "Usuario_RolesAsignacion",
+              "vw_Comercial_KPIs_Diarios_v2_Runtime"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "enterprisenavigation"
+            ],
+            "path": "backend/tests/test_catalogo_ampliado_frontend_gate5_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "read",
+              "test_frontend_covers_gate5_surfaces",
+              "test_navigation_registry_exempts_explicit_gate5_route",
+              "test_page_has_no_direct_sql_or_parallel_rbac",
+              "test_route_registered_under_protected_layout",
+              "test_service_uses_only_canonical_api_client_and_domain_root"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "json",
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "enterprisenavigation"
+            ],
+            "path": "backend/tests/test_control_sync_p5_e2e_contract.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "_menu_by_path",
+              "test_both_menu_entries_are_active_and_resolve_to_real_routes",
+              "test_both_pages_have_protected_app_routes",
+              "test_centro_control_loads_canonical_endpoints_and_empty_states",
+              "test_centro_control_replaces_exactly_32_http_dependencies_with_sql_rbac",
+              "test_persistence_and_no_mock_contract_survives_p5",
+              "test_sync_monitor_data_loading_error_and_empty_states_exist",
+              "test_sync_monitor_has_strict_explicit_rbac_on_all_endpoints",
+              "test_websocket_handlers_are_preserved"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "dataclasses",
+              "modules.finanzas.incidencias_caja_access",
+              "modules.finanzas.incidencias_caja_context",
+              "pytest",
+              "unittest.mock"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "cajas_incidencias",
+              "incidencias_caja"
+            ],
+            "path": "backend/tests/test_incidencias_caja_access.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "resolver",
+              "scope",
+              "test_error_rbac_sql_denegado",
+              "test_no_acepta_sucursal_ajena",
+              "test_no_autorizado_por_defecto",
+              "test_no_confunde_usuario_o_id_invalido",
+              "test_no_convierte_error_canonico_en_acceso_global",
+              "test_permite_solo_scope_sql_y_relacion_canonica",
+              "verificar"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "dataclasses",
+              "modules.finanzas.incidencias_caja_application",
+              "modules.finanzas.incidencias_caja_context",
+              "modules.finanzas.incidencias_caja_contracts",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "incidencias_caja"
+            ],
+            "path": "backend/tests/test_incidencias_caja_application.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "Nunca",
+              "RepositorioPrueba",
+              "SinConfirmacion",
+              "__init__",
+              "crear_si_no_existe",
+              "fixtures",
+              "test_delega_clave_al_repositorio_transaccional_sin_generar_folio_local",
+              "test_no_acepta_repositorio_que_devuelve_folio_vacio",
+              "test_no_llama_repositorio_si_rls_rechaza",
+              "test_no_simula_exito_si_sql_falta",
+              "test_preparar_expediente_no_persiste"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "dataclasses",
+              "modules.finanzas.incidencias_caja_authorization_adapter",
+              "modules.finanzas.incidencias_caja_workflow",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "incidencias_caja"
+            ],
+            "path": "backend/tests/test_incidencias_caja_authorization_adapter.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "fila",
+              "proyectar",
+              "test_en_proceso_nunca_se_considera_aprobada",
+              "test_estados_canonicos",
+              "test_falla_cerrado_si_evidencia_invalida",
+              "test_no_interpreta_ausencia_como_no_requerida"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "dataclasses",
+              "modules.finanzas.incidencias_caja_authorization_adapter",
+              "modules.finanzas.incidencias_caja_authorization_followup",
+              "modules.finanzas.incidencias_caja_policy",
+              "modules.finanzas.incidencias_caja_workflow",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "incidencias_caja"
+            ],
+            "path": "backend/tests/test_incidencias_caja_authorization_followup.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "evaluar",
+              "expediente",
+              "row",
+              "test_autorizada_canonica_permite_cierre_si_todo_resuelto",
+              "test_cliente_no_puede_forzar_aprobada",
+              "test_en_proceso_no_cierra",
+              "test_fila_ajena_no_autoriza",
+              "test_pendiente_no_cierra",
+              "test_rechazada_no_cierra_ni_continua",
+              "test_rls_falla_antes_de_proyectar_autorizacion",
+              "test_sin_fila_no_infiere_no_requerida"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "incidencias_caja"
+            ],
+            "path": "backend/tests/test_incidencias_caja_coa_migration_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "test_ddl_is_bounded_to_edarsahub_and_governance",
+              "test_rollback_fails_closed_and_refuses_data_loss",
+              "test_unique_idempotence_and_canonical_references"
+            ],
+            "tables_referenced": [
+              "COA_Expedientes",
+              "Sistema_Gobierno_Tablas"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "modules.finanzas.incidencias_caja_context",
+              "modules.finanzas.incidencias_caja_contracts",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "incidencias_caja"
+            ],
+            "path": "backend/tests/test_incidencias_caja_context.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "_context",
+              "_motivo",
+              "_preparar",
+              "_solicitud",
+              "test_catalogo_especifico_prevalece_sobre_global",
+              "test_duplicidad_equivalencia_ambigua_bloquea",
+              "test_idempotencia_estable_y_aislada_por_usuario_y_contexto",
+              "test_identidad_invalida_rechazada",
+              "test_motivo_de_otro_origen_no_se_puede_utilizar",
+              "test_motivo_inactivo_rechazado",
+              "test_registro_validado_preserva_equivalencia_y_solicitud",
+              "test_sucursal_ajena_se_rechaza_aunque_empresa_y_unidad_coincidan"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "dataclasses",
+              "modules.finanzas.incidencias_caja_notifications",
+              "pytest"
+            ],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "incidencias_caja"
+            ],
+            "path": "backend/tests/test_incidencias_caja_notifications.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "preparar",
+              "request",
+              "test_bloquea_url_no_canonica",
+              "test_denegacion_por_precondiciones",
+              "test_intencion_reutiliza_esquema_canonico_no_envia",
+              "test_rechaza_falta_destinatario"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "dataclasses",
+              "modules.finanzas.incidencias_caja_access",
+              "modules.finanzas.incidencias_caja_context",
+              "modules.finanzas.incidencias_caja_contracts",
+              "modules.finanzas.incidencias_caja_orchestration",
+              "pytest",
+              "unittest.mock"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "incidencias_caja"
+            ],
+            "path": "backend/tests/test_incidencias_caja_orchestration.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "catalogo",
+              "datos",
+              "ejecutar",
+              "test_catalogo_de_empresa_ajena_rechazado",
+              "test_catalogo_error_falla_cerrado",
+              "test_catalogo_vacio_falla_cerrado",
+              "test_orquestacion_prepara_sin_guardar",
+              "test_rango_sucursal_no_autorizado",
+              "test_rbac_denegado_no_consulta_catalogos"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "modules.finanzas.incidencias_caja_policy"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "incidencias_caja"
+            ],
+            "path": "backend/tests/test_incidencias_caja_policy.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "_evaluar",
+              "test_autorizacion_previa_obligatoria_bloquea_continuidad",
+              "test_ejecucion_origen_solo_autorizada_en_v2",
+              "test_operacion_posterior_permite_continuidad_sin_ejecutar_origen",
+              "test_origen_denegado_no_se_suple",
+              "test_origen_desconocido_no_se_suple",
+              "test_permiso_edarsahub_y_rls_son_obligatorios",
+              "test_permiso_inexistente_usa_suplencia_sin_escritura_externa",
+              "test_rls_rechaza_unidad_ajena",
+              "test_visto_bueno_antecede_autorizacion"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "ast",
+              "fastapi",
+              "fastapi.testclient",
+              "modules.finanzas",
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "cajas_incidencias",
+              "incidencias_caja"
+            ],
+            "path": "backend/tests/test_incidencias_caja_routes.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "current_user",
+              "permission",
+              "test_bootstrap_http_rbac_fail_closed",
+              "test_bootstrap_requires_canonical_auth_and_rbac"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "dataclasses",
+              "modules.finanzas.incidencias_caja_policy",
+              "modules.finanzas.incidencias_caja_workflow"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "incidencias_caja"
+            ],
+            "path": "backend/tests/test_incidencias_caja_workflow.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "base",
+              "test_autorizacion_aprobada_sin_referencia_bloquea",
+              "test_autorizacion_posterior_no_es_aprobacion_ni_cierre",
+              "test_autorizacion_rechazada_no_se_convierte_en_aprobacion",
+              "test_cierre_solo_si_verificado_y_conciliado",
+              "test_diferencia_no_conciliada_impide_cerrar",
+              "test_no_requerida_es_estado_explicito",
+              "test_origen_desconocido_no_es_inexistente",
+              "test_previa_pendiente_bloquea_continuidad",
+              "test_resultado_origen_no_confirmado_impide_cerrar",
+              "test_rls_denegado_niega_hasta_lectura",
+              "test_v1_nunca_ejecuta_pos_externo",
+              "test_vobo_otorgado_sin_evidencia_bloquea",
+              "test_vobo_rechazado_bloquea_cierre"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "modules.worker_ingress",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "cajas_incidencias"
+            ],
+            "path": "backend/tests/test_worker_cajas_navigation_metadata_profile.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "test_builder_uses_sealed_profile_without_actions",
+              "test_callers_cannot_override_sql_or_route",
+              "test_other_domains_are_denied",
+              "test_profile_is_exact_readonly_catalog_metadata"
+            ],
+            "tables_referenced": [
+              "Finanzas_",
+              "Sistema_Modulos",
+              "Sistema_ModulosMenus",
+              "Usuario_"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "modules.worker_ingress",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "cajas_incidencias"
+            ],
+            "path": "backend/tests/test_worker_cajas_schema_metadata_profile.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "test_cajas_profile_metadata_only",
+              "test_cajas_profile_rejects_other_domain_and_arbitrary_sql",
+              "test_rh_integridad_profile_fail_closed_for_domain_and_caller_sql",
+              "test_rh_integridad_profile_metadata_only"
+            ],
+            "tables_referenced": [
+              "Usuario_Catalogo"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "json",
+              "modules.sistema.menu_service",
+              "os",
+              "pathlib",
+              "subprocess",
+              "sys",
+              "tools.mirror_sync",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "enterprisenavigation"
+            ],
+            "path": "backend/tests/test_worker_console_enterprise_menu_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "_FakeMenuCursor",
+              "__init__",
+              "execute",
+              "fetchall",
+              "test_enterprise_navigation_guardian_script_passes",
+              "test_frontend_registry_route_and_icon_parity",
+              "test_menu_service_rbac_visibility_superadmin_vs_non_superadmin",
+              "test_readonly_audit_profile_worker_console_menu",
+              "test_sql_migration_validation_rollback_contracts"
+            ],
+            "tables_referenced": [
+              "Sistema_Modulos",
+              "Sistema_ModulosMenus"
+            ]
+          }
+        ],
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 37,
+          "scanned_files": 1660,
+          "skipped_sensitive": 423
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-11-30T15:40:31Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
