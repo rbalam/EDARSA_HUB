@@ -1,7 +1,11 @@
-from pathlib import Path
-import sys
+"""Conservative detection of legacy unit literals; matches require review.
 
-FORBIDDEN = [
+Historical signatures are test-only sentinels, not the operational catalog.
+"""
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+FORBIDDEN = (
     "130MID",
     "130QRO",
     "130° MERIDA",
@@ -10,44 +14,49 @@ FORBIDDEN = [
     "CIENFUEGOS",
     "ORIGEN",
     "ESTELAR",
-]
+)
+SOURCE_ROOTS = ("backend", "frontend/src")
+SOURCE_SUFFIXES = {".py", ".js", ".jsx", ".ts", ".tsx"}
+NON_RUNTIME_DIRS = {".git", "venv", ".venv", "__pycache__", "node_modules"}
+EXCLUDED_PREFIXES = (
+    ("backend", "tests"),
+    ("backend", "tests_guardrails"),
+    ("backend", "auditorias_p4"),
+)
 
-ALLOWLIST = [
-    "tests_guardrails/test_no_hardcode_unidades.py",
-    "reporte_hardcodes_criticos.txt",
-    "auditoria_unidades_hardcodeadas.txt",
-]
 
-hits = []
+def scan_unit_literals(repo_root=REPO_ROOT):
+    """Return deterministic review candidates; never exit during import."""
+    root = Path(repo_root)
+    hits = []
+    for relative_root in SOURCE_ROOTS:
+        source_root = root / relative_root
+        if not source_root.is_dir():
+            raise FileNotFoundError(f"Missing source root: {relative_root}")
+        for path in sorted(source_root.rglob("*")):
+            relative = path.relative_to(root)
+            parts = relative.parts
+            if any(part in NON_RUNTIME_DIRS for part in parts[:-1]):
+                continue
+            if any(parts[:len(prefix)] == prefix for prefix in EXCLUDED_PREFIXES):
+                continue
+            if not path.is_file() or path.suffix not in SOURCE_SUFFIXES:
+                continue
+            text = path.read_text(encoding="utf-8")
+            for term in FORBIDDEN:
+                if term in text:
+                    hits.append((relative.as_posix(), term))
+    return hits
 
-for root in [Path("/app/backend"), Path("/app/frontend/src")]:
-    if not root.exists():
-        continue
 
-    for p in root.rglob("*"):
-        if not p.is_file():
-            continue
-        sp = str(p)
+def test_no_hardcode_unidades():
+    hits = scan_unit_literals()
+    assert not hits, (
+        f"{len(hits)} coincidencias de unidades para revisión; primeras 300:\n"
+        + "\n".join(f"{path}: {term}" for path, term in hits[:300])
+    )
 
-        if any(x in sp for x in ["venv", "__pycache__", ".git", "node_modules"]):
-            continue
 
-        if any(a in sp for a in ALLOWLIST):
-            continue
-
-        if p.suffix not in [".py", ".js", ".jsx", ".ts", ".tsx"]:
-            continue
-
-        txt = p.read_text(errors="ignore")
-
-        for term in FORBIDDEN:
-            if term in txt:
-                hits.append((sp, term))
-
-if hits:
-    print("FAIL - hardcodes de unidades encontrados:")
-    for f, t in hits[:300]:
-        print(f"{f}: {t}")
-    sys.exit(1)
-
-print("OK - sin hardcodes de unidades")
+if __name__ == "__main__":
+    test_no_hardcode_unidades()
+    print("OK - sin coincidencias de unidades")
