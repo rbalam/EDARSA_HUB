@@ -2624,6 +2624,45 @@ register_sql_readonly_profile(
 )
 
 
+# Sealed navigation catalog lookup for an existing Cajas route. This is
+# metadata discovery only: the result cannot grant a permission or a menu.
+register_sql_readonly_profile(
+    SqlReadonlyProfile(
+        profile_code="CAJAS_INCIDENCIAS_NAVIGATION_METADATA",
+        description="Identidad y metadatos de menu SQL para la ruta exacta de incidencias de caja; sin datos de negocio, usuarios ni roles.",
+        bounded_contexts=("ARQ_COMMITS", "COMERCIAL_POS"),
+        queries=(
+            {
+                "name": "cajas_navigation_identity",
+                "sql": (
+                    "SELECT DB_NAME() AS database_name, SUSER_SNAME() AS login_name, "
+                    "USER_NAME() AS database_user, "
+                    "HAS_PERMS_BY_NAME('dbo.Sistema_ModulosMenus','OBJECT','SELECT') AS menu_select_allowed, "
+                    "HAS_PERMS_BY_NAME('dbo.Sistema_Modulos','OBJECT','SELECT') AS module_select_allowed"
+                ),
+            },
+            {
+                "name": "cajas_navigation_exact_route",
+                "sql": (
+                    "WITH target_menu AS ("
+                    "SELECT m.Codigo AS menu_code, m.Ruta AS menu_path, "
+                    "m.Activo AS menu_active, mo.Codigo AS module_code, "
+                    "mo.Activo AS module_active "
+                    "FROM dbo.Sistema_ModulosMenus m "
+                    "LEFT JOIN dbo.Sistema_Modulos mo ON mo.ModuloID=m.ModuloID "
+                    "WHERE m.Ruta='/comercial/cajas/incidencias') "
+                    "SELECT n.total_rows, t.menu_code,t.menu_path,t.menu_active,"
+                    "t.module_code,t.module_active "
+                    "FROM (SELECT COUNT_BIG(*) AS total_rows FROM target_menu) n "
+                    "LEFT JOIN target_menu t ON 1=1 "
+                    "ORDER BY t.menu_code"
+                ),
+            },
+        ),
+    )
+)
+
+
 def _sql_readonly_profile_audit_builder(request: Mapping[str, Any]) -> dict[str, Any]:
     context = _g3_context(request)
     c = _g3_constraints(request, {"profile_code"})
