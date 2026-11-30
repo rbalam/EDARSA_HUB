@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "tools/mirror_sync/",
+          "backend/modules/arbitroa/",
+          "backend/tests/test_arbitroa_a3_domain_data_contract.py",
+          "backend/tests/test_arbitroa_a4_foundation_contract.py"
+        ],
+        "search_terms": [
+          "PREPARED_CHANGE_LIFECYCLE",
+          "PREPARED_ACTION_UNSUPPORTED",
+          "ARBITROA",
+          "SPORTS",
+          "S0B"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-43C37E18592C7D8DDDF6DF2C",
+  "mode": "READ_ONLY",
+  "objective": "Auditar de forma focalizada y READ_ONLY el contrato efectivo de PREPARED_CHANGE_LIFECYCLE y su error PREPARED_ACTION_UNSUPPORTED, junto con ownership y referencias documentales existentes de EDARSA_SPORTS/ARBITROA para preparar especificación S0B. Reutilizar los resultados certificados previos; no repetir la auditoría general ni modificar ni reservar archivos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "EDARSA_SPORTS",
+    "conflict_domains": [
+      "EDARSA_SPORTS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
