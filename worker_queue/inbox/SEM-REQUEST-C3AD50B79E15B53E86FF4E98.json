@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/",
+          "frontend/src/"
+        ],
+        "search_terms": [
+          "change_request",
+          "approval_request",
+          "anticipo",
+          "penalizacion",
+          "monday",
+          "banquet",
+          "reservacion",
+          "contract_version",
+          "notification_outbox"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-C3AD50B79E15B53E86FF4E98",
+  "mode": "READ_ONLY",
+  "objective": "Gate 2A READ_ONLY Eventos: identificar contratos reutilizables de autorizaciones, cambios contractuales, anticipos, penalizaciones, Monday, notificaciones y reservas para arquitectura de Orden Operativa de Evento. Distinguir evidencia de coincidencias textuales; no modificar.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "LOGISTICA.EVENTOS",
+    "conflict_domains": [
+      "LOGISTICA.EVENTOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
