@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/core/config/edarsahub_config.py",
+          "backend/core/sql_first/db.py",
+          "backend/core/connections/edarsahub_readonly_repository.py",
+          "tools/mirror_sync/sql_readonly_audit.py",
+          "tools/mirror_sync/readonly_audit_profiles.py",
+          "backend/modules/worker_ingress/semantic_capabilities.py"
+        ],
+        "search_terms": [
+          "readonly_sql_connection",
+          "get_edarsahub_sql_config",
+          "SQL_RUNTIME_PRINCIPAL_PERMISSIONS_V1",
+          "CATALOGO_NOTIFICATION_SCHEMA_METADATA",
+          "HRLectura",
+          "writer"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-7269FA5B0D8E7EC582A3034F",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-CONEXIONESCOMU-WORKERCONTROLP-D6C7702A44732950 CONEXIONES_COMUNICACIONES->WORKER_CONTROL_PLANE] Gate H2B2 SQL METADATA AUTHORITY - AUDITORIA DE CONTRATO NO SQL. Determinar la ruta minima para una comprobacion metadata READ_ONLY canonicamente autorizada sobre dbo.Operativo_Notificaciones_Queue cuando HRLectura devuelve NOT_VISIBLE_OR_ABSENT; no usar writer como lector implícito. Verificar código real: EDARSAHUB config admite default/writer; readonly_sql_connection('default') valida HRLectura; SQL_READONLY_PROFILE_AUDIT obliga HRLectura; native SQL_MIGRATION_DEVELOPMENT es MUTATION y NO autoriza esta inspección. Identificar propietario Control Plane y puntos de extensión canónicos (sin crear nueva infra), guardas fail-closed, autorización separada requerida, tests y evidencia SQL mínima (DB_NAME, identidad autenticada, OBJECT_ID, sys.tables, permisos efectivos). Entregar propuesta exacta para Gate de lectura autorizado o bloqueo, sin registrar código ni exponer secretos. Reutilizar audits certificados previos. Sin SQL ejecutado, sin DDL/DML/grants, sin Producción, H1 cuarentena.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
