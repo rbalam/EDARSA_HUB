@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "frontend/src/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "Sistema_ModulosMenus",
+          "rowversion",
+          "tenant_isolation",
+          "cross_tenant",
+          "migration_rollback",
+          "menu_permissions",
+          "idempotency_key"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-12E0FF6812962E67EFEBF699",
+  "mode": "READ_ONLY",
+  "objective": "Gate 3B READ_ONLY preparacion acotada de expediente Eventos: localizar registro modular y navegacion, pruebas de aislamiento y convenciones de migracion en frontend y tests no cubiertos por truncamiento G3A. No modificar ni ejecutar DDL.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "LOGISTICA.EVENTOS",
+    "conflict_domains": [
+      "LOGISTICA.EVENTOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
