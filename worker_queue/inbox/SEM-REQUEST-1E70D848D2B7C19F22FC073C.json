@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-715A1DBEFEF18A3820676F8A"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-1E70D848D2B7C19F22FC073C",
+  "mode": "READ_ONLY",
+  "objective": "Leer y extraer únicamente el detalle de las dos rutas auditadas en SEM-REQUEST-715A1DBEFEF18A3820676F8A. Necesito el contenido relevante o rangos de líneas de: tools/mirror_sync/worker_lifecycle_recovery.py y backend/modules/worker_ingress/semantic_capabilities.py para las funciones create_human_consent_request, preflight_gate_authorization_lifecycle, _gate_authorization_lifecycle_submitter, _validate_gate_paths_and_hashes, _validate_consent_bound_scope, inspect_gate_authorization, inspect_human_consent_request y materialize_gate_authorization. Determinar contrato exacto de REQUEST_CONSENT y si authorization_ref se exige en esa acción o en otra etapa. No repetir el audit, no modificar código, no emitir consentimiento y no tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_INGRESS",
+    "conflict_domains": [
+      "WORKER_INGRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
