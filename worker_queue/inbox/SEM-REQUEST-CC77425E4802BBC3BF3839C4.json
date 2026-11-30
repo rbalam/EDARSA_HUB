@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/worker_ingress/",
+          "tools/mirror_sync/",
+          "backend/modules/worker_mcp/"
+        ],
+        "search_terms": [
+          "GATE_AUTHORIZATION_LIFECYCLE",
+          "authorization_ref",
+          "REQUEST_CONSENT",
+          "AUTHORIZATION_PATH_FORBIDDEN",
+          "consent_request_id",
+          "allowed_paths",
+          "gate_id",
+          "scope_digest"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-CC77425E4802BBC3BF3839C4",
+  "mode": "READ_ONLY",
+  "objective": "Diagnosticar el contrato que causa AUTHORIZATION_PATH_FORBIDDEN al solicitar consentimiento del Gate PRIMARY-INDUSTRIES-REGISTRY-COMPLIANCE-DESIGN-GATE1. Auditar únicamente el código canónico de GATE_AUTHORIZATION_LIFECYCLE, autorización/consent bridge, validación de authorization_ref, path ownership y reglas de bounded_context. Determinar el campo/referencia correcta y el procedimiento permitido para emitir consentimiento humano verificable. No modificar archivos, no conceder permisos, no crear autorizaciones, no repetir auditorías de Primary y no tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_INGRESS",
+    "conflict_domains": [
+      "WORKER_INGRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
