@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/",
+          "backend/tests/",
+          "frontend/src/"
+        ],
+        "search_terms": [
+          "Sistema_ModulosMenus",
+          "Usuario_PermisosRolModulo",
+          "include_router",
+          "rollback",
+          "_generar_folio",
+          "corporate_filters",
+          "rowversion"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-9A8617399BA11298AB5EE26B",
+  "mode": "READ_ONLY",
+  "objective": "Gate 3A READ_ONLY preparacion expediente universal Eventos: localizar patrones canonicos de registro de modulo, menu, router, permisos, migraciones reversibles, folios y pruebas de aislamiento corporativo para preparar primer paquete de desarrollo sin crear archivos ni ejecutar DDL.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "LOGISTICA.EVENTOS",
+    "conflict_domains": [
+      "LOGISTICA.EVENTOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
