@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "tools/mirror_sync/worker_result_reader.py",
+          "tools/mirror_sync/worker_result_integrity.py",
+          "tools/mirror_sync/worker_result_status.py",
+          "backend/modules/worker_ingress/service.py",
+          "backend/core/rbac/middleware.py"
+        ],
+        "search_terms": [
+          "read_canonical",
+          "terminal_result_valid",
+          "certified_source_sha",
+          "certification_basis",
+          "assert_status_read_access",
+          "get_current_user",
+          "require_permission"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-C5AD67F62F2F2AE7AC26161B",
+  "mode": "READ_ONLY",
+  "objective": "Gate 2C-A inspeccionar interfaces concretas de autoridades canonicas para futura integracion de evidencia Marketplace: lector de resultado Worker, validacion de integridad y alcance RBAC. Independiente del handoff administrativo pendiente, sin habilitar operaciones ni modificar codigo.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FABRIC.MARKETPLACE",
+    "conflict_domains": [
+      "FABRIC.MARKETPLACE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
