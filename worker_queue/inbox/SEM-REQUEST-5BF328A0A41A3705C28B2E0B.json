@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "frontend/src/App.js",
+          "frontend/src/config",
+          "frontend/src/pages",
+          "frontend/src/components",
+          "backend/modules/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "IncidenciasCaja",
+          "incidencias_caja",
+          "incidencias-caja",
+          "CAJAS_INCIDENCIAS",
+          "EnterpriseRoute",
+          "enterpriseNavigation",
+          "cajas.incidencias"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-5BF328A0A41A3705C28B2E0B",
+  "mode": "READ_ONLY",
+  "objective": "JARVIS IMP-07B2B: recuperar exclusivamente contrato actual de navegación y RBAC para IncidenciasCaja. Inspeccionar ruta, clasificación Enterprise, registro de navegación, guardas de acceso y contratos/pruebas de incidencias existentes. Vincular con evidencia SQL certificada SEM-REQUEST-E2667278C04399F08E382A68 (ausencia de ruta), y determinar si la página debe permanecer no publicada, ser navegación contextual existente o requerir alta canónica de menú autorizada; no inventar permisos, no exenciones legacy, no modificar archivos/SQL/Producción. Entregar rutas, símbolos y evidencia acotada.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "ARQ_COMMITS",
+    "conflict_domains": [
+      "ARQ_COMMITS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
