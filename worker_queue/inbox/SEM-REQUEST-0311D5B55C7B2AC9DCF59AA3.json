@@ -1,0 +1,62 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/core/connections/rbac_explicit_permission_repository.py",
+          "backend/core/rbac_sql/runtime.py",
+          "backend/core/sql_first/db.py",
+          "backend/core/connections/edarsahub_readonly_repository.py",
+          "backend/modules/fase2_operativo/repositories/cargos_repository.py",
+          "backend/modules/fase2_operativo/services/cargos_service.py",
+          "backend/modules/fase2_operativo/routes/cargos_routes.py",
+          "backend/tests/test_inventarios_fisicos_cargos_transition_guard.py",
+          "backend/tests/test_rbac_sql_scope.py",
+          "backend/modules/cava_socios/investigation_repository_sql.py"
+        ],
+        "search_terms": [
+          "UPDLOCK",
+          "HOLDLOCK",
+          "SERIALIZABLE",
+          "get_sql_connection",
+          "connection_factory",
+          "cursor",
+          "rollback",
+          "actualizar_cargo",
+          "crear_cargo",
+          "estado_esperado",
+          "EXPLICIT_PERMISSION_SQL",
+          "can_access_unit_metadata_sql"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-0311D5B55C7B2AC9DCF59AA3",
+  "mode": "READ_ONLY",
+  "objective": "R7C3C0 auditoria incremental exclusivamente de seguridad transaccional de cargos tras R7C3B2. Verificar contratos canonicos de cursor/conexion SQL, locks y atomicidad para ligar permiso efectivo, identidad activa, asignaciones, unidad, workflow, responsabilidad, cargo y monto a la misma transaccion; determinar si RBAC dispone de API con cursor inyectado sin duplicar motor. Identificar orden de locks, proteccion contra cambios de alcance y revocacion concurrentes, CAS y creacion idempotente con bitacora. No repetir auditoria R7C3A de alcance ni gates cerrados. Sin modificaciones ni SQL LIVE.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INVENTARIOS_FISICOS",
+    "conflict_domains": [
+      "INVENTARIOS_FISICOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
