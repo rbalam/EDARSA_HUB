@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/crm/",
+          "backend/modules/catalogo_ampliado/",
+          "backend/modules/finanzas/",
+          "backend/modules/compras/"
+        ],
+        "search_terms": [
+          "CRM_Contratos",
+          "CRM_Propuestas",
+          "Cliente_Catalogo",
+          "Proveedor_Catalogo",
+          "Sistema_Tareas",
+          "Usuario_Autorizaciones",
+          "Unidades_Negocio",
+          "reserva",
+          "anticipo"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-3E37157067836854DE4374F2",
+  "mode": "READ_ONLY",
+  "objective": "Gate 2E READ_ONLY Eventos: identificar contratos SQL existentes para expediente, clientes, proveedores, contratos, tareas, autorizaciones y reservas; obtener inventario de referencias para modelo logico sin duplicar tablas. No ejecutar DDL ni modificar.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "LOGISTICA.EVENTOS",
+    "conflict_domains": [
+      "LOGISTICA.EVENTOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
