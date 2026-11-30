@@ -658,6 +658,73 @@ def _require_unidades_permitidas(
     return unidades_permitidas
 
 
+def _resolver_fechas_operativas_comercial(unidades_permitidas: List[str]):
+    """Ventana configurada por unidad o ultima fecha observada en SQL.
+
+    Rechaza el fallback de horario sin configuracion y la fecha civil.
+    Devuelve fechas efectivas y unidades sin evidencia.
+    """
+    from core.utils.operational_window import get_operational_window
+
+    _require_unidades_permitidas(unidades_permitidas)
+    fechas = {}
+    pendientes = []
+    for unidad_id in unidades_permitidas:
+        try:
+            ventana = get_operational_window(unidad_id)
+            metodo = str(ventana.metodo_fecha_operacion or "")
+            if not metodo or metodo.startswith("FALLBACK_") or (
+                "SIN_CONFIGURACION_TURNOS" in (ventana.alertas or [])
+            ):
+                raise ValueError("Ventana operativa sin configuracion verificable")
+            fecha_op = ventana.fecha_operacion
+            if isinstance(fecha_op, datetime):
+                fecha_op = fecha_op.date()
+            if not isinstance(fecha_op, date):
+                raise ValueError("FechaOperacion invalida")
+            fechas[unidad_id] = fecha_op
+        except Exception as exc:
+            logger.warning(
+                "[V2-FECHA-OPERATIVA] Motor no disponible unidad=%s error=%s",
+                unidad_id, exc,
+            )
+            pendientes.append(unidad_id)
+
+    sin_fecha = []
+    if pendientes:
+        try:
+            ultimas_fechas_sql = get_ultimas_fechas_operacion_abiertas(
+                unidades_permitidas
+            )
+        except Exception as exc:
+            logger.warning("[V2-FECHA-OPERATIVA] Respaldo SQL no disponible: %s", exc)
+            ultimas_fechas_sql = {}
+
+        for unidad_id in pendientes:
+            codigo_original = str(unidad_id or "").strip().upper()
+            codigo_canonico = str(
+                _resolver_unidad_codigo_runtime(unidad_id)
+                or _cv2_resolver_unidad_codigo(unidad_id)
+                or codigo_original
+            ).strip().upper()
+            fecha_op = (
+                ultimas_fechas_sql.get(codigo_canonico)
+                or ultimas_fechas_sql.get(codigo_original)
+            )
+            if isinstance(fecha_op, datetime):
+                fecha_op = fecha_op.date()
+            if not isinstance(fecha_op, date):
+                sin_fecha.append(codigo_canonico or codigo_original)
+                continue
+            fechas[unidad_id] = fecha_op
+            logger.warning(
+                "[V2-FECHA-OPERATIVA] Ultima fecha observada SQL unidad=%s fecha=%s",
+                unidad_id, fecha_op,
+            )
+
+    return fechas, sin_fecha
+
+
 def serialize_response(data: any) -> any:
     """Serializa datos para respuesta JSON."""
     if isinstance(data, dict):
@@ -747,6 +814,26 @@ async def comercial_v2_dashboard(
         if meses:
             meses_list = [int(m) for m in meses.split(',') if m.strip().isdigit()]
 
+        # Resolver todas las unidades antes de agregar: impedir totales
+        # aparentemente completos con fechas operativas no verificadas.
+        from collections import defaultdict
+
+        fechas_operativas_por_unidad, unidades_sin_fecha_operativa = (
+            _resolver_fechas_operativas_comercial(unidades_permitidas)
+        )
+        if unidades_sin_fecha_operativa:
+            raise HTTPException(
+                status_code=503,
+                detail={
+                    "error": "FECHA_OPERACION_NO_DISPONIBLE",
+                    "message": "No se pudo resolver la fecha operativa de todas las unidades",
+                    "unidades_sin_fecha_operativa": unidades_sin_fecha_operativa,
+                },
+            )
+
+        fechas_operativas = set(fechas_operativas_por_unidad.values())
+        fecha_operativa = max(fechas_operativas)
+
         # Obtener datos agregados de ventas cerradas
         totales = get_kpis_diarios_agregados(
             fecha_inicio,
@@ -764,61 +851,6 @@ async def comercial_v2_dashboard(
             meses_list,
             excluir_dia_operativo_actual=True,
         )
-
-        # =====================================================================
-        # COMBINAR CON VENTAS ABIERTAS DEL DÍA ACTUAL
-        # =====================================================================
-
-        # =====================================================================
-        # FECHA OPERATIVA CANONICA POR UNIDAD
-        # =====================================================================
-        # No usar corte fijo por codigo. La FechaOperacion se resuelve desde
-        # backend/core/utils/operational_window.py y la configuracion de turnos.
-        from collections import defaultdict
-
-        def _fecha_operativa_unidad(unidad_id: str) -> date:
-            try:
-                from core.utils.operational_window import get_fecha_operacion_now
-
-                llamadas = (
-                    lambda: get_fecha_operacion_now(unidad_id),
-                    lambda: get_fecha_operacion_now(unidad_negocio_pk=unidad_id),
-                    lambda: get_fecha_operacion_now(unidad_negocio_id=unidad_id),
-                )
-
-                ultimo_type_error = None
-                for llamada in llamadas:
-                    try:
-                        resultado = llamada()
-                        if resultado:
-                            return resultado
-                    except TypeError as exc:
-                        ultimo_type_error = exc
-
-                if ultimo_type_error:
-                    raise ultimo_type_error
-
-            except Exception as exc:
-                logger.warning(
-                    "[V2-DASHBOARD] Fallback FechaOperacion civil para unidad=%s: %s",
-                    unidad_id,
-                    exc
-                )
-
-            try:
-                import pytz
-                mexico_tz = pytz.timezone("America/Mexico_City")
-                return datetime.now(mexico_tz).date()
-            except Exception:
-                return datetime.utcnow().date()
-
-        fechas_operativas_por_unidad = {
-            unidad_id: _fecha_operativa_unidad(unidad_id)
-            for unidad_id in unidades_permitidas
-        }
-
-        fechas_operativas = set(fechas_operativas_por_unidad.values())
-        fecha_operativa = max(fechas_operativas) if fechas_operativas else fecha_fin
 
         ventas_abiertas_hoy = []
         unidades_por_fecha_operativa = defaultdict(list)
@@ -1421,65 +1453,13 @@ async def comercial_v2_ventas_dia(
 
         if fecha is None:
             from collections import defaultdict
-            from core.utils.operational_window import get_fecha_operacion_now
 
             unidades_por_fecha_operativa = defaultdict(list)
-            ultimas_fechas_sql = get_ultimas_fechas_operacion_abiertas(
-                unidades_permitidas
+            fechas_por_unidad, unidades_sin_fecha_operativa = (
+                _resolver_fechas_operativas_comercial(unidades_permitidas)
             )
-
-            for unidad_id in unidades_permitidas:
-                unidad_codigo = (
-                    _resolver_unidad_codigo_runtime(unidad_id)
-                    or _cv2_resolver_unidad_codigo(unidad_id)
-                    or str(unidad_id).strip()
-                )
-
-                codigo_canonico = str(
-                    unidad_codigo or ""
-                ).strip().upper()
-
-                codigo_original = str(
-                    unidad_id or ""
-                ).strip().upper()
-
-                try:
-                    fecha_op = get_fecha_operacion_now(unidad_id)
-                except Exception as exc:
-                    fecha_op = (
-                        ultimas_fechas_sql.get(codigo_canonico)
-                        or ultimas_fechas_sql.get(codigo_original)
-                    )
-
-                    if fecha_op is not None:
-                        logger.warning(
-                            "[V2-VENTAS-DIA] Motor FechaOperacion fallo; "
-                            "se usa ultima fecha SQL. unidad=%s "
-                            "codigo=%s fecha_operacion=%s error=%s",
-                            unidad_id,
-                            codigo_canonico,
-                            fecha_op,
-                            exc,
-                        )
-                    else:
-                        logger.error(
-                            "[V2-VENTAS-DIA] FechaOperacion no disponible. "
-                            "unidad=%s codigo=%s error=%s",
-                            unidad_id,
-                            codigo_canonico,
-                            exc,
-                        )
-                        unidades_sin_fecha_operativa.append(
-                            codigo_canonico or codigo_original
-                        )
-                        continue
-
-                if isinstance(fecha_op, datetime):
-                    fecha_op = fecha_op.date()
-
-                unidades_por_fecha_operativa[fecha_op].append(
-                    unidad_id
-                )
+            for unidad_id, fecha_op in fechas_por_unidad.items():
+                unidades_por_fecha_operativa[fecha_op].append(unidad_id)
                 fechas_consultadas.add(fecha_op)
 
             if not unidades_por_fecha_operativa:
