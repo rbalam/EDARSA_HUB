@@ -1138,6 +1138,38 @@ def _render_administrative_scope_review_html(review: dict) -> str:
     )
 
 
+def _render_sql_migration_scope_review_html(review: dict) -> str:
+    """Show every signed SQL operation field before interactive human consent."""
+    if str(review.get("authorization_class") or "").strip().upper() != "SQL_MIGRATION_DEVELOPMENT":
+        return ""
+    scope = review.get("sql_migration_scope")
+    labels = {
+        "migration_path": "Migracion que se permite ejecutar",
+        "migration_sha256": "SHA-256 de la migracion",
+        "rollback_path": "Archivo de reversion revisado",
+        "rollback_sha256": "SHA-256 del archivo de reversion",
+        "preflight_audit_profile": "Auditoria previa de solo lectura",
+        "post_audit_profile": "Auditoria posterior de solo lectura",
+        "writer_policy": "Politica de la cuenta de escritura",
+        "environment": "Entorno permitido",
+    }
+    if not isinstance(scope, dict) or set(scope) != set(labels):
+        return "<p><strong>Alcance SQL incompleto: no se permite aprobar.</strong></p>"
+    rows = "".join(
+        f"<dt>{label}</dt><dd><code>{html.escape(str(scope[key]), quote=True)}</code></dd>"
+        for key, label in labels.items()
+    )
+    return (
+        "<h3>Permiso para ejecutar una migracion SQL en Desarrollo</h3>"
+        "<p>Este permiso autoriza ejecutar solamente el archivo y la version indicados, "
+        "con una cuenta dedicada de migraciones. La cuenta de lectura HRLectura "
+        "no puede utilizarse para escribir. Produccion permanece deshabilitada.</p>"
+        "<p>El archivo de reversion se verifica como parte del alcance aprobado. "
+        "Su ejecucion requiere otra autorizacion; no se ejecuta automaticamente.</p>"
+        f"<dl>{rows}</dl>"
+    )
+
+
 def _wants_json_response(request: Request) -> bool:
     accept = str(request.headers.get("accept") or "").lower()
     ctype = str(request.headers.get("content-type") or "").lower()
@@ -1215,12 +1247,21 @@ async def oauth_gate_consent_review(consent_request_id: str, request: Request):
     rollback_text = html.escape(str(rollback_raw))
     package_html = _render_gate_package_review_html(review)
     administrative_html = _render_administrative_scope_review_html(review)
+    sql_migration_html = _render_sql_migration_scope_review_html(review)
     pkg_digest = str(review.get("package_digest") or "").strip()
     has_pkg_digest = bool(pkg_digest)
     has_pkg_body = isinstance(review.get("gate_package"), dict)
     action_url = f"/api/mcp/oauth/consent/{html.escape(str(review['consent_request_id']), quote=True)}"
     controls = ""
-    if has_pkg_digest and not has_pkg_body:
+    if str(review.get("authorization_class") or "").strip().upper() == "SQL_MIGRATION_DEVELOPMENT" and (
+        not isinstance(review.get("sql_migration_scope"), dict)
+        or set(review["sql_migration_scope"]) != {
+            "migration_path", "migration_sha256", "rollback_path", "rollback_sha256",
+            "preflight_audit_profile", "post_audit_profile", "writer_policy", "environment",
+        }
+    ):
+        controls = "<p><strong>Alcance SQL incompleto: no se permite aprobar.</strong></p>"
+    elif has_pkg_digest and not has_pkg_body:
         controls = (
             "<p><strong>Paquete incompleto (PACKAGE_CONTENT_REQUIRED):</strong> "
             "No se permite aprobar un paquete sin contenido integro verificable.</p>"
@@ -1269,6 +1310,7 @@ async def oauth_gate_consent_review(consent_request_id: str, request: Request):
             f"<h3>Pruebas de verificacion</h3><ul>{tests_html}</ul>"
             f"<h3>Plan de rollback</h3><pre>{rollback_text}</pre>"
             + administrative_html
+            + sql_migration_html
             + package_html
             + controls
             + "</body></html>"

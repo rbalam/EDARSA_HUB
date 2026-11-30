@@ -834,6 +834,8 @@ def _verify_authorization_ref(
         raise HandoffSecurityError("HANDOFF_AUTHORIZATION_NOT_FOUND")
     if lifecycle_rec.has_administrative_authorization_markers(matched_doc):
         raise HandoffSecurityError("ADMINISTRATIVE_AUTHORIZATION_REQUIRES_SCOPED_VERIFIER")
+    if lifecycle_rec.has_sql_migration_authorization_markers(matched_doc):
+        raise HandoffSecurityError("SQL_MIGRATION_AUTHORIZATION_REQUIRES_SCOPED_VERIFIER")
     if matched_doc.get("production_allowed") is True:
         raise HandoffSecurityError("HANDOFF_PRODUCTION_FORBIDDEN")
     if matched_doc.get("revoked") is True:

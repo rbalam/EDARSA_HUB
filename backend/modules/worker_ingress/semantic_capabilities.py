@@ -1082,6 +1082,61 @@ register_capability(
 )
 
 
+# The semantic surface retains MUTATION so the existing ingress RBAC applies.
+# Only the service may translate this capability to the native SQL mode, after
+# verifying a separate, exact SQL authorization. This builder never runs SQL.
+_SQL_MIGRATION_CAPABILITY = "SQL_MIGRATION_DEVELOPMENT"
+_SQL_MIGRATION_CONSTRAINTS = (
+    "authorization_ref", "migration_path", "migration_sha256",
+    "preflight_audit_profile", "post_audit_profile",
+)
+
+
+def _sql_migration_development_builder(request: Mapping[str, Any]) -> dict[str, Any]:
+    from tools.mirror_sync.readonly_audit_profiles import is_allowed_readonly_audit_profile
+
+    if str(request.get("mode") or "").strip().upper() != "MUTATION":
+        raise SemanticCapabilityError("SEMANTIC_CAPABILITY_MODE_MISMATCH")
+    if set(request) - {
+        "objective", "bounded_context", "capability", "mode", "request_key", "constraints",
+    }:
+        raise SemanticCapabilityError("SEMANTIC_SQL_MIGRATION_RAW_FIELDS_FORBIDDEN")
+    context = _g3_context(request)
+    constraints = _g3_constraints(request, _SQL_MIGRATION_CONSTRAINTS)
+    if set(constraints) != set(_SQL_MIGRATION_CONSTRAINTS):
+        raise SemanticCapabilityError("SEMANTIC_SQL_MIGRATION_CONSTRAINTS_REQUIRED")
+    for key, value in constraints.items():
+        if not isinstance(value, str) or not value or value != value.strip():
+            raise SemanticCapabilityError(f"SEMANTIC_SQL_MIGRATION_CONSTRAINT_INVALID:{key}")
+    if not _DEV_AUTH_REF_RE.fullmatch(constraints["authorization_ref"]):
+        raise SemanticCapabilityError("SEMANTIC_SQL_MIGRATION_AUTHORIZATION_REF_INVALID")
+    path = _dev_validate_path(
+        constraints["migration_path"], allowed_roots=("backend/database/migrations/",),
+    )
+    if not path.endswith(".sql"):
+        raise SemanticCapabilityError("SEMANTIC_SQL_MIGRATION_PATH_INVALID")
+    if not _DEV_SHA256_RE.fullmatch(constraints["migration_sha256"]):
+        raise SemanticCapabilityError("SEMANTIC_SQL_MIGRATION_SHA256_INVALID")
+    for key in ("preflight_audit_profile", "post_audit_profile"):
+        if not is_allowed_readonly_audit_profile(constraints[key]):
+            raise SemanticCapabilityError(f"SEMANTIC_SQL_MIGRATION_PROFILE_FORBIDDEN:{key}")
+    scheduling = _g3_scheduling(context)
+    scheduling["conflict_domains"] = ["GLOBAL_GIT_WRITER", context]
+    return {
+        **constraints,
+        "actions": [], "checks": [], "scheduling": scheduling,
+    }
+
+
+register_capability(
+    SemanticCapability(
+        code=_SQL_MIGRATION_CAPABILITY,
+        modes=("MUTATION",),
+        builder=_sql_migration_development_builder,
+    )
+)
+
+
 # SQL connections 8/10 - fixed non-secret repository contract audit.
 _SQL_CONNECTIONS_BOOTSTRAP_CONTEXT = "SQL_CONNECTIONS_8OF10"
 _SQL_CONNECTIONS_BOOTSTRAP_REQUEST = {
@@ -1208,6 +1263,11 @@ _CAPABILITY_METADATA: dict[str, dict[str, Any]] = {
         "allowed_path_roots": _G3_ROOTS,
         "bounded_context_path_ownership": _DEV_CONTEXT_PATH_OWNERSHIP,
     },
+    _SQL_MIGRATION_CAPABILITY: {
+        "bounded_context_rule": "ANY_VALID_TOKEN",
+        "allowed_constraints": _SQL_MIGRATION_CONSTRAINTS,
+        "allowed_path_roots": (),
+    },
 }
 
 
@@ -1232,6 +1292,46 @@ def _capability_contract_details(code: str, meta: Mapping[str, Any]) -> dict[str
         "allowed_path_roots": allowed_roots,
         "bounded_context_path_ownership": ownership_map,
     }
+
+    if code == _SQL_MIGRATION_CAPABILITY:
+        from tools.mirror_sync.readonly_audit_profiles import (
+            _ALLOWED, SQL_RUNTIME_PRINCIPAL_PERMISSIONS_V1,
+        )
+
+        return {
+            "required_fields": list(_BASE_REQUIRED_OBJECTIVE_FIELDS),
+            "required_constraints": list(_SQL_MIGRATION_CONSTRAINTS),
+            "allowed_operations": [_SQL_MIGRATION_CAPABILITY],
+            "formats": {
+                "authorization_ref": _DEV_AUTH_REF_RE.pattern,
+                "migration_sha256": _DEV_SHA256_RE.pattern,
+                "migration_path": "backend/database/migrations/*.sql",
+            },
+            "limits": {
+                "native_mode": _SQL_MIGRATION_CAPABILITY,
+                "registered_native_audit_profiles": sorted(_ALLOWED),
+                "separate_sql_authorization_required": True,
+                "one_job_per_sql_authorization": True,
+                "forward_and_rollback_hashes_bound_to_consent": True,
+                "dedicated_migration_writer_required": True,
+                "canonical_writer_fallback_allowed": False,
+                "inline_sql_allowed": False,
+                "production_allowed": False,
+            },
+            "ownership": ownership,
+            "safe_example": {
+                "objective": "Ejecutar exclusivamente la migracion y auditorias aprobadas para Desarrollo.",
+                "bounded_context": "WORKER_CONTROL_PLANE",
+                "mode": "MUTATION", "capability": code,
+                "constraints": {
+                    "authorization_ref": "GO-SQL-MIGRATION-REQUIRES-HUMAN-CONSENT",
+                    "migration_path": "backend/database/migrations/reviewed_migration.sql",
+                    "migration_sha256": "0" * 64,
+                    "preflight_audit_profile": SQL_RUNTIME_PRINCIPAL_PERMISSIONS_V1,
+                    "post_audit_profile": SQL_RUNTIME_PRINCIPAL_PERMISSIONS_V1,
+                },
+            },
+        }
 
     if code == "DEVELOPMENT_MUTATION_BOUNDED":
         return {
@@ -1543,12 +1643,13 @@ def _capability_contract_details(code: str, meta: Mapping[str, Any]) -> dict[str
             "required_constraints": ["action", "gate_id"],
             "allowed_operations": ["replace_text", "insert_before", "insert_after", "append_once", "write_file"],
             "administrative_operations": ["CROSS_DOMAIN_HANDOFF_SUPERSEDE"],
+            "sql_migration_operations": [_SQL_MIGRATION_CAPABILITY],
             "formats": {
                 "action": "PREFLIGHT|INSPECT|REQUEST_CONSENT|CONSENT_STATUS|INVALIDATE_STALE|MATERIALIZE|REVOKE",
                 "gate_id": _G3_JOB_ID.pattern,
                 "authorization_id": _DEV_AUTH_REF_RE.pattern,
                 "base_head_sha": r"^[0-9a-f]{40}$",
-                "authorization_class": "DEVELOPMENT_MUTATION|ADMINISTRATIVE_MUTATION",
+                "authorization_class": "DEVELOPMENT_MUTATION|ADMINISTRATIVE_MUTATION|SQL_MIGRATION_DEVELOPMENT",
             },
             "limits": {
                 "max_paths": 30,
@@ -1556,6 +1657,8 @@ def _capability_contract_details(code: str, meta: Mapping[str, Any]) -> dict[str
                 "administrative_ttl_hours_range": [1, 24],
                 "administrative_scope_exact_match_required": True,
                 "administrative_code_permissions": False,
+                "sql_migration_scope_exact_match_required": True,
+                "sql_migration_code_permissions": False,
                 "consent_ttl_minutes_range": [5, 120],
                 "verifiable_consent_required": True,
                 "interactive_human_consent_bridge": True,
@@ -2803,6 +2906,7 @@ _GATE_AUTH_LIFECYCLE_ALLOWED_CONSTRAINTS: tuple[str, ...] = (
     "action",
     "authorization_class",
     "administrative_scope",
+    "sql_migration_scope",
     "allowed_paths",
     "authorization_id",
     "authorized_operations",

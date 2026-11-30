@@ -15,6 +15,11 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
+BACKEND = ROOT / 'backend'
+if str(BACKEND) not in os.sys.path:
+    os.sys.path.insert(0, str(BACKEND))
+from core.connections.edarsahub_readonly_repository import EXPECTED_DATABASE
+
 MIGRATIONS_ROOT = (ROOT / 'backend' / 'database' / 'migrations').resolve()
 RUNNER = (ROOT / 'backend' / 'tools' / 'edarsahub_sql_runner.py').resolve()
 RUNTIME_PYTHON = Path('/root/.venv/bin/python')
@@ -77,6 +82,8 @@ def build_child_env(source_env: dict[str, str] | None = None, *, allow_canonical
     for required in ('EDARSAHUB_SQL_HOST','EDARSAHUB_SQL_DATABASE'):
         if not str(source.get(required) or '').strip():
             raise MigrationContractError(f'CANONICAL_SQL_CONFIG_REQUIRED:{required}')
+    if str(source['EDARSAHUB_SQL_DATABASE']).strip() != EXPECTED_DATABASE:
+        raise MigrationContractError('MIGRATION_DATABASE_NOT_CANONICAL')
     child = dict(source)
     child['EDARSAHUB_SQL_USER'] = user
     child['EDARSAHUB_SQL_PASSWORD'] = password

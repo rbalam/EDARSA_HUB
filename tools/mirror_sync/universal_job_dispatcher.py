@@ -1153,6 +1153,71 @@ def _promote_native_decision_from_semantic_extract(result, check_results):
             "expected_native_decision_semantic_fields_incomplete"
         )
 
+def _revalidate_sql_migration_authorization(
+    job: dict[str, Any],
+    *,
+    current_head: str,
+    stage: str,
+) -> dict[str, Any]:
+    """Require the current SQL-specific grant before any SQL audit or migration.
+
+    Code-edit and administrative grants never authorize this native operation.
+    The canonical validator also rechecks the signed rollback source without
+    executing it. No legacy authorization or writer fallback is permitted.
+    """
+    if job.get("confirm_use_existing_sql_writer") is not False:
+        raise RuntimeError("SQL_MIGRATION_CANONICAL_WRITER_FORBIDDEN")
+    authorization_ref = str(job.get("authorization_ref") or "").strip()
+    if not authorization_ref:
+        raise RuntimeError("SQL_MIGRATION_AUTHORIZATION_REF_REQUIRED")
+    scheduling = job.get("scheduling")
+    if not isinstance(scheduling, dict):
+        raise RuntimeError("SQL_MIGRATION_AUTHORIZATION_DOMAIN_REQUIRED")
+    domain = str(scheduling.get("bounded_context") or "").strip().upper()
+    if not domain:
+        raise RuntimeError("SQL_MIGRATION_AUTHORIZATION_DOMAIN_REQUIRED")
+    try:
+        try:
+            from tools.mirror_sync.worker_lifecycle_recovery import revalidate_gate_authorization_for_sql_migration
+        except ModuleNotFoundError:
+            from worker_lifecycle_recovery import revalidate_gate_authorization_for_sql_migration
+        checked = revalidate_gate_authorization_for_sql_migration(
+            authorization_ref,
+            domain=domain,
+            migration_path=str(job.get("migration_path") or ""),
+            migration_sha256=str(job.get("migration_sha256") or ""),
+            preflight_audit_profile=str(job.get("preflight_audit_profile") or ""),
+            post_audit_profile=str(job.get("post_audit_profile") or ""),
+            expected_base_head_sha=current_head,
+            state_root=STATE,
+            repo_root=ROOT,
+        )
+    except Exception as exc:
+        raise RuntimeError(
+            f"SQL_MIGRATION_AUTHORIZATION_UNVERIFIABLE:{stage}:{type(exc).__name__}"
+        ) from exc
+    if not isinstance(checked, dict) or checked.get("authorized") is not True:
+        reason = str(checked.get("reason") or "AUTHORIZATION_DENIED") if isinstance(checked, dict) else "AUTHORIZATION_RESULT_INVALID"
+        raise RuntimeError(f"SQL_MIGRATION_AUTHORIZATION_DENIED:{stage}:{reason}")
+    expected_job_id = checked.get("expected_job_id")
+    if (
+        not isinstance(expected_job_id, str)
+        or not JOB_ID_RE.fullmatch(expected_job_id)
+        or job.get("job_id") != expected_job_id
+    ):
+        raise RuntimeError(f"SQL_MIGRATION_AUTHORIZATION_JOB_ID_MISMATCH:{stage}")
+    requester = job.get("requester")
+    requester_email = requester.get("email") if isinstance(requester, dict) else None
+    authorized_email = checked.get("authorized_actor_email")
+    if (
+        not isinstance(requester_email, str) or not requester_email.strip()
+        or not isinstance(authorized_email, str) or not authorized_email
+        or requester_email.strip().lower() != authorized_email
+    ):
+        raise RuntimeError(f"SQL_MIGRATION_AUTHORIZATION_IDENTITY_MISMATCH:{stage}")
+    return checked
+
+
 def process_one(path: Path, *, already_claimed: bool = False) -> int:
     envelope = load_envelope(path)
     job = envelope["job"]
@@ -2378,7 +2443,7 @@ def process_one(path: Path, *, already_claimed: bool = False) -> int:
                 raise RuntimeError("SQL_MIGRATION_SHA256_INVALID")
             if job.get("confirm_sql_migration") is not True:
                 raise RuntimeError("SQL_MIGRATION_CONFIRMATION_REQUIRED")
-            use_existing_sql_writer = job.get("confirm_use_existing_sql_writer") is True
+            use_existing_sql_writer = False
             preflight_profile = str(job.get("preflight_audit_profile") or "").strip()
             post_profile = str(job.get("post_audit_profile") or "").strip()
             if not preflight_profile or not is_allowed_readonly_audit_profile(preflight_profile):
@@ -2387,6 +2452,11 @@ def process_one(path: Path, *, already_claimed: bool = False) -> int:
                 raise RuntimeError("SQL_MIGRATION_POST_PROFILE_REQUIRED")
             if job.get("preflight_checks") not in (None, []) or job.get("checks") not in (None, []):
                 raise RuntimeError("SQL_MIGRATION_INLINE_SQL_FORBIDDEN")
+            result["sql_migration_authorization"] = {
+                "before_preflight": _revalidate_sql_migration_authorization(
+                    job, current_head=current_head, stage="before_preflight",
+                ),
+            }
             preflight_checks = build_readonly_audit_checks(preflight_profile)
             checks = build_readonly_audit_checks(post_profile)
             preflight_results = []
@@ -2414,14 +2484,16 @@ def process_one(path: Path, *, already_claimed: bool = False) -> int:
                 raise RuntimeError("SQL_MIGRATION_HELPER_NOT_FOUND")
             backend = ROOT / "backend"
             migration_cmd = [PYTHON_BIN, str(helper), "--migration-path", migration_path, "--migration-sha256", migration_sha256, "--confirm"]
-            if use_existing_sql_writer:
-                migration_cmd.append("--allow-canonical-sql-writer")
             result["use_existing_sql_writer"] = use_existing_sql_writer
+            migration_env = {**load_backend_runtime_env(), "PYTHONPATH": str(backend)}
+            result["sql_migration_authorization"]["before_execute"] = _revalidate_sql_migration_authorization(
+                job, current_head=current_head, stage="before_execute",
+            )
             execution = run(
                 migration_cmd,
                 cwd=ROOT,
                 timeout=MAX_SECONDS,
-                env_extra={**load_backend_runtime_env(), "PYTHONPATH": str(backend)},
+                env_extra=migration_env,
             )
             raw_migration_output = execution.stdout or ""
             result["operation_output"] = raw_migration_output[-12000:]

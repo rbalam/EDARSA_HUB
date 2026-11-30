@@ -1826,6 +1826,10 @@ def has_administrative_authorization_markers(doc: Any) -> bool:
     )
 
 
+# Keep the public lifecycle API while sharing the controller's pure marker policy.
+has_sql_migration_authorization_markers = policy_ctrl.has_sql_migration_authorization_markers
+
+
 def verify_gate_authorization(
     gate_id: str,
     *,
@@ -1844,6 +1848,8 @@ def verify_gate_authorization(
         return {"authorized": False, "reason": "GATE_AUTHORIZATION_NOT_FOUND", "gate_id": clean_gate, "production_touched": False}
     if has_administrative_authorization_markers(raw):
         return {"authorized": False, "reason": "ADMINISTRATIVE_AUTHORIZATION_REQUIRES_SCOPED_VERIFIER", "gate_id": clean_gate, "production_touched": False}
+    if has_sql_migration_authorization_markers(raw):
+        return {"authorized": False, "reason": "SQL_MIGRATION_AUTHORIZATION_REQUIRES_SCOPED_VERIFIER", "gate_id": clean_gate, "production_touched": False}
     if raw.get("production_allowed") is True:
         return {"authorized": False, "reason": "PRODUCTION_FORBIDDEN", "gate_id": clean_gate, "production_touched": False}
     gate_spec = {
@@ -1898,6 +1904,7 @@ ALLOWED_MUTATION_OPERATIONS = frozenset({
 
 ADMINISTRATIVE_AUTHORIZATION_CLASS = "ADMINISTRATIVE_MUTATION"
 ADMINISTRATIVE_SUPERSEDE_OPERATION = "CROSS_DOMAIN_HANDOFF_SUPERSEDE"
+SQL_MIGRATION_AUTHORIZATION_CLASS = policy_ctrl.SQL_MIGRATION_AUTHORIZATION_CLASS
 
 _AUTH_SYNTHETIC_EMAILS = frozenset({
     "worker@edarsahub.local",
@@ -2409,6 +2416,7 @@ def compute_authorization_scope_digest(
     package_digest: str | None = None,
     authorization_class: str = "DEVELOPMENT_MUTATION",
     administrative_scope: Mapping[str, Any] | None = None,
+    sql_migration_scope: Mapping[str, Any] | None = None,
 ) -> str:
     """Compute canonical SHA-256 scope digest binding verifiable consent to exact Gate scope."""
     if production_allowed is not False:
@@ -2443,6 +2451,19 @@ def compute_authorization_scope_digest(
         basis["administrative_scope"] = _normalize_administrative_scope(administrative_scope)
     elif administrative_scope is not None:
         raise GateAuthorizationError("ADMINISTRATIVE_SCOPE_REQUIRES_ADMINISTRATIVE_CLASS")
+    if clean_class == SQL_MIGRATION_AUTHORIZATION_CLASS:
+        if basis["authorized_operations"] != [SQL_MIGRATION_AUTHORIZATION_CLASS]:
+            raise GateAuthorizationError("SQL_MIGRATION_OPERATION_FORBIDDEN")
+        if package_digest is not None:
+            raise GateAuthorizationError("SQL_MIGRATION_GATE_PACKAGE_FORBIDDEN")
+        normalized_sql_scope = _normalize_sql_migration_scope(sql_migration_scope)
+        _validate_sql_migration_scope_binding(
+            normalized_sql_scope, allowed_paths=allowed_paths, source_sha256=source_sha256,
+        )
+        basis["authorization_class"] = clean_class
+        basis["sql_migration_scope"] = normalized_sql_scope
+    elif sql_migration_scope is not None:
+        raise GateAuthorizationError("SQL_MIGRATION_SCOPE_REQUIRES_SQL_CLASS")
     # Do not add a default class field to legacy digests: existing consent signatures
     # and persisted DEVELOPMENT_MUTATION authorizations retain their original bytes.
     if package_digest is not None:
@@ -2964,9 +2985,112 @@ def verify_human_consent_challenge_token(
 
 def _authorization_class(value: Any) -> str:
     clean = str(value or "").strip().upper()
-    if clean not in {"DEVELOPMENT_MUTATION", ADMINISTRATIVE_AUTHORIZATION_CLASS}:
+    if clean not in {"DEVELOPMENT_MUTATION", ADMINISTRATIVE_AUTHORIZATION_CLASS, SQL_MIGRATION_AUTHORIZATION_CLASS}:
         raise GateAuthorizationError("AUTHORIZATION_CLASS_FORBIDDEN")
     return clean
+
+
+def _normalize_sql_migration_scope(scope: Any) -> dict[str, str]:
+    """Normalize only the signed, declarative SQL scope; never accept SQL or credentials."""
+    from modules.worker_ingress import semantic_capabilities as sem_caps
+    from tools.mirror_sync.readonly_audit_profiles import is_allowed_readonly_audit_profile
+
+    keys = {
+        "migration_path", "migration_sha256", "rollback_path", "rollback_sha256",
+        "preflight_audit_profile", "post_audit_profile", "writer_policy", "environment",
+    }
+    if not isinstance(scope, Mapping) or set(scope) != keys:
+        raise GateAuthorizationError("SQL_MIGRATION_SCOPE_FIELDS_INVALID")
+    if any(not isinstance(value, str) or not value or value != value.strip() for value in scope.values()):
+        raise GateAuthorizationError("SQL_MIGRATION_SCOPE_VALUE_INVALID")
+    normalized = dict(scope)
+    if normalized["environment"] != "Development":
+        raise GateAuthorizationError("SQL_MIGRATION_DEVELOPMENT_ONLY")
+    if normalized["writer_policy"] != "DEDICATED_ONLY":
+        raise GateAuthorizationError("SQL_MIGRATION_DEDICATED_WRITER_REQUIRED")
+    for field in ("migration_path", "rollback_path"):
+        path = normalized[field]
+        try:
+            sem_caps._dev_validate_path(path, allowed_roots=("backend/database/migrations/",))
+        except Exception as exc:
+            raise GateAuthorizationError(f"SQL_MIGRATION_PATH_FORBIDDEN:{field}") from exc
+        if not path.endswith(".sql"):
+            raise GateAuthorizationError(f"SQL_MIGRATION_FILE_REQUIRED:{field}")
+    if normalized["migration_path"] == normalized["rollback_path"]:
+        raise GateAuthorizationError("SQL_MIGRATION_ROLLBACK_MUST_BE_DISTINCT")
+    for field in ("migration_sha256", "rollback_sha256"):
+        if not re.fullmatch(r"[0-9a-f]{64}", normalized[field]):
+            raise GateAuthorizationError(f"SQL_MIGRATION_SHA256_INVALID:{field}")
+    for field in ("preflight_audit_profile", "post_audit_profile"):
+        if not is_allowed_readonly_audit_profile(normalized[field]):
+            raise GateAuthorizationError(f"SQL_MIGRATION_AUDIT_PROFILE_FORBIDDEN:{field}")
+    return normalized
+
+
+def _validate_sql_migration_scope_binding(
+    scope: Mapping[str, str], *, allowed_paths: Any, source_sha256: Any,
+) -> None:
+    """The signed file scope is exactly the reviewed forward/rollback pair."""
+    hashes = {
+        scope["migration_path"]: scope["migration_sha256"],
+        scope["rollback_path"]: scope["rollback_sha256"],
+    }
+    if (
+        not isinstance(allowed_paths, (list, tuple)) or len(allowed_paths) != 2
+        or sorted(allowed_paths) != sorted(hashes)
+        or not isinstance(source_sha256, Mapping) or dict(source_sha256) != hashes
+    ):
+        raise GateAuthorizationError("SQL_MIGRATION_FILE_SCOPE_MISMATCH")
+
+
+def _validate_sql_migration_repository_scope(
+    *, scope: Mapping[str, str], domain: str, allowed_paths: Any, source_sha256: Any,
+    verification_tests: Any, base_head_sha: str, repo_root: Path,
+    expected_base_head_sha: str | None = None,
+) -> tuple[list[str], dict[str, str], list[str], str, str]:
+    """Reuse canonical ownership/HEAD/SHA checks, then require committed SQL files."""
+    _validate_sql_migration_scope_binding(scope, allowed_paths=allowed_paths, source_sha256=source_sha256)
+    clean_paths, hashes, tests, approved_head = _validate_gate_paths_and_hashes(
+        domain=domain, allowed_paths=allowed_paths, source_sha256=source_sha256,
+        verification_tests=verification_tests, base_head_sha=base_head_sha, repo_root=repo_root,
+    )
+    proc = subprocess.run(
+        ["git", "-C", str(repo_root), "rev-parse", "HEAD"],
+        capture_output=True, text=True, check=False, timeout=10,
+    )
+    live_head = proc.stdout.strip().lower() if proc.returncode == 0 else ""
+    if not re.fullmatch(r"[0-9a-f]{40}", live_head):
+        raise GateAuthorizationError("AUTHORIZATION_HEAD_UNVERIFIABLE")
+    if expected_base_head_sha is not None and (
+        not re.fullmatch(r"[0-9a-f]{40}", str(expected_base_head_sha))
+        or expected_base_head_sha != live_head
+    ):
+        raise GateAuthorizationError("AUTHORIZATION_BASE_HEAD_MISMATCH")
+    if live_head != approved_head:
+        changed = _git_diff_names_between(repo_root, approved_head, live_head)
+        if changed is None:
+            raise GateAuthorizationError("AUTHORIZATION_HEAD_DIVERGED")
+        if set(changed) & set(clean_paths):
+            raise GateAuthorizationError("AUTHORIZATION_SCOPE_CHANGED_SINCE_APPROVAL")
+    for path in clean_paths:
+        target = repo_root / path
+        if target.resolve() != repo_root.resolve() / path or not target.is_file():
+            raise GateAuthorizationError(f"SQL_MIGRATION_REGULAR_FILE_REQUIRED:{path}")
+        tree = subprocess.run(
+            ["git", "-C", str(repo_root), "ls-tree", live_head, "--", path],
+            capture_output=True, text=True, check=False, timeout=10,
+        )
+        if tree.returncode != 0 or not re.fullmatch(
+            r"100(?:644|755) blob [0-9a-f]{40}\t" + re.escape(path) + r"\n?", tree.stdout,
+        ):
+            raise GateAuthorizationError(f"SQL_MIGRATION_VERSIONED_FILE_REQUIRED:{path}")
+        blob = subprocess.run(
+            ["git", "-C", str(repo_root), "show", f"{live_head}:{path}"],
+            capture_output=True, check=False, timeout=10,
+        )
+        if blob.returncode != 0 or hashlib.sha256(blob.stdout).hexdigest() != hashes.get(path):
+            raise GateAuthorizationError(f"AUTHORIZATION_SOURCE_SHA256_STALE:{path}")
+    return clean_paths, hashes, tests, approved_head, live_head
 
 
 def _normalize_administrative_scope(scope: Any) -> dict[str, Any]:
@@ -3044,6 +3168,14 @@ def _validate_consent_bound_scope(
     actor = _validate_authorized_actor_identity(current_user, identity_resolver=identity_resolver)
     authorization_class = _authorization_class(constraints.get("authorization_class", "DEVELOPMENT_MUTATION"))
     is_administrative = authorization_class == ADMINISTRATIVE_AUTHORIZATION_CLASS
+    is_sql_migration = authorization_class == SQL_MIGRATION_AUTHORIZATION_CLASS
+    if is_sql_migration and (
+        request.get("production_allowed", False) is not False
+        or constraints.get("production_allowed", False) is not False
+    ):
+        raise GateAuthorizationError("PRODUCTION_AUTHORIZATION_FORBIDDEN")
+    if not is_sql_migration and constraints.get("sql_migration_scope") is not None:
+        raise GateAuthorizationError("SQL_MIGRATION_SCOPE_REQUIRES_SQL_CLASS")
 
     objective = str(request.get("objective") or constraints.get("objective") or "").strip()
     if len(objective) < 10 or len(objective) > 2000:
@@ -3057,7 +3189,10 @@ def _validate_consent_bound_scope(
     if not isinstance(raw_ops, (list, tuple)) or not raw_ops:
         raise GateAuthorizationError("AUTHORIZATION_OPERATIONS_REQUIRED")
     clean_ops = sorted({str(op).strip() for op in raw_ops if str(op).strip()})
-    permitted_ops = {ADMINISTRATIVE_SUPERSEDE_OPERATION} if is_administrative else ALLOWED_MUTATION_OPERATIONS
+    permitted_ops = (
+        {ADMINISTRATIVE_SUPERSEDE_OPERATION} if is_administrative else
+        {SQL_MIGRATION_AUTHORIZATION_CLASS} if is_sql_migration else ALLOWED_MUTATION_OPERATIONS
+    )
     if not clean_ops or set(clean_ops) - permitted_ops:
         raise GateAuthorizationError("AUTHORIZATION_OPERATION_FORBIDDEN")
 
@@ -3070,7 +3205,7 @@ def _validate_consent_bound_scope(
         raise GateAuthorizationError("AUTHORIZATION_TTL_INVALID") from None
     if not 1 <= ttl_hours <= (24 if is_administrative else 168):
         raise GateAuthorizationError("AUTHORIZATION_TTL_INVALID")
-    if is_administrative and (isinstance(raw_ttl, float) or str(raw_ttl).strip() != str(ttl_hours)):
+    if (is_administrative or is_sql_migration) and (isinstance(raw_ttl, float) or str(raw_ttl).strip() != str(ttl_hours)):
         raise GateAuthorizationError("AUTHORIZATION_TTL_INVALID")
 
     rollback_plan = constraints.get("rollback_plan")
@@ -3084,6 +3219,7 @@ def _validate_consent_bound_scope(
         raise GateAuthorizationError("AUTHORIZATION_ROLLBACK_PLAN_REQUIRED")
 
     administrative_scope: dict[str, Any] | None = None
+    sql_migration_scope: dict[str, str] | None = None
     if is_administrative:
         raw_paths = constraints.get("allowed_paths", [])
         raw_hashes = constraints.get("source_sha256", {})
@@ -3108,6 +3244,19 @@ def _validate_consent_bound_scope(
             repo_root=repo_root,
         )
         clean_paths, verified_sha = [], {}
+        canonical_pkg, package_digest, package_summary = None, None, None
+    elif is_sql_migration:
+        if constraints.get("administrative_scope") is not None:
+            raise GateAuthorizationError("ADMINISTRATIVE_SCOPE_REQUIRES_ADMINISTRATIVE_CLASS")
+        if constraints.get("gate_package") is not None or constraints.get("package_digest") is not None:
+            raise GateAuthorizationError("SQL_MIGRATION_GATE_PACKAGE_FORBIDDEN")
+        sql_migration_scope = _normalize_sql_migration_scope(constraints.get("sql_migration_scope"))
+        clean_paths, verified_sha, clean_tests, clean_head, _ = _validate_sql_migration_repository_scope(
+            scope=sql_migration_scope, domain=domain,
+            allowed_paths=constraints.get("allowed_paths"), source_sha256=constraints.get("source_sha256"),
+            verification_tests=constraints.get("verification_tests"),
+            base_head_sha=str(constraints.get("base_head_sha") or ""), repo_root=repo_root,
+        )
         canonical_pkg, package_digest, package_summary = None, None, None
     else:
         if constraints.get("administrative_scope") is not None:
@@ -3143,6 +3292,7 @@ def _validate_consent_bound_scope(
         package_digest=package_digest,
         authorization_class=authorization_class,
         administrative_scope=administrative_scope,
+        sql_migration_scope=sql_migration_scope,
     )
 
     raw_handoff = str(constraints.get("handoff_id") or "").strip()
@@ -3160,6 +3310,7 @@ def _validate_consent_bound_scope(
         "authorization_id": auth_id,
         "authorization_class": authorization_class,
         "administrative_scope": administrative_scope,
+        "sql_migration_scope": sql_migration_scope,
         "objective": objective,
         "authorized_operations": clean_ops,
         "allowed_paths": clean_paths,
@@ -3465,6 +3616,7 @@ def create_human_consent_request(
                     "authorization_id": existing_doc.get("authorization_id"),
                     "authorization_class": existing_doc.get("authorization_class", "DEVELOPMENT_MUTATION"),
                     "administrative_scope": existing_doc.get("administrative_scope"),
+                    "sql_migration_scope": existing_doc.get("sql_migration_scope"),
                     "domain": existing_doc.get("domain"),
                     "scope_digest": existing_doc.get("scope_digest"),
                     "package_digest": existing_doc.get("package_digest"),
@@ -3557,6 +3709,8 @@ def create_human_consent_request(
                 doc["package_summary"] = pf["package_summary"]
             if pf["authorization_class"] == ADMINISTRATIVE_AUTHORIZATION_CLASS:
                 doc["administrative_scope"] = pf["administrative_scope"]
+            if pf["authorization_class"] == SQL_MIGRATION_AUTHORIZATION_CLASS:
+                doc["sql_migration_scope"] = pf["sql_migration_scope"]
             path = cdir / f"{consent_request_id}.json"
             _atomic_write_json(path, doc)
             return {
@@ -3566,6 +3720,7 @@ def create_human_consent_request(
                 "authorization_id": doc["authorization_id"],
                 "authorization_class": doc["authorization_class"],
                 "administrative_scope": doc.get("administrative_scope"),
+                "sql_migration_scope": doc.get("sql_migration_scope"),
                 "domain": doc["domain"],
                 "scope_digest": doc["scope_digest"],
                 "package_digest": doc.get("package_digest"),
@@ -3662,6 +3817,7 @@ def load_human_consent_request_for_review(
         package_digest=review_pkg_digest,
         authorization_class=doc.get("authorization_class", "DEVELOPMENT_MUTATION"),
         administrative_scope=doc.get("administrative_scope"),
+        sql_migration_scope=doc.get("sql_migration_scope"),
     )
     if recomputed_review_scope != str(doc.get("scope_digest") or "").strip().lower():
         raise GateAuthorizationError("CONSENT_SCOPE_MISMATCH")
@@ -3669,7 +3825,9 @@ def load_human_consent_request_for_review(
     challenge_token: str | None = None
     live_scope_valid = True
     live_scope_error: str | None = None
-    if state == "PENDING_HUMAN_CONSENT" or doc.get("authorization_class") == ADMINISTRATIVE_AUTHORIZATION_CLASS:
+    if state == "PENDING_HUMAN_CONSENT" or doc.get("authorization_class") in {
+        ADMINISTRATIVE_AUTHORIZATION_CLASS, SQL_MIGRATION_AUTHORIZATION_CLASS,
+    }:
         try:
             _validate_persisted_consent_scope(
                 doc, current_user=human_user, state_root=qroot, repo_root=rroot,
@@ -3694,6 +3852,7 @@ def load_human_consent_request_for_review(
         "authorization_id": doc.get("authorization_id"),
         "authorization_class": doc.get("authorization_class", "DEVELOPMENT_MUTATION"),
         "administrative_scope": doc.get("administrative_scope"),
+        "sql_migration_scope": doc.get("sql_migration_scope"),
         "domain": doc.get("domain"),
         "objective": doc.get("objective"),
         "authorized_operations": list(doc.get("authorized_operations") or []),
@@ -3803,7 +3962,9 @@ def record_human_consent_decision(
                 raise GateAuthorizationError("CONSENT_EXPIRED")
             if state == "APPROVED":
                 if clean_decision == "approve":
-                    if doc.get("authorization_class") == ADMINISTRATIVE_AUTHORIZATION_CLASS:
+                    if doc.get("authorization_class") in {
+                        ADMINISTRATIVE_AUTHORIZATION_CLASS, SQL_MIGRATION_AUTHORIZATION_CLASS,
+                    }:
                         _validate_persisted_consent_scope(
                             doc, current_user=human_user, state_root=qroot, repo_root=rroot,
                             identity_resolver=identity_resolver,
@@ -4055,6 +4216,7 @@ def inspect_human_consent_request(
         "authorization_id": doc.get("authorization_id"),
         "authorization_class": doc.get("authorization_class", "DEVELOPMENT_MUTATION"),
         "administrative_scope": doc.get("administrative_scope"),
+        "sql_migration_scope": doc.get("sql_migration_scope"),
         "domain": doc.get("domain"),
         "scope_digest": doc.get("scope_digest"),
         "package_digest": doc.get("package_digest"),
@@ -4617,7 +4779,7 @@ def preflight_gate_authorization_lifecycle(
             "authorization_id", "authorized_operations", "allowed_paths",
             "source_sha256", "base_head_sha", "ttl_hours",
             "verification_tests", "rollback_plan", "authorization_class",
-            "administrative_scope", "handoff_id",
+            "administrative_scope", "sql_migration_scope", "handoff_id",
         )}
         if recovered_fields.get("authorization_class") is None:
             recovered_fields.pop("authorization_class", None)
@@ -4648,6 +4810,8 @@ def preflight_gate_authorization_lifecycle(
     scope_digest = bound["scope_digest"]
 
     raw_consent_req_id = str(constraints.get("consent_request_id") or "").strip()
+    if bound["authorization_class"] == SQL_MIGRATION_AUTHORIZATION_CLASS and not raw_consent_req_id:
+        raise GateAuthorizationError("SQL_MIGRATION_HUMAN_CONSENT_REQUEST_REQUIRED")
     if raw_consent_req_id:
         consent_verified = _resolve_verified_consent_from_request(
             raw_consent_req_id,
@@ -4720,6 +4884,7 @@ def preflight_gate_authorization_lifecycle(
         "has_gate_package": package_digest is not None,
         "authorization_class": bound["authorization_class"],
         "administrative_scope": bound["administrative_scope"],
+        "sql_migration_scope": bound["sql_migration_scope"],
         "handoff_id": bound["handoff_id"],
         "actor": actor,
         "consent_verified": consent_verified,
@@ -4773,6 +4938,7 @@ def materialize_gate_authorization_authorized(
             now_str = now.strftime("%Y-%m-%dT%H:%M:%SZ")
             actor = pf["actor"]
             is_administrative = pf["authorization_class"] == ADMINISTRATIVE_AUTHORIZATION_CLASS
+            is_sql_migration = pf["authorization_class"] == SQL_MIGRATION_AUTHORIZATION_CLASS
 
             mat_event: dict[str, Any] = {
                 "event": "MATERIALIZED_AUTHORIZED",
@@ -4790,7 +4956,7 @@ def materialize_gate_authorization_authorized(
                 "authorization_ref": pf["authorization_id"],
                 "authorization_class": pf["authorization_class"],
                 "authorization_classes": [pf["authorization_class"]],
-                "mutation_authorized": not is_administrative,
+                "mutation_authorized": not (is_administrative or is_sql_migration),
                 "administrative_mutation_authorized": is_administrative,
                 "production_allowed": False,
                 "production_touched": False,
@@ -4828,6 +4994,10 @@ def materialize_gate_authorization_authorized(
             }
             if is_administrative:
                 payload["administrative_scope"] = pf["administrative_scope"]
+            if is_sql_migration:
+                payload["sql_migration_scope"] = pf["sql_migration_scope"]
+                payload["sql_migration_authorized"] = True
+            if is_administrative or is_sql_migration:
                 # Retain the original canonical proof so later use can recheck the
                 # signed digest, rather than trusting a mutable verified=True summary.
                 cv_admin = pf["consent_verified"]
@@ -4963,6 +5133,8 @@ def inspect_gate_authorization(
         "authorization_class": doc.get("authorization_class"),
         "authorization_classes": list(doc.get("authorization_classes") or []),
         "administrative_scope": doc.get("administrative_scope"),
+        "sql_migration_scope": doc.get("sql_migration_scope"),
+        "sql_migration_authorized": doc.get("sql_migration_authorized") is True,
         "administrative_mutation_authorized": doc.get("administrative_mutation_authorized") is True,
         "mutation_authorized": doc.get("mutation_authorized") is True,
         "domains": domains,
@@ -5055,6 +5227,92 @@ def revoke_gate_authorization(
             fcntl.flock(lock_fh.fileno(), fcntl.LOCK_UN)
 
 
+def _verify_materialized_scoped_consent(
+    doc: Mapping[str, Any], *, actor: Mapping[str, Any], domain: str, digest: str,
+    authorization_class: str, scope_field: str, approved_scope: Mapping[str, Any],
+    state_root: Path, granted: datetime, now: datetime, require_human_request: bool = False,
+) -> None:
+    """Recheck canonical proof and consumption for scoped grants without another auth store."""
+    consent = doc.get("consent_evidence")
+    if (
+        not isinstance(consent, Mapping) or consent.get("verified") is not True
+        or consent.get("verified_usuario_id") != actor["usuario_id"]
+        or consent.get("verified_email") != actor["email"] or consent.get("scope_digest") != digest
+    ):
+        raise GateAuthorizationError("CONSENT_VERIFICATION_REQUIRED")
+    if require_human_request and (
+        not consent.get("consent_request_id") or not consent.get("approval_id")
+        or consent.get("dual_channel_verified") is not True
+        or not isinstance(doc.get("consent_attestation"), Mapping)
+        or doc["consent_attestation"].get("channel") != "OAUTH_VERIFIED_CONSENT_TOKEN"
+    ):
+        raise GateAuthorizationError("SQL_MIGRATION_HUMAN_CONSENT_REQUEST_REQUIRED")
+    # A consent token is valid for issuance; the materialized authorization has
+    # its own bounded expiry. Recheck its signature at that issuance timestamp.
+    proof = verify_consent_attestation(
+        doc.get("consent_attestation"), expected_usuario_id=actor["usuario_id"],
+        expected_email=actor["email"], expected_gate_id=doc["gate_id"],
+        expected_domain=domain, expected_scope_digest=digest, state_root=state_root,
+        now_utc=granted, allow_idempotent_active_gate=True,
+    )
+    consumed = _load_consumed_consents(state_root)
+    keys: list[str] = []
+    if proof.get("nonce"):
+        if proof["nonce"] != consent.get("nonce"):
+            raise GateAuthorizationError("CONSENT_NONCE_MISMATCH")
+        keys.append(f"nonce:{proof['nonce']}")
+    approval_id = str(consent.get("approval_id") or "")
+    if approval_id:
+        verify_consent_attestation(
+            {"channel": "CANONICAL_APPROVAL_RECORD", "approval_id": approval_id},
+            expected_usuario_id=actor["usuario_id"], expected_email=actor["email"],
+            expected_gate_id=doc["gate_id"], expected_domain=domain,
+            expected_scope_digest=digest, state_root=state_root, now_utc=now,
+            allow_idempotent_active_gate=True,
+        )
+        keys.append(f"approval:{approval_id}")
+    if not keys:
+        raise GateAuthorizationError("CONSENT_CONSUMPTION_REQUIRED")
+    for key in keys:
+        entry = consumed.get(key)
+        if (
+            not isinstance(entry, Mapping) or entry.get("gate_id") != doc["gate_id"]
+            or entry.get("domain") != domain or entry.get("scope_digest") != digest
+            or entry.get("usuario_id") != actor["usuario_id"] or entry.get("email") != actor["email"]
+            or entry.get("consumed_at_utc") != doc.get("granted_at_utc")
+        ):
+            raise GateAuthorizationError("CONSENT_CONSUMPTION_MISMATCH")
+    cid = str(consent.get("consent_request_id") or "")
+    if cid:
+        cdoc = _read_json_safe(_consent_requests_dir(state_root) / f"{_safe_id(cid)}.json")
+        if (
+            not isinstance(cdoc, Mapping) or cdoc.get("schema") != SCHEMA_CONSENT_REQUEST
+            or cdoc.get("status") != "CONSUMED" or cdoc.get("human_approved") is not True
+            or cdoc.get("materialized_authorization_id") != doc.get("authorization_id")
+            or cdoc.get("authorization_class") != authorization_class
+            or cdoc.get(scope_field) != approved_scope or cdoc.get("scope_digest") != digest
+            or cdoc.get("consent_attestation") != doc.get("consent_attestation")
+            or cdoc.get("requested_by_usuario_id") != actor["usuario_id"]
+            or cdoc.get("requested_by_email") != actor["email"]
+            or cdoc.get("approval_id") != approval_id
+        ):
+            raise GateAuthorizationError("CONSENT_REQUEST_BINDING_MISMATCH")
+    if require_human_request and (
+        cdoc.get("production_allowed") is not False or cdoc.get("auto_approved") is not False
+        or cdoc.get("gate_id") != doc.get("gate_id") or cdoc.get("domain") != domain
+        or cdoc.get("source_sha256") != doc.get("source_sha256")
+        or cdoc.get("allowed_paths") != doc.get("scope", {}).get("allowed_paths")
+        or cdoc.get("authorized_operations") != doc.get("authorized_operations")
+        or cdoc.get("base_head_sha") != doc.get("base_head_sha")
+        or cdoc.get("verification_tests") != doc.get("verification_tests")
+        or cdoc.get("rollback_plan") != doc.get("rollback_plan")
+        or cdoc.get("ttl_hours") != doc.get("ttl_hours")
+        or cdoc.get("approved_by_usuario_id") != actor["usuario_id"]
+        or cdoc.get("approved_by_email") != actor["email"]
+    ):
+        raise GateAuthorizationError("CONSENT_REQUEST_BINDING_MISMATCH")
+
+
 def revalidate_gate_authorization_for_administration(
     authorization_ref: str,
     *,
@@ -5091,6 +5349,7 @@ def revalidate_gate_authorization_for_administration(
             or doc.get("authorization_classes") != [ADMINISTRATIVE_AUTHORIZATION_CLASS]
             or doc.get("administrative_mutation_authorized") is not True
             or doc.get("mutation_authorized") is not False
+            or has_sql_migration_authorization_markers(doc)
         ):
             raise GateAuthorizationError("ADMINISTRATIVE_AUTHORIZATION_CLASS_REQUIRED")
         if doc.get("production_allowed") is not False or doc.get("target_branch") != "Edarsahub_Desarrollo":
@@ -5144,63 +5403,12 @@ def revalidate_gate_authorization_for_administration(
         )
         if not hmac.compare_digest(digest, str(doc.get("scope_digest") or "")):
             raise GateAuthorizationError("CONSENT_SCOPE_MISMATCH")
-        consent = doc.get("consent_evidence")
-        if (
-            not isinstance(consent, Mapping) or consent.get("verified") is not True
-            or consent.get("verified_usuario_id") != actor["usuario_id"]
-            or consent.get("verified_email") != actor["email"] or consent.get("scope_digest") != digest
-        ):
-            raise GateAuthorizationError("CONSENT_VERIFICATION_REQUIRED")
-        # A consent token is valid for issuance; the materialized authorization has
-        # its own bounded expiry. Recheck its signature at that issuance timestamp.
-        proof = verify_consent_attestation(
-            doc.get("consent_attestation"), expected_usuario_id=actor["usuario_id"],
-            expected_email=actor["email"], expected_gate_id=doc["gate_id"],
-            expected_domain=clean_domain, expected_scope_digest=digest, state_root=qroot,
-            now_utc=granted, allow_idempotent_active_gate=True,
+        _verify_materialized_scoped_consent(
+            doc, actor=actor, domain=clean_domain, digest=digest,
+            authorization_class=ADMINISTRATIVE_AUTHORIZATION_CLASS,
+            scope_field="administrative_scope", approved_scope=approved_scope,
+            state_root=qroot, granted=granted, now=now,
         )
-        consumed = _load_consumed_consents(qroot)
-        keys: list[str] = []
-        if proof.get("nonce"):
-            if proof["nonce"] != consent.get("nonce"):
-                raise GateAuthorizationError("CONSENT_NONCE_MISMATCH")
-            keys.append(f"nonce:{proof['nonce']}")
-        approval_id = str(consent.get("approval_id") or "")
-        if approval_id:
-            verify_consent_attestation(
-                {"channel": "CANONICAL_APPROVAL_RECORD", "approval_id": approval_id},
-                expected_usuario_id=actor["usuario_id"], expected_email=actor["email"],
-                expected_gate_id=doc["gate_id"], expected_domain=clean_domain,
-                expected_scope_digest=digest, state_root=qroot, now_utc=now,
-                allow_idempotent_active_gate=True,
-            )
-            keys.append(f"approval:{approval_id}")
-        if not keys:
-            raise GateAuthorizationError("CONSENT_CONSUMPTION_REQUIRED")
-        for key in keys:
-            entry = consumed.get(key)
-            if (
-                not isinstance(entry, Mapping) or entry.get("gate_id") != doc["gate_id"]
-                or entry.get("domain") != clean_domain or entry.get("scope_digest") != digest
-                or entry.get("usuario_id") != actor["usuario_id"] or entry.get("email") != actor["email"]
-                or entry.get("consumed_at_utc") != doc.get("granted_at_utc")
-            ):
-                raise GateAuthorizationError("CONSENT_CONSUMPTION_MISMATCH")
-        cid = str(consent.get("consent_request_id") or "")
-        if cid:
-            cdoc = _read_json_safe(_consent_requests_dir(qroot) / f"{_safe_id(cid)}.json")
-            if (
-                not isinstance(cdoc, Mapping) or cdoc.get("schema") != SCHEMA_CONSENT_REQUEST
-                or cdoc.get("status") != "CONSUMED" or cdoc.get("human_approved") is not True
-                or cdoc.get("materialized_authorization_id") != doc.get("authorization_id")
-                or cdoc.get("authorization_class") != ADMINISTRATIVE_AUTHORIZATION_CLASS
-                or cdoc.get("administrative_scope") != approved_scope or cdoc.get("scope_digest") != digest
-                or cdoc.get("consent_attestation") != doc.get("consent_attestation")
-                or cdoc.get("requested_by_usuario_id") != actor["usuario_id"]
-                or cdoc.get("requested_by_email") != actor["email"]
-                or cdoc.get("approval_id") != approval_id
-            ):
-                raise GateAuthorizationError("CONSENT_REQUEST_BINDING_MISMATCH")
         return {
             "authorized": True, "reason": "ADMINISTRATIVE_AUTHORIZATION_VERIFIED",
             "authorization_id": doc["authorization_id"], "gate_id": doc["gate_id"],
@@ -5209,6 +5417,139 @@ def revalidate_gate_authorization_for_administration(
             "expires_at_utc": doc["expires_at_utc"], "production_allowed": False,
         }
     except (GateAuthorizationError, TypeError, ValueError, KeyError, AttributeError) as exc:
+        return {"authorized": False, "reason": str(exc), "production_allowed": False}
+
+
+def revalidate_gate_authorization_for_sql_migration(
+    authorization_ref: str,
+    *,
+    domain: str,
+    migration_path: str,
+    migration_sha256: str,
+    preflight_audit_profile: str,
+    post_audit_profile: str,
+    expected_base_head_sha: str | None = None,
+    state_root: Path | None = None,
+    repo_root: Path | None = None,
+    now_utc: datetime | None = None,
+) -> dict[str, Any]:
+    """Verify a human-approved SQL grant and both versioned files without SQL I/O.
+
+    The returned base_head_sha is the verified execution HEAD. The original
+    signed HEAD remains approved_base_head_sha; unrelated descendant commits
+    never rewrite that consent. Caller identity/RBAC remain ingress duties.
+    """
+    qroot = state_root or (Path(os.environ.get("EDARSAHUB_ROOT", "/app")) / ".git" / "universal-worker-queue")
+    rroot = repo_root or Path(os.environ.get("EDARSAHUB_ROOT", "/app"))
+    try:
+        clean_domain = str(domain or "").strip().upper()
+        if not clean_domain or clean_domain == "*" or "PRODUCTION" in clean_domain or "PRODUCCION" in clean_domain:
+            raise GateAuthorizationError("AUTHORIZATION_DOMAIN_INVALID")
+        info = inspect_gate_authorization(authorization_ref, state_root=qroot, now_utc=now_utc)
+        if not info.get("found") or not info.get("authorization_path"):
+            raise GateAuthorizationError("GATE_AUTHORIZATION_NOT_FOUND")
+        doc = _read_json_safe(Path(info["authorization_path"]))
+        if not isinstance(doc, Mapping) or doc.get("schema") != SCHEMA_GATE_AUTHORIZATION:
+            raise GateAuthorizationError("GATE_AUTHORIZATION_NOT_FOUND")
+        if not isinstance(doc.get("gate_id"), str) or not doc["gate_id"] or doc["gate_id"] != _safe_id(doc["gate_id"]):
+            raise GateAuthorizationError("AUTHORIZATION_GATE_ID_INVALID")
+        if str(authorization_ref or "").strip() not in {
+            doc.get("gate_id"), doc.get("authorization_id"), doc.get("authorization_ref"),
+        }:
+            raise GateAuthorizationError("AUTHORIZATION_REFERENCE_MISMATCH")
+        if (
+            doc.get("authorization_class") != SQL_MIGRATION_AUTHORIZATION_CLASS
+            or doc.get("authorization_classes") != [SQL_MIGRATION_AUTHORIZATION_CLASS]
+            or doc.get("sql_migration_authorized") is not True
+            or doc.get("mutation_authorized") is not False
+            or doc.get("administrative_mutation_authorized") is not False
+            or has_administrative_authorization_markers(doc)
+        ):
+            raise GateAuthorizationError("SQL_MIGRATION_AUTHORIZATION_CLASS_REQUIRED")
+        if doc.get("production_allowed") is not False or doc.get("target_branch") != "Edarsahub_Desarrollo":
+            raise GateAuthorizationError("PRODUCTION_AUTHORIZATION_FORBIDDEN")
+        if doc.get("revoked") is not False:
+            raise GateAuthorizationError("GATE_AUTHORIZATION_REVOKED")
+        now = now_utc or datetime.now(timezone.utc)
+        if now.tzinfo is None:
+            now = now.replace(tzinfo=timezone.utc)
+        granted = _parse_iso_utc_dt(doc.get("granted_at_utc"))
+        expires = _parse_iso_utc_dt(doc.get("expires_at_utc"))
+        ttl = doc.get("ttl_hours")
+        if (
+            type(ttl) is not int or not 1 <= ttl <= 168 or granted is None
+            or expires is None or granted > now or expires <= now
+            or not timedelta(0) < expires - granted <= timedelta(hours=ttl)
+        ):
+            raise GateAuthorizationError("SQL_MIGRATION_AUTHORIZATION_EXPIRED_OR_TTL_INVALID")
+        scope = doc.get("scope")
+        if not isinstance(scope, Mapping) or scope.get("domains") != [clean_domain]:
+            raise GateAuthorizationError("AUTHORIZATION_DOMAIN_MISMATCH")
+        if (
+            set(scope) != {"domains", "allowed_paths"}
+            or doc.get("authorized_operations") != [SQL_MIGRATION_AUTHORIZATION_CLASS]
+            or doc.get("gate_package") is not None or doc.get("package_digest") is not None
+        ):
+            raise GateAuthorizationError("SQL_MIGRATION_OPERATION_FORBIDDEN")
+        approved_scope = _normalize_sql_migration_scope(doc.get("sql_migration_scope"))
+        if any(approved_scope[key] != value for key, value in {
+            "migration_path": migration_path, "migration_sha256": migration_sha256,
+            "preflight_audit_profile": preflight_audit_profile, "post_audit_profile": post_audit_profile,
+        }.items()):
+            raise GateAuthorizationError("SQL_MIGRATION_SCOPE_MISMATCH")
+        if doc.get("allowed_paths") not in (None, scope.get("allowed_paths")):
+            raise GateAuthorizationError("SQL_MIGRATION_FILE_SCOPE_MISMATCH")
+        identity = doc.get("authenticated_identity")
+        if (
+            not isinstance(identity, Mapping) or type(doc.get("sql_usuario_id")) is not int
+            or doc["sql_usuario_id"] <= 0 or not str(identity.get("id") or "").strip()
+            or not str(identity.get("auth_source") or "").strip()
+            or not isinstance(identity.get("email"), str) or "@" not in identity["email"]
+            or identity["email"] != identity["email"].strip().lower()
+            or identity["email"] in _AUTH_SYNTHETIC_EMAILS or doc.get("granted_by") != identity["email"]
+        ):
+            raise GateAuthorizationError("AUTHORIZATION_IDENTITY_MISMATCH")
+        actor = {"usuario_id": doc["sql_usuario_id"], "email": identity["email"]}
+        digest = compute_authorization_scope_digest(
+            domain=clean_domain, gate_id=str(doc.get("gate_id") or ""),
+            objective=str(doc.get("objective") or ""), authorized_operations=doc["authorized_operations"],
+            allowed_paths=scope["allowed_paths"], source_sha256=doc.get("source_sha256"),
+            base_head_sha=str(doc.get("base_head_sha") or ""), ttl_hours=ttl,
+            verification_tests=doc.get("verification_tests") or (), rollback_plan=doc.get("rollback_plan") or "",
+            authorization_class=SQL_MIGRATION_AUTHORIZATION_CLASS, sql_migration_scope=approved_scope,
+        )
+        if not hmac.compare_digest(digest, str(doc.get("scope_digest") or "")):
+            raise GateAuthorizationError("CONSENT_SCOPE_MISMATCH")
+        _verify_materialized_scoped_consent(
+            doc, actor=actor, domain=clean_domain, digest=digest,
+            authorization_class=SQL_MIGRATION_AUTHORIZATION_CLASS,
+            scope_field="sql_migration_scope", approved_scope=approved_scope,
+            state_root=qroot, granted=granted, now=now, require_human_request=True,
+        )
+        _, _, _, approved_head, live_head = _validate_sql_migration_repository_scope(
+            scope=approved_scope, domain=clean_domain,
+            allowed_paths=scope["allowed_paths"], source_sha256=doc["source_sha256"],
+            verification_tests=doc.get("verification_tests"), base_head_sha=doc["base_head_sha"],
+            repo_root=rroot, expected_base_head_sha=expected_base_head_sha,
+        )
+        # A different request key, alias or unrelated HEAD cannot mint another
+        # migration job under the same exact authorization. Existing queue
+        # duplicate controls remain the only publication/consumption mechanism.
+        job_basis = {"gate_id": _safe_id(doc["gate_id"]), "scope_digest": digest}
+        expected_job_id = "SQL-AUTH-" + hashlib.sha256(
+            json.dumps(job_basis, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest()[:24].upper()
+        return {
+            "authorized": True, "reason": "SQL_MIGRATION_AUTHORIZATION_VERIFIED",
+            "authorization_id": doc["authorization_id"], "gate_id": doc["gate_id"],
+            "authorization_class": SQL_MIGRATION_AUTHORIZATION_CLASS,
+            "expected_job_id": expected_job_id,
+            "sql_migration_scope": approved_scope, "scope_digest": digest,
+            "base_head_sha": live_head, "approved_base_head_sha": approved_head,
+            "authorized_actor_email": actor["email"], "sql_usuario_id": actor["usuario_id"],
+            "expires_at_utc": doc["expires_at_utc"], "production_allowed": False,
+        }
+    except (GateAuthorizationError, TypeError, ValueError, KeyError, AttributeError, OSError, subprocess.SubprocessError) as exc:
         return {"authorized": False, "reason": str(exc), "production_allowed": False}
 
 

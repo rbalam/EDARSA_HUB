@@ -75,8 +75,15 @@ def test_dispatcher_contract_is_closed_and_ordered():
     assert "--migration-path" in block
     assert "--migration-sha256" in block
     assert "--confirm" in block
-    assert "confirm_use_existing_sql_writer" in block
-    assert "--allow-canonical-sql-writer" in block
+    assert block.count("_revalidate_sql_migration_authorization(") == 2
+    first_guard = block.index("_revalidate_sql_migration_authorization(")
+    second_guard = block.index("_revalidate_sql_migration_authorization(", first_guard + 1)
+    execution = block.index("execution = run(")
+    assert first_guard < pre < second_guard < execution < post
+    guard = text.split("def _revalidate_sql_migration_authorization(", 1)[1].split("\ndef ", 1)[0]
+    assert 'job.get("confirm_use_existing_sql_writer") is not False' in guard
+    assert "SQL_MIGRATION_CANONICAL_WRITER_FORBIDDEN" in guard
+    assert "--allow-canonical-sql-writer" not in block
     assert "CERTIFIED_OPERATIONAL" in block
 
 def test_dispatcher_does_not_touch_production_contract():

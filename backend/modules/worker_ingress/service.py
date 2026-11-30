@@ -453,12 +453,23 @@ _IDEMPOTENCY_COMPARE_FIELDS = (
     "schema",
 )
 
+_SQL_MIGRATION_CAPABILITY = "SQL_MIGRATION_DEVELOPMENT"
+_SQL_MIGRATION_BINDING_FIELDS = (
+    "authorization_ref", "migration_path", "migration_sha256",
+    "preflight_audit_profile", "post_audit_profile", "base_sha",
+    "confirm_sql_migration", "confirm_use_existing_sql_writer",
+)
+
 
 def _canonical_request_fingerprint(job: Mapping[str, Any]) -> str:
     payload = {
         key: job.get(key)
         for key in _IDEMPOTENCY_COMPARE_FIELDS
     }
+    if _clean(job.get("mode")).upper() == _SQL_MIGRATION_CAPABILITY:
+        # Preserve historical fingerprints for other modes. Native SQL has no
+        # actions, so its exact operational scope must participate explicitly.
+        payload.update({key: job.get(key) for key in _SQL_MIGRATION_BINDING_FIELDS})
     return hashlib.sha256(
         json.dumps(
             payload,
@@ -585,6 +596,56 @@ def _resolve_existing_semantic_job(
     return legacy_job_id, legacy_state
 
 
+def _revalidate_sql_migration_authorization(
+    job: Mapping[str, Any], *, bounded_context: str,
+    current_user: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Check the dedicated SQL grant; code/admin grants never authorize SQL."""
+    from tools.mirror_sync import worker_lifecycle_recovery as lifecycle_mod
+
+    try:
+        checked = lifecycle_mod.revalidate_gate_authorization_for_sql_migration(
+            _clean(job.get("authorization_ref")),
+            domain=bounded_context,
+            migration_path=_clean(job.get("migration_path")),
+            migration_sha256=_clean(job.get("migration_sha256")),
+            preflight_audit_profile=_clean(job.get("preflight_audit_profile")),
+            post_audit_profile=_clean(job.get("post_audit_profile")),
+            expected_base_head_sha=job.get("base_sha"),
+            state_root=STATE_ROOT, repo_root=REPO_ROOT,
+        )
+    except lifecycle_mod.GateAuthorizationError as exc:
+        raise WorkerIngressError(f"SQL_MIGRATION_AUTHORIZATION_DENIED:{exc}") from exc
+    if not isinstance(checked, Mapping) or checked.get("authorized") is not True:
+        reason = checked.get("reason") if isinstance(checked, Mapping) else "INVALID_RESPONSE"
+        raise WorkerIngressError(f"SQL_MIGRATION_AUTHORIZATION_DENIED:{reason or 'DENIED'}")
+    head = checked.get("base_head_sha")
+    if not isinstance(head, str) or not re.fullmatch(r"[0-9a-f]{40}", head):
+        raise WorkerIngressError("SQL_MIGRATION_AUTHORIZATION_BASE_HEAD_REQUIRED")
+    expected_job_id = checked.get("expected_job_id")
+    if not isinstance(expected_job_id, str) or not JOB_ID_RE.fullmatch(expected_job_id):
+        raise WorkerIngressError("SQL_MIGRATION_AUTHORIZATION_JOB_ID_REQUIRED")
+    if job.get("job_id") is not None and job.get("job_id") != expected_job_id:
+        raise WorkerIngressError("SQL_MIGRATION_AUTHORIZATION_JOB_ID_MISMATCH")
+    raw_actor_id = current_user.get("usuario_id")
+    if raw_actor_id is None:
+        raw_actor_id = current_user.get("id")
+    if type(raw_actor_id) is int:
+        actor_id = raw_actor_id
+    elif isinstance(raw_actor_id, str) and re.fullmatch(r"[1-9][0-9]*", raw_actor_id):
+        actor_id = int(raw_actor_id)
+    else:
+        raise WorkerIngressError("SQL_MIGRATION_AUTHORIZATION_IDENTITY_MISMATCH")
+    if (
+        actor_id <= 0
+        or type(checked.get("sql_usuario_id")) is not int
+        or checked["sql_usuario_id"] != actor_id
+        or _clean(checked.get("authorized_actor_email")).lower() != _clean(current_user.get("email")).lower()
+    ):
+        raise WorkerIngressError("SQL_MIGRATION_AUTHORIZATION_IDENTITY_MISMATCH")
+    return dict(checked)
+
+
 def build_semantic_job(
     request_payload: Mapping[str, Any],
     *,
@@ -649,6 +710,23 @@ def build_semantic_job(
     }
     if expansion.get("authorization_ref"):
         raw_job["authorization_ref"] = str(expansion["authorization_ref"]).strip()
+    if capability_code == _SQL_MIGRATION_CAPABILITY:
+        # The caller still requested MUTATION and passed the existing RBAC gate.
+        # Do not accept a caller-selected native mode or copy arbitrary fields.
+        verified = _revalidate_sql_migration_authorization(
+            expansion, bounded_context=bounded_context, current_user=current_user,
+        )
+        raw_job.update({
+            "job_id": verified["expected_job_id"],
+            "mode": _SQL_MIGRATION_CAPABILITY,
+            "migration_path": expansion["migration_path"],
+            "migration_sha256": expansion["migration_sha256"],
+            "preflight_audit_profile": expansion["preflight_audit_profile"],
+            "post_audit_profile": expansion["post_audit_profile"],
+            "base_sha": verified["base_head_sha"],
+            "confirm_sql_migration": True,
+            "confirm_use_existing_sql_writer": False,
+        })
     canonical = canonicalize_job(raw_job)
     return gate_chain_publisher.validate_template(canonical)
 
@@ -847,6 +925,10 @@ def submit_objective(
                 "authorization_class",
                 "authorization_classes",
                 "administrative_scope",
+                "sql_migration_scope",
+                "sql_migration_authorized",
+                "mutation_authorized",
+                "administrative_mutation_authorized",
                 "authorized_operations",
                 "approval_id",
                 "approval_path",
@@ -985,6 +1067,11 @@ def submit_objective(
 
     _check_unpublished_draft_idempotency(canonical_job)
 
+    if capability_code == _SQL_MIGRATION_CAPABILITY:
+        # Recheck after duplicate inspection and immediately before publication.
+        _revalidate_sql_migration_authorization(
+            canonical_job, bounded_context=bounded_context, current_user=current_user,
+        )
     result = _submit_through_canonical_publisher(canonical_job)
     if not isinstance(result, dict):
         raise WorkerIngressError("CANONICAL_PUBLISHER_INVALID_RESPONSE")
@@ -1956,6 +2043,10 @@ def _evaluate_explicit_mutation_authorization(
         or administrative_operation
         or authorization_context.get("administrative_scope") is not None):
         return False, "ADMINISTRATIVE_AUTHORIZATION_NOT_VALID_FOR_CODE", auth_id
+    from tools.mirror_sync.worker_lifecycle_recovery import has_sql_migration_authorization_markers
+
+    if has_sql_migration_authorization_markers(authorization_context):
+        return False, "SQL_MIGRATION_AUTHORIZATION_NOT_VALID_FOR_CODE", auth_id
     if not explicitly_granted:
         return False, "MUTATION_NOT_EXPLICITLY_AUTHORIZED", auth_id
 
@@ -2610,6 +2701,8 @@ _SECURITY_ERROR_PREFIXES = (
     "SEMANTIC_PATH_FORBIDDEN",
     "SEMANTIC_DEV_PATH_FORBIDDEN",
     "SEMANTIC_DEV_OPERATION_FORBIDDEN",
+    "SEMANTIC_SQL_MIGRATION_",
+    "SQL_MIGRATION_AUTHORIZATION_",
     "SEMANTIC_REPAIR_PRODUCTION_POLICY_VIOLATION",
     "HANDOFF_SECRET_TRANSFER_FORBIDDEN",
     "HANDOFF_UNTRUSTED_PROMPT_BLOCKED",
@@ -3129,6 +3222,10 @@ def preflight_semantic_objective(
                     "authorization_class",
                     "authorization_classes",
                     "administrative_scope",
+                    "sql_migration_scope",
+                    "sql_migration_authorized",
+                    "mutation_authorized",
+                    "administrative_mutation_authorized",
                     "authorized_operations",
                     "approval_id",
                     "approval_path",
@@ -3252,7 +3349,7 @@ def preflight_semantic_objective(
             raise WorkerIngressError("PREPUBLISH_CONTRACT_INVALID")
         # P2A: Revalidate materialized Gate authorization before publish whenever authorization_ref matches an artifact
         job_auth_ref = _clean(canonical_job.get("authorization_ref"))
-        if requested_mode == "MUTATION" and job_auth_ref:
+        if requested_mode == "MUTATION" and job_auth_ref and capability.code != _SQL_MIGRATION_CAPABILITY:
             from tools.mirror_sync import worker_lifecycle_recovery as lifecycle_mod
 
             inspected = lifecycle_mod.inspect_gate_authorization(job_auth_ref, state_root=STATE_ROOT)

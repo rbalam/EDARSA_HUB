@@ -15,6 +15,7 @@ from typing import Any, Iterable, Mapping
 TERMINAL_CERTIFICATIONS = {'CERTIFIED', 'CERTIFIED_READ_ONLY', 'CERTIFIED_OPERATIONAL', 'CERTIFIED_FRONTEND_BUILD'}
 TERMINAL_STATUSES = {'INTEGRATED', 'READ_ONLY_COMPLETE', 'OPERATIONAL_COMPLETE', 'FRONTEND_BUILD_CERTIFIED'}
 MUTATION_CLASSES = {'READ_ONLY', 'CODE_MUTATION', 'SQL_DML', 'SQL_DDL', 'PRODUCTION'}
+SQL_MIGRATION_AUTHORIZATION_CLASS = 'SQL_MIGRATION_DEVELOPMENT'
 
 class GateChainContractError(ValueError):
     pass
@@ -119,6 +120,27 @@ def _decision_digest(
     return hashlib.sha256(encoded).hexdigest()
 
 
+def has_sql_migration_authorization_markers(doc: Any) -> bool:
+    """Prevent SQL-specific or inconsistent grants from entering code authorization."""
+    if not isinstance(doc, Mapping):
+        return False
+    classes = doc.get("authorization_classes") or ()
+    operations = doc.get("authorized_operations") or ()
+    if isinstance(classes, str):
+        classes = (classes,)
+    if isinstance(operations, str):
+        operations = (operations,)
+    return (
+        str(doc.get("authorization_class") or "").strip().upper() == SQL_MIGRATION_AUTHORIZATION_CLASS
+        or (isinstance(classes, (list, tuple, set, frozenset))
+            and any(str(value or "").strip().upper() == SQL_MIGRATION_AUTHORIZATION_CLASS for value in classes))
+        or doc.get("sql_migration_scope") is not None
+        or doc.get("sql_migration_authorized") is True
+        or (isinstance(operations, (list, tuple, set, frozenset))
+            and any(str(value or "").strip().upper() == SQL_MIGRATION_AUTHORIZATION_CLASS for value in operations))
+    )
+
+
 def evaluate_gate_authorization(
     gate: Mapping[str, Any],
     *,
@@ -146,6 +168,13 @@ def evaluate_gate_authorization(
         return False, 'AUTHORIZATION_REQUIRED'
 
     ctx = authorization_context if isinstance(authorization_context, Mapping) else None
+    if mutation != 'READ_ONLY':
+        # SQL grants have their own exact scoped verifier. Generic chain/code
+        # evaluation must not reinterpret one through caller-supplied classes.
+        if has_sql_migration_authorization_markers(ctx) or has_sql_migration_authorization_markers({
+            'authorization_classes': authorized, 'authorization_class': required_auth,
+        }):
+            return False, 'SQL_MIGRATION_AUTHORIZATION_REQUIRES_SCOPED_VERIFIER'
     now = now_utc or datetime.now(timezone.utc)
     if now.tzinfo is None:
         now = now.replace(tzinfo=timezone.utc)
