@@ -1,0 +1,65 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    return _COMMANDS.get(text)\n",
+      "path": "backend/modules/rh/whatsapp_attendance.py",
+      "replacement": "    return _COMMANDS.get(text)\n\n\nclass JourneyState(str, Enum):\n    \"\"\"Estado logico de una jornada, independiente de SQL y WhatsApp.\"\"\"\n    FUERA = \"FUERA\"\n    ACTIVA = \"ACTIVA\"\n    EN_PAUSA = \"EN_PAUSA\"\n    FINALIZADA = \"FINALIZADA\"\n\n\n_NEXT_STATE = {\n    (JourneyState.FUERA, AttendanceCommand.ENTRADA): JourneyState.ACTIVA,\n    (JourneyState.ACTIVA, AttendanceCommand.PAUSA): JourneyState.EN_PAUSA,\n    (JourneyState.EN_PAUSA, AttendanceCommand.REANUDAR): JourneyState.ACTIVA,\n    (JourneyState.ACTIVA, AttendanceCommand.SALIDA): JourneyState.FINALIZADA,\n}\n\n\ndef next_journey_state(state: JourneyState, command: AttendanceCommand) -> JourneyState | None:\n    \"\"\"Valida transiciones fail-closed sin persistencia ni llamadas externas.\"\"\"\n    if not isinstance(state, JourneyState) or not isinstance(command, AttendanceCommand):\n        return None\n    return _NEXT_STATE.get((state, command))\n",
+      "source_sha256": "4d2662acec6408dd3f9425d39a6b580a17347f8afaf136a4513978fde9991568",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        assert parse_attendance_command(value) is None\n",
+      "path": "backend/tests/test_rh_whatsapp_attendance.py",
+      "replacement": "        assert parse_attendance_command(value) is None\n\n\nfrom modules.rh.whatsapp_attendance import JourneyState, next_journey_state\n\n\ndef test_secuencia_jornada_permitida():\n    state = JourneyState.FUERA\n    for command, expected in (\n        (AttendanceCommand.ENTRADA, JourneyState.ACTIVA),\n        (AttendanceCommand.PAUSA, JourneyState.EN_PAUSA),\n        (AttendanceCommand.REANUDAR, JourneyState.ACTIVA),\n        (AttendanceCommand.SALIDA, JourneyState.FINALIZADA),\n    ):\n        state = next_journey_state(state, command)\n        assert state is expected\n\n\ndef test_secuencias_invalidas_fail_closed():\n    assert next_journey_state(JourneyState.FUERA, AttendanceCommand.SALIDA) is None\n    assert next_journey_state(JourneyState.ACTIVA, AttendanceCommand.ENTRADA) is None\n    assert next_journey_state(JourneyState.EN_PAUSA, AttendanceCommand.PAUSA) is None\n    assert next_journey_state(JourneyState.EN_PAUSA, AttendanceCommand.SALIDA) is None\n    assert next_journey_state(JourneyState.FINALIZADA, AttendanceCommand.ENTRADA) is None\n    assert next_journey_state(\"ACTIVA\", AttendanceCommand.SALIDA) is None\n    assert next_journey_state(JourneyState.ACTIVA, \"SALIDA\") is None\n",
+      "source_sha256": "f845bca35f9598f6f30b88254e10600a6b07beff88362ddadbd7ebe8ca004918",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-RH-WHATSAPP-ASISTENCIA-G1-20261130",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/rh/whatsapp_attendance.py",
+        "backend/tests/test_rh_whatsapp_attendance.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_rh_whatsapp_attendance.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "RH-WHATSAPP-ASISTENCIA-G1-STATE-DEV-R1-20261130",
+  "mode": "MUTATION",
+  "objective": "Gate RH-WHATSAPP-ASISTENCIA-G1 fase 2: agregar solo un validador puro fail-closed de transiciones de jornada y tests, sin escribir SQL ni conectar WhatsApp ni enviar mensajes. Cambios exclusivamente Desarrollo.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "RH",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "RH"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
