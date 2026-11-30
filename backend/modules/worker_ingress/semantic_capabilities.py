@@ -3229,6 +3229,22 @@ _CAPABILITY_METADATA["PREPARED_CHANGE_LIFECYCLE"] = {
 # Gate7C: globally scoped provenance aggregates require an authenticated SQL
 # SUPERADMIN. An explicit console-view permission alone is insufficient until
 # tenant/domain scope can be carried through the canonical semantic boundary.
+register_sql_readonly_profile(
+    SqlReadonlyProfile(
+        profile_code="TOAST_SALES_SCHEMA_METADATA",
+        description="Metadatos sellados de ventas, KPI, unidades, identificadores externos y conexiones; sin filas comerciales ni secretos.",
+        bounded_contexts=("INTEGRATIONS_TOAST", "COMERCIAL_ANALYTICS", "WORKER_CONTROL_PLANE"),
+        queries=(
+            {"name": "toast_sales_metadata_identity", "sql": "SELECT DB_NAME() AS database_name, SUSER_SNAME() AS login_name, USER_NAME() AS database_user, HAS_PERMS_BY_NAME(DB_NAME(), 'DATABASE', 'VIEW DEFINITION') AS can_view_database_metadata"},
+            {"name": "toast_sales_metadata_visibility", "sql": "WITH targets AS (SELECT v.object_name FROM (VALUES ('Sync_Sales'), ('Comercial_KPIs_Diarios_v2'), ('Unidades_Negocio'), ('Sistema_IdentificadoresExternos'), ('Servidores_Conexiones')) AS v(object_name)) SELECT 'dbo' AS schema_name, t.object_name, o.object_id, o.type_desc, CASE WHEN o.object_id IS NULL THEN 'NOT_VISIBLE_OR_ABSENT' ELSE 'VISIBLE' END AS metadata_status, HAS_PERMS_BY_NAME('dbo.' + QUOTENAME(t.object_name), 'OBJECT', 'SELECT') AS can_select_object, COUNT(*) OVER() AS total_rows FROM targets t LEFT JOIN sys.objects o ON o.name = t.object_name AND o.schema_id = SCHEMA_ID('dbo') AND o.type IN ('U', 'V') ORDER BY t.object_name"},
+            {"name": "toast_sales_metadata_columns", "sql": "SELECT TOP (500) t.name AS table_name, c.column_id, c.name AS column_name, ty.name AS type_name, c.max_length, c.precision, c.scale, c.is_nullable, c.is_identity, c.is_computed, COUNT(*) OVER(PARTITION BY t.name) AS table_column_count FROM sys.tables t JOIN sys.schemas s ON s.schema_id = t.schema_id JOIN sys.columns c ON c.object_id = t.object_id JOIN sys.types ty ON ty.user_type_id = c.user_type_id WHERE s.name = 'dbo' AND t.name IN ('Sync_Sales', 'Comercial_KPIs_Diarios_v2', 'Unidades_Negocio', 'Sistema_IdentificadoresExternos', 'Servidores_Conexiones') ORDER BY t.name, c.column_id"},
+            {"name": "toast_sales_metadata_indexes", "sql": "SELECT TOP (500) t.name AS table_name, i.name AS index_name, i.is_unique, i.is_primary_key, i.is_unique_constraint, ic.key_ordinal, ic.is_included_column, c.name AS column_name, COUNT(*) OVER(PARTITION BY t.name) AS table_index_column_count FROM sys.tables t JOIN sys.schemas s ON s.schema_id = t.schema_id JOIN sys.indexes i ON i.object_id = t.object_id JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id WHERE s.name = 'dbo' AND t.name IN ('Sync_Sales', 'Comercial_KPIs_Diarios_v2', 'Unidades_Negocio', 'Sistema_IdentificadoresExternos', 'Servidores_Conexiones') AND i.is_hypothetical = 0 ORDER BY t.name, i.index_id, ic.key_ordinal, ic.index_column_id"},
+            {"name": "toast_sales_metadata_relationships", "sql": "SELECT TOP (500) t.name AS table_name, fk.name AS foreign_key_name, c.name AS column_name, rs.name AS referenced_schema, rt.name AS referenced_table, rc.name AS referenced_column, fk.is_disabled, fk.is_not_trusted, COUNT(*) OVER(PARTITION BY t.name) AS table_relationship_count FROM sys.tables t JOIN sys.schemas s ON s.schema_id = t.schema_id JOIN sys.foreign_keys fk ON fk.parent_object_id = t.object_id JOIN sys.foreign_key_columns fc ON fc.constraint_object_id = fk.object_id JOIN sys.columns c ON c.object_id = t.object_id AND c.column_id = fc.parent_column_id JOIN sys.tables rt ON rt.object_id = fc.referenced_object_id JOIN sys.schemas rs ON rs.schema_id = rt.schema_id JOIN sys.columns rc ON rc.object_id = rt.object_id AND rc.column_id = fc.referenced_column_id WHERE s.name = 'dbo' AND t.name IN ('Sync_Sales', 'Comercial_KPIs_Diarios_v2', 'Unidades_Negocio', 'Sistema_IdentificadoresExternos', 'Servidores_Conexiones') ORDER BY t.name, fk.name, fc.constraint_column_id"},
+        ),
+    )
+)
+
+
 def _worker_incident_provenance_readonly_submitter(
     request: Mapping[str, Any],
     requester: Mapping[str, Any],
