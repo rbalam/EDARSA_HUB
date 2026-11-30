@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/tests/test_worker_gate19_sql_authorization.py",
+          "tools/mirror_sync/worker_lifecycle_recovery.py",
+          "tools/mirror_sync/readonly_audit_profiles.py"
+        ],
+        "search_terms": [
+          "bounded_context_path_ownership",
+          "AUTHORIZATION_PATH_FORBIDDEN",
+          "SQL_MIGRATION_DEVELOPMENT",
+          "sql_migration_scope",
+          "registered_native_audit_profiles"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-AD319731F7EF6A5EE8C6EF6F",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-SECRBAC-WORKERCONTROLP-6D4A899BB6922C3F SEC_RBAC->WORKER_CONTROL_PLANE] EDARSA Connect G2B3B3: determinar y, si procede mediante el proceso canónico del propietario, habilitar ownership exacto de migraciones SEC_RBAC para acceso remoto. Evidencia: test_worker_gate19_sql_authorization.py demuestra que create_human_consent_request rechaza AUTHORIZATION_PATH_FORBIDDEN si el bounded_context no posee los paths. No alterar el Gate19 global ya existente ni conceder permisos RBAC a usuarios/roles. Evaluar ruta segura, propietarios de archivos, capability ownership registry, pruebas y rollback; devolver contrato exacto para siguiente Gate.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
