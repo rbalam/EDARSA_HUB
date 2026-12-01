@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "tools/mirror_sync/worker_result_semantic_extract.py",
+          "tools/mirror_sync/worker_result_reader.py",
+          "tools/mirror_sync/universal_job_bridge.py",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "SOURCE_RESULT_READER_BRIDGE_REQUIRED",
+          "read_artifact",
+          "universal-worker-queue",
+          "canonical_result_branch_fetch",
+          "worker_result_semantic_extract"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-37A4C675C8E9034234F39D53",
+  "mode": "READ_ONLY",
+  "objective": "Confirmar en READ_ONLY la causa de SOURCE_RESULT_READER_BRIDGE_REQUIRED para SEM-REQUEST-77844B7B98C30A32997E33ED: revisar tools/mirror_sync/worker_result_semantic_extract.py, worker_result_reader.py, universal_job_bridge.py y pruebas backend/tests; identificar el repositorio remoto canonico de la cola universal y verificar si el lector usa erroneamente origin del repo de aplicacion en lugar de /app/.git/universal-worker-queue. Proponer cambio minimo y pruebas hermeticas, sin modificar archivos ni artefactos historicos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
