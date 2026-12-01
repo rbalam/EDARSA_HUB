@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/modules/comercial_v2/mappers.py",
+          "backend/modules/comercial_v2/schemas.py",
+          "backend/modules/comercial_v2/repository_comercial_edarsahub.py",
+          "backend/core/utils/operational_window.py"
+        ],
+        "search_terms": [
+          "sync_hash",
+          "IdTransaccion",
+          "NumeroTicket",
+          "fecha_operacion",
+          "ventas_sin_propina",
+          "moneda",
+          "devoluciones",
+          "upsert"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F95C1D81A601FE88F153600B",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-INTEGRATIONSTO-COMERCIALANALY-0D0DD7923B759809 INTEGRATIONS_TOAST->COMERCIAL_ANALYTICS] Resolver contrato comercial Toast con nueva evidencia SQL fisica certificada SEM-REQUEST-25AA08D36DC000A07DBD3EE7, complementaria de auditoria comercial SEM-REQUEST-9AAE2DE0D607E8D0EE2FE290. Definir persistencia sobre dbo.Sync_Sales sin tabla paralela: identidad por ConexionID/UnidadNegocio y Toast order GUID usando columnas disponibles (id varchar64, IdTransaccion varchar64, NumeroTicket varchar64, sync_hash, last_modified, status, currency); actualizar orden modificada, anulaciones y devoluciones; mapear timestamps a fecha_operacion con operational_window.py; montos Decimal(18,2), currency obligatorio y regla FX si aplica; reconciliar KPI sin escribirlos. Evidencia fisica: PK actual unicamente id; indices UnidadNegocio/FechaHora y UnidadNegocio/NumeroTicket no son unicos, por lo que no garantizan deduplicacion concurrente. Proponer bloqueo/transaccion idempotente o DDL con consentimiento SQL separado, mas rollback, pruebas y regresion MPro/SR. No ejecutar SQL ni hacer cambios, sin LIVE ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
