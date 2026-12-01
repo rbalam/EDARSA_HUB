@@ -1,0 +1,64 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/hospitality/",
+          "backend/modules/activos/",
+          "backend/modules/proveedores/",
+          "backend/modules/scheduler_runtime/",
+          "backend/modules/cavas_corporativas/"
+        ],
+        "search_terms": [
+          "resource",
+          "asset",
+          "provider",
+          "availability",
+          "capacity",
+          "calendar",
+          "booking",
+          "reservation",
+          "schedule",
+          "service",
+          "time_window",
+          "cava",
+          "benefit",
+          "scope",
+          "policy",
+          "slot",
+          "appointment",
+          "room",
+          "equipment"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-DBAEAED5E4C835BEBE2E4AF7",
+  "mode": "READ_ONLY",
+  "objective": "Auditar implementaciones existentes en Hospitality, Activos, Proveedores, Scheduler runtime y Cavas Corporativas para detectar entidades/servicios de recursos, disponibilidad, agenda, capacidad y restricciones que puedan reutilizarse en IMP-01C. No repetir auditorías de Agent Harness ni la auditoría previa de Cavas. No DDL ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "ATENCION_OMNICANAL",
+    "conflict_domains": [
+      "ATENCION_OMNICANAL"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
