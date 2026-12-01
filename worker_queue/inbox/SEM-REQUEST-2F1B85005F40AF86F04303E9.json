@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/modules/rh/whatsapp_otp.py",
+          "backend/tests/test_rh_whatsapp_otp.py"
+        ],
+        "search_terms": [
+          "secrets",
+          "HMAC",
+          "compare_digest",
+          "expires_at_utc",
+          "attempts_remaining",
+          "consumed",
+          "NOT_PERSISTED",
+          "NOT_DELIVERED",
+          "attendance_authorized"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-2F1B85005F40AF86F04303E9",
+  "mode": "READ_ONLY",
+  "objective": "Auditar READ_ONLY el resultado terminal del Job RH WhatsApp G1.3C1 OTP: comprobar módulo y pruebas, seguridad HMAC, secreto mínimo, compare_digest, expiración UTC, intentos, consumo único/replay y declaración NOT_PERSISTED/NOT_DELIVERED. No modificar archivos, no repetir ejecución, no SQL ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "RH",
+    "conflict_domains": [
+      "RH"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
