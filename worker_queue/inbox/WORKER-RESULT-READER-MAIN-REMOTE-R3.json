@@ -1,0 +1,64 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    queue_git_dir = ROOT / \".git\" / \"universal-worker-queue\"\n    if not (queue_git_dir / \"HEAD\").is_file():\n        return failed(\"CANONICAL_QUEUE_GIT_DIR_UNAVAILABLE\")\n\n    def queue_git(args: list[str]) -> subprocess.CompletedProcess[str]:\n        return subprocess.run(\n            [\"git\", f\"--git-dir={queue_git_dir}\", *args],\n            text=True,\n            stdout=subprocess.PIPE,\n            stderr=subprocess.STDOUT,\n            check=False,\n            timeout=15,\n            env={**os.environ, \"GIT_TERMINAL_PROMPT\": \"0\"},\n        )\n\n    branch_ref = f\"{REMOTE}/{RESULT_BRANCH}\"\n    branch_refreshed = False\n\n    def refresh_canonical_result_branch() -> bool:\n        nonlocal branch_refreshed\n        if branch_refreshed:\n            return False\n        branch_refreshed = True\n        refspec = f\"refs/heads/{RESULT_BRANCH}:refs/remotes/{REMOTE}/{RESULT_BRANCH}\"\n        fetched = queue_git([\"fetch\", \"--no-tags\", \"--quiet\", REMOTE, refspec])\n        attempts.append({\n            \"method\": \"canonical_result_branch_fetch\",\n            \"status\": \"PASS\" if fetched.returncode == 0 else \"FAIL\",\n            \"detail\": (\n                \"CANONICAL_RESULT_BRANCH_FETCHED\"\n                if fetched.returncode == 0\n                else \"CANONICAL_RESULT_BRANCH_FETCH_FAILED\"\n            ),\n        })\n        return fetched.returncode == 0\n\n    branch_commit = queue_git([\"rev-parse\", \"--verify\", f\"{branch_ref}^{{commit}}\"])\n    if branch_commit.returncode != 0 and refresh_canonical_result_branch():\n        branch_commit = queue_git([\"rev-parse\", \"--verify\", f\"{branch_ref}^{{commit}}\"])\n    attempts.append({\n        \"method\": \"canonical_result_branch\",\n        \"status\": \"PASS\" if branch_commit.returncode == 0 else \"FAIL\",\n        \"detail\": redact_sensitive_text(branch_commit.stdout[-300:], max_length=300),\n    })\n    if branch_commit.returncode != 0:\n        return failed(\"CANONICAL_RESULT_BRANCH_UNAVAILABLE\")\n\n",
+      "path": "tools/mirror_sync/worker_result_semantic_extract.py",
+      "replacement": "    main_git_dir = git([\"rev-parse\", \"--git-dir\"])\n    if main_git_dir.returncode == 0:\n        # Use the application repository's authenticated canonical remote.\n        def queue_git(args: list[str]) -> subprocess.CompletedProcess[str]:\n            return git(args)\n    else:\n        # Preserve isolated bare-queue support for hermetic callers.\n        queue_git_dir = ROOT / \".git\" / \"universal-worker-queue\"\n        if not (queue_git_dir / \"HEAD\").is_file():\n            return failed(\"CANONICAL_QUEUE_GIT_DIR_UNAVAILABLE\")\n\n        def queue_git(args: list[str]) -> subprocess.CompletedProcess[str]:\n            return subprocess.run(\n                [\"git\", f\"--git-dir={queue_git_dir}\", *args],\n                text=True,\n                stdout=subprocess.PIPE,\n                stderr=subprocess.STDOUT,\n                check=False,\n                timeout=15,\n                env={**os.environ, \"GIT_TERMINAL_PROMPT\": \"0\"},\n            )\n\n    attempts.append({\n        \"method\": \"canonical_result_repository\",\n        \"status\": \"PASS\",\n        \"detail\": \"APPLICATION_REPOSITORY\" if main_git_dir.returncode == 0 else \"ISOLATED_BARE_QUEUE\",\n    })\n    branch_ref = f\"{REMOTE}/{RESULT_BRANCH}\"\n    branch_refreshed = False\n\n    def refresh_canonical_result_branch() -> bool:\n        nonlocal branch_refreshed\n        if branch_refreshed:\n            return False\n        branch_refreshed = True\n        refspec = f\"refs/heads/{RESULT_BRANCH}:refs/remotes/{REMOTE}/{RESULT_BRANCH}\"\n        fetched = queue_git([\"fetch\", \"--no-tags\", \"--quiet\", REMOTE, refspec])\n        attempts.append({\n            \"method\": \"canonical_result_branch_fetch\",\n            \"status\": \"PASS\" if fetched.returncode == 0 else \"FAIL\",\n            \"detail\": \"CANONICAL_RESULT_BRANCH_FETCHED\" if fetched.returncode == 0 else \"CANONICAL_RESULT_BRANCH_FETCH_FAILED\",\n        })\n        return fetched.returncode == 0\n\n    branch_commit = queue_git([\"rev-parse\", \"--verify\", f\"{branch_ref}^{{commit}}\"])\n    if branch_commit.returncode != 0 and refresh_canonical_result_branch():\n        branch_commit = queue_git([\"rev-parse\", \"--verify\", f\"{branch_ref}^{{commit}}\"])\n    attempts.append({\n        \"method\": \"canonical_result_branch\",\n        \"status\": \"PASS\" if branch_commit.returncode == 0 else \"FAIL\",\n        \"detail\": redact_sensitive_text(branch_commit.stdout[-300:], max_length=300),\n    })\n    if branch_commit.returncode != 0:\n        return failed(\"CANONICAL_RESULT_BRANCH_UNAVAILABLE\")\n\n",
+      "source_sha256": "df11057fb21e886eaacdb650b980479a2b92c0be45b6f41edef1f97995568a89",
+      "type": "replace_text"
+    },
+    {
+      "anchor": "def test_r5b_reader_bridge_fetches_missing_canonical_results_branch(tmp_path, monkeypatch):",
+      "path": "backend/tests/test_worker_result_semantic_extract_contract.py",
+      "replacement": "def test_r5c_reader_bridge_prefers_application_repo_remote_for_results(tmp_path, monkeypatch):\n    import json, subprocess\n    from tools.mirror_sync import worker_result_semantic_extract as module\n    job=\"R5C-APPLICATION-REMOTE\"; path=f\"worker_queue/results/{job}.json\"\n    payload={\"schema\":\"edarsahub.worker-result.v2\",\"job_id\":job,\"status\":\"INTEGRATED\",\"certification\":\"PENDING_AUDIT_EVIDENCE\",\"work_completion\":\"PENDING_CERTIFICATION\",\"quality_gate\":\"PASS\",\"tests\":\"PASS\",\"percent_complete\":95,\"production_touched\":False,\"files_changed\":[\"tools/mirror_sync/example.py\"],\"blockers\":[]}\n    remote=tmp_path/\"origin.git\"; result_repo=tmp_path/\"result\"; app=tmp_path/\"app\"\n    subprocess.run([\"git\",\"init\",\"--bare\",str(remote)],check=True,capture_output=True)\n    subprocess.run([\"git\",\"init\",\"-b\",\"worker/results\",str(result_repo)],check=True,capture_output=True)\n    for args in [[\"config\",\"user.email\",\"worker@example.invalid\"],[\"config\",\"user.name\",\"Worker Test\"]]: subprocess.run([\"git\",\"-C\",str(result_repo),*args],check=True)\n    target=result_repo/path; target.parent.mkdir(parents=True); target.write_text(json.dumps(payload),encoding=\"utf-8\")\n    subprocess.run([\"git\",\"-C\",str(result_repo),\"add\",path],check=True)\n    subprocess.run([\"git\",\"-C\",str(result_repo),\"commit\",\"-m\",\"fixture\"],check=True,capture_output=True)\n    commit=subprocess.run([\"git\",\"-C\",str(result_repo),\"rev-parse\",\"HEAD\"],check=True,capture_output=True,text=True).stdout.strip()\n    blob=subprocess.run([\"git\",\"-C\",str(result_repo),\"rev-parse\",f\"HEAD:{path}\"],check=True,capture_output=True,text=True).stdout.strip()\n    subprocess.run([\"git\",\"-C\",str(result_repo),\"push\",str(remote),\"HEAD:refs/heads/worker/results\"],check=True,capture_output=True)\n    subprocess.run([\"git\",\"init\",str(app)],check=True,capture_output=True)\n    for args in [[\"config\",\"user.email\",\"app@example.invalid\"],[\"config\",\"user.name\",\"Application Repo\"]]: subprocess.run([\"git\",\"-C\",str(app),*args],check=True)\n    (app/\"README.md\").write_text(\"app\\n\",encoding=\"utf-8\")\n    subprocess.run([\"git\",\"-C\",str(app),\"add\",\"README.md\"],check=True)\n    subprocess.run([\"git\",\"-C\",str(app),\"commit\",\"-m\",\"app fixture\"],check=True,capture_output=True)\n    subprocess.run([\"git\",\"-C\",str(app),\"remote\",\"add\",\"origin\",str(remote)],check=True)\n    monkeypatch.setattr(module,\"ROOT\",app); monkeypatch.setattr(module,\"REMOTE\",\"origin\"); monkeypatch.setattr(module,\"RESULT_BRANCH\",\"worker/results\")\n    assert subprocess.run([\"git\",\"-C\",str(app),\"rev-parse\",\"--verify\",\"origin/worker/results\"],check=False,capture_output=True).returncode != 0\n    loaded,meta=module.read_artifact({\"source_job_id\":job})\n    assert loaded == payload and meta[\"source_result_read_status\"] == \"RESULT_READ_OK\"\n    assert meta[\"source_result_commit\"] == commit and meta[\"source_result_blob_sha\"] == blob\n    assert meta[\"source_result_loader\"].startswith(\"git_cat_file:\")\n\n\ndef test_r5c_reader_bridge_fails_closed_when_application_remote_unavailable(tmp_path, monkeypatch):\n    import json, subprocess\n    from tools.mirror_sync import worker_result_semantic_extract as module\n    job=\"R5C-FAIL-CLOSED\"; path=f\"worker_queue/results/{job}.json\"\n    payload={\"schema\":\"edarsahub.worker-result.v2\",\"job_id\":job,\"status\":\"READ_ONLY_COMPLETE\",\"certification\":\"CERTIFIED_READ_ONLY\",\"work_completion\":\"COMPLETE\",\"quality_gate\":\"PASS\",\"tests\":\"PASS\",\"percent_complete\":100,\"production_touched\":False,\"files_changed\":[],\"blockers\":[]}\n    app=tmp_path/\"app\"; subprocess.run([\"git\",\"init\",str(app)],check=True,capture_output=True)\n    for args in [[\"config\",\"user.email\",\"app@example.invalid\"],[\"config\",\"user.name\",\"Application Repo\"]]: subprocess.run([\"git\",\"-C\",str(app),*args],check=True)\n    (app/\"README.md\").write_text(\"app\\n\",encoding=\"utf-8\"); subprocess.run([\"git\",\"-C\",str(app),\"add\",\"README.md\"],check=True)\n    subprocess.run([\"git\",\"-C\",str(app),\"commit\",\"-m\",\"app fixture\"],check=True,capture_output=True)\n    bare=app/\".git\"/\"universal-worker-queue\"; bare.parent.mkdir(parents=True,exist_ok=True); subprocess.run([\"git\",\"init\",\"--bare\",str(bare)],check=True,capture_output=True)\n    stale=tmp_path/\"stale\"; subprocess.run([\"git\",\"init\",\"-b\",\"worker/results\",str(stale)],check=True,capture_output=True)\n    for args in [[\"config\",\"user.email\",\"worker@example.invalid\"],[\"config\",\"user.name\",\"Worker Test\"]]: subprocess.run([\"git\",\"-C\",str(stale),*args],check=True)\n    target=stale/path; target.parent.mkdir(parents=True); target.write_text(json.dumps(payload),encoding=\"utf-8\")\n    subprocess.run([\"git\",\"-C\",str(stale),\"add\",path],check=True); subprocess.run([\"git\",\"-C\",str(stale),\"commit\",\"-m\",\"stale\"],check=True,capture_output=True)\n    commit=subprocess.run([\"git\",\"-C\",str(stale),\"rev-parse\",\"HEAD\"],check=True,capture_output=True,text=True).stdout.strip()\n    subprocess.run([\"git\",f\"--git-dir={bare}\",\"fetch\",str(stale),f\"{commit}:refs/remotes/origin/worker/results\"],check=True,capture_output=True)\n    monkeypatch.setattr(module,\"ROOT\",app); monkeypatch.setattr(module,\"REMOTE\",\"origin\"); monkeypatch.setattr(module,\"RESULT_BRANCH\",\"worker/results\")\n    loaded,meta=module.read_artifact({\"source_job_id\":job})\n    assert loaded is None and meta[\"source_result_read_status\"] == \"RESULT_READ_FAILED\"\n    assert any(x[\"method\"]==\"canonical_result_branch_fetch\" and x[\"status\"]==\"FAIL\" for x in meta[\"read_attempts\"])\n\n\n",
+      "source_sha256": "dd6cd24edfaae462cf5eb3f8b64aaa99ba264bb3706ebc7190cdaa23dd0d52d1",
+      "type": "insert_before"
+    }
+  ],
+  "authorization_ref": "GO-WORKER-RESULT-READER-MAIN-REMOTE-R3",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_result_semantic_extract.py",
+        "backend/tests/test_worker_result_semantic_extract_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_result_semantic_extract_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "WORKER-RESULT-READER-MAIN-REMOTE-R3",
+  "mode": "MUTATION",
+  "objective": "Ejecutar exactamente Reader Bridge R3: priorizar el remote autenticado del repositorio principal al leer worker/results; conservar fallback bare hermético; probar lectura correcta y rechazo fail-closed. Solo Desarrollo.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
