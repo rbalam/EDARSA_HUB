@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/core/",
+          "tools/mirror_sync/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "revocation",
+          "token",
+          "provenance",
+          "signature",
+          "fail_closed",
+          "sha256",
+          "quarantine",
+          "kill_switch"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-D10AEF6ECF5FD33422AD17A1",
+  "mode": "READ_ONLY",
+  "objective": "CYBERSECURITY Gate 0A: inventariar evidencia de controles existentes de seguridad de cadena de suministro, tokens OAuth, revocación, firma, procedencia, aislamiento y fail-closed en Core y Worker; identificar rutas y pruebas existentes sin exponer secretos, sin cambios ni Producción. No repetir certificaciones; distinguir evidencia de código de configuración efectiva.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CYBERSECURITY",
+    "conflict_domains": [
+      "CYBERSECURITY"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
