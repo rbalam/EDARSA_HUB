@@ -1,0 +1,57 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 70,
+        "paths": [
+          "backend/core/scheduler/locks/sql_lock_repository.py",
+          "backend/core/scheduler/locks/distributed_lock.py",
+          "backend/core/sql_first/",
+          "backend/modules/api_connections/",
+          "backend/core/rbac_sql/"
+        ],
+        "search_terms": [
+          "EXPECTED_LOGIN",
+          "HRLectura",
+          "get_sql_connection",
+          "SQLLockRepository",
+          "Scheduler_DistributedLocks",
+          "service_identity",
+          "service_principal",
+          "connection_factory",
+          "least_privilege",
+          "acquire",
+          "heartbeat",
+          "release"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-01881B3953DD7D5FB84327B1",
+  "mode": "READ_ONLY",
+  "objective": "Complementar evidencia certificada de permisos SQL sobre dbo.Scheduler_DistributedLocks con una auditoria focalizada de codigo para SEC_RBAC: determinar la identidad efectiva que usa SQLLockRepository, el origen de la conexion canónica SQL, si existe service principal o writer separado ya implementado y que consumidores Scheduler dependen de ese repositorio. Identificar plan minimo privilegio reutilizando conexion canónica y sin duplicar infraestructura; especificar operación mínima requerida por acquire/heartbeat/release y separar permisos de lectura de metadatos. No consultar SQL adicional, no leer secretos, no alterar roles, usuarios, credenciales, codigo, DDL/DML ni Produccion. Entregar plan reversible y regresion NetPay/MPro/SR.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
