@@ -1,0 +1,112 @@
+{
+  "base_sha": "b461e195e201dbb4ddb900531d67b6c44c178da7",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-01T03:58:37Z",
+  "execution_base_sha": "b461e195e201dbb4ddb900531d67b6c44c178da7",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-D87A65E7099776F22AAAE2FF",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-01T04:00:23Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "ast",
+              "copy",
+              "datetime",
+              "hashlib",
+              "html",
+              "json",
+              "modules.worker_ingress",
+              "pathlib",
+              "pytest",
+              "subprocess",
+              "sys",
+              "tools.mirror_sync"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rappi"
+            ],
+            "path": "backend/tests/test_worker_aap08a_administrative_authorization.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "_actor",
+              "_approve",
+              "_auth_doc",
+              "_certified_successor",
+              "_consent_doc",
+              "_create",
+              "_materialization_request",
+              "_materialize",
+              "_revalidate",
+              "_review",
+              "_write_json",
+              "admin_env",
+              "test_admin_scope_drift_invalidates_stale_consent",
+              "test_administrative_consent_complete_lifecycle_is_scoped_and_idempotent",
+              "test_administrative_grant_expires_and_revocation_is_enforced",
+              "test_administrative_grant_is_not_portable_to_other_scope",
+              "test_administrative_grant_never_authorizes_code_or_domain_mutation",
+              "test_administrative_grant_rejects_wrong_owner_domain",
+              "test_administrative_grant_remains_valid_after_issuance_token_expires",
+              "test_administrative_grant_requires_bound_identity_and_current_rbac",
+              "test_administrative_grant_uses_current_canonical_identity_resolver",
+              "test_administrative_markers_cannot_be_downgraded_into_legacy_authorization",
+              "test_administrative_scope_fields_are_advertised_by_existing_capability",
+              "test_administrative_scope_rejects_code_permissions_and_invalid_contract",
+              "test_agent_cannot_approve_its_own_administrative_consent",
+              "test_approval_rechecks_scope_after_the_human_review",
+              "test_consent_preflight_requires_real_exact_semantic_target",
+              "test_human_review_renders_all_exact_bindings_and_escapes_html",
+              "test_informational_notice_uses_real_admin_consent_and_exact_evidence_binding",
+              "test_legacy_code_consent_still_materializes_and_cannot_authorize_administration",
+              "test_legacy_scope_digest_remains_byte_compatible",
+              "test_materialization_rechecks_admin_scope_after_human_approval",
+              "test_prepared_consent_cannot_be_materialized_without_human_approval",
+              "test_recomputed_admin_digest_cannot_replace_original_signed_consent",
+              "test_review_detects_tampered_admin_scope_without_gate_package",
+              "test_revoking_canonical_human_approval_blocks_existing_grant",
+              "test_successor_revoked_after_consent_blocks_supersession",
+              "test_supersession_revalidates_exact_grant_and_preserves_history",
+              "test_tampered_materialized_authorization_fails_closed",
+              "test_uncertified_successor_cannot_obtain_consent"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 1,
+          "scanned_files": 1760,
+          "skipped_sensitive": 424
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-01T03:58:36Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
