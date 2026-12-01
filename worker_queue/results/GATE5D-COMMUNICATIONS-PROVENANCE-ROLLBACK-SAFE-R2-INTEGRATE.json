@@ -1,0 +1,31 @@
+{
+  "base_sha": "a6ffc96614f668c884c93ff146d36e8831f129ca",
+  "blockers": [
+    "check_failed:pytest"
+  ],
+  "candidate_sha": "39a04082bc4c1e2796eb0bc967780e99aed7272c",
+  "certification": "NOT_CERTIFIED",
+  "completed_at_utc": "2026-12-01T02:33:33Z",
+  "execution_base_sha": "a6ffc96614f668c884c93ff146d36e8831f129ca",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [
+    "backend/database/migrations/20260909_002_communications_queue_rbac.sql",
+    "backend/database/migrations/20260909_002_communications_queue_rbac_rollback.sql",
+    "backend/tests/test_communications_gate5d_migration_provenance_r2.py"
+  ],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "GATE5D-COMMUNICATIONS-PROVENANCE-ROLLBACK-SAFE-R2-INTEGRATE",
+  "percent_complete": 80,
+  "production_touched": false,
+  "published_at_utc": "2026-12-01T02:47:52Z",
+  "quality_gate": "FAIL",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-01T02:33:29Z",
+  "status": "GIT_TESTS_FAILED",
+  "summary_es": "La orden de ChatGPT no se integro porque una validacion o candado fallo. El worker se detuvo sin ampliar el alcance y sin tocar Produccion.",
+  "tests": "FAIL",
+  "work_completion": "NOT_CERTIFIED"
+}
