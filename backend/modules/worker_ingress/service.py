@@ -3166,6 +3166,18 @@ def preflight_semantic_objective(
             required_keys = set(meta.get("required_constraints", ()))
             if required_keys - set(constraints.keys()):
                 raise WorkerIngressError("SEMANTIC_REQUIRED_CONSTRAINTS_MISSING")
+            if capability.code == "WORKER_INCIDENT_PROVENANCE_READONLY":
+                from modules.worker_console import contract as console_contract
+
+                try:
+                    console_contract.build_worker_incident_provenance_readonly_queries(
+                        source_job_id=constraints.get("source_job_id"),
+                        repair_job_id=constraints.get("repair_job_id"),
+                        capability_code=constraints.get("capability_code"),
+                        problem_signature=constraints.get("problem_signature"),
+                    )
+                except ValueError as exc:
+                    raise WorkerIngressError(str(exc)) from exc
             if capability.code == "PREPARED_CHANGE_LIFECYCLE":
                 from tools.mirror_sync import worker_lifecycle_recovery as lifecycle_mod
 

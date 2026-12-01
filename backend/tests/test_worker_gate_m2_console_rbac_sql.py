@@ -855,6 +855,37 @@ def test_frontend_worker_console_contract_and_bugfixes():
 
 
 
+def test_worker_incident_provenance_preflight_validates_canonical_selectors(monkeypatch):
+    from modules.worker_ingress import service as S
+
+    monkeypatch.setattr(
+        S, "_requester_from_authenticated_user",
+        lambda *args, **kwargs: {"email": "test@example.com"},
+    )
+    base = {
+        "objective": "Validate exact worker incident provenance selectors",
+        "bounded_context": "WORKER_CONSOLE",
+        "mode": "READ_ONLY_SQL",
+        "capability": "WORKER_INCIDENT_PROVENANCE_READONLY",
+        "constraints": {
+            "source_job_id": "SYNTHETIC-SOURCE-JOB",
+            "repair_job_id": "SYNTHETIC-REPAIR-JOB",
+            "capability_code": "SYNTHETIC_REPAIR_CAPABILITY",
+            "problem_signature": "SIG:0123456789abcdef0123",
+        },
+    }
+    valid = S.preflight_semantic_objective(base, current_user={"email": "test@example.com"})
+    assert valid["ok"] is True
+    assert valid["status"] == "PREFLIGHT_READY"
+    assert valid["production_touched"] is False
+
+    invalid = {**base, "constraints": {**base["constraints"], "problem_signature": "INVALID"}}
+    rejected = S.preflight_semantic_objective(invalid, current_user={"email": "test@example.com"})
+    assert rejected["ok"] is False
+    assert rejected["error_code"] == "WORKER_PROVENANCE_SIGNATURE_INVALID"
+    assert rejected["production_touched"] is False
+
+
 def test_worker_incident_provenance_exact_aggregate_sql_no_raw_rows():
     queries = C.build_worker_incident_provenance_readonly_queries(
         source_job_id="SEM-REQUEST-14446006023FD9F0BD75B226",
