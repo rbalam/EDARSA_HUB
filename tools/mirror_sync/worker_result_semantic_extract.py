@@ -226,7 +226,29 @@ def read_artifact(request: dict[str, Any]) -> tuple[dict[str, Any] | None, dict[
         )
 
     branch_ref = f"{REMOTE}/{RESULT_BRANCH}"
+    branch_refreshed = False
+
+    def refresh_canonical_result_branch() -> bool:
+        nonlocal branch_refreshed
+        if branch_refreshed:
+            return False
+        branch_refreshed = True
+        refspec = f"refs/heads/{RESULT_BRANCH}:refs/remotes/{REMOTE}/{RESULT_BRANCH}"
+        fetched = queue_git(["fetch", "--no-tags", "--quiet", REMOTE, refspec])
+        attempts.append({
+            "method": "canonical_result_branch_fetch",
+            "status": "PASS" if fetched.returncode == 0 else "FAIL",
+            "detail": (
+                "CANONICAL_RESULT_BRANCH_FETCHED"
+                if fetched.returncode == 0
+                else "CANONICAL_RESULT_BRANCH_FETCH_FAILED"
+            ),
+        })
+        return fetched.returncode == 0
+
     branch_commit = queue_git(["rev-parse", "--verify", f"{branch_ref}^{{commit}}"])
+    if branch_commit.returncode != 0 and refresh_canonical_result_branch():
+        branch_commit = queue_git(["rev-parse", "--verify", f"{branch_ref}^{{commit}}"])
     attempts.append({
         "method": "canonical_result_branch",
         "status": "PASS" if branch_commit.returncode == 0 else "FAIL",

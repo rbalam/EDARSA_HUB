@@ -682,6 +682,74 @@ def test_r5b_reader_bridge_uses_canonical_bare_queue_and_verifies_commit_and_blo
     assert branch_meta["source_result_read_status"] == "RESULT_READ_OK"
 
 
+def test_r5b_reader_bridge_fetches_missing_canonical_results_branch(tmp_path, monkeypatch):
+    import json
+    import subprocess
+    from tools.mirror_sync import worker_result_semantic_extract as module
+
+    job_id = "R5B-SEMANTIC-FETCH"
+    path = f"worker_queue/results/{job_id}.json"
+    payload = {
+        "schema": "edarsahub.worker-result.v2",
+        "job_id": job_id,
+        "status": "INTEGRATED",
+        "certification": "PENDING_AUDIT_EVIDENCE",
+        "work_completion": "PENDING_CERTIFICATION",
+        "quality_gate": "PASS",
+        "tests": "PASS",
+        "percent_complete": 95,
+        "production_touched": False,
+        "files_changed": ["tools/mirror_sync/example.py"],
+        "blockers": [],
+    }
+    work = tmp_path / "work"
+    bare = tmp_path / ".git" / "universal-worker-queue"
+    work.mkdir()
+    subprocess.run(["git", "init", str(work)], check=True, capture_output=True)
+    subprocess.run(
+        ["git", "-C", str(work), "checkout", "-b", "worker/results"],
+        check=True, capture_output=True,
+    )
+    subprocess.run(["git", "-C", str(work), "config", "user.email", "worker@example.invalid"], check=True)
+    subprocess.run(["git", "-C", str(work), "config", "user.name", "Worker Test"], check=True)
+    target = work / path
+    target.parent.mkdir(parents=True)
+    target.write_text(json.dumps(payload), encoding="utf-8")
+    subprocess.run(["git", "-C", str(work), "add", path], check=True)
+    subprocess.run(["git", "-C", str(work), "commit", "-m", "fixture"], check=True, capture_output=True)
+    commit = subprocess.run(
+        ["git", "-C", str(work), "rev-parse", "HEAD"],
+        check=True, capture_output=True, text=True,
+    ).stdout.strip()
+    blob_sha = subprocess.run(
+        ["git", "-C", str(work), "rev-parse", f"HEAD:{path}"],
+        check=True, capture_output=True, text=True,
+    ).stdout.strip()
+
+    bare.parent.mkdir(parents=True)
+    subprocess.run(["git", "init", "--bare", str(bare)], check=True, capture_output=True)
+    subprocess.run(
+        ["git", f"--git-dir={bare}", "remote", "add", "origin", str(work)],
+        check=True, capture_output=True,
+    )
+    monkeypatch.setattr(module, "ROOT", tmp_path)
+    monkeypatch.setattr(module, "REMOTE", "origin")
+    monkeypatch.setattr(module, "RESULT_BRANCH", "worker/results")
+
+    loaded, meta = module.read_artifact({"source_job_id": job_id})
+
+    assert loaded == payload
+    assert meta["source_result_read_status"] == "RESULT_READ_OK"
+    assert meta["source_result_commit"] == commit
+    assert meta["source_result_blob_sha"] == blob_sha
+    assert meta["source_result_loader"].startswith("git_cat_file:")
+    assert any(
+        item["method"] == "canonical_result_branch_fetch" and item["status"] == "PASS"
+        for item in meta["read_attempts"]
+    )
+    assert str(work) not in json.dumps(meta, sort_keys=True)
+
+
 def test_r5b_reader_bridge_fails_closed_for_noncanonical_path_and_provenance(tmp_path, monkeypatch):
     import json
     import subprocess
