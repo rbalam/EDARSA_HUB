@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "tools/mirror_sync/worker_result_semantic_extract.py",
+          "tools/mirror_sync/worker_result_detail_read.py",
+          "tools/mirror_sync/universal_job_result_publisher.py",
+          "backend/tests/test_worker_result_semantic_extract_contract.py",
+          "backend/tests/test_worker_result_detail_read.py"
+        ],
+        "search_terms": [
+          "read_artifact",
+          "worker_queue.results",
+          "source_result_commit",
+          "source_result_blob_sha",
+          "git_show",
+          "git_cat_file",
+          "worker_result_detail"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-14D5FBE60DA5C7D7C7CA436C",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-CONEXIONESCOMU-WORKERCONTROLP-A1392F9762156C18 CONEXIONES_COMUNICACIONES->WORKER_CONTROL_PLANE] Solicitar a WORKER_CONTROL_PLANE una revisión READ_ONLY del puente de lectura de resultados publicados que bloquea R5B: comparar worker_result_semantic_extract.py con worker_result_detail_read.py y universal_job_result_publisher.py; definir corrección mínima para leer worker_queue/results/{job}.json desde worker/results (branch o blob SHA), preservando provenance, result.v2 integrity, allowlist de paths, sanitización y fail-closed. No modificar código ni resultados históricos/producción. Evidencia de fallo: SEM-REQUEST-41675CDC80F444370B9B9123; artefacto origen certificado: SEM-REQUEST-D465ABCFD025D7D77059A87D.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
