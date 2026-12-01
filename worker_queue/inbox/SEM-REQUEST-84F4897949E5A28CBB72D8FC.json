@@ -1,0 +1,45 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 10,
+        "paths": [
+          "backend/modules/worker_ingress/service.py",
+          "backend/tests/test_worker_authorization_consent_bridge_g1.py"
+        ],
+        "search_terms": [
+          "AUTHORIZATION_PATH_FORBIDDEN",
+          "REQUEST_CONSENT",
+          "test_legitimate_e2e_consent_bridge"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-84F4897949E5A28CBB72D8FC",
+  "mode": "READ_ONLY",
+  "objective": "READ_ONLY: calcular y devolver SHA-256 byte-exacto de los dos archivos existentes en HEAD 795ccdae8433f01e0eebfc3fb9b2284042e3c8ef para preparar el alcance de consentimiento, sin mostrar contenido sensible: backend/modules/worker_ingress/service.py y backend/tests/test_worker_authorization_consent_bridge_g1.py. Confirmar branch, HEAD y ruta por cada hash. No modificar archivos ni publicar mutaciones.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_INGRESS",
+    "conflict_domains": [
+      "WORKER_INGRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
