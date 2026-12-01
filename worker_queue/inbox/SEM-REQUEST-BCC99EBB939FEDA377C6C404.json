@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/comercial/adapters.py",
+          "backend/modules/comercial/queries/mpro.py",
+          "backend/modules/comercial/queries/softrestaurant.py",
+          "backend/modules/comercial/routes.py",
+          "backend/modules/comercial/service.py"
+        ],
+        "search_terms": [
+          "130MID",
+          "130QRO",
+          "CIENFUEGOS",
+          "ESTELAR",
+          "resolver_codigo"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-BCC99EBB939FEDA377C6C404",
+  "mode": "READ_ONLY",
+  "objective": "Completar clasificación READ_ONLY de literales de unidades en los cinco archivos comerciales con coincidencias del informe anterior. Distinguir alias de compatibilidad, comentarios, filtro de integración y fallbacks de identidad; comprobar uso de UnidadesService y catálogo canónico. No repetir auditoría completa, no modificar código ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS.V1.QUALITY",
+    "conflict_domains": [
+      "BOS.V1.QUALITY"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
