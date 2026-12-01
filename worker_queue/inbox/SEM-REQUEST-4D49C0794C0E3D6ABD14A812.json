@@ -1,0 +1,56 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/modules/ia_assistant/",
+          "backend/modules/configuracion/",
+          "backend/modules/catalogos/",
+          "backend/core/config/",
+          "backend/core/"
+        ],
+        "search_terms": [
+          "get_config",
+          "get_setting",
+          "ConfiguracionOperativa",
+          "configuracion_operativa",
+          "company_id",
+          "unidad_negocio",
+          "budget_limits",
+          "budget_envelope",
+          "ModelCandidate",
+          "PROVEEDOR_IA",
+          "MODELO_IA"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-4D49C0794C0E3D6ABD14A812",
+  "mode": "READ_ONLY",
+  "objective": "JARVIS IMP-01C: localizar los contratos de configuración server-side existentes que puedan alimentar el resolver empresarial de inferencia sin crear catálogos paralelos. Auditar solo símbolos/imports/helpers usados para configuración operativa, catálogos genéricos, identidad efectiva, company/business-unit scope y budget limits; no consultar valores de configuración ni secretos. Reusar hallazgos ya certificados: AI Gateway define ModelCandidate/ModelRouteRequest/PreparedModelRoute y estima costo; ExecutionGate aplica requester authorization; IA Assistant mantiene MODELO_IA/PROVEEDOR_IA fijos y _api_key usa EMERGENT_LLM_KEY; SQL metadata audit encontró Proveedor_Catalogo (no AI registry) y Comercial_PreciosSugeridos (trazabilidad histórica, no ledger), 7 objetos candidatos, columnas truncadas 200/207. Determinar si existe repositorio/config helper canónico con APIs server-side y contratos para obtener valores no secretos y límites por usuario/empresa; si no, precisar el bloqueo de fuente de verdad. No repetir SQL ni auditoría general. READ_ONLY, solo archivos, no valores, filas, secretos, llamadas externas, mutaciones ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "IA_ASSISTANT",
+    "conflict_domains": [
+      "IA_ASSISTANT"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
