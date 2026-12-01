@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/primary/",
+          "backend/modules/hospitality/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "primary",
+          "animal",
+          "agriculture",
+          "production",
+          "hospitality",
+          "experience",
+          "reservation",
+          "availability",
+          "capacity",
+          "guest"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-17E672F337A0FAED0976296A",
+  "mode": "READ_ONLY",
+  "objective": "PRIMARY — Resolver dependencia Agroturismo de Hospitality mediante evidencia diferencial READ_ONLY. Reutilizar y citar el Gate PRIMARY-INDUSTRIES-GATE1-CANONICAL-DOMAIN-DESIGN-20260917 ya certificado sin repetirlo. Verificar contratos y código actuales bajo backend/modules/primary y backend/modules/hospitality para demostrar: (1) dónde reside el ownership biológico/productivo de animales, especies, razas, cultivos y bioseguridad; (2) qué pertenece a Hospitality: huésped, experiencia, horarios, cupos, reserva, tarifa y cobro turístico; (3) que no se duplican modelos agropecuarios, reservas, terceros, inventarios, finanzas, documentos, RRHH ni RBAC; (4) ausencia de modificaciones y Producción. Distinguir diseño canónico de implementación real, entregar rutas/símbolos y evidencia concreta por criterio. No modificar archivos ni SQL.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "PRIMARY",
+    "conflict_domains": [
+      "PRIMARY"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
