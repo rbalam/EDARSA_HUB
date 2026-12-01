@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 50,
+        "paths": [
+          "backend/modules/rh/whatsapp_identity.py",
+          "backend/tests/test_rh_whatsapp_identity.py"
+        ],
+        "search_terms": [
+          "PersonaID",
+          "TelefonoMovil",
+          "Celular",
+          "EmpresaID",
+          "SucursalID",
+          "PENDING_PHONE_VERIFICATION",
+          "execute_hub_query_params",
+          "NOT_UNIQUE"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-607505ADFD15E950DB9F75A9",
+  "mode": "READ_ONLY",
+  "objective": "Auditoria READ_ONLY independiente posterior a integración de RH WhatsApp G1.3B. Inspeccionar únicamente el módulo y pruebas autorizadas ya integrados; verificar joins canónicos, active predicates, filtros RBAC, parámetros SQL, fail-closed por ausencia/ambigüedad, y garantía explícita de que coincidencia telefónica no autoriza asistencia sin OTP. No modificar archivos ni SQL, no Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "RH",
+    "conflict_domains": [
+      "RH"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
