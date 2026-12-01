@@ -37,7 +37,9 @@ def test_queries_are_catalog_only():
         sql=item["sql"]
         assert caps._validate_readonly_sql_query(item) == item
         assert validate_readonly_sql(sql) == sql
-        sources=set(re.findall(r"\\b(?:FROM|JOIN)\\s+([\\w.]+)",sql,re.I))
+        sources=set(re.findall(r"\b(?:FROM|JOIN)\s+([\w.]+)",sql,re.I))
+        if item["name"] != "reservations_metadata_identity":
+            assert sources and "target_objects" in sources
         assert sources <= allowed
         assert "dbo." not in sql.lower() and "object_definition(" not in sql.lower()
         if item["name"] != "reservations_metadata_identity":
