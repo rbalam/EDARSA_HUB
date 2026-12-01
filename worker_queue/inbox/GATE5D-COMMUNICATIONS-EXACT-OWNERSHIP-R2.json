@@ -1,0 +1,65 @@
+{
+  "actions": [
+    {
+      "anchor": "    \"RH\": frozenset({",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "    \"CONEXIONES_COMUNICACIONES\": frozenset({\n        \"backend/database/migrations/20260909_002_communications_queue_rbac.sql\",\n        \"backend/database/migrations/20260909_002_communications_queue_rbac_rollback.sql\",\n    }),\n",
+      "source_sha256": "5fbb2588b54c81b7249399871e6785d0007dbf593c5905d4382b263e5f6b1e2b",
+      "type": "insert_before"
+    },
+    {
+      "content": "import pytest\nfrom modules.worker_ingress import semantic_capabilities as caps\n\nFORWARD = \"backend/database/migrations/20260909_002_communications_queue_rbac.sql\"\nROLLBACK = \"backend/database/migrations/20260909_002_communications_queue_rbac_rollback.sql\"\nEXPECTED = frozenset((FORWARD, ROLLBACK))\n\n\ndef test_gate5d_migration_ownership_is_exact_and_domain_bounded():\n    assert caps._dev_context_owned_paths(\"CONEXIONES_COMUNICACIONES\") == EXPECTED\n    for path in EXPECTED:\n        assert caps._dev_validate_path(path, context=\"CONEXIONES_COMUNICACIONES\") == path\n\n\ndef test_other_domains_cannot_mutate_gate5d_migration_paths():\n    for context in (\"CATALOGO_AMPLIADO_NOTIFICATIONS\", \"WORKER_CONTROL_PLANE\", \"SEC_RBAC\", \"RH\", \"LOGISTICS\"):\n        for path in EXPECTED:\n            with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n                caps._dev_validate_path(path, context=context)\n\n\ndef test_no_wildcard_or_neighboring_migration_path_is_owned():\n    assert caps._dev_context_owned_paths(\"CONEXIONES_COMUNICACIONES\") == EXPECTED\n    for path in (\n        \"backend/database/migrations/20260909_002_other.sql\",\n        \"backend/database/migrations/20260909_002_communications_queue_rbac_extra.sql\",\n        \"backend/database/migrations/20260930_001_logistica_multimodal_foundation.sql\",\n    ):\n        with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n            caps._dev_validate_path(path, context=\"CONEXIONES_COMUNICACIONES\")\n",
+      "path": "backend/tests/test_worker_communications_gate5d_migration_path_ownership.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-GATE5D-COMMUNICATIONS-EXACT-OWNERSHIP-R2",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_worker_communications_gate5d_migration_path_ownership.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_communications_gate5d_sql_first.py",
+        "backend/tests/test_worker_cava_socios_migration_path_ownership.py",
+        "backend/tests/test_worker_communications_gate5d_migration_path_ownership.py",
+        "backend/tests/test_worker_control_plane_context_ownership_gate_p0.py",
+        "backend/tests/test_worker_mcp_dev_ingress_gate_b.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "GATE5D-COMMUNICATIONS-EXACT-OWNERSHIP-R2",
+  "mode": "MUTATION",
+  "objective": "Integrar solo el paquete autorizado Gate5D Communications Ownership R2. Dos cambios permitidos: insertar la propiedad exacta de las dos migraciones históricas en CONEXIONES_COMUNICACIONES y crear pruebas positivas y negativas de aislamiento. No modificar los SQL, no ejecutar migración, no modificar RBAC, credenciales, workflow ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
