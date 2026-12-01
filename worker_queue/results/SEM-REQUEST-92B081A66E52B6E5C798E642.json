@@ -1,0 +1,25 @@
+{
+  "base_sha": "795ccdae8433f01e0eebfc3fb9b2284042e3c8ef",
+  "blockers": [
+    "pre_execute_authorization_denied:AUTHORIZATION_SCOPE_CHANGED_SINCE_APPROVAL"
+  ],
+  "certification": "NOT_CERTIFIED",
+  "completed_at_utc": "2026-12-01T00:10:32Z",
+  "execution_base_sha": "795ccdae8433f01e0eebfc3fb9b2284042e3c8ef",
+  "executor": "chatgpt-deterministic",
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-92B081A66E52B6E5C798E642",
+  "percent_complete": 0,
+  "production_touched": false,
+  "published_at_utc": "2026-12-01T00:12:42Z",
+  "quality_gate": "FAIL",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-01T00:10:31Z",
+  "status": "AUTHORIZATION_REVOKED_OR_INVALID",
+  "summary_es": "La orden de ChatGPT no se integro porque una validacion o candado fallo. El worker se detuvo sin ampliar el alcance y sin tocar Produccion.",
+  "tests": "NOT_RUN",
+  "work_completion": "NOT_CERTIFIED"
+}
