@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/core/rbac_sql/runtime.py",
+          "backend/modules/api_connections/assignment_repository.py",
+          "backend/core/server_registry.py",
+          "backend/modules/integrations_runtime/api_local_sync.py"
+        ],
+        "search_terms": [
+          "require_explicit_permission",
+          "can_access_permission_sql",
+          "EmpresaID",
+          "Sistema_EmpresasServidores",
+          "API_LOCAL",
+          "EXECUTE",
+          "EJECUTAR",
+          "RestriccionSucursal"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-7CBFC4230322F4D3D2221A10",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-CONEXIONESCOMU-SECRBAC-92A7F066EC367426 CONEXIONES_COMUNICACIONES->SEC_RBAC] Delegar a SEC_RBAC la resolución READ_ONLY del contrato de permisos para ejecutar pruebas/sincronizaciones API_LOCAL privadas. Aclarar diferencia entre RBAC_ADMIN y permisos canónicos del módulo servidores, definir acción mínima EJECUTAR y restricción por EmpresaID/sucursal, confirmar ownership de asignaciones Sistema_EmpresasServidores; no otorgar permisos, no modificar SQL/código ni Producción. Preservar certificaciones R1/R2A/R2B/R3/R4/R5A.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
