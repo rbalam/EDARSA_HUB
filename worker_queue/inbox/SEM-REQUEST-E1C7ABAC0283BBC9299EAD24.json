@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/modules/ia_assistant/",
+          "frontend/src/components/ia/",
+          "frontend/src/pages/Produccion.js",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "plan_contextual_actions",
+          "transcription",
+          "speech",
+          "SpeechRecognition",
+          "dictado",
+          "voz",
+          "confirm_action",
+          "authorized_action",
+          "contextual_actions"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-E1C7ABAC0283BBC9299EAD24",
+  "mode": "READ_ONLY",
+  "objective": "Gate 4 READ_ONLY Insumos Elaborados: localizar contratos existentes de captura por voz, transcripción, planificación contextual, confirmación humana, permisos y auditoría de acciones para fórmulas y órdenes de producción. No implementar ni repetir gates certificados.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "PRODUCCION",
+    "conflict_domains": [
+      "PRODUCCION"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
