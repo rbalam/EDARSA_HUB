@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "costos_margenes",
+          "routes_precios",
+          "aplicar_solicitud",
+          "aprobar_solicitud",
+          "_require_permission",
+          "resolve_precio_scope"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-01D419D27F3581F18562C316",
+  "mode": "READ_ONLY",
+  "objective": "Comprobar exhaustivamente en READ_ONLY si existen pruebas unitarias/contrato especificas para los endpoints de Costos y Margenes (solicitudes de precio, aprobar, rechazar, aplicar, configuracion y scope empresa/sucursal), identificar pruebas existentes y gaps concretos. No inferir cobertura desde tests RBAC genericos; no modificar archivos ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_MARGENES_RBAC",
+    "conflict_domains": [
+      "FIN_MARGENES_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
