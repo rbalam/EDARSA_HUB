@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/modules/ia_assistant/",
+          "backend/core/ai_gateway_policy_adapter.py",
+          "backend/core/agent_execution_gate.py",
+          "backend/core/agent_capability_policy.py",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "LlmChat",
+          "ModelCandidate",
+          "PolicyContext",
+          "usage",
+          "tokens",
+          "SecretManager"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-E313A7DB021E4613911885A9",
+  "mode": "READ_ONLY",
+  "objective": "JARVIS IMP-01A3B: diseño READ_ONLY del seam de compatibilidad IA Assistant con AI Gateway existente. Determinar resolución server-side de PolicyContext/ModelCandidate/budgets, integración de _send_llm y planners al Execution Gate, clasificación de contexto SQL y bloqueo de egress privado, configuración segura vía abstracciones existentes, métricas de usage disponibles y gaps registry/FinOps. Conservar comportamiento actual y rollback. Reusar AI Gateway, Execution Gate y contrato Gate3; no router paralelo, no asumir catálogos inexistentes. Sin cambios de código/SQL, tablas/endpoints, llamadas reales a proveedores, secretos, filas de negocio ni Producción. Entregar diseño focalizado, rutas/símbolos, riesgos, pruebas y rollback.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "UNIVERSAL_AI_INTEGRATION",
+    "conflict_domains": [
+      "UNIVERSAL_AI_INTEGRATION"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
