@@ -1,0 +1,55 @@
+{
+  "actions": [
+    {
+      "content": "\"\"\"Contrato de persistencia de responsabilidad economica; hermetico y sin SQL.\"\"\"\nimport ast\nimport json\nfrom datetime import datetime\nfrom pathlib import Path\nfrom types import SimpleNamespace, MethodType\nfrom typing import Dict, Optional\n\nimport pytest\n\nROOT = Path(__file__).resolve().parents[1] / \"modules/fase2_operativo\"\nSQL = ROOT / \"repositories/sql_base_repository.py\"\nREPO = ROOT / \"repositories/responsabilidad_repository.py\"\nSERVICE = ROOT / \"services/responsabilidad_service.py\"\nCARGO = ROOT / \"services/cargos_service.py\"\n\n\ndef _class_method(path, class_name, method_name):\n    tree = ast.parse(path.read_text(encoding=\"utf-8\"))\n    cls = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == class_name)\n    return next(\n        n for n in cls.body\n        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == method_name\n    )\n\n\ndef _module_assignment(path, name):\n    tree = ast.parse(path.read_text(encoding=\"utf-8\"))\n    return next(\n        n.value for n in tree.body\n        if isinstance(n, ast.Assign)\n        and any(isinstance(t, ast.Name) and t.id == name for t in n.targets)\n    )\n\n\ndef _repo_instance():\n    namespace = {\"Dict\": Dict, \"Optional\": Optional}\n    methods = [\n        _class_method(REPO, \"ResponsabilidadRepository\", \"_metadata_fields\"),\n        _class_method(REPO, \"ResponsabilidadRepository\", \"_prepare_sql_payload\"),\n        _class_method(REPO, \"ResponsabilidadRepository\", \"_hydrate_metadata\"),\n    ]\n    exec(compile(ast.Module(body=methods, type_ignores=[]), str(REPO), \"exec\"), namespace)\n    obj = SimpleNamespace()\n    for name in (\"_metadata_fields\", \"_prepare_sql_payload\", \"_hydrate_metadata\"):\n        setattr(obj, name, MethodType(namespace[name], obj))\n    return obj\n\n\ndef _row_to_dict(row):\n    fields = ast.literal_eval(_module_assignment(SQL, \"FIELD_MAPPING\"))\n    methods = [\n        _class_method(SQL, \"SQLBaseRepository\", \"_row_to_dict\"),\n        _class_method(SQL, \"SQLBaseRepository\", \"_to_snake_case\"),\n    ]\n    namespace = {\"Dict\": Dict, \"datetime\": datetime, \"json\": json}\n    exec(compile(ast.Module(body=methods, type_ignores=[]), str(SQL), \"exec\"), namespace)\n    obj = SimpleNamespace(_field_map=fields[\"Operativo_ResponsabilidadEconomica\"])\n    obj._to_snake_case = MethodType(namespace[\"_to_snake_case\"], obj)\n    return namespace[\"_row_to_dict\"](obj, row)\n\n\ndef test_existing_sql_mapping_does_not_conflate_proposed_and_nonjustified_amounts():\n    fields = ast.literal_eval(_module_assignment(SQL, \"FIELD_MAPPING\"))[\"Operativo_ResponsabilidadEconomica\"]\n    assert fields[\"monto_no_justificado\"] == \"MontoNoJustificado\"\n    assert fields[\"cargo_minimo_configurado_mxn\"] == \"UmbralMinimo\"\n    assert \"monto_propuesto_mxn\" not in fields\n\n\ndef test_generic_json_suffix_writes_existing_metadatosjson_column():\n    fields = ast.literal_eval(_module_assignment(SQL, \"FIELD_MAPPING\"))[\"Operativo_ResponsabilidadEconomica\"]\n    assert \"metadatos\" not in fields\n    mapper = _class_method(SQL, \"SQLBaseRepository\", \"_map_field\")\n    namespace = {}\n    exec(compile(ast.Module(body=[mapper], type_ignores=[]), str(SQL), \"exec\"), namespace)\n    sql_field = namespace[mapper.name](SimpleNamespace(_field_map=fields), \"metadatos\")\n    assert sql_field == \"Metadatos\"\n    create = _class_method(SQL, \"SQLBaseRepository\", \"create\")\n    assert 'sql_field + \"JSON\"' in ast.unparse(create) or \"sql_field + 'JSON'\" in ast.unparse(create)\n\n\ndef test_calculation_payload_persists_physical_columns_and_analytics_separately():\n    repo = _repo_instance()\n    source = {\n        \"id\": \"R1\", \"workflow_id\": \"W1\", \"server_id\": \"S1\",\n        \"sucursal_id\": \"BR1\", \"sucursal_nombre\": \"Sucursal 1\",\n        \"monto_propuesto_mxn\": 125.50, \"excede_minimo\": True,\n        \"cargo_minimo_configurado_mxn\": 50.00, \"estado\": \"CALCULADO\",\n        \"fecha_calculo\": datetime(2026, 11, 30),\n        \"fecha_creacion\": datetime(2026, 11, 30),\n        \"fecha_ultima_actualizacion\": datetime(2026, 11, 30),\n        \"faltantes_valor_mxn\": 140.00, \"valor_excluido_por_tolerancia_mxn\": 14.50,\n        \"total_diferencias\": 4, \"calculado_por\": \"CALCULATOR-1\",\n        \"procesado_id\": \"P1\", \"tarea_id\": None,\n    }\n    payload = repo._prepare_sql_payload(source)\n    assert payload[\"umbral_minimo\"] == 50.00\n    assert payload[\"server_id\"] == \"S1\"\n    assert payload[\"sucursal_nombre\"] == \"Sucursal 1\"\n    assert \"monto_propuesto_mxn\" not in payload\n    assert payload[\"metadatos\"][\"monto_propuesto_mxn\"] == 125.50\n    assert payload[\"metadatos\"][\"calculado_por\"] == \"CALCULATOR-1\"\n    assert payload[\"metadatos\"][\"faltantes_valor_mxn\"] == 140.00\n    assert \"calculado_por\" not in payload and \"procesado_id\" not in payload\n\n\ndef test_metadata_update_merges_existing_audit_evidence():\n    repo = _repo_instance()\n    existing = {\"metadatos\": {\"calculado_por\": \"U1\", \"faltantes_unidades\": 3}, \"estado\": \"CALCULADO\"}\n    payload = repo._prepare_sql_payload(\n        {\"estado\": \"APROBADO\", \"monto_propuesto_mxn\": 90.00},\n        existing=existing,\n    )\n    assert payload[\"metadatos\"][\"calculado_por\"] == \"U1\"\n    assert payload[\"metadatos\"][\"faltantes_unidades\"] == 3\n    assert payload[\"metadatos\"][\"monto_propuesto_mxn\"] == 90.00\n    assert payload[\"estado\"] == \"APROBADO\"\n\n\ndef test_unknown_repository_fields_fail_closed():\n    repo = _repo_instance()\n    with pytest.raises(ValueError, match=\"RESPONSABILIDAD_FIELDS_UNMAPPED\"):\n        repo._prepare_sql_payload({\"workflow_id\": \"W1\", \"unmapped_field\": 1})\n\n\ndef test_metadata_round_trip_preserves_physical_column_precedence():\n    repo = _repo_instance()\n    row = {\n        \"ResponsabilidadID\": \"R1\", \"WorkflowID\": \"W1\", \"Estado\": \"APROBADO\",\n        \"UmbralMinimo\": 50.00,\n        \"MetadatosJSON\": json.dumps({\n            \"monto_propuesto_mxn\": 125.50, \"calculado_por\": \"U1\",\n            \"faltantes_unidades\": 3, \"estado\": \"INVENTED\", \"umbral_minimo\": 999.00,\n        }),\n    }\n    decoded = _row_to_dict(row)\n    hydrated = repo._hydrate_metadata(decoded)\n    assert hydrated[\"monto_propuesto_mxn\"] == 125.50\n    assert hydrated[\"calculado_por\"] == \"U1\"\n    assert hydrated[\"faltantes_unidades\"] == 3\n    assert hydrated[\"estado\"] == \"APROBADO\"\n    assert hydrated[\"umbral_minimo\"] == 50.00\n\n\ndef test_calculation_persists_server_and_branch_context_from_workflow():\n    method = _class_method(SERVICE, \"ResponsabilidadService\", \"calcular_responsabilidad\")\n    assignments = [\n        n.value for n in ast.walk(method)\n        if isinstance(n, ast.Assign)\n        and any(isinstance(t, ast.Name) and t.id == \"datos_registro\" for t in n.targets)\n        and isinstance(n.value, ast.Dict)\n    ]\n    assert len(assignments) == 1\n    values = {\n        key.value: value\n        for key, value in zip(assignments[0].keys, assignments[0].values)\n        if isinstance(key, ast.Constant) and isinstance(key.value, str)\n    }\n    assert ast.unparse(values[\"server_id\"]) == \"workflow.get('server_id')\"\n    assert ast.unparse(values[\"sucursal_nombre\"]) == \"workflow.get('sucursal_nombre')\"\n\n\ndef test_eligibility_blocks_responsibility_without_explicit_economic_owner():\n    method = _class_method(CARGO, \"CargosService\", \"evaluar_elegibilidad\")\n    code = ast.unparse(method)\n    assert \"responsabilidad.get('responsable_id')\" in code\n    assert \"responsable economico atribuido y validado\" in code\n    assert \"es_elegible=False\" in code\n\n\ndef test_creation_uses_explicit_owner_not_calculator():\n    method = _class_method(CARGO, \"CargosService\", \"crear_propuesta_cargo\")\n    tree = ast.parse(ast.unparse(method))\n    dict_nodes = [\n        node.value for node in ast.walk(tree)\n        if isinstance(node, ast.Assign)\n        and any(isinstance(target, ast.Name) and target.id == \"datos_cargo\" for target in node.targets)\n        and isinstance(node.value, ast.Dict)\n    ]\n    assert len(dict_nodes) == 1\n    values = {\n        key.value: value\n        for key, value in zip(dict_nodes[0].keys, dict_nodes[0].values)\n        if isinstance(key, ast.Constant) and isinstance(key.value, str)\n    }\n    assert isinstance(values[\"responsable_id\"], ast.Name)\n    assert values[\"responsable_id\"].id == \"responsable_id\"\n    assert isinstance(values[\"responsable_nombre\"], ast.Call)\n    assert values[\"responsable_nombre\"].func.attr == \"get\"\n    assert values[\"responsable_nombre\"].args[0].value == \"responsable_nombre\"\n\n\ndef test_creation_rechecks_owner_before_building_cargo():\n    method = _class_method(CARGO, \"CargosService\", \"crear_propuesta_cargo\")\n    code = ast.unparse(method)\n    assert \"responsabilidad.get('responsable_id')\" in code\n    assert \"responsable economico atribuido y validado\" in code\n",
+      "path": "backend/tests/test_inventarios_fisicos_responsabilidad_persistence_contract.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-INVENTARIOS-C0-R7C3C2B1-RESPONSIBILITY-PERSISTENCE-REPAIR-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_inventarios_fisicos_responsabilidad_persistence_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_inventarios_fisicos_cargos_object_scope.py",
+        "backend/tests/test_inventarios_fisicos_cargos_transition_guard.py",
+        "backend/tests/test_inventarios_fisicos_responsabilidad_persistence_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-1BC978E2606C543BBB6DF953",
+  "mode": "MUTATION",
+  "objective": "Preparar R7C3C2B1-R2B como paquete separado: crear el test contractual de persistencia y atribucion con el test de mapeo original (alias compatibilidad, inversa canonica verificada por round-trip) y solo corregir dos comparaciones AST a la representacion de comillas que produce Python. Ejecutar las tres suites autorizadas una vez creado. Sin DDL, SQL LIVE, backfill, cargos reales ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INVENTARIOS_FISICOS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "INVENTARIOS_FISICOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
