@@ -1,0 +1,69 @@
+{
+  "actions": [
+    {
+      "anchor": "def _worker_pytest_certification_readonly_builder(request):",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "register_pytest_certification_suite(\n    PytestCertificationSuite(\n        bounded_context=\"BOS.V1.QUALITY\",\n        paths=(\n            \"backend/tests/test_bos_v1_commercial_fallback_integrity.py\",\n            \"backend/tests/test_bos_v1_unit_guardrail.py\",\n            \"backend/tests/test_bos_v1_unit_guardrail_full.py\",\n        ),\n        isolation=\"HERMETIC_READONLY\",\n    )\n)\n\n\n",
+      "source_sha256": "c67b5ae1d59ffb89d76b2cb980a9efeb9c849b7c4d6ec9154ad675f532057eea",
+      "type": "insert_before"
+    },
+    {
+      "expected_occurrences": 1,
+      "path": "backend/tests/test_worker_mcp_dev_ingress_gate_b.py",
+      "replacement": "\n\ndef test_bos_v1_quality_fixed_readonly_suite():\n    paths = (\n        \"backend/tests/test_bos_v1_commercial_fallback_integrity.py\",\n        \"backend/tests/test_bos_v1_unit_guardrail.py\",\n        \"backend/tests/test_bos_v1_unit_guardrail_full.py\",\n    )\n    suite = sem_caps.pytest_certification_suites()[\"BOS.V1.QUALITY\"]\n    assert suite.paths == paths\n    assert suite.isolation == \"HERMETIC_READONLY\"\n    assert not suite.requires_sql and not suite.requires_network and not suite.allows_server_import\n    job = sem_caps._worker_pytest_certification_readonly_builder({\n        \"bounded_context\": \"BOS.V1.QUALITY\", \"constraints\": {},\n    })\n    assert job[\"actions\"] == []\n    assert job[\"checks\"] == [{\"type\": \"pytest\", \"paths\": list(paths), \"isolation\": \"HERMETIC_READONLY\"}]\n    with pytest.raises(sem_caps.SemanticCapabilityError):\n        sem_caps._worker_pytest_certification_readonly_builder({\n            \"bounded_context\": \"BOS.V1.QUALITY\",\n            \"constraints\": {\"paths\": [\"backend/tests/other.py\"]},\n        })\n",
+      "source_sha256": "7ad6c8827726d2ae92062a8aa95b2026611b7334f70f8bc36a82815a493ada26",
+      "type": "append_once"
+    },
+    {
+      "content": "\"\"\"Run the existing full guardrail in the fixed V1 quality suite.\"\"\"\nimport importlib.util\nfrom pathlib import Path\n\n\ndef test_bos_v1_full_unit_guardrail():\n    path = Path(__file__).resolve().parents[1] / \"tests_guardrails/test_no_hardcode_unidades.py\"\n    spec = importlib.util.spec_from_file_location(\"bos_v1_full_guardrail\", path)\n    module = importlib.util.module_from_spec(spec)\n    spec.loader.exec_module(module)\n    module.test_no_hardcode_unidades()\n",
+      "path": "backend/tests/test_bos_v1_unit_guardrail_full.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-BOS-V1-QUALITY-FIXED-SUITE-R6",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_worker_mcp_dev_ingress_gate_b.py",
+        "backend/tests/test_bos_v1_unit_guardrail_full.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_mcp_dev_ingress_gate_b.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-BC13DF16036E730691C50A4F",
+  "mode": "MUTATION",
+  "objective": "Aplicar exclusivamente el paquete R6 autorizado: registrar suite fija hermética BOS.V1.QUALITY, su prueba de contrato y adaptador mínimo del guardrail canónico. Sin SQL, red, lógica funcional ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS.V1.QUALITY",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "BOS.V1.QUALITY"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
