@@ -4,43 +4,43 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "407c9e89ad7c55c3c32401927292e3acdc9089b9",
-  "generated_at_utc": "2026-12-01T02:21:15Z",
+  "generated_at_utc": "2026-12-01T02:22:40Z",
   "history": {
-    "done_total_local": 2898,
+    "done_total_local": 2899,
     "pending_total_local": 0,
     "processing_total_local": 0,
     "rejected_total_local": 1461,
-    "results_total_local": 4113
+    "results_total_local": 4114
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 2600,
+      "age_seconds": 2685,
       "job_id": "SEM-REQUEST-1BC978E2606C543BBB6DF953",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3599,
-      "job_id": "SEM-REQUEST-8D70CC7883FCC50CD034C44D",
+      "age_seconds": 69,
+      "job_id": "SEM-REQUEST-851A17D9F0FB081EA19DA9E5",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 78,
+      "age_seconds": 163,
       "job_id": "SEM-REQUEST-9CD5B6350CEB5FA0C777A2D3",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 54,
+      "age_seconds": 139,
       "job_id": "SEM-REQUEST-DF8EAF11C7D6824BDFA5D4C4",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2686,
+      "age_seconds": 2771,
       "job_id": "SEM-REQUEST-FD65F6931A288E270032C0CA",
       "reason": null,
       "state": "RESULT_READY"
@@ -60,9 +60,9 @@
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-01T02:21:06Z",
-    "last_receive_utc": "2026-12-01T02:21:01Z",
-    "last_terminal_utc": "2026-12-01T02:20:21Z",
+    "last_cycle_utc": "2026-12-01T02:22:26Z",
+    "last_receive_utc": "2026-12-01T02:22:21Z",
+    "last_terminal_utc": "2026-12-01T02:21:31Z",
     "pid": "87",
     "runtime_fingerprint": {
       "active_worker_code_tree_sha": "4ab9d0c50840294ae25515f2b8fe43ed369fdb48",
