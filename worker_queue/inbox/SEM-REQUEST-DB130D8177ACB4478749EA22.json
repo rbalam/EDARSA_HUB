@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 35,
+        "paths": [
+          "backend/routes/portal_proveedores.py",
+          "backend/routes/portal_proveedores_repository_sql.py"
+        ],
+        "search_terms": [
+          "PPD",
+          "complemento",
+          "parcialidad",
+          "uuid",
+          "DocumentoFiscalID",
+          "saldo"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-DB130D8177ACB4478749EA22",
+  "mode": "READ_ONLY",
+  "objective": "Auditar exclusivamente los contratos fiscales PPD y complementos de pago de las dos rutas del Portal de Proveedores autorizadas para lectura. Identificar UUID, vínculos a DocumentoFiscalID/CxP, parcialidades, saldos, estados fiscales, RBAC y pruebas existentes; documentar brechas verificables. Sin modificar archivos ni datos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMUNICACIONES_CFDI",
+    "conflict_domains": [
+      "COMUNICACIONES_CFDI"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
