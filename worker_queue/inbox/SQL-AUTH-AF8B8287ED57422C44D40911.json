@@ -1,0 +1,38 @@
+{
+  "actions": [],
+  "authorization_ref": "GO-LOGISTICS-GATE4SQL-MULTIMODAL-FOUNDATION-R2",
+  "base_sha": "ac72b1975d3e5bf7b8c6a8e9694aefc9a4442db6",
+  "checks": [],
+  "confirm_sql_migration": true,
+  "confirm_use_existing_sql_writer": false,
+  "human_summary_language": "es",
+  "job_id": "SQL-AUTH-AF8B8287ED57422C44D40911",
+  "migration_path": "backend/database/migrations/20260930_001_logistica_multimodal_foundation.sql",
+  "migration_sha256": "7e2a9e7adfd2c4ca745cadec559d2115145e1a06f217d009cebf4bfc8160bc4c",
+  "mode": "SQL_MIGRATION_DEVELOPMENT",
+  "objective": "Ejecutar exclusivamente migracion multimodal Logistics R2 autorizada en Development, escritor dedicado, hashes firmados, auditorias previa y posterior. Rechazar deriva de HEAD o identidad y cualquier acceso a Produccion.",
+  "post_audit_profile": "sql_runtime_principal_permissions_v1",
+  "preflight_audit_profile": "sql_runtime_principal_permissions_v1",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "LOGISTICS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "LOGISTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
