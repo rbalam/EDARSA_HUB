@@ -4,17 +4,24 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "b461e195e201dbb4ddb900531d67b6c44c178da7",
-  "generated_at_utc": "2026-12-01T13:25:26Z",
+  "generated_at_utc": "2026-12-01T13:27:16Z",
   "history": {
     "done_total_local": 2962,
     "pending_total_local": 0,
     "processing_total_local": 0,
-    "rejected_total_local": 1478,
-    "results_total_local": 4194
+    "rejected_total_local": 1479,
+    "results_total_local": 1497
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
-  "jobs": [],
+  "jobs": [
+    {
+      "age_seconds": 64,
+      "job_id": "EDARSAHUB-ISCAM-HIST-DETAIL-CIENFUEGOS-R67-CARLOS-20260911T233700Z",
+      "reason": null,
+      "state": "RESULT_READY"
+    }
+  ],
   "local_development_sha": "b461e195e201dbb4ddb900531d67b6c44c178da7",
   "oldest_pending_age_seconds": 0,
   "production_touched": false,
@@ -23,15 +30,15 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 0,
+  "queue_result_ready_recent": 1,
   "queue_running": 0,
   "remote_development_sha": "b461e195e201dbb4ddb900531d67b6c44c178da7",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-01T13:25:08Z",
-    "last_receive_utc": "2026-12-01T13:25:03Z",
-    "last_terminal_utc": "2026-12-01T04:09:02Z",
+    "last_cycle_utc": "2026-12-01T13:26:41Z",
+    "last_receive_utc": "2026-12-01T13:26:36Z",
+    "last_terminal_utc": "2026-12-01T13:26:11Z",
     "pid": "88",
     "runtime_fingerprint": {
       "active_worker_code_tree_sha": "ad6093ecd0fdbb08fdec5155e241dfc129e07c99",
