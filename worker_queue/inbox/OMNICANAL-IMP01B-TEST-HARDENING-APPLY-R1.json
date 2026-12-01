@@ -1,0 +1,57 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "        sources=set(re.findall(r\"\\\\b(?:FROM|JOIN)\\\\s+([\\\\w.]+)\",sql,re.I))",
+      "path": "backend/tests/test_worker_reservations_schema_metadata.py",
+      "replacement": "        sources=set(re.findall(r\"\\b(?:FROM|JOIN)\\s+([\\w.]+)\",sql,re.I))\n        if item[\"name\"] != \"reservations_metadata_identity\":\n            assert sources and \"target_objects\" in sources",
+      "source_sha256": "fe46aaf2128bad3925220fd942347301fb98b3d906ed90796c70a1a7c8cf823f",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-OMNICANAL-IMP01B-TEST-HARDENING-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_worker_reservations_schema_metadata.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_reservations_schema_metadata.py",
+        "backend/tests/test_worker_cava_socios_investigacion_schema_metadata.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "OMNICANAL-IMP01B-TEST-HARDENING-APPLY-R1",
+  "mode": "MUTATION",
+  "objective": "Aplicar exclusivamente el endurecimiento aprobado de la prueba de RESERVATIONS_SCHEMA_METADATA: corregir regex FROM/JOIN y exigir fuentes de catálogo no vacías. No modificar runtime, base de datos ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "ATENCION_OMNICANAL",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "ATENCION_OMNICANAL"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
