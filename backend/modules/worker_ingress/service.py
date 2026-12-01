@@ -627,20 +627,38 @@ def _revalidate_sql_migration_authorization(
         raise WorkerIngressError("SQL_MIGRATION_AUTHORIZATION_JOB_ID_REQUIRED")
     if job.get("job_id") is not None and job.get("job_id") != expected_job_id:
         raise WorkerIngressError("SQL_MIGRATION_AUTHORIZATION_JOB_ID_MISMATCH")
+    # The ingress "id" can be an application/public identifier, not dbo.Usuario_Catalogo.UsuarioID.
+    # Prefer explicit canonical SQL identity fields; when absent, resolve the authenticated
+    # email through the existing canonical SQL/RBAC resolver. Never trust current_user.id.
     raw_actor_id = current_user.get("usuario_id")
     if raw_actor_id is None:
-        raw_actor_id = current_user.get("id")
-    if type(raw_actor_id) is int:
+        raw_actor_id = current_user.get("_sql_usuario_id")
+    if raw_actor_id is None:
+        raw_actor_id = current_user.get("UsuarioID")
+    actor_email = _clean(current_user.get("email")).lower()
+    if raw_actor_id is None:
+        try:
+            from tools.mirror_sync import worker_cross_domain_handoff as handoff_mod
+            canonical_actor = handoff_mod._resolve_canonical_sql_service_identity(actor_email)
+        except Exception as exc:
+            raise WorkerIngressError("SQL_MIGRATION_AUTHORIZATION_IDENTITY_MISMATCH") from exc
+        if not isinstance(canonical_actor, Mapping):
+            raise WorkerIngressError("SQL_MIGRATION_AUTHORIZATION_IDENTITY_MISMATCH")
+        raw_actor_id = canonical_actor.get("usuario_id")
+        actor_email = _clean(canonical_actor.get("email")).lower()
+    if type(raw_actor_id) is int and raw_actor_id > 0:
         actor_id = raw_actor_id
     elif isinstance(raw_actor_id, str) and re.fullmatch(r"[1-9][0-9]*", raw_actor_id):
         actor_id = int(raw_actor_id)
     else:
         raise WorkerIngressError("SQL_MIGRATION_AUTHORIZATION_IDENTITY_MISMATCH")
     if (
-        actor_id <= 0
+        not actor_email
+        or actor_email != _clean(current_user.get("email")).lower()
+        or actor_id <= 0
         or type(checked.get("sql_usuario_id")) is not int
         or checked["sql_usuario_id"] != actor_id
-        or _clean(checked.get("authorized_actor_email")).lower() != _clean(current_user.get("email")).lower()
+        or _clean(checked.get("authorized_actor_email")).lower() != actor_email
     ):
         raise WorkerIngressError("SQL_MIGRATION_AUTHORIZATION_IDENTITY_MISMATCH")
     return dict(checked)

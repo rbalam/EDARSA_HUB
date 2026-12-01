@@ -219,6 +219,23 @@ def test_existing_mutation_rbac_is_still_required(env):
         service.build_semantic_job(_request(env), current_user=user)
 
 
+def test_sql_authorization_resolves_canonical_usuario_id_when_ingress_id_is_public(env, monkeypatch):
+    resolved = {**env["actor"], "id": "8", "usuario_id": 8}
+    calls = []
+
+    def resolve(email):
+        calls.append(email)
+        assert email == env["actor"]["email"]
+        return resolved
+
+    monkeypatch.setattr(handoff, "_resolve_canonical_sql_service_identity", resolve)
+    public_user = {key: value for key, value in env["actor"].items() if key != "usuario_id"}
+    public_user["id"] = "public-user-identifier"
+    job = service.build_semantic_job(_request(env), current_user=public_user)
+    assert calls == [env["actor"]["email"]]
+    assert job["requester"]["email"] == env["actor"]["email"]
+
+
 @pytest.mark.parametrize("change", [
     {"email": "another-admin@example.test"},
     {"id": "99999", "usuario_id": 99999},
