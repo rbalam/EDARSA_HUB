@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "frontend/src/",
+          "backend/modules/inventarios/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "InventariosFisicos",
+          "InventarioFisico",
+          "inventarios-fisicos",
+          "inventarios_fisicos",
+          "reconteo",
+          "captura_inventario",
+          "capturaInventario",
+          "sesion_inventario",
+          "conteo",
+          "folio_inventario"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-B08FDC627652B26578C72236",
+  "mode": "READ_ONLY",
+  "objective": "G2 interfaz general de captura de inventarios físicos: localizar pantallas, navegación, selección de sesión y almacén, captura de cantidades, conteo y reconteo, progreso y contratos API. Excluir motor volumétrico Tender, conciliación y auditorías offline ya certificadas. READ_ONLY, sin cambios ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INVENTARIOS",
+    "conflict_domains": [
+      "INVENTARIOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
