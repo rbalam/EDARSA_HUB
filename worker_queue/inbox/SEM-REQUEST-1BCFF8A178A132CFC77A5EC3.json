@@ -1,0 +1,39 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "source_result": {
+          "branch": "worker/results",
+          "path": "worker_queue/results/SEM-REQUEST-A9D2517EAED3000EC85A6A02.json"
+        }
+      },
+      "type": "worker_result_semantic_extract"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-1BCFF8A178A132CFC77A5EC3",
+  "mode": "READ_ONLY",
+  "objective": "Extraer semánticamente la evidencia READ_ONLY ya certificada de los cinco archivos comerciales del job SEM-REQUEST-A9D2517EAED3000EC85A6A02. Clasificar coincidencias en runtime, alias de compatibilidad, comentarios y fallbacks de identidad; identificar símbolos y ubicaciones exactas para el riesgo de atribución MPRO ORIGEN; verificar referencias a UnidadesService y catálogo canónico. Entregar hallazgos estructurados, gaps, pruebas recomendadas y criterios de rollback. No repetir auditoría ni modificar archivos, no conexiones LIVE ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL",
+    "conflict_domains": [
+      "COMERCIAL"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
