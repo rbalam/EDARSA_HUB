@@ -352,3 +352,25 @@ def test_cfdi_repository_audit_exact_readonly_scope():
     entry = next(c for c in sem_caps.capability_catalog() if c["code"] == "REPOSITORY_CONTRACT_AUDIT_BOUNDED")
     assert sorted(entry["bounded_context_path_ownership"]["COMUNICACIONES_CFDI"]) == sorted(paths)
     assert "backend/routes/" not in entry["allowed_path_roots"]
+
+
+def test_bos_v1_quality_fixed_readonly_suite():
+    paths = (
+        "backend/tests/test_bos_v1_commercial_fallback_integrity.py",
+        "backend/tests/test_bos_v1_unit_guardrail.py",
+        "backend/tests/test_bos_v1_unit_guardrail_full.py",
+    )
+    suite = sem_caps.pytest_certification_suites()["BOS.V1.QUALITY"]
+    assert suite.paths == paths
+    assert suite.isolation == "HERMETIC_READONLY"
+    assert not suite.requires_sql and not suite.requires_network and not suite.allows_server_import
+    job = sem_caps._worker_pytest_certification_readonly_builder({
+        "bounded_context": "BOS.V1.QUALITY", "constraints": {},
+    })
+    assert job["actions"] == []
+    assert job["checks"] == [{"type": "pytest", "paths": list(paths), "isolation": "HERMETIC_READONLY"}]
+    with pytest.raises(sem_caps.SemanticCapabilityError):
+        sem_caps._worker_pytest_certification_readonly_builder({
+            "bounded_context": "BOS.V1.QUALITY",
+            "constraints": {"paths": ["backend/tests/other.py"]},
+        })

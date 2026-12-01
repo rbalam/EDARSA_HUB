@@ -720,6 +720,19 @@ register_pytest_certification_suite(
 )
 
 
+register_pytest_certification_suite(
+    PytestCertificationSuite(
+        bounded_context="BOS.V1.QUALITY",
+        paths=(
+            "backend/tests/test_bos_v1_commercial_fallback_integrity.py",
+            "backend/tests/test_bos_v1_unit_guardrail.py",
+            "backend/tests/test_bos_v1_unit_guardrail_full.py",
+        ),
+        isolation="HERMETIC_READONLY",
+    )
+)
+
+
 def _worker_pytest_certification_readonly_builder(request):
     context = str(request.get("bounded_context") or "").strip().upper()
     suite = _PYTEST_CERTIFICATION_SUITES.get(context)
