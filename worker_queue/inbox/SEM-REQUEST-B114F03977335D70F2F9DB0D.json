@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 50,
+        "paths": [
+          "tools/mirror_sync/worker_cross_domain_handoff.py",
+          "tools/mirror_sync/auto_loop.py",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "handoff_dispatch",
+          "circuit_breaker",
+          "cooldown_seconds",
+          "compute_exponential_backoff",
+          "allow_attempt",
+          "CIRCUIT_BREAKER_OPEN",
+          "record_circuit_outcome"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-B114F03977335D70F2F9DB0D",
+  "mode": "READ_ONLY",
+  "objective": "Resolver bloqueo operativo de los dos handoffs Toast que quedaron en CIRCUIT_BREAKER_OPEN: HO-INTEGRATIONSTO-COMERCIALANALY-0D0DD7923B759809 y HO-INTEGRATIONSTO-CONEXIONESCOMU-41A5410D6486837F. Inspeccionar exclusivamente el mecanismo canónico existente de circuit breaker, su cooldown, contador, recovery autorizado y condiciones para un único reintento seguro, usando tools/mirror_sync/worker_cross_domain_handoff.py y auto_loop.py y pruebas existentes. No resetear estado manualmente, no borrar historial, no cambiar circuit breakers, no crear mecanismo paralelo ni despachar nuevamente durante cooldown. Devolver si el cooldown ya venció y el procedimiento canónico autorizado para un intento único; distinguir bloqueo de política de indisponibilidad 503.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
