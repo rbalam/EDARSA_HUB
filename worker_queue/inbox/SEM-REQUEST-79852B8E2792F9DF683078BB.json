@@ -1,0 +1,64 @@
+{
+  "actions": [
+    {
+      "anchor": "}\n_G3_DENIED = {",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "    \"COMUNICACIONES_CFDI\": frozenset({\n        \"backend/routes/portal_proveedores.py\",\n        \"backend/routes/portal_proveedores_repository_sql.py\",\n    }),\n",
+      "source_sha256": "eea9c47c1db18bc424f74549bde77638c102ffb7e6314fafda2db65eac920259",
+      "type": "insert_before"
+    },
+    {
+      "expected_occurrences": 1,
+      "path": "backend/tests/test_worker_mcp_dev_ingress_gate_b.py",
+      "replacement": "\n\ndef test_cfdi_repository_audit_exact_readonly_scope():\n    builder = sem_caps.resolve_capability(\"REPOSITORY_CONTRACT_AUDIT_BOUNDED\").builder\n    paths = [\"backend/routes/portal_proveedores.py\", \"backend/routes/portal_proveedores_repository_sql.py\"]\n\n    def build(context, requested_paths):\n        return builder({\"bounded_context\": context, \"constraints\": {\n            \"paths\": requested_paths, \"search_terms\": [\"PPD\"], \"max_results\": 10,\n        }})\n\n    job = build(\"COMUNICACIONES_CFDI\", paths)\n    assert job[\"actions\"] == []\n    assert job[\"checks\"][0][\"type\"] == \"repository_contract_audit\"\n    assert job[\"checks\"][0][\"request\"][\"paths\"] == paths\n    for path in paths:\n        with pytest.raises(sem_caps.SemanticCapabilityError, match=\"SEMANTIC_PATH_FORBIDDEN\"):\n            build(\"FINANZAS_CXP\", [path])\n    for path in [\"backend/routes/\", \"backend/routes/other.py\", \"backend/routes/../routes/portal_proveedores.py\", \"backend/routes/portal_proveedores.py/extra.py\"]:\n        with pytest.raises(sem_caps.SemanticCapabilityError, match=\"SEMANTIC_PATH_FORBIDDEN\"):\n            build(\"COMUNICACIONES_CFDI\", [path])\n    entry = next(c for c in sem_caps.capability_catalog() if c[\"code\"] == \"REPOSITORY_CONTRACT_AUDIT_BOUNDED\")\n    assert sorted(entry[\"bounded_context_path_ownership\"][\"COMUNICACIONES_CFDI\"]) == sorted(paths)\n    assert \"backend/routes/\" not in entry[\"allowed_path_roots\"]\n",
+      "source_sha256": "8b9de5a53fe1d451ea5136efc2366bd75dfa2130e635f0997a69f0c84411b4fb",
+      "type": "append_once"
+    }
+  ],
+  "authorization_ref": "GO-CFDI-PPD-EXACT-READ-OWNERSHIP-R4",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_worker_mcp_dev_ingress_gate_b.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_control_plane_context_ownership_gate_p0.py",
+        "backend/tests/test_worker_mcp_dev_ingress_gate_b.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-79852B8E2792F9DF683078BB",
+  "mode": "MUTATION",
+  "objective": "Aplicar exclusivamente el cambio aprobado CFDI PPD R4: asignar lectura de repositorio a COMUNICACIONES_CFDI en exactamente dos rutas del Portal de Proveedores y agregar prueba de aislamiento. No ampliar roots globales, no cambiar ownership de mutación, no ejecutar SQL ni tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
