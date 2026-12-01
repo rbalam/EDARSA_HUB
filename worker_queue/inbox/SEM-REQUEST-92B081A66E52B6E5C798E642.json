@@ -1,0 +1,63 @@
+{
+  "actions": [
+    {
+      "anchor": "    \"RH\": frozenset({",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "    \"LOGISTICS\": frozenset({\n        \"backend/database/migrations/20260930_001_logistica_multimodal_foundation.sql\",\n        \"backend/database/migrations/20260930_001_logistica_multimodal_foundation_rollback.sql\",\n    }),\n",
+      "source_sha256": "8d9eb66402f1e85dbb87489671491c81429ffaa117410adf233f20f66960ccfa",
+      "type": "insert_before"
+    },
+    {
+      "anchor": "def _sample_signed_gate_package(",
+      "path": "backend/tests/test_worker_authorization_consent_bridge_g1.py",
+      "replacement": "def test_logistics_gate4b_exact_context_ownership():\n    targets = frozenset({\n        \"backend/database/migrations/20260930_001_logistica_multimodal_foundation.sql\",\n        \"backend/database/migrations/20260930_001_logistica_multimodal_foundation_rollback.sql\",\n    })\n    assert sem_caps._dev_context_owned_paths(\"LOGISTICS\") == targets\n    for target in targets:\n        assert sem_caps._dev_validate_path(target, context=\"LOGISTICS\") == target\n        for domain in (\"WORKER_CONTROL_PLANE\", \"COMERCIAL_POS\", \"RH\", \"FINANZAS_CXP\", \"CAVA_SOCIOS\", None):\n            with pytest.raises(sem_caps.SemanticCapabilityError):\n                sem_caps._dev_validate_path(target, context=domain)\n    for path in (\"backend/database/migrations/20260930_001_logistica_multimodal_foundation.sql.bak\", \"backend/database/migrations/unrelated.sql\"):\n        with pytest.raises(sem_caps.SemanticCapabilityError):\n            sem_caps._dev_validate_path(path, context=\"LOGISTICS\")\n    assert \"backend/database/migrations/\" not in sem_caps._G3_ROOTS\n\n\n",
+      "source_sha256": "26ae9eeae3a4678ccb492f496963b1bbf69a99df26190f6ae9116dd8d0e473da",
+      "type": "insert_before"
+    }
+  ],
+  "authorization_ref": "GO-LOGISTICS-GATE4B-EXACT-SQL-OWNERSHIP-R3",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_worker_authorization_consent_bridge_g1.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_authorization_consent_bridge_g1.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-92B081A66E52B6E5C798E642",
+  "mode": "MUTATION",
+  "objective": "Solicitar consentimiento humano de Desarrollo para incorporar ownership exacto de las dos migraciones Logistics y prueba de aislamiento. El cambio queda limitado a las dos rutas y operacion insert_before; no ejecutar SQL ni tocar Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
