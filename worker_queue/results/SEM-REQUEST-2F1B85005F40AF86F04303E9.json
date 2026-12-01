@@ -1,0 +1,123 @@
+{
+  "base_sha": "c0298970a1e4171c1602fbda838f7e3fbde82a79",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-01T01:09:25Z",
+  "execution_base_sha": "c0298970a1e4171c1602fbda838f7e3fbde82a79",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-2F1B85005F40AF86F04303E9",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-01T01:14:35Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.rh",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "dataclasses",
+              "datetime",
+              "hashlib",
+              "hmac",
+              "re",
+              "secrets",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "attempts_remaining",
+              "attendance_authorized",
+              "compare_digest",
+              "consumed",
+              "expires_at_utc",
+              "hmac",
+              "not_delivered",
+              "not_persisted",
+              "secrets"
+            ],
+            "path": "backend/modules/rh/whatsapp_otp.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "OtpChallenge",
+              "OtpIssue",
+              "OtpVerification",
+              "_mac",
+              "_secret_bytes",
+              "_utc_now",
+              "issue_otp_challenge",
+              "otp_may_authorize_attendance",
+              "verify_otp_challenge"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "datetime",
+              "modules.rh.whatsapp_otp",
+              "pytest"
+            ],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "attempts_remaining",
+              "attendance_authorized",
+              "consumed",
+              "expires_at_utc",
+              "not_delivered",
+              "not_persisted"
+            ],
+            "path": "backend/tests/test_rh_whatsapp_otp.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "test_expired_challenge_is_consumed_and_rejected",
+              "test_invalid_code_format_fails_closed",
+              "test_issue_generates_six_digit_code_and_stores_only_mac",
+              "test_naive_datetime_is_rejected",
+              "test_rejects_unsafe_issue_configuration",
+              "test_valid_code_consumes_once_but_never_authorizes_attendance",
+              "test_wrong_codes_decrement_attempts_and_consume_on_last_failure",
+              "test_wrong_secret_does_not_verify"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 2,
+          "scanned_files": 2,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-01T01:09:25Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
