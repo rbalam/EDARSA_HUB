@@ -1,0 +1,66 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 6,
+      "old_text": "LOWER(o.name) LIKE '%reserv%' OR LOWER(o.name) LIKE '%booking%' OR LOWER(o.name) LIKE '%appointment%' OR LOWER(o.name) LIKE '%cita%' OR LOWER(o.name) LIKE '%disponibilidad%' OR LOWER(o.name) LIKE '%availability%' OR LOWER(o.name) LIKE '%calendar%' OR LOWER(o.name) LIKE '%agenda%' OR LOWER(o.name) LIKE '%recurso%' OR LOWER(o.name) LIKE '%resource%' OR LOWER(o.name) LIKE '%capacidad%' OR LOWER(o.name) LIKE 'services[_]%'",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "o.name = 'Sistema_TurnosOperativosUnidad' OR LOWER(o.name) LIKE '%reserv%' OR LOWER(o.name) LIKE '%booking%' OR LOWER(o.name) LIKE '%appointment%' OR LOWER(o.name) LIKE '%cita%' OR LOWER(o.name) LIKE '%disponibilidad%' OR LOWER(o.name) LIKE '%availability%' OR LOWER(o.name) LIKE '%calendar%' OR LOWER(o.name) LIKE '%agenda%' OR LOWER(o.name) LIKE '%recurso%' OR LOWER(o.name) LIKE '%resource%' OR LOWER(o.name) LIKE '%capacidad%' OR LOWER(o.name) LIKE 'services[_]%' OR LOWER(o.name) LIKE '%turno%' OR LOWER(o.name) LIKE '%shift%' OR LOWER(o.name) LIKE '%prestador%' OR LOWER(o.name) LIKE '%provider%' OR LOWER(o.name) LIKE '%servicio%' OR LOWER(o.name) LIKE '%service%' OR LOWER(o.name) LIKE '%activo%' OR LOWER(o.name) LIKE '%asset%' OR LOWER(o.name) LIKE '%equipo%' OR LOWER(o.name) LIKE '%equipment%' OR LOWER(o.name) LIKE '%mesa%' OR LOWER(o.name) LIKE '%room%' OR LOWER(o.name) LIKE '%habitacion%' OR LOWER(o.name) LIKE '%cancha%' OR LOWER(o.name) LIKE '%evento%' OR LOWER(o.name) LIKE '%event%' OR LOWER(o.name) LIKE '%mantenimiento%' OR LOWER(o.name) LIKE '%operativo%'",
+      "source_sha256": "0eeb4024b697ba42af538fd91057ef93177205ecf9d7fc032bfbab085eb973be",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    assert len(p.queries) == 7\n    allowed=",
+      "path": "backend/tests/test_worker_reservations_schema_metadata.py",
+      "replacement": "    assert len(p.queries) == 7\n    for item in p.queries:\n        if item[\"name\"] != \"reservations_metadata_identity\":\n            for token in (\"sistema_turnosoperativosunidad\", \"%turno%\", \"%shift%\", \"%provider%\", \"%servicio%\", \"%asset%\", \"%equipo%\", \"%evento%\", \"%mantenimiento%\"):\n                assert token in item[\"sql\"].lower()\n    allowed=",
+      "source_sha256": "d1c6c03e341e50d058f890ecf9376b0d8c0426b7b624a9a5091c73ea3e8fa6b7",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-OMNICANAL-IMP01C-RESERVATIONS-SCOPE-EXPANSION-R5",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_worker_reservations_schema_metadata.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_reservations_schema_metadata.py",
+        "backend/tests/test_worker_cava_socios_investigacion_schema_metadata.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "OMNICANAL-IMP01C-SCOPE-APPLY-R5",
+  "mode": "MUTATION",
+  "objective": "Aplicar ampliación autorizada R5 del perfil sellado de metadatos y sus pruebas, exclusivamente en Desarrollo.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "ATENCION_OMNICANAL",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "ATENCION_OMNICANAL"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
