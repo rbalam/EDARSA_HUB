@@ -1,0 +1,54 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/inventarios/",
+          "backend/core/inventarios/",
+          "backend/modules/compras/",
+          "backend/modules/finanzas/",
+          "backend/modules/contabilidad/"
+        ],
+        "search_terms": [
+          "propietario",
+          "titularidad",
+          "custodia",
+          "kardex",
+          "liquidacion",
+          "devengo",
+          "devolucion_proveedor",
+          "cuentas_por_pagar",
+          "costo_unitario"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-E85E02F7D3AC8AF3E63F953B",
+  "mode": "READ_ONLY",
+  "objective": "Gate 1 Consignación: localizar contratos reutilizables de titularidad, custodia, kardex, recepción, devolución, devengo y liquidación; diferencial al Gate 0 EF37A70B44FB1E0FE5DE7A3B. Solo evidencia estática, no mutación ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INVENTARIOS",
+    "conflict_domains": [
+      "INVENTARIOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
