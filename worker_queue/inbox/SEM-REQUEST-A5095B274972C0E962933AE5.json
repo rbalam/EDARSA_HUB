@@ -1,0 +1,45 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/modules/worker_ingress/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "pytest_certification_suites",
+          "HERMETIC_READONLY",
+          "BOS.V1.QUALITY"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-A5095B274972C0E962933AE5",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-BOSV1QUALITY-WORKERCONTROLP-D775D22DA223EB79 BOS.V1.QUALITY->WORKER_CONTROL_PLANE] Preparar paquete técnico de autorización BOS-V1-QUALITY-COVERAGE-R1: obtener SHA256 actuales, HEAD, rutas exactas, cambios mínimos aislados por dominio, pruebas existentes y rollback para extender cobertura de auditoría y suite V1.0. No ejecutar mutación. Reutilizar diagnóstico certificado anterior; devolver paquete verificable para Consent Bridge.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
