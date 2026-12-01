@@ -1,0 +1,25 @@
+{
+  "base_sha": "ac72b1975d3e5bf7b8c6a8e9694aefc9a4442db6",
+  "blockers": [
+    "dispatcher_exception:RuntimeError:SQL_MIGRATION_AUTHORIZATION_UNVERIFIABLE:before_preflight:ModuleNotFoundError"
+  ],
+  "certification": "NOT_CERTIFIED",
+  "completed_at_utc": "2026-12-01T03:00:47Z",
+  "execution_base_sha": "ac72b1975d3e5bf7b8c6a8e9694aefc9a4442db6",
+  "executor": "chatgpt-deterministic",
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SQL-AUTH-AF8B8287ED57422C44D40911",
+  "percent_complete": 0,
+  "production_touched": false,
+  "published_at_utc": "2026-12-01T03:01:31Z",
+  "quality_gate": "FAIL",
+  "requested_base_sha": "ac72b1975d3e5bf7b8c6a8e9694aefc9a4442db6",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-01T03:00:47Z",
+  "status": "BLOCKED",
+  "summary_es": "El worker se detuvo por un error verificable antes de certificar el trabajo. No invento una solucion adicional y Produccion no fue tocada.",
+  "work_completion": "NOT_CERTIFIED"
+}
