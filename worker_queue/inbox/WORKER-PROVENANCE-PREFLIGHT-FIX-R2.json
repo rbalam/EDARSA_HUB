@@ -1,0 +1,64 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "            required_keys = set(meta.get(\"required_constraints\", ()))\n            if required_keys - set(constraints.keys()):\n                raise WorkerIngressError(\"SEMANTIC_REQUIRED_CONSTRAINTS_MISSING\")\n",
+      "path": "backend/modules/worker_ingress/service.py",
+      "replacement": "            required_keys = set(meta.get(\"required_constraints\", ()))\n            if required_keys - set(constraints.keys()):\n                raise WorkerIngressError(\"SEMANTIC_REQUIRED_CONSTRAINTS_MISSING\")\n            if capability.code == \"WORKER_INCIDENT_PROVENANCE_READONLY\":\n                from modules.worker_console import contract as console_contract\n\n                try:\n                    console_contract.build_worker_incident_provenance_readonly_queries(\n                        source_job_id=constraints.get(\"source_job_id\"),\n                        repair_job_id=constraints.get(\"repair_job_id\"),\n                        capability_code=constraints.get(\"capability_code\"),\n                        problem_signature=constraints.get(\"problem_signature\"),\n                    )\n                except ValueError as exc:\n                    raise WorkerIngressError(str(exc)) from exc\n",
+      "source_sha256": "4b478f81c501423219539a7900e27559eb231f8faa277943e2302e6b28f2d7f9",
+      "type": "replace_text"
+    },
+    {
+      "anchor": "def test_worker_incident_provenance_exact_aggregate_sql_no_raw_rows():",
+      "path": "backend/tests/test_worker_gate_m2_console_rbac_sql.py",
+      "replacement": "def test_worker_incident_provenance_preflight_validates_canonical_selectors(monkeypatch):\n    from modules.worker_ingress import service as S\n\n    monkeypatch.setattr(\n        S, \"_requester_from_authenticated_user\",\n        lambda *args, **kwargs: {\"email\": \"test@example.com\"},\n    )\n    base = {\n        \"objective\": \"Validate exact worker incident provenance selectors\",\n        \"bounded_context\": \"WORKER_CONSOLE\",\n        \"mode\": \"READ_ONLY_SQL\",\n        \"capability\": \"WORKER_INCIDENT_PROVENANCE_READONLY\",\n        \"constraints\": {\n            \"source_job_id\": \"SYNTHETIC-SOURCE-JOB\",\n            \"repair_job_id\": \"SYNTHETIC-REPAIR-JOB\",\n            \"capability_code\": \"SYNTHETIC_REPAIR_CAPABILITY\",\n            \"problem_signature\": \"SIG:0123456789abcdef0123\",\n        },\n    }\n    valid = S.preflight_semantic_objective(base, current_user={\"email\": \"test@example.com\"})\n    assert valid[\"ok\"] is True\n    assert valid[\"status\"] == \"PREFLIGHT_READY\"\n    assert valid[\"production_touched\"] is False\n\n    invalid = {**base, \"constraints\": {**base[\"constraints\"], \"problem_signature\": \"INVALID\"}}\n    rejected = S.preflight_semantic_objective(invalid, current_user={\"email\": \"test@example.com\"})\n    assert rejected[\"ok\"] is False\n    assert rejected[\"error_code\"] == \"WORKER_PROVENANCE_SIGNATURE_INVALID\"\n    assert rejected[\"production_touched\"] is False\n\n\n",
+      "source_sha256": "8141c41933ac3f4ee077da0695bb86b48933914450ccb2a0f693cd4e8feb5b34",
+      "type": "insert_before"
+    }
+  ],
+  "authorization_ref": "GO-WORKER-PROVENANCE-PREFLIGHT-FIX-R2",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/service.py",
+        "backend/tests/test_worker_gate_m2_console_rbac_sql.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_gate_m2_console_rbac_sql.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "WORKER-PROVENANCE-PREFLIGHT-FIX-R2",
+  "mode": "MUTATION",
+  "objective": "Ejecutar exclusivamente la corrección autorizada de selectores de procedencia en preflight y su prueba, preservando RBAC, SQL sellado y fail-closed",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
