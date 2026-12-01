@@ -1,0 +1,59 @@
+{
+  "actions": [
+    {
+      "content": "\"\"\"Non-persistent OTP core for RH WhatsApp phone verification.\n\nThis module is intentionally NOT production-ready: challenges are in memory,\nnot durable or atomic across workers. Attendance must remain disabled until a\nseparate SQL persistence/replay-protection Gate and approved delivery adapter.\n\"\"\"\nfrom __future__ import annotations\nimport hashlib\nimport hmac\nimport re\nimport secrets\nimport uuid\nfrom dataclasses import dataclass\nfrom datetime import datetime, timedelta, timezone\nfrom typing import Literal\n\nOTP_DIGITS = 6\nDEFAULT_TTL_SECONDS = 300\nMIN_TTL_SECONDS = 60\nMAX_TTL_SECONDS = 600\nDEFAULT_MAX_ATTEMPTS = 3\nMAX_ALLOWED_ATTEMPTS = 10\n_PURPOSE = b\"EDARSAHUB:RH:WHATSAPP:PHONE-VERIFICATION:OTP:v1\"\n\n\n@dataclass\nclass OtpChallenge:\n    challenge_id: str\n    code_mac: bytes\n    expires_at_utc: datetime\n    attempts_remaining: int\n    max_attempts: int\n    consumed: bool = False\n    verified_at_utc: datetime | None = None\n    persistence_status: Literal[\"NOT_PERSISTED\"] = \"NOT_PERSISTED\"\n    delivery_status: Literal[\"NOT_DELIVERED\"] = \"NOT_DELIVERED\"\n\n\n@dataclass(frozen=True)\nclass OtpIssue:\n    challenge: OtpChallenge\n    code: str\n    attendance_authorized: bool = False\n\n\n@dataclass(frozen=True)\nclass OtpVerification:\n    valid: bool\n    reason: str\n    attempts_remaining: int\n    consumed: bool\n    attendance_authorized: bool = False\n\n\ndef _utc_now(value: datetime | None) -> datetime:\n    current = value if value is not None else datetime.now(timezone.utc)\n    if not isinstance(current, datetime) or current.tzinfo is None:\n        raise ValueError(\"OTP_TIME_MUST_BE_TIMEZONE_AWARE\")\n    return current.astimezone(timezone.utc)\n\n\ndef _secret_bytes(secret: str | bytes) -> bytes:\n    key = secret.encode(\"utf-8\") if isinstance(secret, str) else secret\n    if not isinstance(key, bytes):\n        raise ValueError(\"OTP_SECRET_INVALID\")\n    if len(key) < 32:\n        raise ValueError(\"OTP_SECRET_TOO_SHORT\")\n    return key\n\n\ndef _mac(key: bytes, challenge_id: str, code: str) -> bytes:\n    payload = b\"|\".join((_PURPOSE, challenge_id.encode(\"ascii\"), code.encode(\"ascii\")))\n    return hmac.new(key, payload, hashlib.sha256).digest()\n\n\ndef issue_otp_challenge(\n    *,\n    secret: str | bytes,\n    now: datetime | None = None,\n    ttl_seconds: int = DEFAULT_TTL_SECONDS,\n    max_attempts: int = DEFAULT_MAX_ATTEMPTS,\n) -> OtpIssue:\n    key = _secret_bytes(secret)\n    if isinstance(ttl_seconds, bool) or not isinstance(ttl_seconds, int):\n        raise ValueError(\"OTP_TTL_INVALID\")\n    if not MIN_TTL_SECONDS <= ttl_seconds <= MAX_TTL_SECONDS:\n        raise ValueError(\"OTP_TTL_OUT_OF_RANGE\")\n    if isinstance(max_attempts, bool) or not isinstance(max_attempts, int):\n        raise ValueError(\"OTP_ATTEMPTS_INVALID\")\n    if not 1 <= max_attempts <= MAX_ALLOWED_ATTEMPTS:\n        raise ValueError(\"OTP_ATTEMPTS_OUT_OF_RANGE\")\n\n    issued_at = _utc_now(now)\n    challenge_id = uuid.uuid4().hex\n    code = f\"{secrets.randbelow(10 ** OTP_DIGITS):0{OTP_DIGITS}d}\"\n    challenge = OtpChallenge(\n        challenge_id=challenge_id,\n        code_mac=_mac(key, challenge_id, code),\n        expires_at_utc=issued_at + timedelta(seconds=ttl_seconds),\n        attempts_remaining=max_attempts,\n        max_attempts=max_attempts,\n    )\n    return OtpIssue(challenge=challenge, code=code)\n\n\ndef verify_otp_challenge(\n    *,\n    challenge: OtpChallenge,\n    submitted_code: str,\n    secret: str | bytes,\n    now: datetime | None = None,\n) -> OtpVerification:\n    key = _secret_bytes(secret)\n    current = _utc_now(now)\n    if not isinstance(challenge, OtpChallenge):\n        raise ValueError(\"OTP_CHALLENGE_INVALID\")\n    if challenge.consumed:\n        return OtpVerification(False, \"OTP_ALREADY_CONSUMED\", challenge.attempts_remaining, True)\n    if current >= challenge.expires_at_utc:\n        challenge.consumed = True\n        return OtpVerification(False, \"OTP_EXPIRED\", challenge.attempts_remaining, True)\n    if challenge.attempts_remaining <= 0:\n        challenge.consumed = True\n        return OtpVerification(False, \"OTP_ATTEMPTS_EXHAUSTED\", 0, True)\n\n    well_formed = (\n        isinstance(submitted_code, str)\n        and len(submitted_code) == OTP_DIGITS\n        and submitted_code.isascii()\n        and submitted_code.isdigit()\n    )\n    candidate = submitted_code if well_formed else \"0\" * OTP_DIGITS\n    matches = hmac.compare_digest(challenge.code_mac, _mac(key, challenge.challenge_id, candidate))\n    if not well_formed or not matches:\n        challenge.attempts_remaining -= 1\n        if challenge.attempts_remaining == 0:\n            challenge.consumed = True\n            return OtpVerification(False, \"OTP_ATTEMPTS_EXHAUSTED\", 0, True)\n        return OtpVerification(False, \"OTP_INVALID\", challenge.attempts_remaining, False)\n\n    challenge.consumed = True\n    challenge.verified_at_utc = current\n    return OtpVerification(True, \"OTP_VERIFIED_PENDING_PERSISTENCE\", challenge.attempts_remaining, True)\n\n\ndef otp_may_authorize_attendance(challenge: OtpChallenge) -> bool:\n    \"\"\"Always false in this in-memory phase; later Gate owns authorization.\"\"\"\n    return False\n",
+      "path": "backend/modules/rh/whatsapp_otp.py",
+      "type": "write_file"
+    },
+    {
+      "content": "from datetime import datetime, timedelta, timezone\nimport pytest\n\nfrom modules.rh.whatsapp_otp import (\n    DEFAULT_MAX_ATTEMPTS,\n    DEFAULT_TTL_SECONDS,\n    issue_otp_challenge,\n    otp_may_authorize_attendance,\n    verify_otp_challenge,\n)\n\nSECRET = \"unit-test-only-secret-with-at-least-32-bytes\"\nNOW = datetime(2026, 12, 1, 12, 0, tzinfo=timezone.utc)\n\n\ndef test_issue_generates_six_digit_code_and_stores_only_mac():\n    issued = issue_otp_challenge(secret=SECRET, now=NOW)\n    assert len(issued.code) == 6 and issued.code.isascii() and issued.code.isdigit()\n    assert issued.challenge.code_mac != issued.code.encode()\n    assert issued.challenge.expires_at_utc == NOW + timedelta(seconds=DEFAULT_TTL_SECONDS)\n    assert issued.challenge.attempts_remaining == DEFAULT_MAX_ATTEMPTS\n    assert issued.challenge.persistence_status == \"NOT_PERSISTED\"\n    assert issued.challenge.delivery_status == \"NOT_DELIVERED\"\n    assert issued.attendance_authorized is False\n\n\ndef test_valid_code_consumes_once_but_never_authorizes_attendance():\n    issued = issue_otp_challenge(secret=SECRET, now=NOW)\n    result = verify_otp_challenge(\n        challenge=issued.challenge, submitted_code=issued.code, secret=SECRET,\n        now=NOW + timedelta(seconds=1),\n    )\n    assert result.valid is True\n    assert result.reason == \"OTP_VERIFIED_PENDING_PERSISTENCE\"\n    assert result.consumed is True\n    assert issued.challenge.verified_at_utc == NOW + timedelta(seconds=1)\n    assert otp_may_authorize_attendance(issued.challenge) is False\n    replay = verify_otp_challenge(\n        challenge=issued.challenge, submitted_code=issued.code, secret=SECRET,\n        now=NOW + timedelta(seconds=2),\n    )\n    assert replay.reason == \"OTP_ALREADY_CONSUMED\"\n    assert replay.valid is False\n\n\ndef test_wrong_codes_decrement_attempts_and_consume_on_last_failure():\n    issued = issue_otp_challenge(secret=SECRET, now=NOW, max_attempts=2)\n    first = verify_otp_challenge(challenge=issued.challenge, submitted_code=\"000000\",\n                                 secret=SECRET, now=NOW + timedelta(seconds=1))\n    assert first.reason == \"OTP_INVALID\" and first.attempts_remaining == 1\n    second = verify_otp_challenge(challenge=issued.challenge, submitted_code=\"111111\",\n                                  secret=SECRET, now=NOW + timedelta(seconds=2))\n    assert second.reason == \"OTP_ATTEMPTS_EXHAUSTED\"\n    assert second.consumed is True and second.attempts_remaining == 0\n\n\ndef test_expired_challenge_is_consumed_and_rejected():\n    issued = issue_otp_challenge(secret=SECRET, now=NOW, ttl_seconds=60)\n    result = verify_otp_challenge(challenge=issued.challenge, submitted_code=issued.code,\n                                  secret=SECRET, now=NOW + timedelta(seconds=60))\n    assert result.reason == \"OTP_EXPIRED\" and result.consumed is True\n\n\ndef test_wrong_secret_does_not_verify():\n    issued = issue_otp_challenge(secret=SECRET, now=NOW)\n    result = verify_otp_challenge(challenge=issued.challenge, submitted_code=issued.code,\n                                  secret=\"different-secret-also-at-least-32-bytes\", now=NOW)\n    assert result.reason == \"OTP_INVALID\" and result.valid is False\n\n\n@pytest.mark.parametrize(\"bad_code\", [\"12345\", \"1234567\", \"１２３４５６\", \"\", None, 123456])\ndef test_invalid_code_format_fails_closed(bad_code):\n    issued = issue_otp_challenge(secret=SECRET, now=NOW)\n    result = verify_otp_challenge(challenge=issued.challenge, submitted_code=bad_code,\n                                  secret=SECRET, now=NOW)\n    assert result.valid is False and result.reason == \"OTP_INVALID\"\n\n\n@pytest.mark.parametrize(\n    \"kwargs,error\",\n    [\n        ({\"secret\": \"short\"}, \"OTP_SECRET_TOO_SHORT\"),\n        ({\"ttl_seconds\": 30}, \"OTP_TTL_OUT_OF_RANGE\"),\n        ({\"ttl_seconds\": 700}, \"OTP_TTL_OUT_OF_RANGE\"),\n        ({\"max_attempts\": 0}, \"OTP_ATTEMPTS_OUT_OF_RANGE\"),\n        ({\"max_attempts\": 99}, \"OTP_ATTEMPTS_OUT_OF_RANGE\"),\n    ],\n)\ndef test_rejects_unsafe_issue_configuration(kwargs, error):\n    options = {\"secret\": SECRET, \"now\": NOW}\n    options.update(kwargs)\n    with pytest.raises(ValueError, match=error):\n        issue_otp_challenge(**options)\n\n\ndef test_naive_datetime_is_rejected():\n    with pytest.raises(ValueError, match=\"TIME_MUST_BE_TIMEZONE_AWARE\"):\n        issue_otp_challenge(secret=SECRET, now=datetime(2026, 12, 1, 12, 0))\n",
+      "path": "backend/tests/test_rh_whatsapp_otp.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-RH-WHATSAPP-ASISTENCIA-G1-3C1-OTP-CORE-20261201",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/rh/whatsapp_otp.py",
+        "backend/tests/test_rh_whatsapp_otp.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_rh_whatsapp_otp.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "RH-WHATSAPP-G1-3C1-OTP-CORE-DEV-20261201",
+  "mode": "MUTATION",
+  "objective": "Implementar exclusivamente primitivas OTP puras y pruebas hermeticas para RH WhatsApp G1.3C1: OTP 6 digitos con secrets.randbelow, HMAC SHA-256 con secreto dedicado minimo 32 bytes, hmac.compare_digest, expiracion UTC 60-600 segundos, maximo de intentos 1-10, consumo unico y rechazo de replay en estado en memoria. Marcar NOT_PERSISTED y NOT_DELIVERED; resultado de codigo correcto no habilita asistencia. Sin SQL, endpoints, mensajes reales ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "RH",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "RH"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
