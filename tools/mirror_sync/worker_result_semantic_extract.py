@@ -167,57 +167,120 @@ def source(request: dict[str, Any]) -> dict[str, Any]:
 
 
 def read_artifact(request: dict[str, Any]) -> tuple[dict[str, Any] | None, dict[str, Any]]:
+    """Read one published worker result from the canonical bare queue repository.
+
+    The job ID is the only caller-controlled selector. Branch and path are
+    fixed by the worker result contract; optional commit/blob hints are checked
+    against that immutable path before the object is decoded.
+    """
     src = source(request)
-    path = str(src.get("path") or src.get("source_result_path") or "").strip()
+    job_id = str(
+        src.get("job_id") or src.get("source_job_id") or request.get("source_job_id") or ""
+    ).strip()
     branch = str(src.get("branch") or src.get("source_result_branch") or RESULT_BRANCH).strip()
-    commit = str(src.get("commit") or src.get("source_result_commit") or "").strip()
-    blob_sha = str(src.get("blob_sha") or src.get("source_result_blob_sha") or "").strip()
+    expected_path = f"worker_queue/results/{job_id}.json"
+    supplied_path = str(
+        src.get("path") or src.get("source_result_path") or expected_path
+    ).strip()
+    commit_hint = str(
+        src.get("commit") or src.get("source_result_commit") or ""
+    ).strip()
+    blob_hint = str(
+        src.get("blob_sha") or src.get("source_result_blob_sha") or ""
+    ).strip()
     attempts: list[dict[str, str]] = []
 
-    if branch:
-        fetched = git(["fetch", REMOTE, branch])
-        attempts.append({
-            "method": "fetch_branch",
-            "status": "PASS" if fetched.returncode == 0 else "FAIL",
-            "detail": redact_sensitive_text(fetched.stdout[-500:], max_length=500),
-        })
+    def failed(reason: str) -> tuple[None, dict[str, Any]]:
+        attempts.append({"method": "canonical_result_validation", "status": "FAIL", "detail": reason})
+        return None, {
+            "source_result_read_status": "RESULT_READ_FAILED",
+            "source_result_path": supplied_path,
+            "source_result_branch": branch,
+            "source_result_commit": commit_hint,
+            "source_result_blob_sha": blob_hint,
+            "read_attempts": attempts,
+        }
 
-    refs = []
-    if branch:
-        refs.extend([f"{REMOTE}/{branch}", branch])
-    if commit:
-        refs.append(commit)
-    if path:
-        for ref in refs:
-            shown = git(["show", f"{ref}:{path}"])
-            attempts.append({
-                "method": "git_show",
-                "ref": ref,
-                "status": "PASS" if shown.returncode == 0 else "FAIL",
-                "detail": redact_sensitive_text(shown.stdout[-500:], max_length=500),
-            })
-            if shown.returncode == 0:
-                return decode(shown.stdout, path, branch, commit, blob_sha, f"git_show:{ref}:{path}", attempts)
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{2,120}", job_id):
+        return failed("INVALID_CANONICAL_JOB_ID")
+    if branch != RESULT_BRANCH or supplied_path != expected_path:
+        return failed("NON_CANONICAL_RESULT_LOCATION")
+    if commit_hint and not SHA_RE.fullmatch(commit_hint):
+        return failed("INVALID_RESULT_COMMIT_SHA")
+    if blob_hint and not SHA_RE.fullmatch(blob_hint):
+        return failed("INVALID_RESULT_BLOB_SHA")
 
-    if blob_sha:
-        blob = git(["cat-file", "-p", blob_sha])
-        attempts.append({
-            "method": "git_cat_file",
-            "status": "PASS" if blob.returncode == 0 else "FAIL",
-            "detail": redact_sensitive_text(blob.stdout[-500:], max_length=500),
-        })
-        if blob.returncode == 0:
-            return decode(blob.stdout, path, branch, commit, blob_sha, f"git_cat_file:{blob_sha}", attempts)
+    queue_git_dir = ROOT / ".git" / "universal-worker-queue"
+    if not (queue_git_dir / "HEAD").is_file():
+        return failed("CANONICAL_QUEUE_GIT_DIR_UNAVAILABLE")
 
-    return None, {
-        "source_result_read_status": "RESULT_READ_FAILED",
-        "source_result_path": path,
-        "source_result_branch": branch,
-        "source_result_commit": commit,
-        "source_result_blob_sha": blob_sha,
-        "read_attempts": attempts,
-    }
+    def queue_git(args: list[str]) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            ["git", f"--git-dir={queue_git_dir}", *args],
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            check=False,
+            timeout=15,
+            env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
+        )
 
+    branch_ref = f"{REMOTE}/{RESULT_BRANCH}"
+    branch_commit = queue_git(["rev-parse", "--verify", f"{branch_ref}^{{commit}}"])
+    attempts.append({
+        "method": "canonical_result_branch",
+        "status": "PASS" if branch_commit.returncode == 0 else "FAIL",
+        "detail": redact_sensitive_text(branch_commit.stdout[-300:], max_length=300),
+    })
+    if branch_commit.returncode != 0:
+        return failed("CANONICAL_RESULT_BRANCH_UNAVAILABLE")
+
+    selected_commit = commit_hint or branch_commit.stdout.strip()
+    commit_exists = queue_git(["cat-file", "-e", f"{selected_commit}^{{commit}}"])
+    if commit_exists.returncode != 0:
+        return failed("RESULT_COMMIT_NOT_FOUND")
+    lineage = queue_git(["merge-base", "--is-ancestor", selected_commit, branch_ref])
+    if lineage.returncode != 0:
+        return failed("RESULT_COMMIT_NOT_ON_PUBLISHED_BRANCH")
+
+    blob_at_commit = queue_git(["rev-parse", "--verify", f"{selected_commit}:{expected_path}"])
+    if blob_at_commit.returncode != 0:
+        return failed("RESULT_PATH_NOT_FOUND_AT_COMMIT")
+    resolved_blob = blob_at_commit.stdout.strip()
+    if blob_hint and blob_hint != resolved_blob:
+        return failed("RESULT_BLOB_SHA_MISMATCH")
+
+    blob = queue_git(["cat-file", "-p", resolved_blob])
+    attempts.append({
+        "method": "canonical_result_blob",
+        "status": "PASS" if blob.returncode == 0 else "FAIL",
+        "detail": redact_sensitive_text(blob.stdout[-300:], max_length=300),
+    })
+    if blob.returncode != 0 or not blob.stdout:
+        return failed("RESULT_BLOB_UNREADABLE")
+
+    payload, meta = decode(
+        blob.stdout, expected_path, RESULT_BRANCH, selected_commit,
+        resolved_blob, f"git_cat_file:{branch_ref}:{expected_path}", attempts,
+    )
+    if payload is None:
+        return None, meta
+    if payload.get("job_id") != job_id:
+        return failed("RESULT_JOB_ID_MISMATCH")
+    if payload.get("schema") != "edarsahub.worker-result.v2":
+        return failed("RESULT_SCHEMA_INVALID")
+    if payload.get("status") not in VALID_RESULT_STATUSES:
+        return failed("RESULT_NOT_TERMINAL")
+    if payload.get("production_touched") is not False:
+        return failed("RESULT_PRODUCTION_PROVENANCE_INVALID")
+    meta.update({
+        "source_result_read_status": "RESULT_READ_OK",
+        "source_result_path": expected_path,
+        "source_result_branch": RESULT_BRANCH,
+        "source_result_commit": selected_commit,
+        "source_result_blob_sha": resolved_blob,
+    })
+    return payload, meta
 
 def decode(text: str, path: str, branch: str, commit: str, blob_sha: str, loader: str, attempts: list[dict[str, str]]) -> tuple[dict[str, Any] | None, dict[str, Any]]:
     sha = hashlib.sha256(text.encode("utf-8")).hexdigest()
