@@ -1,0 +1,44 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 10,
+        "paths": [
+          "backend/modules/worker_ingress/semantic_capabilities.py"
+        ],
+        "search_terms": [
+          "PytestCertificationSuite",
+          "WORKER_PYTEST_CERTIFICATION_READONLY",
+          "FIN_MARGENES_RBAC"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-4226EF983757CED7E9E4077E",
+  "mode": "READ_ONLY",
+  "objective": "Diagnostico READ_ONLY puntual de discrepancia entre SHA del archivo semantic_capabilities.py obtenido del commit Edarsahub_Desarrollo y SHA local que rechaza DEVELOPMENT_MUTATION_BOUNDED. Identificar si existe cambio local no committed, encoding, line ending o contenido distinto; informar SHA-256 local real y estado Git de ese archivo, sin editar ni ejecutar reconciliacion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
