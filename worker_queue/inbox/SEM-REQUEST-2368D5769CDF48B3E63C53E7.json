@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "tools/mirror_sync/worker_cross_domain_handoff.py",
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/tests/test_worker_universal_multichat_handoff_p1.py",
+          "backend/tests/test_worker_universal_multichat_handoff_p2.py"
+        ],
+        "search_terms": [
+          "HANDOFF_SUCCESSOR_ID_FIELDS_INVALID",
+          "update_pending_handoff",
+          "register_handoff_successor",
+          "WORKER_PYTEST_CERTIFICATION_READONLY"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-2368D5769CDF48B3E63C53E7",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-FINMARGENESRBA-WORKERCONTROLP-CE446F31DDCB9E75 FIN_MARGENES_RBAC->WORKER_CONTROL_PLANE] Registrar dependencia tecnica de Gate 3 FIN_MARGENES_RBAC: el catalogo actual de pytest solo ofrece suites fijas sin suite de Margenes. Solicitar al dominio WORKER_CONTROL_PLANE definir via capacidades canonicas una certificacion hermetica READ_ONLY que ejecute pruebas positivas y negativas para aprobar/aplicar/configurar margenes, aislamiento empresa sucursal y fail-closed; preservar RO, no modificar codigo ni produccion y no duplicar workers.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
