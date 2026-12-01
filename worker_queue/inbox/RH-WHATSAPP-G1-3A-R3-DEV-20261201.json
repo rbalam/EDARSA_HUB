@@ -1,0 +1,65 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    return _NEXT_STATE.get((state, command))\n",
+      "path": "backend/modules/rh/whatsapp_attendance.py",
+      "replacement": "    return _NEXT_STATE.get((state, command))\n\n\n\ndef verify_twilio_webhook_signature(\n    *,\n    auth_token: str,\n    signature: str,\n    request_url: str,\n    configured_public_url: str,\n    params: object,\n) -> bool:\n    \"\"\"Valida firma entrante con RequestValidator oficial y URL HTTPS fijada.\"\"\"\n    from collections.abc import Mapping\n    from urllib.parse import urlsplit\n\n    if not all(isinstance(v, str) and v.strip() for v in (\n        auth_token, signature, request_url, configured_public_url\n    )):\n        return False\n    if request_url != configured_public_url:\n        return False\n    try:\n        parsed = urlsplit(configured_public_url)\n        if (\n            parsed.scheme.lower() != \"https\"\n            or not parsed.hostname\n            or parsed.username is not None\n            or parsed.password is not None\n            or parsed.fragment\n            or not isinstance(params, Mapping)\n        ):\n            return False\n        from twilio.request_validator import RequestValidator\n        return bool(RequestValidator(auth_token).validate(\n            configured_public_url, dict(params), signature\n        ))\n    except Exception:\n        return False\n\n\ndef _normalize_positive_ids(values: object) -> set[int] | None:\n    \"\"\"Normaliza IDs efectivos; cualquier valor invalido cierra el acceso.\"\"\"\n    if not isinstance(values, (list, tuple, set, frozenset)) or not values:\n        return None\n    normalized: set[int] = set()\n    for value in values:\n        if isinstance(value, bool):\n            return None\n        if isinstance(value, int):\n            number = value\n        elif isinstance(value, str) and value.isdigit():\n            number = int(value)\n        else:\n            return None\n        if number <= 0:\n            return None\n        normalized.add(number)\n    return normalized or None\n\n\ndef resolve_explicit_attendance_identity(\n    *,\n    sender_phone: str,\n    link_records: object,\n    allowed_empresa_ids: object,\n    allowed_sucursal_ids: object,\n) -> dict[str, int]:\n    \"\"\"Resuelve solo vinculo explicito, unico, activo, verificado y dentro del RBAC.\n\n    No busca por nombre/email, no crea vinculos y no infiere PersonaID.\n    Los registros deben provenir de una futura consulta al catalogo canonico autorizado.\n    \"\"\"\n    if not isinstance(sender_phone, str) or not re.fullmatch(r\"\\+[1-9]\\d{7,14}\", sender_phone):\n        raise ValueError(\"WHATSAPP_PHONE_E164_INVALID\")\n    if not isinstance(link_records, (list, tuple)):\n        raise ValueError(\"WHATSAPP_IDENTITY_LINKS_INVALID\")\n    matches = [\n        row for row in link_records\n        if isinstance(row, dict) and row.get(\"telefono_e164\") == sender_phone\n    ]\n    if len(matches) != 1:\n        raise ValueError(\"WHATSAPP_IDENTITY_LINK_NOT_UNIQUE\")\n    row = matches[0]\n    if row.get(\"activo\") is not True:\n        raise ValueError(\"WHATSAPP_IDENTITY_LINK_INACTIVE\")\n    if row.get(\"vinculo_explicito\") is not True or row.get(\"telefono_verificado\") is not True:\n        raise ValueError(\"WHATSAPP_IDENTITY_LINK_NOT_VERIFIED\")\n\n    ids: dict[str, int] = {}\n    for field in (\"colaborador_id\", \"persona_id\", \"empresa_id\", \"sucursal_id\"):\n        value = row.get(field)\n        if isinstance(value, bool) or not isinstance(value, (int, str)):\n            raise ValueError(\"WHATSAPP_IDENTITY_LINK_INCOMPLETE\")\n        if isinstance(value, str) and not value.isdigit():\n            raise ValueError(\"WHATSAPP_IDENTITY_LINK_INCOMPLETE\")\n        number = int(value)\n        if number <= 0:\n            raise ValueError(\"WHATSAPP_IDENTITY_LINK_INCOMPLETE\")\n        ids[field] = number\n\n    empresas = _normalize_positive_ids(allowed_empresa_ids)\n    sucursales = _normalize_positive_ids(allowed_sucursal_ids)\n    if empresas is None or sucursales is None:\n        raise ValueError(\"WHATSAPP_IDENTITY_SCOPE_EMPTY_OR_INVALID\")\n    if ids[\"empresa_id\"] not in empresas or ids[\"sucursal_id\"] not in sucursales:\n        raise ValueError(\"WHATSAPP_IDENTITY_OUT_OF_SCOPE\")\n    return ids\n",
+      "source_sha256": "e40624a191e6b167d1d9264614fb58fb1360cfc8928a3b16ee4e01da804a60fb",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    assert next_journey_state(JourneyState.ACTIVA, \"SALIDA\") is None\n",
+      "path": "backend/tests/test_rh_whatsapp_attendance.py",
+      "replacement": "    assert next_journey_state(JourneyState.ACTIVA, \"SALIDA\") is None\n\n\n\ndef _identity_row(**overrides):\n    row = {\n        \"telefono_e164\": \"+5219991234567\",\n        \"colaborador_id\": 17,\n        \"persona_id\": 9001,\n        \"empresa_id\": 2,\n        \"sucursal_id\": 8,\n        \"activo\": True,\n        \"vinculo_explicito\": True,\n        \"telefono_verificado\": True,\n    }\n    row.update(overrides)\n    return row\n\n\ndef test_twilio_signature_uses_official_validator_and_exact_https_url(monkeypatch):\n    import sys\n    import types\n    from modules.rh.whatsapp_attendance import verify_twilio_webhook_signature\n\n    captured = {}\n    class FakeRequestValidator:\n        def __init__(self, token):\n            captured[\"token\"] = token\n        def validate(self, url, params, signature):\n            captured.update(url=url, params=params, signature=signature)\n            return True\n\n    twilio_module = types.ModuleType(\"twilio\")\n    validator_module = types.ModuleType(\"twilio.request_validator\")\n    validator_module.RequestValidator = FakeRequestValidator\n    twilio_module.request_validator = validator_module\n    monkeypatch.setitem(sys.modules, \"twilio\", twilio_module)\n    monkeypatch.setitem(sys.modules, \"twilio.request_validator\", validator_module)\n\n    url = \"https://erp.example.com/api/rh/whatsapp/webhook\"\n    assert verify_twilio_webhook_signature(\n        auth_token=\"test-token\", signature=\"signed-value\",\n        request_url=url, configured_public_url=url,\n        params={\"From\": \"whatsapp:+5219991234567\", \"Body\": \"ENTRADA\"},\n    ) is True\n    assert captured[\"token\"] == \"test-token\"\n    assert captured[\"url\"] == url\n\n\ndef test_twilio_signature_rejects_host_mismatch_and_non_https():\n    from modules.rh.whatsapp_attendance import verify_twilio_webhook_signature\n    assert not verify_twilio_webhook_signature(\n        auth_token=\"token\", signature=\"sig\",\n        request_url=\"https://evil.example/webhook\",\n        configured_public_url=\"https://erp.example/webhook\", params={},\n    )\n    assert not verify_twilio_webhook_signature(\n        auth_token=\"token\", signature=\"sig\",\n        request_url=\"http://erp.example/webhook\",\n        configured_public_url=\"http://erp.example/webhook\", params={},\n    )\n\n\ndef test_explicit_identity_resolution_requires_one_verified_link_and_scope():\n    from modules.rh.whatsapp_attendance import resolve_explicit_attendance_identity\n    result = resolve_explicit_attendance_identity(\n        sender_phone=\"+5219991234567\", link_records=[_identity_row()],\n        allowed_empresa_ids=[\"2\"], allowed_sucursal_ids=[8],\n    )\n    assert result == {\n        \"colaborador_id\": 17, \"persona_id\": 9001,\n        \"empresa_id\": 2, \"sucursal_id\": 8,\n    }\n\n\ndef test_explicit_identity_rejects_ambiguous_inactive_or_unverified_links():\n    import pytest\n    from modules.rh.whatsapp_attendance import resolve_explicit_attendance_identity\n    base = dict(sender_phone=\"+5219991234567\", allowed_empresa_ids=[2], allowed_sucursal_ids=[8])\n    with pytest.raises(ValueError, match=\"NOT_UNIQUE\"):\n        resolve_explicit_attendance_identity(link_records=[_identity_row(), _identity_row()], **base)\n    with pytest.raises(ValueError, match=\"INACTIVE\"):\n        resolve_explicit_attendance_identity(link_records=[_identity_row(activo=False)], **base)\n    with pytest.raises(ValueError, match=\"NOT_VERIFIED\"):\n        resolve_explicit_attendance_identity(link_records=[_identity_row(telefono_verificado=False)], **base)\n\n\ndef test_explicit_identity_rejects_invalid_phone_and_out_of_scope():\n    import pytest\n    from modules.rh.whatsapp_attendance import resolve_explicit_attendance_identity\n    with pytest.raises(ValueError, match=\"E164_INVALID\"):\n        resolve_explicit_attendance_identity(\n            sender_phone=\"9991234567\", link_records=[_identity_row()],\n            allowed_empresa_ids=[2], allowed_sucursal_ids=[8],\n        )\n    with pytest.raises(ValueError, match=\"OUT_OF_SCOPE\"):\n        resolve_explicit_attendance_identity(\n            sender_phone=\"+5219991234567\", link_records=[_identity_row()],\n            allowed_empresa_ids=[3], allowed_sucursal_ids=[8],\n        )\n",
+      "source_sha256": "3cc6c24de2eed99d1407dd02bd7a3d7f57947552705758cfbd4c2f4a10973d32",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-RH-WHATSAPP-ASISTENCIA-G1-3A-R3-20261201",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/rh/whatsapp_attendance.py",
+        "backend/tests/test_rh_whatsapp_attendance.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_rh_whatsapp_attendance.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "RH-WHATSAPP-G1-3A-R3-DEV-20261201",
+  "mode": "MUTATION",
+  "objective": "Implementar exclusivamente contratos puros de seguridad para RH WhatsApp: validar firma entrante Twilio con su RequestValidator oficial y URL HTTPS publica exacta; resolver solo vinculo telefonico explicito, unico, activo y verificado hacia ColaboradorID+PersonaID+EmpresaID+SucursalID con scope empresa/sucursal fail-closed. No webhook endpoint, tablas, SQL ni mensajes reales. Solo los dos archivos RH existentes y pruebas en Desarrollo.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "RH",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "RH"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
