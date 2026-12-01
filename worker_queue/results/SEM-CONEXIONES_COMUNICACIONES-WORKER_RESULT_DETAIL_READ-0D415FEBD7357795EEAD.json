@@ -1,0 +1,75 @@
+{
+  "base_sha": "a6ffc96614f668c884c93ff146d36e8831f129ca",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-01T02:34:24Z",
+  "execution_base_sha": "a6ffc96614f668c884c93ff146d36e8831f129ca",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-CONEXIONES_COMUNICACIONES-WORKER_RESULT_DETAIL_READ-0D415FEBD7357795EEAD",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-01T02:36:38Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [
+          "check_failed:pytest"
+        ],
+        "certification": "NOT_CERTIFIED",
+        "evidence_availability": {
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "repository_contract_evidence": "NOT_APPLICABLE",
+          "sql_readonly_evidence": "NOT_APPLICABLE",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "FAILED_RESULT_NO_STRUCTURED_EVIDENCE",
+        "evidence_truncated": false,
+        "failed_checks": [
+          {
+            "assertion_lines": [
+              "E   AssertionError: assert 'UPDATE x SET' not in 'SET NOCOUNT...END CATCH;\\n'",
+              "E     'UPDATE x SET' is contained here:",
+              "E       codigo);",
+              "E        UPDATE x SET nombre=p.nombre,modulo=N'COMMUNICATIONS',descripcion=p.descripcion,activo=1,fecha_ultima_actualizacion=SYSDATETIME() FROM dbo.Sistema_RBAC_Permisos x JOIN @Permisos p ON p.codigo=x.codigo;",
+              "E     ?  ++++++++++++",
+              "E        INSERT INTO dbo.Sistema_RBAC_RolesPermisos(rol_permiso_id,rol_id,permiso_id,activo,fecha_alta)",
+              "E        SELECT NEWID(),r.rol_id,p.permiso_id,1,SYSDATETIME() FROM dbo.Sistema_RBAC_Roles r CROSS JOIN dbo.Sistema_RBAC_Permisos p...",
+              "E     ...Full output truncated (5 lines hidden), use '-vv' to show",
+              "FAILED tests/test_communications_gate5d_migration_provenance_r2.py::test_forward_records_only_gate5d_created_rbac_ids"
+            ],
+            "output": "============================= test session starts ==============================\nplatform linux -- Python 3.11.18, pytest-9.0.2, pluggy-1.6.0\nrootdir: /tmp/edarsahub-worker-jobs/GATE5D-COMMUNICATIONS-PROVENANCE-ROLLBACK-SAFE-R2-INTEGRATE/backend\nconfigfile: pytest.ini\nplugins: asyncio-1.4.0, anyio-4.12.1\nasyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function\ncollected 19 items\n\ntests/test_communications_gate5d_migration_provenance_r2.py F..          [ 15%]\ntests/test_communications_gate5d_sql_first.py ....                       [ 36%]\ntests/test_worker_sql_migration_development_capability.py ............   [100%]\n\n=================================== FAILURES ===================================\n______________ test_forward_records_only_gate5d_created_rbac_ids _______________\ntests/test_communications_gate5d_migration_provenance_r2.py:15: in test_forward_records_only_gate5d_created_rbac_ids\n    assert \"UPDATE x SET\" not in sql\nE   AssertionError: assert 'UPDATE x SET' not in 'SET NOCOUNT...END CATCH;\\n'\nE     \nE     'UPDATE x SET' is contained here:\nE       codigo);\nE        UPDATE x SET nombre=p.nombre,modulo=N'COMMUNICATIONS',descripcion=p.descripcion,activo=1,fecha_ultima_actualizacion=SYSDATETIME() FROM dbo.Sistema_RBAC_Permisos x JOIN @Permisos p ON p.codigo=x.codigo;\nE     ?  ++++++++++++\nE        INSERT INTO dbo.Sistema_RBAC_RolesPermisos(rol_permiso_id,rol_id,permiso_id,activo,fecha_alta)\nE        SELECT NEWID(),r.rol_id,p.permiso_id,1,SYSDATETIME() FROM dbo.Sistema_RBAC_Roles r CROSS JOIN dbo.Sistema_RBAC_Permisos p...\nE     \nE     ...Full output truncated (5 lines hidden), use '-vv' to show\n=========================== short test summary info ============================\nFAILED tests/test_communications_gate5d_migration_provenance_r2.py::test_forward_records_only_gate5d_created_rbac_ids\n========================= 1 failed, 18 passed in 0.74s =========================",
+            "returncode": 1,
+            "status": "FAIL",
+            "type": "pytest"
+          }
+        ],
+        "files_changed": [
+          "backend/database/migrations/20260909_002_communications_queue_rbac.sql",
+          "backend/database/migrations/20260909_002_communications_queue_rbac_rollback.sql",
+          "backend/tests/test_communications_gate5d_migration_provenance_r2.py"
+        ],
+        "percent_complete": 80,
+        "production_touched": false,
+        "quality_gate": "FAIL",
+        "result_status": "GIT_TESTS_FAILED",
+        "source_completed_at_utc": "2026-12-01T02:33:33Z",
+        "source_job_id": "GATE5D-COMMUNICATIONS-PROVENANCE-ROLLBACK-SAFE-R2-INTEGRATE",
+        "source_terminal": true,
+        "tests": "FAIL"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-01T02:34:24Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
