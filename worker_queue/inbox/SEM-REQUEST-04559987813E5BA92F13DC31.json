@@ -1,0 +1,58 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 65,
+        "paths": [
+          "backend/core/scheduler/locks/sql_lock_repository.py",
+          "backend/core/scheduler/locks/distributed_lock.py",
+          "backend/core/sql_first/",
+          "backend/modules/api_connections/",
+          "backend/core/rbac_sql/"
+        ],
+        "search_terms": [
+          "EXPECTED_LOGIN",
+          "HRLectura",
+          "get_sql_connection",
+          "SQLLockRepository",
+          "Scheduler_DistributedLocks",
+          "principal",
+          "CREATE_USER",
+          "GRANT",
+          "DENY",
+          "ALTER",
+          "CONTROL",
+          "service_identity",
+          "service_principal"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-04559987813E5BA92F13DC31",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-INTEGRATIONSTO-SECRBAC-846D67CA1C3B8F57 INTEGRATIONS_TOAST->SEC_RBAC] Escalar a SEC_RBAC el hallazgo certificado de exceso de privilegios efectivos HRLectura sobre dbo.Scheduler_DistributedLocks (ALTER, CONTROL, TAKE OWNERSHIP, UNMASK, INSERT, UPDATE, DELETE). Evidencia terminal SEM-REQUEST-16383F4D2B6A041D2C23EF0F. Definir remediacion coordinada con SCHEDULER y CONEXIONES_COMUNICACIONES: identidad writer canonica de minimo privilegio, inventario de consumidores, migracion reversible y certificacion sin interrumpir NetPay, MPro ni SR. No repetir auditoria, no revocar ni otorgar permisos, no cambiar credenciales, no DDL/DML ni Produccion. Mantener Gate 5C3 bloqueado para activacion hasta plan autorizado.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
