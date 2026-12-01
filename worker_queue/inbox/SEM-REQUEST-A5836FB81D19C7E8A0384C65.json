@@ -1,0 +1,41 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "profile_code": "CENTRO_CONTROL_ALERTS_SUMMARY",
+      "queries": [
+        {
+          "name": "alertas_sistema_por_severidad",
+          "sql": "SELECT ISNULL(Severidad, 'info') AS severidad, ISNULL(Modulo, 'sistema') AS modulo, COUNT_BIG(*) AS total_alertas, COALESCE(SUM(CASE WHEN ISNULL(Acknowledged, 0) = 0 THEN 1 ELSE 0 END), 0) AS activas FROM dbo.Alertas_Sistema GROUP BY ISNULL(Severidad, 'info'), ISNULL(Modulo, 'sistema') ORDER BY severidad, modulo"
+        }
+      ],
+      "source": "EDARSAHUB",
+      "type": "sql_readonly_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-A5836FB81D19C7E8A0384C65",
+  "mode": "READ_ONLY_SQL",
+  "objective": "Completar Gate 0 supervision global mediante perfil SQL canonico de resumen de alertas Centro de Control, solo agregados, sin PII ni cambios. Reutilizar evidencia Worker Operations ya certificada.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CENTRO_CONTROL",
+    "conflict_domains": [
+      "CENTRO_CONTROL"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
