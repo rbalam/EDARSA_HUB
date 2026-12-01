@@ -1,0 +1,64 @@
+{
+  "actions": [
+    {
+      "anchor": "    if code == \"GATE_AUTHORIZATION_LIFECYCLE\":\n",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "    if code == \"PREPARED_CHANGE_LIFECYCLE\":\n        from tools.mirror_sync import worker_lifecycle_recovery as lifecycle_mod\n\n        action_modes = {\n            \"INSPECT_RESERVATIONS\": \"READ_ONLY\",\n            \"GET\": \"READ_ONLY\",\n            \"RESERVE\": \"MUTATION\",\n            \"RELEASE_RESERVATION\": \"MUTATION\",\n            \"PREPARE\": \"MUTATION\",\n            \"RELEASE_PREPARED\": \"MUTATION\",\n        }\n        return {\n            \"required_fields\": list(_BASE_REQUIRED_OBJECTIVE_FIELDS),\n            \"required_constraints\": [],\n            \"allowed_operations\": sorted(_DEV_ALLOWED_OPERATIONS),\n            \"actions\": sorted(action_modes),\n            \"action_modes\": action_modes,\n            \"action_required_constraints\": {\n                \"INSPECT_RESERVATIONS\": [],\n                \"GET\": [\"prepared_id\"],\n                \"RESERVE\": [\"request_key\", \"paths\", \"base_head_sha\", \"source_sha256\"],\n                \"RELEASE_RESERVATION\": [\"reservation_id\", \"reason\"],\n                \"PREPARE\": [\"request_key\", \"base_head_sha\", \"change_spec\", \"verification_tests\", \"rollback_plan\"],\n                \"RELEASE_PREPARED\": [\"prepared_id\", \"reason\"],\n            },\n            \"formats\": {\n                \"action\": \"|\".join(sorted(action_modes)),\n                \"prepared_id\": _G3_JOB_ID.pattern,\n                \"reservation_id\": _G3_JOB_ID.pattern,\n                \"request_key\": _G3_JOB_ID.pattern,\n                \"package_sha256\": _DEV_SHA256_RE.pattern,\n                \"source_sha256\": _DEV_SHA256_RE.pattern,\n                \"base_head_sha\": r\"^[0-9a-f]{40}$\",\n                \"path\": _G3_PATH.pattern,\n            },\n            \"limits\": {\n                \"max_changes\": _DEV_MAX_CHANGES,\n                \"max_verification_tests\": _DEV_MAX_TESTS,\n                \"max_text_bytes\": _DEV_MAX_TEXT_BYTES,\n                \"prepared_ttl_minutes_range\": [lifecycle_mod._PREPARED_MIN_TTL_MINUTES, lifecycle_mod._PREPARED_MAX_TTL_MINUTES],\n                \"reservation_ttl_minutes_range\": [lifecycle_mod._PREPARED_MIN_TTL_MINUTES, lifecycle_mod._RESERVATION_MAX_TTL_MINUTES],\n                \"reserve_files_default\": False,\n                \"prepared_package_executable\": False,\n                \"auto_publish\": False,\n                \"get_verifies_package_digest_and_live_source_sha\": True,\n                \"release_owner_or_superadmin_only\": True,\n                \"production_allowed\": False,\n            },\n            \"ownership\": ownership,\n            \"safe_example\": {\n                \"objective\": \"Inspeccionar reservas sin modificar archivos.\",\n                \"bounded_context\": \"LOGISTICS\",\n                \"mode\": \"READ_ONLY\",\n                \"capability\": code,\n                \"constraints\": {\"action\": \"INSPECT_RESERVATIONS\"},\n            },\n        }\n\n",
+      "source_sha256": "02155651b198a200996069944c4cfb536d3d2ba41164b5a3443bd18ad38f8391",
+      "type": "insert_before"
+    },
+    {
+      "anchor": "                # Reassess legacy generic certifications once under the current\n",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "                # Revalidate returned dependencies against their current canonical result.\n                # Missing local files are not inferred; only an existing invalid artifact fails closed.\n                old_jid = _clean(record.get(\"resolution_job_id\"))\n                old_result_path = qroot / \"results\" / f\"{old_jid}.json\" if old_jid else None\n                if record.get(\"dependency_satisfied\") is True and old_result_path is not None and old_result_path.is_file():\n                    current_read = result_reader.read_canonical_result(old_result_path, expected_job_id=old_jid)\n                    if not current_read.terminal_result_valid:\n                        old_evidence = record.get(\"evidence_link\")\n                        old_certification = record.get(\"certification\")\n                        record[\"previous_evidence_link\"] = old_evidence\n                        record[\"previous_certification\"] = old_certification\n                        record[\"evidence_link\"] = None\n                        record[\"certification\"] = \"NOT_CERTIFIED\"\n                        record[\"dependency_satisfied\"] = False\n                        record[\"lifecycle_state\"] = \"ESCALATED_HUMAN_REQUIRED\"\n                        record[\"next_allowed_action\"] = \"RECONCILE_RESULT_EVIDENCE\"\n                        record[\"requires_human_intervention\"] = True\n                        record[\"human_intervention_reason\"] = \"The current canonical result artifact is not terminally valid.\"\n                        record[\"has_executor\"] = False\n                        record[\"executor_status\"] = \"CONTRADICTORY_RESULT_ARTIFACT\"\n                        record[\"exception_code\"] = \"HANDOFF_RESULT_EVIDENCE_CONTRADICTORY\"\n                        record[\"exception_reason\"] = current_read.state\n                        record[\"updated_at_utc\"] = utc_now()\n                        _append_history(record, \"RETURNED_RESULT_REVALIDATION_FAILED\", details={\n                            \"resolution_job_id\": old_jid,\n                            \"result_integrity_state\": current_read.state,\n                            \"result_sha256\": current_read.result_sha256,\n                            \"previous_certification\": old_certification,\n                            \"preserved_previous_evidence\": isinstance(old_evidence, Mapping),\n                        })\n                        save_handoff(record, state_root=qroot)\n                        reclassified_ids.append(hid)\n                        continue\n\n",
+      "source_sha256": "3844bb7051741752af4833ba999b88311ba1973fd093069bba5f552bd2f30978",
+      "type": "insert_before"
+    }
+  ],
+  "authorization_ref": "GO-LOGISTICS-G4-PREPARED-CONTRACT-HANDOFF-REVALIDATION-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "tools/mirror_sync/worker_cross_domain_handoff.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_aap07_prepared_change_and_reservations.py",
+        "backend/tests/test_worker_universal_multichat_handoff_p2.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F89BCD68EDAFA0BE9E2569B6",
+  "mode": "MUTATION",
+  "objective": "LOGISTICS G4: expose PREPARED_CHANGE_LIFECYCLE dynamic contract and fail-closed revalidation of returned handoffs against canonical result artifacts.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "LOGISTICS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "LOGISTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
