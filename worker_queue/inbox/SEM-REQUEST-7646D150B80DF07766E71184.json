@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/production_quality/",
+          "backend/tests/",
+          "frontend/src/"
+        ],
+        "search_terms": [
+          "ProductionQuality",
+          "Production_QualityStandard",
+          "QualityDecisionCode",
+          "MeasurementCreate",
+          "QualityActionType",
+          "TenantScope",
+          "production_quality",
+          "production-quality",
+          "sensory",
+          "organoleptic"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-7646D150B80DF07766E71184",
+  "mode": "READ_ONLY",
+  "objective": "Gate 2 focalizado: identificar contratos y símbolos del motor production_quality para diseñar Line Check como interfaz especializada; localizar estados de decisión, mediciones sensoriales, evidencias, calibración, alcance RBAC, reproceso, excepciones y liberación; determinar brechas de contrato sin duplicar motor ni modificar archivos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "LINE_CHECK",
+    "conflict_domains": [
+      "LINE_CHECK"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
