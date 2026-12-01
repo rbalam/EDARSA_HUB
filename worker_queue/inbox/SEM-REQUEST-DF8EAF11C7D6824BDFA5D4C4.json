@@ -1,0 +1,62 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 80,
+        "paths": [
+          "backend/core/scheduler/locks/sql_lock_repository.py",
+          "backend/core/scheduler/locks/distributed_lock.py",
+          "backend/core/sql_first/connection_factory.py",
+          "backend/core/sql_first/db.py",
+          "backend/tests/test_worker_scheduler_lock_permissions_profile.py",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "SQLLockRepository",
+          "Scheduler_DistributedLocks",
+          "EXPECTED_LOGIN",
+          "get_sql_connection",
+          "HRLectura",
+          "ensure_table_exists",
+          "acquire",
+          "heartbeat",
+          "cleanup_expired",
+          "service_principal",
+          "connection_factory",
+          "permission",
+          "NetPay",
+          "SoftRestaurant",
+          "rollback",
+          "lease"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-DF8EAF11C7D6824BDFA5D4C4",
+  "mode": "READ_ONLY",
+  "objective": "SEC_RBAC: producir resolución técnica específica para el bloqueo Toast Gate 5C3, sin repetir la matriz SQL ya certificada ni las auditorías genéricas. Usar evidencia ya certificada SEM-REQUEST-16383F4D2B6A041D2C23EF0F, SEM-REQUEST-01881B3953DD7D5FB84327B1 y SEM-REQUEST-04559987813E5BA92F13DC31. Auditar únicamente contratos de código de conexión SQL y repositorio Scheduler para responder: (1) identidad SQL real usada por SQLLockRepository; (2) si existe ya identidad writer separada reutilizable; (3) permisos mínimos exactos que requieren acquire/heartbeat/release/cleanup_expired/ensure_table_exists; (4) si ensure_table_exists intenta DDL bajo HRLectura y por qué es inconsistente; (5) inventario de consumidores/impacto NetPay, MPro, SoftRestaurant y otros jobs; (6) plan reversible por fases para identidad de servicio separada, migración de consumidor, grants mínimos y rollback; (7) pruebas de regresión y evidencia de no tocar Producción. No leer secretos ni valores de configuración, no ejecutar SQL, no modificar permisos/código, no cambiar credenciales, no tocar Producción. Separar hechos comprobados de hipótesis y no inventar grants que no estén demostrados.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
