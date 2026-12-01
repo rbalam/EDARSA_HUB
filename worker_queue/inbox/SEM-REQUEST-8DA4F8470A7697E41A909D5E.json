@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "tools/mirror_sync/worker_result_semantic_extract.py",
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/modules/worker_ingress/service.py"
+        ],
+        "search_terms": [
+          "source_result",
+          "blob_sha",
+          "result_path",
+          "result_reader",
+          "read_result",
+          "worker_results"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-8DA4F8470A7697E41A909D5E",
+  "mode": "READ_ONLY",
+  "objective": "Auditoria focalizada del lector canonico de resultados Worker tras evidencia SOURCE_RESULT_READ_FAILED. Identificar ruta y funcion que resuelve resultados por branch path o blob SHA, reglas de autenticidad, validacion job_id/hash y causa de CANNOT_READ_SOURCE_RESULT_ARTIFACT. Determinar cambio minimo reversible para leer JSON terminal sin permitir rutas arbitrarias ni escrituras. No repetir auditorias generales, no modificar archivos, no acceder a Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_INGRESS",
+    "conflict_domains": [
+      "WORKER_INGRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
