@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "b461e195e201dbb4ddb900531d67b6c44c178da7",
-  "generated_at_utc": "2026-12-01T05:06:41Z",
+  "generated_at_utc": "2026-12-01T05:08:01Z",
   "history": {
     "done_total_local": 2962,
     "pending_total_local": 0,
@@ -16,43 +16,25 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 3497,
+      "age_seconds": 3578,
       "job_id": "SEM-REQUEST-00076A0FE019FF149ECE3D65",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3575,
-      "job_id": "SEM-REQUEST-42099A2A40AD045D29E10057",
-      "reason": null,
-      "state": "RESULT_READY"
-    },
-    {
-      "age_seconds": 3563,
-      "job_id": "SEM-REQUEST-7E0DFD182ADDFCF19FE7FFE3",
-      "reason": null,
-      "state": "RESULT_READY"
-    },
-    {
-      "age_seconds": 3469,
+      "age_seconds": 3550,
       "job_id": "SEM-REQUEST-C1D3E4F5EC2F16738D81286E",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3578,
-      "job_id": "SEM-REQUEST-D1CFF21E4B8F80603F07F46E",
-      "reason": null,
-      "state": "RESULT_READY"
-    },
-    {
-      "age_seconds": 3458,
+      "age_seconds": 3538,
       "job_id": "SEM-REQUEST-FB52CBE3F518D9E81E800C87",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3511,
+      "age_seconds": 3591,
       "job_id": "SEM-WORKER_INGRESS-REPOSITORY_CONTRACT_AUDIT_BOUNDE-07C59A3A954D758980AE",
       "reason": null,
       "state": "RESULT_READY"
@@ -66,14 +48,14 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 7,
+  "queue_result_ready_recent": 4,
   "queue_running": 0,
   "remote_development_sha": "b461e195e201dbb4ddb900531d67b6c44c178da7",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-01T05:06:27Z",
-    "last_receive_utc": "2026-12-01T05:06:37Z",
+    "last_cycle_utc": "2026-12-01T05:07:57Z",
+    "last_receive_utc": "2026-12-01T05:07:52Z",
     "last_terminal_utc": "2026-12-01T04:09:02Z",
     "pid": "87",
     "runtime_fingerprint": {
