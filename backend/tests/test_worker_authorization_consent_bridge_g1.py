@@ -981,6 +981,23 @@ def test_sql_connections_8of10_exact_context_ownership():
     assert "backend/core/" not in sem_caps._G3_ROOTS
 
 
+def test_logistics_gate4b_exact_context_ownership():
+    targets = frozenset({
+        "backend/database/migrations/20260930_001_logistica_multimodal_foundation.sql",
+        "backend/database/migrations/20260930_001_logistica_multimodal_foundation_rollback.sql",
+    })
+    assert sem_caps._dev_context_owned_paths("LOGISTICS") == targets
+    for target in targets:
+        assert sem_caps._dev_validate_path(target, context="LOGISTICS") == target
+        for domain in ("WORKER_CONTROL_PLANE", "COMERCIAL_POS", "RH", "FINANZAS_CXP", "CAVA_SOCIOS", None):
+            with pytest.raises(sem_caps.SemanticCapabilityError):
+                sem_caps._dev_validate_path(target, context=domain)
+    for path in ("backend/database/migrations/20260930_001_logistica_multimodal_foundation.sql.bak", "backend/database/migrations/unrelated.sql"):
+        with pytest.raises(sem_caps.SemanticCapabilityError):
+            sem_caps._dev_validate_path(path, context="LOGISTICS")
+    assert "backend/database/migrations/" not in sem_caps._G3_ROOTS
+
+
 def _sample_signed_gate_package(
     *,
     head_sha: str,

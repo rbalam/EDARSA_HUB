@@ -805,6 +805,10 @@ _DEV_CONTEXT_PATH_OWNERSHIP: dict[str, frozenset[str]] = {
         "backend/database/migrations/20261129_001_cava_socios_physical_discrepancy_cases.sql",
         "backend/database/migrations/20261129_001_cava_socios_physical_discrepancy_cases_rollback.sql",
     }),
+    "LOGISTICS": frozenset({
+        "backend/database/migrations/20260930_001_logistica_multimodal_foundation.sql",
+        "backend/database/migrations/20260930_001_logistica_multimodal_foundation_rollback.sql",
+    }),
     "RH": frozenset({
         "backend/database/migrations/20261128_002_rh_integridad_case_access.sql",
         "backend/database/migrations/20261128_002_rh_integridad_case_access_rollback.sql",
