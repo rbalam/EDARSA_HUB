@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-A86C7537CB6372169025274F"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-D3F18BF4DA9EE54F68C950F8",
+  "mode": "READ_ONLY",
+  "objective": "Recuperar exclusivamente el detalle ya producido por la auditoría SQL certificada IMP-01A2F, sin ejecutar consultas nuevas ni repetir auditoría. Fuente SEM-REQUEST-A86C7537CB6372169025274F. Se requiere ampliar las 7 columnas restantes de metadata (200/207) para los mismos 7 objetos, manteniendo solo metadatos HRLectura y sin filas/secretos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "IA_ASSISTANT",
+    "conflict_domains": [
+      "IA_ASSISTANT"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
