@@ -1,0 +1,62 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/modules/comercial_v2/ticket_contract.py",
+          "backend/modules/comercial_v2/ticket_snapshot.py",
+          "backend/modules/comercial_v2/schemas.py",
+          "backend/modules/comercial_v2/mappers.py",
+          "backend/modules/comercial_v2/sync_comercial_edarsahub.py",
+          "backend/modules/comercial_v2/repository_comercial_edarsahub.py"
+        ],
+        "search_terms": [
+          "ticket_id",
+          "order_id",
+          "external_id",
+          "revision",
+          "version",
+          "cancel",
+          "refund",
+          "void",
+          "payment",
+          "tip",
+          "discount",
+          "tax",
+          "sync_hash",
+          "last_modified",
+          "currency",
+          "Decimal"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-5C644D1F48F74AF084931F38",
+  "mode": "READ_ONLY",
+  "objective": "Resolver brecha funcional especifica del contrato Toast sin repetir Gate 6A, Gate 6B ni la auditoria general de mappers. Auditar exclusivamente contratos actuales de tickets, ventas detalle y snapshots para determinar si existe soporte reutilizable para identificador externo Toast, revision monotona, cambios parciales, cancelacion, refund y payment/tip/discount/tax, mapeo a Sync_Sales y fecha_operativa. Comparar con evidencia SQL certificada SEM-REQUEST-25AA08D36DC000A07DBD3EE7: PK solo id y ausencia de indice unico compuesto por conexion/unidad/order GUID. Entregar matriz campo API -> modelo canonico -> columna real, indicar cada no soportado y si exige DDL/alteracion con consentimiento separado; estrategia idempotente concurrente y rollback; no asumir DDL ni extender pilot_backfill_sync_sales. Solo codigo y contratos existentes, READ_ONLY, no filas SQL, no LIVE, no DDL/DML, no cambios ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
