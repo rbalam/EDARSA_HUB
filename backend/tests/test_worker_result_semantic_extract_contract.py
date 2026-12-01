@@ -682,6 +682,57 @@ def test_r5b_reader_bridge_uses_canonical_bare_queue_and_verifies_commit_and_blo
     assert branch_meta["source_result_read_status"] == "RESULT_READ_OK"
 
 
+def test_r5c_reader_bridge_prefers_application_repo_remote_for_results(tmp_path, monkeypatch):
+    import json, subprocess
+    from tools.mirror_sync import worker_result_semantic_extract as module
+    job="R5C-APPLICATION-REMOTE"; path=f"worker_queue/results/{job}.json"
+    payload={"schema":"edarsahub.worker-result.v2","job_id":job,"status":"INTEGRATED","certification":"PENDING_AUDIT_EVIDENCE","work_completion":"PENDING_CERTIFICATION","quality_gate":"PASS","tests":"PASS","percent_complete":95,"production_touched":False,"files_changed":["tools/mirror_sync/example.py"],"blockers":[]}
+    remote=tmp_path/"origin.git"; result_repo=tmp_path/"result"; app=tmp_path/"app"
+    subprocess.run(["git","init","--bare",str(remote)],check=True,capture_output=True)
+    subprocess.run(["git","init","-b","worker/results",str(result_repo)],check=True,capture_output=True)
+    for args in [["config","user.email","worker@example.invalid"],["config","user.name","Worker Test"]]: subprocess.run(["git","-C",str(result_repo),*args],check=True)
+    target=result_repo/path; target.parent.mkdir(parents=True); target.write_text(json.dumps(payload),encoding="utf-8")
+    subprocess.run(["git","-C",str(result_repo),"add",path],check=True)
+    subprocess.run(["git","-C",str(result_repo),"commit","-m","fixture"],check=True,capture_output=True)
+    commit=subprocess.run(["git","-C",str(result_repo),"rev-parse","HEAD"],check=True,capture_output=True,text=True).stdout.strip()
+    blob=subprocess.run(["git","-C",str(result_repo),"rev-parse",f"HEAD:{path}"],check=True,capture_output=True,text=True).stdout.strip()
+    subprocess.run(["git","-C",str(result_repo),"push",str(remote),"HEAD:refs/heads/worker/results"],check=True,capture_output=True)
+    subprocess.run(["git","init",str(app)],check=True,capture_output=True)
+    for args in [["config","user.email","app@example.invalid"],["config","user.name","Application Repo"]]: subprocess.run(["git","-C",str(app),*args],check=True)
+    (app/"README.md").write_text("app\n",encoding="utf-8")
+    subprocess.run(["git","-C",str(app),"add","README.md"],check=True)
+    subprocess.run(["git","-C",str(app),"commit","-m","app fixture"],check=True,capture_output=True)
+    subprocess.run(["git","-C",str(app),"remote","add","origin",str(remote)],check=True)
+    monkeypatch.setattr(module,"ROOT",app); monkeypatch.setattr(module,"REMOTE","origin"); monkeypatch.setattr(module,"RESULT_BRANCH","worker/results")
+    assert subprocess.run(["git","-C",str(app),"rev-parse","--verify","origin/worker/results"],check=False,capture_output=True).returncode != 0
+    loaded,meta=module.read_artifact({"source_job_id":job})
+    assert loaded == payload and meta["source_result_read_status"] == "RESULT_READ_OK"
+    assert meta["source_result_commit"] == commit and meta["source_result_blob_sha"] == blob
+    assert meta["source_result_loader"].startswith("git_cat_file:")
+
+
+def test_r5c_reader_bridge_fails_closed_when_application_remote_unavailable(tmp_path, monkeypatch):
+    import json, subprocess
+    from tools.mirror_sync import worker_result_semantic_extract as module
+    job="R5C-FAIL-CLOSED"; path=f"worker_queue/results/{job}.json"
+    payload={"schema":"edarsahub.worker-result.v2","job_id":job,"status":"READ_ONLY_COMPLETE","certification":"CERTIFIED_READ_ONLY","work_completion":"COMPLETE","quality_gate":"PASS","tests":"PASS","percent_complete":100,"production_touched":False,"files_changed":[],"blockers":[]}
+    app=tmp_path/"app"; subprocess.run(["git","init",str(app)],check=True,capture_output=True)
+    for args in [["config","user.email","app@example.invalid"],["config","user.name","Application Repo"]]: subprocess.run(["git","-C",str(app),*args],check=True)
+    (app/"README.md").write_text("app\n",encoding="utf-8"); subprocess.run(["git","-C",str(app),"add","README.md"],check=True)
+    subprocess.run(["git","-C",str(app),"commit","-m","app fixture"],check=True,capture_output=True)
+    bare=app/".git"/"universal-worker-queue"; bare.parent.mkdir(parents=True,exist_ok=True); subprocess.run(["git","init","--bare",str(bare)],check=True,capture_output=True)
+    stale=tmp_path/"stale"; subprocess.run(["git","init","-b","worker/results",str(stale)],check=True,capture_output=True)
+    for args in [["config","user.email","worker@example.invalid"],["config","user.name","Worker Test"]]: subprocess.run(["git","-C",str(stale),*args],check=True)
+    target=stale/path; target.parent.mkdir(parents=True); target.write_text(json.dumps(payload),encoding="utf-8")
+    subprocess.run(["git","-C",str(stale),"add",path],check=True); subprocess.run(["git","-C",str(stale),"commit","-m","stale"],check=True,capture_output=True)
+    commit=subprocess.run(["git","-C",str(stale),"rev-parse","HEAD"],check=True,capture_output=True,text=True).stdout.strip()
+    subprocess.run(["git",f"--git-dir={bare}","fetch",str(stale),f"{commit}:refs/remotes/origin/worker/results"],check=True,capture_output=True)
+    monkeypatch.setattr(module,"ROOT",app); monkeypatch.setattr(module,"REMOTE","origin"); monkeypatch.setattr(module,"RESULT_BRANCH","worker/results")
+    loaded,meta=module.read_artifact({"source_job_id":job})
+    assert loaded is None and meta["source_result_read_status"] == "RESULT_READ_FAILED"
+    assert any(x["method"]=="canonical_result_branch_fetch" and x["status"]=="FAIL" for x in meta["read_attempts"])
+
+
 def test_r5b_reader_bridge_fetches_missing_canonical_results_branch(tmp_path, monkeypatch):
     import json
     import subprocess

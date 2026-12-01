@@ -210,21 +210,33 @@ def read_artifact(request: dict[str, Any]) -> tuple[dict[str, Any] | None, dict[
     if blob_hint and not SHA_RE.fullmatch(blob_hint):
         return failed("INVALID_RESULT_BLOB_SHA")
 
-    queue_git_dir = ROOT / ".git" / "universal-worker-queue"
-    if not (queue_git_dir / "HEAD").is_file():
-        return failed("CANONICAL_QUEUE_GIT_DIR_UNAVAILABLE")
+    main_git_dir = git(["rev-parse", "--git-dir"])
+    if main_git_dir.returncode == 0:
+        # Use the application repository's authenticated canonical remote.
+        def queue_git(args: list[str]) -> subprocess.CompletedProcess[str]:
+            return git(args)
+    else:
+        # Preserve isolated bare-queue support for hermetic callers.
+        queue_git_dir = ROOT / ".git" / "universal-worker-queue"
+        if not (queue_git_dir / "HEAD").is_file():
+            return failed("CANONICAL_QUEUE_GIT_DIR_UNAVAILABLE")
 
-    def queue_git(args: list[str]) -> subprocess.CompletedProcess[str]:
-        return subprocess.run(
-            ["git", f"--git-dir={queue_git_dir}", *args],
-            text=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            check=False,
-            timeout=15,
-            env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
-        )
+        def queue_git(args: list[str]) -> subprocess.CompletedProcess[str]:
+            return subprocess.run(
+                ["git", f"--git-dir={queue_git_dir}", *args],
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                check=False,
+                timeout=15,
+                env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
+            )
 
+    attempts.append({
+        "method": "canonical_result_repository",
+        "status": "PASS",
+        "detail": "APPLICATION_REPOSITORY" if main_git_dir.returncode == 0 else "ISOLATED_BARE_QUEUE",
+    })
     branch_ref = f"{REMOTE}/{RESULT_BRANCH}"
     branch_refreshed = False
 
@@ -238,11 +250,7 @@ def read_artifact(request: dict[str, Any]) -> tuple[dict[str, Any] | None, dict[
         attempts.append({
             "method": "canonical_result_branch_fetch",
             "status": "PASS" if fetched.returncode == 0 else "FAIL",
-            "detail": (
-                "CANONICAL_RESULT_BRANCH_FETCHED"
-                if fetched.returncode == 0
-                else "CANONICAL_RESULT_BRANCH_FETCH_FAILED"
-            ),
+            "detail": "CANONICAL_RESULT_BRANCH_FETCHED" if fetched.returncode == 0 else "CANONICAL_RESULT_BRANCH_FETCH_FAILED",
         })
         return fetched.returncode == 0
 
