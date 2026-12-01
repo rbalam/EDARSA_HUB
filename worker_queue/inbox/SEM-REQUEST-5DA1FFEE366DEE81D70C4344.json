@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 25,
+        "paths": [
+          "frontend/src/",
+          "backend/tests/",
+          "backend/core/"
+        ],
+        "search_terms": [
+          "AgentBuilder",
+          "agent_harness",
+          "AgentRegistry",
+          "agent_execution_gate",
+          "agent_runtime_activation"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-5DA1FFEE366DEE81D70C4344",
+  "mode": "READ_ONLY",
+  "objective": "Gate 2: identificar contratos de interfaz web, autenticación y pruebas de integración AgentBuilder con Agent Harness, específicamente frontend, tests y políticas core no cubiertos por evidencia Gate 1. No comprobar cPanel externo ni modificar código.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "IA_AGENTBUILDER",
+    "conflict_domains": [
+      "IA_AGENTBUILDER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
