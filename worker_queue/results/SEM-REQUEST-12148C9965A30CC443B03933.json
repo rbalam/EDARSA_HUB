@@ -1,0 +1,136 @@
+{
+  "base_sha": "b461e195e201dbb4ddb900531d67b6c44c178da7",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-01T03:23:02Z",
+  "execution_base_sha": "b461e195e201dbb4ddb900531d67b6c44c178da7",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-12148C9965A30CC443B03933",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-01T03:24:07Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [
+          "check_failed:worker_result_semantic_extract"
+        ],
+        "certification": "NOT_CERTIFIED",
+        "evidence_availability": {
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "repository_contract_evidence": "NOT_APPLICABLE",
+          "sql_readonly_evidence": "NOT_APPLICABLE",
+          "worker_result_semantic_evidence": "PARTIAL_WITH_FAILURES"
+        },
+        "evidence_status": "PARTIAL_WITH_FAILURES",
+        "evidence_summary": {
+          "semantic_check_count": 1,
+          "semantic_fields_count": 2
+        },
+        "evidence_truncated": false,
+        "failed_checks": [
+          {
+            "assertion_lines": [],
+            "output": "{\"bridge_verdict\": \"GAP_CONFIRMED\", \"can_emit_semantic_fields_from_source_result\": false, \"can_read_worker_results_by_blob_sha\": false, \"can_read_worker_results_by_branch_path\": false, \"gate3_allowed\": false, \"missing_semantic_fields\": [\"gate3_allowed\", \"last_gate_executed\", \"last_gate_certified\", \"real_implementation_percent\", \"next_allowed_gate\", \"blocking_reason_if_any\"], \"mode\": \"READ_ONLY_WORKER_RESULT_SEMANTIC_EXTRACT\", \"next_allowed_step\": \"EDARSAHUB-WORKER-SOURCE-RESULT-READER-BRIDGE-MUTATION-R1\", \"read_attempts\": [{\"detail\": \"INVALID_CANONICAL_JOB_ID\", \"method\": \"canonical_result_validation\", \"status\": \"FAIL\"}], \"required_runtime_change\": \"SOURCE_RESULT_READER_BRIDGE_REQUIRED\", \"runtime_gap_confirmed\": true, \"semantic_fields\": {}, \"semantic_fields_complete\": false, \"source_result_blob_sha\": \"\", \"source_result_branch\": \"worker/results\", \"source_result_commit\": \"\", \"source_result_path\": \"worker_queue/results/WORKER-PROVENANCE-PREFLIGHT-FIX-R2.json\", \"source_result_read_status\": ",
+            "returncode": 1,
+            "status": "FAIL",
+            "type": "worker_result_semantic_extract"
+          }
+        ],
+        "files_changed": [],
+        "percent_complete": 0,
+        "production_touched": false,
+        "quality_gate": "FAIL",
+        "result_status": "BLOCKED",
+        "source_completed_at_utc": "2026-12-01T03:18:12Z",
+        "source_job_id": "SEM-REQUEST-BA4BE59DF02C43B981BE8861",
+        "source_terminal": true,
+        "tests": "FAIL",
+        "work_completion": "INCOMPLETE",
+        "worker_result_semantic_evidence": {
+          "bridge_verdict": "SOURCE_SEMANTIC_FIELDS_DERIVED_FAIL_CLOSED",
+          "can_emit_semantic_fields_from_source_result": false,
+          "can_read_worker_results_by_blob_sha": false,
+          "can_read_worker_results_by_branch_path": false,
+          "checks": [
+            {
+              "payload": {
+                "bridge_verdict": "SOURCE_SEMANTIC_FIELDS_DERIVED_FAIL_CLOSED",
+                "can_emit_semantic_fields_from_source_result": false,
+                "can_read_worker_results_by_blob_sha": false,
+                "can_read_worker_results_by_branch_path": false,
+                "gate3_allowed": false,
+                "missing_semantic_fields": [
+                  "gate3_allowed",
+                  "last_gate_executed",
+                  "last_gate_certified",
+                  "real_implementation_percent",
+                  "next_allowed_gate",
+                  "blocking_reason_if_any"
+                ],
+                "mode": "READ_ONLY_WORKER_RESULT_SEMANTIC_EXTRACT",
+                "next_allowed_step": "GATE3_HOLD_PENDING_EXPLICIT_SEMANTIC_FIELDS",
+                "required_runtime_change": "SOURCE_RESULT_READER_BRIDGE_REQUIRED",
+                "runtime_gap_confirmed": true,
+                "semantic_fields": {
+                  "gate3_allowed": false,
+                  "next_allowed_gate": "GATE3_HOLD_PENDING_EXPLICIT_SEMANTIC_FIELDS"
+                },
+                "semantic_fields_complete": false,
+                "source_result_blob_sha": "",
+                "source_result_branch": "worker/results",
+                "source_result_commit": "",
+                "source_result_path": "worker_queue/results/WORKER-PROVENANCE-PREFLIGHT-FIX-R2.json",
+                "source_result_read_status": "RESULT_READ_FAILED",
+                "source_result_reader_capability_current_state": "CANNOT_READ_SOURCE_RESULT_ARTIFACT",
+                "source_semantic_fields_complete": false,
+                "status": "FAIL"
+              },
+              "returncode": 1,
+              "status": "FAIL"
+            }
+          ],
+          "gate3_allowed": false,
+          "missing_semantic_fields": [
+            "blocking_reason_if_any",
+            "gate3_allowed",
+            "last_gate_certified",
+            "last_gate_executed",
+            "next_allowed_gate",
+            "real_implementation_percent"
+          ],
+          "mode": "READ_ONLY_WORKER_RESULT_SEMANTIC_EXTRACT",
+          "next_allowed_step": "GATE3_HOLD_PENDING_EXPLICIT_SEMANTIC_FIELDS",
+          "required_runtime_change": "SOURCE_RESULT_READER_BRIDGE_REQUIRED",
+          "runtime_gap_confirmed": true,
+          "semantic_fields": {
+            "gate3_allowed": false,
+            "next_allowed_gate": "GATE3_HOLD_PENDING_EXPLICIT_SEMANTIC_FIELDS"
+          },
+          "semantic_fields_complete": false,
+          "source_result_blob_sha": "",
+          "source_result_branch": "worker/results",
+          "source_result_commit": "",
+          "source_result_path": "worker_queue/results/WORKER-PROVENANCE-PREFLIGHT-FIX-R2.json",
+          "source_result_read_status": "RESULT_READ_FAILED",
+          "source_result_reader_capability_current_state": "CANNOT_READ_SOURCE_RESULT_ARTIFACT",
+          "source_semantic_fields_complete": false,
+          "status": "FAIL"
+        }
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-01T03:23:02Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
