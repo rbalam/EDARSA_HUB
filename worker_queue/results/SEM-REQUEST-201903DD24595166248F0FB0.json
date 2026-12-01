@@ -1,0 +1,57 @@
+{
+  "base_sha": "ac72b1975d3e5bf7b8c6a8e9694aefc9a4442db6",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-01T03:03:13Z",
+  "execution_base_sha": "ac72b1975d3e5bf7b8c6a8e9694aefc9a4442db6",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-201903DD24595166248F0FB0",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-01T03:04:38Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [],
+        "certification": "CERTIFIED_READ_ONLY",
+        "evidence_availability": {
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "repository_contract_evidence": "NOT_APPLICABLE",
+          "sql_readonly_evidence": "REJECTED_UNSAFE_OR_OVERSIZED",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "REJECTED_UNSAFE_OR_OVERSIZED",
+        "evidence_summary": {
+          "sql_check_count": 1,
+          "sql_query_count": 7,
+          "sql_rows_returned": 586
+        },
+        "evidence_truncated": true,
+        "failed_checks": [],
+        "files_changed": [],
+        "percent_complete": 100,
+        "production_touched": false,
+        "quality_gate": "PASS",
+        "result_status": "READ_ONLY_COMPLETE",
+        "source_completed_at_utc": "2026-12-01T02:59:23Z",
+        "source_job_id": "SEM-REQUEST-725EAEA6B5086BD73F63D19D",
+        "source_terminal": true,
+        "tests": "PASS",
+        "work_completion": "COMPLETE"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-01T03:03:12Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
