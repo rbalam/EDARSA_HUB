@@ -1,0 +1,54 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 50,
+        "paths": [
+          "backend/core/consumo_receta_service.py",
+          "backend/core/inventarios/",
+          "backend/modules/tablajeria/fase6_service.py",
+          "backend/modules/inventarios/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "ConsumoRecetaService",
+          "movimiento_inventario",
+          "kardex",
+          "costeo",
+          "lote",
+          "idempotencia",
+          "reversion",
+          "afectar_inventario",
+          "TABLAJE_SALIDA_INSUMO"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-AC18FAB33D56ABE0C75E1389",
+  "mode": "READ_ONLY",
+  "objective": "Gate 3 READ_ONLY focalizado Insumos Elaborados: identificar contratos canónicos de consumo de receta, movimientos de inventario, costeo real, lotes, reversión e idempotencia, y patrones de cierre transaccional reutilizables sin invadir Tablajería. No repetir G0-G2 ni modificar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "PRODUCCION",
+    "conflict_domains": [
+      "PRODUCCION"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
