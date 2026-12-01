@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/modules/ia_assistant/",
+          "backend/core/ai_gateway_policy_adapter.py",
+          "backend/core/agent_execution_gate.py",
+          "backend/core/agent_capability_policy.py",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "LlmChat",
+          "ModelCandidate",
+          "PolicyContext",
+          "usage",
+          "tokens",
+          "SecretManager"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-4E9E30B7897FD5F91C32520C",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-IAASSISTANT-UNIVERSALAIINT-51E911BE0F099028 IA_ASSISTANT->UNIVERSAL_AI_INTEGRATION] JARVIS IMP-01A3B: resolver la brecha funcional posterior a inspección certificada SEM-REQUEST-7E291C7DF6B83A0D925A1F3E y evidencia SQL SEM-REQUEST-A86C7537CB6372169025274F. El código `inference_policy.prepare_public_inference_route` recibe PolicyContext, PolicyRequest y ModelCandidate como argumentos; todavía no hay resolver de servidor acreditado. `service._send_llm` y los planners/action planners llaman directamente LlmChat con proveedor/modelo fijo. El SQL certificado encontró Proveedor_Catalogo y Comercial_PreciosSugeridos (ModeloIAUsado, TipoMotorPrecio, VersionRegla), pero no un registry maestro de modelos/tarifas ni accounting de usage real; la salida de columnas fue TRUNCATED y no prueba ausencia global. Contrato Gate3 indica REUSE core.ai_gateway_policy_adapter y core.agent_execution_gate; EXTEND registry, provider execution adapters, fallback y usage/cost accounting; no autoriza schema todavía. Proponer seam server-side mínimo para IA Assistant, definición de fuente confiable de PolicyContext/candidatos/budgets, clasificación de prompts con contexto SQL, compatibilidad de respuesta/streaming si aplica, adapter del proveedor actual, fallback fail-closed y captura de usage; precisar qué puede implementarse sin persistencia y qué depende de registry/catálogo SQL. Evaluar uso seguro de Secret Manager existente y configuración no secreta. Entregar plan de Gates, rutas exactas, pruebas negativas/positivas, rollout por caller y rollback. No repetir auditorías ya certificadas, no crear router paralelo, tablas ni endpoints, no aceptar datos de autorización del cliente, no transmitir datos privados, no hacer llamadas reales a proveedores, no modificar código/SQL ni Producción. Design-only, sin consentimiento de mutación.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "UNIVERSAL_AI_INTEGRATION",
+    "conflict_domains": [
+      "UNIVERSAL_AI_INTEGRATION"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
