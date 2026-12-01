@@ -1,0 +1,64 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "\nregister_pytest_certification_suite(\n    PytestCertificationSuite(\n        bounded_context=\"FIN_MARGENES_RBAC\",\n        paths=(\n            \"backend/tests/test_fin_margenes_rbac_gate3.py\",\n            \"backend/tests/test_costos_margenes_endpoint_config_usuario_rbac.py\",\n            \"backend/tests/test_p2_rbac_sql_y_tablero_fallback.py\",\n            \"backend/tests/test_costos_margenes_catalogo_server_scope.py\",\n            \"backend/tests/test_costos_margenes_configuracion_repository.py\",\n        ),\n        isolation=\"HERMETIC_READONLY\",\n    )\n)\n",
+      "source_sha256": "37b04268c0079bc3cb691e12b6014ce9e7c2d1db7468dd2296fd12c1a4764da1",
+      "type": "append_once"
+    },
+    {
+      "content": "\"\"\"Hermetic authorization contract tests for Costos y Margenes price requests.\n\nThese tests exercise RBAC guards and scope-denial boundaries. All repository\nwriters are replaced with sentinels; no SQL or external system is touched.\n\"\"\"\nfrom types import SimpleNamespace\n\nimport pytest\nfrom fastapi import HTTPException\n\nfrom modules.costos_margenes import routes_precios as prices\nfrom modules.costos_margenes.schemas_precios import AccionSolicitudRequest\n\n\n@pytest.mark.asyncio\n@pytest.mark.parametrize(\n    (\"endpoint_name\", \"permission_name\", \"payload\"),\n    [\n        (\"aprobar_solicitud\", \"aprobar_cambio_precio\", None),\n        (\n            \"rechazar_solicitud\",\n            \"rechazar_cambio_precio\",\n            AccionSolicitudRequest(comentario=\"Prueba de denegacion\"),\n        ),\n        (\"aplicar_solicitud\", \"aplicar_cambio_precio\", None),\n    ],\n)\nasync def test_price_mutation_endpoints_deny_sales_role_before_repository_access(\n    monkeypatch, endpoint_name, permission_name, payload\n):\n    repository_calls = []\n\n    def forbidden_repository_call(*args, **kwargs):\n        repository_calls.append((args, kwargs))\n        raise AssertionError(\"A denied user must not reach the repository\")\n\n    monkeypatch.setattr(\n        prices,\n        \"_verify_costos_margenes_access\",\n        lambda user: {\"permitido\": True},\n    )\n    monkeypatch.setattr(prices, \"obtener_solicitud\", forbidden_repository_call)\n    monkeypatch.setattr(\n        prices, \"cambiar_estatus_solicitud\", forbidden_repository_call\n    )\n\n    kwargs = {\n        \"solicitud_id\": \"SOLICITUD-TEST\",\n        \"request\": SimpleNamespace(client=None),\n        \"current_user\": {\n            \"id\": 7001,\n            \"email\": \"ventas@example.invalid\",\n            \"role\": \"VENTAS\",\n        },\n    }\n    if payload is not None:\n        kwargs[\"data\"] = payload\n\n    with pytest.raises(HTTPException) as error:\n        await getattr(prices, endpoint_name)(**kwargs)\n\n    assert error.value.status_code == 403\n    assert repository_calls == []\n    assert prices._get_user_permissions(kwargs[\"current_user\"])[permission_name] is False\n\n\n@pytest.mark.asyncio\nasync def test_price_request_scope_mismatch_denied_before_status_writer(monkeypatch):\n    writer_calls = []\n\n    async def resolve_different_authorized_server(*args, **kwargs):\n        return \"SERVER-AUTHORIZED\", \"11111111-1111-1111-1111-111111111111\", False\n\n    def forbidden_writer(*args, **kwargs):\n        writer_calls.append((args, kwargs))\n        raise AssertionError(\"An out-of-scope request must not be updated\")\n\n    monkeypatch.setattr(\n        prices, \"_resolve_precio_scope\", resolve_different_authorized_server\n    )\n    monkeypatch.setattr(\n        prices, \"cambiar_estatus_solicitud\", forbidden_writer\n    )\n\n    user = {\n        \"id\": 7002,\n        \"email\": \"supervisor@example.invalid\",\n        \"role\": \"SUPERVISOR\",\n    }\n    solicitud = {\n        \"unidad_negocio_pk\": \"11111111-1111-1111-1111-111111111111\",\n        \"server_id\": \"SERVER-OUT-OF-SCOPE\",\n    }\n\n    with pytest.raises(HTTPException) as error:\n        await prices._assert_solicitud_scope(user, solicitud, permission={})\n\n    assert error.value.status_code == 403\n    assert writer_calls == []\n",
+      "path": "backend/tests/test_fin_margenes_rbac_gate3.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-FIN-MARGENES-RBAC-G3-SUITE-R4-20261201",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_fin_margenes_rbac_gate3.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_fin_margenes_rbac_gate3.py",
+        "backend/tests/test_costos_margenes_endpoint_config_usuario_rbac.py",
+        "backend/tests/test_p2_rbac_sql_y_tablero_fallback.py",
+        "backend/tests/test_costos_margenes_catalogo_server_scope.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-77844B7B98C30A32997E33ED",
+  "mode": "MUTATION",
+  "objective": "Implementar Gate3 FIN_MARGENES_RBAC en Desarrollo: registrar suite hermetica canonica y agregar pruebas negativas de aprobación, rechazo y aplicación de solicitudes de precio para rol VENTAS, más denegación de scope fuera de alcance por discrepancia entre servidor resuelto y servidor solicitado. No cambiar endpoints productivos ni SQL. Reutilizar pruebas existentes de identidad SQL/configuración, jerarquía por rol y scope. Solo los dos archivos cubiertos por autorización R4. Ejecutar py_compile y pytest del conjunto de verificación autorizado. Producción prohibida.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_MARGENES_RBAC",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "FIN_MARGENES_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
