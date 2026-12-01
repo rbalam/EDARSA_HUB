@@ -3426,3 +3426,17 @@ _CAPABILITY_METADATA["WORKER_INCIDENT_PROVENANCE_READONLY"] = {
     ),
     "allowed_path_roots": (),
 }
+
+register_pytest_certification_suite(
+    PytestCertificationSuite(
+        bounded_context="FIN_MARGENES_RBAC",
+        paths=(
+            "backend/tests/test_fin_margenes_rbac_gate3.py",
+            "backend/tests/test_costos_margenes_endpoint_config_usuario_rbac.py",
+            "backend/tests/test_p2_rbac_sql_y_tablero_fallback.py",
+            "backend/tests/test_costos_margenes_catalogo_server_scope.py",
+            "backend/tests/test_costos_margenes_configuracion_repository.py",
+        ),
+        isolation="HERMETIC_READONLY",
+    )
+)
