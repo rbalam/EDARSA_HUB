@@ -813,6 +813,10 @@ _DEV_CONTEXT_PATH_OWNERSHIP: dict[str, frozenset[str]] = {
         "backend/database/migrations/20260930_001_logistica_multimodal_foundation.sql",
         "backend/database/migrations/20260930_001_logistica_multimodal_foundation_rollback.sql",
     }),
+    "CONEXIONES_COMUNICACIONES": frozenset({
+        "backend/database/migrations/20260909_002_communications_queue_rbac.sql",
+        "backend/database/migrations/20260909_002_communications_queue_rbac_rollback.sql",
+    }),
     "RH": frozenset({
         "backend/database/migrations/20261128_002_rh_integridad_case_access.sql",
         "backend/database/migrations/20261128_002_rh_integridad_case_access_rollback.sql",
