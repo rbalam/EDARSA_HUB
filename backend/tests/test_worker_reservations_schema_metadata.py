@@ -32,6 +32,10 @@ def test_other_domain_and_modes_rejected():
 def test_queries_are_catalog_only():
     p=caps.sql_readonly_profiles()[CODE]
     assert len(p.queries) == 7
+    for item in p.queries:
+        if item["name"] != "reservations_metadata_identity":
+            for token in ("sistema_turnosoperativosunidad", "%turno%", "%shift%", "%provider%", "%servicio%", "%asset%", "%equipo%", "%evento%", "%mantenimiento%"):
+                assert token in item["sql"].lower()
     allowed={"target_objects","sys.objects","sys.schemas","sys.columns","sys.types","sys.indexes","sys.index_columns","sys.foreign_keys","sys.foreign_key_columns","sys.check_constraints","sys.default_constraints"}
     for item in p.queries:
         sql=item["sql"]
