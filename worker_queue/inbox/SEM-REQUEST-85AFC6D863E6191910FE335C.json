@@ -1,0 +1,55 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 70,
+        "paths": [
+          "backend/modules/",
+          "backend/tests/",
+          "frontend/src/"
+        ],
+        "search_terms": [
+          "watchPosition",
+          "getCurrentPosition",
+          "backgroundLocation",
+          "geolocalizacion",
+          "device_id",
+          "mobile-operation",
+          "geofence",
+          "Life360",
+          "location_permission",
+          "consent_revoked",
+          "offline",
+          "retention"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-85AFC6D863E6191910FE335C",
+  "mode": "READ_ONLY",
+  "objective": "Gate 2 focalizado posterior a SEM-REQUEST-2ABDDF846A0776F460488AD6: identificar contratos concretos de captura movil GPS en segundo plano, sincronizacion offline, identidad de dispositivo, revocacion y aislamiento laboral/familiar, mapas y pruebas; distinguir coincidencias de implementacion real. No repetir busqueda generica Gate1, no datos personales ni cambios.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INTEGRATIONS_MOBILE_GEOLOCATION",
+    "conflict_domains": [
+      "INTEGRATIONS_MOBILE_GEOLOCATION"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
