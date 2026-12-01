@@ -1,0 +1,55 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/core/ai_gateway_policy_adapter.py",
+          "backend/core/agent_execution_gate.py",
+          "backend/core/agent_capability_policy.py",
+          "backend/modules/configuracion/",
+          "backend/modules/catalogos/"
+        ],
+        "search_terms": [
+          "ModelCandidate",
+          "PolicyContext",
+          "budget_envelope",
+          "input_cost_per_1k_usd",
+          "output_cost_per_1k_usd",
+          "provider_registry",
+          "model_registry",
+          "usage_tokens",
+          "actual_cost",
+          "finops"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-6184A6D94487034A2D0274A9",
+  "mode": "READ_ONLY",
+  "objective": "JARVIS IMP-01B: identificar y certificar documentalmente las fuentes canónicas existentes para candidatos proveedor/modelo IA, scopes, tarifas, presupuestos y usage/FinOps consumidos por AI Gateway. Reusar el contrato certificado IA Assistant y Gate3 sin repetir auditoría general ni metadatos SQL ya certificados. Inspeccionar adapter, execution gate, policy/capability y catálogos/configuración genéricos dentro de rutas permitidas. Distinguir registry real, catálogo proveedores no IA, trazabilidad histórica, configuración runtime y ausencia acotada. Identificar cómo servidor construye PolicyContext, PolicyRequest, ModelCandidate y budget envelope sin datos de cliente; verificar disponibilidad de usage SDK y ledger de costos. Entregar rutas, símbolos, fuentes, gaps y siguiente Gate reversible. READ_ONLY, sin código/SQL, filas/secretos, llamadas externas, egress ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "UNIVERSAL_AI_INTEGRATION",
+    "conflict_domains": [
+      "UNIVERSAL_AI_INTEGRATION"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
