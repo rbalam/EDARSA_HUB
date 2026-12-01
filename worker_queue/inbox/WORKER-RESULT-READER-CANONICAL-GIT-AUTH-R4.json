@@ -1,0 +1,65 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "        fetched = queue_git([\"fetch\", \"--no-tags\", \"--quiet\", REMOTE, refspec])",
+      "path": "tools/mirror_sync/worker_result_semantic_extract.py",
+      "replacement": "        try:\n            from tools.mirror_sync.runtime_health_publisher import runtime_git_command, runtime_git_env\n        except ModuleNotFoundError:\n            from runtime_health_publisher import runtime_git_command, runtime_git_env\n\n        fetched = subprocess.run(\n            runtime_git_command(\"fetch\", \"--no-tags\", \"--quiet\", REMOTE, refspec),\n            cwd=str(ROOT),\n            env=runtime_git_env(),\n            text=True,\n            stdout=subprocess.PIPE,\n            stderr=subprocess.STDOUT,\n            check=False,\n            timeout=120,\n        )",
+      "source_sha256": "3214833a4d52bc6d40ffe96825a9785c4c9b97700facd57d85339028a35f4357",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_r5c_reader_bridge_prefers_application_repo_remote_for_results(tmp_path, monkeypatch):\n    import json, subprocess\n    from tools.mirror_sync import worker_result_semantic_extract as module\n    job=\"R5C-APPLICATION-REMOTE\"; path=f\"worker_queue/results/{job}.json\"\n    payload={\"schema\":\"edarsahub.worker-result.v2\",\"job_id\":job,\"status\":\"INTEGRATED\",\"certification\":\"PENDING_AUDIT_EVIDENCE\",\"work_completion\":\"PENDING_CERTIFICATION\",\"quality_gate\":\"PASS\",\"tests\":\"PASS\",\"percent_complete\":95,\"production_touched\":False,\"files_changed\":[\"tools/mirror_sync/example.py\"],\"blockers\":[]}\n    remote=tmp_path/\"origin.git\"; result_repo=tmp_path/\"result\"; app=tmp_path/\"app\"\n    subprocess.run([\"git\",\"init\",\"--bare\",str(remote)],check=True,capture_output=True)\n    subprocess.run([\"git\",\"init\",\"-b\",\"worker/results\",str(result_repo)],check=True,capture_output=True)\n    for args in [[\"config\",\"user.email\",\"worker@example.invalid\"],[\"config\",\"user.name\",\"Worker Test\"]]: subprocess.run([\"git\",\"-C\",str(result_repo),*args],check=True)\n    target=result_repo/path; target.parent.mkdir(parents=True); target.write_text(json.dumps(payload),encoding=\"utf-8\")\n    subprocess.run([\"git\",\"-C\",str(result_repo),\"add\",path],check=True)\n    subprocess.run([\"git\",\"-C\",str(result_repo),\"commit\",\"-m\",\"fixture\"],check=True,capture_output=True)\n    commit=subprocess.run([\"git\",\"-C\",str(result_repo),\"rev-parse\",\"HEAD\"],check=True,capture_output=True,text=True).stdout.strip()\n    blob=subprocess.run([\"git\",\"-C\",str(result_repo),\"rev-parse\",f\"HEAD:{path}\"],check=True,capture_output=True,text=True).stdout.strip()\n    subprocess.run([\"git\",\"-C\",str(result_repo),\"push\",str(remote),\"HEAD:refs/heads/worker/results\"],check=True,capture_output=True)\n    subprocess.run([\"git\",\"init\",str(app)],check=True,capture_output=True)\n    for args in [[\"config\",\"user.email\",\"app@example.invalid\"],[\"config\",\"user.name\",\"Application Repo\"]]: subprocess.run([\"git\",\"-C\",str(app),*args],check=True)\n    (app/\"README.md\").write_text(\"app\\n\",encoding=\"utf-8\")\n    subprocess.run([\"git\",\"-C\",str(app),\"add\",\"README.md\"],check=True)\n    subprocess.run([\"git\",\"-C\",str(app),\"commit\",\"-m\",\"app fixture\"],check=True,capture_output=True)\n    subprocess.run([\"git\",\"-C\",str(app),\"remote\",\"add\",\"origin\",str(remote)],check=True)\n    monkeypatch.setattr(module,\"ROOT\",app); monkeypatch.setattr(module,\"REMOTE\",\"origin\"); monkeypatch.setattr(module,\"RESULT_BRANCH\",\"worker/results\")\n    assert subprocess.run([\"git\",\"-C\",str(app),\"rev-parse\",\"--verify\",\"origin/worker/results\"],check=False,capture_output=True).returncode != 0\n    loaded,meta=module.read_artifact({\"source_job_id\":job})\n    assert loaded == payload and meta[\"source_result_read_status\"] == \"RESULT_READ_OK\"\n    assert meta[\"source_result_commit\"] == commit and meta[\"source_result_blob_sha\"] == blob\n    assert meta[\"source_result_loader\"].startswith(\"git_cat_file:\")\n\n\n",
+      "path": "backend/tests/test_worker_result_semantic_extract_contract.py",
+      "replacement": "def test_r5c_reader_bridge_prefers_application_repo_remote_for_results(tmp_path, monkeypatch):\n    import json, subprocess\n    from tools.mirror_sync import runtime_health_publisher\n    from tools.mirror_sync import worker_result_semantic_extract as module\n    job=\"R5C-APPLICATION-REMOTE\"; path=f\"worker_queue/results/{job}.json\"\n    payload={\"schema\":\"edarsahub.worker-result.v2\",\"job_id\":job,\"status\":\"INTEGRATED\",\"certification\":\"PENDING_AUDIT_EVIDENCE\",\"work_completion\":\"PENDING_CERTIFICATION\",\"quality_gate\":\"PASS\",\"tests\":\"PASS\",\"percent_complete\":95,\"production_touched\":False,\"files_changed\":[\"tools/mirror_sync/example.py\"],\"blockers\":[]}\n    remote=tmp_path/\"origin.git\"; result_work=tmp_path/\"result\"; app=tmp_path/\"app\"\n    subprocess.run([\"git\",\"init\",\"--bare\",str(remote)],check=True,capture_output=True)\n    subprocess.run([\"git\",\"init\",\"-b\",\"worker/results\",str(result_work)],check=True,capture_output=True)\n    for args in [[\"config\",\"user.email\",\"worker@example.invalid\"],[\"config\",\"user.name\",\"Worker Test\"]]: subprocess.run([\"git\",\"-C\",str(result_work),*args],check=True)\n    target=result_work/path; target.parent.mkdir(parents=True); target.write_text(json.dumps(payload),encoding=\"utf-8\")\n    subprocess.run([\"git\",\"-C\",str(result_work),\"add\",path],check=True)\n    subprocess.run([\"git\",\"-C\",str(result_work),\"commit\",\"-m\",\"fixture\"],check=True,capture_output=True)\n    commit=subprocess.run([\"git\",\"-C\",str(result_work),\"rev-parse\",\"HEAD\"],check=True,capture_output=True,text=True).stdout.strip()\n    blob=subprocess.run([\"git\",\"-C\",str(result_work),\"rev-parse\",f\"HEAD:{path}\"],check=True,capture_output=True,text=True).stdout.strip()\n    subprocess.run([\"git\",\"-C\",str(result_work),\"push\",str(remote),\"HEAD:refs/heads/worker/results\"],check=True,capture_output=True)\n    subprocess.run([\"git\",\"init\",str(app)],check=True,capture_output=True)\n    for args in [[\"config\",\"user.email\",\"app@example.invalid\"],[\"config\",\"user.name\",\"Application Repo\"]]: subprocess.run([\"git\",\"-C\",str(app),*args],check=True)\n    (app/\"README.md\").write_text(\"app\\\\n\",encoding=\"utf-8\")\n    subprocess.run([\"git\",\"-C\",str(app),\"add\",\"README.md\"],check=True)\n    subprocess.run([\"git\",\"-C\",str(app),\"commit\",\"-m\",\"app fixture\"],check=True,capture_output=True)\n    subprocess.run([\"git\",\"-C\",str(app),\"remote\",\"add\",\"origin\",str(remote)],check=True)\n\n    runtime_calls = []\n    prompt_modes = []\n    canonical_command = runtime_health_publisher.runtime_git_command\n    canonical_env = runtime_health_publisher.runtime_git_env\n\n    def tracked_runtime_git_command(*args):\n        runtime_calls.append(tuple(args))\n        return canonical_command(*args)\n\n    def tracked_runtime_git_env():\n        env = canonical_env()\n        prompt_modes.append(env.get(\"GIT_TERMINAL_PROMPT\"))\n        return env\n\n    monkeypatch.setattr(runtime_health_publisher, \"runtime_git_command\", tracked_runtime_git_command)\n    monkeypatch.setattr(runtime_health_publisher, \"runtime_git_env\", tracked_runtime_git_env)\n    monkeypatch.setattr(module,\"ROOT\",app); monkeypatch.setattr(module,\"REMOTE\",\"origin\"); monkeypatch.setattr(module,\"RESULT_BRANCH\",\"worker/results\")\n    assert subprocess.run([\"git\",\"-C\",str(app),\"rev-parse\",\"--verify\",\"origin/worker/results\"],check=False,capture_output=True).returncode != 0\n\n    loaded,meta=module.read_artifact({\"source_job_id\":job})\n\n    assert loaded == payload and meta[\"source_result_read_status\"] == \"RESULT_READ_OK\"\n    assert meta[\"source_result_commit\"] == commit and meta[\"source_result_blob_sha\"] == blob\n    assert meta[\"source_result_loader\"].startswith(\"git_cat_file:\")\n    assert runtime_calls == [\n        (\"fetch\", \"--no-tags\", \"--quiet\", \"origin\",\n         \"refs/heads/worker/results:refs/remotes/origin/worker/results\")\n    ]\n    assert prompt_modes == [\"0\"]\n\n\n",
+      "source_sha256": "978ef218b9dece66d4306dd1942a905bca5ae21c3f1ba249e54f86e01068e7e2",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-WORKER-RESULT-READER-CANONICAL-GIT-AUTH-R4",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_result_semantic_extract.py",
+        "backend/tests/test_worker_result_semantic_extract_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_result_semantic_extract_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "WORKER-RESULT-READER-CANONICAL-GIT-AUTH-R4",
+  "mode": "MUTATION",
+  "objective": "Ejecutar paquete R4 exacto autorizado en Desarrollo",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
