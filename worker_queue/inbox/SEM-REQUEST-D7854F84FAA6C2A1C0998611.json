@@ -1,0 +1,55 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/modules/",
+          "frontend/src/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "cloracion",
+          "cloro_residual",
+          "bitacoras_operativas",
+          "bitacora_operativa",
+          "plantilla_bitacora",
+          "BitacoraParrilla",
+          "bitacora_parrilla",
+          "checklist_apertura",
+          "checklist_cierre",
+          "production_quality",
+          "line_check",
+          "BitacoraTemplate"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-D7854F84FAA6C2A1C0998611",
+  "mode": "READ_ONLY",
+  "objective": "Gate 1 focalizado: identificar contratos específicos de plantillas, registros y checklists operativos no resueltos por Gate 0 truncado; distinguir auditoria RBAC de bitacora operativa. No repetir Gates certificados. Entregar rutas, simbolos, tablas referenciadas y propietarios candidatos; sin mutaciones ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "OPERACIONES.BITACORAS",
+    "conflict_domains": [
+      "OPERACIONES.BITACORAS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
