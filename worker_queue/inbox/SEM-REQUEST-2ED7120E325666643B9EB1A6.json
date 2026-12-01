@@ -1,0 +1,58 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 70,
+        "paths": [
+          "backend/modules/api_connections/",
+          "backend/modules/integrations_center/",
+          "backend/core/connection_resolver.py",
+          "backend/core/server_registry.py"
+        ],
+        "search_terms": [
+          "encrypt",
+          "decrypt",
+          "get_decrypted_credentials",
+          "client_secret",
+          "client_id",
+          "oauth",
+          "machine_client",
+          "credential_version",
+          "secret_version",
+          "rol_conexion",
+          "API_LOCAL",
+          "SERVIDORES_VER",
+          "scope",
+          "sync"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-2ED7120E325666643B9EB1A6",
+  "mode": "READ_ONLY",
+  "objective": "Resolver brecha concreta del contrato OAuth machine-client externo para Toast sin repetir la auditoria general de conexiones SEM-REQUEST-C7C04D5BB99EBCFC3D666F5B ni la de 3 archivos SEM-REQUEST-61444598B37AB187E35EFF98. Identificar implementacion real de almacenamiento cifrado de clientId/clientSecret, algoritmo/abstraccion de cifrado (solo nombres de funciones), version opaca/rotacion, identidad de conexion, ambiente, empresa/unidad y autorizacion antes del descifrado; verificar si existen grants de servicio distintos de API_LOCAL y su enforcement. Buscar tambien consumidores actuales y contratos de OAuth externo. No leer valores secretos, no usar fallback plaintext/Mongo, no modificar legacy, sin HTTP, SQL, DDL/DML ni Produccion. Entregar nombres exactos de funciones/modelos y brechas con plan reversible.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
