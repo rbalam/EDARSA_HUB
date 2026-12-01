@@ -1,0 +1,84 @@
+{
+  "base_sha": "d31e261d07a7a66baf3167d4df7202df12ce4873",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-01T00:44:15Z",
+  "execution_base_sha": "d31e261d07a7a66baf3167d4df7202df12ce4873",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-D28E89A9CF4208A232999A66",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-01T00:45:43Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [
+          "check_failed:pytest"
+        ],
+        "certification": "NOT_CERTIFIED",
+        "evidence_availability": {
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "repository_contract_evidence": "NOT_APPLICABLE",
+          "sql_readonly_evidence": "NOT_APPLICABLE",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "FAILED_RESULT_NO_STRUCTURED_EVIDENCE",
+        "evidence_truncated": false,
+        "failed_checks": [
+          {
+            "assertion_lines": [
+              "E   TypeError: type 'object' is not subscriptable",
+              "E   TypeError: type 'object' is not subscriptable",
+              "E   TypeError: type 'object' is not subscriptable",
+              "E   NameError: name 'Dict' is not defined",
+              "E   NameError: name 'Dict' is not defined",
+              "E   assert ('calculado_por' not in 'async def c...g_id=log_id)'",
+              "E     'calculado_por' is contained here:",
+              "E       _id=log_id) and 'responsabilidad.get(\"responsable_id\")' in 'async def crear_propuesta_cargo(self, responsabilidad_id: str, usuario_id: str, usuario_rol: str, comentario: str) ->...e=f\"Propuesta de cargo creada exitosamente. Monto: ${datos_cargo[\\'monto_responsabilidad\\']:,.2f} MXN\", log_id=log_id)')",
+              "E   assert ('responsabilidad.get(\"responsable_id\")' in 'async def evaluar_elegibilidad(self, responsabilidad_id: str) -> ElegibilidadCargoResponse:\\n    \"\"\"\\n        Evalúa ...id, estado_responsabilidad=estado, tiene_controversia_activa=False, tiene_exoneracion=False, tiene_cargo_previo=False)')",
+              "FAILED tests/test_inventarios_fisicos_responsabilidad_persistence_contract.py::test_analytical_fields_go_to_metadata_without_phantom_columns",
+              "FAILED tests/test_inventarios_fisicos_responsabilidad_persistence_contract.py::test_metadata_updates_merge",
+              "FAILED tests/test_inventarios_fisicos_responsabilidad_persistence_contract.py::test_unknown_fields_fail_closed",
+              "FAILED tests/test_inventarios_fisicos_responsabilidad_persistence_contract.py::test_hydration_preserves_physical_column_values",
+              "FAILED tests/test_inventarios_fisicos_responsabilidad_persistence_contract.py::test_hydration_is_table_scoped",
+              "FAILED tests/test_inventarios_fisicos_responsabilidad_persistence_contract.py::test_calculator_never_used_as_economic_responsible",
+              "FAILED tests/test_inventarios_fisicos_responsabilidad_persistence_contract.py::test_missing_responsible_is_denied"
+            ],
+            "output": "ession starts ==============================\nplatform linux -- Python 3.11.18, pytest-9.0.2, pluggy-1.6.0\nrootdir: /tmp/edarsahub-worker-jobs/SEM-REQUEST-CF3CCC14D5ABD34B0354922F/backend\nconfigfile: pytest.ini\nplugins: asyncio-1.4.0, anyio-4.12.1\nasyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function\ncollected 86 items\n\ntests/test_inventarios_fisicos_cargos_object_scope.py .................. [ 20%]\n                                                                         [ 20%]\ntests/test_inventarios_fisicos_cargos_transition_guard.py .............. [ 37%]\n..............................................                           [ 90%]\ntests/test_inventarios_fisicos_responsabilidad_persistence_contract.py . [ 91%]\nFFFFFFF                                                                  [100%]\n\n=================================== FAILURES ===================================\n________ test_analytical_fields_go_to_metadata_without_phantom_columns _________\ntests/test_inventarios_fisicos_responsabilidad_persistence_contract.py:30: in test_analytical_fields_go_to_metadata_without_phantom_columns\n    got=payload(source); assert got[\"umbral_minimo\"]==50.0 and got[\"server_id\"]==\"S1\"\n        ^^^^^^^^^^^^^^^\ntests/test_inventarios_fisicos_responsabilidad_persistence_contract.py:14: in payload\n    exec(compile(ast.Module(body=[fn],type_ignores=[]),str(REPO),\"exec\"),ns); return ns[fn.name](SimpleNamespace(),data,existing)\n    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nmodules/fase2_operativo/repositories/responsabilidad_repository.py:54: in <module>\n    def _prepare_sql_payload(self, data: Dict, existing: Optional[Dict] = None) -> Dict:\n                                                         ^^^^^^^^^^^^^^\nE   TypeError: type 'object' is not subscriptable\n_________________________ test_metadata_updates_merge __________________________\ntests/test_inventarios_fisicos_responsabilidad_persistence_contract.py:35: in test_metadata_updates_merge\n    got=payload({\"estado\":\"APROBADO\",\"aprobado_por_id\":\"U2\",\"monto_propuesto_mxn\":90.0},old)\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_inventarios_fisicos_responsabilidad_persistence_contract.py:14: in payload\n    exec(compile(ast.Module(body=[fn],type_ignores=[]),str(REPO),\"exec\"),ns); return ns[fn.name](SimpleNamespace(),data,existing)\n    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nmodules/fase2_operativo/repositories/responsabilidad_repository.py:54: in <module>\n    def _prepare_sql_payload(self, data: Dict, existing: Optional[Dict] = None) -> Dict:\n                                                         ^^^^^^^^^^^^^^\nE   TypeError: type 'object' is not subscriptable\n_______________________ test_unknown_fields_fail_closed ________________________\ntests/test_inventarios_fisicos_responsabilidad_persistence_contract.py:39: in test_unknown_fields_fail_closed\n    with pytest.raises(ValueError,match=\"RESPONSABILIDAD_FIELDS_UNMAPPED\"): payload({\"workflow_id\":\"W1\",\"unknown_field\":1})\n                                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_inventarios_fisicos_responsabilidad_persistence_contract.py:14: in payload\n    exec(compile(ast.Module(body=[fn],type_ignores=[]),str(REPO),\"exec\"),ns); return ns[fn.name](SimpleNamespace(),data,existing)\n    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nmodules/fase2_operativo/repositories/responsabilidad_repository.py:54: in <module>\n    def _prepare_sql_payload(self, data: Dict, existing: Optional[Dict] = None) -> Dict:\n                                                         ^^^^^^^^^^^^^^\nE   TypeError: type 'object' is not subscriptable\n_______________ test_hydration_preserves_physical_column_values ________________\ntests/test_inventarios_fisicos_responsabilidad_persistence_contract.py:41: in test_hydration_preserves_physical_column_values\n    got=row_to_dict({\"ResponsabilidadID\":\"R1\",\"WorkflowID\":\"W1\",\"Estado\":\"APROBADO\",\"MetadatosJSON\":json.dumps({\"calculado_por\":\"U1\",\"monto_propuesto_mxn\":125.5,\"estado\":\"INVENTED\",\"faltantes_unidades\":3})})\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_inventarios_fisicos_responsabilidad_persistence_contract.py:20: in row_to_dict\n    exec(compile(ast.Module(body=[fn],type_ignores=[]),str(SQL),\"exec\"),ns)\nmodules/fase2_operativo/repositories/sql_base_repository.py:363: in <module>\n    def _row_to_dict(self, row: Dict) -> Dict:\n                                ^^^^\nE   NameError: name 'Dict' is not defined\n________________________ test_hydration_is_table_scoped ________________________\ntests/test_inventarios_fisicos_responsabilidad_persistence_contract.py:44: in test_hydration_is_table_scoped\n    got=row_to_dict({\"ResponsabilidadID\":\"R1\",\"MetadatosJSON\":json.dumps({\"calculado_por\":\"U1\"})},\"Operativo_CargosResponsabilidad\")\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_inventarios_fisicos_responsabilidad_persistence_contract.py:20: in row_to_dict\n    exec(compile(ast.Module(body=[fn],type_ignores=[]),str(SQL),\"exec\"),ns)\nmodules/fase2_operativo/repositories/sql_base_repository.py:363: in <module>\n    def _row_to_dict(self, row: Dict) -> Dict:\n                                ^^^^\nE   NameError: name 'Dict' is not defined\n______________ test_calculator_never_used_as_economic_responsible ______________\ntests/test_inventarios_fisicos_responsabilidad_persistence_contract.py:48: in test_calculator_never_used_as_economic_responsible\n    assert \"calculado_por\" not in code and 'responsabilidad.get(\"responsable_id\")' in code\nE   assert ('calculado_por' not in 'async def c...g_id=log_id)'\nE     \nE     'calculado_por' is contained here:\nE       _id=log_id) and 'responsabilidad.get(\"responsable_id\")' in 'async def crear_propuesta_cargo(self, responsabilidad_id: str, usuario_id: str, usuario_rol: str, comentario: str) ->...e=f\"Propuesta de cargo creada exitosamente. Monto: ${datos_cargo[\\'monto_responsabilidad\\']:,.2f} MXN\", log_id=log_id)')\n______________________ test_missing_responsible_is_denied ______________________\ntests/test_inventarios_fisicos_responsabilidad_persistence_contract.py:52: in test_missing_responsible_is_denied\n    assert 'responsabilidad.get(\"responsable_id\")' in code and \"responsable economico atribuido y validado\" in code\nE   assert ('responsabilidad.get(\"responsable_id\")' in 'async def evaluar_elegibilidad(self, responsabilidad_id: str) -> ElegibilidadCargoResponse:\\n    \"\"\"\\n        Evalúa ...id, estado_responsabilidad=estado, tiene_controversia_activa=False, tiene_exoneracion=False, tiene_cargo_previo=False)')\n=========================== short test summary info ============================\nFAILED tests/test_inventarios_fisicos_responsabilidad_persistence_contract.py::test_analytical_fields_go_to_metadata_without_phantom_columns\nFAILED tests/test_inventarios_fisicos_responsabilidad_persistence_contract.py::test_metadata_updates_merge\nFAILED tests/test_inventarios_fisicos_responsabilidad_persistence_contract.py::test_unknown_fields_fail_closed\nFAILED tests/test_inventarios_fisicos_responsabilidad_persistence_contract.py::test_hydration_preserves_physical_column_values\nFAILED tests/test_inventarios_fisicos_responsabilidad_persistence_contract.py::test_hydration_is_table_scoped\nFAILED tests/test_inventarios_fisicos_responsabilidad_persistence_contract.py::test_calculator_never_used_as_economic_responsible\nFAILED tests/test_inventarios_fisicos_responsabilidad_persistence_contract.py::test_missing_responsible_is_denied\n========================= 7 failed, 79 passed in 1.68s =========================",
+            "returncode": 1,
+            "status": "FAIL",
+            "type": "pytest"
+          }
+        ],
+        "files_changed": [
+          "backend/modules/fase2_operativo/repositories/responsabilidad_repository.py",
+          "backend/modules/fase2_operativo/repositories/sql_base_repository.py",
+          "backend/modules/fase2_operativo/services/cargos_service.py",
+          "backend/modules/fase2_operativo/services/responsabilidad_service.py",
+          "backend/tests/test_inventarios_fisicos_responsabilidad_persistence_contract.py"
+        ],
+        "percent_complete": 80,
+        "production_touched": false,
+        "quality_gate": "FAIL",
+        "result_status": "GIT_TESTS_FAILED",
+        "source_completed_at_utc": "2026-12-01T00:28:23Z",
+        "source_job_id": "SEM-REQUEST-CF3CCC14D5ABD34B0354922F",
+        "source_terminal": true,
+        "tests": "FAIL"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-01T00:44:15Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
