@@ -1,0 +1,54 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/",
+          "backend/tests/",
+          "frontend/src/"
+        ],
+        "search_terms": [
+          "EPCglobal",
+          "LLRP",
+          "epc_id",
+          "epc_code",
+          "tag_epc",
+          "rfid_reader",
+          "rfid_tag",
+          "rfid_scan",
+          "rfid_event",
+          "rfid_dedup",
+          "lector_rfid"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-8C7D2D77F6F670E8E4216C90",
+  "mode": "READ_ONLY",
+  "objective": "RFID Gate 1: identificar contratos específicos de lectores, EPC, protocolos y deduplicación no acreditados por R1/R2; localizar componentes y pruebas existentes y puntos de entrega al inventario rector, sin repetir búsquedas genéricas ni modificar archivos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "RFID",
+    "conflict_domains": [
+      "RFID"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
