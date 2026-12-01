@@ -1,0 +1,319 @@
+{
+  "base_sha": "f2e250e9d2a644bb5921779060db40d44febc129",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-01T00:22:44Z",
+  "execution_base_sha": "f2e250e9d2a644bb5921779060db40d44febc129",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-14D5FBE60DA5C7D7C7CA436C",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-01T00:25:01Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "tools",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "argparse",
+              "hashlib",
+              "json",
+              "math",
+              "os",
+              "pathlib",
+              "re",
+              "subprocess",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "git_cat_file",
+              "git_show",
+              "read_artifact",
+              "source_result_blob_sha",
+              "source_result_commit"
+            ],
+            "path": "tools/mirror_sync/worker_result_semantic_extract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "symbols": [
+              "_sanitize_repo_entry_string",
+              "_sanitize_short_label",
+              "build_report",
+              "decode",
+              "failure_report",
+              "git",
+              "has_sensitive_marker",
+              "has_verifiable_result_provenance",
+              "is_authentic_lineage_commit",
+              "is_sensitive_key",
+              "lookup_canonical_field",
+              "main",
+              "read_artifact",
+              "redact_sensitive_text",
+              "reject",
+              "resolve_semantic_field",
+              "sanitize_dynamic_value",
+              "sanitize_provenance_entry",
+              "sanitize_repository_contract_payload",
+              "sanitize_repository_summary",
+              "source",
+              "truthy",
+              "validate_decision_field"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "tools",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "argparse",
+              "json",
+              "os",
+              "pathlib",
+              "re",
+              "subprocess",
+              "tools.mirror_sync.universal_job_result_publisher",
+              "tools.mirror_sync.worker_result_integrity",
+              "tools.mirror_sync.worker_result_semantic_extract",
+              "typing",
+              "universal_job_result_publisher",
+              "worker_result_integrity",
+              "worker_result_semantic_extract"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "worker_result_detail"
+            ],
+            "path": "tools/mirror_sync/worker_result_detail_read.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "_assertion_lines",
+              "_channel_state",
+              "_extract_repository_contract_evidence",
+              "_extract_typed_evidence",
+              "_project_legacy_repository_evidence",
+              "_read_published_result_fallback",
+              "_safe_label",
+              "_safe_output",
+              "_safe_string_list",
+              "_summarize_repository_evidence",
+              "collect",
+              "main"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "tools",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "datetime",
+              "fcntl",
+              "json",
+              "math",
+              "os",
+              "pathlib",
+              "shutil",
+              "subprocess",
+              "sys",
+              "tempfile",
+              "tools.mirror_sync.worker_deliverable_contract",
+              "tools.mirror_sync.worker_result_integrity",
+              "tools.mirror_sync.worker_result_semantic_extract",
+              "tools.mirror_sync.worker_result_status",
+              "tools.mirror_sync.worker_sql_projection",
+              "typing",
+              "worker_deliverable_contract",
+              "worker_result_integrity",
+              "worker_result_semantic_extract",
+              "worker_result_status",
+              "worker_sql_projection"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "source_result_blob_sha",
+              "source_result_commit",
+              "worker_result_detail"
+            ],
+            "path": "tools/mirror_sync/universal_job_result_publisher.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "_project_published_result_to_sql_best_effort",
+              "_sanitize_provenance_map",
+              "_sanitize_semantic_field_map",
+              "_sanitize_sql_cell",
+              "_sanitize_sql_connection",
+              "_sanitize_sql_payload_item",
+              "_sanitize_string_list",
+              "_sensitive_column",
+              "atomic_json",
+              "authentic_lineage_sha",
+              "branches_preserve_job_artifacts",
+              "certification_evidence",
+              "create_attestation",
+              "generic_readonly_evidence",
+              "git",
+              "invalid_result_artifact_payload",
+              "load",
+              "load_publishable_result",
+              "main",
+              "marker_satisfied",
+              "now",
+              "prepare_queue_worktree",
+              "priority",
+              "publish_one",
+              "publishable_paths",
+              "resolve_runtime_git_credential_helper",
+              "resolve_runtime_git_url_use_http_path",
+              "result_identity",
+              "run",
+              "runtime_git",
+              "runtime_git_command",
+              "runtime_git_env",
+              "sanitize",
+              "sanitize_frontend_build_evidence",
+              "sanitize_maintenance_history_evidence",
+              "sanitize_readonly_evidence",
+              "sanitize_repository_evidence",
+              "sanitize_result_detail_evidence",
+              "sanitize_semantic_evidence",
+              "valid_sha"
+            ],
+            "tables_referenced": [
+              "Sys_Worker_Jobs"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "json",
+              "tools.mirror_sync.universal_job_result_publisher",
+              "tools.mirror_sync.worker_result_semantic_extract"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "git_show"
+            ],
+            "path": "backend/tests/test_worker_result_semantic_extract_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "symbols": [
+              "test_build_report_allows_only_explicit_complete_gate3",
+              "test_build_report_derives_fail_closed_when_required_fields_are_missing",
+              "test_canonical_compatibility_resolves_execution_base_sha_and_repository_evidence_with_provenance",
+              "test_failure_report_is_fail_closed",
+              "test_invalid_base_sha_or_failed_repository_contract_evidence_fails_closed",
+              "test_publisher_preserves_execution_base_sha_and_sanitized_semantic_provenance_fields",
+              "test_sec01_recursive_sanitization_blocks_fictitious_secrets_bombs_types_and_oversized_fields",
+              "test_sec02_rejects_nonexistent_git_commit_sha_even_when_40_hex",
+              "test_sec03_rejects_sha_conflicts_and_blocks_nested_bfs_decision_spoofing",
+              "test_sec04_multiple_semantic_checks_aggregate_fail_closed_in_publisher"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "readonly_sql_connection"
+            ],
+            "helpers": [
+              "readonly_sql_connection"
+            ],
+            "imports": [
+              "__future__",
+              "fastapi",
+              "json",
+              "mcp.server.auth.provider",
+              "modules.worker_ingress",
+              "modules.worker_ingress.semantic_capabilities",
+              "modules.worker_mcp",
+              "modules.worker_mcp.config",
+              "pathlib",
+              "pytest",
+              "subprocess",
+              "sys",
+              "tools.mirror_sync"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "git_show",
+              "worker_result_detail"
+            ],
+            "path": "backend/tests/test_worker_result_detail_read.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "_make_repo_audit_payload",
+              "_make_semantic_extract_payload",
+              "_make_sql_audit_payload",
+              "_write_result",
+              "deny_scope",
+              "fake_run",
+              "test_detail_capability_rejects_extra_constraints",
+              "test_detail_check_is_strictly_bounded",
+              "test_detail_reader_differentiates_absent_truncated_sensitive_oversized_missing_nonterminal",
+              "test_detail_reader_recovers_fail_audit_with_evidence_and_failures",
+              "test_detail_reader_recovers_pass_audit_evidence_and_mcp_exposes_it",
+              "test_detail_reader_redacts_sensitive_output",
+              "test_detail_reader_rejects_arbitrary_identifier",
+              "test_detail_reader_returns_only_bounded_failure_evidence",
+              "test_detail_semantic_capability_registered",
+              "test_detail_semantic_expansion_is_read_only",
+              "test_dispatcher_registers_detail_evidence",
+              "test_get_job_status_promotes_nested_result_detail_evidence",
+              "test_legacy_detail_reader_compatibility_and_rbac_scope_rejection",
+              "test_legacy_repository_detail_projection_preserves_source_and_security",
+              "test_r2_d2_rbac_and_domain_access_enforcement",
+              "test_r2_d2_recovers_sql_and_semantic_evidence_local_and_published_and_mcp",
+              "test_r2_d2_sql_strict_allowlist_rejects_unsafe_values_nested_types_and_truncates_oversized",
+              "test_result_detail_is_safe_status_field"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 5,
+          "scanned_files": 5,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-01T00:22:44Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
