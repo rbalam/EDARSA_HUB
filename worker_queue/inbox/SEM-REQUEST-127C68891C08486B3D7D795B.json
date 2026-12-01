@@ -1,0 +1,39 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "source_result": {
+          "branch": "worker/results",
+          "path": "worker_queue/results/SEM-REQUEST-6EB980D933AFEB09EE504E83.json"
+        }
+      },
+      "type": "worker_result_semantic_extract"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-127C68891C08486B3D7D795B",
+  "mode": "READ_ONLY",
+  "objective": "Derivar clasificación semántica de la evidencia comercial completa ya recuperada por el lector canónico de detalle SEM-REQUEST-6EB980D933AFEB09EE504E83. Clasificar cinco archivos en runtime, alias de compatibilidad, comentarios y fallbacks de identidad; producir tabla de símbolos/ubicaciones, evidencia del posible falso ORIGEN en routes.py, mapeos canónicos, riesgos de filtro por unidad y propuesta reversible con pruebas. No volver a leer directamente el artefacto fuente anterior, no repetir auditoría, no modificar código ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL",
+    "conflict_domains": [
+      "COMERCIAL"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
