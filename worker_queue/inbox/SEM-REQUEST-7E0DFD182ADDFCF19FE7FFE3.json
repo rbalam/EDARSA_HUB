@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "backend/modules/",
+          "frontend/src/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "capacitacion",
+          "training",
+          "learning",
+          "curso",
+          "course",
+          "certificacion",
+          "onboarding",
+          "edarsa_guest",
+          "edarsaguest"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-7E0DFD182ADDFCF19FE7FFE3",
+  "mode": "READ_ONLY",
+  "objective": "Auditoría complementaria focalizada EDARSA GUEST exclusivamente contratos de cursos, capacitación, evaluaciones y certificaciones omitidos por truncamiento Gate 0. Excluir búsqueda genérica RBAC y empleados. Identificar rutas, símbolos, tablas y pruebas reutilizables; no repetir auditoría general ni modificar código.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "RH",
+    "conflict_domains": [
+      "RH"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
