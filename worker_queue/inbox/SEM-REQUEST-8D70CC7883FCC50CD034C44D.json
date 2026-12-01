@@ -1,0 +1,44 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/tests/test_inventarios_fisicos_responsabilidad_persistence_contract.py"
+        ],
+        "search_terms": [
+          "test_eligibility",
+          "responsabilidad.get",
+          "umbral_minimo"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-8D70CC7883FCC50CD034C44D",
+  "mode": "READ_ONLY",
+  "objective": "Comprobar en solo lectura si el test file de Inventarios R7C3C2B1 existe en el arbol de trabajo del Worker, si esta tracked o untracked, y que fragmentos de contrato contiene. No escribir, no ejecutar pruebas ni alterar archivos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INVENTARIOS_FISICOS",
+    "conflict_domains": [
+      "INVENTARIOS_FISICOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
