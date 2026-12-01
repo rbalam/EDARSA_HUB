@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "PRIMARY-INDUSTRIES-GATE1-CANONICAL-DOMAIN-DESIGN-20260917"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-85069569C1A21188B21756FA",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-HOSPITALITY-PRIMARY-DA86982B43B9FDD0 HOSPITALITY->PRIMARY] HOSPITALITY Diseño 2A — Agroturismo: registrar dependencia transversal READ_ONLY hacia PRIMARY para delimitar ownership de recursos agropecuarios (animales, cultivos, bioseguridad, actividades productivas) frente a reservas, cupos, experiencia del visitante, tarifas y cobros propios de Hospitality. Reutilizar Gate PRIMARY-INDUSTRIES-GATE1-CANONICAL-DOMAIN-DESIGN-20260917 ya certificado; evitar auditar de nuevo lo resuelto, mutaciones, nuevos Workers, SQL writes o Producción. Devolver contratos y frontera de integración verificables mediante comunicación canónica entre dominios.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "PRIMARY",
+    "conflict_domains": [
+      "PRIMARY"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "P1",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
