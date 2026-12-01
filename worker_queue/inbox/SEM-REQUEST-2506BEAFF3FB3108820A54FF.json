@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "tools/mirror_sync/readonly_audit_profiles.py",
+          "tools/mirror_sync/sql_migration_development.py",
+          "tools/mirror_sync/universal_job_dispatcher.py",
+          "backend/tests/test_worker_sql_migration_semantic_gate19.py",
+          "backend/tests/test_comercial_kpi_catalog_native_audit_profile.py"
+        ],
+        "search_terms": [
+          "COMERCIAL_KPI_CATALOG_STATE_V1",
+          "SQL_MIGRATION_DEVELOPMENT",
+          "build_readonly_audit_checks",
+          "migration_writer",
+          "expected_user",
+          "MIGRATION_CREDENTIALS_REQUIRED",
+          "production_allowed"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-2506BEAFF3FB3108820A54FF",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-COMERCIALANALY-WORKERCONTROLP-5784E2132EFBF872 COMERCIAL_ANALYTICS->WORKER_CONTROL_PLANE] G2D Comercial: registrar dependencia específica de normalización del catálogo canónico SQL, reutilizando Gate19 SQL Governance existente HO-CONEXIONESCOMU-WORKERCONTROLP-CFDED6F2B3237928, sin duplicar su habilitación. Evidencia SEM-REQUEST-47D2EDAB6176F6E58503F628 certifica catálogo SQL con definiciones antiguas y muestra de átomos iguales. Existe 20260717_020_comercial_runtime_contract.sql, pero su DDL de vista no debe reaplicarse a ciegas por 20260729_023_overlay_propinas_separadas_v1.sql. Definir vía autorizada y aislada de Desarrollo para corrección estrictamente del catálogo/sinónimos, preservando vista y datos históricos, mediante SQL_MIGRATION_DEVELOPMENT y runner existentes. No ejecutar SQL, no conceder writer ni tocar Producción; no generar una segunda capacidad de migraciones. Devolver evidencia de aislamiento, ownership y alcance forward/rollback antes de solicitar autorización.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "P1",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
