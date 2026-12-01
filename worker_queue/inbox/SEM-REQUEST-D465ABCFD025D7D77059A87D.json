@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/core/rbac_sql/runtime.py",
+          "backend/modules/api_connections/assignment_repository.py",
+          "backend/core/server_registry.py",
+          "backend/modules/integrations_runtime/api_local_sync.py"
+        ],
+        "search_terms": [
+          "require_explicit_permission",
+          "can_access_permission_sql",
+          "EmpresaID",
+          "Sistema_EmpresasServidores",
+          "API_LOCAL",
+          "EXECUTE",
+          "EJECUTAR",
+          "RestriccionSucursal"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-D465ABCFD025D7D77059A87D",
+  "mode": "READ_ONLY",
+  "objective": "SEC_RBAC R5B READ_ONLY: auditar contrato canónico de permisos y ownership para ejecución API_LOCAL. Comparar require_explicit_permission/RBAC_ADMIN con permisos operativos del módulo servidores, validar acción EJECUTAR (o su ausencia), alcance EmpresaID/sucursal y la autoridad de Sistema_EmpresasServidores. Usar solo contratos existentes, no conceder permisos ni modificar SQL/código/Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
