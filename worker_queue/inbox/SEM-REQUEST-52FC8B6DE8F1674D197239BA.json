@@ -1,0 +1,59 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 80,
+        "paths": [
+          "backend/core/scheduler/config.py",
+          "backend/core/scheduler/locks/distributed_lock.py",
+          "backend/core/scheduler/locks/sql_lock_repository.py",
+          "backend/core/scheduler/jobs/",
+          "backend/core/scheduler/scheduler_manager.py",
+          "backend/modules/integrations_runtime/"
+        ],
+        "search_terms": [
+          "DistributedLock",
+          "SQLLockRepository",
+          "acquire",
+          "heartbeat",
+          "release",
+          "max_instances",
+          "lease",
+          "quota",
+          "rate_limit",
+          "Retry-After",
+          "Scheduler_DistributedLocks",
+          "service_principal",
+          "connection_identity"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-52FC8B6DE8F1674D197239BA",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-INTEGRATIONSTO-SCHEDULER-CEF0499FF09AAC19 INTEGRATIONS_TOAST->SCHEDULER] Resolver criterios semanticos de Gate 5C3 con evidencia existente SEM-REQUEST-16383F4D2B6A041D2C23EF0F (permisos efectivos HRLectura en dbo.Scheduler_DistributedLocks) y SEM-REQUEST-5EDAC93C421E50C20AAF0A7F (contratos scheduler). Auditar solo componentes del Scheduler y runtime de integraciones para definir si DistributedLock/SQLLockRepository puede usarse como mutex de renovacion, separando mutex distribuido de cuota temporal por proveedor; describir identidad SQL que ejecuta lease writer y privilegios minimos observados, consumidores/regresiones NetPay/MPro/SR, plan de integracion fail-closed y reversibilidad. No repetir auditoria SQL, no leer filas, no cambiar codigo/config/permisos, no crear locks/tablas paralelos ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SCHEDULER",
+    "conflict_domains": [
+      "SCHEDULER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
