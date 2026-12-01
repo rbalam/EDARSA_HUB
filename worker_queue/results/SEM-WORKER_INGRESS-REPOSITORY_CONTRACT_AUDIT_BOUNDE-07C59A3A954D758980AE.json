@@ -1,0 +1,2027 @@
+{
+  "base_sha": "b461e195e201dbb4ddb900531d67b6c44c178da7",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-01T04:08:09Z",
+  "execution_base_sha": "b461e195e201dbb4ddb900531d67b6c44c178da7",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-WORKER_INGRESS-REPOSITORY_CONTRACT_AUDIT_BOUNDE-07C59A3A954D758980AE",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-01T04:11:23Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.worker_ingress",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.rbac.middleware",
+              "fastapi",
+              "modules.worker_mcp.oauth_pkce",
+              "modules.worker_mcp.oauth_server",
+              "schemas",
+              "semantic_capabilities",
+              "service",
+              "service_credential",
+              "tools.mirror_sync.worker_runtime_fingerprint",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "capability_catalog"
+            ],
+            "path": "backend/modules/worker_ingress/routes.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/auth/exchange",
+              "/capabilities",
+              "/context",
+              "/jobs",
+              "/jobs/{job_id}",
+              "/objectives",
+              "/objectives/preflight",
+              "/runtime-convergence"
+            ],
+            "scheduler_contracts": [],
+            "symbols": [
+              "_bearer_credential",
+              "_raise_for_submit_status",
+              "_require_ingress_mcp_scope",
+              "_require_submit_mcp_scope_dependency",
+              "exchange_worker_service_credential",
+              "list_worker_semantic_capabilities",
+              "preflight_worker_objective",
+              "read_worker_go_context",
+              "read_worker_job_status",
+              "read_worker_runtime_convergence",
+              "submit_worker_job",
+              "submit_worker_objective"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.worker_ingress",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "__future__",
+              "dataclasses",
+              "hashlib",
+              "modules.worker_console",
+              "pathlib",
+              "re",
+              "tools.mirror_sync",
+              "tools.mirror_sync.readonly_audit_profiles",
+              "tools.mirror_sync.worker_requester_rbac",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "allowed_path_roots",
+              "capability_catalog",
+              "development_mutation_bounded",
+              "registered_capabilities"
+            ],
+            "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+            "rbac_contracts": [
+              "Usuario_Roles"
+            ],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "symbols": [
+              "PytestCertificationSuite",
+              "SemanticCapability",
+              "SemanticCapabilityError",
+              "SqlReadonlyProfile",
+              "_capability_contract_details",
+              "_coa_gate6f_status_seed_builder",
+              "_cross_domain_handoff_register_submitter",
+              "_dev_apply_virtual_change",
+              "_dev_context_owned_paths",
+              "_dev_validate_path",
+              "_development_mutation_bounded_builder",
+              "_g3_constraints",
+              "_g3_context",
+              "_g3_repository_builder",
+              "_g3_result_builder",
+              "_g3_scheduling",
+              "_gate_authorization_lifecycle_submitter",
+              "_handoff_supersede_submitter",
+              "_maintenance_history_readonly_builder",
+              "_prepared_change_lifecycle_submitter",
+              "_read_only_canary_builder",
+              "_repository_contract_audit_builder",
+              "_sec_rbac_gate1b_sql_builder",
+              "_sql_connections_bootstrap_readonly_builder",
+              "_sql_migration_development_builder",
+              "_sql_readonly_profile_audit_builder",
+              "_validate_pytest_suite_path",
+              "_validate_readonly_sql_query",
+              "_worker_incident_provenance_readonly_submitter",
+              "_worker_pytest_certification_readonly_builder",
+              "_worker_repair_bounded_submitter",
+              "_worker_result_detail_builder",
+              "capability_catalog",
+              "pytest_certification_suites",
+              "register_capability",
+              "register_pytest_certification_suite",
+              "register_sql_readonly_profile",
+              "registered_capabilities",
+              "resolve_capability",
+              "sql_readonly_profiles"
+            ],
+            "tables_referenced": [
+              "Alertas_Sistema",
+              "Comercial_KPIs_Diarios_v2",
+              "Comercial_Metricas_Canonicas",
+              "Comercial_Metricas_Sinonimos",
+              "Comercial_Ventas_Dia_Abiertas_v2",
+              "Fiscal_DocumentosEmitidos",
+              "Fiscal_DocumentosEmitidosEstatus",
+              "Scheduler_DistributedLocks",
+              "Sesiones",
+              "Sistema_Modulos",
+              "Sistema_ModulosMenus",
+              "Sys_Worker_Capabilities",
+              "Sys_Worker_Incidents",
+              "Sys_Worker_Jobs",
+              "Unidades_Negocio",
+              "Usuario_Acciones",
+              "Usuario_Catalogo",
+              "Usuario_Modulos",
+              "Usuario_PermisosRolModulo",
+              "Usuario_Roles",
+              "Usuario_RolesAsignacion",
+              "vw_Comercial_KPIs_Diarios_v2_Runtime"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.worker_ingress",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "datetime",
+              "hashlib",
+              "hmac",
+              "inspect",
+              "json",
+              "logging",
+              "modules.worker_console",
+              "os",
+              "pathlib",
+              "re",
+              "semantic_capabilities",
+              "subprocess",
+              "tempfile",
+              "threading",
+              "time",
+              "tools.mirror_sync",
+              "tools.mirror_sync.gate_chain_controller",
+              "tools.mirror_sync.gate_chain_reconciler",
+              "tools.mirror_sync.universal_job_bridge",
+              "tools.mirror_sync.universal_job_result_publisher",
+              "tools.mirror_sync.worker_job_factory",
+              "tools.mirror_sync.worker_lifecycle_recovery",
+              "tools.mirror_sync.worker_result_integrity",
+              "tools.mirror_sync.worker_result_reader",
+              "tools.mirror_sync.worker_result_semantic_extract",
+              "tools.mirror_sync.worker_result_status",
+              "tools.mirror_sync.worker_runtime_fingerprint",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "allowed_path_roots",
+              "capability_catalog",
+              "development_mutation_bounded",
+              "registered_capabilities"
+            ],
+            "path": "backend/modules/worker_ingress/service.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "symbols": [
+              "WorkerIngressError",
+              "__init__",
+              "_assert_idempotent_request_binding",
+              "_assert_mutation_rbac",
+              "_assert_no_sensitive_keys",
+              "_attach_publication_diagnostic",
+              "_canonical_request_fingerprint",
+              "_check_unpublished_draft_idempotency",
+              "_clean",
+              "_ev_channel",
+              "_evaluate_explicit_mutation_authorization",
+              "_expand_prepared_submission",
+              "_extract_bounded_context",
+              "_extract_envelope_job",
+              "_extract_user_roles_and_perms",
+              "_fast_extract_result_bounded_context",
+              "_find_existing_job_state",
+              "_infer_canonical_job_domain",
+              "_is_convergence_recovery_request",
+              "_job_matches_domain",
+              "_legacy_job_id_matches_domain",
+              "_legacy_semantic_job_id",
+              "_load_cached_queue_snapshot",
+              "_load_canonical_request_index",
+              "_load_certified_domain_results",
+              "_normalize_error_code",
+              "_parse_utc_timestamp",
+              "_queue_dir_signature",
+              "_read_disk_snapshot_index",
+              "_read_existing_request_job",
+              "_read_json_if_object",
+              "_read_remote_worker_result",
+              "_read_unpublished_draft",
+              "_requester_from_authenticated_user",
+              "_require_mutation_runtime_convergence",
+              "_resolve_existing_semantic_job",
+              "_resolve_job_domain",
+              "_revalidate_sql_migration_authorization",
+              "_safe_terminal_fields",
+              "_scan_json_dir_stats",
+              "_semantic_job_id",
+              "_submit_through_canonical_publisher",
+              "_verify_authorization_scope",
+              "_write_disk_snapshot_index_best_effort",
+              "assert_status_read_access",
+              "build_canonical_job",
+              "build_semantic_diagnostic",
+              "build_semantic_job",
+              "classify_publication_diagnostic",
+              "get_job_status",
+              "preflight_semantic_objective",
+              "resolve_go_context",
+              "submit_job",
+              "submit_objective"
+            ],
+            "tables_referenced": [
+              "Usuario_Catalogo"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.worker_mcp",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "auth",
+              "client",
+              "config",
+              "contextvars",
+              "datetime",
+              "json",
+              "logging",
+              "mcp.server",
+              "mcp.server.auth.middleware.auth_context",
+              "mcp.server.auth.middleware.bearer_auth",
+              "mcp.server.auth.provider",
+              "mcp.server.auth.settings",
+              "mcp.server.fastmcp",
+              "mcp.server.fastmcp.exceptions",
+              "mcp.server.mcpserver.exceptions",
+              "mcp.server.transport_security",
+              "mcp.types",
+              "oauth_discovery",
+              "oauth_pkce",
+              "oauth_security",
+              "os",
+              "pathlib",
+              "pydantic",
+              "re",
+              "starlette.routing",
+              "time",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "development_mutation_bounded"
+            ],
+            "path": "backend/modules/worker_mcp/server.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "McpOAuthBoundaryEndpoint",
+              "ToolError",
+              "__call__",
+              "__init__",
+              "_attach_oauth_stepup_boundary",
+              "_authorized_bearer_token",
+              "_backend_url",
+              "_bearer_token",
+              "_extract_tool_scope_checks",
+              "_intercept_send",
+              "_log_mcp_tool_error",
+              "_raise_mapped_upstream_error",
+              "_replay_receive",
+              "_safe_capability_name",
+              "_safe_correlation_id",
+              "_send_forbidden",
+              "_send_insufficient_scope",
+              "_send_json",
+              "_send_unauthorized",
+              "_step_up_scope_string",
+              "_wrapped_streamable_http_app",
+              "build_mcp_server",
+              "build_transport_security",
+              "build_www_authenticate_header",
+              "get_go_context_tool",
+              "get_job_status_tool",
+              "get_runtime_convergence_tool",
+              "list_capabilities_tool",
+              "preflight_objective_tool",
+              "submit_objective_tool"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "documentation"
+            ],
+            "path": "backend/tests/save_github_frontend_build_output_evidence.json",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "os",
+              "pytest",
+              "requests",
+              "tests.test_config"
+            ],
+            "integrations": [
+              "sap",
+              "twilio"
+            ],
+            "matched_terms": [
+              "documentation"
+            ],
+            "path": "backend/tests/test_centro_control_whatsapp.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "TestCentroControlAuth",
+              "TestCentroControlPing",
+              "TestIntegrationSummary",
+              "TestNotificacionesConfig",
+              "TestWhatsAppAlertaCritica",
+              "TestWhatsAppConfig",
+              "TestWhatsAppTestMessage",
+              "auth_headers",
+              "auth_token",
+              "test_alerta_critica_fails_without_recipients",
+              "test_alerta_critica_requires_auth",
+              "test_email_service_config",
+              "test_flujo_alertas_criticas",
+              "test_no_recipients_configured",
+              "test_notificaciones_config_requires_auth",
+              "test_notificaciones_config_returns_all_services",
+              "test_ping_endpoint_accessible",
+              "test_twilio_credentials_configured",
+              "test_websocket_service_config",
+              "test_whatsapp_config_requires_auth",
+              "test_whatsapp_config_returns_status",
+              "test_whatsapp_integration_summary",
+              "test_whatsapp_service_config",
+              "test_whatsapp_test_fails_without_recipients",
+              "test_whatsapp_test_requires_auth"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "modules.worker_ingress",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "allowed_path_roots",
+              "capability_catalog",
+              "development_mutation_bounded"
+            ],
+            "path": "backend/tests/test_comercial_kpi_catalog_migration_ownership.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "test_exact_comercial_kpi_paths",
+              "test_no_broad_core_or_migration_permission",
+              "test_no_sql_execution_operation_granted",
+              "test_other_domains_cannot_inherit_comercial_paths"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "os",
+              "pytest",
+              "requests",
+              "tests.test_config"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "documentation"
+            ],
+            "path": "backend/tests/test_comparativo_inventarios.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "TestComparativoInventarios",
+              "TestFrontendDataStructure",
+              "TestSQLQueryDateComparison",
+              "setup",
+              "test_01_login_success",
+              "test_02_get_servers",
+              "test_03_get_sucursales",
+              "test_04_get_almacenes",
+              "test_05_cache_has_4_documents",
+              "test_06_export_comparativo_returns_excel",
+              "test_07_export_without_almacen_fails",
+              "test_08_export_with_invalid_server_fails",
+              "test_09_inventory_analysis_endpoint_exists",
+              "test_10_verify_cache_key_structure",
+              "test_11_date_comparison_in_export",
+              "test_12_inventarios_finales_info_structure"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "modules.agent_harness.transversal_capability_registry",
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "capability_catalog"
+            ],
+            "path": "backend/tests/test_ia_assistant_capability_catalog_ui.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "test_both_existing_assistant_surfaces_reuse_the_same_catalog",
+              "test_canonical_registry_has_readable_labels_for_every_registered_capability",
+              "test_catalog_uses_only_canonical_client_and_does_not_expose_execution"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "ast",
+              "datetime",
+              "hashlib",
+              "json",
+              "modules.worker_ingress",
+              "pathlib",
+              "pytest",
+              "subprocess",
+              "sys",
+              "tools.mirror_sync",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "capability_catalog"
+            ],
+            "path": "backend/tests/test_worker_aap07_prepared_change_and_reservations.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "_actor_resolver",
+              "_extract_mcp_tool_names",
+              "_init_hermetic_repo",
+              "_resolve",
+              "_sample_change_spec",
+              "_sha256_bytes",
+              "test_aap07a_reservation_blocks_on_agent_guard_claim_and_invalid_inputs",
+              "test_aap07a_reservation_lifecycle_idempotency_conflicts_ttl_and_safe_release",
+              "test_aap07b_prepared_change_lifecycle_integrity_drift_and_release",
+              "test_aap07b_rejects_broken_python_syntax_via_prepublish_parity",
+              "test_prepared_change_lifecycle_capability_end_to_end_via_ingress_and_6_mcp_tools",
+              "test_prepared_packages_and_reservations_are_never_recovered_as_executable_drafts"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "ast",
+              "copy",
+              "datetime",
+              "hashlib",
+              "html",
+              "json",
+              "modules.worker_ingress",
+              "pathlib",
+              "pytest",
+              "subprocess",
+              "sys",
+              "tools.mirror_sync"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "capability_catalog"
+            ],
+            "path": "backend/tests/test_worker_aap08a_administrative_authorization.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "_actor",
+              "_approve",
+              "_auth_doc",
+              "_certified_successor",
+              "_consent_doc",
+              "_create",
+              "_materialization_request",
+              "_materialize",
+              "_revalidate",
+              "_review",
+              "_write_json",
+              "admin_env",
+              "test_admin_scope_drift_invalidates_stale_consent",
+              "test_administrative_consent_complete_lifecycle_is_scoped_and_idempotent",
+              "test_administrative_grant_expires_and_revocation_is_enforced",
+              "test_administrative_grant_is_not_portable_to_other_scope",
+              "test_administrative_grant_never_authorizes_code_or_domain_mutation",
+              "test_administrative_grant_rejects_wrong_owner_domain",
+              "test_administrative_grant_remains_valid_after_issuance_token_expires",
+              "test_administrative_grant_requires_bound_identity_and_current_rbac",
+              "test_administrative_grant_uses_current_canonical_identity_resolver",
+              "test_administrative_markers_cannot_be_downgraded_into_legacy_authorization",
+              "test_administrative_scope_fields_are_advertised_by_existing_capability",
+              "test_administrative_scope_rejects_code_permissions_and_invalid_contract",
+              "test_agent_cannot_approve_its_own_administrative_consent",
+              "test_approval_rechecks_scope_after_the_human_review",
+              "test_consent_preflight_requires_real_exact_semantic_target",
+              "test_human_review_renders_all_exact_bindings_and_escapes_html",
+              "test_informational_notice_uses_real_admin_consent_and_exact_evidence_binding",
+              "test_legacy_code_consent_still_materializes_and_cannot_authorize_administration",
+              "test_legacy_scope_digest_remains_byte_compatible",
+              "test_materialization_rechecks_admin_scope_after_human_approval",
+              "test_prepared_consent_cannot_be_materialized_without_human_approval",
+              "test_recomputed_admin_digest_cannot_replace_original_signed_consent",
+              "test_review_detects_tampered_admin_scope_without_gate_package",
+              "test_revoking_canonical_human_approval_blocks_existing_grant",
+              "test_successor_revoked_after_consent_blocks_supersession",
+              "test_supersession_revalidates_exact_grant_and_preserves_history",
+              "test_tampered_materialized_authorization_fails_closed",
+              "test_uncertified_successor_cannot_obtain_consent"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "fastapi",
+              "fastapi.testclient",
+              "hashlib",
+              "importlib.util",
+              "json",
+              "modules.worker_ingress",
+              "modules.worker_mcp",
+              "pathlib",
+              "pytest",
+              "subprocess",
+              "sys",
+              "threading",
+              "tools.mirror_sync",
+              "types"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "development_mutation_bounded"
+            ],
+            "path": "backend/tests/test_worker_autonomous_runtime_recovery_g1.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "_actor",
+              "_fake_dual",
+              "_init_repo_with_origin",
+              "_setup_queue",
+              "test_phase1_phase2_platform_local_ahead_recovery_preserves_commits_and_blocks_code_commits",
+              "test_phase2_breaks_circular_convergence_dependency_only_for_bounded_recovery_and_preserves_6_mcp_tools",
+              "test_phase3_consent_bridge_g1b_origin_separation_and_canonical_stale_invalidation",
+              "test_phase4_bitacoras_semantic_blocker_reassignment_without_409_or_duplication",
+              "test_phase5_knowledge_loop_superseded_never_certifies_learned_capability"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "modules.integrations_runtime.read_only_sql",
+              "modules.worker_ingress",
+              "pathlib",
+              "pytest",
+              "re",
+              "sys"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "allowed_path_roots",
+              "capability_catalog"
+            ],
+            "path": "backend/tests/test_worker_catalogo_notification_schema_metadata.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "_build",
+              "_request",
+              "_scope_and_select",
+              "_without_literals",
+              "profile",
+              "queries",
+              "test_builder_rejects_caller_sql_and_scope_overrides",
+              "test_builder_rejects_invalid_or_unknown_profiles",
+              "test_builder_rejects_modes_outside_readonly_sql",
+              "test_builder_rejects_other_domains",
+              "test_builder_results_cannot_mutate_the_registered_sql",
+              "test_canonical_builder_emits_sealed_readonly_job",
+              "test_catalog_publishes_profile_context_and_its_actual_query_count",
+              "test_every_metadata_query_uses_exact_closed_dbo_target_set",
+              "test_multirow_metadata_reports_total_count_and_deterministic_order",
+              "test_profile_is_readonly_and_owned_only_by_notification_context",
+              "test_profile_queries_fit_registry_limits_and_runtime_safety_validator",
+              "test_queries_read_only_metadata_and_never_project_business_values",
+              "test_schema_flags_needed_to_assess_h2_are_retained",
+              "test_visibility_keeps_missing_targets_and_does_not_claim_absence"
+            ],
+            "tables_referenced": [
+              "Usuario_Catalogo"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "modules.integrations_runtime.read_only_sql",
+              "modules.worker_ingress",
+              "pathlib",
+              "pytest",
+              "re",
+              "sys"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "capability_catalog"
+            ],
+            "path": "backend/tests/test_worker_cava_socios_investigacion_schema_metadata.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "_build",
+              "test_caller_overrides_rejected",
+              "test_catalog_exposes_profile_only_for_cavas",
+              "test_other_domains_rejected",
+              "test_other_modes_rejected",
+              "test_profile_is_sealed_and_builder_is_readonly",
+              "test_queries_only_metadata_no_business_rows_or_definitions"
+            ],
+            "tables_referenced": [
+              "Usuario_Catalogo"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "modules.worker_ingress",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "allowed_path_roots",
+              "capability_catalog",
+              "development_mutation_bounded"
+            ],
+            "path": "backend/tests/test_worker_cava_socios_migration_path_ownership.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "test_no_global_sql_root_or_arbitrary_migration",
+              "test_no_sql_execution_capability_granted",
+              "test_only_exact_cava_migrations_owned",
+              "test_other_domains_denied"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "hashlib",
+              "modules.worker_ingress",
+              "modules.worker_ingress.semantic_capabilities",
+              "pathlib",
+              "pytest",
+              "universal_job_dispatcher"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "registered_capabilities"
+            ],
+            "path": "backend/tests/test_worker_coa_gate6f_semantic_capability.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "_payload",
+              "_user",
+              "test_coa_gate6f_capability_registered_and_fixed_scope",
+              "test_coa_gate6f_rejects_wrong_authorization",
+              "test_coa_gate6f_rejects_wrong_context_and_unknown_constraints",
+              "test_coa_gate6f_workflow_write_file_emits_matching_source_and_expected_sha256"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "hashlib",
+              "importlib.util",
+              "modules.worker_ingress",
+              "modules.worker_mcp",
+              "modules.worker_mcp.config",
+              "pathlib",
+              "pytest",
+              "sys",
+              "urllib.error"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "development_mutation_bounded",
+              "registered_capabilities"
+            ],
+            "path": "backend/tests/test_worker_contract_stabilization_preflight.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "_admin",
+              "_fake_503",
+              "_fake_ok",
+              "_fake_rec",
+              "_fake_urlopen",
+              "_fake_urlopen_refused",
+              "_operator",
+              "test_agentes_ia_gate5_authorized_preflight_dedup_and_mcp_schema_diagnostic",
+              "test_bos_v1_gate_e_contractual_rejection_and_rls_gate0_unknown_capability",
+              "test_cavas_constraints_and_bounded_context_diagnostics",
+              "test_cxp_pcid_stale_sha_and_services_forbidden_paths_and_sql_rbac_019_security_denial",
+              "test_gate_b_mcp_503_timeout_and_observability_no_duplicate_retries",
+              "test_gate_b_precise_diagnostics_for_dev_mutation_and_semantic_extract",
+              "test_mcp_submit_objective_handles_409_unreachable_and_timeout_budget",
+              "test_rejected_preflight_keeps_reserved_fields_over_diagnostics"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "modules.worker_ingress",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "allowed_path_roots",
+              "capability_catalog",
+              "development_mutation_bounded"
+            ],
+            "path": "backend/tests/test_worker_control_plane_context_ownership_gate_p0.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler",
+              "scheduler_manager"
+            ],
+            "symbols": [
+              "test_arbitrary_backend_routes_remain_forbidden_even_for_cfdi",
+              "test_arbitrary_tools_tests_paths_remain_forbidden_even_for_worker_mcp",
+              "test_capability_catalog_exposes_reviewed_context_ownership",
+              "test_capability_catalog_exposes_worker_mcp_exact_ownership",
+              "test_cfdi_context_owns_exact_legacy_portal_paths",
+              "test_comercial_pos_owns_only_two_exact_cajas_sql_migrations",
+              "test_context_ownership_does_not_expand_verification_test_roots",
+              "test_finanzas_cxp_owns_only_exact_migrations_and_sync_job",
+              "test_other_context_cannot_mutate_cfdi_portal_paths",
+              "test_other_context_cannot_mutate_worker_mcp_gate2b_test_path",
+              "test_worker_mcp_context_owns_exact_gate2b_test_path"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "modules.worker_ingress",
+              "pytest",
+              "tools.mirror_sync",
+              "types"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "development_mutation_bounded"
+            ],
+            "path": "backend/tests/test_worker_control_plane_runtime_gate_p0.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "_admin",
+              "_forbidden_publish",
+              "_must_not_run",
+              "_mutation_request",
+              "fake_run",
+              "test_bounded_recovery_uses_canonical_report_signature",
+              "test_mcp_backend_identity_tracks_shared_mirror_sync",
+              "test_mutation_preflight_fails_closed_when_runtime_not_converged",
+              "test_mutation_submission_never_reaches_publisher_when_runtime_stale",
+              "test_read_only_preflight_does_not_require_runtime_convergence"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "modules.worker_ingress",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "capability_catalog"
+            ],
+            "path": "backend/tests/test_worker_ia_inference_schema_metadata_profile.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "test_catalog_profile_builds_only_sealed_readonly_checks",
+              "test_catalog_profile_is_complementary_sealed_metadata",
+              "test_catalog_profile_rejects_caller_sql",
+              "test_catalog_profile_rejects_foreign_domains",
+              "test_profile_builds_readonly_job_without_actions",
+              "test_profile_queries_are_sealed_and_metadata_only",
+              "test_profile_registered_with_exact_domains_and_readonly_policy",
+              "test_profile_rejects_caller_supplied_sql",
+              "test_profile_rejects_foreign_domains"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "json",
+              "modules.worker_ingress.service",
+              "pathlib",
+              "pytest",
+              "tools.mirror_sync",
+              "types"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "registered_capabilities"
+            ],
+            "path": "backend/tests/test_worker_maintenance_history_readonly.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "_mock_synthetic_canonical_result",
+              "_write",
+              "canonical",
+              "fake_reader",
+              "test_g4_aggregate_and_sensitive_identifiers_never_leave_helper",
+              "test_g4_focused_linkage_is_pseudonymized_and_certification_bound",
+              "test_g4_focused_linkage_rejects_invalid_source_job_id",
+              "test_g4_learned_registry_projects_reusable_and_reuse_without_raw_ids",
+              "test_g4_recurrence_and_missing_fields",
+              "test_g4_registered_in_canonical_dispatcher_and_publisher",
+              "test_g4_rejects_symlinks_and_excessive_files",
+              "test_g4_request_contract_accepts_only_optional_source_job_selector",
+              "test_g4_superseded_successor_is_projected_without_raw_ids",
+              "test_g5_mismatched_job_or_missing_production_flag_fails_closed",
+              "test_g5_registry_only_reference_is_not_certified_linkage",
+              "test_g5_reuse_requires_matching_certified_result",
+              "test_g6_history_delegates_to_canonical_certification",
+              "test_g6_history_rejects_invalid_canonical_result",
+              "test_ingress_preserves_sanitized_maintenance_evidence",
+              "test_public_repository_rejection_codes_preserve_certification_and_hide_values",
+              "test_publisher_certifies_maintenance_history_readonly_and_truncates_large_repo_evidence",
+              "test_repository_evidence_internal_limits_and_public_certification",
+              "test_repository_evidence_optional_rejection_diagnostics"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "json",
+              "modules.worker_console",
+              "modules.worker_ingress",
+              "modules.worker_mcp",
+              "os",
+              "pathlib",
+              "pytest",
+              "sys",
+              "time",
+              "tools.mirror_sync"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "capability_catalog"
+            ],
+            "path": "backend/tests/test_worker_master_plan_ai_certification.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "_readonly_draft",
+              "_setup_queue",
+              "selective_submit",
+              "test_pillar_a_orphan_queue_publisher_claim_matching_and_domain_isolation",
+              "test_pillar_b_mcp_connector_incident_family_and_converged_runtime_reconciliation",
+              "test_pillar_e_active_knowledge_loop_dynamic_lessons_fail_closed",
+              "test_pillar_h_centro_control_and_worker_console_self_healing_snapshot",
+              "test_pillars_c_and_d_extensible_capabilities_and_reusable_sql_readonly_profiles",
+              "test_pillars_f_and_g_go_context_cache_invalidation_and_chain_isolation"
+            ],
+            "tables_referenced": [
+              "Sesiones",
+              "Unidades_Negocio",
+              "sp_help"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "hashlib",
+              "json",
+              "modules.worker_ingress",
+              "pathlib",
+              "pytest",
+              "subprocess",
+              "universal_job_dispatcher"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "allowed_path_roots",
+              "capability_catalog",
+              "development_mutation_bounded",
+              "registered_capabilities"
+            ],
+            "path": "backend/tests/test_worker_mcp_dev_ingress_gate_b.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "_admin",
+              "_operator",
+              "_sha256",
+              "build",
+              "fake_submit",
+              "test_bos_v1_quality_fixed_readonly_suite",
+              "test_bos_v1_quality_repository_audit_exact_readonly_scope",
+              "test_cfdi_repository_audit_exact_readonly_scope",
+              "test_development_mutation_bounded_registered_and_catalogued",
+              "test_development_mutation_builds_valid_v2_job_and_publishes_once",
+              "test_development_mutation_rejects_stale_sha_forbidden_paths_ops_and_rbac",
+              "test_write_file_overwrite_emits_expected_sha256_for_dispatcher_and_guards_large_shrink"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "importlib.util",
+              "modules.worker_ingress",
+              "modules.worker_mcp",
+              "pathlib",
+              "pytest",
+              "sys",
+              "types"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "allowed_path_roots",
+              "capability_catalog",
+              "development_mutation_bounded",
+              "registered_capabilities"
+            ],
+            "path": "backend/tests/test_worker_mcp_r2_b_autonomous_tools_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "_configure_server",
+              "_mock_token",
+              "fake_request",
+              "test_r2_b_1_dynamic_capability_catalog_covers_contract_fields",
+              "test_r2_b_2_mcp_submit_tool_error_exposes_sanitized_category_job_id_and_recoverability",
+              "test_r2_b_2_publication_diagnostics_classify_and_sanitize_secrets",
+              "test_r2_b_four_new_readonly_tools_work_with_status_only_and_delegate_to_existing_endpoints",
+              "test_r2_b_readonly_tools_fail_closed_without_worker_status_scope",
+              "test_r2_b_status_only_token_still_denied_submit_objective",
+              "test_r2_b_tool_required_scopes_keep_least_privilege",
+              "test_r2_d_status_exposes_maintenance_history_with_read_scope"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "ast",
+              "importlib.util",
+              "pathlib",
+              "pytest",
+              "sys",
+              "textwrap",
+              "tools.mirror_sync.universal_job_bridge"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "registered_capabilities"
+            ],
+            "path": "backend/tests/test_worker_objective_certification_r2.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "_g3_build",
+              "_g3_module",
+              "criterion",
+              "evaluator",
+              "job",
+              "test_blockers_prevent_certification",
+              "test_empty_criteria_rejected",
+              "test_failed_check_is_pending",
+              "test_g3_registration",
+              "test_g3_repository_rejects_paths",
+              "test_g3_repository_valid",
+              "test_g3_result_rejects_arbitrary_refs",
+              "test_g3_result_rejects_job_id",
+              "test_g3_result_valid",
+              "test_g3_rh_compatibility",
+              "test_invalid_check_index_rejected",
+              "test_legacy_compatibility",
+              "test_matching_evidence_is_certified",
+              "test_missing_evidence_is_pending",
+              "test_valid_contract"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "modules.worker_ingress",
+              "pathlib",
+              "sys"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "development_mutation_bounded"
+            ],
+            "path": "backend/tests/test_worker_p0c_safe_diagnostic.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "test_prepublish_rejection_has_actionable_safe_guidance"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "modules.worker_ingress",
+              "pathlib",
+              "pytest",
+              "sys",
+              "tools.mirror_sync"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "development_mutation_bounded"
+            ],
+            "path": "backend/tests/test_worker_prepared_submit_aap07c.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "scenario",
+              "test_expands_registered_spec",
+              "test_rejects_injected_spec",
+              "test_rejects_invalid_package",
+              "test_rejects_missing_authorization",
+              "test_rejects_readonly_submit"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "ast",
+              "modules.worker_ingress",
+              "modules.worker_ingress.schemas",
+              "modules.worker_ingress.semantic_capabilities",
+              "pathlib",
+              "pydantic",
+              "pytest",
+              "tools.mirror_sync"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "allowed_path_roots",
+              "capability_catalog",
+              "development_mutation_bounded",
+              "registered_capabilities"
+            ],
+            "path": "backend/tests/test_worker_remote_semantic_ingress_gate2a.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "symbols": [
+              "_objective",
+              "_repair_objective",
+              "_user",
+              "fake_declare",
+              "fake_publish",
+              "fake_submit",
+              "forbidden_generic_submit",
+              "not_committed",
+              "reject",
+              "test_capability_mode_mismatch_fails_closed",
+              "test_constraints_are_capability_owned_and_fail_closed",
+              "test_g3_r2_bounded_audit_allows_core_without_expanding_mutation_roots",
+              "test_g3_r2_capabilities_discovery_route_is_registered_and_status_scoped",
+              "test_g3_r2_capability_catalog_exposes_all_registered_capabilities_and_constraints",
+              "test_g4_maintenance_history_accepts_bounded_source_job_selector",
+              "test_g4_maintenance_history_capability_registered_and_bounded",
+              "test_g4_maintenance_history_fails_closed",
+              "test_g4_semantic_schema_rejects_raw_job_fields",
+              "test_g4_semantic_submission_uses_existing_publisher",
+              "test_objective_route_is_exposed_and_jobs_route_remains_internal",
+              "test_read_only_canary_capability_is_registered",
+              "test_request_key_changes_idempotency_identity",
+              "test_semantic_expansion_builds_internal_worker_contract",
+              "test_semantic_job_id_is_deterministic_and_requester_bound",
+              "test_semantic_schema_rejects_raw_worker_language",
+              "test_submit_objective_reuses_canonical_publisher",
+              "test_unknown_capability_fails_closed",
+              "test_worker_repair_bounded_capability_is_registered",
+              "test_worker_repair_bounded_declaration_rejects_unknown_incident",
+              "test_worker_repair_bounded_delegates_to_canonical_planner",
+              "test_worker_repair_bounded_fails_closed_on_production_violation",
+              "test_worker_repair_bounded_rejects_generic_builder_path",
+              "test_worker_repair_bounded_rejects_uncommitted_publication",
+              "test_worker_repair_bounded_rejects_unknown_constraints",
+              "test_worker_repair_bounded_rejects_wrong_context",
+              "unsafe_publish"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "tools.mirror_sync",
+              "types"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "registered_capabilities"
+            ],
+            "path": "backend/tests/test_worker_repair_planner_canonical_ingress_capability.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "test_capability_bound_to_incident",
+              "test_capability_registered",
+              "test_capability_scope",
+              "test_existing_test_write_has_expected_sha256",
+              "test_recipe_scope_is_bounded",
+              "test_unknown_capability_fail_closed"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "readonly_sql_connection"
+            ],
+            "helpers": [
+              "readonly_sql_connection"
+            ],
+            "imports": [
+              "__future__",
+              "fastapi",
+              "json",
+              "mcp.server.auth.provider",
+              "modules.worker_ingress",
+              "modules.worker_ingress.semantic_capabilities",
+              "modules.worker_mcp",
+              "modules.worker_mcp.config",
+              "pathlib",
+              "pytest",
+              "subprocess",
+              "sys",
+              "tools.mirror_sync"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "registered_capabilities"
+            ],
+            "path": "backend/tests/test_worker_result_detail_read.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "_make_repo_audit_payload",
+              "_make_semantic_extract_payload",
+              "_make_sql_audit_payload",
+              "_write_result",
+              "deny_scope",
+              "fake_run",
+              "test_detail_capability_rejects_extra_constraints",
+              "test_detail_check_is_strictly_bounded",
+              "test_detail_reader_differentiates_absent_truncated_sensitive_oversized_missing_nonterminal",
+              "test_detail_reader_recovers_fail_audit_with_evidence_and_failures",
+              "test_detail_reader_recovers_pass_audit_evidence_and_mcp_exposes_it",
+              "test_detail_reader_redacts_sensitive_output",
+              "test_detail_reader_rejects_arbitrary_identifier",
+              "test_detail_reader_returns_only_bounded_failure_evidence",
+              "test_detail_semantic_capability_registered",
+              "test_detail_semantic_expansion_is_read_only",
+              "test_dispatcher_registers_detail_evidence",
+              "test_get_job_status_promotes_nested_result_detail_evidence",
+              "test_legacy_detail_reader_compatibility_and_rbac_scope_rejection",
+              "test_legacy_repository_detail_projection_preserves_source_and_security",
+              "test_r2_d2_rbac_and_domain_access_enforcement",
+              "test_r2_d2_recovers_sql_and_semantic_evidence_local_and_published_and_mcp",
+              "test_r2_d2_sql_strict_allowlist_rejects_unsafe_values_nested_types_and_truncates_oversized",
+              "test_result_detail_is_safe_status_field"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "modules.worker_ingress",
+              "modules.worker_ingress.semantic_capabilities",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "registered_capabilities"
+            ],
+            "path": "backend/tests/test_worker_rh_repository_contract_semantic.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "forbidden_submit",
+              "test_caller_cannot_override_audit_contract",
+              "test_capability_is_registered_and_read_only",
+              "test_no_publisher_called_during_build",
+              "test_non_read_only_modes_fail_closed",
+              "test_other_bounded_context_rejected",
+              "test_semantic_expansion_is_canonical_and_immutable_for_caller",
+              "test_stable_request_key_produces_same_job_id"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "modules.worker_ingress",
+              "pathlib",
+              "pytest",
+              "sys",
+              "tools.mirror_sync"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "capability_catalog"
+            ],
+            "path": "backend/tests/test_worker_rls_physical_security_metadata_profile.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "test_rls_physical_security_metadata_expands_to_valid_canonical_readonly_sql_job",
+              "test_rls_physical_security_metadata_profile_registered_and_metadata_only",
+              "test_rls_physical_security_metadata_rejects_caller_sql_and_invalid_constraints",
+              "test_rls_physical_security_metadata_rejects_foreign_domains"
+            ],
+            "tables_referenced": [
+              "Usuario_Catalogo"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "ast",
+              "fastapi",
+              "modules.worker_ingress",
+              "pathlib",
+              "pytest",
+              "subprocess",
+              "sys",
+              "tools.mirror_sync"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "allowed_path_roots",
+              "capability_catalog",
+              "development_mutation_bounded",
+              "registered_capabilities"
+            ],
+            "path": "backend/tests/test_worker_runtime_convergence_gate_b1.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "deny",
+              "test_aap04_handoff_catalog_failure_is_closed",
+              "test_aap04_isolated_registry_and_lazy_http_import",
+              "test_build_mcp_runtime_convergence_report_detects_missing_runtime_capability",
+              "test_diagnose_capability_failure_differentiates_all_8_classes",
+              "test_gate_m4_capability_catalog_and_mcp_docstring_full_parity",
+              "test_gate_m4_convergence_report_fails_closed_when_catalog_unavailable",
+              "test_gate_m4_convergence_report_loads_catalog_standalone",
+              "test_gate_m4_preserves_capability_restrictions_fail_closed",
+              "test_runtime_convergence_route_enforces_rbac_scope",
+              "unavailable"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "modules.integrations_runtime.read_only_sql",
+              "modules.worker_ingress",
+              "modules.worker_ingress.semantic_capabilities",
+              "pytest",
+              "tools.mirror_sync.gate_chain_publisher"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "allowed_path_roots",
+              "capability_catalog"
+            ],
+            "path": "backend/tests/test_worker_sec_rbac_gate1b_sql_capability.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "req",
+              "submit",
+              "test_gate1b_registry_isolated_from_existing_repo_audit",
+              "test_gate1b_rejects_external_query_and_selectors",
+              "test_gate1b_rejects_mode_changes",
+              "test_gate1b_sql_is_sealed_and_select_only",
+              "test_gate1b_submit_goes_through_canonical_publisher",
+              "test_gate1b_validated_envelope"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "sql_first"
+            ],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "modules.worker_ingress",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "capability_catalog",
+              "registered_capabilities"
+            ],
+            "path": "backend/tests/test_worker_sql_connections_bootstrap_semantic.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "request",
+              "test_capability_registered_and_readonly",
+              "test_fixed_readonly_contract",
+              "test_rejects_caller_constraints",
+              "test_rejects_wrong_context"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "backend.tests.test_worker_gate19_sql_authorization",
+              "copy",
+              "hashlib",
+              "json",
+              "modules.worker_ingress",
+              "pathlib",
+              "pytest",
+              "sys",
+              "tools.mirror_sync",
+              "tools.mirror_sync.universal_job_bridge"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "capability_catalog"
+            ],
+            "path": "backend/tests/test_worker_sql_migration_semantic_gate19.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "_authorization_path",
+              "_build",
+              "_forbidden_io",
+              "_request",
+              "_revoke",
+              "env",
+              "inspect_draft",
+              "publish",
+              "resolve",
+              "test_allowlisted_profile_still_must_match_the_signed_scope",
+              "test_caller_cannot_select_native_or_readonly_mode",
+              "test_catalog_exposes_closed_mutation_surface_and_separate_sql_consent",
+              "test_changed_forward_or_rollback_file_blocks_ingress",
+              "test_code_and_administrative_classes_cannot_execute_sql",
+              "test_every_scope_selector_is_required",
+              "test_existing_mutation_rbac_is_still_required",
+              "test_extra_constraints_are_rejected_even_with_safe_looking_values",
+              "test_hash_must_be_canonical_lowercase_sha256",
+              "test_inspection_preserves_sql_scope_and_denied_code_grants",
+              "test_missing_authorization_cannot_skip_scope_validation",
+              "test_non_sql_request_fingerprints_remain_byte_compatible",
+              "test_one_signed_grant_never_publishes_a_second_job",
+              "test_only_relative_canonical_sql_file_paths_are_accepted",
+              "test_preflight_uses_real_authorization_without_publishing_or_sql",
+              "test_raw_top_level_fields_cannot_bypass_public_schema_in_internal_calls",
+              "test_real_signed_scope_builds_only_canonical_native_envelope",
+              "test_request_key_binding_covers_native_operational_fields",
+              "test_revocation_after_preflight_is_rechecked_before_publisher",
+              "test_revoked_authorization_blocks_preflight",
+              "test_semantic_readonly_profiles_cannot_replace_native_allowlisted_profiles",
+              "test_signed_sql_grant_cannot_be_downgraded_into_legacy_code_authority",
+              "test_sql_authorization_is_not_transferable_to_another_requester",
+              "test_sql_authorization_resolves_canonical_usuario_id_when_ingress_id_is_public",
+              "test_submit_publishes_once_and_exact_retry_returns_existing"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "datetime",
+              "importlib.util",
+              "json",
+              "modules.worker_console",
+              "modules.worker_ingress",
+              "modules.worker_mcp",
+              "pathlib",
+              "pytest",
+              "subprocess",
+              "sys",
+              "time",
+              "tools.mirror_sync"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "capability_catalog",
+              "registered_capabilities"
+            ],
+            "path": "backend/tests/test_worker_universal_multichat_handoff.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/worker-handoffs"
+            ],
+            "scheduler_contracts": [],
+            "symbols": [
+              "_admin",
+              "_init_git_repo",
+              "_operator",
+              "_setup_queue",
+              "_write_certified_result",
+              "fake_submit",
+              "test_fase1_and_fase2_canonical_contract_capability_registry_and_6_mcp_tools",
+              "test_fase3_autonomous_classification_all_6_paths_and_orchestrator_gate_dependency",
+              "test_fase4_automatic_return_get_go_context_and_autoresume_without_second_go",
+              "test_fase5_security_and_stability_guards_fail_closed",
+              "test_fase6_and_fase7_control_center_visibility_and_3domain_acceptance"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "datetime",
+              "inspect",
+              "json",
+              "modules.worker_console",
+              "modules.worker_ingress",
+              "pathlib",
+              "pytest",
+              "sys",
+              "tools.mirror_sync"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "capability_catalog",
+              "development_mutation_bounded"
+            ],
+            "path": "backend/tests/test_worker_universal_multichat_handoff_p1.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "_canonical_service_actor",
+              "_readonly_operator",
+              "_seed_legacy_gate0_handoff",
+              "_setup_queue",
+              "_write_certified_result",
+              "failing_resolver",
+              "test_p1_req1_2_3_assign_capability_and_activate_auto_dispatch_preserving_identity_and_history",
+              "test_p1_req4_no_executor_detection_never_indefinite_wait_in_reconcile_and_orchestrator",
+              "test_p1_req5_and_6_capability_registry_resolution_and_concrete_exceptions",
+              "test_p1_req7_no_artificial_superadmin_fallback_and_fail_closed_identity",
+              "test_p1_req8_revalidate_authorization_at_dispatch_time",
+              "test_p1_req9_and_10_link_certified_resolution_and_gate0_end_to_end_continuity"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "concurrent.futures",
+              "copy",
+              "datetime",
+              "hashlib",
+              "importlib.util",
+              "json",
+              "modules.worker_ingress",
+              "modules.worker_mcp",
+              "pathlib",
+              "pytest",
+              "subprocess",
+              "sys",
+              "tools.mirror_sync",
+              "tools.mirror_sync.gate_chain_controller"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "development_mutation_bounded",
+              "registered_capabilities"
+            ],
+            "path": "backend/tests/test_worker_universal_multichat_handoff_p2.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "_auth_request_and_consent",
+              "_canonical_actor",
+              "_init_git_repo",
+              "_setup_queue",
+              "_write_certified_result",
+              "fake_submit",
+              "git",
+              "register",
+              "test_aap05_successor_by_id_preserves_original",
+              "test_aap06a_package_digest_binds_templates_and_dependencies",
+              "test_aap06b_lineage_rejects_missing_predecessor",
+              "test_aap06b_lineage_rejects_uncertified_reverted_change",
+              "test_h2b2_generic_only_evidence_remains_compatible",
+              "test_h2b2_generic_repository_evidence_does_not_prove_sql",
+              "test_h2b2_historical_return_revalidates_once_without_losing_certification",
+              "test_informational_notice_does_not_allow_executable_handoff",
+              "test_informational_notice_supersession_requires_exact_gate_binding",
+              "test_p0b_standalone_rbac_bootstrap_and_denial",
+              "test_p2_section7_semantic_validation_rejects_canary_and_preserves_unsatisfied_blockers",
+              "test_p2a_autonomous_authorization_lifecycle_and_6_mcp_tools_preserved",
+              "test_p2b_successor_negative_states_and_controlled_end_to_end_execution",
+              "test_p2d_security_negative_matrix_fail_closed",
+              "test_source_less_technical_supersession_requires_certified_incident_lineage",
+              "test_supersede_handoff_preserves_certification_history_and_idempotency",
+              "test_wk60_g2_unassigned_readonly_is_not_human_consent",
+              "test_wk60_successor_registration_idempotency"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "tools",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.rbac_sql.service",
+              "datetime",
+              "fcntl",
+              "gate_chain_controller",
+              "gate_chain_publisher",
+              "hashlib",
+              "json",
+              "modules.auth.repository",
+              "modules.worker_ingress",
+              "modules.worker_mcp.oauth_server",
+              "os",
+              "pathlib",
+              "re",
+              "sys",
+              "tempfile",
+              "time",
+              "tools.mirror_sync",
+              "tools.mirror_sync.worker_requester_rbac",
+              "tools.mirror_sync.worker_runtime_fingerprint",
+              "typing",
+              "worker_lifecycle_recovery",
+              "worker_repair_auto_loop",
+              "worker_repair_capability_registry",
+              "worker_result_reader",
+              "worker_runtime_fingerprint",
+              "worker_scheduling"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "capability_catalog",
+              "development_mutation_bounded"
+            ],
+            "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "HandoffConflictError",
+              "HandoffError",
+              "HandoffRateLimitError",
+              "HandoffSecurityError",
+              "_append_history",
+              "_assert_no_secrets",
+              "_assert_no_untrusted_prompt",
+              "_atomic_write_json",
+              "_build_dispatch_job_for_handoff",
+              "_check_circular_and_recursive_delegation",
+              "_check_rate_limit",
+              "_clean",
+              "_compact_handoff_view",
+              "_context_rule_matches",
+              "_default_state_root",
+              "_ensure_history",
+              "_extract_result_bounded_context",
+              "_extract_roles_and_perms",
+              "_find_equivalent_active_work",
+              "_find_existing_certified_resolution",
+              "_handoff_core_fingerprint",
+              "_handoff_fingerprint",
+              "_is_autonomous_recovery_eligible",
+              "_is_reusable_capability_available",
+              "_is_semantic_blocker_reassignable",
+              "_is_source_job_recovery_handoff",
+              "_normalize_acceptance_criteria",
+              "_normalize_administrative_handoff_scope",
+              "_preflight_supersede_cross_domain_handoff",
+              "_read_json_safe",
+              "_resolve_canonical_dispatch_identity",
+              "_resolve_canonical_sql_service_identity",
+              "_revalidate_dispatch_authorization",
+              "_validate_existing_successor_registration",
+              "_validate_optional_token",
+              "_validate_successor_spec",
+              "_verify_authorization_ref",
+              "_verify_caller_rbac_and_scope",
+              "_verify_source_job_terminal_recovery",
+              "_verify_terminal_result_certification",
+              "build_control_center_handoffs_summary",
+              "check_gate_handoff_dependencies",
+              "classify_handoff_request",
+              "compute_handoff_id",
+              "dispatch_handoff_resolution",
+              "evaluate_handoff_semantic_satisfaction",
+              "execute_handoff_successor",
+              "handoffs_dir",
+              "link_certified_resolution_to_handoff",
+              "list_handoffs",
+              "load_handoff",
+              "preflight_supersede_cross_domain_handoff",
+              "reconcile_cross_domain_handoffs",
+              "register_cross_domain_handoff",
+              "register_handoff_successor",
+              "resolve_compatible_capabilities",
+              "return_certified_handoff_to_source",
+              "save_handoff",
+              "summarize_handoffs_for_domain",
+              "supersede_cross_domain_handoff",
+              "update_pending_handoff",
+              "utc_now",
+              "validate_administrative_handoff_scope",
+              "validate_domain_token",
+              "validate_handoff_constraints"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "tools",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "argparse",
+              "collections",
+              "hashlib",
+              "json",
+              "pathlib",
+              "re",
+              "sys",
+              "tools.mirror_sync",
+              "tools.mirror_sync.worker_result_reader"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "registered_capabilities"
+            ],
+            "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "_bounded_code",
+              "_fingerprint",
+              "_focused_linkage",
+              "_learned_registry_summary",
+              "_safe_file",
+              "_safe_result_summary",
+              "_superseded_linkage",
+              "_terminal_repair_certified",
+              "collect",
+              "main"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "tools",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "allowed_path_roots",
+              "capability_catalog",
+              "development_mutation_bounded",
+              "registered_capabilities"
+            ],
+            "path": "tools/mirror_sync/worker_repair_capabilities/SQL_CONNECTIONS_8OF10_SEMANTIC_INGRESS.json",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "tools",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "dataclasses",
+              "hashlib",
+              "json",
+              "os",
+              "pathlib",
+              "subprocess",
+              "tempfile",
+              "tools.mirror_sync",
+              "tools.mirror_sync.git_divergence_guard",
+              "tools.mirror_sync.universal_job_bridge",
+              "tools.mirror_sync.worker_job_factory",
+              "tools.mirror_sync.worker_repair_execution",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "registered_capabilities"
+            ],
+            "path": "tools/mirror_sync/worker_repair_planner.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "symbols": [
+              "RepairCapability",
+              "_canonical_job_ingress_recipe",
+              "_canonical_requester",
+              "_d2_2_runtime_artifact_recipe",
+              "_git",
+              "_learned_as_runtime_capability",
+              "_persist_spec",
+              "_preview_watchdog_transient_recovery_recipe",
+              "_resolve_capability",
+              "_validate_scope",
+              "build_deterministic_repair_job",
+              "builder",
+              "convergence_state",
+              "declare_registered_incident",
+              "publish_planned_repair",
+              "register_capability",
+              "registered_capabilities"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "tools",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "importlib.util",
+              "modules.worker_ingress",
+              "os",
+              "pathlib",
+              "re",
+              "subprocess",
+              "sys",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "capability_catalog",
+              "registered_capabilities"
+            ],
+            "path": "tools/mirror_sync/worker_runtime_fingerprint.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "RuntimeFingerprintError",
+              "_git",
+              "_load_registered_capabilities",
+              "_read",
+              "_safe_rev",
+              "build_mcp_runtime_convergence_report",
+              "build_runtime_fingerprint",
+              "diagnose_capability_failure",
+              "expected_generation",
+              "load_semantic_capability_catalog_module"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 44,
+          "scanned_files": 864,
+          "skipped_sensitive": 54
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-01T04:08:07Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
