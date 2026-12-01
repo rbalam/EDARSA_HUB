@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-DDA6EB8DE7B1403C2F117C1A"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-42099A2A40AD045D29E10057",
+  "mode": "READ_ONLY",
+  "objective": "Gate 1A de reconciliacion de evidencia, no repetir auditoria Gate 0 certificada. Extraer resultado existente SEM-REQUEST-DDA6EB8DE7B1403C2F117C1A para identificar propietarios y componentes reutilizables de chat corporativo, WhatsApp, tareas, autorizaciones e incidencias; distinguir evidencia ausente o truncada. Evitar duplicar aplicaciones y respetar handoff de Caja certificado. Solo lectura, sin cambios ni envios.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMUNICACIONES",
+    "conflict_domains": [
+      "COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
