@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "tools/mirror_sync/worker_result_semantic_extract.py",
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/modules/worker_ingress/service.py"
+        ],
+        "search_terms": [
+          "source_result",
+          "blob_sha",
+          "result_path",
+          "result_reader",
+          "read_result"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-ABAFE23C808A67C52E93A318",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-INVENTARIOSFIS-CONEXIONESCOMU-DF83DDC69A09BB10 INVENTARIOS_FISICOS->CONEXIONES_COMUNICACIONES] Entregar al dominio propietario CONEXIONES_COMUNICACIONES evidencia nueva para continuar su handoff existente HO-CONEXIONESCOMU-WORKERCONTROLP-A1392F9762156C18 sobre el puente de lectura de resultados Worker. No crear otro handoff a WORKER_CONTROL_PLANE ni repetir una auditoria ya certificada: el job Inventarios SEM-REQUEST-CF3CCC14D5ABD34B0354922F tiene resultado v2 real en worker/results, path worker_queue/results/SEM-REQUEST-CF3CCC14D5ABD34B0354922F.json, blob SHA f75dfe7e8482dc8d4857da0900c4b7e8badf38f2; JSON solo reporta check_failed:pytest y no contiene stdout/stderr/traceback. El extractor SEM-REQUEST-1AB6D82703B197A167A09D04 reporta CANNOT_READ_SOURCE_RESULT_ARTIFACT, branch path false, blob SHA false y SOURCE_RESULT_READER_BRIDGE_REQUIRED; detail reader SEM-REQUEST-D28E89A9CF4208A232999A66 quedo DRAFT/recovery_required. candidate_sha 6823ad5b6e2dca86a86ba3dab89cb02ae043694b no es commit ni tree Git consultable. Solicitar que el owner Conexiones actualice/continue su propio handoff existente hacia WORKER_CONTROL_PLANE con esta evidencia, preserve lineage/result.v2/allowlist/hash/sanitizacion/fail-closed y obtenga plan tecnico minimo; cualquier cambio runtime requiere Gate y consentimiento separado. Sin pytest re-run, sin tocar resultados historicos, codigo o Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
