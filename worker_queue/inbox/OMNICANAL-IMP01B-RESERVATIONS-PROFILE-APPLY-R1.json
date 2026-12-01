@@ -1,0 +1,62 @@
+{
+  "actions": [
+    {
+      "anchor": "# IA Assistant: metadata discovery only, never a model catalog or data reader.",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "# Reservations: sealed metadata discovery, not evidence of absence.\nregister_sql_readonly_profile(\n    SqlReadonlyProfile(\n        profile_code=\"RESERVATIONS_SCHEMA_METADATA\",\n        description=\"Metadatos visibles de reservas, citas y recursos; sin filas de negocio ni definiciones SQL.\",\n        bounded_contexts=(\"ATENCION_OMNICANAL\",),\n        queries=(\n            {\"name\": \"reservations_metadata_identity\", \"sql\": \"SELECT DB_NAME() AS database_name,SUSER_SNAME() AS login_name,USER_NAME() AS database_user,HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','VIEW DEFINITION') AS database_metadata_visibility\"},\n            {\"name\": \"reservations_metadata_objects\", \"sql\": \"WITH target_objects AS (SELECT o.object_id,s.name AS schema_name,o.name AS object_name,o.type AS object_type FROM sys.objects o JOIN sys.schemas s ON s.schema_id=o.schema_id WHERE o.is_ms_shipped=0 AND o.type IN ('U','V') AND (LOWER(o.name) LIKE '%reserv%' OR LOWER(o.name) LIKE '%booking%' OR LOWER(o.name) LIKE '%appointment%' OR LOWER(o.name) LIKE '%cita%' OR LOWER(o.name) LIKE '%disponibilidad%' OR LOWER(o.name) LIKE '%availability%' OR LOWER(o.name) LIKE '%calendar%' OR LOWER(o.name) LIKE '%agenda%' OR LOWER(o.name) LIKE '%recurso%' OR LOWER(o.name) LIKE '%resource%' OR LOWER(o.name) LIKE '%capacidad%' OR LOWER(o.name) LIKE 'services[_]%')) SELECT schema_name,object_name,object_type,COUNT_BIG(*) OVER() AS total_rows FROM target_objects ORDER BY schema_name,object_name\"},\n            {\"name\": \"reservations_metadata_columns\", \"sql\": \"WITH target_objects AS (SELECT o.object_id,s.name AS schema_name,o.name AS object_name,o.type AS object_type FROM sys.objects o JOIN sys.schemas s ON s.schema_id=o.schema_id WHERE o.is_ms_shipped=0 AND o.type IN ('U','V') AND (LOWER(o.name) LIKE '%reserv%' OR LOWER(o.name) LIKE '%booking%' OR LOWER(o.name) LIKE '%appointment%' OR LOWER(o.name) LIKE '%cita%' OR LOWER(o.name) LIKE '%disponibilidad%' OR LOWER(o.name) LIKE '%availability%' OR LOWER(o.name) LIKE '%calendar%' OR LOWER(o.name) LIKE '%agenda%' OR LOWER(o.name) LIKE '%recurso%' OR LOWER(o.name) LIKE '%resource%' OR LOWER(o.name) LIKE '%capacidad%' OR LOWER(o.name) LIKE 'services[_]%')) SELECT o.schema_name,o.object_name,c.column_id,c.name AS column_name,ty.name AS type_name,c.max_length,c.precision,c.scale,c.is_nullable,COUNT_BIG(*) OVER() AS total_rows FROM target_objects o JOIN sys.columns c ON c.object_id=o.object_id JOIN sys.types ty ON ty.user_type_id=c.user_type_id ORDER BY o.schema_name,o.object_name,c.column_id\"},\n            {\"name\": \"reservations_metadata_indexes\", \"sql\": \"WITH target_objects AS (SELECT o.object_id,s.name AS schema_name,o.name AS object_name,o.type AS object_type FROM sys.objects o JOIN sys.schemas s ON s.schema_id=o.schema_id WHERE o.is_ms_shipped=0 AND o.type IN ('U','V') AND (LOWER(o.name) LIKE '%reserv%' OR LOWER(o.name) LIKE '%booking%' OR LOWER(o.name) LIKE '%appointment%' OR LOWER(o.name) LIKE '%cita%' OR LOWER(o.name) LIKE '%disponibilidad%' OR LOWER(o.name) LIKE '%availability%' OR LOWER(o.name) LIKE '%calendar%' OR LOWER(o.name) LIKE '%agenda%' OR LOWER(o.name) LIKE '%recurso%' OR LOWER(o.name) LIKE '%resource%' OR LOWER(o.name) LIKE '%capacidad%' OR LOWER(o.name) LIKE 'services[_]%')) SELECT o.schema_name,o.object_name,i.name AS index_name,i.is_unique,i.is_primary_key,i.is_unique_constraint,i.is_disabled,ic.key_ordinal,ic.index_column_id,ic.is_included_column,c.name AS column_name,COUNT_BIG(*) OVER() AS total_rows FROM target_objects o JOIN sys.indexes i ON i.object_id=o.object_id JOIN sys.index_columns ic ON ic.object_id=i.object_id AND ic.index_id=i.index_id JOIN sys.columns c ON c.object_id=ic.object_id AND c.column_id=ic.column_id ORDER BY o.schema_name,o.object_name,i.index_id,ic.index_column_id\"},\n            {\"name\": \"reservations_metadata_relationships\", \"sql\": \"WITH target_objects AS (SELECT o.object_id,s.name AS schema_name,o.name AS object_name,o.type AS object_type FROM sys.objects o JOIN sys.schemas s ON s.schema_id=o.schema_id WHERE o.is_ms_shipped=0 AND o.type IN ('U','V') AND (LOWER(o.name) LIKE '%reserv%' OR LOWER(o.name) LIKE '%booking%' OR LOWER(o.name) LIKE '%appointment%' OR LOWER(o.name) LIKE '%cita%' OR LOWER(o.name) LIKE '%disponibilidad%' OR LOWER(o.name) LIKE '%availability%' OR LOWER(o.name) LIKE '%calendar%' OR LOWER(o.name) LIKE '%agenda%' OR LOWER(o.name) LIKE '%recurso%' OR LOWER(o.name) LIKE '%resource%' OR LOWER(o.name) LIKE '%capacidad%' OR LOWER(o.name) LIKE 'services[_]%')) SELECT o.schema_name,o.object_name,fk.name AS fk_name,fk.is_disabled,fk.is_not_trusted,fkc.constraint_column_id,pc.name AS column_name,rs.name AS referenced_schema,ro.name AS referenced_object,rc.name AS referenced_column,COUNT_BIG(*) OVER() AS total_rows FROM target_objects o JOIN sys.foreign_keys fk ON fk.parent_object_id=o.object_id JOIN sys.foreign_key_columns fkc ON fkc.constraint_object_id=fk.object_id JOIN sys.columns pc ON pc.object_id=o.object_id AND pc.column_id=fkc.parent_column_id JOIN sys.objects ro ON ro.object_id=fkc.referenced_object_id JOIN sys.schemas rs ON rs.schema_id=ro.schema_id JOIN sys.columns rc ON rc.object_id=ro.object_id AND rc.column_id=fkc.referenced_column_id ORDER BY o.schema_name,o.object_name,fk.name,fkc.constraint_column_id\"},\n            {\"name\": \"reservations_metadata_checks\", \"sql\": \"WITH target_objects AS (SELECT o.object_id,s.name AS schema_name,o.name AS object_name,o.type AS object_type FROM sys.objects o JOIN sys.schemas s ON s.schema_id=o.schema_id WHERE o.is_ms_shipped=0 AND o.type IN ('U','V') AND (LOWER(o.name) LIKE '%reserv%' OR LOWER(o.name) LIKE '%booking%' OR LOWER(o.name) LIKE '%appointment%' OR LOWER(o.name) LIKE '%cita%' OR LOWER(o.name) LIKE '%disponibilidad%' OR LOWER(o.name) LIKE '%availability%' OR LOWER(o.name) LIKE '%calendar%' OR LOWER(o.name) LIKE '%agenda%' OR LOWER(o.name) LIKE '%recurso%' OR LOWER(o.name) LIKE '%resource%' OR LOWER(o.name) LIKE '%capacidad%' OR LOWER(o.name) LIKE 'services[_]%')) SELECT o.schema_name,o.object_name,c.name AS constraint_name,c.is_disabled,c.is_not_trusted,c.parent_column_id,COUNT_BIG(*) OVER() AS total_rows FROM target_objects o JOIN sys.check_constraints c ON c.parent_object_id=o.object_id ORDER BY o.schema_name,o.object_name,c.name\"},\n            {\"name\": \"reservations_metadata_defaults\", \"sql\": \"WITH target_objects AS (SELECT o.object_id,s.name AS schema_name,o.name AS object_name,o.type AS object_type FROM sys.objects o JOIN sys.schemas s ON s.schema_id=o.schema_id WHERE o.is_ms_shipped=0 AND o.type IN ('U','V') AND (LOWER(o.name) LIKE '%reserv%' OR LOWER(o.name) LIKE '%booking%' OR LOWER(o.name) LIKE '%appointment%' OR LOWER(o.name) LIKE '%cita%' OR LOWER(o.name) LIKE '%disponibilidad%' OR LOWER(o.name) LIKE '%availability%' OR LOWER(o.name) LIKE '%calendar%' OR LOWER(o.name) LIKE '%agenda%' OR LOWER(o.name) LIKE '%recurso%' OR LOWER(o.name) LIKE '%resource%' OR LOWER(o.name) LIKE '%capacidad%' OR LOWER(o.name) LIKE 'services[_]%')) SELECT o.schema_name,o.object_name,d.name AS constraint_name,d.parent_column_id,COUNT_BIG(*) OVER() AS total_rows FROM target_objects o JOIN sys.default_constraints d ON d.parent_object_id=o.object_id ORDER BY o.schema_name,o.object_id,d.name\"},\n        ),\n    )\n)\n\n\n",
+      "source_sha256": "8d9eb66402f1e85dbb87489671491c81429ffaa117410adf233f20f66960ccfa",
+      "type": "insert_before"
+    },
+    {
+      "content": "\"\"\"Sealed reservations metadata profile contract; no database connections.\"\"\"\nfrom __future__ import annotations\nimport re\nfrom modules.worker_ingress import semantic_capabilities as caps\nfrom modules.worker_ingress import service\nfrom modules.integrations_runtime.read_only_sql import validate_readonly_sql\nCODE = \"RESERVATIONS_SCHEMA_METADATA\"\nUSER = {\"id\":\"1\",\"email\":\"test-admin@example.invalid\",\"role\":\"SuperAdministrador\"}\ndef _build(**changes):\n    req={\"objective\":\"Verify reservations metadata without business rows.\",\"bounded_context\":\"ATENCION_OMNICANAL\",\"mode\":\"READ_ONLY_SQL\",\"capability\":\"SQL_READONLY_PROFILE_AUDIT\",\"constraints\":{\"profile_code\":CODE}}\n    req.update(changes)\n    return service.build_semantic_job(req,current_user=USER)\ndef test_profile_is_sealed_and_readonly():\n    p=caps.sql_readonly_profiles()[CODE]\n    assert p.bounded_contexts == (\"ATENCION_OMNICANAL\",)\n    assert p.source == \"EDARSAHUB\" and p.login_policy == \"HRLectura\" and p.read_only is True\n    job=_build()\n    assert job[\"mode\"] == \"READ_ONLY_SQL\" and job[\"production_allowed\"] is False and job[\"actions\"] == []\n    assert len(job[\"checks\"]) == 1 and job[\"checks\"][0][\"profile_code\"] == CODE\n    assert job[\"checks\"][0][\"queries\"] == list(p.queries)\n    assert job[\"scheduling\"][\"bounded_context\"] == \"ATENCION_OMNICANAL\"\n\ndef test_other_domain_and_modes_rejected():\n    import pytest\n    for domain in (\"WORKER_CONTROL_PLANE\",\"RH\",\"COMERCIAL_POS\"):\n        with pytest.raises(service.WorkerIngressError):\n            _build(bounded_context=domain)\n    for mode in (\"READ_ONLY\",\"MUTATION\"):\n        with pytest.raises(service.WorkerIngressError):\n            _build(mode=mode)\n\ndef test_queries_are_catalog_only():\n    p=caps.sql_readonly_profiles()[CODE]\n    assert len(p.queries) == 7\n    allowed={\"target_objects\",\"sys.objects\",\"sys.schemas\",\"sys.columns\",\"sys.types\",\"sys.indexes\",\"sys.index_columns\",\"sys.foreign_keys\",\"sys.foreign_key_columns\",\"sys.check_constraints\",\"sys.default_constraints\"}\n    for item in p.queries:\n        sql=item[\"sql\"]\n        assert caps._validate_readonly_sql_query(item) == item\n        assert validate_readonly_sql(sql) == sql\n        sources=set(re.findall(r\"\\\\b(?:FROM|JOIN)\\\\s+([\\\\w.]+)\",sql,re.I))\n        assert sources <= allowed\n        assert \"dbo.\" not in sql.lower() and \"object_definition(\" not in sql.lower()\n        if item[\"name\"] != \"reservations_metadata_identity\":\n            assert \"total_rows\" in sql and \"ORDER BY\" in sql\n",
+      "path": "backend/tests/test_worker_reservations_schema_metadata.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-OMNICANAL-IMP01B-RESERVATIONS-PROFILE-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_worker_reservations_schema_metadata.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_reservations_schema_metadata.py",
+        "backend/tests/test_worker_cava_socios_investigacion_schema_metadata.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "OMNICANAL-IMP01B-RESERVATIONS-PROFILE-APPLY-R1",
+  "mode": "MUTATION",
+  "objective": "Aplicar en Desarrollo el perfil SQL sellado RESERVATIONS_SCHEMA_METADATA para ATENCION_OMNICANAL y su prueba hermética. Solo metadatos bajo HRLectura, sin ejecutar consultas SQL ni tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "ATENCION_OMNICANAL",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "ATENCION_OMNICANAL"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
