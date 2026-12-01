@@ -1,0 +1,64 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    raw_actor_id = current_user.get(\"usuario_id\")\n    if raw_actor_id is None:\n        raw_actor_id = current_user.get(\"id\")\n    if type(raw_actor_id) is int:\n        actor_id = raw_actor_id\n    elif isinstance(raw_actor_id, str) and re.fullmatch(r\"[1-9][0-9]*\", raw_actor_id):\n        actor_id = int(raw_actor_id)\n    else:\n        raise WorkerIngressError(\"SQL_MIGRATION_AUTHORIZATION_IDENTITY_MISMATCH\")\n    if (\n        actor_id <= 0\n        or type(checked.get(\"sql_usuario_id\")) is not int\n        or checked[\"sql_usuario_id\"] != actor_id\n        or _clean(checked.get(\"authorized_actor_email\")).lower() != _clean(current_user.get(\"email\")).lower()\n    ):\n        raise WorkerIngressError(\"SQL_MIGRATION_AUTHORIZATION_IDENTITY_MISMATCH\")\n",
+      "path": "backend/modules/worker_ingress/service.py",
+      "replacement": "    # The ingress \"id\" can be an application/public identifier, not dbo.Usuario_Catalogo.UsuarioID.\n    # Prefer explicit canonical SQL identity fields; when absent, resolve the authenticated\n    # email through the existing canonical SQL/RBAC resolver. Never trust current_user.id.\n    raw_actor_id = current_user.get(\"usuario_id\")\n    if raw_actor_id is None:\n        raw_actor_id = current_user.get(\"_sql_usuario_id\")\n    if raw_actor_id is None:\n        raw_actor_id = current_user.get(\"UsuarioID\")\n    actor_email = _clean(current_user.get(\"email\")).lower()\n    if raw_actor_id is None:\n        try:\n            from tools.mirror_sync import worker_cross_domain_handoff as handoff_mod\n            canonical_actor = handoff_mod._resolve_canonical_sql_service_identity(actor_email)\n        except Exception as exc:\n            raise WorkerIngressError(\"SQL_MIGRATION_AUTHORIZATION_IDENTITY_MISMATCH\") from exc\n        if not isinstance(canonical_actor, Mapping):\n            raise WorkerIngressError(\"SQL_MIGRATION_AUTHORIZATION_IDENTITY_MISMATCH\")\n        raw_actor_id = canonical_actor.get(\"usuario_id\")\n        actor_email = _clean(canonical_actor.get(\"email\")).lower()\n    if type(raw_actor_id) is int and raw_actor_id > 0:\n        actor_id = raw_actor_id\n    elif isinstance(raw_actor_id, str) and re.fullmatch(r\"[1-9][0-9]*\", raw_actor_id):\n        actor_id = int(raw_actor_id)\n    else:\n        raise WorkerIngressError(\"SQL_MIGRATION_AUTHORIZATION_IDENTITY_MISMATCH\")\n    if (\n        not actor_email\n        or actor_email != _clean(current_user.get(\"email\")).lower()\n        or actor_id <= 0\n        or type(checked.get(\"sql_usuario_id\")) is not int\n        or checked[\"sql_usuario_id\"] != actor_id\n        or _clean(checked.get(\"authorized_actor_email\")).lower() != actor_email\n    ):\n        raise WorkerIngressError(\"SQL_MIGRATION_AUTHORIZATION_IDENTITY_MISMATCH\")\n",
+      "source_sha256": "c3b0618ca06e2ad2112934adca5f837bacc74cd1ea654bd0fc2babb027bf13c4",
+      "type": "replace_text"
+    },
+    {
+      "anchor": "@pytest.mark.parametrize(\"change\", [\n    {\"email\": \"another-admin@example.test\"},\n    {\"id\": \"99999\", \"usuario_id\": 99999},\n    {\"usuario_id\": True},\n    {\"usuario_id\": 8.5},\n])\n",
+      "path": "backend/tests/test_worker_sql_migration_semantic_gate19.py",
+      "replacement": "def test_sql_authorization_resolves_canonical_usuario_id_when_ingress_id_is_public(env, monkeypatch):\n    resolved = {**env[\"actor\"], \"id\": \"8\", \"usuario_id\": 8}\n    calls = []\n\n    def resolve(email):\n        calls.append(email)\n        assert email == env[\"actor\"][\"email\"]\n        return resolved\n\n    monkeypatch.setattr(handoff, \"_resolve_canonical_sql_service_identity\", resolve)\n    public_user = {key: value for key, value in env[\"actor\"].items() if key != \"usuario_id\"}\n    public_user[\"id\"] = \"public-user-identifier\"\n    job = service.build_semantic_job(_request(env), current_user=public_user)\n    assert calls == [env[\"actor\"][\"email\"]]\n    assert job[\"requester\"][\"email\"] == env[\"actor\"][\"email\"]\n\n\n",
+      "source_sha256": "49b78a9cbc27ca9306f1125f5b3e9e5e6213ae1193b37cbc87fcdcafb5c94704",
+      "type": "insert_before"
+    }
+  ],
+  "authorization_ref": "GO-LOGISTICS-GATE4SQL-IDENTITY-BRIDGE-R2",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/service.py",
+        "backend/tests/test_worker_sql_migration_semantic_gate19.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_sql_migration_semantic_gate19.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-B970E8C69022EEA7970E9966",
+  "mode": "MUTATION",
+  "objective": "Preparar paquete no ejecutable R2 para corregir identidad SQL en Worker Ingress. Resolver por email autenticado mediante el resolver SQL/RBAC canonico solo cuando falte un UsuarioID SQL explicito; nunca utilizar current_user.id como sustituto. Conservar coincidencia de email e id SQL, RBAC y fail-closed; insertar prueba positiva antes del bloque completo del parametrizador de no-transferibilidad. No ejecutar SQL ni publicar codigo.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
