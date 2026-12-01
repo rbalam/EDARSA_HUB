@@ -1,0 +1,122 @@
+{
+  "base_sha": "da02f4b32bf4bf01ef5945cefb14ced5de2a803d",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-01T00:58:07Z",
+  "execution_base_sha": "da02f4b32bf4bf01ef5945cefb14ced5de2a803d",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-607505ADFD15E950DB9F75A9",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-01T01:01:51Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.rh",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "collections.abc",
+              "modules.rh",
+              "re",
+              "typing"
+            ],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "celular",
+              "empresaid",
+              "execute_hub_query_params",
+              "not_unique",
+              "pending_phone_verification",
+              "personaid",
+              "sucursalid",
+              "telefonomovil"
+            ],
+            "path": "backend/modules/rh/whatsapp_identity.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "WhatsAppIdentityResolutionError",
+              "_canonical_e164",
+              "_positive_scope_ids",
+              "resolve_rh_whatsapp_identity"
+            ],
+            "tables_referenced": [
+              "Gobierno_Persona",
+              "Gobierno_PersonaVinculo",
+              "RH_Colaboradores_Expediente",
+              "Sistema_Sucursales",
+              "Usuario_Catalogo"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "modules.rh",
+              "modules.rh.whatsapp_identity",
+              "pytest"
+            ],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "celular",
+              "empresaid",
+              "execute_hub_query_params",
+              "not_unique",
+              "pending_phone_verification",
+              "sucursalid",
+              "telefonomovil"
+            ],
+            "path": "backend/tests/test_rh_whatsapp_identity.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "_row",
+              "fake_query",
+              "test_empty_or_invalid_rbac_scope_fails_closed",
+              "test_invalid_server_and_invalid_query_result_fail_closed",
+              "test_query_is_parameterized_and_scopes_multiple_ids",
+              "test_rejects_missing_or_ambiguous_identity",
+              "test_rejects_non_e164_phone_without_query",
+              "test_rejects_out_of_scope_or_incomplete_row",
+              "test_resolves_one_active_scoped_person_without_authorizing_attendance"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 2,
+          "scanned_files": 2,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-01T00:58:07Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
