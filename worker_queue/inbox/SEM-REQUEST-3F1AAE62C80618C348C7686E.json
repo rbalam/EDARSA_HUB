@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "OMNICANAL-IMP01B-RESERVATIONS-PROFILE-APPLY-R1"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-3F1AAE62C80618C348C7686E",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-ATENCIONOMNICA-WORKERCONTROLP-3F057A0ACD0DEC7F ATENCION_OMNICANAL->WORKER_CONTROL_PLANE] Solicitar a WORKER_CONTROL_PLANE la recuperación canónica del único draft ya existente OMNICANAL-IMP01B-RESERVATIONS-PROFILE-APPLY-R1. get_go_context indica RECOVER_PENDING_DRAFT y draft fingerprint c69f2eb4c369914731e400f778f4871adce68a6b5e1fe924e62620d8c3ea957f. La autorización humana de Desarrollo ya está materializada (GO-OMNICANAL-IMP01B-RESERVATIONS-PROFILE-R1). Recuperar exactamente ese draft sin republicar el cambio, sin crear job de mutación nuevo, verificar autorización y SHA scope, y retornar estado terminal o bloqueo preciso. No tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
