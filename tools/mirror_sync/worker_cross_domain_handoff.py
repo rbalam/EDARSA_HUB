@@ -4581,6 +4581,40 @@ def reconcile_cross_domain_handoffs(
             continue
         if state == "RETURNED_TO_SOURCE":
             try:
+                # Revalidate returned dependencies against their current canonical result.
+                # Missing local files are not inferred; only an existing invalid artifact fails closed.
+                old_jid = _clean(record.get("resolution_job_id"))
+                old_result_path = qroot / "results" / f"{old_jid}.json" if old_jid else None
+                if record.get("dependency_satisfied") is True and old_result_path is not None and old_result_path.is_file():
+                    current_read = result_reader.read_canonical_result(old_result_path, expected_job_id=old_jid)
+                    if not current_read.terminal_result_valid:
+                        old_evidence = record.get("evidence_link")
+                        old_certification = record.get("certification")
+                        record["previous_evidence_link"] = old_evidence
+                        record["previous_certification"] = old_certification
+                        record["evidence_link"] = None
+                        record["certification"] = "NOT_CERTIFIED"
+                        record["dependency_satisfied"] = False
+                        record["lifecycle_state"] = "ESCALATED_HUMAN_REQUIRED"
+                        record["next_allowed_action"] = "RECONCILE_RESULT_EVIDENCE"
+                        record["requires_human_intervention"] = True
+                        record["human_intervention_reason"] = "The current canonical result artifact is not terminally valid."
+                        record["has_executor"] = False
+                        record["executor_status"] = "CONTRADICTORY_RESULT_ARTIFACT"
+                        record["exception_code"] = "HANDOFF_RESULT_EVIDENCE_CONTRADICTORY"
+                        record["exception_reason"] = current_read.state
+                        record["updated_at_utc"] = utc_now()
+                        _append_history(record, "RETURNED_RESULT_REVALIDATION_FAILED", details={
+                            "resolution_job_id": old_jid,
+                            "result_integrity_state": current_read.state,
+                            "result_sha256": current_read.result_sha256,
+                            "previous_certification": old_certification,
+                            "preserved_previous_evidence": isinstance(old_evidence, Mapping),
+                        })
+                        save_handoff(record, state_root=qroot)
+                        reclassified_ids.append(hid)
+                        continue
+
                 # Reassess legacy generic certifications once under the current
                 # fail-closed domain criteria, without rerunning completed jobs.
                 # Do not disturb a resumed source or a certified successor.

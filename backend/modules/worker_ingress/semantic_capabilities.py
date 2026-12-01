@@ -1667,6 +1667,64 @@ def _capability_contract_details(code: str, meta: Mapping[str, Any]) -> dict[str
             },
         }
 
+    if code == "PREPARED_CHANGE_LIFECYCLE":
+        from tools.mirror_sync import worker_lifecycle_recovery as lifecycle_mod
+
+        action_modes = {
+            "INSPECT_RESERVATIONS": "READ_ONLY",
+            "GET": "READ_ONLY",
+            "RESERVE": "MUTATION",
+            "RELEASE_RESERVATION": "MUTATION",
+            "PREPARE": "MUTATION",
+            "RELEASE_PREPARED": "MUTATION",
+        }
+        return {
+            "required_fields": list(_BASE_REQUIRED_OBJECTIVE_FIELDS),
+            "required_constraints": [],
+            "allowed_operations": sorted(_DEV_ALLOWED_OPERATIONS),
+            "actions": sorted(action_modes),
+            "action_modes": action_modes,
+            "action_required_constraints": {
+                "INSPECT_RESERVATIONS": [],
+                "GET": ["prepared_id"],
+                "RESERVE": ["request_key", "paths", "base_head_sha", "source_sha256"],
+                "RELEASE_RESERVATION": ["reservation_id", "reason"],
+                "PREPARE": ["request_key", "base_head_sha", "change_spec", "verification_tests", "rollback_plan"],
+                "RELEASE_PREPARED": ["prepared_id", "reason"],
+            },
+            "formats": {
+                "action": "|".join(sorted(action_modes)),
+                "prepared_id": _G3_JOB_ID.pattern,
+                "reservation_id": _G3_JOB_ID.pattern,
+                "request_key": _G3_JOB_ID.pattern,
+                "package_sha256": _DEV_SHA256_RE.pattern,
+                "source_sha256": _DEV_SHA256_RE.pattern,
+                "base_head_sha": r"^[0-9a-f]{40}$",
+                "path": _G3_PATH.pattern,
+            },
+            "limits": {
+                "max_changes": _DEV_MAX_CHANGES,
+                "max_verification_tests": _DEV_MAX_TESTS,
+                "max_text_bytes": _DEV_MAX_TEXT_BYTES,
+                "prepared_ttl_minutes_range": [lifecycle_mod._PREPARED_MIN_TTL_MINUTES, lifecycle_mod._PREPARED_MAX_TTL_MINUTES],
+                "reservation_ttl_minutes_range": [lifecycle_mod._PREPARED_MIN_TTL_MINUTES, lifecycle_mod._RESERVATION_MAX_TTL_MINUTES],
+                "reserve_files_default": False,
+                "prepared_package_executable": False,
+                "auto_publish": False,
+                "get_verifies_package_digest_and_live_source_sha": True,
+                "release_owner_or_superadmin_only": True,
+                "production_allowed": False,
+            },
+            "ownership": ownership,
+            "safe_example": {
+                "objective": "Inspeccionar reservas sin modificar archivos.",
+                "bounded_context": "LOGISTICS",
+                "mode": "READ_ONLY",
+                "capability": code,
+                "constraints": {"action": "INSPECT_RESERVATIONS"},
+            },
+        }
+
     if code == "GATE_AUTHORIZATION_LIFECYCLE":
         return {
             "required_fields": list(_BASE_REQUIRED_OBJECTIVE_FIELDS),
