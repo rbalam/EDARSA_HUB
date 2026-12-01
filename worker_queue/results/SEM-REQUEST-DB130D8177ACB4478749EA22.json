@@ -1,0 +1,170 @@
+{
+  "base_sha": "d31e261d07a7a66baf3167d4df7202df12ce4873",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-01T00:43:42Z",
+  "execution_base_sha": "d31e261d07a7a66baf3167d4df7202df12ce4873",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-DB130D8177ACB4478749EA22",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-01T01:27:21Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "core.security",
+              "datetime",
+              "fastapi",
+              "jwt",
+              "logging",
+              "modules.compras.access",
+              "os",
+              "passlib.context",
+              "routes",
+              "typing",
+              "warnings"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "saldo"
+            ],
+            "path": "backend/routes/portal_proveedores.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [
+              "/account-status",
+              "/admin/all-suppliers",
+              "/admin/approve-supplier",
+              "/admin/invoices",
+              "/admin/pending-suppliers",
+              "/admin/reset-password",
+              "/admin/supplier/{identifier}",
+              "/admin/supplier/{supplier_id}",
+              "/auth/login",
+              "/auth/logout",
+              "/auth/me",
+              "/auth/register",
+              "/invoices",
+              "/invoices/upload",
+              "/invoices/{invoice_id}",
+              "/purchase-orders",
+              "/saldos",
+              "/servers"
+            ],
+            "scheduler_contracts": [],
+            "symbols": [
+              "admin_get_all_invoices",
+              "admin_get_supplier_details",
+              "admin_reset_supplier_password",
+              "approve_supplier",
+              "clear_portal_auth_cookie",
+              "create_portal_token",
+              "delete_supplier",
+              "get_account_status",
+              "get_all_suppliers",
+              "get_available_servers",
+              "get_current_supplier",
+              "get_current_supplier_dual",
+              "get_invoice_detail",
+              "get_pending_suppliers",
+              "get_purchase_orders",
+              "get_saldos_proveedor",
+              "get_supplier_dual_dep",
+              "get_supplier_invoices",
+              "get_supplier_profile",
+              "init_portal_db",
+              "login_supplier",
+              "logout_supplier",
+              "register_supplier",
+              "require_portal_admin",
+              "set_portal_auth_cookie",
+              "upload_invoice"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "sql_first"
+            ],
+            "helpers": [],
+            "imports": [
+              "core.sql_first.db",
+              "logging",
+              "typing"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "documentofiscalid",
+              "saldo",
+              "uuid"
+            ],
+            "path": "backend/routes/portal_proveedores_repository_sql.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "_execute",
+              "_fetch_all",
+              "_fetch_one",
+              "_supplier_row_to_portal",
+              "_supplier_sql",
+              "get_supplier_balances",
+              "get_supplier_by_id",
+              "get_supplier_by_portal_user",
+              "get_supplier_by_rfc",
+              "get_supplier_invoice",
+              "list_supplier_invoices",
+              "list_suppliers",
+              "update_supplier_password",
+              "update_supplier_portal_status"
+            ],
+            "tables_referenced": [
+              "Compras_DocumentosFiscales",
+              "Compras_DocumentosFiscalesEstatus",
+              "Finanzas_CxP_Sync",
+              "Proveedor_Bancos",
+              "Proveedor_Catalogo",
+              "Proveedor_Contactos",
+              "Proveedor_CuentasBancarias",
+              "Proveedor_Monedas",
+              "Proveedor_RolUsuarioPortal",
+              "Proveedor_UsuariosPortal",
+              "Unidades_Negocio"
+            ]
+          }
+        ],
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 2,
+          "scanned_files": 2,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-01T00:43:42Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
