@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "tools/mirror_sync/worker_cross_domain_handoff.py",
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "CROSS_DOMAIN_HANDOFF_REGISTER",
+          "semantic_assessment",
+          "evaluate_handoff_semantic_satisfaction",
+          "link_certified_resolution_to_handoff",
+          "update_pending_handoff",
+          "HANDOFF_SEMANTIC_CRITERIA_UNMET",
+          "DOMAIN_CRITERION_EVIDENCE_REQUIRED",
+          "acceptance_criteria",
+          "worker_result_semantic_evidence"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-1BAAA7EE395734D4C3DBFD16",
+  "mode": "READ_ONLY",
+  "objective": "WORKER_CONTROL_PLANE: verificar una brecha concreta encontrada al intentar resolver el handoff Toast SEC_RBAC. Comparar contrato público CROSS_DOMAIN_HANDOFF_REGISTER y su submitter con link_certified_resolution_to_handoff, update_pending_handoff y evaluate_handoff_semantic_satisfaction. Determinar si existe ruta soportada para adjuntar evidencia semántica verificable a criterios de dominio, si la ruta pública puede satisfacer criterios no genéricos y si el evaluador acepta únicamente semantic_assessment interno confiable. Revisar pruebas existentes de criterios específicos, no duplicar auditorías Toast ni alterar estado de handoffs. Entregar prueba reproducible del bloqueo y propuesta segura de corrección que calcule evidencia desde resultado terminal firmado, nunca desde afirmaciones del solicitante; conservar fail-closed, RBAC, idempotencia e historial. Solo READ_ONLY, sin modificaciones ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
