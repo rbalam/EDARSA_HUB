@@ -246,7 +246,24 @@ def read_artifact(request: dict[str, Any]) -> tuple[dict[str, Any] | None, dict[
             return False
         branch_refreshed = True
         refspec = f"refs/heads/{RESULT_BRANCH}:refs/remotes/{REMOTE}/{RESULT_BRANCH}"
-        fetched = queue_git(["fetch", "--no-tags", "--quiet", REMOTE, refspec])
+        if main_git_dir.returncode == 0:
+            try:
+                from tools.mirror_sync.runtime_health_publisher import runtime_git_command, runtime_git_env
+            except ModuleNotFoundError:
+                from runtime_health_publisher import runtime_git_command, runtime_git_env
+
+            fetched = subprocess.run(
+                runtime_git_command("fetch", "--no-tags", "--quiet", REMOTE, refspec),
+                cwd=str(ROOT),
+                env=runtime_git_env(),
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                check=False,
+                timeout=120,
+            )
+        else:
+            fetched = queue_git(["fetch", "--no-tags", "--quiet", REMOTE, refspec])
         attempts.append({
             "method": "canonical_result_branch_fetch",
             "status": "PASS" if fetched.returncode == 0 else "FAIL",
