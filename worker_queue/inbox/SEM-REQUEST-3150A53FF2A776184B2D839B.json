@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "tools/mirror_sync/worker_result_semantic_extract.py",
+          "tools/mirror_sync/universal_job_dispatcher.py",
+          "backend/modules/worker_ingress/semantic_capabilities.py"
+        ],
+        "search_terms": [
+          "source_job_id",
+          "INVALID_CANONICAL_JOB_ID",
+          "read_artifact",
+          "worker_result_semantic_extract",
+          "source_result"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-3150A53FF2A776184B2D839B",
+  "mode": "READ_ONLY",
+  "objective": "Localizar contrato de transmision source_job_id hacia read_artifact y validacion INVALID_CANONICAL_JOB_ID, incluyendo sanitizacion previa y argumentos CLI; diagnostico focalizado sin repetir auditoria de imports",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
