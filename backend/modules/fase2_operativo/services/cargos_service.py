@@ -149,6 +149,16 @@ class CargosService:
         estado = responsabilidad.get("estado", "")
         workflow_id = responsabilidad.get("workflow_id", "")
         monto = responsabilidad.get("monto_propuesto_mxn", 0.0)
+        responsable_id = responsabilidad.get("responsable_id")
+        if not isinstance(responsable_id, str) or not responsable_id.strip():
+            return ElegibilidadCargoResponse(
+                responsabilidad_id=responsabilidad_id,
+                es_elegible=False,
+                motivo="No existe un responsable economico atribuido y validado.",
+                workflow_id=workflow_id,
+                estado_responsabilidad=estado,
+                monto_disponible=monto,
+            )
 
         # 2. Verificar estado APROBADO
         if estado != EstadoResponsabilidad.APROBADO.value:
@@ -255,6 +265,13 @@ class CargosService:
 
         # Obtener datos de la responsabilidad
         responsabilidad = await self._obtener_responsabilidad(responsabilidad_id)
+        if not responsabilidad:
+            raise NoElegibleParaCargoError("La responsabilidad ya no esta disponible.")
+        responsable_id = responsabilidad.get("responsable_id")
+        if not isinstance(responsable_id, str) or not responsable_id.strip():
+            raise NoElegibleParaCargoError(
+                "No existe un responsable economico atribuido y validado."
+            )
 
         now = datetime.now(timezone.utc)
         cargo_id = str(uuid.uuid4())
@@ -266,8 +283,8 @@ class CargosService:
             "workflow_id": responsabilidad.get("workflow_id", ""),
             "procesado_id": responsabilidad.get("procesado_id", ""),
             "sucursal_id": responsabilidad.get("sucursal_id", ""),
-            "responsable_id": responsabilidad.get("calculado_por"),  # El afectado
-            "responsable_nombre": None,  # Se puede enriquecer con lookup a usuarios
+            "responsable_id": responsable_id,
+            "responsable_nombre": responsabilidad.get("responsable_nombre"),
             "monto_responsabilidad": responsabilidad.get("monto_propuesto_mxn", 0.0),
             "monto_aplicado": 0.0,
             "monto_revertido": 0.0,

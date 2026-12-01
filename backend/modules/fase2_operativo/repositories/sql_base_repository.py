@@ -142,6 +142,7 @@ FIELD_MAPPING = {
         "estado": "Estado",
         "excede_minimo": "ExcedeMinimo",
         "umbral_minimo": "UmbralMinimo",
+        "cargo_minimo_configurado_mxn": "UmbralMinimo",
         "fecha_calculo": "FechaCalculo",
         "fecha_creacion": "FechaCalculo",
         "fecha_actualizacion": "FechaUltimaActualizacion",
@@ -371,7 +372,7 @@ class SQLBaseRepository:
         # Crear mapeo inverso SQL → MongoDB
         inverse_map = {}
         for mongo_key, sql_key in self._field_map.items():
-            inverse_map[sql_key.lower()] = mongo_key
+            inverse_map.setdefault(sql_key.lower(), mongo_key)
         
         result = {}
         for key, value in row.items():
