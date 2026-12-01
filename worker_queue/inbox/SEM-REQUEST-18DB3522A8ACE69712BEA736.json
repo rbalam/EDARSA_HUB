@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/tests/test_worker_cava_socios_migration_path_ownership.py",
+          "backend/tests/test_worker_gate19_sql_authorization.py"
+        ],
+        "search_terms": [
+          "DEV_CONTEXT_PATH_OWNERSHIP",
+          "CAVA_SOCIOS",
+          "AUTHORIZATION_PATH_FORBIDDEN",
+          "SQL_MIGRATION_DEVELOPMENT"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-18DB3522A8ACE69712BEA736",
+  "mode": "READ_ONLY",
+  "objective": "Determinar contrato de ownership de migraciones SEC_RBAC comparando patrón CAVA_SOCIOS y propietarios de registro central. Solo inspección READ_ONLY, sin cambios.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
