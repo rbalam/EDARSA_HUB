@@ -1,0 +1,45 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "backend/modules/worker_ingress/",
+          "tools/mirror_sync/"
+        ],
+        "search_terms": [
+          "register_sql_readonly_profile",
+          "register_pytest_certification_suite",
+          "_dev_context_owned_paths"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-5D6869717CA8B9D99F6ED5DF",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-LOGISTICAEVENT-WORKERCONTROLP-63B59D7F6E205658 LOGISTICA.EVENTOS->WORKER_CONTROL_PLANE] Delegar al control plane preparacion canonica de capacidad faltante para expediente Eventos: perfil SQL metadata sin filas, ownership de migraciones y suite hermetica; preparar propuesta sin mutaciones ni autoautorizacion. Reutilizar evidencia Gate 3B.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
