@@ -161,6 +161,10 @@ _G3_AUDIT_CONTEXT_PATHS: dict[str, frozenset[str]] = {
         "backend/server.py",
         "backend/tests_guardrails/test_no_hardcode_unidades.py",
     }),
+    "COMUNICACIONES_CFDI": frozenset({
+        "backend/routes/portal_proveedores.py",
+        "backend/routes/portal_proveedores_repository_sql.py",
+    }),
 }
 _G3_DENIED = {
     ".git", ".env", ".venv", "venv",

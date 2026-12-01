@@ -328,3 +328,27 @@ def test_bos_v1_quality_repository_audit_exact_readonly_scope():
     for path in ["backend/tests_guardrails/other.py", "backend/auditorias_p4/backup.py", "backend/server.py/extra.py"]:
         with pytest.raises(sem_caps.SemanticCapabilityError, match="SEMANTIC_DEV_PATH_FORBIDDEN"):
             sem_caps._dev_validate_path(path, context="BOS.V1.QUALITY")
+
+
+def test_cfdi_repository_audit_exact_readonly_scope():
+    builder = sem_caps.resolve_capability("REPOSITORY_CONTRACT_AUDIT_BOUNDED").builder
+    paths = ["backend/routes/portal_proveedores.py", "backend/routes/portal_proveedores_repository_sql.py"]
+
+    def build(context, requested_paths):
+        return builder({"bounded_context": context, "constraints": {
+            "paths": requested_paths, "search_terms": ["PPD"], "max_results": 10,
+        }})
+
+    job = build("COMUNICACIONES_CFDI", paths)
+    assert job["actions"] == []
+    assert job["checks"][0]["type"] == "repository_contract_audit"
+    assert job["checks"][0]["request"]["paths"] == paths
+    for path in paths:
+        with pytest.raises(sem_caps.SemanticCapabilityError, match="SEMANTIC_PATH_FORBIDDEN"):
+            build("FINANZAS_CXP", [path])
+    for path in ["backend/routes/", "backend/routes/other.py", "backend/routes/../routes/portal_proveedores.py", "backend/routes/portal_proveedores.py/extra.py"]:
+        with pytest.raises(sem_caps.SemanticCapabilityError, match="SEMANTIC_PATH_FORBIDDEN"):
+            build("COMUNICACIONES_CFDI", [path])
+    entry = next(c for c in sem_caps.capability_catalog() if c["code"] == "REPOSITORY_CONTRACT_AUDIT_BOUNDED")
+    assert sorted(entry["bounded_context_path_ownership"]["COMUNICACIONES_CFDI"]) == sorted(paths)
+    assert "backend/routes/" not in entry["allowed_path_roots"]
