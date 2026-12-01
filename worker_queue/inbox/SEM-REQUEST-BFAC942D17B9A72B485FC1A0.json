@@ -1,0 +1,54 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/core/rbac_sql/service.py",
+          "backend/modules/ia_assistant/access.py",
+          "backend/modules/agent_harness/transversal_capability_registry.py",
+          "backend/core/agent_capability_policy.py",
+          "backend/core/ai_gateway_policy_adapter.py",
+          "backend/core/agent_execution_gate.py",
+          "backend/modules/ia_assistant/inference_policy.py"
+        ],
+        "search_terms": [
+          "AI_INFERENCE",
+          "provider",
+          "model",
+          "get_permission_scope_by_code",
+          "budget_limits",
+          "inference_cost_usd",
+          "IA_ASSISTANT_VER"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-BFAC942D17B9A72B485FC1A0",
+  "mode": "READ_ONLY",
+  "objective": "JARVIS IMP-01C: verificar el contrato real de autorización productiva para AI_INFERENCE y scopes de proveedor/modelo. Auditoría READ_ONLY estrictamente acotada a RBACSQLService, IA Assistant access resolver, transversal capability registry y AI Gateway. Determinar si hay mapeo entre permisos/roles SQL y scopes exigidos por Gateway; distinguir tests de fuente productiva. Confirmar si IA_ASSISTANT_VER o tool_code ai_inference concede scopes provider/model (no asumirlo). Determinar fuente confiable de budget_limits/inference_cost_usd. Reusar evidencia previa; no repetir búsqueda general de configuraciones, auditorías SQL ni Gates anteriores. Solo código, no valores/filas/secretos, no SQL nuevo, no egress, no mutación, no Producción. Entregar evidencia precisa y contrato mínimo faltante.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "IA_ASSISTANT",
+    "conflict_domains": [
+      "IA_ASSISTANT"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
