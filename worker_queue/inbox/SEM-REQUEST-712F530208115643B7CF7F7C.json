@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 80,
+        "paths": [
+          "backend/modules/rh/schemas.py",
+          "backend/modules/rh/repository.py",
+          "backend/modules/rh/service.py",
+          "backend/modules/rh/routes.py",
+          "backend/tests/test_hcm_colaborador_persona_link_gate4_contract.py"
+        ],
+        "search_terms": [
+          "PersonaID",
+          "Telefono",
+          "ColaboradorID",
+          "Gobierno_Persona",
+          "RH_Colaboradores_Expediente",
+          "CURP",
+          "RFC",
+          "SucursalID"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-712F530208115643B7CF7F7C",
+  "mode": "READ_ONLY",
+  "objective": "Auditoria READ_ONLY post-convergencia para definir RH WhatsApp G1.3B: confirmar contratos vigentes de RH_Colaboradores_Expediente.PersonaID con Gobierno_Persona, campos de teléfono del colaborador, existencia de vínculo explícito y verificado hacia teléfono, empresa y sucursal, y límites de RBAC. Inspeccionar solo schemas, repository, service, routes y pruebas HCM. No modificar código ni SQL, no realizar matching automático, no crear objetos, no enviar mensajes, no tocar Producción. No repetir auditorías de parser/estados ni G1.3A certificados.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "RH",
+    "conflict_domains": [
+      "RH"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
