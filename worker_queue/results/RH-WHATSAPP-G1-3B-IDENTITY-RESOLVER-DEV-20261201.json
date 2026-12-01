@@ -1,0 +1,29 @@
+{
+  "base_sha": "bad3ac8140f14e5b3b86f59b7c9fd7d461f7e17a",
+  "blockers": [],
+  "candidate_sha": "da02f4b32bf4bf01ef5945cefb14ced5de2a803d",
+  "certification": "PENDING_AUDIT_EVIDENCE",
+  "completed_at_utc": "2026-12-01T00:56:24Z",
+  "development_sha": "da02f4b32bf4bf01ef5945cefb14ced5de2a803d",
+  "execution_base_sha": "bad3ac8140f14e5b3b86f59b7c9fd7d461f7e17a",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [
+    "backend/modules/rh/whatsapp_identity.py",
+    "backend/tests/test_rh_whatsapp_identity.py"
+  ],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "RH-WHATSAPP-G1-3B-IDENTITY-RESOLVER-DEV-20261201",
+  "percent_complete": 95,
+  "production_touched": false,
+  "published_at_utc": "2026-12-01T00:57:08Z",
+  "quality_gate": "PASS",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-01T00:56:13Z",
+  "status": "INTEGRATED",
+  "summary_es": "ChatGPT envio cambios exactos; el Worker uso worktree aislado, writer lock y compare-and-swap remoto, publico solo fast-forward y certifico topology 0/0 sin merge, rebase ni force. Produccion no fue tocada.",
+  "tests": "PASS",
+  "work_completion": "PENDING_CERTIFICATION"
+}
