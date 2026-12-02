@@ -1,0 +1,68 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/core/centro_control/",
+          "backend/core/health_checker.py",
+          "backend/core/server_registry.py",
+          "backend/core/scheduler/",
+          "backend/modules/",
+          "frontend/src/pages/CentroControl.jsx",
+          "frontend/src/components/centro-control/",
+          "tools/mirror_sync/"
+        ],
+        "search_terms": [
+          "telemetry",
+          "heartbeat",
+          "health_checker",
+          "server_registry",
+          "inventario_tecnologico",
+          "asset_inventory",
+          "backup",
+          "acronis",
+          "cctv",
+          "snmp",
+          "wireguard",
+          "remediation",
+          "repair_planner",
+          "execution_bridge",
+          "knowledge_loop",
+          "incident",
+          "alertas",
+          "scheduler_manager",
+          "servicio_critico",
+          "monitoreo"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-C081010866C485CF394858EE",
+  "mode": "READ_ONLY",
+  "objective": "GATE 0 diferencial Centro de Control Tecnologico: reutilizar resultados certificados SEM-REQUEST-A5836FB81D19C7E8A0384C65, SEM-CENTRO_CONTROL-REPOSITORY_CONTRACT_AUDIT_BOUNDE-9F8016D3BC73982E4017, SEM-CENTRO_CONTROL-REPOSITORY_CONTRACT_AUDIT_BOUNDE-9CD81AA4D42DEA4A53C4 y auditoria SQL SEM-REQUEST-80E6AE802536BB605CA8DFD6, sin repetir checks websocket/SQL. Identificar componentes reales de salud, inventario de activos, telemetria Windows/Linux, Servidores Universales, alertas, incidentes, scheduler, backups, CCTV, redes y remediacion autorizada; separar Worker desarrollo de operaciones remotas. Entregar evidencias por rutas, simbolos, endpoints, tablas y dependencias; clasificar reutilizar/ampliar/no evidenciado, no afirmar ausencia por simple busqueda ni funcionalidad runtime por coincidencias. Indicar revision efectiva y limitacion divergencia Git; no modificar codigo, Git, SQL, secretos, infraestructura ni Produccion. Priorizar piloto RO y pruebas de aislamiento multiempresa; sin nuevos Workers ni schedulers.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CENTRO_CONTROL",
+    "conflict_domains": [
+      "CENTRO_CONTROL"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
