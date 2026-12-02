@@ -1,0 +1,58 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/core/centro_control/",
+          "backend/core/scheduler/",
+          "backend/modules/",
+          "frontend/src/components/centro-control/"
+        ],
+        "search_terms": [
+          "retention",
+          "cleanup",
+          "quarantine",
+          "archive_policy",
+          "disk_quota",
+          "user_profile",
+          "inactive_user",
+          "temporary_files",
+          "deprovision",
+          "legal_hold",
+          "storage_cleanup",
+          "backup_retention",
+          "file_cleanup",
+          "data_retention"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-542F8C475C1F0F04BE48ABA5",
+  "mode": "READ_ONLY",
+  "objective": "Gate 0B diferencial exclusivamente para nueva capacidad de higiene tecnologica y ciclo de vida digital. Reutilizar Gate 0 SEM-REQUEST-C081010866C485CF394858EE certificado, evidencia truncada. Inventariar capacidades existentes de retencion, archivo, cuotas, limpieza temporal, perfiles inactivos, baja de usuarios y respaldos, sin repetir auditoria general. Identificar rutas y simbolos, responsables de RBAC/RH/servidores/scheduler, y brechas no demostradas; preservar dependencias y cuentas de servicios; disenar simulacion de candidatos, retencion legal, cuarentena verificable, restauracion, aprobacion, exclusiones de SQL/MPRO/Acronis/Dropbox, rutas temporales por SID, cuotas y control de redireccion de descargas. No leer secretos ni datos personales, no borrar ni comprimir archivos reales, no modificar usuarios, GPO, SQL, Git, Windows, Produccion ni infraestructura. Reportar limitacion SHA y divergencia Git, no confundir coincidencias de simbolos con certificacion runtime.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CENTRO_CONTROL",
+    "conflict_domains": [
+      "CENTRO_CONTROL"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
