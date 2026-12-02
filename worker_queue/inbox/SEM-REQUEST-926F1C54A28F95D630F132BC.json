@@ -1,0 +1,65 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/core/scheduler/config.py",
+          "backend/core/scheduler/job_logger.py",
+          "backend/core/scheduler/persistent_state_repository.py",
+          "backend/modules/integrations_runtime/",
+          "backend/core/scheduler/scheduler_manager.py"
+        ],
+        "search_terms": [
+          "duration",
+          "duration_ms",
+          "elapsed",
+          "rows_processed",
+          "bytes",
+          "retry",
+          "timeout",
+          "max_instances",
+          "interval",
+          "cron",
+          "job_id",
+          "run_id",
+          "Sync_Control_Ejecuciones",
+          "sync_ledger",
+          "metrics",
+          "misfire",
+          "coalesce",
+          "source",
+          "destination",
+          "enabled"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-926F1C54A28F95D630F132BC",
+  "mode": "READ_ONLY",
+  "objective": "Auditoria diferencial de instrumentacion de impacto sobre MPRO NS559627: reutilizar SEM-REQUEST-52FC8B6DE8F1674D197239BA y SEM-REQUEST-80E6AE802536BB605CA8DFD6. Identificar registro canonico de ejecuciones, duracion, filas, bytes, origen/destino, correlacion job/run id, limites, reintentos, concurrencia y programacion efectiva disponible, sin ejecutar sincronizaciones ni consultas SQL. No repetir locks ni auditorias de conexiones; no medir carga mediante pruebas intensivas. Distinguir evidencia estatica de runtime. Proponer atribucion de CPU/lecturas/escrituras/tiempo por job reutilizando Scheduler y ledger. No cambios ni acceso de escritura ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SCHEDULER",
+    "conflict_domains": [
+      "SCHEDULER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
