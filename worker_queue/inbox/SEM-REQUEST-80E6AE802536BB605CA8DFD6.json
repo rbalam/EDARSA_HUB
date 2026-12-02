@@ -1,0 +1,55 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/core/pool.py",
+          "backend/core/sql_first/connection_factory.py",
+          "backend/core/sql_first/db.py",
+          "backend/core/connections/"
+        ],
+        "search_terms": [
+          "autocommit",
+          "commit",
+          "rollback",
+          "close",
+          "finally",
+          "pymssql",
+          "get_sql_connection",
+          "readonly_sql_connection",
+          "connection_factory",
+          "release",
+          "acquire"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-80E6AE802536BB605CA8DFD6",
+  "mode": "READ_ONLY",
+  "objective": "Auditar exclusivamente el ciclo de vida transaccional de conexiones pymssql ante evidencia local 2026-12-02 HRLectura sleeping 144 minutos sin bytes LOG EDARSAHUB y GptEscritura sleeping 9 minutos con 132 bytes LOG EDARSAHUB y 1401444 en tempdb. Reutilizar auditoria SEM-REQUEST-7CF403EDF7F8DC4FA28C2B1A; no repetir inventario. Identificar rutas de adquisicion y devolucion al pool, commit rollback close finally y excepciones; distinguir lecturas y escrituras, autocommit False y conexiones directas; reportar evidencia por archivo y simbolo, SHA de fuente auditada y brechas, pruebas propuestas y plan reversible, sin asumir causalidad ni certificar comportamiento runtime. No secretos, SQL LIVE, cambios, KILL, permisos, despliegue ni Produccion. Si HEAD no alineado, indicar revision efectiva y no alterar Git.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SQL_CONNECTIONS_8OF10",
+    "conflict_domains": [
+      "SQL_CONNECTIONS_8OF10"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
