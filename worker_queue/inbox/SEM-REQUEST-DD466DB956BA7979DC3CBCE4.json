@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "costos_margenes",
+          "aplicar_cambio_precio",
+          "aprobar_cambio_precio",
+          "rechazar_cambio_precio",
+          "scope",
+          "fail_closed",
+          "identity"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-DD466DB956BA7979DC3CBCE4",
+  "mode": "READ_ONLY",
+  "objective": "Auditoria READ_ONLY de cobertura de seguridad de Finanzas Costos y Margenes: verificar pruebas positivas y negativas por accion (consultar/configurar/solicitar/enviar/aprobar/rechazar/aplicar/cancelar), aislamiento empresa/unidad/sucursal/servidor, identidad SQL, fallos SQL fail-closed y no acceso a writer cuando denegado. Listar tests existentes por ruta y criterios no cubiertos. No repetir pruebas ni modificar archivos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_MARGENES_RBAC",
+    "conflict_domains": [
+      "FIN_MARGENES_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
