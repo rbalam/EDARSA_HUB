@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "frontend/src/"
+        ],
+        "search_terms": [
+          "CostosMargenes",
+          "costos-margenes",
+          "costos_margenes",
+          "Margenes",
+          "margenes",
+          "solicitudes-precio",
+          "configuracion-usuario"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-99C91117793B505F5F5787B3",
+  "mode": "READ_ONLY",
+  "objective": "Auditoria focalizada READ_ONLY del menu frontend Finanzas Costos y Margenes: localizar componente de navegacion, pagina principal, tabs/submenus, pantallas de configuracion y solicitudes de precio; listar rutas frontend, componentes, permisos/UI guards, acciones visibles y elementos sin conectar. No auditar backend ni repetir Gate3.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_MARGENES_RBAC",
+    "conflict_domains": [
+      "FIN_MARGENES_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
