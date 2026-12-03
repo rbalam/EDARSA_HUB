@@ -1,0 +1,54 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/modules/catalogos/",
+          "backend/modules/economia/",
+          "backend/core/"
+        ],
+        "search_terms": [
+          "unidad_medida",
+          "UnidadMedida",
+          "conversion_factor",
+          "factor_conversion",
+          "locale_operativo",
+          "validar_rfc",
+          "validar_clabe",
+          "IBAN",
+          "SWIFT",
+          "MonedaBaseID",
+          "MonedaCotizadaID"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-DF2DE3DED9DA8B147E55AB53",
+  "mode": "READ_ONLY",
+  "objective": "Completar brechas de evidencia de globalización en unidades de medida, conversiones, formatos regionales e identificadores fiscales y bancarios; identificar contratos existentes sin repetir búsqueda de zonas horarias ni auditoría SQL.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "GLOBALIZATION",
+    "conflict_domains": [
+      "GLOBALIZATION"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
