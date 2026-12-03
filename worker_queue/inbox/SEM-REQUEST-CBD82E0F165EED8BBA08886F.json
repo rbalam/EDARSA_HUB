@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/inventarios/",
+          "backend/modules/fase2_operativo/"
+        ],
+        "search_terms": [
+          "sesion_id",
+          "conteo_id",
+          "registrar_conteo",
+          "capturar_conteo",
+          "idempotency_key",
+          "idempotencia",
+          "reconteo",
+          "get_current_user",
+          "almacen_id",
+          "producto_id"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-CBD82E0F165EED8BBA08886F",
+  "mode": "READ_ONLY",
+  "objective": "RFID Gate 2 READ_ONLY: identificar contratos concretos de recepción de captura, sesión, conteo, idempotencia y autorización del motor rector para diseñar adaptador RFID sin duplicar inventarios. No repetir búsqueda RFID Gate 1 ni modificar código.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "RFID",
+    "conflict_domains": [
+      "RFID"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
