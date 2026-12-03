@@ -1,0 +1,54 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "frontend/src/pages/comercial/CostosMargenes.jsx",
+          "frontend/src/pages/comercial/TabReglasMargen.jsx",
+          "backend/modules/costos_margenes/",
+          "backend/modules/comercial/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "margen_minimo_porcentaje",
+          "margen_esperado",
+          "resolver_configuracion_efectiva",
+          "CAMPOS_CONFIGURABLES",
+          "configuracion_usuario",
+          "margen",
+          "umbral",
+          "20",
+          "herencia"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-2FEC9B458C5F3B355FF5CBC7",
+  "mode": "READ_ONLY",
+  "objective": "Auditoria READ_ONLY focalizada de configuracion del margen minimo en Finanzas Costos y Margenes. Localizar todos los umbrales 20 hardcodeados en frontend y backend; verificar configuracion general del sistema, empresa, unidad y usuario, endpoints GET/PATCH, herencia por campo, validaciones y consumidores que aun comparan contra 20. Identificar donde integrar UI de configuracion sin duplicar componentes ni catalogos. Definir comportamiento cuando no exista configuracion: SIN_CONFIGURAR, nunca asumir 20. No modificar archivos ni SQL ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_MARGENES_RBAC",
+    "conflict_domains": [
+      "FIN_MARGENES_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
