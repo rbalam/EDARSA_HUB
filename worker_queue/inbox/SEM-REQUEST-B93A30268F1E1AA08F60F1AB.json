@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/modules/catalogo_ampliado/"
+        ],
+        "search_terms": [
+          "DocumentoCreate",
+          "DocumentoVersionCreate",
+          "create_documento_version",
+          "create_documento",
+          "list_documentos",
+          "_assert_empresa",
+          "_gobierno_admin",
+          "archivo",
+          "url",
+          "sha256",
+          "vigencia",
+          "permiso"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-B93A30268F1E1AA08F60F1AB",
+  "mode": "READ_ONLY",
+  "objective": "Validar exclusivamente contrato documental SQL candidato descubierto en Gate 4: campos y operaciones de documento/version, procedencia, referencias a archivo, clasificación, permisos por empresa, auditoría y aptitud para manual externo. Identificar límites de reutilización sin modificar ni duplicar módulos. No repetir búsqueda general.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SOFTRESTAURANT",
+    "conflict_domains": [
+      "SOFTRESTAURANT"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
