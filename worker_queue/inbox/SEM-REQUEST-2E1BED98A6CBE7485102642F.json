@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/core/communications/",
+          "frontend/src/"
+        ],
+        "search_terms": [
+          "whatsapp",
+          "twilio",
+          "chat",
+          "conversation",
+          "notification",
+          "mensajeria",
+          "message"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-2E1BED98A6CBE7485102642F",
+  "mode": "READ_ONLY",
+  "objective": "Gate 1B READ_ONLY de cobertura faltante, no repetir Gates 0/1A: inspeccionar exclusivamente codigo canónico de core communications y frontend relacionado con chat interno, WhatsApp y Twilio. Clasificar evidencia de componentes reales, integración de canales y puntos UI; identificar contratos reutilizables y huecos de implementacion sin modificar archivos, sin envios reales, sin SQL LIVE ni Produccion. No atribuir procesos de Caja, CRM o RRHH a Comunicaciones.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMUNICACIONES",
+    "conflict_domains": [
+      "COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
