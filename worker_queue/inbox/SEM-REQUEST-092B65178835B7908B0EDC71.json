@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "tools/mirror_sync/worker_lifecycle_recovery.py",
+          "tools/mirror_sync/worker_scheduling.py",
+          "tools/mirror_sync/git_divergence_guard.py",
+          "tools/mirror_sync/universal_job_dispatcher.py",
+          "backend/tests/test_git_divergence_guard_r1.py",
+          "backend/tests/test_worker_orphan_index_lock_selfheal.py"
+        ],
+        "search_terms": [
+          "recover_persistent_readonly_draft",
+          "RECOVER_PENDING_DRAFT",
+          "IDEMPOTENCY_CONFLICT",
+          "ALIGN_HEAD_FIRST",
+          "unpublished_commit",
+          "local_head"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-092B65178835B7908B0EDC71",
+  "mode": "READ_ONLY",
+  "objective": "Auditar el procedimiento canónico para recuperar el borrador READ_ONLY atascado SEM-REQUEST-CB2CBEA7647DEF980408FECF y resolver de forma segura un runtime cuyo local_head no existe en remoto. Identificar cómo recuperar el payload exacto e idempotency fingerprint, clasificar commits locales no publicados y qué validaciones exigen antes de ALIGN_HEAD_FIRST. No ejecutar recuperación, no alinear refs, no editar, no reset/push/merge/rebase.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "ARQ_COMMITS",
+    "conflict_domains": [
+      "ARQ_COMMITS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
