@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/",
+          "frontend/src/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "edarsa_guest",
+          "edarsaguest",
+          "capacitacion",
+          "training",
+          "learning",
+          "onboarding",
+          "certificacion",
+          "learning_path",
+          "course_id",
+          "evaluacion_capacitacion"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-6B3CE55FC24E2867914E5566",
+  "mode": "READ_ONLY",
+  "objective": "Cerrar exclusivamente brecha de descubrimiento EDARSA GUEST: buscar identificadores inequívocos de capacitación y LMS, sin término curso ni RBAC. Identificar módulos y contratos existentes; reportar límites de cobertura. No repetir auditoría general.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "RH",
+    "conflict_domains": [
+      "RH"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
