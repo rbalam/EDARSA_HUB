@@ -1,0 +1,55 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/core/inventarios/",
+          "backend/modules/inventarios/",
+          "backend/modules/compras/",
+          "backend/modules/finanzas/cuentas_por_pagar.py",
+          "backend/modules/finanzas/payment_executor/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "Inventario_MovimientosDetalle",
+          "Compras_Recepciones",
+          "idempotency",
+          "idempotencia",
+          "rollback",
+          "_cxp_enqueue_pago_origen",
+          "_cxp_create_canonical_authorization",
+          "registrar_movimiento",
+          "sync_movimientos_canonico"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-786570B0F19A6C24B21C81B6",
+  "mode": "READ_ONLY",
+  "objective": "Gate 2 Consignación: evidencia diferencial de contratos de escritura de movimientos, recepción, autorización y obligación de pago, atomicidad e idempotencia, reutilizando Gate 1 E85E02F7D3AC8AF3E63F953B. Identificar símbolos y pruebas para diseño técnico; no modificar código, SQL ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INVENTARIOS",
+    "conflict_domains": [
+      "INVENTARIOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
