@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/costos_margenes/",
+          "backend/tests/",
+          "frontend/src/"
+        ],
+        "search_terms": [
+          "costos_margenes",
+          "margen",
+          "margenes",
+          "aprobar_cambio_precio",
+          "rechazar_cambio_precio",
+          "aplicar_cambio_precio",
+          "_assert_solicitud_scope",
+          "unidad_negocio_id",
+          "sucursal_id"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-FF651544DA6542EE9EDC22A1",
+  "mode": "READ_ONLY",
+  "objective": "Auditoria funcional READ_ONLY del modulo Finanzas > Margenes %8 (RBAC). Identificar implementacion real y faltantes del menu: componentes frontend/rutas/navegacion, endpoints backend, modelos/schemas/repository SQL, permisos efectivos por accion y alcance multiempresa/sucursal/servidor, cascada canonica de margenes, auditoria de cambios y pruebas positivas/negativas/fail-closed. Distinguir implementado, parcial, solo diseño y ausente. No repetir Gate3 certificado ni modificar archivos/SQL/Produccion. Incluir rutas exactas, simbolos y evidencia de pruebas.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_MARGENES_RBAC",
+    "conflict_domains": [
+      "FIN_MARGENES_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
