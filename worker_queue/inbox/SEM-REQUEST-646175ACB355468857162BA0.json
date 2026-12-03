@@ -1,0 +1,55 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 75,
+        "paths": [
+          "backend/modules/edge/comandero_local_core.py",
+          "backend/modules/finanzas/propinas_tpv/repository.py",
+          "backend/modules/finanzas/sync_propinas_mpro.py",
+          "backend/modules/finanzas/tesoreria.py",
+          "backend/core/scheduler/jobs/sync_propinas_tpv_job.py"
+        ],
+        "search_terms": [
+          "mesa_id",
+          "turno_id",
+          "mesero_id",
+          "propinas",
+          "vendedor",
+          "usuario",
+          "autorizacion",
+          "audit",
+          "preferencia",
+          "reasignacion"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-646175ACB355468857162BA0",
+  "mode": "READ_ONLY",
+  "objective": "Auditar en solo lectura contratos actuales y riesgos antifraude POS para asignacion y reasignacion de mesas, vendedores, turnos, preferencias de clientes, distribucion de oportunidades, propinas TPV conciliadas y estimadas. Distinguir hallazgos en codigo de hipotesis y carencias, verificar controles RBAC, trazabilidad, aprobaciones, no asumir fraude real. No ejecutar SQL ni alterar base, code, H1 o Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_POS",
+    "conflict_domains": [
+      "COMERCIAL_POS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
