@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/modules/integrations_center/",
+          "backend/modules/integrations_runtime/",
+          "backend/modules/api_connections/",
+          "backend/modules/finanzas/access.py"
+        ],
+        "search_terms": [
+          "Sistema_Capacidades",
+          "Sistema_IdentificadoresExternos",
+          "Sync_Control_Ejecuciones",
+          "Sync_Control_Evidencias",
+          "Servidores_Conexiones",
+          "require_view_scope",
+          "require_write_scope",
+          "idempotency",
+          "authorization"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-1832AD83F93464FD702091FE",
+  "mode": "READ_ONLY",
+  "objective": "Gate 2 IBKR: identificar contratos canónicos reutilizables de proveedores externos, sincronización, permisos, autorizaciones y auditoría para simulación financiera aislada; no repetir búsqueda de trading del Gate 1 ni modificar código.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FINANZAS",
+    "conflict_domains": [
+      "FINANZAS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
