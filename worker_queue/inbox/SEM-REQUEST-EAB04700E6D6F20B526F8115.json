@@ -1,0 +1,57 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 75,
+        "paths": [
+          "frontend/src/components/edge/mapa_mesas_live3d.ts",
+          "backend/modules/edge/comandero_terminal_ui.ts",
+          "backend/modules/comercial/services/perfil_unidad_service.py",
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/modules/finanzas/propinas_tpv/repository.py",
+          "backend/modules/finanzas/tesoreria.py"
+        ],
+        "search_terms": [
+          "mesa",
+          "mesas",
+          "vendedor",
+          "mesero",
+          "turno",
+          "reservas",
+          "preferencias",
+          "auditoria",
+          "propinas",
+          "asignacion",
+          "rol"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-EAB04700E6D6F20B526F8115",
+  "mode": "READ_ONLY",
+  "objective": "Segundo Gate, auditar SOLO contratos distintos de los previamente certificados: mapa de mesas frontend, UI comandero, perfil unidad/reservaciones, metadatos reservas en registro de capacidades, contratos tesoreria y propinas para detectar ausencia o presencia de asignacion de vendedores, rotacion, preferencias autenticas, cambios de turno SmartShift, trazabilidad y controles antifraude. Producir inventario de evidencia de codigo sin afirmar fraude, sin SQL ni modificaciones, no repetir job SEM-REQUEST-646175ACB355468857162BA0. Git no convergente: READ_ONLY solamente.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_POS",
+    "conflict_domains": [
+      "COMERCIAL_POS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
