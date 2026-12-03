@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "tools/mirror_sync/",
+          "backend/tests/",
+          "backend/modules/worker_ingress/"
+        ],
+        "search_terms": [
+          "AAP-06C2",
+          "gate_chain",
+          "successor",
+          "package_digest",
+          "execute_gate_chain",
+          "predecessor",
+          "auto_dispatch",
+          "consent",
+          "idempotency"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-FF94723D4AE56A7D5613EC2A",
+  "mode": "READ_ONLY",
+  "objective": "Completar inventario READ_ONLY de la cadena de Gates existente: localizar referencias específicas AAP-06C2 y pruebas sobre orden sucesivo, revalidación entre Gates, digest, consentimiento, idempotencia y continuidad automática. Reutilizar componentes existentes; no crear ni cambiar código.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
