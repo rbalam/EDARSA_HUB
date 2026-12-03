@@ -1,0 +1,24 @@
+{
+  "base_sha": "b461e195e201dbb4ddb900531d67b6c44c178da7",
+  "blockers": [
+    "dispatcher_exception:RuntimeError:READONLY_PYTEST_REVISION_MISMATCH:recorded=b461e195e201dbb4ddb900531d67b6c44c178da7:checkout=4a56820e6eae46c4cdc7b045beee386624b4e850:tracked_dirty=True"
+  ],
+  "certification": "NOT_CERTIFIED",
+  "completed_at_utc": "2026-12-03T03:43:00Z",
+  "execution_base_sha": "b461e195e201dbb4ddb900531d67b6c44c178da7",
+  "executor": "chatgpt-deterministic",
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-3E69E2D7343CE2BAC2B427C5",
+  "percent_complete": 0,
+  "production_touched": false,
+  "published_at_utc": "2026-12-03T03:43:21Z",
+  "quality_gate": "FAIL",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-03T03:43:00Z",
+  "status": "BLOCKED",
+  "summary_es": "El worker se detuvo por un error verificable antes de certificar el trabajo. No invento una solucion adicional y Produccion no fue tocada.",
+  "work_completion": "NOT_CERTIFIED"
+}
