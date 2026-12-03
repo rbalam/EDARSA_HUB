@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 80,
+        "paths": [
+          "backend/modules/cavas_corporativas/",
+          "backend/tests/",
+          "frontend/src/pages/cavas-corporativas/"
+        ],
+        "search_terms": [
+          "convenio",
+          "autorizado",
+          "beneficio",
+          "evaluar",
+          "aplicar",
+          "require_explicit_permission",
+          "reservation",
+          "POS",
+          "idempot"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-9EC9AD84BCD9236824FA17AF",
+  "mode": "READ_ONLY",
+  "objective": "Auditar evidencia específica del código actual de Cavas Corporativas para distinguir implementación existente de brechas operativas: registro y administración de convenios/autorizados/beneficios, evaluación y aplicación, RBAC, integración POS, interfaz y pruebas. No repetir certificaciones previas; identificar referencias concretas y límites de evidencia, sin cambios.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CAVAS_CORPORATIVAS",
+    "conflict_domains": [
+      "CAVAS_CORPORATIVAS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
