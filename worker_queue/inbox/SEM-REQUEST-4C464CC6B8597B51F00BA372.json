@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "tools/mirror_sync/git_divergence_guard.py",
+          "tools/mirror_sync/worker_control_plane.py",
+          "backend/tests/test_git_divergence_guard_r1.py",
+          "backend/tests/test_git_divergence_guard_cli_and_finalize_parity.py",
+          "backend/tests/test_worker_autonomous_runtime_recovery_g1.py"
+        ],
+        "search_terms": [
+          "tracked_dirty",
+          "preserve_and_fast_forward",
+          "fast_forward_refresh",
+          "reconcile_divergent_dev_mirror",
+          "READONLY_PYTEST_REVISION_MISMATCH",
+          "dirty_paths",
+          "ALIGN_HEAD_FIRST"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-4C464CC6B8597B51F00BA372",
+  "mode": "READ_ONLY",
+  "objective": "Auditar únicamente los contratos y pruebas del guard de divergencia Git que explican HEAD drift y tracked_dirty en Desarrollo. Identificar la inspección no destructiva autorizada, preservación de cambios locales y condiciones de fast-forward seguro; no ejecutar comandos Git mutantes ni modificar archivos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "ARQ_COMMITS",
+    "conflict_domains": [
+      "ARQ_COMMITS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
