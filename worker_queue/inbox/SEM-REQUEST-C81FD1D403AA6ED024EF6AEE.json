@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "tools/mirror_sync/worker_lifecycle_recovery.py",
+          "tools/mirror_sync/gate_chain_controller.py",
+          "tools/mirror_sync/worker_cross_domain_handoff.py",
+          "tools/mirror_sync/worker_repair_planner.py",
+          "tools/mirror_sync/universal_job_dispatcher.py"
+        ],
+        "search_terms": [
+          "successor",
+          "gate_package",
+          "package_digest",
+          "materialize",
+          "authorization",
+          "continuity",
+          "chain",
+          "predecessor"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-C81FD1D403AA6ED024EF6AEE",
+  "mode": "READ_ONLY",
+  "objective": "Auditar READ_ONLY los contratos de autorización de Gate, materialización, sucesión, recuperación de lifecycle y continuidad del dispatcher. Distinguir capacidades ya implementadas de brechas reales para AAP-06C2; no modificar archivos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
