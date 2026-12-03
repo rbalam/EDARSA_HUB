@@ -1,0 +1,63 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "tools/mirror_sync/git_divergence_guard.py",
+          "tools/mirror_sync/worker_control_plane.py",
+          "tools/mirror_sync/universal_job_dispatcher.py",
+          "tools/mirror_sync/worker_lifecycle_recovery.py",
+          "tools/mirror_sync/worker_maintenance_contract.py",
+          "tools/mirror_sync/worker_runtime_fingerprint.py",
+          "backend/tests/test_worker_control_plane_contract.py",
+          "backend/tests/test_worker_self_healing_p2d_concurrency_autoresume.py"
+        ],
+        "search_terms": [
+          "worktree",
+          "dirty",
+          "ownership",
+          "active_claim",
+          "lock",
+          "process",
+          "concurrency",
+          "conflict",
+          "fast_forward",
+          "recovery",
+          "P2D",
+          "agent_worktree",
+          "orphan",
+          "preserve_local",
+          "scope_conflict"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F47765335F450641B13DD5EA",
+  "mode": "READ_ONLY",
+  "objective": "AAP-07 READ_ONLY forensic contract audit: inspect the canonical worktree, Git divergence, agent concurrency, lock ownership and recovery mechanisms. Reuse existing Self-Healing P2D and Worker V4 components. Determine which runtime facts can be discovered by the Worker without shell scripts, and identify any missing public READ_ONLY capability for live worktree/process/lock inventory. Do not inspect private credentials, mutate worktrees, release locks, delete files, publish code, or touch Production.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_RUNTIME_CONVERGENCE",
+    "conflict_domains": [
+      "WORKER_RUNTIME_CONVERGENCE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
