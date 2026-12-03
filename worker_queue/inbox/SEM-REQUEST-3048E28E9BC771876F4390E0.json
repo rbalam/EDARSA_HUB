@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/modules/finanzas/cuentas_por_pagar.py",
+          "backend/modules/finanzas/comprobaciones.py",
+          "backend/tests/",
+          "frontend/src/portal/"
+        ],
+        "search_terms": [
+          "NumParcialidad",
+          "ImpSaldoInsoluto",
+          "ImpSaldoAnt",
+          "ImpPagado",
+          "DoctoRelacionado",
+          "complemento_pago",
+          "complementos_pendientes",
+          "PPD",
+          "Pagos20"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-3048E28E9BC771876F4390E0",
+  "mode": "READ_ONLY",
+  "objective": "Inspección diferencial CRP-G1: localizar contratos y pruebas específicos de complemento de recepción de pagos PPD, parcialidades, saldo insoluto y bloqueo de autorización de pago por complementos vencidos. Excluir auditoría general previa; solo lectura, sin producción ni cambios. Entregar coincidencias y brechas verificables.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "PORTAL_PROVEEDORES",
+    "conflict_domains": [
+      "PORTAL_PROVEEDORES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
