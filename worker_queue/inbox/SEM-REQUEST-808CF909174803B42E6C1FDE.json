@@ -1,0 +1,44 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "queries": [
+        {
+          "name": "worker_incident_exact_counts",
+          "sql": "SELECT COUNT_BIG(*) AS candidate_count, COALESCE(SUM(CASE WHEN SourceJobID=N'SEM-REQUEST-CB2CBEA7647DEF980408FECF' THEN 1 ELSE 0 END),0) AS source_exact_count, COALESCE(SUM(CASE WHEN RepairJobID=N'INCIDENT-EDARSAHUB-WORKER-V4-UNPUBLISHED-HEAD-20261202' THEN 1 ELSE 0 END),0) AS repair_exact_count, COALESCE(SUM(CASE WHEN SourceJobID=N'SEM-REQUEST-CB2CBEA7647DEF980408FECF' AND RepairJobID=N'INCIDENT-EDARSAHUB-WORKER-V4-UNPUBLISHED-HEAD-20261202' AND ProblemSignature=N'SIG:39f9f7b5a4a34afce8bc3ca7e65e7c54ec478d505558fdf6293847374a9f8b59' AND CapabilityCode=N'RUNTIME_CONVERGENCE_RECOVERY' THEN 1 ELSE 0 END),0) AS complete_link_count FROM dbo.Sys_Worker_Incidents WHERE ProjectID IN (N'EDARSAHUB',N'EDARSAHUB-BOS') AND (SourceJobID=N'SEM-REQUEST-CB2CBEA7647DEF980408FECF' OR RepairJobID=N'INCIDENT-EDARSAHUB-WORKER-V4-UNPUBLISHED-HEAD-20261202' OR ProblemSignature=N'SIG:39f9f7b5a4a34afce8bc3ca7e65e7c54ec478d505558fdf6293847374a9f8b59')"
+        },
+        {
+          "name": "worker_capability_exact_counts",
+          "sql": "SELECT COUNT_BIG(*) AS learned_capability_count, COALESCE(SUM(CASE WHEN SourceJobID=N'SEM-REQUEST-CB2CBEA7647DEF980408FECF' AND CertifiedRepairJobID=N'INCIDENT-EDARSAHUB-WORKER-V4-UNPUBLISHED-HEAD-20261202' AND ProblemSignature=N'SIG:39f9f7b5a4a34afce8bc3ca7e65e7c54ec478d505558fdf6293847374a9f8b59' AND UPPER(ISNULL(CertificationStatus,N''))=N'CERTIFIED' THEN 1 ELSE 0 END),0) AS certified_registry_link_count FROM dbo.Sys_Worker_Capabilities WHERE CapabilityCode=N'RUNTIME_CONVERGENCE_RECOVERY' AND CapabilityKind=N'LEARNED_REPAIR'"
+        }
+      ],
+      "source": "EDARSAHUB",
+      "type": "sql_readonly_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-808CF909174803B42E6C1FDE",
+  "mode": "READ_ONLY_SQL",
+  "objective": "Consultar en SQL canonico unicamente los conteos exactos de procedencia del incidente de convergencia bloqueado por DIRTY_WORKTREE_NON_PLATFORM_FILES; no recuperar PII ni detalle de filas. Sin limpiar, resetear, modificar ni reconciliar worktree.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONSOLE",
+    "conflict_domains": [
+      "WORKER_CONSOLE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
