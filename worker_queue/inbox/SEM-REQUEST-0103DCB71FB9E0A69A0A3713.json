@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/modules/comercial/service.py",
+          "frontend/src/components/catalogo-consultas/useCatalogoConsultasData.js",
+          "frontend/src/components/QueryConfigWizard.js",
+          "backend/core/access_context/sql_context.py"
+        ],
+        "search_terms": [
+          "mpro",
+          "softrestaurant",
+          "normalizar",
+          "mapear",
+          "canonical",
+          "catalogo",
+          "unidad",
+          "sucursal"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-0103DCB71FB9E0A69A0A3713",
+  "mode": "READ_ONLY",
+  "objective": "Gate 3 READ_ONLY EDARSA universal application foundation: inspect existing canonical homologation mappings and software source adapters for SoftRestaurant and ManagementPro, using prior certified Gates 0,1,2 without repeating. Identify exact tables, fields, transformations, provenance, tenant scope, reuse contract for future Emergent apps, missing verification and next minimal gate. Do not alter database, repository, credentials, production or Worker.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "ARCHITECTURE",
+    "conflict_domains": [
+      "ARCHITECTURE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
