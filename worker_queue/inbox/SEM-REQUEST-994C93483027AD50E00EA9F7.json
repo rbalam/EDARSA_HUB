@@ -1,0 +1,54 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 70,
+        "paths": [
+          "backend/modules/",
+          "frontend/src/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "bitacoras",
+          "bitacora_agua",
+          "cloracion",
+          "cloro_residual",
+          "checklist",
+          "formulario_dinamico",
+          "PlantillaControl",
+          "control_operativo",
+          "menu_permissions",
+          "Usuario_PermisosRolModulo",
+          "Production_QualityStandardVersion"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-994C93483027AD50E00EA9F7",
+  "mode": "READ_ONLY",
+  "objective": "Gate 3 READ_ONLY: verificar contratos existentes de menu y RBAC, esquemas de formularios y registros operativos de Bitacoras, modelo de scope/fecha/idempotencia y pruebas relacionadas antes de definir modelo logico. Distinguir existencia real de propuestas. No repetir Gates 0-2 ni mutar Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "OPERACIONES.BITACORAS",
+    "conflict_domains": [
+      "OPERACIONES.BITACORAS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
