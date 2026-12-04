@@ -18,10 +18,12 @@ WORKER_OPERATIONS_SQL_STATE_V1 = "worker_operations_sql_state_v1"
 WORKER_CONSOLE_ENTERPRISE_MENU_V1 = "worker_console_enterprise_menu_v1"
 COMERCIAL_KPI_CATALOG_STATE_V1 = "comercial_kpi_catalog_state_v1"
 RH_WHATSAPP_OTP_SCHEMA_METADATA_V1 = "RH_WHATSAPP_OTP_SCHEMA_METADATA_V1"
+COMPRAS_CANONICAL_SCHEMA_METADATA = "COMPRAS_CANONICAL_SCHEMA_METADATA"
 
 _ALLOWED = {
     CHAPUR_CONNECTION_DISCOVERY_V1,
     RH_WHATSAPP_OTP_SCHEMA_METADATA_V1,
+    COMPRAS_CANONICAL_SCHEMA_METADATA,
     CHAPUR_NORTE_OPERATIONAL_VISIBILITY_V1,
     API_FACTORY_PERSISTENCE_STATE_V1,
     CHAPUR_EXTERNAL_INTEGRATION_READINESS_V1,
@@ -38,6 +40,42 @@ def is_allowed_readonly_audit_profile(value: str) -> bool:
 
 def build_readonly_audit_checks(profile: str) -> List[Dict[str, Any]]:
     name = str(profile or "").strip()
+    if name == COMPRAS_CANONICAL_SCHEMA_METADATA:
+        return [{
+            "type": "sql_readonly_audit",
+            "source": "EDARSAHUB",
+            "max_rows": 200,
+            "queries": [
+            {
+                        "name": "compras_identity",
+                        "sql": "SELECT DB_NAME() AS database_name, SUSER_SNAME() AS login_name, USER_NAME() AS database_user, HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','VIEW DEFINITION') AS can_view_database_metadata"
+            },
+            {
+                        "name": "compras_object_visibility",
+                        "sql": "WITH target_tables AS (SELECT expected.table_name, t.object_id FROM (VALUES ('Compras_Ordenes'),('Compras_OrdenesDetalle'),('Compras_Pedidos'),('Compras_PedidosDetalle'),('Compras_Recepciones'),('Compras_RecepcionesDetalle'),('Compras_Requisiciones_Sync'),('Compras_Inventarios_Fisicos_Detalle_Sync'),('Inventario_Almacenes'),('Inventario_Existencias'),('Inventario_Movimientos'),('Inventario_MovimientosDetalle'),('Proveedor_Catalogo'),('Operaciones_Tablaje_Ordenes'),('Operaciones_Tablaje_OrdenesDetalle'),('Operaciones_Tablaje_PlantillasDetalle'),('Tablajeria_LonjasDisponibles'),('Tablajeria_LotesProveedorRendimiento'),('Tablajeria_NotificacionesLote'),('Tablajeria_ReclamosProveedor'),('Tablajeria_ReportesLote'),('Unidades_Negocio')) AS expected(table_name) LEFT JOIN sys.schemas s ON s.name='dbo' LEFT JOIN sys.tables t ON t.schema_id=s.schema_id AND t.name=expected.table_name) SELECT 'dbo' AS schema_name, table_name, object_id, CASE WHEN object_id IS NULL THEN 'NOT_VISIBLE_OR_ABSENT' ELSE 'VISIBLE' END AS metadata_status, HAS_PERMS_BY_NAME('dbo.'+QUOTENAME(table_name),'OBJECT','VIEW DEFINITION') AS can_view_object_metadata, HAS_PERMS_BY_NAME('dbo.'+QUOTENAME(table_name),'OBJECT','SELECT') AS can_select_object, COUNT(*) OVER() AS total_rows FROM target_tables ORDER BY table_name"
+            },
+            {
+                        "name": "compras_columns",
+                        "sql": "WITH target_tables AS (SELECT expected.table_name, t.object_id FROM (VALUES ('Compras_Ordenes'),('Compras_OrdenesDetalle'),('Compras_Pedidos'),('Compras_PedidosDetalle'),('Compras_Recepciones'),('Compras_RecepcionesDetalle'),('Compras_Requisiciones_Sync'),('Compras_Inventarios_Fisicos_Detalle_Sync'),('Inventario_Almacenes'),('Inventario_Existencias'),('Inventario_Movimientos'),('Inventario_MovimientosDetalle'),('Proveedor_Catalogo'),('Operaciones_Tablaje_Ordenes'),('Operaciones_Tablaje_OrdenesDetalle'),('Operaciones_Tablaje_PlantillasDetalle'),('Tablajeria_LonjasDisponibles'),('Tablajeria_LotesProveedorRendimiento'),('Tablajeria_NotificacionesLote'),('Tablajeria_ReclamosProveedor'),('Tablajeria_ReportesLote'),('Unidades_Negocio')) AS expected(table_name) LEFT JOIN sys.schemas s ON s.name='dbo' LEFT JOIN sys.tables t ON t.schema_id=s.schema_id AND t.name=expected.table_name) SELECT t.table_name, c.column_id, c.name AS column_name, ty.name AS type_name, c.max_length, c.precision, c.scale, c.is_nullable, c.is_identity, c.is_computed, COUNT(*) OVER() AS total_rows FROM target_tables t JOIN sys.columns c ON c.object_id=t.object_id JOIN sys.types ty ON ty.user_type_id=c.user_type_id ORDER BY t.table_name, c.column_id"
+            },
+            {
+                        "name": "compras_key_constraints",
+                        "sql": "WITH target_tables AS (SELECT expected.table_name, t.object_id FROM (VALUES ('Compras_Ordenes'),('Compras_OrdenesDetalle'),('Compras_Pedidos'),('Compras_PedidosDetalle'),('Compras_Recepciones'),('Compras_RecepcionesDetalle'),('Compras_Requisiciones_Sync'),('Compras_Inventarios_Fisicos_Detalle_Sync'),('Inventario_Almacenes'),('Inventario_Existencias'),('Inventario_Movimientos'),('Inventario_MovimientosDetalle'),('Proveedor_Catalogo'),('Operaciones_Tablaje_Ordenes'),('Operaciones_Tablaje_OrdenesDetalle'),('Operaciones_Tablaje_PlantillasDetalle'),('Tablajeria_LonjasDisponibles'),('Tablajeria_LotesProveedorRendimiento'),('Tablajeria_NotificacionesLote'),('Tablajeria_ReclamosProveedor'),('Tablajeria_ReportesLote'),('Unidades_Negocio')) AS expected(table_name) LEFT JOIN sys.schemas s ON s.name='dbo' LEFT JOIN sys.tables t ON t.schema_id=s.schema_id AND t.name=expected.table_name) SELECT t.table_name, kc.name AS constraint_name, kc.type_desc, kc.is_system_named, COUNT(*) OVER() AS total_rows FROM target_tables t JOIN sys.key_constraints kc ON kc.parent_object_id=t.object_id ORDER BY t.table_name, kc.name"
+            },
+            {
+                        "name": "compras_foreign_keys",
+                        "sql": "WITH target_tables AS (SELECT expected.table_name, t.object_id FROM (VALUES ('Compras_Ordenes'),('Compras_OrdenesDetalle'),('Compras_Pedidos'),('Compras_PedidosDetalle'),('Compras_Recepciones'),('Compras_RecepcionesDetalle'),('Compras_Requisiciones_Sync'),('Compras_Inventarios_Fisicos_Detalle_Sync'),('Inventario_Almacenes'),('Inventario_Existencias'),('Inventario_Movimientos'),('Inventario_MovimientosDetalle'),('Proveedor_Catalogo'),('Operaciones_Tablaje_Ordenes'),('Operaciones_Tablaje_OrdenesDetalle'),('Operaciones_Tablaje_PlantillasDetalle'),('Tablajeria_LonjasDisponibles'),('Tablajeria_LotesProveedorRendimiento'),('Tablajeria_NotificacionesLote'),('Tablajeria_ReclamosProveedor'),('Tablajeria_ReportesLote'),('Unidades_Negocio')) AS expected(table_name) LEFT JOIN sys.schemas s ON s.name='dbo' LEFT JOIN sys.tables t ON t.schema_id=s.schema_id AND t.name=expected.table_name) SELECT t.table_name, fk.name AS foreign_key_name, pc.name AS parent_column, rt.name AS referenced_table, rc.name AS referenced_column, fk.is_disabled, fk.is_not_trusted, COUNT(*) OVER() AS total_rows FROM target_tables t JOIN sys.foreign_keys fk ON fk.parent_object_id=t.object_id JOIN sys.foreign_key_columns fkc ON fkc.constraint_object_id=fk.object_id JOIN sys.columns pc ON pc.object_id=t.object_id AND pc.column_id=fkc.parent_column_id JOIN sys.tables rt ON rt.object_id=fkc.referenced_object_id JOIN sys.columns rc ON rc.object_id=rt.object_id AND rc.column_id=fkc.referenced_column_id ORDER BY t.table_name, fk.name, fkc.constraint_column_id"
+            },
+            {
+                        "name": "compras_indexes",
+                        "sql": "WITH target_tables AS (SELECT expected.table_name, t.object_id FROM (VALUES ('Compras_Ordenes'),('Compras_OrdenesDetalle'),('Compras_Pedidos'),('Compras_PedidosDetalle'),('Compras_Recepciones'),('Compras_RecepcionesDetalle'),('Compras_Requisiciones_Sync'),('Compras_Inventarios_Fisicos_Detalle_Sync'),('Inventario_Almacenes'),('Inventario_Existencias'),('Inventario_Movimientos'),('Inventario_MovimientosDetalle'),('Proveedor_Catalogo'),('Operaciones_Tablaje_Ordenes'),('Operaciones_Tablaje_OrdenesDetalle'),('Operaciones_Tablaje_PlantillasDetalle'),('Tablajeria_LonjasDisponibles'),('Tablajeria_LotesProveedorRendimiento'),('Tablajeria_NotificacionesLote'),('Tablajeria_ReclamosProveedor'),('Tablajeria_ReportesLote'),('Unidades_Negocio')) AS expected(table_name) LEFT JOIN sys.schemas s ON s.name='dbo' LEFT JOIN sys.tables t ON t.schema_id=s.schema_id AND t.name=expected.table_name) SELECT t.table_name, i.name AS index_name, i.type_desc, i.is_unique, i.is_primary_key, i.is_unique_constraint, i.is_disabled, ic.key_ordinal, ic.is_included_column, c.name AS column_name, COUNT(*) OVER() AS total_rows FROM target_tables t JOIN sys.indexes i ON i.object_id=t.object_id LEFT JOIN sys.index_columns ic ON ic.object_id=i.object_id AND ic.index_id=i.index_id LEFT JOIN sys.columns c ON c.object_id=ic.object_id AND c.column_id=ic.column_id WHERE i.index_id > 0 ORDER BY t.table_name, i.index_id, ic.key_ordinal"
+            },
+            {
+                        "name": "compras_checks_and_defaults",
+                        "sql": "WITH target_tables AS (SELECT expected.table_name, t.object_id FROM (VALUES ('Compras_Ordenes'),('Compras_OrdenesDetalle'),('Compras_Pedidos'),('Compras_PedidosDetalle'),('Compras_Recepciones'),('Compras_RecepcionesDetalle'),('Compras_Requisiciones_Sync'),('Compras_Inventarios_Fisicos_Detalle_Sync'),('Inventario_Almacenes'),('Inventario_Existencias'),('Inventario_Movimientos'),('Inventario_MovimientosDetalle'),('Proveedor_Catalogo'),('Operaciones_Tablaje_Ordenes'),('Operaciones_Tablaje_OrdenesDetalle'),('Operaciones_Tablaje_PlantillasDetalle'),('Tablajeria_LonjasDisponibles'),('Tablajeria_LotesProveedorRendimiento'),('Tablajeria_NotificacionesLote'),('Tablajeria_ReclamosProveedor'),('Tablajeria_ReportesLote'),('Unidades_Negocio')) AS expected(table_name) LEFT JOIN sys.schemas s ON s.name='dbo' LEFT JOIN sys.tables t ON t.schema_id=s.schema_id AND t.name=expected.table_name) SELECT t.table_name, 'CHECK' AS constraint_kind, cc.name AS constraint_name, cc.is_disabled, cc.is_not_trusted, COUNT(*) OVER() AS total_rows FROM target_tables t JOIN sys.check_constraints cc ON cc.parent_object_id=t.object_id UNION ALL SELECT t.table_name, 'DEFAULT' AS constraint_kind, dc.name AS constraint_name, CAST(0 AS bit) AS is_disabled, CAST(0 AS bit) AS is_not_trusted, COUNT(*) OVER() AS total_rows FROM target_tables t JOIN sys.default_constraints dc ON dc.parent_object_id=t.object_id ORDER BY table_name, constraint_kind, constraint_name"
+            }
+],
+        }]
     if name == RH_WHATSAPP_OTP_SCHEMA_METADATA_V1:
         return [{
             "type": "sql_readonly_audit",
