@@ -3444,3 +3444,24 @@ register_pytest_certification_suite(
         isolation="HERMETIC_READONLY",
     )
 )
+
+
+# RH WhatsApp G1.3C2: sealed metadata-only OTP table inspection (Development).
+register_sql_readonly_profile(
+    SqlReadonlyProfile(
+        profile_code="RH_WHATSAPP_OTP_SCHEMA_METADATA_V1",
+        description="Metadatos de dbo.RH_WhatsApp_OTP_Challenges; sin filas OTP, códigos, hashes ni datos personales.",
+        bounded_contexts=("RH", "WORKER_CONTROL_PLANE"),
+        queries=(
+            {"name": "rh_otp_identity", "sql": "SELECT DB_NAME() AS database_name,SUSER_SNAME() AS login_name,USER_NAME() AS database_user,OBJECT_ID('dbo.RH_WhatsApp_OTP_Challenges','U') AS otp_object_id"},
+            {"name": "rh_otp_tables", "sql": "SELECT s.name AS schema_name,t.name AS table_name,t.object_id FROM sys.tables t JOIN sys.schemas s ON s.schema_id=t.schema_id WHERE s.name='dbo' AND t.name='RH_WhatsApp_OTP_Challenges'"},
+            {"name": "rh_otp_columns", "sql": "SELECT c.column_id,c.name AS column_name,ty.name AS type_name,c.max_length,c.precision,c.scale,c.is_nullable,c.is_identity,c.is_computed FROM sys.tables t JOIN sys.schemas s ON s.schema_id=t.schema_id JOIN sys.columns c ON c.object_id=t.object_id JOIN sys.types ty ON ty.user_type_id=c.user_type_id WHERE s.name='dbo' AND t.name='RH_WhatsApp_OTP_Challenges' ORDER BY c.column_id"},
+            {"name": "rh_otp_indexes", "sql": "SELECT i.name AS index_name,i.is_unique,i.is_primary_key,i.is_unique_constraint,i.type_desc,ic.key_ordinal,ic.is_included_column,c.name AS column_name FROM sys.tables t JOIN sys.schemas s ON s.schema_id=t.schema_id JOIN sys.indexes i ON i.object_id=t.object_id LEFT JOIN sys.index_columns ic ON ic.object_id=i.object_id AND ic.index_id=i.index_id LEFT JOIN sys.columns c ON c.object_id=ic.object_id AND c.column_id=ic.column_id WHERE s.name='dbo' AND t.name='RH_WhatsApp_OTP_Challenges' ORDER BY i.index_id,ic.key_ordinal"},
+            {"name": "rh_otp_fks", "sql": "SELECT fk.name AS foreign_key_name,pc.name AS parent_column,rt.name AS referenced_table,rc.name AS referenced_column,fk.is_disabled,fk.is_not_trusted FROM sys.tables t JOIN sys.schemas s ON s.schema_id=t.schema_id JOIN sys.foreign_keys fk ON fk.parent_object_id=t.object_id JOIN sys.foreign_key_columns fkc ON fkc.constraint_object_id=fk.object_id JOIN sys.columns pc ON pc.object_id=t.object_id AND pc.column_id=fkc.parent_column_id JOIN sys.tables rt ON rt.object_id=fkc.referenced_object_id JOIN sys.columns rc ON rc.object_id=rt.object_id AND rc.column_id=fkc.referenced_column_id WHERE s.name='dbo' AND t.name='RH_WhatsApp_OTP_Challenges' ORDER BY fk.name,fkc.constraint_column_id"},
+            {"name": "rh_otp_checks", "sql": "SELECT cc.name AS check_name,cc.is_disabled,cc.is_not_trusted,cc.parent_column_id FROM sys.tables t JOIN sys.schemas s ON s.schema_id=t.schema_id JOIN sys.check_constraints cc ON cc.parent_object_id=t.object_id WHERE s.name='dbo' AND t.name='RH_WhatsApp_OTP_Challenges' ORDER BY cc.name"},
+            {"name": "rh_otp_defaults", "sql": "SELECT dc.name AS default_name,c.name AS column_name FROM sys.tables t JOIN sys.schemas s ON s.schema_id=t.schema_id JOIN sys.default_constraints dc ON dc.parent_object_id=t.object_id JOIN sys.columns c ON c.object_id=t.object_id AND c.column_id=dc.parent_column_id WHERE s.name='dbo' AND t.name='RH_WhatsApp_OTP_Challenges' ORDER BY dc.name"},
+            {"name": "rh_otp_triggers", "sql": "SELECT tr.name AS trigger_name,tr.is_disabled,tr.is_instead_of_trigger FROM sys.tables t JOIN sys.schemas s ON s.schema_id=t.schema_id JOIN sys.triggers tr ON tr.parent_id=t.object_id WHERE s.name='dbo' AND t.name='RH_WhatsApp_OTP_Challenges' ORDER BY tr.name"},
+            {"name": "rh_otp_permissions", "sql": "SELECT USER_NAME() AS database_user,HAS_PERMS_BY_NAME('dbo.RH_WhatsApp_OTP_Challenges','OBJECT','SELECT') AS can_select,dp.permission_name,dp.state_desc FROM sys.database_permissions dp WHERE dp.major_id=OBJECT_ID('dbo.RH_WhatsApp_OTP_Challenges','U') AND dp.class_desc='OBJECT_OR_COLUMN'"},
+        ),
+    )
+)
