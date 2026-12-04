@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 35,
+        "paths": [
+          "backend/modules/catalogos/",
+          "backend/modules/corporate_filters/",
+          "backend/modules/configuracion/",
+          "frontend/src/pages/Catalogos.js"
+        ],
+        "search_terms": [
+          "Sistema_VersionesSistemas",
+          "Sistema_Sistemas",
+          "tipo_sistema",
+          "versiones_sistemas",
+          "SOFTRESTAURANT",
+          "MPRO"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-6D114D449E15F244510CB318",
+  "mode": "READ_ONLY",
+  "objective": "Localizar catálogo maestro de sistemas externos MPro SoftRestaurant Toast EDARSA POS: tabla canónica, menú frontend, rutas y relación con versiones y servidores; distinguir catálogo de sistemas de catálogo de versiones. Solo lectura, no repetir auditorías de empresas.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "MASTER_DATA",
+    "conflict_domains": [
+      "MASTER_DATA"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
