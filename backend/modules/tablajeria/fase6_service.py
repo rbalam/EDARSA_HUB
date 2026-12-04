@@ -591,7 +591,8 @@ class TablajeriaFase6Service:
         orden_id: str,
         costo_unitario_insumo: Decimal,
         costos_adicionales: Dict[str, Decimal] = None,
-        usuario_id: str = None
+        usuario_id: str = None,
+        conn=None
     ) -> Dict[str, Any]:
         """
         Calcula y registra el costeo de producción de una orden.
@@ -606,7 +607,8 @@ class TablajeriaFase6Service:
             Dict con resumen del costeo
         """
         costos = costos_adicionales or {}
-        conn = self._get_connection()
+        owns_connection = conn is None
+        conn = conn or self._get_connection()
 
         try:
             cursor = conn.cursor(as_dict=True)
@@ -768,7 +770,8 @@ class TablajeriaFase6Service:
                     "modo_costo": asiento["modo_costo"]
                 })
 
-            conn.commit()
+            if owns_connection:
+                conn.commit()
 
             logger.info(f"[FASE6] Costeo calculado para orden {orden['FolioOrden']}: ${float(costo_total_produccion):,.2f}")
 
@@ -790,11 +793,13 @@ class TablajeriaFase6Service:
             }
 
         except Exception as e:
-            conn.rollback()
+            if owns_connection:
+                conn.rollback()
             logger.error(f"[FASE6] Error calculando costeo: {e}")
             raise
         finally:
-            conn.close()
+            if owns_connection:
+                conn.close()
 
     # =========================================================================
     # PÓLIZAS CONTABLES
@@ -984,63 +989,100 @@ class TablajeriaFase6Service:
     def procesar_cierre_completo(
         self,
         orden_id: str,
-        costo_unitario_insumo: Decimal,
+        costo_unitario_insumo: Decimal = None,
         costos_adicionales: Dict[str, Decimal] = None,
-        usuario_id: str = None
+        usuario_id: str = None,
+        conn=None,
     ) -> Dict[str, Any]:
+        """Cierre atómico: costo de la existencia canónica y después movimiento.
+        No genera pólizas locales. Si falla un paso, toda la transacción se revierte.
         """
-        Ejecuta el proceso completo de Fase 6 al cerrar una orden:
-        1. Afectar inventarios
-        2. Calcular costeo
-        3. Generar póliza contable
-        
-        Returns:
-            Dict con resumen de todo el proceso
-        """
-        resultado = {
-            "orden_id": orden_id,
-            "inventario": None,
-            "costeo": None,
-            "poliza": None,
-            "errores": []
-        }
-        
+        owns_connection = conn is None
+        conn = conn or self._get_connection()
         try:
-            # 1. Afectar inventario
-            try:
-                resultado["inventario"] = self.afectar_inventario_orden(orden_id, usuario_id)
-            except Exception as e:
-                resultado["errores"].append(f"Error inventario: {str(e)}")
-                logger.error(f"[FASE6] Error en inventario: {e}")
-            
-            # 2. Calcular costeo
-            try:
-                resultado["costeo"] = self.calcular_costeo_orden(
-                    orden_id, costo_unitario_insumo, costos_adicionales, usuario_id
-                )
-            except Exception as e:
-                resultado["errores"].append(f"Error costeo: {str(e)}")
-                logger.error(f"[FASE6] Error en costeo: {e}")
-            
-            # 3. Generar póliza (solo si hay costeo)
-            if resultado["costeo"]:
-                try:
-                    resultado["poliza"] = self.generar_poliza_produccion(orden_id, usuario_id)
-                except Exception as e:
-                    resultado["errores"].append(f"Error póliza: {str(e)}")
-                    logger.error(f"[FASE6] Error en póliza: {e}")
-            
-            resultado["exito"] = len(resultado["errores"]) == 0
-            
-            logger.info(f"[FASE6] Proceso completo para orden {orden_id}: {'OK' if resultado['exito'] else 'CON ERRORES'}")
-            
-            return resultado
-            
-        except Exception as e:
-            logger.error(f"[FASE6] Error en proceso completo: {e}")
-            resultado["errores"].append(str(e))
-            resultado["exito"] = False
-            return resultado
+            cursor = conn.cursor(as_dict=True)
+            cursor.execute("SET XACT_ABORT ON")
+            cursor.execute("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE")
+            cursor.execute("""
+                SELECT OrdenID, UnidadNegocioID, SucursalID, AlmacenOrigenID,
+                       InsumoBaseCodigo, CantidadBaseReal, EstatusOrden
+                FROM dbo.Operaciones_Tablaje_Ordenes WITH (UPDLOCK, HOLDLOCK)
+                WHERE OrdenID=%s AND Activo=1
+            """, (orden_id,))
+            orden = cursor.fetchone()
+            if not orden or orden['EstatusOrden'] != 'CERRADA':
+                raise ValueError('ORDEN_CERRADA_AUTORIZADA_REQUERIDA')
+            if not orden.get('UnidadNegocioID') or not orden.get('AlmacenOrigenID'):
+                raise ValueError('UNIDAD_Y_ALMACEN_CANONICOS_REQUERIDOS')
+            cantidad = Decimal(str(orden['CantidadBaseReal'] or 0))
+            if cantidad <= 0:
+                raise ValueError('CANTIDAD_BASE_INVALIDA')
+            cursor.execute("""
+                SELECT server_id, system_type FROM dbo.Unidades_Negocio
+                WHERE id=%s AND ISNULL(activo,1)=1
+            """, (str(orden['UnidadNegocioID']),))
+            unidades = cursor.fetchall()
+            if len(unidades) != 1:
+                raise ValueError('UNIDAD_CANONICA_NO_RESUELTA')
+            unidad = unidades[0]
+            codigo = orden['InsumoBaseCodigo']
+            cursor.execute("""
+                SELECT ProductoID FROM dbo.Producto_Catalogo
+                WHERE CodigoProducto=%s AND Activo=1
+                UNION
+                SELECT ProductoID FROM dbo.Producto_MapeoOrigen
+                WHERE ServerID=%s AND UPPER(SystemType)=UPPER(%s)
+                  AND CodigoFuente=%s AND Activo=1
+            """, (codigo, str(unidad['server_id']), unidad['system_type'], codigo))
+            productos = {int(r['ProductoID']) for r in cursor.fetchall() if r['ProductoID'] is not None}
+            if len(productos) != 1:
+                raise ValueError('INSUMO_BASE_NO_RESUELTO')
+            cursor.execute("""
+                SELECT ExistenciaActual, CostoPromedio
+                FROM dbo.Inventario_Existencias WITH (UPDLOCK, HOLDLOCK)
+                WHERE SucursalID=%s AND AlmacenID=%s AND ProductoID=%s
+                  AND PresentacionProductoID IS NULL
+            """, (int(orden['SucursalID']), int(orden['AlmacenOrigenID']), next(iter(productos))))
+            existencias = cursor.fetchall()
+            if len(existencias) != 1:
+                raise ValueError('EXISTENCIA_BASE_NO_UNICA')
+            saldo = Decimal(str(existencias[0]['ExistenciaActual'] or 0))
+            costo_sql = Decimal(str(existencias[0]['CostoPromedio'] or 0))
+            if saldo < cantidad or costo_sql < 0:
+                raise ValueError('SALDO_O_COSTO_BASE_INVALIDO')
+            if costo_unitario_insumo is not None:
+                if abs(Decimal(str(costo_unitario_insumo)) - costo_sql) > Decimal('0.000001'):
+                    raise ValueError('COSTO_BASE_NO_CONCILIA_SQL')
+            cursor.execute("""
+                SELECT CosteoID FROM dbo.Tablajeria_CosteoProduccion WITH (UPDLOCK, HOLDLOCK)
+                WHERE OrdenID=%s
+            """, (orden_id,))
+            if cursor.fetchall():
+                raise ValueError('COSTEO_HISTORICO_SIN_CONCILIAR')
+            costeo = self.calcular_costeo_orden(
+                orden_id, costo_sql, costos_adicionales, usuario_id, conn=conn
+            )
+            inventario = self.afectar_inventario_orden(orden_id, usuario_id, conn=conn)
+            if not inventario or inventario.get('idempotente'):
+                raise ValueError('INVENTARIO_CIERRE_NO_NUEVO')
+            if owns_connection:
+                conn.commit()
+            return {
+                'exito': True,
+                'orden_id': orden_id,
+                'costeo': costeo,
+                'inventario': inventario,
+                'poliza': {'estado': 'PENDIENTE_CANONICA'},
+                'errores': [],
+                'atomicidad': 'UNA_TRANSACCION_SQL',
+            }
+        except Exception:
+            if owns_connection:
+                conn.rollback()
+            raise
+        finally:
+            if owns_connection:
+                conn.close()
 
 
 # Factory function

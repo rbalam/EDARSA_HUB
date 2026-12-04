@@ -734,35 +734,45 @@ async def obtener_orden(
         raise HTTPException(status_code=500, detail="Error interno del servidor")
 
 
+from core.rbac.middleware import require_permission
+
 @router.post("/ordenes")
 async def crear_orden(
     data: OrdenCreate,
-    current_user: Dict = Depends(get_current_user)
+    current_user: Dict = Depends(get_current_user),
+    _permission: Dict = Depends(require_permission('TABLAJERIA_CREAR_ORDEN'))
 ):
     """
     Crea una nueva orden de tablaje basada en una plantilla.
-    
+
     Permisos requeridos: TABLAJERIA_CREAR_ORDEN
-    
+
     La orden se crea en estatus BORRADOR.
     Los detalles se copian automáticamente de la plantilla.
     """
     try:
         service = _get_ordenes_service()
-        
+
+        if not data.unidad_negocio_pk:
+            raise HTTPException(status_code=422, detail="Seleccione la unidad de negocio")
+        from modules.configuracion.routes.config_asignaciones_routes import validar_alcance_usuario
+        await validar_alcance_usuario(current_user, str(data.unidad_negocio_pk))
+
         # Obtener UUID del usuario
         usuario_id = current_user.get('public_uuid') or current_user.get('id') or str(current_user.get('_id', ''))
-        
+
         result = service.crear_orden(data, usuario_id)
-        
+
         return {
             "success": True,
             "mensaje": f"Orden {result['folio_orden']} creada exitosamente",
             **result
         }
-        
+
+    except HTTPException:
+        raise
     except ValueError as e:
-        raise HTTPException(status_code=400, detail="Error interno del servidor")
+        raise HTTPException(status_code=409, detail=str(e))
     except Exception as e:
         logger.error(f"[Tablajeria] Error creando orden: {e}")
         raise HTTPException(status_code=500, detail="Error interno del servidor")
@@ -905,85 +915,74 @@ class CerrarOrdenRequest(BaseModel):
 async def cerrar_orden(
     orden_id: str,
     data: Optional[CerrarOrdenRequest] = None,
-    current_user: Dict = Depends(get_current_user)
+    current_user: Dict = Depends(get_current_user),
+    _permission: Dict = Depends(require_permission('TABLAJERIA_CERRAR_ORDEN')),
 ):
-    """
-    Cierra una orden después de la ejecución.
-    
-    Permisos requeridos: TABLAJERIA_CERRAR_ORDEN
-    
-    Si hay desviaciones fuera de tolerancia, la orden quedará en PENDIENTE_AUTORIZACION.
-    
-    FASE 6 (Integración automática):
-    Si se proporciona costo_unitario_insumo y ejecutar_fase6=True, al cerrar la orden se ejecuta:
-    1. Afectación de inventarios
-    2. Cálculo de costeo
-    3. Generación de póliza contable
-    """
+    """Cierra en una única transacción SQL; no permite cierres parciales."""
+    if data and not data.ejecutar_fase6:
+        raise HTTPException(status_code=409, detail="CIERRE_CANONICO_OBLIGATORIO")
+    from modules.configuracion.routes.config_asignaciones_routes import validar_alcance_usuario
+    conn = get_connection()
     try:
-        service = _get_ordenes_service()
-        usuario_id = current_user.get('public_uuid') or current_user.get('id') or str(current_user.get('_id', ''))
-        
-        # 1. Cerrar la orden primero
-        result = service.cerrar_orden(
+        cur = conn.cursor(as_dict=True)
+        cur.execute("""
+            SELECT UnidadNegocioID
+            FROM dbo.Operaciones_Tablaje_Ordenes WITH (UPDLOCK, HOLDLOCK)
+            WHERE OrdenID=%s AND Activo=1
+        """, (orden_id,))
+        scope = cur.fetchone()
+        if not scope or not scope.get('UnidadNegocioID'):
+            raise HTTPException(status_code=409, detail="ORDEN_SIN_UNIDAD_CANONICA")
+        await validar_alcance_usuario(current_user, str(scope['UnidadNegocioID']))
+        usuario_id = _current_user_id(current_user)
+        result = _get_ordenes_service().cerrar_orden(
             orden_id=orden_id,
             usuario_id=usuario_id,
-            observaciones=data.observaciones if data else None
+            observaciones=data.observaciones if data else None,
+            conn=conn
         )
-        
-        mensaje = f"Orden {result['folio']} cerrada exitosamente"
-        fase6_result = None
-        
         if result.get('requiere_autorizacion'):
-            mensaje = f"Orden {result['folio']} requiere autorización: {result.get('motivo_autorizacion')}"
-        else:
-            # 2. Si la orden está CERRADA (no pendiente), ejecutar Fase 6 si aplica
-            if data and data.ejecutar_fase6 and data.costo_unitario_insumo is not None:
-                try:
-                    fase6_service = get_tablajeria_fase6_service()
-                    
-                    costos_adicionales = {
-                        'mano_obra': Dec(str(data.costo_mano_obra or 0)),
-                        'indirectos': Dec(str(data.costo_indirectos or 0)),
-                        'energia': Dec(str(data.costo_energia or 0)),
-                        'otros': Dec(str(data.otros_costos or 0))
-                    }
-                    
-                    fase6_result = fase6_service.procesar_cierre_completo(
-                        orden_id=orden_id,
-                        costo_unitario_insumo=Dec(str(data.costo_unitario_insumo)),
-                        costos_adicionales=costos_adicionales,
-                        usuario_id=usuario_id
-                    )
-                    
-                    if fase6_result.get('exito'):
-                        mensaje += " | Fase 6 completada: Inventario, Costeo y Póliza procesados"
-                    else:
-                        mensaje += f" | Fase 6 con errores: {', '.join(fase6_result.get('errores', []))}"
-                    
-                    logger.info(f"[Tablajeria] Fase 6 ejecutada para orden {result['folio']}")
-                    
-                except Exception as e:
-                    logger.error(f"[Tablajeria] Error en Fase 6 para orden {orden_id}: {e}")
-                    fase6_result = {"exito": False, "errores": [str(e)]}
-                    mensaje += f" | Fase 6 falló: {str(e)}"
-        
-        response = {
-            "success": True,
-            "mensaje": mensaje,
-            **result
+            conn.commit()
+            return {
+                'success': True,
+                'mensaje': 'Orden pendiente de autorización; inventarios sin afectar',
+                **result,
+                'fase6': {'exito': False, 'motivo': 'PENDIENTE_AUTORIZACION'}
+            }
+        adicionales = {
+            'mano_obra': Dec(str(data.costo_mano_obra or 0)) if data else Dec('0'),
+            'indirectos': Dec(str(data.costo_indirectos or 0)) if data else Dec('0'),
+            'energia': Dec(str(data.costo_energia or 0)) if data else Dec('0'),
+            'otros': Dec(str(data.otros_costos or 0)) if data else Dec('0')
         }
-        
-        if fase6_result:
-            response["fase6"] = fase6_result
-        
-        return response
-        
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail="Error interno del servidor")
-    except Exception as e:
-        logger.error(f"[Tablajeria] Error cerrando orden: {e}")
-        raise HTTPException(status_code=500, detail="Error interno del servidor")
+        fase6 = get_tablajeria_fase6_service().procesar_cierre_completo(
+            orden_id=orden_id,
+            costo_unitario_insumo=Dec(str(data.costo_unitario_insumo)) if data and data.costo_unitario_insumo is not None else None,
+            costos_adicionales=adicionales,
+            usuario_id=usuario_id,
+            conn=conn
+        )
+        if not fase6.get('exito'):
+            raise ValueError("CIERRE_CANONICO_NO_COMPLETO")
+        conn.commit()
+        return {
+            'success': True,
+            'mensaje': 'Orden cerrada: inventario y costos conciliados',
+            **result,
+            'fase6': fase6
+        }
+    except HTTPException:
+        conn.rollback()
+        raise
+    except ValueError as error:
+        conn.rollback()
+        raise HTTPException(status_code=409, detail=str(error))
+    except Exception:
+        conn.rollback()
+        logger.exception("[Tablajeria] Cierre atómico revertido")
+        raise HTTPException(status_code=500, detail="CIERRE_ATOMICO_REVERTIDO")
+    finally:
+        conn.close()
 
 
 class CancelarOrdenRequest(BaseModel):
@@ -1041,29 +1040,31 @@ async def autorizar_orden(
 ):
     """
     Autoriza o rechaza una orden pendiente.
-    
+
     Permisos requeridos: TABLAJERIA_AUTORIZAR_MERMA
-    
+
     Solo aplica a órdenes en estatus PENDIENTE_AUTORIZACION.
     """
+    if data.aprobado:
+        raise HTTPException(status_code=409, detail="AUTORIZACION_Y_CIERRE_ATOMICO_PENDIENTE_DE_INTEGRACION")
     try:
         service = _get_ordenes_service()
         usuario_id = current_user.get('public_uuid') or current_user.get('id') or str(current_user.get('_id', ''))
-        
+
         result = service.autorizar_orden(
             orden_id=orden_id,
             usuario_id=usuario_id,
             aprobado=data.aprobado,
             comentarios=data.comentarios
         )
-        
+
         accion = "aprobada" if data.aprobado else "rechazada"
         return {
             "success": True,
             "mensaje": f"Orden {result['folio']} {accion}",
             **result
         }
-        
+
     except ValueError as e:
         raise HTTPException(status_code=400, detail="Error interno del servidor")
     except Exception as e:
@@ -1164,49 +1165,14 @@ from .fase6_service import get_tablajeria_fase6_service, ConfigContable
 from decimal import Decimal as Dec
 
 
+# Endpoints legacy mantenidos para clientes anteriores, bloqueados para evitar
+# escritur​as parciales: únicamente /ordenes/{orden_id}/cerrar efectúa la operación.
 @router.post("/ordenes/{orden_id}/fase6/procesar-cierre")
 async def procesar_cierre_fase6(
     orden_id: str,
-    costo_unitario_insumo: float,
-    costo_mano_obra: float = 0,
-    costo_indirectos: float = 0,
-    costo_energia: float = 0,
-    otros_costos: float = 0,
     current_user: dict = Depends(get_current_user)
 ):
-    """
-    Procesa el cierre completo de Fase 6: Inventarios, Costeo y Contabilidad.
-    
-    Args:
-        orden_id: ID de la orden cerrada
-        costo_unitario_insumo: Costo por unidad del insumo base
-        costo_mano_obra: Costo de mano de obra (opcional)
-        costo_indirectos: Costos indirectos (opcional)
-        costo_energia: Costo de energía (opcional)
-        otros_costos: Otros costos (opcional)
-    """
-    try:
-        service = get_tablajeria_fase6_service()
-        
-        costos_adicionales = {
-            'mano_obra': Dec(str(costo_mano_obra)),
-            'indirectos': Dec(str(costo_indirectos)),
-            'energia': Dec(str(costo_energia)),
-            'otros': Dec(str(otros_costos))
-        }
-        
-        resultado = service.procesar_cierre_completo(
-            orden_id=orden_id,
-            costo_unitario_insumo=Dec(str(costo_unitario_insumo)),
-            costos_adicionales=costos_adicionales,
-            usuario_id=current_user.get('id')
-        )
-        
-        return resultado
-        
-    except Exception as e:
-        logger.error(f"[FASE6] Error en proceso cierre: {e}")
-        raise HTTPException(status_code=500, detail="Error interno del servidor")
+    raise HTTPException(status_code=409, detail="UTILICE_CIERRE_CANONICO_ATOMICO")
 
 
 @router.post("/ordenes/{orden_id}/fase6/afectar-inventario")
@@ -1214,53 +1180,15 @@ async def afectar_inventario(
     orden_id: str,
     current_user: dict = Depends(get_current_user)
 ):
-    """Afecta el inventario de una orden cerrada."""
-    try:
-        service = get_tablajeria_fase6_service()
-        resultado = service.afectar_inventario_orden(orden_id, current_user.get('id'))
-        return resultado
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail="Error interno del servidor")
-    except Exception as e:
-        logger.error(f"[FASE6] Error afectando inventario: {e}")
-        raise HTTPException(status_code=500, detail="Error interno del servidor")
+    raise HTTPException(status_code=409, detail="UTILICE_CIERRE_CANONICO_ATOMICO")
 
 
 @router.post("/ordenes/{orden_id}/fase6/calcular-costeo")
 async def calcular_costeo(
     orden_id: str,
-    costo_unitario_insumo: float,
-    costo_mano_obra: float = 0,
-    costo_indirectos: float = 0,
-    costo_energia: float = 0,
-    otros_costos: float = 0,
     current_user: dict = Depends(get_current_user)
 ):
-    """Calcula el costeo de producción de una orden."""
-    try:
-        service = get_tablajeria_fase6_service()
-        
-        costos = {
-            'mano_obra': Dec(str(costo_mano_obra)),
-            'indirectos': Dec(str(costo_indirectos)),
-            'energia': Dec(str(costo_energia)),
-            'otros': Dec(str(otros_costos))
-        }
-        
-        resultado = service.calcular_costeo_orden(
-            orden_id=orden_id,
-            costo_unitario_insumo=Dec(str(costo_unitario_insumo)),
-            costos_adicionales=costos,
-            usuario_id=current_user.get('id')
-        )
-        
-        return resultado
-        
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail="Error interno del servidor")
-    except Exception as e:
-        logger.error(f"[FASE6] Error calculando costeo: {e}")
-        raise HTTPException(status_code=500, detail="Error interno del servidor")
+    raise HTTPException(status_code=409, detail="UTILICE_CIERRE_CANONICO_ATOMICO")
 
 
 @router.post("/ordenes/{orden_id}/fase6/generar-poliza")
@@ -1268,16 +1196,7 @@ async def generar_poliza(
     orden_id: str,
     current_user: dict = Depends(get_current_user)
 ):
-    """Genera la póliza contable de una orden."""
-    try:
-        service = get_tablajeria_fase6_service()
-        resultado = service.generar_poliza_produccion(orden_id, current_user.get('id'))
-        return resultado
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail="Error interno del servidor")
-    except Exception as e:
-        logger.error(f"[FASE6] Error generando póliza: {e}")
-        raise HTTPException(status_code=500, detail="Error interno del servidor")
+    raise HTTPException(status_code=409, detail="POLIZA_CANONICA_PENDIENTE_NO_DUPLICAR")
 
 
 @router.get("/fase6/config-contable/{empresa_id}")

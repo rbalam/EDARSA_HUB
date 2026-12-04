@@ -99,3 +99,59 @@ def test_fase6_writer_uses_single_canonical_inventory_ledger():
     assert 'SET TRANSACTION ISOLATION LEVEL SERIALIZABLE' in writer
     assert 'if owns_connection:' in writer
     assert 'conn.rollback()' in writer
+
+
+def test_g2b_single_transaction_orchestrator_contract():
+    src = _source()
+    cost = src.split('    def calcular_costeo_orden(', 1)[1].split('    # =========================================================================', 1)[0]
+    close = src.split('    def procesar_cierre_completo(', 1)[1].split('# Factory function', 1)[0]
+    assert 'conn=None' in cost and 'owns_connection = conn is None' in cost
+    assert 'if owns_connection:' in cost and 'conn.commit()' in cost
+    assert 'SET TRANSACTION ISOLATION LEVEL SERIALIZABLE' in close
+    assert 'COSTEO_HISTORICO_SIN_CONCILIAR' in close
+    assert 'COSTO_BASE_NO_CONCILIA_SQL' in close
+    assert close.index('self.calcular_costeo_orden(') < close.index('self.afectar_inventario_orden(')
+    assert 'conn=conn' in close
+    assert 'self.generar_poliza_produccion(' not in close
+    assert 'PENDIENTE_CANONICA' in close
+
+
+def test_g2b_rollback_blocks_partial_close_with_invalid_canonical_context():
+    import ast
+    from decimal import Decimal
+    import pytest
+    cls = next(x for x in ast.parse(_source()).body if isinstance(x, ast.ClassDef) and x.name == 'TablajeriaFase6Service')
+    method = next(x for x in cls.body if isinstance(x, ast.FunctionDef) and x.name == 'procesar_cierre_completo')
+    namespace = {'Decimal': Decimal, 'Dict': dict, 'Any': object}
+    exec(compile(ast.fix_missing_locations(ast.Module(body=[method], type_ignores=[])), str(SERVICE), 'exec'), namespace)
+    class FakeCursor:
+        def execute(self, sql, params=None):
+            pass
+        def fetchone(self):
+            return {'EstatusOrden':'CERRADA','UnidadNegocioID':None,'AlmacenOrigenID':None,'CantidadBaseReal':10}
+    class FakeConnection:
+        def __init__(self): self.commits=0; self.rollbacks=0; self.closes=0
+        def cursor(self, as_dict=False): return FakeCursor()
+        def commit(self): self.commits+=1
+        def rollback(self): self.rollbacks+=1
+        def close(self): self.closes+=1
+    fake=FakeConnection()
+    class FakeService:
+        def _get_connection(self): return fake
+    with pytest.raises(ValueError, match='UNIDAD_Y_ALMACEN_CANONICOS_REQUERIDOS'):
+        namespace['procesar_cierre_completo'](FakeService(), 'order-id')
+    assert fake.rollbacks == 1 and fake.commits == 0 and fake.closes == 1
+
+
+def test_g2b_route_and_warehouse_controls():
+    routes = (ROOT / 'backend/modules/tablajeria/routes.py').read_text(encoding='utf-8')
+    orders = (ROOT / 'backend/modules/tablajeria/ordenes_service.py').read_text(encoding='utf-8')
+    frontend = (ROOT / 'frontend/src/pages/tablajeria/OrdenesPage.jsx').read_text(encoding='utf-8')
+    assert "require_permission('TABLAJERIA_CERRAR_ORDEN')" in routes
+    assert "await validar_alcance_usuario(current_user" in routes
+    assert 'CIERRE_ATOMICO_REVERTIDO' in routes and 'UTILICE_CIERRE_CANONICO_ATOMICO' in routes
+    assert 'AUTORIZACION_Y_CIERRE_ATOMICO_PENDIENTE_DE_INTEGRACION' in routes
+    assert 'AlmacenOrigenID, AlmacenDestinoID' in orders
+    assert 'owns_connection = conn is None' in orders
+    assert 'config-asignaciones/almacenes/' in frontend
+    assert 'fecha_operacion_mexico: formCrear.fecha_operacion_mexico' in frontend
