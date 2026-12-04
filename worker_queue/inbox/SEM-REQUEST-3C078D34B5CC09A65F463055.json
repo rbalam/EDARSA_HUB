@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-767B7FADF14A606A3F209C8C"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-3C078D34B5CC09A65F463055",
+  "mode": "READ_ONLY",
+  "objective": "Recuperar evidencia exacta de pruebas, commit y certificacion pendiente del job integrado G3AB-R2; no repetir implementacion ni auditorias previas; identificar requisitos pendientes de cierre incluyendo persistencia SQL sin DDL ni Produccion",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_DOCUMENT_EDITION",
+    "conflict_domains": [
+      "FIN_DOCUMENT_EDITION"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
