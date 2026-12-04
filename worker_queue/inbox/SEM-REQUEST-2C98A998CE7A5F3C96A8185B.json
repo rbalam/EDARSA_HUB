@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "tools/mirror_sync/worker_cross_domain_handoff.py",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "HANDOFF_SUCCESSOR_ID_FIELDS_INVALID",
+          "existing_handoff_id",
+          "register_handoff_successor",
+          "update_pending_handoff",
+          "requested_capability",
+          "source_job_id"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-2C98A998CE7A5F3C96A8185B",
+  "mode": "READ_ONLY",
+  "objective": "Inspeccionar el contrato READ_ONLY de CROSS_DOMAIN_HANDOFF_REGISTER para actualizar un handoff pendiente existente, identificando exactamente qué campos de source/repair/successor IDs exige HANDOFF_SUCCESSOR_ID_FIELDS_INVALID. No registrar ni modificar handoffs.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
