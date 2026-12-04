@@ -1,0 +1,64 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "            for check in checks:\n                # A READ_ONLY pytest result must certify the exact recorded revision.\n                # Never run it against a dirty or divergent shared checkout.\n                if check.get(\"type\") == \"pytest\" and (\n                    readonly_head_before != base_sha or effective_tracked_before\n                ):\n                    raise RuntimeError(\n                        \"READONLY_PYTEST_REVISION_MISMATCH:\"\n                        f\"recorded={base_sha}:checkout={readonly_head_before}:\"\n                        f\"tracked_dirty={bool(effective_tracked_before)}\"\n                    )\n                check_result = run_check(ROOT, check, readonly=True)\n                check_results.append(check_result)\n                if check_result[\"status\"] != \"PASS\":\n                    result[\"blockers\"].append(f\"check_failed:{check.get('type')}\")\n                    break",
+      "path": "tools/mirror_sync/universal_job_dispatcher.py",
+      "replacement": "            for check in checks:\n                # A READ_ONLY pytest result must certify the exact recorded revision.\n                # When the shared checkout has concurrent parallel-domain dirty edits or differs from base_sha,\n                # execute pytest inside an ephemeral clean detached worktree pinned to base_sha (never against dirty files).\n                if check.get(\"type\") == \"pytest\" and (\n                    readonly_head_before != base_sha or effective_tracked_before\n                ):\n                    ro_wt_dir = Path(tempfile.mkdtemp(prefix=\"edarsahub-ro-pytest-\"))\n                    ro_wt = ro_wt_dir / \"wt\"\n                    try:\n                        wt_add = git(\"worktree\", \"add\", \"--detach\", str(ro_wt), base_sha, cwd=ROOT, check=False)\n                        if wt_add.returncode != 0 or not ro_wt.is_dir():\n                            raise RuntimeError(\n                                \"READONLY_PYTEST_REVISION_MISMATCH:\"\n                                f\"recorded={base_sha}:checkout={readonly_head_before}:\"\n                                f\"tracked_dirty={bool(effective_tracked_before)}\"\n                            )\n                        wt_head = git(\"rev-parse\", \"HEAD\", cwd=ro_wt, check=False).stdout.strip()\n                        wt_dirty = git(\"status\", \"--porcelain=v1\", \"--untracked-files=no\", cwd=ro_wt, check=False).stdout.strip()\n                        if wt_head != base_sha or wt_dirty:\n                            raise RuntimeError(\n                                \"READONLY_PYTEST_REVISION_MISMATCH:\"\n                                f\"recorded={base_sha}:checkout={wt_head}:\"\n                                f\"tracked_dirty={bool(wt_dirty)}\"\n                            )\n                        check_result = run_check(ro_wt, check, readonly=True)\n                        check_result[\"isolated_readonly_worktree\"] = True\n                        check_result[\"certified_revision\"] = wt_head\n                    finally:\n                        git(\"worktree\", \"remove\", \"--force\", str(ro_wt), cwd=ROOT, check=False)\n                        shutil.rmtree(ro_wt_dir, ignore_errors=True)\n                else:\n                    check_result = run_check(ROOT, check, readonly=True)\n                check_results.append(check_result)\n                if check_result[\"status\"] != \"PASS\":\n                    result[\"blockers\"].append(f\"check_failed:{check.get('type')}\")\n                    break",
+      "source_sha256": "a5ce777fe666bce72e8d03bdafbfdddf6e6a7538628282b3daec0859ae1791c0",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"Contract tests for M4 Gate 3: READ_ONLY pytest executes in an ephemeral clean detached worktree when /app is dirty.\"\"\"\nfrom __future__ import annotations\n\nfrom pathlib import Path\n\nROOT = Path(__file__).resolve().parents[2]\nDISPATCHER = ROOT / \"tools\" / \"mirror_sync\" / \"universal_job_dispatcher.py\"\n\n\ndef test_dispatcher_isolates_readonly_pytest_at_exact_base_sha_under_dirty_shared_checkout():\n    src = DISPATCHER.read_text(encoding=\"utf-8\")\n    assert \"edarsahub-ro-pytest-\" in src\n    assert 'git(\"worktree\", \"add\", \"--detach\", str(ro_wt), base_sha, cwd=ROOT, check=False)' in src\n    assert 'check_result[\"isolated_readonly_worktree\"] = True' in src\n    assert 'git(\"worktree\", \"remove\", \"--force\", str(ro_wt), cwd=ROOT, check=False)' in src\n    assert \"READONLY_PYTEST_REVISION_MISMATCH:\" in src\n    assert \"if wt_head != base_sha or wt_dirty:\" in src\n",
+      "path": "backend/tests/test_worker_readonly_pytest_isolated_worktree.py",
+      "type": "write_file"
+    }
+  ],
+  "base_sha": "b1f57d2bd9a2b3adece63a90554d195ff57577a0",
+  "checks": [
+    {
+      "type": "git_diff_check"
+    },
+    {
+      "paths": [
+        "tools/mirror_sync/universal_job_dispatcher.py",
+        "backend/tests/test_worker_readonly_pytest_isolated_worktree.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_readonly_pytest_isolated_worktree.py",
+        "backend/tests/test_preview_platform_managed_system_deps_drift.py",
+        "backend/tests/test_worker_generic_readonly.py"
+      ],
+      "type": "pytest"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "WORKER-M4-READONLY-PYTEST-ISOLATED-WORKTREE-R1",
+  "mode": "MUTATION",
+  "objective": "M4 Universal Worker V4 Gate 3: ejecutar checks pytest en modo READ_ONLY dentro de un worktree temporal limpio fijado exactamente a base_sha cuando /app tiene cambios concurrentes de otros dominios, preservando el fail-closed READONLY_PYTEST_REVISION_MISMATCH y desbloqueando WORKER_PYTEST_CERTIFICATION_READONLY (incluida la suite fija de COMPRAS) en desarrollo paralelo sin tocar Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "antigravity-worker-m4-certification",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
