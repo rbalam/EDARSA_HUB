@@ -1,0 +1,62 @@
+{
+  "actions": [
+    {
+      "old_text": "    src = source(request)\n    job_id = str(\n        src.get(\"job_id\") or src.get(\"source_job_id\") or request.get(\"source_job_id\") or \"\"\n    ).strip()\n    branch = str(src.get(\"branch\") or src.get(\"source_result_branch\") or RESULT_BRANCH).strip()\n    expected_path = f\"worker_queue/results/{job_id}.json\"\n    supplied_path = str(\n        src.get(\"path\") or src.get(\"source_result_path\") or expected_path\n    ).strip()",
+      "path": "tools/mirror_sync/worker_result_semantic_extract.py",
+      "replacement": "    src = source(request)\n    job_id = str(\n        src.get(\"job_id\") or src.get(\"source_job_id\") or request.get(\"source_job_id\") or \"\"\n    ).strip()\n    branch = str(src.get(\"branch\") or src.get(\"source_result_branch\") or RESULT_BRANCH).strip()\n    raw_supplied_path = str(\n        src.get(\"path\") or src.get(\"source_result_path\") or \"\"\n    ).strip()\n    if not job_id and raw_supplied_path:\n        canonical_match = re.fullmatch(\n            r\"worker_queue/results/([A-Za-z0-9][A-Za-z0-9._-]{2,120})\\.json\",\n            raw_supplied_path,\n        )\n        if canonical_match:\n            job_id = canonical_match.group(1)\n    expected_path = f\"worker_queue/results/{job_id}.json\"\n    supplied_path = raw_supplied_path or expected_path",
+      "source_sha256": "4a1f4dd1056bff32b23461f92598e3ed5a023b0e23034350a6fc73bfe3285615",
+      "type": "replace_text"
+    },
+    {
+      "path": "backend/tests/test_worker_result_semantic_extract_contract.py",
+      "replacement": "\n\n\ndef test_r5d_reader_bridge_accepts_canonical_source_result_path_without_explicit_job_id_and_rejects_traversal(tmp_path, monkeypatch):\n    import json\n    import subprocess\n    from tools.mirror_sync import worker_result_semantic_extract as module\n\n    job_id = \"SEM-REQUEST-R5DPATHONLY000001\"\n    path = f\"worker_queue/results/{job_id}.json\"\n    payload = {\n        \"schema\": \"edarsahub.worker-result.v2\",\n        \"job_id\": job_id,\n        \"status\": \"READ_ONLY_COMPLETE\",\n        \"certification\": \"CERTIFIED_READ_ONLY\",\n        \"quality_gate\": \"PASS\",\n        \"tests\": \"PASS\",\n        \"percent_complete\": 100,\n        \"production_touched\": False,\n        \"files_changed\": [],\n        \"blockers\": [],\n    }\n    work = tmp_path / \"work\"\n    bare = tmp_path / \".git\" / \"universal-worker-queue\"\n    work.mkdir()\n    subprocess.run([\"git\", \"init\", str(work)], check=True, capture_output=True)\n    subprocess.run([\"git\", \"-C\", str(work), \"config\", \"user.email\", \"worker@example.invalid\"], check=True)\n    subprocess.run([\"git\", \"-C\", str(work), \"config\", \"user.name\", \"Worker Test\"], check=True)\n    target = work / path\n    target.parent.mkdir(parents=True, exist_ok=True)\n    target.write_text(json.dumps(payload), encoding=\"utf-8\")\n    subprocess.run([\"git\", \"-C\", str(work), \"add\", path], check=True)\n    subprocess.run([\"git\", \"-C\", str(work), \"commit\", \"-m\", \"r5d fixture\"], check=True, capture_output=True)\n    commit = subprocess.run([\"git\", \"-C\", str(work), \"rev-parse\", \"HEAD\"], check=True, capture_output=True, text=True).stdout.strip()\n    blob = subprocess.run([\"git\", \"-C\", str(work), \"rev-parse\", f\"HEAD:{path}\"], check=True, capture_output=True, text=True).stdout.strip()\n\n    bare.parent.mkdir(parents=True, exist_ok=True)\n    subprocess.run([\"git\", \"init\", \"--bare\", str(bare)], check=True, capture_output=True)\n    subprocess.run(\n        [\"git\", f\"--git-dir={bare}\", \"fetch\", str(work), f\"{commit}:refs/remotes/origin/worker/results\"],\n        check=True,\n        capture_output=True,\n    )\n    monkeypatch.setattr(module, \"ROOT\", tmp_path)\n    monkeypatch.setattr(module, \"REMOTE\", \"origin\")\n    monkeypatch.setattr(module, \"RESULT_BRANCH\", \"worker/results\")\n\n    # Canonical ingress builder format: source_result with branch + path only\n    loaded, meta = module.read_artifact({\n        \"source_result\": {\"branch\": \"worker/results\", \"path\": path},\n    })\n    assert loaded is not None\n    assert loaded[\"job_id\"] == job_id\n    assert meta[\"source_result_read_status\"] == \"RESULT_READ_OK\"\n    assert meta[\"source_result_commit\"] == commit\n    assert meta[\"source_result_blob_sha\"] == blob\n\n    # Non-canonical / path traversal without explicit job_id must still fail closed\n    for bad_path in (\n        \"../secrets.json\",\n        \"worker_queue/results/../secrets.json\",\n        \"worker_queue/results/sub/job.json\",\n        \"other/results/SEM-REQUEST-R5DPATHONLY000001.json\",\n    ):\n        denied, bad_meta = module.read_artifact({\n            \"source_result\": {\"branch\": \"worker/results\", \"path\": bad_path},\n        })\n        assert denied is None\n        assert bad_meta[\"source_result_read_status\"] == \"RESULT_READ_FAILED\"\n",
+      "source_sha256": "6a7ada8dde767abf9cb801faeeedd939c9d43b89f4c871cff8e3df257e055739",
+      "type": "append_once"
+    }
+  ],
+  "base_sha": "5db8eee7a04116c13d7c4124fe88a6bf98d5b182",
+  "checks": [
+    {
+      "type": "git_diff_check"
+    },
+    {
+      "paths": [
+        "tools/mirror_sync/worker_result_semantic_extract.py",
+        "backend/tests/test_worker_result_semantic_extract_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_result_semantic_extract_contract.py",
+        "backend/tests/test_worker_result_reader_status_contract.py"
+      ],
+      "type": "pytest"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "WORKER-RESULT-READER-CANONICAL-PATH-JOBID-R5",
+  "mode": "MUTATION",
+  "objective": "Resolver SOURCE_RESULT_READER_BRIDGE_REQUIRED reutilizando handoffs HO-ARQCOMMITS-WORKERCONTROLP-EC48FE72D8D1AD06 y HO-CONEXIONESCOMU-WORKERCONTROLP-A1392F9762156C18: permitir derivacion fail-closed de job_id desde ruta canonica worker_queue/results/<job_id>.json emitida por WORKER_RESULT_SEMANTIC_EXTRACT preservando verificacion SHA, bloqueo de path traversal, no exposicion de secretos y cero cambios en historicos o Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "antigravity-p0-runtime-convergence",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
