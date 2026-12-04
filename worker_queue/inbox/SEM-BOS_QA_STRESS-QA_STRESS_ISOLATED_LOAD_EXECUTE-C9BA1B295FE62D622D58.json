@@ -1,0 +1,63 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "action": "EXECUTE_SCENARIO",
+        "budgets": {
+          "max_duration_seconds": 60.0,
+          "max_error_rate": 0.01,
+          "max_memory_mb": 2048.0,
+          "max_p95_latency_ms": 250.0,
+          "operations_per_tier_cap": 2000,
+          "wave_concurrency": 16
+        },
+        "external_integrations_mode": "SYNTHETIC_MOCK_ONLY",
+        "git_branch": "Edarsahub_Desarrollo",
+        "handoff_id": "HO-BOSQASTRESS-WORKERCONTROLP-6454E51504EE614F",
+        "scenarios": [
+          100,
+          1000,
+          10000,
+          50000,
+          100000,
+          250000,
+          500000,
+          1000000
+        ],
+        "sql_database_name": "SYNTHETIC_LAB_MEMORY",
+        "sql_target_mode": "SYNTHETIC_IN_MEMORY",
+        "synthetic_company_count": 1000,
+        "synthetic_tenant_prefix": "SYNTH-CORP-",
+        "target_env": "SYNTHETIC_IN_MEMORY_LAB",
+        "units_per_company": 2
+      },
+      "type": "qa_stress_isolated_load"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-BOS_QA_STRESS-QA_STRESS_ISOLATED_LOAD_EXECUTE-C9BA1B295FE62D622D58",
+  "mode": "READ_ONLY",
+  "objective": "BOS-QA-STRESS-EXECUTION-V1: ejecutar corrida progresiva certificada en laboratorio sintetico aislado (100 a 1,000,000 usuarios, 1,000 empresas sinteticas, cero escrituras SQL, sin Produccion).",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_QA_STRESS",
+    "conflict_domains": [
+      "BOS_QA_STRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
