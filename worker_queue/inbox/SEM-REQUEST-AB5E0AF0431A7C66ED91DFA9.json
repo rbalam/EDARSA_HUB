@@ -1,0 +1,46 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 50,
+        "paths": [
+          "tools/mirror_sync/readonly_audit_profiles.py"
+        ],
+        "search_terms": [
+          "empresa",
+          "UNIDADES_NEGOCIO_CANONICAL_CATALOG",
+          "profile_code",
+          "profiles",
+          "server_registry"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-AB5E0AF0431A7C66ED91DFA9",
+  "mode": "READ_ONLY",
+  "objective": "Inventariar READ_ONLY los perfiles SQL nativos ya registrados para identificar si existe perfil canónico específico de Sistema_Empresas/Empresa-Servidor-Sucursal. No ejecutar SQL adicional ni modificar el registro.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "MASTER_DATA",
+    "conflict_domains": [
+      "MASTER_DATA"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
