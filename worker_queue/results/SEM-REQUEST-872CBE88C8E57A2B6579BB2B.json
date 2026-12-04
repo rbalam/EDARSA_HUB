@@ -1,0 +1,394 @@
+{
+  "base_sha": "152e05f14908834755d6114379d84c0c3e56de3f",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-04T22:22:47Z",
+  "execution_base_sha": "152e05f14908834755d6114379d84c0c3e56de3f",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-872CBE88C8E57A2B6579BB2B",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-04T22:22:53Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "ce118192f44fbf295e1b664ba6d8e19d59ae87c5d8d55a35bf9c173c9daf6685",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "tablajeria"
+            ],
+            "path": "frontend/src/App.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "ce118192f44fbf295e1b664ba6d8e19d59ae87c5d8d55a35bf9c173c9daf6685",
+            "size_bytes": 14635,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "bca002ea7482153210d6b598ff642b7df3f4c991b67a868735a27265a1ac8742",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "merma"
+            ],
+            "path": "frontend/src/components/ia/IAContextual.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "bca002ea7482153210d6b598ff642b7df3f4c991b67a868735a27265a1ac8742",
+            "size_bytes": 18010,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "62e91098ee1847e5006f4e67b9cbb7af0bc801caa3e89b2343c743abfd3508fe",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "netpay"
+            ],
+            "matched_terms": [
+              "tablajeria"
+            ],
+            "path": "frontend/src/config/enterpriseMenuConfig.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "62e91098ee1847e5006f4e67b9cbb7af0bc801caa3e89b2343c743abfd3508fe",
+            "size_bytes": 14425,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "d496413d5d54bbdb7ec60a1b8162c029cc489ae98f7ee0013e646bdbf48a98fb",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "tablajeria"
+            ],
+            "path": "frontend/src/config/enterpriseNavigationRegistry.json",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "d496413d5d54bbdb7ec60a1b8162c029cc489ae98f7ee0013e646bdbf48a98fb",
+            "size_bytes": 42308,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "b895e52fcd5a9043e540e9b6d021bb91c09ebe3c3abc62df60a23ff0bfa02e76",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "tablajeria"
+            ],
+            "path": "frontend/src/config/enterpriseRouteBaseline.json",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "b895e52fcd5a9043e540e9b6d021bb91c09ebe3c3abc62df60a23ff0bfa02e76",
+            "size_bytes": 2266,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "7308a7705b3d5458880a9bfa80e9f47226984f538d98ae6d72a0053111f73af1",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "tablajeria"
+            ],
+            "path": "frontend/src/pages/Layout.js",
+            "rbac_contracts": [
+              "menu-permissions"
+            ],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "7308a7705b3d5458880a9bfa80e9f47226984f538d98ae6d72a0053111f73af1",
+            "size_bytes": 39993,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "fcb01410fe94cb5570b3ef7bc7378dd633e7250744988854bae69cef073333aa",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "tablajeria"
+            ],
+            "path": "frontend/src/pages/WorkerConsole.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "fcb01410fe94cb5570b3ef7bc7378dd633e7250744988854bae69cef073333aa",
+            "size_bytes": 44642,
+            "symbols": [],
+            "tables_referenced": [
+              "Sys_Worker_Incidents",
+              "Sys_Worker_Jobs"
+            ]
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "90979801a3269ba5442394e0f830ed941767b75ce529aa9e7b717b3e4f7e7b2f",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "ribeye"
+            ],
+            "path": "frontend/src/pages/comercial/PricingIA.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "90979801a3269ba5442394e0f830ed941767b75ce529aa9e7b717b3e4f7e7b2f",
+            "size_bytes": 104519,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "505a0b4f11ca5596a85d209b485e3d4a336a42c8c3828c61f4047cc619b51819",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "merma",
+              "tablajeria"
+            ],
+            "path": "frontend/src/pages/tablajeria/CapturaDirectaPage.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "505a0b4f11ca5596a85d209b485e3d4a336a42c8c3828c61f4047cc619b51819",
+            "size_bytes": 17890,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "9e209cc9bb70b6b6ea68eed4fd5f98156ad89a6ea6796d418c9d68caad621916",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "merma",
+              "tablajeria"
+            ],
+            "path": "frontend/src/pages/tablajeria/LotesProveedorPage.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "9e209cc9bb70b6b6ea68eed4fd5f98156ad89a6ea6796d418c9d68caad621916",
+            "size_bytes": 18506,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "a0c5397e8abd3147c2dff61d38f2a9c61a6f846b66ceb68f4bf2eb22ee24cab2",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "merma",
+              "tablajeria"
+            ],
+            "path": "frontend/src/pages/tablajeria/OrdenesPage.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a0c5397e8abd3147c2dff61d38f2a9c61a6f846b66ceb68f4bf2eb22ee24cab2",
+            "size_bytes": 25317,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "64bc3e009f74f4e1e540ea01768d1287bdd21f04940cfaf8c5f19a02e24ac5fc",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "merma",
+              "tablajeria"
+            ],
+            "path": "frontend/src/pages/tablajeria/PlantillasPage.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "64bc3e009f74f4e1e540ea01768d1287bdd21f04940cfaf8c5f19a02e24ac5fc",
+            "size_bytes": 13615,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "8aa3b959e54f393f5986986be276e18e2e0ab33a35606dcf44cad9abb92910ac",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "merma",
+              "tablajeria"
+            ],
+            "path": "frontend/src/pages/tablajeria/TablajeriaDashboard.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "8aa3b959e54f393f5986986be276e18e2e0ab33a35606dcf44cad9abb92910ac",
+            "size_bytes": 17403,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "054b832e30e6bcfa5ea5bae8c02d47533012c0d5065ff1aed145b7a2860a77b9",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "fase6",
+              "merma",
+              "tablajeria"
+            ],
+            "path": "backend/tests/test_tablajeria_fase6_service_unit.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "054b832e30e6bcfa5ea5bae8c02d47533012c0d5065ff1aed145b7a2860a77b9",
+            "size_bytes": 1038,
+            "symbols": [
+              "_source",
+              "test_fase6_idempotency_helpers_are_present_without_sql_runtime",
+              "test_fase6_poliza_has_balance_guard_and_no_hardcoded_merma_cost",
+              "test_fase6_uses_canonical_merma_and_keeps_compatibility"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "b04969c784c12a130ab0715dc888e8ce6b1036244edb0bdcf7323f054e5fddd8",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "lonjas",
+              "tablajeria"
+            ],
+            "path": "backend/tests/test_tablajeria_uat_scope_lonja_plantillas_static.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "b04969c784c12a130ab0715dc888e8ce6b1036244edb0bdcf7323f054e5fddd8",
+            "size_bytes": 667,
+            "symbols": [
+              "read",
+              "test_uat_scope_fix_contract_files_exist"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "32ac568767527b2d17ec824749723149db62dccfbbb3c61975e2b352c876826c",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "os",
+              "urllib.error",
+              "urllib.request"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "tablajeria"
+            ],
+            "path": "backend/tests/test_tablajeria_r24f_uat_preview_static.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "32ac568767527b2d17ec824749723149db62dccfbbb3c61975e2b352c876826c",
+            "size_bytes": 1643,
+            "symbols": [
+              "_get",
+              "test_preview_api_health_is_reachable_without_sql_business_endpoints",
+              "test_preview_spa_route_for_lotes_proveedor_is_served_without_business_calls"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "152e05f14908834755d6114379d84c0c3e56de3f",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 16,
+          "scanned_files": 354,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-04T22:22:46Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
