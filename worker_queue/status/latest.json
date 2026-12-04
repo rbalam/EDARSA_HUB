@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "152e05f14908834755d6114379d84c0c3e56de3f",
-  "generated_at_utc": "2026-12-04T22:04:40Z",
+  "generated_at_utc": "2026-12-04T22:06:05Z",
   "history": {
     "done_total_local": 3146,
     "pending_total_local": 0,
@@ -16,103 +16,97 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 2157,
+      "age_seconds": 2241,
       "job_id": "BOS-AUTON-ENG-MASTER-PLAN-G1G5-ORCHESTRATOR-R1",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3442,
+      "age_seconds": 3526,
       "job_id": "BOS-QA-STRESS-G2-EXECUTOR-ENABLEMENT-R1",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1924,
+      "age_seconds": 2008,
       "job_id": "BOS-QA-STRESS-G7-SEPARATED-TELEMETRY-RESILIENCE-R1",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1828,
+      "age_seconds": 1913,
       "job_id": "SEM-BOS_QA_STRESS-QA_STRESS_ISOLATED_LOAD_EXECUTE-2D6FA8EE623542191295",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2769,
+      "age_seconds": 2853,
       "job_id": "SEM-BOS_QA_STRESS-QA_STRESS_ISOLATED_LOAD_EXECUTE-859E32205C5F41E3CA69",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2766,
+      "age_seconds": 2851,
       "job_id": "SEM-BOS_QA_STRESS-QA_STRESS_ISOLATED_LOAD_EXECUTE-C9BA1B295FE62D622D58",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3598,
-      "job_id": "SEM-REQUEST-0CD36FDDDED6A3E58A0AFCD1",
-      "reason": null,
-      "state": "RESULT_READY"
-    },
-    {
-      "age_seconds": 1559,
+      "age_seconds": 1644,
       "job_id": "SEM-REQUEST-62EFFCA9778CE797C66EC09B",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 495,
+      "age_seconds": 580,
       "job_id": "SEM-REQUEST-6D114D449E15F244510CB318",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 951,
+      "age_seconds": 1035,
       "job_id": "SEM-REQUEST-A0052C1B19B94A26970C60C5",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2297,
+      "age_seconds": 2381,
       "job_id": "SEM-REQUEST-EBA9FEC7A258E0C764360042",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1385,
+      "age_seconds": 1469,
       "job_id": "SEM-REQUEST-FF6C468060EF8A45FE27FDE5",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3128,
+      "age_seconds": 3212,
       "job_id": "SEM-REQUEST-FF7FDFE8E910BABCB26AFFC3",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1805,
+      "age_seconds": 1889,
       "job_id": "SEM-WORKER_CONTROL_PLANE-AUTONOMOUS_ENGINEERING_SELF_DIAG-13560D39CDAE18DAB1F0",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2743,
+      "age_seconds": 2827,
       "job_id": "SEM-WORKER_CONTROL_PLANE-AUTONOMOUS_ENGINEERING_SELF_DIAG-E3573CE465544E7ED194",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2887,
+      "age_seconds": 2972,
       "job_id": "WORKER-M4-AUTONOMOUS-ENGINEERING-GOVERNANCE-R1",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 954,
+      "age_seconds": 1038,
       "job_id": "WORKER-M4-RESULT-PUBLISHER-READONLY-EVIDENCE-PARITY-R1",
       "reason": null,
       "state": "RESULT_READY"
@@ -126,14 +120,14 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 17,
+  "queue_result_ready_recent": 16,
   "queue_running": 0,
   "remote_development_sha": "152e05f14908834755d6114379d84c0c3e56de3f",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-04T22:04:23Z",
-    "last_receive_utc": "2026-12-04T22:04:18Z",
+    "last_cycle_utc": "2026-12-04T22:06:02Z",
+    "last_receive_utc": "2026-12-04T22:05:57Z",
     "last_terminal_utc": "2026-12-04T21:56:25Z",
     "pid": "1187530",
     "runtime_fingerprint": {
