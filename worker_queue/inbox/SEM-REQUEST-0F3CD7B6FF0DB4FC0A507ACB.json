@@ -1,0 +1,39 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "source_result": {
+          "branch": "worker/results",
+          "path": "worker_queue/results/SEM-VENTAS_COMERCIAL_POS-REPOSITORY_CONTRACT_AUDIT_BOUNDE-2F2658B2F7609E542EEC.json"
+        }
+      },
+      "type": "worker_result_semantic_extract"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-0F3CD7B6FF0DB4FC0A507ACB",
+  "mode": "READ_ONLY",
+  "objective": "POS 3 Gate 4: extraer y reutilizar la evidencia del Gate READ_ONLY certificado de Comandero/POS (sin reauditar) para identificar contratos existentes y brechas verificables de reconciliacion offline de comandas, inventario y finanzas, impuestos SQL canónicos, idempotencia de venta/cobro, RBAC y alcance de pruebas E2E. No inventar hallazgos; producir únicamente extracción semántica del resultado canónico fuente. Sin escrituras, sin Producción y sin nuevos módulos paralelos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "VENTAS_COMERCIAL_POS",
+    "conflict_domains": [
+      "VENTAS_COMERCIAL_POS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
