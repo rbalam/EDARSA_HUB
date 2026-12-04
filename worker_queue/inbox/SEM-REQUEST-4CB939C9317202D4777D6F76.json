@@ -1,0 +1,55 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/core/empresa_resolver.py",
+          "backend/core/server_registry.py",
+          "backend/core/unidades_service.py",
+          "backend/modules/auth/context_service.py",
+          "backend/modules/api_connections/assignment_repository.py",
+          "backend/modules/api_connections/repository.py",
+          "backend/modules/comercial/service.py",
+          "backend/modules/comercial/adapters.py"
+        ],
+        "search_terms": [
+          "Sistema_Empresas",
+          "Sistema_EmpresasServidores",
+          "empresa_id",
+          "server_id",
+          "sucursal_id",
+          "unidad_negocio_id",
+          "empresa_resolver"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-4CB939C9317202D4777D6F76",
+  "mode": "READ_ONLY",
+  "objective": "Auditoría READ_ONLY focalizada de propietarios del catálogo de empresas y resolución de identidad transversal. Inspeccionar los helpers canónicos empresa_resolver, server_registry, unidades_service, contexto de autenticación y repositorios de asignación API para identificar contrato Sistema_Empresas/Sistema_EmpresasServidores, mapeos Empresa-Servidor-Sucursal-Unidad, reglas fallback y ownership. No modificar.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "MASTER_DATA",
+    "conflict_domains": [
+      "MASTER_DATA"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
