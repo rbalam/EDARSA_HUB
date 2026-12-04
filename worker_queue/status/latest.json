@@ -4,62 +4,68 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "5e37cb3c47b9d236e8b6963f1c0c29c881b933b6",
-  "generated_at_utc": "2026-12-04T23:28:03Z",
+  "generated_at_utc": "2026-12-04T23:29:40Z",
   "history": {
     "done_total_local": 3155,
     "pending_total_local": 0,
     "processing_total_local": 0,
-    "rejected_total_local": 1495,
-    "results_total_local": 1704
+    "rejected_total_local": 1496,
+    "results_total_local": 1705
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 584,
+      "age_seconds": 681,
       "job_id": "SEM-REQUEST-0AA9E749F09DC39C6D54249B",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 661,
+      "age_seconds": 757,
       "job_id": "SEM-REQUEST-9D1F08761367CCCB90BA19D5",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3381,
+      "age_seconds": 3478,
       "job_id": "SEM-REQUEST-B4014A79C595D59CD55612E1",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2248,
+      "age_seconds": 2345,
       "job_id": "SEM-REQUEST-FA7282B0EE0C3F76F19D4B12",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3299,
+      "age_seconds": 3395,
       "job_id": "SEM-REQUEST-FDE54EA96D628E8EE3862E03",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2297,
+      "age_seconds": 2393,
       "job_id": "TABLAJERIA-G2A-WRITER-CANONICAL-R1-20261204",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2177,
+      "age_seconds": 2273,
       "job_id": "TABLAJERIA-G2A-WRITER-CANONICAL-R2-20261204",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3479,
+      "age_seconds": 3575,
       "job_id": "TABLAJERIA-MVP-G1-CAPTURA-COSTEO-R2-20261204",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 51,
+      "job_id": "TABLAJERIA-MVP-G2B-ATOMIC-MENU-IMPL-R1-20261204",
       "reason": null,
       "state": "RESULT_READY"
     }
@@ -72,15 +78,15 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 8,
+  "queue_result_ready_recent": 9,
   "queue_running": 0,
   "remote_development_sha": "5e37cb3c47b9d236e8b6963f1c0c29c881b933b6",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-04T23:28:03Z",
-    "last_receive_utc": "2026-12-04T23:27:58Z",
-    "last_terminal_utc": "2026-12-04T23:18:18Z",
+    "last_cycle_utc": "2026-12-04T23:29:39Z",
+    "last_receive_utc": "2026-12-04T23:29:34Z",
+    "last_terminal_utc": "2026-12-04T23:28:48Z",
     "pid": "1187530",
     "runtime_fingerprint": {
       "active_worker_code_tree_sha": "589297cdfa1bd4e038e1f4ffc149b69f48d9ab2f",
