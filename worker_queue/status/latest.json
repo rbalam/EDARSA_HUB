@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "1e632785aefb431e614e27081e77b667ac9a4f35",
-  "generated_at_utc": "2026-12-04T09:01:50Z",
+  "generated_at_utc": "2026-12-04T09:03:11Z",
   "history": {
     "done_total_local": 3108,
     "pending_total_local": 0,
@@ -16,31 +16,31 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 379,
+      "age_seconds": 460,
       "job_id": "SEM-REQUEST-8AF0595CBDC58097877AC3FB",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1341,
+      "age_seconds": 1422,
       "job_id": "WORKER-M4-COMPRAS-PYTEST-SUITE-HERMETIC-FIX-R2",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2853,
+      "age_seconds": 2934,
       "job_id": "WORKER-M4-E2E-COMPRAS-PYTEST-SUITE-READONLY-R2",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1235,
+      "age_seconds": 1317,
       "job_id": "WORKER-M4-E2E-COMPRAS-PYTEST-SUITE-READONLY-R3",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2974,
+      "age_seconds": 3055,
       "job_id": "WORKER-M4-READONLY-PYTEST-ISOLATED-WORKTREE-R1",
       "reason": null,
       "state": "RESULT_READY"
@@ -60,8 +60,8 @@
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-04T09:01:40Z",
-    "last_receive_utc": "2026-12-04T09:01:35Z",
+    "last_cycle_utc": "2026-12-04T09:03:01Z",
+    "last_receive_utc": "2026-12-04T09:02:56Z",
     "last_terminal_utc": "2026-12-04T08:55:30Z",
     "pid": "536403",
     "runtime_fingerprint": {
