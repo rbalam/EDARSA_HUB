@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "11830959c453d93b589d1f2ffa17519ea93997ee",
-  "generated_at_utc": "2026-12-04T22:34:21Z",
+  "generated_at_utc": "2026-12-04T22:35:44Z",
   "history": {
     "done_total_local": 3151,
     "pending_total_local": 0,
@@ -16,67 +16,61 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 3340,
+      "age_seconds": 3423,
       "job_id": "SEM-REQUEST-62EFFCA9778CE797C66EC09B",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2276,
+      "age_seconds": 2359,
       "job_id": "SEM-REQUEST-6D114D449E15F244510CB318",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 694,
+      "age_seconds": 777,
       "job_id": "SEM-REQUEST-872CBE88C8E57A2B6579BB2B",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2731,
+      "age_seconds": 2814,
       "job_id": "SEM-REQUEST-A0052C1B19B94A26970C60C5",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 159,
+      "age_seconds": 242,
       "job_id": "SEM-REQUEST-B4014A79C595D59CD55612E1",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1160,
+      "age_seconds": 1243,
       "job_id": "SEM-REQUEST-CCFBD62A6F8F32621D224339",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 77,
+      "age_seconds": 160,
       "job_id": "SEM-REQUEST-FDE54EA96D628E8EE3862E03",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3165,
+      "age_seconds": 3248,
       "job_id": "SEM-REQUEST-FF6C468060EF8A45FE27FDE5",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3585,
-      "job_id": "SEM-WORKER_CONTROL_PLANE-AUTONOMOUS_ENGINEERING_SELF_DIAG-13560D39CDAE18DAB1F0",
-      "reason": null,
-      "state": "RESULT_READY"
-    },
-    {
-      "age_seconds": 257,
+      "age_seconds": 340,
       "job_id": "TABLAJERIA-MVP-G1-CAPTURA-COSTEO-R2-20261204",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2734,
+      "age_seconds": 2817,
       "job_id": "WORKER-M4-RESULT-PUBLISHER-READONLY-EVIDENCE-PARITY-R1",
       "reason": null,
       "state": "RESULT_READY"
@@ -90,14 +84,14 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 11,
+  "queue_result_ready_recent": 10,
   "queue_running": 0,
   "remote_development_sha": "11830959c453d93b589d1f2ffa17519ea93997ee",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-04T22:34:11Z",
-    "last_receive_utc": "2026-12-04T22:34:06Z",
+    "last_cycle_utc": "2026-12-04T22:35:27Z",
+    "last_receive_utc": "2026-12-04T22:35:22Z",
     "last_terminal_utc": "2026-12-04T22:33:04Z",
     "pid": "1187530",
     "runtime_fingerprint": {
