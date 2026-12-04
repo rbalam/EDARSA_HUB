@@ -1,0 +1,32 @@
+{
+  "base_sha": "3faea5c739775a3465f023b4d90b97eb2878d1f8",
+  "blockers": [],
+  "candidate_sha": "96d64502ca55bd646031558851d9ad0f1e047c7b",
+  "certification": "PENDING_AUDIT_EVIDENCE",
+  "completed_at_utc": "2026-12-04T04:23:58Z",
+  "development_sha": "96d64502ca55bd646031558851d9ad0f1e047c7b",
+  "execution_base_sha": "3faea5c739775a3465f023b4d90b97eb2878d1f8",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [
+    "backend/database/migrations/20261204_001_frente1_rbac_centro_control_superadmin_catalogos.sql",
+    "backend/database/migrations/20261204_001_frente1_rbac_centro_control_superadmin_catalogos_rollback.sql",
+    "backend/modules/worker_ingress/semantic_capabilities.py",
+    "backend/tests/test_frente1_sql_migration_gate19_contract.py"
+  ],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "FRENTE1-SQL-MIGRATION-HARDENING-GATE19-R2",
+  "percent_complete": 95,
+  "production_touched": false,
+  "published_at_utc": "2026-12-04T04:24:05Z",
+  "quality_gate": "PASS",
+  "requested_base_sha": "3faea5c739775a3465f023b4d90b97eb2878d1f8",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-04T04:23:43Z",
+  "status": "INTEGRATED",
+  "summary_es": "ChatGPT envio cambios exactos; el Worker uso worktree aislado, writer lock y compare-and-swap remoto, publico solo fast-forward y certifico topology 0/0 sin merge, rebase ni force. Produccion no fue tocada.",
+  "tests": "PASS",
+  "work_completion": "PENDING_CERTIFICATION"
+}
