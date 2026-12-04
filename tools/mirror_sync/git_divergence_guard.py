@@ -139,6 +139,51 @@ def _status_counts(repo: Path) -> dict[str, Any]:
         "platform_managed_system_deps_drift_ignored": ignored_platform_drift,
     }
 
+def _normalize_rel_path(path: Any) -> str:
+    raw = str(path or "").strip().replace("\\", "/")
+    while raw.startswith("./"):
+        raw = raw[2:]
+    return raw.rstrip("/")
+
+
+def _collect_commit_range_paths(
+    repo: Path,
+    base: str,
+    tip: str,
+    expected_count: int,
+) -> tuple[list[str], bool]:
+    if expected_count <= 0:
+        return [], True
+    if not base or not tip:
+        return [], False
+    rev = _run(repo, "rev-list", f"{base}..{tip}", check=False)
+    if rev.returncode != 0:
+        return [], False
+    commits = [c.strip() for c in rev.stdout.splitlines() if c.strip()]
+    if len(commits) != expected_count:
+        return [], False
+    paths: set[str] = set()
+    for sha in commits:
+        dt = _run(
+            repo,
+            "diff-tree",
+            "--no-commit-id",
+            "--name-only",
+            "-r",
+            "-m",
+            "--root",
+            sha,
+            check=False,
+        )
+        if dt.returncode != 0:
+            return [], False
+        for line in dt.stdout.splitlines():
+            norm = _normalize_rel_path(line)
+            if norm:
+                paths.add(norm)
+    return sorted(paths), True
+
+
 def inspect_repository(repo: Path, *, fetch: bool = True) -> dict[str, Any]:
     repo = repo.resolve()
     if fetch: _run(repo, "fetch", REMOTE, DEV_BRANCH)
@@ -152,13 +197,113 @@ def inspect_repository(repo: Path, *, fetch: bool = True) -> dict[str, Any]:
     elif ahead == 0 and behind > 0: classification = "REMOTE_AHEAD_ONLY"
     else: classification = "DIVERGED"
     local_only = _run(repo, "log", "--format=%H", "--max-count=20", local, "--not", remote, check=False).stdout.splitlines(); remote_only = _run(repo, "log", "--format=%H", "--max-count=20", remote, "--not", local, check=False).stdout.splitlines()
-    return {"current_branch": branch, "local_head": local, "remote_head": remote, "merge_base": merge_base, "ahead_count": ahead, "behind_count": behind, **dirty, "classification": classification, "local_only_commits": local_only, "remote_only_commits": remote_only}
+    local_only_paths, local_only_paths_complete = _collect_commit_range_paths(repo, merge_base, local, ahead)
+    remote_only_paths, remote_only_paths_complete = _collect_commit_range_paths(repo, merge_base, remote, behind)
+    return {
+        "current_branch": branch,
+        "local_head": local,
+        "remote_head": remote,
+        "merge_base": merge_base,
+        "ahead_count": ahead,
+        "behind_count": behind,
+        **dirty,
+        "classification": classification,
+        "local_only_commits": local_only,
+        "remote_only_commits": remote_only,
+        "local_only_paths": local_only_paths,
+        "remote_only_paths": remote_only_paths,
+        "local_only_paths_complete": local_only_paths_complete,
+        "remote_only_paths_complete": remote_only_paths_complete,
+    }
 
-def _normalize_rel_path(path: Any) -> str:
-    raw = str(path or "").strip().replace("\\", "/")
-    while raw.startswith("./"):
-        raw = raw[2:]
-    return raw.rstrip("/")
+
+def _evaluate_isolated_history_safety(
+    *,
+    merge_base: str,
+    ahead_count: int,
+    behind_count: int,
+    dirty_paths: list[str] | tuple[str, ...] | set[str] | None,
+    local_only_paths: list[str] | tuple[str, ...] | set[str] | None,
+    remote_only_paths: list[str] | tuple[str, ...] | set[str] | None,
+    local_only_paths_complete: bool | None,
+    remote_only_paths_complete: bool | None,
+    requested_paths: list[str] | tuple[str, ...] | set[str] | None,
+) -> dict[str, Any]:
+    dirty_set = {_normalize_rel_path(p) for p in (dirty_paths or ()) if _normalize_rel_path(p)}
+    local_set = {_normalize_rel_path(p) for p in (local_only_paths or ()) if _normalize_rel_path(p)}
+    remote_set = {_normalize_rel_path(p) for p in (remote_only_paths or ()) if _normalize_rel_path(p)}
+    req_set = {_normalize_rel_path(p) for p in (requested_paths or ()) if _normalize_rel_path(p)}
+    if not req_set:
+        return {
+            "safe": False,
+            "reason": "ISOLATED_SCOPE_REQUESTED_PATHS_REQUIRED",
+            "scope_conflicts": [],
+            "history_conflicts": [],
+            "dirty_paths_preserved": sorted(dirty_set),
+            "local_only_paths_preserved": sorted(local_set),
+            "remote_only_paths_preserved": sorted(remote_set),
+        }
+    if (ahead_count > 0 or behind_count > 0) and not str(merge_base or "").strip():
+        return {
+            "safe": False,
+            "reason": "ISOLATED_LOCAL_AHEAD_MISSING_MERGE_BASE",
+            "scope_conflicts": [],
+            "history_conflicts": [],
+            "dirty_paths_preserved": sorted(dirty_set),
+            "local_only_paths_preserved": sorted(local_set),
+            "remote_only_paths_preserved": sorted(remote_set),
+        }
+    if ahead_count > 0 and local_only_paths_complete is not True:
+        return {
+            "safe": False,
+            "reason": "ISOLATED_LOCAL_AHEAD_INCOMPLETE_PATH_ENUMERATION",
+            "scope_conflicts": [],
+            "history_conflicts": [],
+            "dirty_paths_preserved": sorted(dirty_set),
+            "local_only_paths_preserved": sorted(local_set),
+            "remote_only_paths_preserved": sorted(remote_set),
+        }
+    if behind_count > 0 and remote_only_paths_complete is not True:
+        return {
+            "safe": False,
+            "reason": "ISOLATED_REMOTE_AHEAD_INCOMPLETE_PATH_ENUMERATION",
+            "scope_conflicts": [],
+            "history_conflicts": [],
+            "dirty_paths_preserved": sorted(dirty_set),
+            "local_only_paths_preserved": sorted(local_set),
+            "remote_only_paths_preserved": sorted(remote_set),
+        }
+    history_conflicts = sorted(local_set & remote_set) if (ahead_count > 0 and behind_count > 0) else []
+    if history_conflicts:
+        return {
+            "safe": False,
+            "reason": "ISOLATED_LOCAL_REMOTE_HISTORY_OVERLAP",
+            "scope_conflicts": [],
+            "history_conflicts": history_conflicts,
+            "dirty_paths_preserved": sorted(dirty_set),
+            "local_only_paths_preserved": sorted(local_set),
+            "remote_only_paths_preserved": sorted(remote_set),
+        }
+    scope_conflicts = sorted((dirty_set | local_set | remote_set) & req_set)
+    if scope_conflicts:
+        return {
+            "safe": False,
+            "reason": "GIT_WORKTREE_CONCURRENT_SCOPE_CONFLICT",
+            "scope_conflicts": scope_conflicts,
+            "history_conflicts": [],
+            "dirty_paths_preserved": sorted(dirty_set),
+            "local_only_paths_preserved": sorted(local_set),
+            "remote_only_paths_preserved": sorted(remote_set),
+        }
+    return {
+        "safe": True,
+        "reason": "ISOLATED_EXECUTION_DISJOINT_FROM_LOCAL_AHEAD_AND_DIRTY",
+        "scope_conflicts": [],
+        "history_conflicts": [],
+        "dirty_paths_preserved": sorted(dirty_set),
+        "local_only_paths_preserved": sorted(local_set),
+        "remote_only_paths_preserved": sorted(remote_set),
+    }
 
 
 def mutation_policy(
@@ -170,12 +315,13 @@ def mutation_policy(
 ) -> dict[str, Any]:
     if state.get("current_branch") != DEV_BRANCH:
         return {"allowed": False, "terminal_status": "GIT_DIVERGENCE_BLOCKED", "reason": "WRONG_CANONICAL_BRANCH"}
+    ahead_count = int(state.get("ahead_count") or 0)
+    behind_count = int(state.get("behind_count") or 0)
     if state.get("worktree_dirty"):
         if isolated_worktree:
-            ahead_count = int(state.get("ahead_count") or 0)
             dirty_set = {_normalize_rel_path(p) for p in (state.get("dirty_paths") or ()) if _normalize_rel_path(p)}
             req_set = {_normalize_rel_path(p) for p in (requested_paths or ()) if _normalize_rel_path(p)}
-            if ahead_count == 0 and dirty_set and req_set:
+            if ahead_count == 0 and behind_count == 0 and dirty_set and req_set:
                 conflicts = sorted(dirty_set & req_set)
                 if not conflicts:
                     return {
@@ -195,10 +341,81 @@ def mutation_policy(
                     "scope_conflicts": conflicts,
                     "dirty_paths_preserved": sorted(dirty_set),
                 }
+            if (ahead_count > 0 or behind_count > 0) and req_set:
+                check = _evaluate_isolated_history_safety(
+                    merge_base=str(state.get("merge_base") or ""),
+                    ahead_count=ahead_count,
+                    behind_count=behind_count,
+                    dirty_paths=state.get("dirty_paths"),
+                    local_only_paths=state.get("local_only_paths"),
+                    remote_only_paths=state.get("remote_only_paths"),
+                    local_only_paths_complete=state.get("local_only_paths_complete"),
+                    remote_only_paths_complete=state.get("remote_only_paths_complete"),
+                    requested_paths=requested_paths,
+                )
+                if check["safe"]:
+                    return {
+                        "allowed": True,
+                        "terminal_status": "ISOLATED_WORKTREE_DISJOINT_LOCAL_AHEAD",
+                        "reason": check["reason"],
+                        "isolated_worktree": True,
+                        "local_checkout_refresh_deferred": True,
+                        "dirty_paths_preserved": check["dirty_paths_preserved"],
+                        "local_only_paths_preserved": check["local_only_paths_preserved"],
+                        "remote_only_paths_preserved": check["remote_only_paths_preserved"],
+                        "scope_conflicts": [],
+                        "history_conflicts": [],
+                    }
+                return {
+                    "allowed": False,
+                    "terminal_status": "GIT_WORKTREE_NOT_CLEAN",
+                    "reason": check["reason"],
+                    "isolated_worktree": True,
+                    "scope_conflicts": check["scope_conflicts"],
+                    "history_conflicts": check["history_conflicts"],
+                    "dirty_paths_preserved": check["dirty_paths_preserved"],
+                    "local_only_paths_preserved": check["local_only_paths_preserved"],
+                    "remote_only_paths_preserved": check["remote_only_paths_preserved"],
+                }
         return {"allowed": False, "terminal_status": "GIT_WORKTREE_NOT_CLEAN", "reason": "GIT_WORKTREE_NOT_CLEAN"}
     c = state.get("classification")
     if c == "SYNC":
         return {"allowed": True, "terminal_status": "CERTIFIED_GIT_SYNC", "reason": "SYNC"}
+    if isolated_worktree and ahead_count > 0 and requested_paths:
+        check = _evaluate_isolated_history_safety(
+            merge_base=str(state.get("merge_base") or ""),
+            ahead_count=ahead_count,
+            behind_count=behind_count,
+            dirty_paths=state.get("dirty_paths"),
+            local_only_paths=state.get("local_only_paths"),
+            remote_only_paths=state.get("remote_only_paths"),
+            local_only_paths_complete=state.get("local_only_paths_complete"),
+            remote_only_paths_complete=state.get("remote_only_paths_complete"),
+            requested_paths=requested_paths,
+        )
+        if check["safe"]:
+            return {
+                "allowed": True,
+                "terminal_status": "ISOLATED_WORKTREE_DISJOINT_LOCAL_AHEAD",
+                "reason": check["reason"],
+                "isolated_worktree": True,
+                "local_checkout_refresh_deferred": True,
+                "dirty_paths_preserved": check["dirty_paths_preserved"],
+                "local_only_paths_preserved": check["local_only_paths_preserved"],
+                "remote_only_paths_preserved": check["remote_only_paths_preserved"],
+                "scope_conflicts": [],
+                "history_conflicts": [],
+            }
+        return {
+            "allowed": False,
+            "terminal_status": "GIT_DIVERGENCE_BLOCKED",
+            "reason": check["reason"],
+            "isolated_worktree": True,
+            "scope_conflicts": check["scope_conflicts"],
+            "history_conflicts": check["history_conflicts"],
+            "local_only_paths_preserved": check["local_only_paths_preserved"],
+            "remote_only_paths_preserved": check["remote_only_paths_preserved"],
+        }
     if c == "LOCAL_AHEAD_ONLY":
         if allow_local_ahead:
             return {"allowed": True, "terminal_status": "LOCAL_AHEAD_ONLY", "reason": "EXPLICIT_LOCAL_OWNER_POLICY"}
@@ -876,6 +1093,12 @@ def classify_submit_convergence(
     worktree_dirty: bool,
     dirty_paths: list[str] | tuple[str, ...] | set[str] | None = None,
     requested_paths: list[str] | tuple[str, ...] | set[str] | None = None,
+    ahead_count: int = 0,
+    behind_count: int = 0,
+    local_only_paths: list[str] | tuple[str, ...] | set[str] | None = None,
+    remote_only_paths: list[str] | tuple[str, ...] | set[str] | None = None,
+    local_only_paths_complete: bool | None = None,
+    remote_only_paths_complete: bool | None = None,
 ) -> dict[str, Any]:
     evidence = {
         "local": local,
@@ -887,6 +1110,72 @@ def classify_submit_convergence(
         "local_fast_forward_safe": False,
         "mirror_fast_forward_safe": False,
     }
+
+    has_history_isolation = bool(
+        requested_paths
+        and (
+            int(ahead_count or 0) > 0
+            or (worktree_dirty and int(behind_count or 0) > 0)
+            or (local != development and local_only_paths_complete is not None)
+        )
+    )
+    if has_history_isolation:
+        eff_ahead = int(ahead_count or 0)
+        eff_behind = int(behind_count or 0)
+        if local != development and eff_ahead == 0 and eff_behind == 0:
+            eff_ahead = 1
+            eff_behind = 0 if local_merge_base == development else 1
+        check = _evaluate_isolated_history_safety(
+            merge_base=local_merge_base,
+            ahead_count=eff_ahead,
+            behind_count=eff_behind,
+            dirty_paths=dirty_paths,
+            local_only_paths=local_only_paths,
+            remote_only_paths=remote_only_paths,
+            local_only_paths_complete=local_only_paths_complete,
+            remote_only_paths_complete=remote_only_paths_complete,
+            requested_paths=requested_paths,
+        )
+        if check["safe"]:
+            if mirror == development:
+                return {
+                    **evidence,
+                    "status": "CONVERGED_ISOLATED_LOCAL_DIRTY_DISJOINT",
+                    "converged": True,
+                    "safe": True,
+                    "local_checkout_refresh_deferred": True,
+                    "dirty_paths_preserved": check["dirty_paths_preserved"],
+                    "local_only_paths_preserved": check["local_only_paths_preserved"],
+                    "remote_only_paths_preserved": check["remote_only_paths_preserved"],
+                    "scope_conflicts": [],
+                    "history_conflicts": [],
+                }
+            if mirror_merge_base == mirror:
+                return {
+                    **evidence,
+                    "mirror_fast_forward_safe": True,
+                    "status": "SAFE_MIRROR_FF_ISOLATED_LOCAL_DIRTY_DISJOINT",
+                    "converged": False,
+                    "safe": True,
+                    "local_checkout_refresh_deferred": True,
+                    "dirty_paths_preserved": check["dirty_paths_preserved"],
+                    "local_only_paths_preserved": check["local_only_paths_preserved"],
+                    "remote_only_paths_preserved": check["remote_only_paths_preserved"],
+                    "scope_conflicts": [],
+                    "history_conflicts": [],
+                }
+        return {
+            **evidence,
+            "status": "BLOCKED_LOCAL_DIRTY" if worktree_dirty else "BLOCKED_DIVERGENCE",
+            "converged": False,
+            "safe": False,
+            "reason": check["reason"],
+            "scope_conflicts": check["scope_conflicts"],
+            "history_conflicts": check["history_conflicts"],
+            "dirty_paths_preserved": check["dirty_paths_preserved"],
+            "local_only_paths_preserved": check["local_only_paths_preserved"],
+            "remote_only_paths_preserved": check["remote_only_paths_preserved"],
+        }
 
     if worktree_dirty:
         dirty_set = {_normalize_rel_path(p) for p in (dirty_paths or ()) if _normalize_rel_path(p)}
@@ -1049,6 +1338,12 @@ def ensure_submit_convergence(
             worktree_dirty=bool(state.get("worktree_dirty")),
             dirty_paths=state.get("dirty_paths"),
             requested_paths=requested_paths,
+            ahead_count=int(state.get("ahead_count") or 0),
+            behind_count=int(state.get("behind_count") or 0),
+            local_only_paths=state.get("local_only_paths"),
+            remote_only_paths=state.get("remote_only_paths"),
+            local_only_paths_complete=state.get("local_only_paths_complete"),
+            remote_only_paths_complete=state.get("remote_only_paths_complete"),
         )
         if decision["status"] == "CONVERGED_ISOLATED_LOCAL_DIRTY_DISJOINT":
             return {

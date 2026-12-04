@@ -328,3 +328,106 @@ def test_04_auto_resume_fails_closed_on_head_scope_drift(tmp_path: Path) -> None
     assert drift_out["action"] == "ESCALATE_SCOPE_DRIFT"
     assert drift_out["reason"] == "RESUME_BLOCKED_SCOPE_DRIFT"
     assert drift_out["drifted_paths"] == ["a.py"]
+
+
+
+def test_05_aap07_local_ahead_and_dirty_pairwise_isolation_and_fail_closed(tmp_path: Path) -> None:
+    remote = tmp_path / "origin.git"
+    subprocess.run(["git", "init", "--bare", str(remote)], check=True, capture_output=True)
+    repo, base_sha = _init_git_repo(tmp_path)
+    subprocess.run(["git", "-C", str(repo), "remote", "add", "origin", str(remote)], check=True)
+    subprocess.run(["git", "-C", str(repo), "push", "-u", "origin", "Edarsahub_Desarrollo"], check=True, capture_output=True)
+
+    peer = tmp_path / "peer"
+    subprocess.run(["git", "clone", "-b", "Edarsahub_Desarrollo", str(remote), str(peer)], check=True, capture_output=True)
+    subprocess.run(["git", "-C", str(peer), "config", "user.name", "Peer"], check=True)
+    subprocess.run(["git", "-C", str(peer), "config", "user.email", "peer@edarsa.com.mx"], check=True)
+    (peer / "remote_only.py").write_text("r = 1\n", encoding="utf-8")
+    subprocess.run(["git", "-C", str(peer), "add", "remote_only.py"], check=True)
+    subprocess.run(["git", "-C", str(peer), "commit", "-m", "remote commit"], check=True, capture_output=True)
+    subprocess.run(["git", "-C", str(peer), "push", "origin", "Edarsahub_Desarrollo"], check=True, capture_output=True)
+
+    (repo / "local_only.py").write_text("l = 1\n", encoding="utf-8")
+    subprocess.run(["git", "-C", str(repo), "add", "local_only.py"], check=True)
+    subprocess.run(["git", "-C", str(repo), "commit", "-m", "local commit"], check=True, capture_output=True)
+    local_head_before = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"], text=True).strip()
+    (repo / "a.py").write_text("x = 99  # dirty local edit\n", encoding="utf-8")
+
+    state = gdg.inspect_repository(repo, fetch=True)
+    assert state["ahead_count"] == 1
+    assert state["behind_count"] == 1
+    assert state["merge_base"] == base_sha
+    assert state["local_only_paths_complete"] is True
+    assert state["remote_only_paths_complete"] is True
+    assert state["local_only_paths"] == ["local_only.py"]
+    assert state["remote_only_paths"] == ["remote_only.py"]
+    assert state["dirty_paths"] == ["a.py"]
+
+    assert gdg.mutation_policy(state)["allowed"] is False
+
+    ok = gdg.mutation_policy(state, requested_paths=["b.py"], isolated_worktree=True)
+    assert ok["allowed"] is True
+    assert ok["terminal_status"] == "ISOLATED_WORKTREE_DISJOINT_LOCAL_AHEAD"
+    assert ok["local_checkout_refresh_deferred"] is True
+    assert ok["dirty_paths_preserved"] == ["a.py"]
+    assert ok["local_only_paths_preserved"] == ["local_only.py"]
+    assert ok["remote_only_paths_preserved"] == ["remote_only.py"]
+    assert subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"], text=True).strip() == local_head_before
+    assert (repo / "a.py").read_text(encoding="utf-8") == "x = 99  # dirty local edit\n"
+
+    for bad_path in ("local_only.py", "remote_only.py", "a.py"):
+        blocked = gdg.mutation_policy(state, requested_paths=[bad_path], isolated_worktree=True)
+        assert blocked["allowed"] is False
+        assert blocked["reason"] == "GIT_WORKTREE_CONCURRENT_SCOPE_CONFLICT"
+        assert blocked["scope_conflicts"] == [bad_path]
+
+    no_mb = gdg.mutation_policy({**state, "merge_base": ""}, requested_paths=["b.py"], isolated_worktree=True)
+    assert no_mb["allowed"] is False
+    assert no_mb["reason"] == "ISOLATED_LOCAL_AHEAD_MISSING_MERGE_BASE"
+
+    inc = gdg.mutation_policy({**state, "local_only_paths_complete": False}, requested_paths=["b.py"], isolated_worktree=True)
+    assert inc["allowed"] is False
+    assert inc["reason"] == "ISOLATED_LOCAL_AHEAD_INCOMPLETE_PATH_ENUMERATION"
+
+    hist_ov = gdg.mutation_policy({**state, "remote_only_paths": ["local_only.py"]}, requested_paths=["b.py"], isolated_worktree=True)
+    assert hist_ov["allowed"] is False
+    assert hist_ov["reason"] == "ISOLATED_LOCAL_REMOTE_HISTORY_OVERLAP"
+    assert hist_ov["history_conflicts"] == ["local_only.py"]
+
+    conv_ok = gdg.classify_submit_convergence(
+        local=state["local_head"],
+        development=state["remote_head"],
+        mirror=state["remote_head"],
+        local_merge_base=base_sha,
+        mirror_merge_base=state["remote_head"],
+        worktree_dirty=True,
+        dirty_paths=["a.py"],
+        requested_paths=["b.py"],
+        ahead_count=1,
+        behind_count=1,
+        local_only_paths=["local_only.py"],
+        remote_only_paths=["remote_only.py"],
+        local_only_paths_complete=True,
+        remote_only_paths_complete=True,
+    )
+    assert conv_ok["converged"] is True
+    assert conv_ok["status"] == "CONVERGED_ISOLATED_LOCAL_DIRTY_DISJOINT"
+
+    conv_block = gdg.classify_submit_convergence(
+        local=state["local_head"],
+        development=state["remote_head"],
+        mirror=state["remote_head"],
+        local_merge_base=base_sha,
+        mirror_merge_base=state["remote_head"],
+        worktree_dirty=True,
+        dirty_paths=["a.py"],
+        requested_paths=["local_only.py"],
+        ahead_count=1,
+        behind_count=0,
+        local_only_paths=["local_only.py"],
+        remote_only_paths=[],
+        local_only_paths_complete=True,
+        remote_only_paths_complete=True,
+    )
+    assert conv_block["converged"] is False
+    assert conv_block["reason"] == "GIT_WORKTREE_CONCURRENT_SCOPE_CONFLICT"
