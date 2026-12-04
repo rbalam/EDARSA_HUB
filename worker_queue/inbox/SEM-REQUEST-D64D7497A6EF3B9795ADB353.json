@@ -1,0 +1,59 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 50,
+        "paths": [
+          "backend/modules/crm/comercial_routes.py",
+          "backend/modules/crm/comercial_service.py",
+          "backend/modules/comercial/crm_router.py",
+          "backend/modules/crm/sql/01_create_crm_tables.sql",
+          "frontend/src/pages/crm/"
+        ],
+        "search_terms": [
+          "Venta_Cotizaciones",
+          "Venta_Pedidos",
+          "CRM_Contratos",
+          "crear_pedido",
+          "convertir_cotizacion_a_pedido",
+          "registrar_entrega",
+          "empresa_id",
+          "unidad_negocio_id",
+          "idempotency",
+          "commit",
+          "rollback",
+          "factura_id",
+          "get_current_user",
+          "remision"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-D64D7497A6EF3B9795ADB353",
+  "mode": "READ_ONLY",
+  "objective": "Gate1 focused successor, not repeat G0: inspect exact CRM/comercial candidate files for shared quotation/order/remission lifecycle, approval, tenant scope, idempotency, transaction and invoice linkage contracts; identify convergence candidates, no changes.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_SALES",
+    "conflict_domains": [
+      "BOS_SALES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
