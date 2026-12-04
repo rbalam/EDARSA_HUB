@@ -22,7 +22,8 @@ def test_fase6_uses_canonical_merma_and_keeps_compatibility():
     text = _source()
     assert 'MERMA = "MERMA"' in text
     assert 'SALIDA_MERMA = "MERMA"' in text
-    assert "TipoMovimiento.MERMA.value" in text
+    assert "MERMA_CON_COSTO_NO_CERO" in text
+    assert "if line['TipoDerivado']=='MERMA':" in text
 
 
 def test_fase6_poliza_has_balance_guard_and_no_hardcoded_merma_cost():
@@ -83,3 +84,18 @@ def test_guard_cuadra_kg_y_reutiliza_metadatos_de_plantilla():
     assert 'BALANCE_KG_DESCUADRADO' in _source()
     assert 'BALANCE_COSTO_DESCUADRADO' in _source()
     assert 'LEFT JOIN Operaciones_Tablaje_PlantillasDetalle' in _source()
+
+
+def test_fase6_writer_uses_single_canonical_inventory_ledger():
+    src = _source()
+    writer = src.split('    def afectar_inventario_orden(',1)[1].split('    # =========================================================================',1)[0]
+    assert 'INSERT INTO dbo.Inventario_Movimientos' in writer
+    assert 'INSERT INTO dbo.Inventario_MovimientosDetalle' in writer
+    assert 'UPDATE dbo.Inventario_Existencias' in writer
+    assert 'INSERT INTO Tablajeria_MovimientosInventario' not in writer
+    assert 'BALANCE_KG_DESCUADRADO' in writer
+    assert 'BALANCE_COSTOS_DESCUADRADO' in writer
+    assert 'MOVIMIENTOS_LEGACY_SIN_CONCILIAR' in writer
+    assert 'SET TRANSACTION ISOLATION LEVEL SERIALIZABLE' in writer
+    assert 'if owns_connection:' in writer
+    assert 'conn.rollback()' in writer

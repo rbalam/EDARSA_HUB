@@ -294,173 +294,230 @@ class TablajeriaFase6Service:
     # AFECTACIÓN DE INVENTARIOS
     # =========================================================================
     
-    def afectar_inventario_orden(
-        self,
-        orden_id: str,
-        usuario_id: str
-    ) -> Dict[str, Any]:
+    def afectar_inventario_orden(self, orden_id: str, usuario_id: str, conn=None) -> Dict[str, Any]:
+        """Escritor SQL canónico; ninguna escritura al ledger paralelo Tablajeria_*.
+        El cierre usa el mismo connection/transaction que el cálculo de costos.
         """
-        Afecta el inventario basado en una orden cerrada.
-        
-        Movimientos:
-        1. SALIDA_INSUMO: Resta el insumo base del almacén
-        2. ENTRADA_DERIVADO: Suma productos derivados al almacén
-        3. SALIDA_MERMA: Registra mermas (si es inventariable)
-        
-        Returns:
-            Dict con resumen de movimientos generados
-        """
-        conn = self._get_connection()
+        owns_connection = conn is None
+        conn = conn or self._get_connection()
         try:
-            cursor = conn.cursor(as_dict=True)
-            
-            # Obtener datos de la orden
-            cursor.execute("""
-                SELECT 
-                    o.OrdenID, o.EmpresaID, o.SucursalID, o.FolioOrden,
-                    o.InsumoBaseCodigo, o.InsumoBaseNombre, o.LoteInsumo,
-                    o.CantidadBaseReal, o.MermaRealKg,
-                    o.EstatusOrden, o.FechaOperacionMexico,
-                    o.MovimientoInventarioGenerado
-                FROM Operaciones_Tablaje_Ordenes o
-                WHERE o.OrdenID = %s AND o.Activo = 1
+            cur = conn.cursor(as_dict=True)
+            cur.execute("SET XACT_ABORT ON")
+            cur.execute("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE")
+            cur.execute("""
+                SELECT * FROM dbo.Operaciones_Tablaje_Ordenes WITH (UPDLOCK, HOLDLOCK)
+                WHERE OrdenID=%s AND Activo=1
             """, (orden_id,))
-            
-            orden = cursor.fetchone()
-            if not orden:
-                raise ValueError("Orden no encontrada")
-            
-            if orden['EstatusOrden'] not in ('CERRADA', 'PENDIENTE_AUTORIZACION'):
-                raise ValueError(f"Solo se puede afectar inventario de órdenes cerradas. Estatus: {orden['EstatusOrden']}")
-
-            movimientos_existentes = self._fetch_existing_inventory_movements(cursor, orden_id)
-            if orden.get('MovimientoInventarioGenerado') or movimientos_existentes:
-                logger.info(f"[FASE6] Inventario ya afectado para orden {orden['FolioOrden']}")
-                return {
-                    "orden_id": orden_id,
-                    "folio": orden['FolioOrden'],
-                    "idempotente": True,
-                    "movimientos_generados": 0,
-                    "movimientos_existentes": len(movimientos_existentes),
-                    "detalle": movimientos_existentes
-                }
-            
-            config = self.obtener_config_contable(str(orden['EmpresaID']))
-            
-            if not config.afectar_inventario_automatico:
-                logger.info(f"[FASE6] Afectación automática deshabilitada para empresa {orden['EmpresaID']}")
-                return {"movimientos": 0, "mensaje": "Afectación automática deshabilitada"}
-            
-            movimientos = []
-            now = self._now_utc()
-            
-            # 1. SALIDA_INSUMO - Consumo del insumo base
-            if orden['CantidadBaseReal'] and orden['InsumoBaseCodigo']:
-                mov_id = str(uuid.uuid4())
-                cursor.execute("""
-                    INSERT INTO Tablajeria_MovimientosInventario (
-                        MovimientoID, OrdenID, TipoMovimiento,
-                        ProductoCodigo, ProductoNombre,
-                        AlmacenOrigenID, Cantidad, LoteProducto,
-                        FechaMovimiento, UsuarioID, Referencia
-                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                """, (
-                    mov_id, orden_id, TipoMovimiento.SALIDA_INSUMO.value,
-                    orden['InsumoBaseCodigo'], orden['InsumoBaseNombre'],
-                    str(orden['SucursalID']) if orden['SucursalID'] else None,
-                    float(orden['CantidadBaseReal']),
-                    orden['LoteInsumo'],
-                    now, usuario_id, orden['FolioOrden']
-                ))
-                movimientos.append({
-                    "tipo": TipoMovimiento.SALIDA_INSUMO.value,
-                    "producto": orden['InsumoBaseCodigo'],
-                    "cantidad": float(orden['CantidadBaseReal'])
-                })
-            
-            # 2. ENTRADA_DERIVADO - Productos producidos
-            # Nota: OrdenesDetalle no tiene EsInventariable, usamos GeneraMovimiento y TipoDerivado
-            cursor.execute("""
-                SELECT 
-                    OrdenDetalleID, ProductoDerivadoCodigo, ProductoDerivadoNombre,
-                    CantidadReal, TipoDerivado, GeneraMovimiento
-                FROM Operaciones_Tablaje_OrdenesDetalle
-                WHERE OrdenID = %s AND CantidadReal > 0 AND GeneraMovimiento = 1
-            """, (orden_id,))
-            
-            detalles = cursor.fetchall()
-            for det in detalles:
-                mov_id = str(uuid.uuid4())
-                cursor.execute("""
-                    INSERT INTO Tablajeria_MovimientosInventario (
-                        MovimientoID, OrdenID, TipoMovimiento,
-                        ProductoCodigo, ProductoNombre,
-                        AlmacenDestinoID, Cantidad,
-                        FechaMovimiento, UsuarioID, Referencia
-                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                """, (
-                    mov_id, orden_id, TipoMovimiento.ENTRADA_DERIVADO.value,
-                    det['ProductoDerivadoCodigo'], det['ProductoDerivadoNombre'],
-                    str(orden['SucursalID']) if orden['SucursalID'] else None,
-                    float(det['CantidadReal']),
-                    now, usuario_id, orden['FolioOrden']
-                ))
-                movimientos.append({
-                    "tipo": TipoMovimiento.ENTRADA_DERIVADO.value,
-                    "producto": det['ProductoDerivadoCodigo'],
-                    "cantidad": float(det['CantidadReal'])
-                })
-            
-            # 3. MERMA - Mermas (si las hay)
-            if orden['MermaRealKg'] and float(orden['MermaRealKg']) > 0:
-                mov_id = str(uuid.uuid4())
-                cursor.execute("""
-                    INSERT INTO Tablajeria_MovimientosInventario (
-                        MovimientoID, OrdenID, TipoMovimiento,
-                        ProductoCodigo, ProductoNombre,
-                        AlmacenOrigenID, Cantidad,
-                        FechaMovimiento, UsuarioID, Referencia
-                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                """, (
-                    mov_id, orden_id, TipoMovimiento.MERMA.value,
-                    'MERMA-TABLAJE', f"Merma de {orden['InsumoBaseNombre']}",
-                    str(orden['SucursalID']) if orden['SucursalID'] else None,
-                    float(orden['MermaRealKg']),
-                    now, usuario_id, orden['FolioOrden']
-                ))
-                movimientos.append({
-                    "tipo": TipoMovimiento.MERMA.value,
-                    "producto": "MERMA-TABLAJE",
-                    "cantidad": float(orden['MermaRealKg'])
-                })
-            
-            # Marcar orden como afectada
-            cursor.execute("""
-                UPDATE Operaciones_Tablaje_Ordenes SET
-                    AfectaInventario = 1,
-                    MovimientoInventarioGenerado = 1,
-                    FechaModificacionUTC = %s
-                WHERE OrdenID = %s
-            """, (now, orden_id))
-            
-            conn.commit()
-            
-            logger.info(f"[FASE6] Inventario afectado para orden {orden['FolioOrden']}: {len(movimientos)} movimientos")
-            
-            return {
-                "orden_id": orden_id,
-                "folio": orden['FolioOrden'],
-                "movimientos_generados": len(movimientos),
-                "detalle": movimientos
-            }
-            
-        except Exception as e:
-            conn.rollback()
-            logger.error(f"[FASE6] Error afectando inventario: {e}")
+            orden = cur.fetchone()
+            if not orden or orden['EstatusOrden'] != 'CERRADA':
+                raise ValueError('ORDEN_NO_CERRADA_O_NO_AUTORIZADA')
+            base_kg = Decimal(str(orden.get('CantidadBaseReal') or 0))
+            if base_kg <= 0 or not orden.get('UnidadNegocioID'):
+                raise ValueError('CANTIDAD_O_UNIDAD_CANONICA_REQUERIDA')
+            try:
+                sucursal = int(orden['SucursalID'])
+                almacen_origen = int(orden['AlmacenOrigenID'])
+                almacen_destino = int(orden['AlmacenDestinoID'])
+            except (TypeError, ValueError, KeyError):
+                raise ValueError('ALMACENES_CANONICOS_REQUERIDOS')
+            if min(sucursal, almacen_origen, almacen_destino) <= 0:
+                raise ValueError('ALMACENES_CANONICOS_INVALIDOS')
+            cur.execute("""
+                SELECT u.codigo,u.server_id,u.system_type,u.empresa_id,e.EmpresaID
+                FROM dbo.Unidades_Negocio u
+                INNER JOIN dbo.Sistema_Empresas e
+                    ON UPPER(LTRIM(RTRIM(u.codigo)))=UPPER(LTRIM(RTRIM(e.CodigoEmpresa)))
+                WHERE u.id=%s AND ISNULL(u.activo,1)=1 AND e.Activo=1
+            """, (str(orden['UnidadNegocioID']),))
+            units = cur.fetchall()
+            if len(units) != 1:
+                raise ValueError('UNIDAD_EMPRESA_NO_RESUELTA')
+            unit = units[0]
+            if not unit.get('empresa_id') or str(unit['empresa_id']).lower() != str(orden['EmpresaID']).lower():
+                raise ValueError('EMPRESA_UNIDAD_INCONSISTENTE')
+            empresa = int(unit['EmpresaID'])
+            cur.execute("""
+                SELECT AlmacenID FROM dbo.Inventario_Almacenes WITH (UPDLOCK, HOLDLOCK)
+                WHERE AlmacenID IN (%s,%s) AND EmpresaID=%s AND SucursalID=%s AND Activo=1
+            """, (almacen_origen, almacen_destino, empresa, sucursal))
+            valid_warehouses = {int(x['AlmacenID']) for x in cur.fetchall()}
+            if valid_warehouses != {almacen_origen, almacen_destino}:
+                raise ValueError('ALMACEN_EMPRESA_SUCURSAL_INCONSISTENTE')
+            def resolve_product(code):
+                cur.execute("""
+                    SELECT ProductoID FROM dbo.Producto_Catalogo
+                    WHERE CodigoProducto=%s AND Activo=1
+                    UNION
+                    SELECT ProductoID FROM dbo.Producto_MapeoOrigen
+                    WHERE ServerID=%s AND UPPER(SystemType)=UPPER(%s)
+                      AND CodigoFuente=%s AND Activo=1
+                """, (code, str(unit['server_id']), unit['system_type'], code))
+                ids = {int(x['ProductoID']) for x in cur.fetchall() if x['ProductoID'] is not None}
+                if len(ids) != 1:
+                    raise ValueError('PRODUCTO_SIN_MAPEO_UNICO:' + str(code))
+                return next(iter(ids))
+            def movement_type(code):
+                cur.execute("""
+                    SELECT TipoMovimientoID FROM dbo.Inventario_TipoMovimiento
+                    WHERE Codigo=%s AND Activo=1
+                """, (code,))
+                ids = {int(x['TipoMovimientoID']) for x in cur.fetchall()}
+                if len(ids) != 1:
+                    raise ValueError('TIPO_MOVIMIENTO_NO_CONFIGURADO:' + code)
+                return next(iter(ids))
+            base_product = resolve_product(orden['InsumoBaseCodigo'])
+            salida = movement_type('SALIDA_PRODUCCION')
+            entrada = movement_type('ENTRADA_PRODUCCION')
+            if salida == entrada:
+                raise ValueError('TIPOS_MOVIMIENTO_DUPLICADOS')
+            cur.execute("""
+                SELECT ExistenciaID,ExistenciaActual,CostoPromedio
+                FROM dbo.Inventario_Existencias WITH (UPDLOCK, HOLDLOCK)
+                WHERE SucursalID=%s AND AlmacenID=%s AND ProductoID=%s
+                  AND PresentacionProductoID IS NULL
+            """, (sucursal, almacen_origen, base_product))
+            stocks = cur.fetchall()
+            if len(stocks) != 1:
+                raise ValueError('EXISTENCIA_ORIGEN_NO_UNICA_O_NO_EXISTE')
+            stock = stocks[0]
+            costo_origen = Decimal(str(stock['CostoPromedio'] or 0))
+            existencia_origen = Decimal(str(stock['ExistenciaActual'] or 0))
+            if existencia_origen < base_kg or costo_origen < 0:
+                raise ValueError('EXISTENCIA_INSUFICIENTE_O_COSTO_INVALIDO')
+            cur.execute("SELECT * FROM dbo.Tablajeria_CosteoProduccion WHERE OrdenID=%s", (orden_id,))
+            costeo = cur.fetchone()
+            if not costeo:
+                raise ValueError('COSTEO_PREVIO_REQUERIDO')
+            if abs(Decimal(str(costeo['CostoUnitarioInsumo']))-costo_origen) > Decimal('0.000001'):
+                raise ValueError('COSTO_BASE_NO_CONCILIA_SQL')
+            cur.execute("""
+                SELECT ProductoCodigo,TipoDerivado,CantidadProducida,CostoAsignado,EsInventariable
+                FROM dbo.Tablajeria_CosteoDetalle WHERE CosteoID=%s
+            """, (costeo['CosteoID'],))
+            lines = cur.fetchall()
+            if not lines:
+                raise ValueError('COSTOS_DERIVADOS_AUSENTES')
+            merma_extra = Decimal('0') if any(x['TipoDerivado']=='MERMA' for x in lines) else Decimal(str(orden.get('MermaRealKg') or 0))
+            kilos = sum((Decimal(str(x['CantidadProducida'] or 0)) for x in lines), Decimal('0')) + merma_extra
+            if kilos.quantize(Decimal('0.001')) != base_kg.quantize(Decimal('0.001')):
+                raise ValueError('BALANCE_KG_DESCUADRADO')
+            total = Decimal(str(costeo['CostoTotalProduccion'] or 0))
+            suma_costos = sum((Decimal(str(x['CostoAsignado'] or 0)) for x in lines), Decimal('0'))
+            if suma_costos.quantize(Decimal('0.01')) != total.quantize(Decimal('0.01')):
+                raise ValueError('BALANCE_COSTOS_DESCUADRADO')
+            if any(x['TipoDerivado']=='MERMA' and Decimal(str(x['CostoAsignado'] or 0))!=0 for x in lines):
+                raise ValueError('MERMA_CON_COSTO_NO_CERO')
+            ref = 'TABLAJERIA_PRODUCCION'
+            folio = str(orden['FolioOrden'])
+            if not folio or len(folio)>30:
+                raise ValueError('FOLIO_REFERENCIA_INVALIDO')
+            cur.execute("""
+                SELECT MovimientoID,TipoMovimientoID
+                FROM dbo.Inventario_Movimientos WITH (UPDLOCK, HOLDLOCK)
+                WHERE ReferenciaTipo=%s AND FolioReferencia=%s
+                  AND EmpresaID=%s AND SucursalID=%s
+            """, (ref, folio, empresa, sucursal))
+            existing = cur.fetchall()
+            if existing:
+                if (orden.get('MovimientoInventarioGenerado') and len(existing)==2
+                    and {int(x['TipoMovimientoID']) for x in existing}=={salida,entrada}):
+                    return {'orden_id':orden_id,'idempotente':True,'movimientos_generados':0}
+                raise ValueError('MOVIMIENTOS_CANONICOS_PARCIALES')
+            if orden.get('MovimientoInventarioGenerado') or self._fetch_existing_inventory_movements(cur, orden_id):
+                raise ValueError('MOVIMIENTOS_LEGACY_SIN_CONCILIAR')
+            derivados = []
+            for line in lines:
+                if line['TipoDerivado']=='MERMA':
+                    continue
+                if not line['EsInventariable']:
+                    raise ValueError('DERIVADO_NO_INVENTARIABLE_SIN_TRATAMIENTO')
+                kg = Decimal(str(line['CantidadProducida'] or 0))
+                valor = Decimal(str(line['CostoAsignado'] or 0))
+                if kg<=0 or valor<0:
+                    raise ValueError('DERIVADO_PESO_O_VALOR_INVALIDO')
+                prod = resolve_product(line['ProductoCodigo'])
+                if prod == base_product and almacen_origen == almacen_destino:
+                    raise ValueError('DERIVADO_IDENTICO_AL_BASE')
+                cur.execute("""
+                    SELECT ExistenciaID,ExistenciaActual,CostoPromedio
+                    FROM dbo.Inventario_Existencias WITH (UPDLOCK, HOLDLOCK)
+                    WHERE SucursalID=%s AND AlmacenID=%s AND ProductoID=%s
+                      AND PresentacionProductoID IS NULL
+                """, (sucursal, almacen_destino, prod))
+                target = cur.fetchall()
+                if len(target)>1:
+                    raise ValueError('DERIVADO_EXISTENCIAS_AMBIGUAS')
+                derivados.append((prod,kg,valor,target[0] if target else None))
+            if not derivados:
+                raise ValueError('SIN_ENTRADAS_DERIVADAS')
+            fecha = self._now_utc()
+            def post_movement(kind,almacen,items):
+                cur.execute("""
+                    INSERT INTO dbo.Inventario_Movimientos
+                      (TipoMovimientoID,EmpresaID,SucursalID,AlmacenID,FechaMovimiento,
+                       ReferenciaTipo,FolioReferencia,Activo,CreatedAt)
+                    OUTPUT INSERTED.MovimientoID
+                    VALUES (%s,%s,%s,%s,%s,%s,%s,1,%s)
+                """, (kind,empresa,sucursal,almacen,fecha,ref,folio,fecha))
+                created=cur.fetchone()
+                mid=created['MovimientoID'] if isinstance(created,dict) else created[0]
+                for prod,kg,valor in items:
+                    cur.execute("""
+                        INSERT INTO dbo.Inventario_MovimientosDetalle
+                          (MovimientoID,ProductoID,Cantidad,CostoUnitario,CreatedAt)
+                        VALUES (%s,%s,%s,%s,%s)
+                    """,(mid,prod,kg,(valor/kg).quantize(Decimal('0.000001')),fecha))
+            post_movement(salida,almacen_origen,[(base_product,base_kg,base_kg*costo_origen)])
+            post_movement(entrada,almacen_destino,[(d[0],d[1],d[2]) for d in derivados])
+            cur.execute("""
+                UPDATE dbo.Inventario_Existencias SET ExistenciaActual=%s
+                WHERE ExistenciaID=%s AND ExistenciaActual>=%s
+            """,(existencia_origen-base_kg,stock['ExistenciaID'],base_kg))
+            if cur.rowcount!=1:
+                raise ValueError('SALIDA_SIN_EXISTENCIA_O_CONCURRENCIA')
+            for prod,kg,valor,target in derivados:
+                if target:
+                    previo=Decimal(str(target['ExistenciaActual'] or 0))
+                    costo_previo=Decimal(str(target['CostoPromedio'] or 0))
+                    if previo<0 or costo_previo<0:
+                        raise ValueError('EXISTENCIAS_DERIVADO_INVALIDAS')
+                    nuevo=previo+kg
+                    unit_cost=(previo*costo_previo+valor)/nuevo
+                    cur.execute("""
+                        UPDATE dbo.Inventario_Existencias
+                        SET ExistenciaActual=%s,CostoPromedio=%s WHERE ExistenciaID=%s
+                    """,(nuevo,unit_cost.quantize(Decimal('0.000001')),target['ExistenciaID']))
+                    if cur.rowcount!=1:
+                        raise ValueError('ENTRADA_CONCURRENCIA')
+                else:
+                    cur.execute("""
+                        INSERT INTO dbo.Inventario_Existencias
+                          (EmpresaID,SucursalID,AlmacenID,ProductoID,PresentacionProductoID,
+                           ExistenciaActual,CostoPromedio)
+                        VALUES (%s,%s,%s,%s,NULL,%s,%s)
+                    """,(empresa,sucursal,almacen_destino,prod,kg,
+                          (valor/kg).quantize(Decimal('0.000001'))))
+            cur.execute("""
+                UPDATE dbo.Operaciones_Tablaje_Ordenes
+                SET MovimientoInventarioGenerado=1,AfectaInventario=1,FechaModificacionUTC=%s
+                WHERE OrdenID=%s AND MovimientoInventarioGenerado=0
+            """,(fecha,orden_id))
+            if cur.rowcount!=1:
+                raise ValueError('MOVIMIENTO_YA_REGISTRADO')
+            if owns_connection:
+                conn.commit()
+            return {'orden_id':orden_id,'idempotente':False,'movimientos_generados':2,
+                    'kg_salida':float(base_kg),'kg_entradas':float(sum((d[1] for d in derivados),Decimal('0'))),
+                    'kg_merma':float(base_kg-sum((d[1] for d in derivados),Decimal('0'))),
+                    'costo_total':float(total)}
+        except Exception:
+            if owns_connection:
+                conn.rollback()
             raise
         finally:
-            conn.close()
-    
+            if owns_connection:
+                conn.close()
+
     # =========================================================================
     # COSTEO DE PRODUCCIÓN
     # =========================================================================
