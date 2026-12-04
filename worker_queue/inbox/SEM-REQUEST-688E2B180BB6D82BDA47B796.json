@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "tools/mirror_sync/worker_cross_domain_handoff.py",
+          "tools/mirror_sync/worker_repair_planner.py",
+          "backend/tests/test_worker_repair_planner_canonical_ingress_capability.py",
+          "backend/tests/test_worker_universal_multichat_handoff_p1.py",
+          "backend/tests/test_worker_universal_multichat_handoff_p2.py"
+        ],
+        "search_terms": [
+          "register_handoff_successor",
+          "_validate_existing_successor_registration",
+          "existing_handoff_id",
+          "CANONICAL_INGRESS_IMPORT_ANCHOR_DRIFT",
+          "_canonical_job_ingress_recipe",
+          "canonical_ingress"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-688E2B180BB6D82BDA47B796",
+  "mode": "READ_ONLY",
+  "objective": "Auditoría READ_ONLY exacta para preparar WORKER-CORE-HANDOFF-REPAIR-GATE-R1. Recuperar SHA-256 y base HEAD de los archivos propietarios; demostrar el contrato actual de register_handoff_successor/_validate_existing_successor_registration y _canonical_job_ingress_recipe, el import anchor que dispara CANONICAL_INGRESS_IMPORT_ANCHOR_DRIFT y las dos pruebas fallidas. No modificar, no repetir auditorías amplias.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
