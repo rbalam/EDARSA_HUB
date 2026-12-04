@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "base_sha": "b1f57d2bd9a2b3adece63a90554d195ff57577a0",
+  "checks": [
+    {
+      "request": {
+        "max_results": 10,
+        "paths": [
+          "tools/mirror_sync/worker_cross_domain_handoff.py",
+          "tools/mirror_sync/repository_contract_audit.py",
+          "tools/mirror_sync/worker_result_semantic_extract.py"
+        ],
+        "search_terms": [
+          "evaluate_handoff_semantic_satisfaction",
+          "file_sha256",
+          "ALLOWED_REPOSITORY_ENTRY_KEYS"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "WORKER-M4-E2E-REPO-SHA256-AUDIT-READONLY-R1",
+  "mode": "READ_ONLY",
+  "objective": "Certificacion E2E M4: verificar en vivo la emision y preservacion sanitizada de file_sha256, sha256, size_bytes y head_sha en repository_contract_audit y worker_result_semantic_extract.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "antigravity-worker-m4-certification",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
