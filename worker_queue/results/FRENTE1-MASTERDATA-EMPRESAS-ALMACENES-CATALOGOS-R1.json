@@ -1,0 +1,37 @@
+{
+  "base_sha": "98b13efde8ba38df9164b5a6e9fc9977a3cbaaa5",
+  "blockers": [
+    "check_failed:pytest"
+  ],
+  "candidate_sha": "2af425190bfefae7ff4aaa08a3e07069d2f10382",
+  "certification": "NOT_CERTIFIED",
+  "completed_at_utc": "2026-12-04T03:49:23Z",
+  "execution_base_sha": "98b13efde8ba38df9164b5a6e9fc9977a3cbaaa5",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [
+    "backend/modules/catalogos/repository.py",
+    "backend/modules/catalogos/routes.py",
+    "backend/modules/catalogos/schemas.py",
+    "backend/modules/configuracion/repositories/config_asignaciones_repository.py",
+    "backend/modules/configuracion/routes/config_asignaciones_routes.py",
+    "backend/modules/configuracion/services/almacenes_sync_service.py",
+    "backend/modules/sistema/estructura_service.py",
+    "backend/tests/test_frente1_master_data_empresas_almacenes_contract.py"
+  ],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "FRENTE1-MASTERDATA-EMPRESAS-ALMACENES-CATALOGOS-R1",
+  "percent_complete": 80,
+  "production_touched": false,
+  "published_at_utc": "2026-12-04T03:49:33Z",
+  "quality_gate": "FAIL",
+  "requested_base_sha": "98b13efde8ba38df9164b5a6e9fc9977a3cbaaa5",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-04T03:49:19Z",
+  "status": "GIT_TESTS_FAILED",
+  "summary_es": "La orden de ChatGPT no se integro porque una validacion o candado fallo. El worker se detuvo sin ampliar el alcance y sin tocar Produccion.",
+  "tests": "FAIL",
+  "work_completion": "NOT_CERTIFIED"
+}
