@@ -1,0 +1,62 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 50,
+        "paths": [
+          "backend/modules/compras/",
+          "backend/modules/fase2_operativo/",
+          "backend/tests/",
+          "frontend/src/pages/Compras.js",
+          "frontend/src/components/compras/"
+        ],
+        "search_terms": [
+          "crear_orden",
+          "crear_pedido",
+          "crear_recepcion",
+          "registrar_recepcion",
+          "confirmar_recepcion",
+          "autorizar_pedido",
+          "procesar_pedido_operativo",
+          "test_crear_orden",
+          "test_crear_pedido",
+          "test_crear_recepcion",
+          "test_recepcion",
+          "test_compra",
+          "idempotency_key",
+          "crearOrden",
+          "crearPedido",
+          "registrarRecepcion",
+          "confirmarRecepcion"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-3D4581B80CD1FD9F286CEE8A",
+  "mode": "READ_ONLY",
+  "objective": "Inspección diferencial nueva, no repetir inventario de tablas, sincronización ni auditorías previas certificadas: localizar exclusivamente contratos de escritura nativa y pruebas/acciones UI de solicitud, creación OC, autorización, recepción y control idempotente para preparar suite E2E UX P0. Distinguir operaciones nativas, sincronizadas y solo consulta; devolver rutas, símbolos y pruebas específicas existentes, no acreditar ejecución funcional por coincidencias estáticas. No SQL, no mutaciones, no Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMPRAS",
+    "conflict_domains": [
+      "COMPRAS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
