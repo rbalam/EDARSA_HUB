@@ -255,7 +255,7 @@ const CentroControl = () => {
     }
     try {
       toast.loading('Enviando email de prueba...');
-      await api.post('/centro-control/notificaciones/email/test', { recipient: emailActivo.destinatario });
+      await api.post('/centro-control/email/test', { recipient: emailActivo.destinatario });
       toast.dismiss();
       toast.success('Email de prueba enviado');
     } catch (err) {
@@ -273,7 +273,7 @@ const CentroControl = () => {
     }
     try {
       toast.loading('Enviando WhatsApp de prueba...');
-      await api.post('/centro-control/notificaciones/whatsapp/test', { recipient: waActivo.destinatario });
+      await api.post('/centro-control/whatsapp/test', { recipient: waActivo.destinatario });
       toast.dismiss();
       toast.success('WhatsApp de prueba enviado');
     } catch (err) {

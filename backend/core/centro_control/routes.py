@@ -436,7 +436,7 @@ async def obtener_resumen_ejecutivo(current_user: Dict = Depends(require_explici
 @router.post("/regresiones")
 async def ejecutar_checks_regresion(
     request: RegressionCheckRequest = None,
-    current_user: Dict = Depends(require_explicit_permission("CENTRO_CONTROL_VER"))
+    current_user: Dict = Depends(require_explicit_permission("CENTRO_CONTROL_EJECUTAR"))
 ):
     """
     Ejecuta los checks de regresión para todos los módulos o los especificados.
@@ -608,7 +608,7 @@ async def obtener_alertas(
 @router.post("/alertas/acknowledge")
 async def reconocer_alerta(
     request: AlertAcknowledgeRequest,
-    current_user: Dict = Depends(require_explicit_permission("CENTRO_CONTROL_VER"))
+    current_user: Dict = Depends(require_explicit_permission("CENTRO_CONTROL_EDITAR"))
 ):
     """
     Reconoce (acknowledge) una alerta para indicar que fue revisada.
@@ -690,10 +690,12 @@ async def obtener_matriz_resolucion(current_user: Dict = Depends(require_explici
 # ============================================================================
 
 @router.get("/ping")
-async def ping_centro_control():
+async def ping_centro_control(
+    current_user: Dict = Depends(require_explicit_permission("CENTRO_CONTROL_VER"))
+):
     """
     Endpoint de health check para el Centro de Control.
-    No requiere autenticación.
+    Requiere autenticación y permiso explícito CENTRO_CONTROL_VER.
     """
     return {
         "status": "ok",
@@ -931,7 +933,7 @@ async def obtener_estado_jobs(current_user: Dict = Depends(require_explicit_perm
 @router.post("/jobs")
 async def crear_scheduler_job(
     payload: SchedulerJobCreateRequest,
-    current_user: Dict = Depends(require_explicit_permission("CENTRO_CONTROL_VER"))
+    current_user: Dict = Depends(require_explicit_permission("CENTRO_CONTROL_EDITAR"))
 ):
     """Crea/actualiza un job SQL-first visible desde Centro de Control."""
     try:
@@ -1047,7 +1049,7 @@ async def crear_scheduler_job(
 async def ejecutar_scheduler_job_manual(
     job_id: str,
     payload: SchedulerJobRunRequest = SchedulerJobRunRequest(),
-    current_user: Dict = Depends(require_explicit_permission("CENTRO_CONTROL_VER"))
+    current_user: Dict = Depends(require_explicit_permission("CENTRO_CONTROL_EJECUTAR"))
 ):
     """Ejecuta manualmente un job permitido desde Centro de Control."""
     try:
@@ -1165,7 +1167,7 @@ async def obtener_bitacora(
 @router.post("/bitacora")
 async def registrar_cambio_bitacora(
     request: BitacoraEntryRequest,
-    current_user: Dict = Depends(require_explicit_permission("CENTRO_CONTROL_VER"))
+    current_user: Dict = Depends(require_explicit_permission("CENTRO_CONTROL_EDITAR"))
 ):
     """
     Registra un cambio en la bitácora del sistema.
@@ -1500,7 +1502,7 @@ async def websocket_status(current_user: Dict = Depends(require_explicit_permiss
 @router.post("/notificar/alerta-critica")
 async def notificar_alerta_critica(
     alerta: Dict[str, Any],
-    current_user: Dict = Depends(require_explicit_permission("CENTRO_CONTROL_VER"))
+    current_user: Dict = Depends(require_explicit_permission("CENTRO_CONTROL_EJECUTAR"))
 ):
     """
     Envía una notificación de alerta crítica a todos los clientes conectados.
@@ -1516,7 +1518,7 @@ async def notificar_alerta_critica(
 
 
 @router.post("/notificar/test")
-async def notificar_test(current_user: Dict = Depends(require_explicit_permission("CENTRO_CONTROL_VER"))):
+async def notificar_test(current_user: Dict = Depends(require_explicit_permission("CENTRO_CONTROL_EJECUTAR"))):
     """
     Envía una notificación de prueba a todos los clientes conectados.
     """
@@ -1562,7 +1564,7 @@ async def obtener_config_email(current_user: Dict = Depends(require_explicit_per
 @router.post("/email/test")
 async def enviar_email_prueba(
     recipient: Optional[str] = None,
-    current_user: Dict = Depends(require_explicit_permission("CENTRO_CONTROL_VER"))
+    current_user: Dict = Depends(require_explicit_permission("CENTRO_CONTROL_EJECUTAR"))
 ):
     """
     Envía un email de prueba para verificar la configuración SMTP.
@@ -1583,7 +1585,7 @@ async def enviar_email_prueba(
 @router.post("/email/alerta-critica")
 async def enviar_alerta_critica_email(
     alerta: Dict[str, Any],
-    current_user: Dict = Depends(require_explicit_permission("CENTRO_CONTROL_VER"))
+    current_user: Dict = Depends(require_explicit_permission("CENTRO_CONTROL_EJECUTAR"))
 ):
     """
     Envía una alerta crítica por email a todos los destinatarios configurados.
@@ -1633,7 +1635,7 @@ async def obtener_config_whatsapp(current_user: Dict = Depends(require_explicit_
 @router.post("/whatsapp/test")
 async def enviar_whatsapp_prueba(
     recipient: Optional[str] = None,
-    current_user: Dict = Depends(require_explicit_permission("CENTRO_CONTROL_VER"))
+    current_user: Dict = Depends(require_explicit_permission("CENTRO_CONTROL_EJECUTAR"))
 ):
     """
     Envía un mensaje WhatsApp de prueba para verificar la configuración de Twilio.
@@ -1657,7 +1659,7 @@ async def enviar_whatsapp_prueba(
 @router.post("/whatsapp/alerta-critica")
 async def enviar_alerta_critica_whatsapp(
     alerta: Dict[str, Any],
-    current_user: Dict = Depends(require_explicit_permission("CENTRO_CONTROL_VER"))
+    current_user: Dict = Depends(require_explicit_permission("CENTRO_CONTROL_EJECUTAR"))
 ):
     """
     Envía una alerta crítica por WhatsApp a todos los destinatarios configurados.
@@ -1768,7 +1770,7 @@ async def resumen_destinatarios(current_user: Dict = Depends(require_explicit_pe
 @router.post("/destinatarios")
 async def crear_destinatario(
     request: RecipientCreateRequest,
-    current_user: Dict = Depends(require_explicit_permission("CENTRO_CONTROL_VER"))
+    current_user: Dict = Depends(require_explicit_permission("CENTRO_CONTROL_EDITAR"))
 ):
     """
     Agrega un nuevo destinatario de alertas.
@@ -1803,7 +1805,7 @@ async def crear_destinatario(
 async def actualizar_destinatario(
     recipient_id: str,
     request: RecipientUpdateRequest,
-    current_user: Dict = Depends(require_explicit_permission("CENTRO_CONTROL_VER"))
+    current_user: Dict = Depends(require_explicit_permission("CENTRO_CONTROL_EDITAR"))
 ):
     """
     Actualiza un destinatario existente.
@@ -1833,7 +1835,7 @@ async def actualizar_destinatario(
 @router.delete("/destinatarios/{recipient_id}")
 async def eliminar_destinatario(
     recipient_id: str,
-    current_user: Dict = Depends(require_explicit_permission("CENTRO_CONTROL_VER"))
+    current_user: Dict = Depends(require_explicit_permission("CENTRO_CONTROL_EDITAR"))
 ):
     """
     Elimina un destinatario de alertas.
