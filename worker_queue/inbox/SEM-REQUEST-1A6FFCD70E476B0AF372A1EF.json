@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 80,
+        "paths": [
+          "backend/modules/",
+          "frontend/src/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "Sistema_Empresas",
+          "EmpresaCreate",
+          "EmpresaUpdate",
+          "EmpresaSelector",
+          "EmpresaSelect",
+          "crear_empresa",
+          "actualizar_empresa",
+          "empresas-disponibles",
+          "useEmpresas"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-1A6FFCD70E476B0AF372A1EF",
+  "mode": "READ_ONLY",
+  "objective": "Gate2 MDM: identificar exclusivamente CRUD del catálogo de empresas, sus formularios/selectores frontend, validaciones de obligatoriedad, endpoints, tablas y pruebas; contrastar con contrato Gate1 certificado SEM-REQUEST-F166C4D7091DF1D4AEF65138. Localizar rutas precisas para reparación, sin repetir auditoría de resolvers ni alta servidores MPro/almacenes. No modificar código ni SQL.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "MASTER_DATA",
+    "conflict_domains": [
+      "MASTER_DATA"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
