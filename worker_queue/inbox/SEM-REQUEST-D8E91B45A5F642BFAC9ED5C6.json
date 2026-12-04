@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 80,
+        "paths": [
+          "tools/mirror_sync/worker_cross_domain_handoff.py",
+          "backend/tests/test_worker_universal_multichat_handoff_p2.py"
+        ],
+        "search_terms": [
+          "HANDOFF_SUCCESSOR_ID_FIELDS_INVALID",
+          "successor_spec",
+          "existing_handoff_id",
+          "register_handoff_successor",
+          "source_job_id",
+          "resolution_job_id",
+          "dependency_id"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-D8E91B45A5F642BFAC9ED5C6",
+  "mode": "READ_ONLY",
+  "objective": "Auditoría READ_ONLY muy focalizada del contrato exacto de registro de sucesor en worker_cross_domain_handoff y de su prueba canónica. Recuperar el esquema mínimo de successor_spec y las condiciones de source_job_id/resolution_job_id/dependency_id para actualizar un handoff existente. No modificar ni repetir la auditoría general.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
