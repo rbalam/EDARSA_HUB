@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "tools/mirror_sync/",
+          "backend/modules/worker_mcp/",
+          "backend/modules/worker_ingress/",
+          "backend/modules/agent_harness/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "agent_handoffs",
+          "register_prepared_change_package",
+          "get_prepared_change_package",
+          "prepared_id",
+          "prepared_change_lifecycle",
+          "artifact_id"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-6947630FD28085BAB1E568AD",
+  "mode": "READ_ONLY",
+  "objective": "Auditar la interoperabilidad existente de paquetes preparados entre agentes AGY, Copilot, supervisor y MCP V4 para el caso MASTER_DATA G3B. Identificar contratos de registro GET PREPARE, lookup por handoff/request_key, transporte autenticado de artefactos, control de ownership TTL SHA256 RBAC y limites de lectura. Recuperar rutas y pruebas existentes; diferenciar brecha de ingreso autenticado y brecha de registro/recuperacion. No leer archivos temporales arbitrarios, secretos ni modificar codigo o Produccion. Reutilizar auditorias previas de Consent Bridge y Agent Harness.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
