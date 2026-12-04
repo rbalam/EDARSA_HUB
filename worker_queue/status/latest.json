@@ -1,14 +1,14 @@
 {
   "ahead_count": 0,
-  "behind_count": 0,
+  "behind_count": 1,
   "branch": "Edarsahub_Desarrollo",
-  "convergence_status": "SYNC",
-  "development_sha": "1e632785aefb431e614e27081e77b667ac9a4f35",
-  "generated_at_utc": "2026-12-04T09:11:24Z",
+  "convergence_status": "REMOTE_AHEAD_ONLY",
+  "development_sha": "b4d4e255f3fa07ca00d83c958664058e8dbf72de",
+  "generated_at_utc": "2026-12-04T09:12:49Z",
   "history": {
     "done_total_local": 3108,
     "pending_total_local": 0,
-    "processing_total_local": 0,
+    "processing_total_local": 1,
     "rejected_total_local": 1493,
     "results_total_local": 1655
   },
@@ -16,52 +16,52 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 953,
+      "age_seconds": 1038,
       "job_id": "SEM-REQUEST-8AF0595CBDC58097877AC3FB",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1915,
+      "age_seconds": 2000,
       "job_id": "WORKER-M4-COMPRAS-PYTEST-SUITE-HERMETIC-FIX-R2",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3427,
+      "age_seconds": 3511,
       "job_id": "WORKER-M4-E2E-COMPRAS-PYTEST-SUITE-READONLY-R2",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1810,
+      "age_seconds": 1894,
       "job_id": "WORKER-M4-E2E-COMPRAS-PYTEST-SUITE-READONLY-R3",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3548,
-      "job_id": "WORKER-M4-READONLY-PYTEST-ISOLATED-WORKTREE-R1",
+      "age_seconds": 18,
+      "job_id": "WORKER-M4-INTEROP-AGENT-INGRESS-PREPARED-GET-R1",
       "reason": null,
-      "state": "RESULT_READY"
+      "state": "RUNNING"
     }
   ],
   "local_development_sha": "1e632785aefb431e614e27081e77b667ac9a4f35",
   "oldest_pending_age_seconds": 0,
   "production_touched": false,
   "queue_blocked": 0,
-  "queue_depth": 0,
+  "queue_depth": 1,
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 5,
-  "queue_running": 0,
-  "remote_development_sha": "1e632785aefb431e614e27081e77b667ac9a4f35",
+  "queue_result_ready_recent": 4,
+  "queue_running": 1,
+  "remote_development_sha": "b4d4e255f3fa07ca00d83c958664058e8dbf72de",
   "runtime": {
-    "current_job_id": null,
+    "current_job_id": "WORKER-M4-INTEROP-AGENT-INGRESS-PREPARED-GET-R1",
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-04T09:11:06Z",
-    "last_receive_utc": "2026-12-04T09:11:22Z",
+    "last_cycle_utc": "2026-12-04T09:12:36Z",
+    "last_receive_utc": "2026-12-04T09:12:31Z",
     "last_terminal_utc": "2026-12-04T08:55:30Z",
     "pid": "536403",
     "runtime_fingerprint": {
