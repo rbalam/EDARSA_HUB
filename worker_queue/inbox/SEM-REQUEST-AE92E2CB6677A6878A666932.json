@@ -1,0 +1,54 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/",
+          "backend/core/",
+          "frontend/src/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "softrestaurant",
+          "fecha_vencimiento",
+          "fecha_documento",
+          "cuenta_contable",
+          "observaciones",
+          "folio_factura",
+          "workflow",
+          "onContextMenu",
+          "whatsapp",
+          "autorizacion"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-AE92E2CB6677A6878A666932",
+  "mode": "READ_ONLY",
+  "objective": "GATE0: auditar capacidades existentes para edición contextual de entradas por compras SoftRestaurant: folio, observaciones, fecha documento, vencimiento, cuenta contable; identificar rutas, contratos, sincronización autorizada, RBAC, tareas, workflow, correo, WhatsApp, notificaciones solicitante y gerente, idempotencia y pruebas. No modificar archivos ni bases. Identificar brechas y reutilización.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_DOCUMENT_EDITION",
+    "conflict_domains": [
+      "FIN_DOCUMENT_EDITION"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
