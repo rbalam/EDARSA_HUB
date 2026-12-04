@@ -1,0 +1,55 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/",
+          "backend/core/",
+          "frontend/src/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "recurrencia",
+          "recurring_billing",
+          "billing_cycle",
+          "suscripcion",
+          "subscription_id",
+          "CRM_Contratos",
+          "next_billing",
+          "prorrateo",
+          "cargo_recurrente",
+          "facturacion_recurrente",
+          "Scheduler_DistributedLocks"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-0CD36FDDDED6A3E58A0AFCD1",
+  "mode": "READ_ONLY",
+  "objective": "Gate1C: auditar motor existente de recurrencias comerciales, contratos, suscripciones, cargos periodicos, prorrateo y Scheduler Universal. Identificar ownership, idempotencia, calendarios y dependencias. Reutilizar capacidades existentes, no repetir G0/G1A/G1B ni modificar archivos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_SALES",
+    "conflict_domains": [
+      "BOS_SALES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
