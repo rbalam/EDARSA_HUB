@@ -881,3 +881,72 @@ def test_r5b_reader_bridge_fails_closed_for_noncanonical_path_and_provenance(tmp
     denied_provenance, provenance_meta = module.read_artifact({"source_job_id": job_id})
     assert denied_provenance is None
     assert provenance_meta["source_result_read_status"] == "RESULT_READ_FAILED"
+
+
+
+def test_r5d_reader_bridge_accepts_canonical_source_result_path_without_explicit_job_id_and_rejects_traversal(tmp_path, monkeypatch):
+    import json
+    import subprocess
+    from tools.mirror_sync import worker_result_semantic_extract as module
+
+    job_id = "SEM-REQUEST-R5DPATHONLY000001"
+    path = f"worker_queue/results/{job_id}.json"
+    payload = {
+        "schema": "edarsahub.worker-result.v2",
+        "job_id": job_id,
+        "status": "READ_ONLY_COMPLETE",
+        "certification": "CERTIFIED_READ_ONLY",
+        "quality_gate": "PASS",
+        "tests": "PASS",
+        "percent_complete": 100,
+        "production_touched": False,
+        "files_changed": [],
+        "blockers": [],
+    }
+    work = tmp_path / "work"
+    bare = tmp_path / ".git" / "universal-worker-queue"
+    work.mkdir()
+    subprocess.run(["git", "init", str(work)], check=True, capture_output=True)
+    subprocess.run(["git", "-C", str(work), "config", "user.email", "worker@example.invalid"], check=True)
+    subprocess.run(["git", "-C", str(work), "config", "user.name", "Worker Test"], check=True)
+    target = work / path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(payload), encoding="utf-8")
+    subprocess.run(["git", "-C", str(work), "add", path], check=True)
+    subprocess.run(["git", "-C", str(work), "commit", "-m", "r5d fixture"], check=True, capture_output=True)
+    commit = subprocess.run(["git", "-C", str(work), "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+    blob = subprocess.run(["git", "-C", str(work), "rev-parse", f"HEAD:{path}"], check=True, capture_output=True, text=True).stdout.strip()
+
+    bare.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["git", "init", "--bare", str(bare)], check=True, capture_output=True)
+    subprocess.run(
+        ["git", f"--git-dir={bare}", "fetch", str(work), f"{commit}:refs/remotes/origin/worker/results"],
+        check=True,
+        capture_output=True,
+    )
+    monkeypatch.setattr(module, "ROOT", tmp_path)
+    monkeypatch.setattr(module, "REMOTE", "origin")
+    monkeypatch.setattr(module, "RESULT_BRANCH", "worker/results")
+
+    # Canonical ingress builder format: source_result with branch + path only
+    loaded, meta = module.read_artifact({
+        "source_result": {"branch": "worker/results", "path": path},
+    })
+    assert loaded is not None
+    assert loaded["job_id"] == job_id
+    assert meta["source_result_read_status"] == "RESULT_READ_OK"
+    assert meta["source_result_commit"] == commit
+    assert meta["source_result_blob_sha"] == blob
+
+    # Non-canonical / path traversal without explicit job_id must still fail closed
+    for bad_path in (
+        "../secrets.json",
+        "worker_queue/results/../secrets.json",
+        "worker_queue/results/sub/job.json",
+        "other/results/SEM-REQUEST-R5DPATHONLY000001.json",
+    ):
+        denied, bad_meta = module.read_artifact({
+            "source_result": {"branch": "worker/results", "path": bad_path},
+        })
+        assert denied is None
+        assert bad_meta["source_result_read_status"] == "RESULT_READ_FAILED"

@@ -178,10 +178,18 @@ def read_artifact(request: dict[str, Any]) -> tuple[dict[str, Any] | None, dict[
         src.get("job_id") or src.get("source_job_id") or request.get("source_job_id") or ""
     ).strip()
     branch = str(src.get("branch") or src.get("source_result_branch") or RESULT_BRANCH).strip()
-    expected_path = f"worker_queue/results/{job_id}.json"
-    supplied_path = str(
-        src.get("path") or src.get("source_result_path") or expected_path
+    raw_supplied_path = str(
+        src.get("path") or src.get("source_result_path") or ""
     ).strip()
+    if not job_id and raw_supplied_path:
+        canonical_match = re.fullmatch(
+            r"worker_queue/results/([A-Za-z0-9][A-Za-z0-9._-]{2,120})\.json",
+            raw_supplied_path,
+        )
+        if canonical_match:
+            job_id = canonical_match.group(1)
+    expected_path = f"worker_queue/results/{job_id}.json"
+    supplied_path = raw_supplied_path or expected_path
     commit_hint = str(
         src.get("commit") or src.get("source_result_commit") or ""
     ).strip()
