@@ -4,31 +4,43 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "96d64502ca55bd646031558851d9ad0f1e047c7b",
-  "generated_at_utc": "2026-12-04T07:28:50Z",
+  "generated_at_utc": "2026-12-04T07:30:15Z",
   "history": {
-    "done_total_local": 3094,
+    "done_total_local": 3095,
     "pending_total_local": 0,
     "processing_total_local": 0,
-    "rejected_total_local": 1489,
-    "results_total_local": 1637
+    "rejected_total_local": 1490,
+    "results_total_local": 1639
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 664,
+      "age_seconds": 27,
+      "job_id": "SEM-REQUEST-2CC2EA2FD27CB8E9FE576597",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 749,
       "job_id": "SEM-REQUEST-3D4581B80CD1FD9F286CEE8A",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 477,
+      "age_seconds": 561,
       "job_id": "SEM-REQUEST-80B0F31D89063DE8AA97EBF2",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 755,
+      "age_seconds": 52,
+      "job_id": "SEM-REQUEST-897E7FFD0DEC555918F2A83A",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 840,
       "job_id": "WORKER-M4-HANDOFF-SEMANTIC-SHA256-R1",
       "reason": null,
       "state": "RESULT_READY"
@@ -42,15 +54,15 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 3,
+  "queue_result_ready_recent": 5,
   "queue_running": 0,
   "remote_development_sha": "96d64502ca55bd646031558851d9ad0f1e047c7b",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-04T07:28:48Z",
-    "last_receive_utc": "2026-12-04T07:28:43Z",
-    "last_terminal_utc": "2026-12-04T07:20:53Z",
+    "last_cycle_utc": "2026-12-04T07:29:54Z",
+    "last_receive_utc": "2026-12-04T07:30:12Z",
+    "last_terminal_utc": "2026-12-04T07:29:47Z",
     "pid": "87",
     "runtime_fingerprint": {
       "active_worker_code_tree_sha": "e8288a2c0c7e047a32d84cc29b91ecd08ebd3f62",
