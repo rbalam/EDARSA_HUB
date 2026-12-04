@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-DB53CC2721F415F2126BF0F2"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-89824C9F67AF97ACE4204B36",
+  "mode": "READ_ONLY",
+  "objective": "Leer el detalle terminal del job existente SEM-REQUEST-DB53CC2721F415F2126BF0F2 para recuperar exclusivamente evidencia sanitizada sobre incidente Git/divergence guard, source lineage y repair linkage. No repetir auditorías ni ejecutar reparaciones.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "ARQ_COMMITS",
+    "conflict_domains": [
+      "ARQ_COMMITS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
