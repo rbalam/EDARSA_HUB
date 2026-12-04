@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "frontend/src/"
+        ],
+        "search_terms": [
+          "onContextMenu",
+          "ContextMenu",
+          "Compras_Recepciones",
+          "recepciones",
+          "entradas",
+          "folio_factura",
+          "fecha_vencimiento",
+          "cuenta_contable",
+          "crearSolicitud",
+          "mis-tareas"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-5359B124818B3E0AD2B2DCE5",
+  "mode": "READ_ONLY",
+  "objective": "G2B READ_ONLY: localizar puntos de integracion frontend para solicitar correccion contextual mediante clic derecho o accion accesible exclusivamente en ENTRADAS POR COMPRAS SoftRestaurant. Identificar pantallas de recepciones y CxP, componentes compartidos de tablas, menus contextuales, formularios de solicitudes y tareas existentes. Identificar contratos de API reutilizables y pruebas. No repetir auditorias G0 G1A G1B G2A ni inspeccionar esquema fisico SDK. No modificar archivos. Cinco campos cerrados folio factura, observaciones, fecha documento, vencimiento, cuenta contable; precarga automatica de contexto.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_DOCUMENT_EDITION",
+    "conflict_domains": [
+      "FIN_DOCUMENT_EDITION"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
