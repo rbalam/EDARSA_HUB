@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/",
+          "frontend/src/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "facturacion",
+          "recurrencia",
+          "cotizacion",
+          "remision",
+          "CFDI",
+          "autofacturacion",
+          "factura_global",
+          "suscripcion",
+          "NetPay"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-42C83DD4FFDF87D1D1A9FF09",
+  "mode": "READ_ONLY",
+  "objective": "Inventariar capacidades Lead-to-Cash existentes: CRM/ARM, cotizaciones, pedidos, remisiones, facturación, recurrencias, fiscal, autofacturación, factura global, cancelación, refacturación, portales B2B, TPV y conciliación. Identificar rutas, ownership, contratos, pruebas y brechas; clasificar reutilización y duplicados. Sin cambios ni producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_SALES",
+    "conflict_domains": [
+      "BOS_SALES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
