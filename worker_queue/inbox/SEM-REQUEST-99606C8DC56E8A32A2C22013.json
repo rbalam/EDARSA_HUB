@@ -1,0 +1,44 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "queries": [
+        {
+          "name": "worker_incident_exact_counts",
+          "sql": "SELECT COUNT_BIG(*) AS candidate_count, COALESCE(SUM(CASE WHEN SourceJobID=N'SEM-SECURITY_RBAC-DEVELOPMENT_MUTATION_BOUNDED-7A47FB4D95949732D977' THEN 1 ELSE 0 END),0) AS source_exact_count, COALESCE(SUM(CASE WHEN RepairJobID=N'SEM-REQUEST-59AB7E764A925AB7B7B67A56' THEN 1 ELSE 0 END),0) AS repair_exact_count, COALESCE(SUM(CASE WHEN SourceJobID=N'SEM-SECURITY_RBAC-DEVELOPMENT_MUTATION_BOUNDED-7A47FB4D95949732D977' AND RepairJobID=N'SEM-REQUEST-59AB7E764A925AB7B7B67A56' AND ProblemSignature=N'SIG:98ef3756c2b4f9a67cf2' AND CapabilityCode=N'DEVELOPMENT_MUTATION_BOUNDED' THEN 1 ELSE 0 END),0) AS complete_link_count FROM dbo.Sys_Worker_Incidents WHERE ProjectID IN (N'EDARSAHUB',N'EDARSAHUB-BOS') AND (SourceJobID=N'SEM-SECURITY_RBAC-DEVELOPMENT_MUTATION_BOUNDED-7A47FB4D95949732D977' OR RepairJobID=N'SEM-REQUEST-59AB7E764A925AB7B7B67A56' OR ProblemSignature=N'SIG:98ef3756c2b4f9a67cf2')"
+        },
+        {
+          "name": "worker_capability_exact_counts",
+          "sql": "SELECT COUNT_BIG(*) AS learned_capability_count, COALESCE(SUM(CASE WHEN SourceJobID=N'SEM-SECURITY_RBAC-DEVELOPMENT_MUTATION_BOUNDED-7A47FB4D95949732D977' AND CertifiedRepairJobID=N'SEM-REQUEST-59AB7E764A925AB7B7B67A56' AND ProblemSignature=N'SIG:98ef3756c2b4f9a67cf2' AND UPPER(ISNULL(CertificationStatus,N''))=N'CERTIFIED' THEN 1 ELSE 0 END),0) AS certified_registry_link_count FROM dbo.Sys_Worker_Capabilities WHERE CapabilityCode=N'DEVELOPMENT_MUTATION_BOUNDED' AND CapabilityKind=N'LEARNED_REPAIR'"
+        }
+      ],
+      "source": "EDARSAHUB",
+      "type": "sql_readonly_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-99606C8DC56E8A32A2C22013",
+  "mode": "READ_ONLY_SQL",
+  "objective": "Verificar por agregados SQL RBAC, sin exponer incident_id, si la firma recurrente histórica SIG:98ef3756c2b4f9a67cf2 enlaza exactamente el job fuente GIT_DIVERGENCE_BLOCKED con su resultado de reconciliación existente. Consulta solo lectura sellada; no crear incidentes ni reparaciones.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONSOLE",
+    "conflict_domains": [
+      "WORKER_CONSOLE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
