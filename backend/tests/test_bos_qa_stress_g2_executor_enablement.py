@@ -244,3 +244,63 @@ def test_universal_worker_v4_governance_ingress_and_dispatcher_contract() -> Non
     assert ev["certification_verdict"] == "CERTIFIED_ISOLATED_LOAD_PASS"
     assert ev["production_touched"] is False
     assert ev["sql_writes_attempted"] == 0
+
+
+def test_g7_separated_telemetry_and_integrity_or_telemetry_loss_emergency_stops() -> None:
+    # 1. Verify all separated Section 10 telemetry dimensions are emitted on real run
+    clean = qa_exec.execute_isolated_load_scenario({
+        "action": "EXECUTE_SCENARIO",
+        "synthetic_company_count": 20,
+        "scenarios": [100, 1_000],
+        "budgets": {"operations_per_tier_cap": 200, "wave_concurrency": 4},
+    })
+    assert clean["status"] == "PASS"
+    assert clean["summary_metrics"]["max_sustainable_capacity"] == 1_000
+    assert clean["summary_metrics"]["breaking_point_tier"] is None
+    assert clean["summary_metrics"]["total_sql_queries_real_db"] == 0
+    sep = clean["tier_results"][1]["separated_metrics"]
+    for key in (
+        "registered_users",
+        "authenticated_users",
+        "concurrent_users",
+        "attempted_transactions",
+        "confirmed_transactions",
+        "http_queries",
+        "sql_queries_synthetic",
+        "sql_queries_real_db",
+        "e2e_processes",
+        "cpu_user_seconds",
+        "cpu_system_seconds",
+        "cpu_utilization_pct",
+        "ram_rss_mb",
+        "network_bytes_simulated",
+        "sql_saturation_pct",
+    ):
+        assert key in sep
+    assert sep["registered_users"] == 1_000
+    assert sep["sql_queries_real_db"] == 0
+    assert sep["network_bytes_simulated"] > 0
+
+    # 2. Integrity error triggers immediate emergency stop
+    integ = qa_exec.execute_isolated_load_scenario({
+        "action": "EXECUTE_SCENARIO",
+        "synthetic_company_count": 10,
+        "scenarios": [100, 1_000],
+        "saturation_test_injection": {"trigger_at_tier": 1_000, "integrity_error": True},
+    })
+    assert integ["emergency_stop_triggered"] is True
+    assert integ["saturation_diagnosis"]["stop_reason"] == "INTEGRITY_ERROR_DETECTED"
+    assert integ["summary_metrics"]["breaking_point_tier"] == 1_000
+    assert integ["recovery_probe"]["recovery_verified"] is True
+
+    # 3. Telemetry loss triggers immediate emergency stop
+    tloss = qa_exec.execute_isolated_load_scenario({
+        "action": "EXECUTE_SCENARIO",
+        "synthetic_company_count": 10,
+        "scenarios": [100, 1_000],
+        "saturation_test_injection": {"trigger_at_tier": 1_000, "telemetry_loss": True},
+    })
+    assert tloss["emergency_stop_triggered"] is True
+    assert tloss["saturation_diagnosis"]["stop_reason"] == "TELEMETRY_LOSS_DETECTED"
+    assert tloss["summary_metrics"]["breaking_point_tier"] == 1_000
+    assert tloss["recovery_probe"]["recovery_verified"] is True

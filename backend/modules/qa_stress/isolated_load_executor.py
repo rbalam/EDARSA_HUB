@@ -294,7 +294,8 @@ def _execute_synthetic_operation(
     *,
     injected_fault_rate: float = 0.0,
     injected_delay_ms: float = 0.0,
-) -> tuple[bool, float, str | None]:
+    injected_integrity_error: bool = False,
+) -> tuple[bool, float, str | None, int]:
     """Execute one real, bounded, in-memory synthetic multi-tenant transaction (RBAC + ledger hash)."""
     t0 = time.perf_counter()
     if injected_delay_ms > 0.0:
@@ -305,14 +306,18 @@ def _execute_synthetic_operation(
     unit = units[op_index % len(units)]
     if not tenant.get("is_synthetic") or not unit.get("is_synthetic"):
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
-        return False, elapsed_ms, "ISOLATION_SYNTHETIC_FLAG_MISSING"
+        return False, elapsed_ms, "ISOLATION_SYNTHETIC_FLAG_MISSING", 0
+
+    if injected_integrity_error:
+        elapsed_ms = (time.perf_counter() - t0) * 1000.0
+        return False, elapsed_ms, "SYNTHETIC_INTEGRITY_ERROR_INJECTED", 0
 
     # Deterministic fault injection only when explicitly requested by saturation test
     if injected_fault_rate > 0.0:
         bucket = ((op_index * 2654435761) % 10_000) / 10_000.0
         if bucket < injected_fault_rate:
             elapsed_ms = (time.perf_counter() - t0) * 1000.0
-            return False, elapsed_ms, "SYNTHETIC_INJECTED_SATURATION_FAULT"
+            return False, elapsed_ms, "SYNTHETIC_INJECTED_SATURATION_FAULT", 0
 
     # Real CPU + serialization work representing RBAC scope check + synthetic invoice/ticket digest
     payload = {
@@ -323,10 +328,11 @@ def _execute_synthetic_operation(
         "amount_total": round(100.0 + (op_index % 997) * 1.16, 2),
         "currency": "MXN",
     }
-    digest = hashlib.sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()
+    encoded = json.dumps(payload, sort_keys=True).encode("utf-8")
+    digest = hashlib.sha256(encoded).hexdigest()
     ok = len(digest) == 64 and tenant_id.startswith(SYNTHETIC_TENANT_PREFIX)
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
-    return ok, elapsed_ms, None if ok else "SYNTHETIC_DIGEST_INVALID"
+    return ok, elapsed_ms, (None if ok else "SYNTHETIC_DIGEST_INVALID"), len(encoded)
 
 
 def _run_recovery_probe(tenants: list[dict[str, Any]]) -> dict[str, Any]:
@@ -335,7 +341,7 @@ def _run_recovery_probe(tenants: list[dict[str, Any]]) -> dict[str, Any]:
     latencies: list[float] = []
     errors = 0
     for i in range(probe_count):
-        ok, lat_ms, _ = _execute_synthetic_operation(i, tenants[i % len(tenants)])
+        ok, lat_ms, _, _ = _execute_synthetic_operation(i, tenants[i % len(tenants)])
         latencies.append(lat_ms)
         if not ok:
             errors += 1
@@ -423,14 +429,18 @@ def execute_isolated_load_scenario(request: Mapping[str, Any]) -> dict[str, Any]
         })
         return base_result
 
-    # EXECUTE_SCENARIO: Real measured execution with automatic emergency stop & recovery probe
+    # EXECUTE_SCENARIO: Real measured execution with separated telemetry, automatic emergency stop & recovery probe
     fault_cfg = request.get("saturation_test_injection")
     injected_fault_rate = 0.0
     injected_delay_ms = 0.0
+    injected_integrity_error = False
+    injected_telemetry_loss = False
     inject_on_tier: int | None = None
     if isinstance(fault_cfg, Mapping):
         injected_fault_rate = max(0.0, min(1.0, float(fault_cfg.get("fault_rate", 0.0))))
         injected_delay_ms = max(0.0, min(500.0, float(fault_cfg.get("delay_ms", 0.0))))
+        injected_integrity_error = bool(fault_cfg.get("integrity_error", False))
+        injected_telemetry_loss = bool(fault_cfg.get("telemetry_loss", False))
         raw_tier = fault_cfg.get("trigger_at_tier")
         inject_on_tier = int(raw_tier) if raw_tier is not None else None
 
@@ -438,19 +448,27 @@ def execute_isolated_load_scenario(request: Mapping[str, Any]) -> dict[str, Any]
     tier_results: list[dict[str, Any]] = []
     emergency_stop = False
     saturation_diagnosis: dict[str, Any] | None = None
+    breaking_point_tier: int | None = None
     total_ops_executed = 0
     total_ops_failed = 0
+    total_confirmed_tx = 0
+    total_network_bytes = 0
 
     for tier in scenarios:
         tier_t0 = time.perf_counter()
+        ru_start = resource.getrusage(resource.RUSAGE_SELF)
         ops_to_run = min(tier, budgets["operations_per_tier_cap"])
         cohort_scale = round(tier / float(ops_to_run), 4)
         apply_injection = (inject_on_tier is None) or (tier >= inject_on_tier)
         eff_fault = injected_fault_rate if apply_injection else 0.0
         eff_delay = injected_delay_ms if apply_injection else 0.0
+        eff_integrity = injected_integrity_error if apply_injection else False
+        eff_telemetry_loss = injected_telemetry_loss if apply_injection else False
 
         latencies_ms: list[float] = []
         failed_ops = 0
+        tier_network_bytes = 0
+        integrity_errors = 0
         error_reasons: dict[str, int] = {}
         wave_size = max(1, budgets["wave_concurrency"] * 4)
         tier_stopped_early = False
@@ -467,27 +485,41 @@ def execute_isolated_load_scenario(request: Mapping[str, Any]) -> dict[str, Any]
                         tenants[op_i % len(tenants)],
                         injected_fault_rate=eff_fault,
                         injected_delay_ms=eff_delay,
+                        injected_integrity_error=eff_integrity,
                     )
                     for op_i in range(idx, batch_end)
                 ]
                 for fut in futures:
-                    ok, lat_ms, err = fut.result()
-                    latencies_ms.append(lat_ms)
+                    ok, lat_ms, err, nbytes = fut.result()
+                    if not eff_telemetry_loss:
+                        latencies_ms.append(lat_ms)
+                    tier_network_bytes += nbytes
                     if not ok:
                         failed_ops += 1
                         key = str(err or "UNKNOWN_ERROR")
                         error_reasons[key] = error_reasons.get(key, 0) + 1
+                        if key in {
+                            "ISOLATION_SYNTHETIC_FLAG_MISSING",
+                            "SYNTHETIC_DIGEST_INVALID",
+                            "SYNTHETIC_INTEGRITY_ERROR_INJECTED",
+                        }:
+                            integrity_errors += 1
                 idx = batch_end
 
                 # Real-time emergency stop checks after each wave
-                done_ops = len(latencies_ms)
+                done_ops = idx
+                telemetry_samples = len(latencies_ms)
                 cur_err_rate = failed_ops / float(done_ops) if done_ops else 0.0
                 cur_sorted = sorted(latencies_ms)
                 cur_p95 = _percentile(cur_sorted, 95.0)
                 cur_rss = _rss_mb()
                 total_elapsed = time.perf_counter() - overall_t0
 
-                if cur_err_rate > budgets["max_error_rate"]:
+                if telemetry_samples < done_ops:
+                    stop_reason = "TELEMETRY_LOSS_DETECTED"
+                elif integrity_errors > 0:
+                    stop_reason = "INTEGRITY_ERROR_DETECTED"
+                elif cur_err_rate > budgets["max_error_rate"]:
                     stop_reason = "SATURATION_ERROR_RATE_EXCEEDED"
                 elif cur_p95 > budgets["max_p95_latency_ms"]:
                     stop_reason = "SATURATION_LATENCY_P95_EXCEEDED"
@@ -499,10 +531,13 @@ def execute_isolated_load_scenario(request: Mapping[str, Any]) -> dict[str, Any]
                 if stop_reason is not None:
                     tier_stopped_early = True
                     emergency_stop = True
+                    breaking_point_tier = tier
                     saturation_diagnosis = {
                         "stop_reason": stop_reason,
                         "triggered_at_tier": tier,
                         "operations_completed_before_stop": done_ops,
+                        "telemetry_samples_received": telemetry_samples,
+                        "integrity_errors": integrity_errors,
                         "observed": {
                             "error_rate": round(cur_err_rate, 6),
                             "p95_latency_ms": cur_p95,
@@ -512,16 +547,43 @@ def execute_isolated_load_scenario(request: Mapping[str, Any]) -> dict[str, Any]
                         "budgets": dict(budgets),
                         "error_reasons": dict(error_reasons),
                         "recommended_action": (
-                            "Inspect bottleneck class and scale concurrency/pool before advancing to higher user tier."
+                            "Inspect bottleneck class, integrity signal, or telemetry pipeline before advancing to higher user tier."
                         ),
                     }
                     break
 
         tier_elapsed = max(1e-6, time.perf_counter() - tier_t0)
+        ru_end = resource.getrusage(resource.RUSAGE_SELF)
+        cpu_user = max(0.0, ru_end.ru_utime - ru_start.ru_utime)
+        cpu_sys = max(0.0, ru_end.ru_stime - ru_start.ru_stime)
+        cpu_pct = round(((cpu_user + cpu_sys) / tier_elapsed) * 100.0, 2)
         sorted_lat = sorted(latencies_ms)
-        completed_ops = len(sorted_lat)
+        completed_ops = idx
+        confirmed_ops = max(0, completed_ops - failed_ops)
         total_ops_executed += completed_ops
         total_ops_failed += failed_ops
+        total_confirmed_tx += confirmed_ops
+        total_network_bytes += tier_network_bytes
+        cur_rss_end = _rss_mb()
+
+        separated_metrics = {
+            "registered_users": tier,
+            "authenticated_users": completed_ops,
+            "concurrent_users": min(tier, budgets["wave_concurrency"]),
+            "attempted_transactions": completed_ops,
+            "confirmed_transactions": confirmed_ops,
+            "http_queries": completed_ops,
+            "sql_queries_synthetic": completed_ops,
+            "sql_queries_real_db": 0,
+            "e2e_processes": confirmed_ops,
+            "errors": failed_ops,
+            "cpu_user_seconds": round(cpu_user, 6),
+            "cpu_system_seconds": round(cpu_sys, 6),
+            "cpu_utilization_pct": cpu_pct,
+            "ram_rss_mb": cur_rss_end,
+            "network_bytes_simulated": tier_network_bytes,
+            "sql_saturation_pct": 0.0,
+        }
 
         tier_summary = {
             "virtual_users_target": tier,
@@ -538,7 +600,8 @@ def execute_isolated_load_scenario(request: Mapping[str, Any]) -> dict[str, Any]
                 "max": round(sorted_lat[-1], 4) if sorted_lat else 0.0,
                 "mean": round(statistics.fmean(sorted_lat), 4) if sorted_lat else 0.0,
             },
-            "rss_mb": _rss_mb(),
+            "rss_mb": cur_rss_end,
+            "separated_metrics": separated_metrics,
             "stopped_early": tier_stopped_early,
             "stop_reason": stop_reason,
             "error_reasons": error_reasons,
@@ -549,6 +612,7 @@ def execute_isolated_load_scenario(request: Mapping[str, Any]) -> dict[str, Any]
 
     recovery_probe = _run_recovery_probe(tenants)
     overall_elapsed = round(time.perf_counter() - overall_t0, 4)
+    highest_completed = max((t["virtual_users_target"] for t in tier_results if not t["stopped_early"]), default=0)
 
     if not recovery_probe["recovery_verified"]:
         verdict = "REJECTED_RECOVERY_FAILED"
@@ -569,11 +633,17 @@ def execute_isolated_load_scenario(request: Mapping[str, Any]) -> dict[str, Any]
         "recovery_probe": recovery_probe,
         "summary_metrics": {
             "tiers_executed": len(tier_results),
-            "highest_tier_completed": (
-                max((t["virtual_users_target"] for t in tier_results if not t["stopped_early"]), default=0)
-            ),
+            "highest_tier_completed": highest_completed,
+            "max_sustainable_capacity": highest_completed,
+            "breaking_point_tier": breaking_point_tier,
             "total_measured_operations": total_ops_executed,
+            "total_confirmed_transactions": total_confirmed_tx,
             "total_failed_operations": total_ops_failed,
+            "total_http_queries": total_ops_executed,
+            "total_sql_queries_synthetic": total_ops_executed,
+            "total_sql_queries_real_db": 0,
+            "total_e2e_processes": total_confirmed_tx,
+            "total_network_bytes_simulated": total_network_bytes,
             "overall_error_rate": round(total_ops_failed / float(total_ops_executed), 6) if total_ops_executed else 0.0,
             "overall_elapsed_seconds": overall_elapsed,
             "peak_rss_mb": _rss_mb(),
