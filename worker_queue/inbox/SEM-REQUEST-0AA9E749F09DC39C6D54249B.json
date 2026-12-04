@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "TABLAJERIA-G2A-WRITER-CANONICAL-R2-20261204"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-0AA9E749F09DC39C6D54249B",
+  "mode": "READ_ONLY",
+  "objective": "ANEXO P0 A CONSOLIDACION ARQUITECTONICA MASTER TABLAJERIA: auditado HEAD 5e37cb3c47b9d236e8b6963f1c0c29c881b933b6 tras Gate G2A CERTIFIED/INTEGRATED. Writer canonical backend/modules/tablajeria/fase6_service.py afectar_inventario_orden() exige Tablajeria_CosteoProduccion previamente persistido ('COSTEO_PREVIO_REQUERIDO') y concilia CostoUnitarioInsumo contra Inventario_Existencias.CostoPromedio. Pero procesar_cierre_completo() en el MISMO archivo llama afectar_inventario_orden ANTES de calcular_costeo_orden, captura error y luego intenta costeo y poliza como operaciones/commits separados. routes.py /ordenes/{orden_id}/cerrar llama ordenes_service.cerrar_orden primero; este marca CERRADA y conn.commit() aun si Fase6 falla o no se ejecuta por faltar costo; la respuesta top-level success=True aun cuando fase6.exito=False. Por ello G2A certifica Writer no flujo E2E ni transaccion atomica total. Reconciliar y marcar P0 G3, preservar Writer G2A sin repetir; elaborar cambio minimo basado en contratos SQL fisicos, autorizacion Desarrollo separada, tests E2E cierre fallido/rollback, RBAC, idempotencia, no Produccion. Recibir anexo y confirmar sin afirmar correccion ya aplicada.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "TABLAJERIA",
+    "conflict_domains": [
+      "TABLAJERIA"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
