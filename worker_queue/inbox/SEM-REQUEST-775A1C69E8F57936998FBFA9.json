@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 70,
+        "paths": [
+          "backend/modules/compras/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "DocumentDate",
+          "DueDate",
+          "folio",
+          "comentario",
+          "observaciones",
+          "vencimiento",
+          "editar",
+          "update",
+          "mpro",
+          "softrestaurant"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-775A1C69E8F57936998FBFA9",
+  "mode": "READ_ONLY",
+  "objective": "FIN-DOC-EDITION-G3AB-CORE-CONTRACT-AUTH-R1 — continuar Gate funcional COMPRAS / BD Edición de Doctos tras resolución y certificación de los 4 handoffs. Auditoría READ_ONLY ACOTADA exclusivamente de código vigente que gobierna edición de documentos, folio/referencia de factura de entradas por compras, comentarios, vencimientos, OC/recepción, contratos MPRO y SoftRestaurant. Identificar endpoints, ownership, RBAC, validación, SQL-first y operaciones externas prohibitivas, y ubicar las brechas reales; reutilizar auditoría SQL certificada SEM-REQUEST-065DBCA231C3B14B6FC945DC sin repetirla. No modificar archivo o SQL, no generar MUTATION, sin conexiones LIVE, producción intacta. Producir evidencia para matriz campo-por-documento exacta y triple check humano ANTES de cualquier escritura en BD productiva. No confundir columnas de SQL EDARSAHUB con campos externos MPRO/SoftRestaurant.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMPRAS",
+    "conflict_domains": [
+      "COMPRAS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
