@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/worker_ingress/",
+          "backend/modules/worker_mcp/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "gate_package",
+          "package_sha256",
+          "prepared_change",
+          "upload",
+          "multipart",
+          "attachment",
+          "artifact",
+          "request.body",
+          "max_body_size",
+          "allowed_path_roots"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-EF621AD26856DCEBA02ACA16",
+  "mode": "READ_ONLY",
+  "objective": "Auditar de forma READ_ONLY el ingreso autenticado de paquetes para Universal Worker V4. Determinar si existe endpoint canónico de upload/stream/attachment para que el Worker consuma el archivo original FIN-DOC-EDITION desde /app/tmp/agent_handoffs/fin_document_edition/g3a_g3b_worker_v4_package.json, o si la única vía es payload inline. Inspeccionar ownership, RBAC OAuth/JWT, tamaño máximo, rutas permitidas y contrato de handoff existente. No exponer secretos, no modificar código ni estado, no crear mecanismos paralelos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
