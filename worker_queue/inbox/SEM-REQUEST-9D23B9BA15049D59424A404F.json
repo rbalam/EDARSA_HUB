@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 35,
+        "paths": [
+          "tools/mirror_sync/",
+          "backend/modules/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "BOS-QA-STRESS",
+          "BOS_QA_STRESS",
+          "load_test",
+          "stress_test",
+          "synthetic_tenant",
+          "load_executor",
+          "stress_executor"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-9D23B9BA15049D59424A404F",
+  "mode": "READ_ONLY",
+  "objective": "BOS-QA-STRESS-EXECUTION-V1: localizar exclusivamente el ejecutor de carga canónico y los artefactos/evidencias de G0 y G1 ya certificados, sin repetirlos. Identificar contrato de ejecución, guardas de destino no productivo, datos sintéticos, métricas, límites y parada automática. No generar tráfico HTTP ni SQL ni ejecutar pruebas de carga ni modificar código. Devolver rutas, símbolos, SHA256 y brechas de habilitación.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_QA_STRESS",
+    "conflict_domains": [
+      "BOS_QA_STRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
