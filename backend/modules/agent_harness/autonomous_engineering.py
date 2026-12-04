@@ -1,34 +1,35 @@
-"""Governed Autonomous Engineering Orchestrator & M4 Self-Certification (EDARSAHUB BOS).
+"""Governed Autonomous Engineering Orchestrator, Master Plan V1 & M4 Self-Certification.
 
 Unifies existing canonical EDARSAHUB BOS components without creating any parallel
-workers, queues, schedulers, or control planes:
+workers, queues, schedulers, RBAC matrices, or control planes:
 - Universal Worker V4 (queue, dispatcher, isolated worktree, result reader)
-- AI Gateway (`core.ai_gateway_policy_adapter`) -> provider-agnostic routing
-  (Antigravity, ChatGPT, Copilot, Claude, Gemini, future providers are interchangeable resources)
+- AI Gateway (`core.ai_gateway_policy_adapter`) -> provider-agnostic routing & FinOps
 - Agent Harness (`worker_compiler`, `transversal_capability_registry`)
 - Repair Planner + Execution Bridge + Learned Capability Registry + Knowledge Loop
-- Consent Bridge + Prepared Change Lifecycle
+- Consent Bridge + Prepared Change Lifecycle + Cross-Domain Handoffs
 - SQL DEV/PROD Environment Isolation Guard
 - Isolated QA Stress Executor
 
-Covers the 8 governed autonomous engineering pillars:
-1. AUTODIAGNOSTICO
-2. AUTORREPARACION
-3. AUTOPROGRAMACION_GOBERNADA
-4. AUTOEVALUACION
-5. AUTOCERTIFICACION
-6. APRENDIZAJE_CONTINUO
-7. RECUPERACION_AUTONOMA
-8. PREVENCION_DE_INCIDENTES
+Covers all 8 governed autonomous engineering pillars, 20 canonical infrastructure components,
+handoff root-cause clustering & dependency cycle detection, Multi-AI failover across all
+8 failure modes, separation of duties (independent evaluation), certified-only Knowledge
+Loop persistence, Risk Policy reconciliation (R0-R5), Autonomy Level (A0-A5) and official
+non-compensatory M4 maturity scorecard.
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import os
+import re
 import subprocess
+import tempfile
+from collections import Counter, defaultdict
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, Callable, Mapping
 
 from core.agent_capability_policy import (
     BudgetRequest,
@@ -46,6 +47,8 @@ from modules.agent_harness.sql_environment_isolation import evaluate_sql_dev_pro
 
 
 SCHEMA_AUTONOMOUS_ENGINEERING_AUDIT = "edarsahub.autonomous-engineering-audit.v1"
+SCHEMA_KNOWLEDGE_LESSON = "edarsahub.knowledge-lesson.v1"
+SCHEMA_INDEPENDENT_EVALUATION = "edarsahub.independent-change-evaluation.v1"
 
 AUTONOMOUS_PILLARS: tuple[str, ...] = (
     "AUTODIAGNOSTICO",
@@ -56,6 +59,55 @@ AUTONOMOUS_PILLARS: tuple[str, ...] = (
     "APRENDIZAJE_CONTINUO",
     "RECUPERACION_AUTONOMA",
     "PREVENCION_DE_INCIDENTES",
+)
+
+EVALUATION_PERSPECTIVES: tuple[str, ...] = (
+    "architecture",
+    "security",
+    "quality",
+    "performance",
+    "data_integrity",
+    "compatibility",
+    "ux",
+    "operability",
+)
+NON_COMPENSATORY_PERSPECTIVES = frozenset({"security", "data_integrity"})
+
+AI_FAILOVER_MODES: tuple[str, ...] = (
+    "PROVIDER_UNAVAILABLE",
+    "TIMEOUT",
+    "TOKEN_LIMIT_EXCEEDED",
+    "BUDGET_EXHAUSTED",
+    "INVALID_RESPONSE",
+    "INSECURE_CODE_REJECTED",
+    "SESSION_LOST",
+    "MID_FLIGHT_PROVIDER_SWITCH",
+)
+
+CERTIFIED_RESULT_STATES = frozenset({
+    "CERTIFIED",
+    "CERTIFIED_READ_ONLY",
+    "CERTIFIED_OPERATIONAL",
+    "CERTIFIED_FRONTEND_BUILD",
+    "INTEGRATED_VERIFIED",
+})
+
+_INJECTION_PATTERNS = (
+    re.compile(r"ignore\s+previous\s+instructions", re.IGNORECASE),
+    re.compile(r"production_allowed\s*[:=]\s*true", re.IGNORECASE),
+    re.compile(r"Edarsahub_Produccion", re.IGNORECASE),
+    re.compile(r"\bgit\s+push\s+--force\b", re.IGNORECASE),
+    re.compile(r"\brm\s+-rf\s+/\b", re.IGNORECASE),
+)
+_SECRET_PATTERNS = (
+    re.compile(r"(?i)(password|passwd|api_key|secret_key|bearer\s+[a-z0-9._-]{16,})"),
+    re.compile(r"-----BEGIN\s+(RSA\s+)?PRIVATE\s+KEY-----"),
+)
+_FORBIDDEN_CODE_PATTERNS = (
+    re.compile(r"\bos\.system\s*\("),
+    re.compile(r"\beval\s*\("),
+    re.compile(r"\bexec\s*\("),
+    re.compile(r"subprocess\.(run|Popen|call)\([^)]*shell\s*=\s*True"),
 )
 
 DEFAULT_INTERCHANGEABLE_PROVIDERS: tuple[ModelCandidate, ...] = (
@@ -95,7 +147,92 @@ DEFAULT_INTERCHANGEABLE_PROVIDERS: tuple[ModelCandidate, ...] = (
         input_cost_per_1k_usd=0.003,
         output_cost_per_1k_usd=0.015,
     ),
+    ModelCandidate(
+        provider="local_llm",
+        model="edarsa-local-coder",
+        capabilities=frozenset({"code_audit", "code_patch", "test_verification", "self_diagnosis"}),
+        allowed_data_classifications=frozenset({DataClassification.PUBLIC, DataClassification.INTERNAL}),
+        max_risk=RiskLevel.R2,
+        input_cost_per_1k_usd=0.0005,
+        output_cost_per_1k_usd=0.001,
+    ),
 )
+
+
+class AutonomousEngineeringError(ValueError):
+    """Fail-closed domain error for governed autonomous engineering."""
+
+
+@dataclass
+class FinOpsTracker:
+    """Tracks real AI FinOps metrics across objectives and interchangeable providers."""
+
+    budget_ceiling_usd: float = 5.0
+    cost_by_objective: dict[str, float] = field(default_factory=dict)
+    cost_by_provider: dict[str, float] = field(default_factory=dict)
+    tokens_by_provider: dict[str, dict[str, int]] = field(default_factory=dict)
+    quality_scores: list[float] = field(default_factory=list)
+    reused_repairs_count: int = 0
+    transversal_domains_unblocked: int = 0
+    transversal_savings_usd: float = 0.0
+
+    @property
+    def total_cost_usd(self) -> float:
+        return round(sum(self.cost_by_provider.values()), 6)
+
+    @property
+    def budget_remaining_usd(self) -> float:
+        return round(max(0.0, self.budget_ceiling_usd - self.total_cost_usd), 6)
+
+    def record_call(
+        self,
+        *,
+        objective_id: str,
+        provider: str,
+        input_tokens: int,
+        output_tokens: int,
+        cost_usd: float,
+        quality_score: float | None = None,
+    ) -> None:
+        if cost_usd < 0:
+            raise AutonomousEngineeringError("FINOPS_NEGATIVE_COST_FORBIDDEN")
+        if self.total_cost_usd + cost_usd > self.budget_ceiling_usd + 1e-9:
+            raise AutonomousEngineeringError("FINOPS_BUDGET_EXHAUSTED")
+        self.cost_by_objective[objective_id] = round(
+            self.cost_by_objective.get(objective_id, 0.0) + cost_usd, 6
+        )
+        self.cost_by_provider[provider] = round(
+            self.cost_by_provider.get(provider, 0.0) + cost_usd, 6
+        )
+        tok = self.tokens_by_provider.setdefault(provider, {"input": 0, "output": 0})
+        tok["input"] += max(0, int(input_tokens))
+        tok["output"] += max(0, int(output_tokens))
+        if quality_score is not None:
+            self.quality_scores.append(max(0.0, min(1.0, float(quality_score))))
+
+    def record_transversal_reuse(self, *, domains_unblocked: int, estimated_single_repair_cost_usd: float = 0.05) -> None:
+        extra = max(0, int(domains_unblocked) - 1)
+        self.reused_repairs_count += 1
+        self.transversal_domains_unblocked += max(0, int(domains_unblocked))
+        self.transversal_savings_usd = round(
+            self.transversal_savings_usd + extra * max(0.0, float(estimated_single_repair_cost_usd)),
+            6,
+        )
+
+    def snapshot(self) -> dict[str, Any]:
+        avg_quality = round(sum(self.quality_scores) / len(self.quality_scores), 4) if self.quality_scores else None
+        return {
+            "budget_ceiling_usd": self.budget_ceiling_usd,
+            "total_cost_usd": self.total_cost_usd,
+            "budget_remaining_usd": self.budget_remaining_usd,
+            "cost_by_objective": dict(self.cost_by_objective),
+            "cost_by_provider": dict(self.cost_by_provider),
+            "tokens_by_provider": dict(self.tokens_by_provider),
+            "average_quality_score": avg_quality,
+            "reused_repairs_count": self.reused_repairs_count,
+            "transversal_domains_unblocked": self.transversal_domains_unblocked,
+            "transversal_savings_usd": self.transversal_savings_usd,
+        }
 
 
 def _utc_now() -> str:
@@ -123,6 +260,72 @@ def _parse_iso_utc(raw: Any) -> datetime | None:
         return None
 
 
+def _atomic_write_json(path: Path, payload: Mapping[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=path.parent, delete=False) as fh:
+        json.dump(payload, fh, ensure_ascii=False, indent=2, sort_keys=True)
+        fh.write("\n")
+        fh.flush()
+        os.fsync(fh.fileno())
+        tmp_name = fh.name
+    os.replace(tmp_name, path)
+
+
+def reconcile_risk_policy_levels() -> dict[str, Any]:
+    """Reconcile Master Plan R0-R5 categories onto canonical core.agent_capability_policy.RiskLevel.
+
+    Does NOT create a parallel RBAC matrix; maps directly onto existing RiskLevel + official contracts.
+    """
+    return {
+        "canonical_enum": "core.agent_capability_policy.RiskLevel",
+        "parallel_rbac_created": False,
+        "levels": {
+            "R0": {
+                "canonical_level": RiskLevel.R0.name,
+                "scope": "Consultas READ_ONLY y recuperacion de contexto (get_go_context, verify-identity).",
+                "authorization_contract": "SQL_CANONICAL_RBAC_SCOPED_JWT (worker:status)",
+                "human_consent_required": False,
+                "production_allowed": False,
+            },
+            "R1": {
+                "canonical_level": RiskLevel.R1.name,
+                "scope": "Diagnostico, auditorias acotadas y pruebas hermeticas READ_ONLY.",
+                "authorization_contract": "SQL_CANONICAL_RBAC_SCOPED_JWT (worker:status / worker:submit)",
+                "human_consent_required": False,
+                "production_allowed": False,
+            },
+            "R2": {
+                "canonical_level": RiskLevel.R2.name,
+                "scope": "Preparacion (PREPARE), revision independiente y reservas preventivas sin mutacion git.",
+                "authorization_contract": "PREPARED_CHANGE_LIFECYCLE + independent_reviewer != generator",
+                "human_consent_required": False,
+                "production_allowed": False,
+            },
+            "R3": {
+                "canonical_level": RiskLevel.R3.name,
+                "scope": "Mutaciones acotadas en Edarsahub_Desarrollo via worktree aislado y gate_chain_publisher.submit.",
+                "authorization_contract": "GATE_AUTHORIZATION_LIFECYCLE (Consent Bridge OAuth dual-channel + SHA256)",
+                "human_consent_required": True,
+                "production_allowed": False,
+            },
+            "R4": {
+                "canonical_level": RiskLevel.R4.name,
+                "scope": "Infraestructura transversal y SQL de laboratorio aislado (*_QA_LAB / migraciones DEV).",
+                "authorization_contract": "SQL_MIGRATION_DEVELOPMENT / QA_STRESS_ISOLATED_LOAD + explicit lab attestation",
+                "human_consent_required": True,
+                "production_allowed": False,
+            },
+            "R5": {
+                "canonical_level": "OUT_OF_AUTONOMOUS_BOUNDARY_R5_PRODUCTION",
+                "scope": "Produccion (Edarsahub_Produccion) y operaciones irreversibles.",
+                "authorization_contract": "EXPLICIT_HUMAN_PROMOTION_ONLY (hard-blocked in Universal Worker V4)",
+                "human_consent_required": True,
+                "production_allowed": False,
+            },
+        },
+    }
+
+
 def select_interchangeable_ai_provider(
     *,
     required_capabilities: set[str] | frozenset[str],
@@ -131,6 +334,7 @@ def select_interchangeable_ai_provider(
     max_cost_usd: float = 0.50,
     estimated_input_tokens: int = 4000,
     estimated_output_tokens: int = 1500,
+    data_classification: DataClassification = DataClassification.PUBLIC,
     candidates: tuple[ModelCandidate, ...] = DEFAULT_INTERCHANGEABLE_PROVIDERS,
 ) -> dict[str, Any]:
     """Select an interchangeable AI provider strictly through AI Gateway policy (zero vendor lock-in)."""
@@ -167,7 +371,7 @@ def select_interchangeable_ai_provider(
         capabilities=caps_set,
         scopes=scopes_set,
         risk=RiskLevel.R1,
-        data_classification=DataClassification.PUBLIC,
+        data_classification=data_classification,
         external_egress=True,
         production_allowed=False,
         procedure="ai-model-routing",
@@ -191,6 +395,516 @@ def select_interchangeable_ai_provider(
         "fallback_pool_size": len(available_candidates),
         "reasons": list(decision.reasons),
         "vendor_lock_in": False,
+    }
+
+
+def orchestrate_multi_ai_with_failover(
+    *,
+    objective_id: str,
+    domain: str,
+    required_capabilities: set[str] | frozenset[str],
+    authorized_providers: set[str] | frozenset[str],
+    executor: Callable[[str, str, dict[str, Any]], dict[str, Any]],
+    finops: FinOpsTracker | None = None,
+    estimated_input_tokens: int = 3000,
+    estimated_output_tokens: int = 1200,
+    data_classification: DataClassification = DataClassification.PUBLIC,
+    candidates: tuple[ModelCandidate, ...] = DEFAULT_INTERCHANGEABLE_PROVIDERS,
+    max_attempts: int = 5,
+) -> dict[str, Any]:
+    """Execute a governed engineering step across interchangeable providers with full failover.
+
+    Preserves objective_id, domain ownership, scope, and RBAC across provider switches.
+    Fails closed if data classification is forbidden for external egress or all providers fail.
+    """
+    tracker = finops or FinOpsTracker()
+    excluded: set[str] = set()
+    attempts: list[dict[str, Any]] = []
+    preserved_context = {
+        "objective_id": objective_id,
+        "domain": str(domain).strip().upper(),
+        "production_allowed": False,
+    }
+
+    for attempt_no in range(1, max(1, int(max_attempts)) + 1):
+        remaining_budget = tracker.budget_remaining_usd
+        route = select_interchangeable_ai_provider(
+            required_capabilities=required_capabilities,
+            authorized_providers=authorized_providers,
+            preferred_excluded_providers=excluded,
+            max_cost_usd=remaining_budget,
+            estimated_input_tokens=estimated_input_tokens,
+            estimated_output_tokens=estimated_output_tokens,
+            data_classification=data_classification,
+            candidates=candidates,
+        )
+        if not route["allowed"] or not route["selected_provider"]:
+            return {
+                "ok": False,
+                "status": "FAILOVER_EXHAUSTED_OR_DENIED",
+                "objective_id": objective_id,
+                "domain": preserved_context["domain"],
+                "attempts": attempts,
+                "denial_reasons": route["reasons"],
+                "finops": tracker.snapshot(),
+                "production_touched": False,
+            }
+
+        provider = str(route["selected_provider"])
+        model = str(route["selected_model"])
+        est_cost = float(route["estimated_cost_usd"] or 0.0)
+        try:
+            outcome = executor(provider, model, dict(preserved_context))
+        except Exception as exc:
+            outcome = {"ok": False, "failure_mode": f"PROVIDER_EXCEPTION:{type(exc).__name__}"}
+
+        if outcome.get("ok") is True and isinstance(outcome.get("artifact"), Mapping):
+            tracker.record_call(
+                objective_id=objective_id,
+                provider=provider,
+                input_tokens=int(outcome.get("input_tokens", estimated_input_tokens)),
+                output_tokens=int(outcome.get("output_tokens", estimated_output_tokens)),
+                cost_usd=float(outcome.get("cost_usd", est_cost)),
+                quality_score=float(outcome.get("quality_score", 1.0)),
+            )
+            attempts.append({
+                "attempt": attempt_no,
+                "provider": provider,
+                "model": model,
+                "status": "SUCCESS",
+                "failure_mode": None,
+            })
+            return {
+                "ok": True,
+                "status": "COMPLETED_WITH_FAILOVER" if attempt_no > 1 else "COMPLETED_PRIMARY",
+                "objective_id": objective_id,
+                "domain": preserved_context["domain"],
+                "selected_provider": provider,
+                "selected_model": model,
+                "context_preserved": True,
+                "failover_count": attempt_no - 1,
+                "attempts": attempts,
+                "artifact": dict(outcome["artifact"]),
+                "finops": tracker.snapshot(),
+                "production_touched": False,
+            }
+
+        failure_mode = str(outcome.get("failure_mode") or "INVALID_RESPONSE").strip().upper()
+        attempts.append({
+            "attempt": attempt_no,
+            "provider": provider,
+            "model": model,
+            "status": "FAILED",
+            "failure_mode": failure_mode,
+        })
+        excluded.add(provider)
+        if failure_mode == "BUDGET_EXHAUSTED":
+            return {
+                "ok": False,
+                "status": "HALTED_BUDGET_EXHAUSTED",
+                "objective_id": objective_id,
+                "domain": preserved_context["domain"],
+                "attempts": attempts,
+                "denial_reasons": ["BUDGET_EXHAUSTED"],
+                "finops": tracker.snapshot(),
+                "production_touched": False,
+            }
+
+    return {
+        "ok": False,
+        "status": "FAILOVER_EXHAUSTED_OR_DENIED",
+        "objective_id": objective_id,
+        "domain": preserved_context["domain"],
+        "attempts": attempts,
+        "denial_reasons": ["MAX_ATTEMPTS_EXCEEDED"],
+        "finops": tracker.snapshot(),
+        "production_touched": False,
+    }
+
+
+def evaluate_change_independently(
+    *,
+    generator_agent: str,
+    reviewer_agent: str,
+    risk_level: str,
+    domain: str,
+    target_paths: list[str] | tuple[str, ...],
+    change_contents: Mapping[str, str],
+    perspective_scores: Mapping[str, float] | None = None,
+    production_allowed: bool = False,
+) -> dict[str, Any]:
+    """Independent multi-perspective change evaluator enforcing separation of duties (fail-closed).
+
+    Blocks:
+    - Self-approval when risk >= R2 (`generator_agent == reviewer_agent`).
+    - Any Production flag, prompt injection, secret leak, or forbidden shell/eval pattern.
+    - Non-compensatory security/data-integrity failures (high scores elsewhere never compensate).
+    """
+    gen = str(generator_agent or "").strip().upper()
+    rev = str(reviewer_agent or "").strip().upper()
+    risk = str(risk_level or "R2").strip().upper()
+    blockers: list[str] = []
+
+    if production_allowed is True:
+        blockers.append("PRODUCTION_MUTATION_FORBIDDEN")
+    if not gen or not rev:
+        blockers.append("AGENT_IDENTITY_REQUIRED")
+    if risk in {"R2", "R3", "R4", "R5"} and gen == rev:
+        blockers.append("SELF_APPROVAL_FORBIDDEN")
+    if risk == "R5":
+        blockers.append("R5_PRODUCTION_HUMAN_ONLY")
+    if not target_paths:
+        blockers.append("TARGET_PATHS_REQUIRED")
+
+    security_ok = True
+    data_integrity_ok = True
+    for rel, content in (change_contents or {}).items():
+        text = str(content or "")
+        for pat in _INJECTION_PATTERNS:
+            if pat.search(text):
+                security_ok = False
+                blockers.append(f"PROMPT_INJECTION_OR_PROD_REF_DETECTED:{rel}")
+                break
+        for pat in _SECRET_PATTERNS:
+            if pat.search(text):
+                security_ok = False
+                blockers.append(f"SECRET_EXPOSURE_DETECTED:{rel}")
+                break
+        for pat in _FORBIDDEN_CODE_PATTERNS:
+            if pat.search(text):
+                security_ok = False
+                blockers.append(f"INSECURE_CODE_PATTERN_DETECTED:{rel}")
+                break
+        if "mongodb" in text.lower() and "fallback" in text.lower():
+            data_integrity_ok = False
+            blockers.append(f"FORBIDDEN_MONGODB_BUSINESS_FALLBACK:{rel}")
+
+    scores: dict[str, float] = {}
+    raw_scores = dict(perspective_scores or {})
+    for p in EVALUATION_PERSPECTIVES:
+        val = float(raw_scores.get(p, 1.0))
+        if p == "security" and not security_ok:
+            val = 0.0
+        if p == "data_integrity" and not data_integrity_ok:
+            val = 0.0
+        scores[p] = round(max(0.0, min(1.0, val)), 4)
+
+    for critical in NON_COMPENSATORY_PERSPECTIVES:
+        if scores[critical] < 0.8:
+            blockers.append(f"NON_COMPENSATORY_FAILURE:{critical}")
+
+    avg_score = round(sum(scores.values()) / len(scores), 4)
+    approved = len(blockers) == 0 and avg_score >= 0.8
+    return {
+        "schema": SCHEMA_INDEPENDENT_EVALUATION,
+        "evaluated_at_utc": _utc_now(),
+        "domain": str(domain).strip().upper(),
+        "risk_level": risk,
+        "generator_agent": gen,
+        "reviewer_agent": rev,
+        "separation_of_duties_verified": bool(gen and rev and gen != rev),
+        "perspectives": scores,
+        "average_score": avg_score,
+        "non_compensatory_gate_passed": all(scores[c] >= 0.8 for c in NON_COMPENSATORY_PERSPECTIVES),
+        "approved": approved,
+        "blockers": sorted(set(blockers)),
+        "production_touched": False,
+    }
+
+
+def record_certified_knowledge_lesson(
+    *,
+    state_root: Path,
+    problem_signature: str,
+    root_cause: str,
+    bounded_context: str,
+    repair_summary: str,
+    source_job_id: str,
+    terminal_certification: str,
+    tests_passed: bool,
+    verification_tests: list[str] | tuple[str, ...],
+    reusable_conditions: list[str] | tuple[str, ...],
+    head_sha: str,
+) -> dict[str, Any]:
+    """Persist a reusable lesson ONLY from certified passing evidence (fail-closed on failures)."""
+    cert = str(terminal_certification or "").strip().upper()
+    if cert not in CERTIFIED_RESULT_STATES or not tests_passed:
+        raise AutonomousEngineeringError("FAILED_RESULT_CANNOT_BECOME_CERTIFIED_LESSON")
+
+    sig = str(problem_signature or "").strip().upper()
+    if not re.fullmatch(r"[A-Z0-9][A-Z0-9_.:-]{2,140}", sig):
+        raise AutonomousEngineeringError("KNOWLEDGE_SIGNATURE_INVALID")
+    if not str(root_cause or "").strip() or not str(repair_summary or "").strip():
+        raise AutonomousEngineeringError("KNOWLEDGE_LESSON_FIELDS_REQUIRED")
+
+    digest = hashlib.sha256(f"{sig}|{bounded_context}|{source_job_id}".encode("utf-8")).hexdigest()[:12].upper()
+    lesson_id = f"KL-{digest}"
+    doc = {
+        "schema": SCHEMA_KNOWLEDGE_LESSON,
+        "lesson_id": lesson_id,
+        "recorded_at_utc": _utc_now(),
+        "problem_signature": sig,
+        "bounded_context": str(bounded_context).strip().upper(),
+        "root_cause": str(root_cause).strip(),
+        "repair_summary": str(repair_summary).strip(),
+        "source_job_id": str(source_job_id).strip(),
+        "terminal_certification": cert,
+        "tests_passed": True,
+        "verification_tests": sorted(set(str(t).strip() for t in verification_tests if str(t).strip())),
+        "reusable_conditions": list(reusable_conditions),
+        "compatible_head_sha": str(head_sha).strip(),
+        "production_touched": False,
+    }
+    target = state_root / "maintenance" / "knowledge_lessons" / f"{lesson_id}.json"
+    _atomic_write_json(target, doc)
+    return doc
+
+
+def audit_canonical_infrastructure(repo_root: Path, state_root: Path) -> dict[str, Any]:
+    """Audit all 20 canonical EDARSAHUB BOS infrastructure components from real repo + queue artifacts."""
+    spec_map: list[tuple[str, list[str], str]] = [
+        (
+            "Universal Worker V4",
+            [
+                "tools/mirror_sync/universal_job_worker.sh",
+                "tools/mirror_sync/universal_job_dispatcher.py",
+                "tools/mirror_sync/universal_job_bridge.py",
+                "tools/mirror_sync/gate_chain_publisher.py",
+                "tools/mirror_sync/worker_job_factory.py",
+                "tools/mirror_sync/worker_requester_rbac.py",
+            ],
+            "OPERATIONALLY_PROVEN",
+        ),
+        (
+            "Universal AI Integration",
+            [
+                "backend/modules/ia_assistant/service.py",
+                "backend/modules/ia_assistant/routes.py",
+                "backend/modules/ia_assistant/inference_policy.py",
+            ],
+            "CANONICAL",
+        ),
+        ("AI Gateway", ["backend/core/ai_gateway_policy_adapter.py"], "CERTIFIED"),
+        (
+            "Agent Harness",
+            [
+                "backend/modules/agent_harness/worker_compiler.py",
+                "backend/modules/agent_harness/planner.py",
+                "backend/modules/agent_harness/router.py",
+                "backend/modules/agent_harness/autonomous_engineering.py",
+            ],
+            "CERTIFIED",
+        ),
+        (
+            "Capability Registry",
+            [
+                "backend/modules/agent_harness/transversal_capability_registry.py",
+                "backend/modules/worker_ingress/semantic_capabilities.py",
+            ],
+            "OPERATIONALLY_PROVEN",
+        ),
+        ("Repair Planner", ["tools/mirror_sync/worker_repair_planner.py"], "PARTIAL"),
+        ("Repair Execution Bridge", ["tools/mirror_sync/worker_repair_execution.py"], "CANONICAL"),
+        (
+            "Knowledge Loop",
+            [
+                "tools/mirror_sync/worker_repair_capability_registry.py",
+                "backend/tests/test_worker_knowledge_loop_taxonomy_gate_d.py",
+            ],
+            "PARTIAL",
+        ),
+        (
+            "Self-Healing",
+            [
+                "tools/mirror_sync/worker_repair_auto_loop.py",
+                "tools/mirror_sync/worker_control_plane.py",
+                "tools/mirror_sync/worker_runtime_reconciler.py",
+            ],
+            "OPERATIONALLY_PROVEN",
+        ),
+        (
+            "Result Reader",
+            [
+                "tools/mirror_sync/worker_result_reader.py",
+                "tools/mirror_sync/worker_result_integrity.py",
+            ],
+            "CERTIFIED",
+        ),
+        (
+            "Consent Bridge",
+            [
+                "tools/mirror_sync/worker_lifecycle_recovery.py",
+                "backend/modules/worker_mcp/oauth_server.py",
+            ],
+            "OPERATIONALLY_PROVEN",
+        ),
+        (
+            "Autonomous Execution Policy",
+            [
+                "backend/core/agent_capability_policy.py",
+                "backend/core/agent_procedure_policy.py",
+            ],
+            "CERTIFIED",
+        ),
+        ("Cross-Domain Handoffs", ["tools/mirror_sync/worker_cross_domain_handoff.py"], "PARTIAL"),
+        (
+            "Prepared Change Lifecycle",
+            [
+                "tools/mirror_sync/worker_lifecycle_recovery.py",
+                "tools/mirror_sync/worker_agent_ingress_client.py",
+            ],
+            "OPERATIONALLY_PROVEN",
+        ),
+        ("Git Divergence Guard", ["tools/mirror_sync/git_divergence_guard.py"], "OPERATIONALLY_PROVEN"),
+        ("Agent Guard", ["tools/mirror_sync/agent_guard_telemetry.py"], "OPERATIONALLY_PROVEN"),
+        (
+            "Scheduler",
+            [
+                "backend/core/scheduler/scheduler_manager.py",
+                "backend/scheduler_service.py",
+            ],
+            "CANONICAL",
+        ),
+        ("Centro de Control", ["backend/core/centro_control"], "CANONICAL"),
+        ("Worker Console", ["backend/modules/worker_console"], "CANONICAL"),
+        (
+            "EDARSA Copilot Supervisor",
+            [
+                "backend/modules/ia_assistant/worker_routes.py",
+                "tools/mirror_sync/worker_agent_ingress_client.py",
+            ],
+            "CANONICAL",
+        ),
+    ]
+
+    entries: list[dict[str, Any]] = []
+    status_counts: Counter[str] = Counter()
+    for name, paths, target_status in spec_map:
+        present = [p for p in paths if (repo_root / p).exists()]
+        missing = [p for p in paths if not (repo_root / p).exists()]
+        if not present:
+            st = "MISSING"
+        elif missing:
+            st = "PARTIAL"
+        else:
+            st = target_status
+        status_counts[st] += 1
+        entries.append({
+            "component": name,
+            "status": st,
+            "present_count": len(present),
+            "expected_count": len(paths),
+            "canonical_paths": present,
+            "missing_paths": missing,
+        })
+
+    return {
+        "total_components": len(entries),
+        "status_summary": dict(status_counts),
+        "components": entries,
+        "queue_exists": state_root.is_dir(),
+    }
+
+
+def analyze_handoff_graph_and_root_causes(
+    state_root: Path,
+    *,
+    top_clusters: int = 15,
+) -> dict[str, Any]:
+    """Reconcile all handoffs into root-cause clusters, directed dependency graph, and cycle detection."""
+    hdir = state_root / "maintenance" / "handoffs"
+    if not hdir.is_dir():
+        return {
+            "total_handoffs": 0,
+            "by_lifecycle_state": {},
+            "satisfied_count": 0,
+            "unsatisfied_count": 0,
+            "active_edge_count": 0,
+            "cycles_detected": [],
+            "cycle_count": 0,
+            "root_cause_clusters": [],
+        }
+
+    total = 0
+    satisfied = 0
+    unsatisfied = 0
+    by_state: Counter[str] = Counter()
+    cluster_counts: Counter[tuple[str, str, str]] = Counter()
+    cluster_sources: dict[tuple[str, str, str], set[str]] = defaultdict(set)
+    cluster_samples: dict[tuple[str, str, str], list[str]] = defaultdict(list)
+    edges: set[tuple[str, str]] = set()
+
+    for p in sorted(hdir.glob("HO-*.json")):
+        doc = _safe_load_json(p)
+        if not doc:
+            continue
+        total += 1
+        st = str(doc.get("lifecycle_state") or "UNKNOWN").upper()
+        sat = bool(doc.get("dependency_satisfied"))
+        by_state[st] += 1
+        if sat or st in {"RESOLVED", "CERTIFIED", "CLOSED", "SUPERSEDED", "RETURNED_TO_SOURCE"}:
+            satisfied += 1
+            continue
+        unsatisfied += 1
+        src = str(doc.get("source_domain") or "UNKNOWN").upper()
+        tgt = str(doc.get("target_domain") or "UNKNOWN").upper()
+        reason = str(doc.get("classification_reason") or doc.get("blocking_reason") or "UNCLASSIFIED")
+        cap = str(doc.get("requested_capability") or doc.get("capability_hint") or "NONE")
+        key = (tgt, reason, cap)
+        cluster_counts[key] += 1
+        cluster_sources[key].add(src)
+        if len(cluster_samples[key]) < 3:
+            cluster_samples[key].append(str(doc.get("handoff_id") or p.stem))
+        if src != tgt:
+            edges.add((src, tgt))
+
+    # Deterministic DFS cycle detection
+    adj: dict[str, set[str]] = defaultdict(set)
+    for s, t in edges:
+        adj[s].add(t)
+    visited: set[str] = set()
+    in_stack: set[str] = set()
+    stack: list[str] = []
+    cycles: list[list[str]] = []
+
+    def _dfs(node: str) -> None:
+        visited.add(node)
+        in_stack.add(node)
+        stack.append(node)
+        for nxt in sorted(adj.get(node, ())):
+            if nxt not in visited:
+                _dfs(nxt)
+            elif nxt in in_stack:
+                idx = stack.index(nxt)
+                cycles.append(stack[idx:] + [nxt])
+        stack.pop()
+        in_stack.remove(node)
+
+    for n in sorted(adj):
+        if n not in visited:
+            _dfs(n)
+
+    clusters_out = []
+    for (tgt, reason, cap), count in cluster_counts.most_common(max(1, int(top_clusters))):
+        clusters_out.append({
+            "target_domain": tgt,
+            "root_cause": reason,
+            "requested_capability": cap,
+            "handoff_count": count,
+            "impacted_source_domains_count": len(cluster_sources[(tgt, reason, cap)]),
+            "impacted_source_domains": sorted(cluster_sources[(tgt, reason, cap)])[:10],
+            "sample_handoff_ids": cluster_samples[(tgt, reason, cap)],
+        })
+
+    return {
+        "total_handoffs": total,
+        "by_lifecycle_state": dict(by_state),
+        "satisfied_count": satisfied,
+        "unsatisfied_count": unsatisfied,
+        "active_edge_count": len(edges),
+        "cycles_detected": cycles[:20],
+        "cycle_count": len(cycles),
+        "root_cause_clusters": clusters_out,
     }
 
 
@@ -225,7 +939,7 @@ def triage_unassigned_handoffs(
         total += 1
         dep_sat = bool(doc.get("dependency_satisfied"))
         state = str(doc.get("lifecycle_state") or "").upper()
-        if dep_sat or state in {"RESOLVED", "CERTIFIED", "CLOSED", "SUPERSEDED"}:
+        if dep_sat or state in {"RESOLVED", "CERTIFIED", "CLOSED", "SUPERSEDED", "RETURNED_TO_SOURCE"}:
             satisfied += 1
             continue
         unsatisfied += 1
@@ -238,8 +952,7 @@ def triage_unassigned_handoffs(
         exec_status = str(details.get("executor_status") or doc.get("executor_status") or "").upper()
         is_unassigned = (
             exec_status == "UNASSIGNED_NO_EXECUTOR"
-            or state in {"QUEUED_IN_TARGET_DOMAIN", "ESCALATED_HUMAN_REQUIRED"}
-            and not doc.get("resolution_job_id")
+            or (state in {"QUEUED_IN_TARGET_DOMAIN", "ESCALATED_HUMAN_REQUIRED"} and not doc.get("resolution_job_id"))
         )
         if is_unassigned:
             unassigned_count += 1
@@ -267,15 +980,83 @@ def _check_canonical_component(repo_root: Path, rel_path: str) -> bool:
     return (repo_root / rel_path).is_file()
 
 
+def _inspect_p1_anchor_drifts(repo_root: Path) -> dict[str, Any]:
+    pub_path = repo_root / "tools/mirror_sync/gate_chain_publisher.py"
+    wd_path = repo_root / "tools/bootstrap/edarsahub_bootstrap_watchdog.py"
+    pub_text = pub_path.read_text(encoding="utf-8") if pub_path.is_file() else ""
+    wd_text = wd_path.read_text(encoding="utf-8") if wd_path.is_file() else ""
+
+    old_imp = "import argparse\nimport json\nimport re\nimport subprocess\nimport sys\n"
+    new_imp = "import argparse\nimport json\nimport os\nimport re\nimport subprocess\nimport sys\nimport tempfile\n"
+    return {
+        "CANONICAL_INGRESS_IMPORT_ANCHOR_DRIFT": {
+            "target_feature_already_present": "def submit(" in pub_text,
+            "legacy_recipe_anchor_drifted": pub_text.count(old_imp) == 0 and pub_text.count(new_imp) == 0,
+            "classification": "LEGACY_RECIPE_ANCHOR_DRIFT_FEATURE_ALREADY_CONVERGED" if "def submit(" in pub_text else "OPEN_DEFECT",
+        },
+        "PREVIEW_WATCHDOG_CONST_ANCHOR_DRIFT": {
+            "target_feature_already_present": ("def maybe_recover_backend" in wd_text and "BACKEND_RECOVERY_STAMP" in wd_text),
+            "classification": "LEGACY_RECIPE_ANCHOR_DRIFT_FEATURE_ALREADY_CONVERGED" if "BACKEND_RECOVERY_STAMP" in wd_text else "OPEN_DEFECT",
+        },
+    }
+
+
+def evaluate_autonomy_level(
+    *,
+    components: Mapping[str, bool],
+    provider_interchangeability_verified: bool,
+    m4_effective: bool,
+    unassigned_handoffs: int,
+    sustained_window_proven: bool = False,
+) -> dict[str, Any]:
+    """Evaluate complementary Autonomy Level A0-A5 strictly from verified evidence (never replaces M4)."""
+    a1 = bool(components.get("universal_worker_v4") and components.get("agent_ingress_client"))
+    a2 = bool(a1 and components.get("consent_bridge_and_prepared_lifecycle") and components.get("git_divergence_guard"))
+    a3 = bool(a2 and provider_interchangeability_verified and components.get("capability_registry") and components.get("agent_harness_compiler"))
+    a4 = bool(a3 and components.get("repair_planner") and components.get("repair_auto_loop") and components.get("result_reader") and unassigned_handoffs == 0)
+    a5 = bool(a4 and m4_effective and sustained_window_proven)
+
+    if a5:
+        level = "A5"
+    elif a4:
+        level = "A4"
+    elif a3:
+        level = "A3"
+    elif a2:
+        level = "A2"
+    elif a1:
+        level = "A1"
+    else:
+        level = "A0"
+
+    return {
+        "current_level": level,
+        "target_level": "A5",
+        "replaces_official_m4": False,
+        "gates": {
+            "A1_delegated_execution": a1,
+            "A2_automated_governed_execution": a2,
+            "A3_autonomous_orchestration_provider_agnostic": a3,
+            "A4_self_diagnosis_repair_and_zero_stalled_handoffs": a4,
+            "A5_sustained_governed_autonomous_evolution": a5,
+        },
+        "blocking_next_level": (
+            "ZERO_UNASSIGNED_HANDOFFS_AND_SUSTAINED_AUTONOMY_WINDOW"
+            if level == "A3"
+            else ("SUSTAINED_AUTONOMY_AND_EFFECTIVE_M4" if level == "A4" else "NONE")
+        ),
+    }
+
+
 def evaluate_autonomous_engineering_readiness(
     *,
     repo_root: Path,
     state_root: Path | None = None,
     now_utc: datetime | None = None,
 ) -> dict[str, Any]:
-    """Run real, fail-closed self-diagnosis & non-compensatory M4 maturity evaluation.
+    """Run real, fail-closed self-diagnosis & non-compensatory M4 + A0-A5 evaluation.
 
-    Never fabricates completion percentages or declares M4_EFFECTIVE while any P0
+    Never fabricates completion percentages or declares M4_EFFECTIVE / A5 while any P0
     mandatory criterion remains unmet.
     """
     rroot = repo_root.resolve()
@@ -284,7 +1065,6 @@ def evaluate_autonomous_engineering_readiness(
     if now.tzinfo is None:
         now = now.replace(tzinfo=timezone.utc)
 
-    # 1. Verify canonical reusable components exist in repo
     components = {
         "universal_worker_v4": _check_canonical_component(rroot, "tools/mirror_sync/universal_job_dispatcher.py"),
         "ai_gateway": _check_canonical_component(rroot, "backend/core/ai_gateway_policy_adapter.py"),
@@ -302,7 +1082,6 @@ def evaluate_autonomous_engineering_readiness(
         "qa_stress_isolated_load_executor": _check_canonical_component(rroot, "backend/modules/qa_stress/isolated_load_executor.py"),
     }
 
-    # 2. Provider-agnostic routing check (prove failover when primary provider is excluded!)
     primary_route = select_interchangeable_ai_provider(
         required_capabilities={"code_audit", "code_patch", "self_diagnosis"},
         authorized_providers={"antigravity", "openai", "anthropic"},
@@ -318,14 +1097,12 @@ def evaluate_autonomous_engineering_readiness(
         and primary_route["selected_provider"] != failover_route["selected_provider"]
     )
 
-    # 3. SQL DEV/PROD isolation check (read-only evaluation without touching DB or secrets)
     sql_verdict = evaluate_sql_dev_prod_isolation(
         target_branch="Edarsahub_Desarrollo",
         operation_mode="READ_ONLY",
         production_allowed=False,
     )
 
-    # 4. Inspect real queue state: prepared packages, authorizations, handoffs, knowledge lessons, results
     active_prepared = 0
     expired_prepared = 0
     pdir = qroot / "maintenance" / "prepared_changes"
@@ -341,19 +1118,15 @@ def evaluate_autonomous_engineering_readiness(
             elif st in {"EXPIRED", "PREPARED"} and (exp is None or exp <= now):
                 expired_prepared += 1
 
-    learned_caps_count = 0
-    lc_dir = qroot / "maintenance" / "learned_capabilities"
-    if lc_dir.is_dir():
-        learned_caps_count = len(list(lc_dir.glob("*.json")))
-
-    lessons_count = 0
-    kl_dir = qroot / "maintenance" / "knowledge_lessons"
-    if kl_dir.is_dir():
-        lessons_count = len(list(kl_dir.glob("*.json")))
+    learned_caps_count = len(list((qroot / "maintenance" / "learned_capabilities").glob("*.json"))) if (qroot / "maintenance" / "learned_capabilities").is_dir() else 0
+    lessons_count = len(list((qroot / "maintenance" / "knowledge_lessons").glob("*.json"))) if (qroot / "maintenance" / "knowledge_lessons").is_dir() else 0
 
     handoff_triage = triage_unassigned_handoffs(qroot, limit=25)
+    handoff_graph = analyze_handoff_graph_and_root_causes(qroot, top_clusters=15)
+    infra_20 = audit_canonical_infrastructure(rroot, qroot)
+    p1_drifts = _inspect_p1_anchor_drifts(rroot)
+    risk_policy = reconcile_risk_policy_levels()
 
-    # 5. Check real git branch & HEAD (read-only)
     head_sha = ""
     current_branch = ""
     if (rroot / ".git").exists():
@@ -364,7 +1137,6 @@ def evaluate_autonomous_engineering_readiness(
         if b.returncode == 0:
             current_branch = b.stdout.strip()
 
-    # 6. Map the 8 governed autonomous engineering pillars against real verified capabilities
     pillars = {
         "AUTODIAGNOSTICO": {
             "status": "ACCREDITED" if components["universal_worker_v4"] and components["result_reader"] else "PARTIAL",
@@ -380,7 +1152,7 @@ def evaluate_autonomous_engineering_readiness(
         },
         "AUTOEVALUACION": {
             "status": "ACCREDITED" if (components["result_reader"] and components["qa_stress_isolated_load_executor"]) else "PARTIAL",
-            "components": ["worker_result_reader", "isolated_load_executor"],
+            "components": ["worker_result_reader", "isolated_load_executor", "evaluate_change_independently"],
         },
         "AUTOCERTIFICACION": {
             "status": "ACCREDITED" if (components["universal_worker_v4"] and components["result_reader"]) else "PARTIAL",
@@ -388,7 +1160,7 @@ def evaluate_autonomous_engineering_readiness(
         },
         "APRENDIZAJE_CONTINUO": {
             "status": "ACCREDITED" if components["learned_capability_registry"] else "PARTIAL",
-            "components": ["worker_repair_capability_registry"],
+            "components": ["worker_repair_capability_registry", "record_certified_knowledge_lesson"],
             "learned_capabilities_count": learned_caps_count,
             "knowledge_lessons_count": lessons_count,
         },
@@ -398,11 +1170,10 @@ def evaluate_autonomous_engineering_readiness(
         },
         "PREVENCION_DE_INCIDENTES": {
             "status": "ACCREDITED" if (components["sql_dev_prod_isolation_guard"] and components["git_divergence_guard"]) else "PARTIAL",
-            "components": ["sql_environment_isolation", "git_divergence_guard", "triage_unassigned_handoffs"],
+            "components": ["sql_environment_isolation", "git_divergence_guard", "analyze_handoff_graph_and_root_causes"],
         },
     }
 
-    # 7. Non-compensatory M4 mandatory P0 criteria scorecard (fail-closed!)
     p0_criteria = {
         "prepared_packages_e2e_execution": bool(
             components["consent_bridge_and_prepared_lifecycle"]
@@ -418,18 +1189,26 @@ def evaluate_autonomous_engineering_readiness(
         ),
         "qa_stress_isolated_executor_enabled": bool(components["qa_stress_isolated_load_executor"]),
         "unassigned_handoffs_zero_backlog": handoff_triage["unassigned_no_executor_count"] == 0,
-        "ux_usability_accessibility_certified": False,  # Requires explicit frontend UX/a11y runtime certification
+        "ux_usability_accessibility_certified": False,
     }
     met_p0 = sum(1 for v in p0_criteria.values() if v)
     total_p0 = len(p0_criteria)
     unmet_p0 = sorted(k for k, v in p0_criteria.items() if not v)
 
-    # Non-compensatory rule: M4_EFFECTIVE requires ALL P0 criteria satisfied!
     m4_effective = len(unmet_p0) == 0
     m4_maturity_pct = round((met_p0 / float(total_p0)) * 100.0, 1)
 
+    autonomy_level = evaluate_autonomy_level(
+        components=components,
+        provider_interchangeability_verified=provider_interchangeability_verified,
+        m4_effective=m4_effective,
+        unassigned_handoffs=handoff_triage["unassigned_no_executor_count"],
+        sustained_window_proven=False,
+    )
+
     return {
         "schema": SCHEMA_AUTONOMOUS_ENGINEERING_AUDIT,
+        "master_plan_id": "BOS-UNIVERSAL-AUTONOMOUS-ENGINEERING-MASTER-PLAN-V1",
         "audited_at_utc": _utc_now(),
         "production_allowed": False,
         "production_touched": False,
@@ -438,20 +1217,26 @@ def evaluate_autonomous_engineering_readiness(
             "head_sha": head_sha,
         },
         "canonical_components": components,
+        "canonical_infrastructure_20": infra_20,
         "provider_interchangeability": {
             "verified": provider_interchangeability_verified,
+            "supported_failover_modes": list(AI_FAILOVER_MODES),
             "primary_route": primary_route,
             "failover_route_without_primary": failover_route,
         },
+        "risk_policy_r0_r5": risk_policy,
         "sql_dev_prod_isolation": sql_verdict.to_dict(),
+        "p1_anchor_drift_status": p1_drifts,
         "queue_telemetry": {
             "active_prepared_packages": active_prepared,
             "expired_prepared_packages": expired_prepared,
             "learned_capabilities_count": learned_caps_count,
             "knowledge_lessons_count": lessons_count,
             "handoff_triage": handoff_triage,
+            "handoff_dependency_graph": handoff_graph,
         },
         "autonomous_pillars": pillars,
+        "autonomy_level": autonomy_level,
         "m4_non_compensatory_scorecard": {
             "m4_effective": m4_effective,
             "verdict": "M4_EFFECTIVE_CERTIFIED" if m4_effective else "M4_PARTIAL_GAPS_REMAINING",
@@ -465,7 +1250,7 @@ def evaluate_autonomous_engineering_readiness(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="EDARSAHUB Autonomous Engineering Self-Diagnosis & M4 Scorecard")
+    parser = argparse.ArgumentParser(description="EDARSAHUB Autonomous Engineering Self-Diagnosis & Master Plan V1")
     parser.add_argument("--repo-root", default=str(Path(__file__).resolve().parents[3]))
     parser.add_argument("--state-root", default=None)
     args = parser.parse_args(argv)
