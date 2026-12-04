@@ -1,0 +1,43 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 10,
+        "paths": [
+          "tools/mirror_sync/worker_cross_domain_handoff.py"
+        ],
+        "search_terms": [
+          "evaluate_handoff_semantic_satisfaction",
+          "HANDOFF_SEMANTIC_CRITERIA_UNMET"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-FBBEE014AB229D5A4C51E391",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-COMPRAS-WORKERCONTROLP-F31375F109E49C95 COMPRAS->WORKER_CONTROL_PLANE] WK Worker 10.0 / WORKER_CONTROL_PLANE: comunicación entre dominios; continuación del handoff existente HO-COMPRAS-WORKERCONTROLP-46402C5951239B8C, NO crear segundo esfuerzo de corrección. Trabajo nuevo y específico: resolver AUTHORIZATION_SOURCE_SHA256_REQUIRED obteniendo SHA256 LIVE del archivo tools/mirror_sync/worker_cross_domain_handoff.py en HEAD convergente f3cf07a63b2738238ed83fbd7925cba95feb23d6 mediante el Worker canónico. Inspeccionar si hay bug verificable en evaluate_handoff_semantic_satisfaction o criterios legítimamente insuficientes. Si hay bug, preparar paquete mínimo con pruebas backend/tests/test_worker_universal_multichat_handoff_p2.py, rollback, ownership y solicitud de consentimiento GATE_AUTHORIZATION_LIFECYCLE. NO cerrar el handoff inicial HO-INTEGRACIONESE-COMPRAS-17223F14BE082E1F sin evidencia de aceptación. Reusar auditorías ya certificadas; no modificar Producción, no escrituras externas ni ejecuciones MUTATION sin autorización materializada. Registrar esta solicitud como dependencia específica SHA/consentimiento del handoff ya existente, no como reemplazo.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
