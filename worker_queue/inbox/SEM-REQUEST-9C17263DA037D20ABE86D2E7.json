@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/core/",
+          "backend/modules/",
+          "frontend/src/",
+          "tools/mirror_sync/"
+        ],
+        "search_terms": [
+          "golden_rules",
+          "maximas",
+          "charter",
+          "subsidy",
+          "royalty",
+          "usage_metering",
+          "fair_use"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-9C17263DA037D20ABE86D2E7",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-COMERCIAL-ARQUITECTURA-A12CEDAA368F1BD1 COMERCIAL->ARQUITECTURA] Consolidar ADN fundacional y comercial EDARSA V1.0 con Maximas de Oro canonicas existentes, complementar mandato ADN BOS VIVO HO-COMPRAS-COMERCIAL-42FFB48403FF190A sin duplicarlo. INTEGRITY ABOVE ALL: prevenir abusos y fraudes, legalidad, privacidad, seguridad, transparencia y derecho de aclaracion. Dinero consecuencia de hacer bien las cosas; relaciones antes de negocios; recuperar cada costo salvo subsidio/pro bono autorizado; quien puede paga precio justo, quien no puede recibe ayuda no necesariamente gratis; intercambios verificables monetarios y en especie; FULL ACCESS a catalogo nativo disponible sin cobro modular artificial, igualdad microempresa/multinacional, PAY AS YOU USE opcional y consumo transparente; prohibir reventa/subarriendo/prestamo no autorizado de beneficios sin penalizar emprendimiento legitimo. KEEP CREATE EVOLVE, multiconectividad, portabilidad, no cautividad ni obsolescencia artificial, honestidad sobre madurez, accesibilidad y responsabilidad humana, eficiencia, aprendizaje y legado. Comunidad Students Academy Help Access Pro Bono Creators Developers Partners Labs Marketplace: libertad de colaborar o ganar, autoria, licencias, regalias, compra de derechos/patentes, compensacion justa y cumplimiento territorial; no trasladar nativos al marketplace de pago. Proponer matriz de reglas, ownership, contratos, controles, pruebas E2E y criterios de certificacion, reutilizando componentes. No mutar ni tocar Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "ARQUITECTURA",
+    "conflict_domains": [
+      "ARQUITECTURA"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
