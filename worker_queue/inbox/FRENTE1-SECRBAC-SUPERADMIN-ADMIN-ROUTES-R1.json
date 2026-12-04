@@ -1,0 +1,226 @@
+{
+  "actions": [
+    {
+      "old_text": "    @staticmethod\n    def _has_superadmin_role(usuario_id):\n        if not usuario_id:\n            return False\n\n        return bool(fetch_one_dict(\"\"\"\n            SELECT TOP 1 1 AS permitido\n            FROM dbo.Usuario_RolesAsignacion AS ura\n            INNER JOIN dbo.Usuario_Roles AS r\n                ON r.RolID = ura.RolID\n            WHERE ura.UsuarioID = %s\n              AND UPPER(LTRIM(RTRIM(r.CodigoRol))) = 'SUPERADMIN'\n              AND ISNULL(ura.Activo, 1) = 1\n              AND ISNULL(r.Activo, 1) = 1\n        \"\"\", [usuario_id]))",
+      "path": "backend/core/rbac_sql/service.py",
+      "replacement": "    @staticmethod\n    def _has_superadmin_role(usuario_id):\n        if not usuario_id:\n            return False\n\n        row = fetch_one_dict(\"\"\"\n            SELECT TOP 1 1 AS permitido\n            FROM dbo.Usuario_RolesAsignacion AS ura\n            INNER JOIN dbo.Usuario_Roles AS r\n                ON r.RolID = ura.RolID\n            WHERE ura.UsuarioID = %s\n              AND UPPER(LTRIM(RTRIM(r.CodigoRol))) = 'SUPERADMIN'\n              AND ISNULL(ura.Activo, 1) = 1\n              AND ISNULL(r.Activo, 1) = 1\n        \"\"\", [usuario_id])\n        return bool((row or {}).get(\"permitido\"))\n\n    @staticmethod\n    def _has_supremum_permission(usuario_id, normalized_permission):\n        \"\"\"Garantiza en SQL que SUPERADMIN nunca tenga menos permisos que otro rol activo,\n        respetando cualquier restriccion explicita activa (Activo=1 AND Permitido=0).\"\"\"\n        if not RBACSQLService._has_superadmin_role(usuario_id):\n            return False\n\n        row = fetch_one_dict(\"\"\"\n            SELECT TOP 1 1 AS permitido\n            FROM dbo.Usuario_PermisosRolModulo AS prm\n            INNER JOIN dbo.Usuario_Roles AS r\n                ON r.RolID = prm.RolID\n               AND ISNULL(r.Activo, 1) = 1\n            INNER JOIN dbo.Usuario_Modulos AS m\n                ON m.ModuloID = prm.ModuloID\n               AND ISNULL(m.Activo, 1) = 1\n            INNER JOIN dbo.Usuario_Acciones AS a\n                ON a.AccionID = prm.AccionID\n               AND ISNULL(a.Activo, 1) = 1\n            WHERE ISNULL(prm.Activo, 1) = 1\n              AND ISNULL(prm.Permitido, 0) = 1\n              AND UPPER(CONCAT(m.CodigoModulo, '_', a.CodigoAccion)) = UPPER(%s)\n              AND NOT EXISTS (\n                  SELECT 1\n                  FROM dbo.Usuario_PermisosRolModulo AS prm_deny\n                  INNER JOIN dbo.Usuario_Roles AS r_deny\n                      ON r_deny.RolID = prm_deny.RolID\n                  WHERE UPPER(LTRIM(RTRIM(r_deny.CodigoRol))) = 'SUPERADMIN'\n                    AND prm_deny.ModuloID = prm.ModuloID\n                    AND prm_deny.AccionID = prm.AccionID\n                    AND ISNULL(prm_deny.Activo, 1) = 1\n                    AND ISNULL(prm_deny.Permitido, 0) = 0\n              )\n        \"\"\", [normalized_permission])\n        return bool((row or {}).get(\"permitido\"))\n\n    @staticmethod\n    def _list_supremum_permissions(usuario_id):\n        \"\"\"Devuelve permisos adicionales activos de cualquier rol activo para SUPERADMIN SQL,\n        excluyendo restricciones explicitas activas (Activo=1 AND Permitido=0).\"\"\"\n        if not RBACSQLService._has_superadmin_role(usuario_id):\n            return []\n\n        rows = fetch_all_dict(\"\"\"\n            SELECT DISTINCT\n                CONCAT(m.CodigoModulo, '_', a.CodigoAccion) AS PermissionCode\n            FROM dbo.Usuario_PermisosRolModulo AS prm\n            INNER JOIN dbo.Usuario_Roles AS r\n                ON r.RolID = prm.RolID\n               AND ISNULL(r.Activo, 1) = 1\n            INNER JOIN dbo.Usuario_Modulos AS m\n                ON m.ModuloID = prm.ModuloID\n               AND ISNULL(m.Activo, 1) = 1\n            INNER JOIN dbo.Usuario_Acciones AS a\n                ON a.AccionID = prm.AccionID\n               AND ISNULL(a.Activo, 1) = 1\n            WHERE ISNULL(prm.Activo, 1) = 1\n              AND ISNULL(prm.Permitido, 0) = 1\n              AND NOT EXISTS (\n                  SELECT 1\n                  FROM dbo.Usuario_PermisosRolModulo AS prm_deny\n                  INNER JOIN dbo.Usuario_Roles AS r_deny\n                      ON r_deny.RolID = prm_deny.RolID\n                  WHERE UPPER(LTRIM(RTRIM(r_deny.CodigoRol))) = 'SUPERADMIN'\n                    AND prm_deny.ModuloID = prm.ModuloID\n                    AND prm_deny.AccionID = prm.AccionID\n                    AND ISNULL(prm_deny.Activo, 1) = 1\n                    AND ISNULL(prm_deny.Permitido, 0) = 0\n              )\n            ORDER BY PermissionCode\n        \"\"\", [])\n        return [\n            str(r.get(\"PermissionCode\") or \"\").strip()\n            for r in (rows or [])\n            if str(r.get(\"PermissionCode\") or \"\").strip()\n        ]",
+      "source_sha256": "7b7cd1f5fb3527c74a6d13e8c662ecd5d5504f4179bb34ea47353dcd88be5f1e",
+      "type": "replace_text"
+    },
+    {
+      "old_text": "        if not row or not bool(row.get(\"permitido\")):\n            return None\n\n        return {\n            \"permission_code\": normalized_permission,\n            \"permitido\": True,\n            \"restriccion_sucursal\": bool(\n                row.get(\"restriccion_sucursal\")\n            ),\n        }",
+      "path": "backend/core/rbac_sql/service.py",
+      "replacement": "        if not row or not bool(row.get(\"permitido\")):\n            if RBACSQLService._has_supremum_permission(\n                usuario_id,\n                normalized_permission,\n            ):\n                return {\n                    \"permission_code\": normalized_permission,\n                    \"permitido\": True,\n                    \"restriccion_sucursal\": False,\n                }\n            return None\n\n        return {\n            \"permission_code\": normalized_permission,\n            \"permitido\": True,\n            \"restriccion_sucursal\": bool(\n                row.get(\"restriccion_sucursal\")\n            ),\n        }",
+      "source_sha256": "c4cecd748efc01156ea0c3a8b715c68ede62473fb57bce060f3b40ed37320aa1",
+      "type": "replace_text"
+    },
+    {
+      "old_text": "        for row in rows or []:\n            code = str(\n                row.get(\"PermissionCode\") or \"\"\n            ).strip()\n\n            if code:\n                permisos.append(code)\n\n        return permisos",
+      "path": "backend/core/rbac_sql/service.py",
+      "replacement": "        for row in rows or []:\n            code = str(\n                row.get(\"PermissionCode\") or \"\"\n            ).strip()\n\n            if code:\n                permisos.append(code)\n\n        extra = RBACSQLService._list_supremum_permissions(\n            usuario_id\n        )\n        if extra:\n            permisos = sorted(set(permisos) | set(extra))\n\n        return permisos",
+      "source_sha256": "2b8343a7873d513da4826518d0bcc927e0184fc79f384a8ca7b8d959990de75b",
+      "type": "replace_text"
+    },
+    {
+      "old_text": "            row = cur.fetchone()\n        finally:\n            conn.close()",
+      "path": "backend/core/rbac/middleware.py",
+      "replacement": "            row = cur.fetchone()\n            if not row:\n                cur.execute(\"\"\"\n                    SELECT TOP 1 1\n                    FROM dbo.Usuario_Catalogo u\n                    INNER JOIN dbo.Usuario_RolesAsignacion ura\n                        ON ura.UsuarioID = u.UsuarioID\n                        AND ura.Activo = 1\n                    INNER JOIN dbo.Usuario_Roles r_sa\n                        ON r_sa.RolID = ura.RolID\n                        AND r_sa.Activo = 1\n                        AND UPPER(LTRIM(RTRIM(r_sa.CodigoRol))) = 'SUPERADMIN'\n                    INNER JOIN dbo.Usuario_PermisosRolModulo prm\n                        ON prm.Activo = 1\n                        AND prm.Permitido = 1\n                    INNER JOIN dbo.Usuario_Roles r_any\n                        ON r_any.RolID = prm.RolID\n                        AND r_any.Activo = 1\n                    INNER JOIN dbo.Usuario_Modulos m\n                        ON m.ModuloID = prm.ModuloID\n                        AND m.Activo = 1\n                    INNER JOIN dbo.Usuario_Acciones a\n                        ON a.AccionID = prm.AccionID\n                        AND a.Activo = 1\n                    WHERE u.Activo = 1\n                      AND LOWER(u.Email) = LOWER(%s)\n                      AND (\n                            UPPER(CONCAT(m.CodigoModulo, '_', a.CodigoAccion)) = UPPER(%s)\n                         OR LOWER(CONCAT(m.CodigoModulo, '.', a.CodigoAccion)) = LOWER(%s)\n                      )\n                      AND NOT EXISTS (\n                          SELECT 1\n                          FROM dbo.Usuario_PermisosRolModulo prm_deny\n                          WHERE prm_deny.RolID = r_sa.RolID\n                            AND prm_deny.ModuloID = prm.ModuloID\n                            AND prm_deny.AccionID = prm.AccionID\n                            AND prm_deny.Activo = 1\n                            AND prm_deny.Permitido = 0\n                      )\n                \"\"\", (email, self.permiso, self.permiso))\n                row = cur.fetchone()\n        finally:\n            conn.close()",
+      "source_sha256": "e05f60cd829c03f2bb1e7a94c33bb0e3dc67ccdcd6bdad7ea1625fa3434997f7",
+      "type": "replace_text"
+    },
+    {
+      "old_text": "@router.get(\"/roles/modulos\")\nasync def get_modulos_disponibles(current_user: Dict = Depends(get_user_dual)):\n    \"\"\"Obtiene la lista de módulos disponibles para asignar permisos.\"\"\"\n    # Permitir acceso a SuperAdministrador y Administrador\n    if current_user['role'] not in ['SuperAdministrador', 'Administrador']:\n        from fastapi import HTTPException\n        raise HTTPException(status_code=403, detail=\"No autorizado\")\n    return MODULOS_DISPONIBLES",
+      "path": "backend/modules/auth/routes.py",
+      "replacement": "@router.get(\"/roles/modulos\")\nasync def get_modulos_disponibles(current_user: Dict = Depends(get_user_dual)):\n    \"\"\"Obtiene la lista de módulos disponibles para asignar permisos.\"\"\"\n    from core.rbac_helper_sql import es_admin\n    if not es_admin(current_user):\n        from fastapi import HTTPException\n        raise HTTPException(status_code=403, detail=\"No autorizado\")\n    return MODULOS_DISPONIBLES",
+      "source_sha256": "23bb58e3dc1c2568f524ccf5af570fe51040ed5c91ef368db7da223631181e45",
+      "type": "replace_text"
+    },
+    {
+      "old_text": "    # Verificar rol de administrador\n    user_role = current_user.get(\"role\", \"\")\n    if user_role not in [\"SuperAdministrador\", \"Administrador\", \"Supervisor\"]:\n        raise HTTPException(status_code=403, detail=\"Solo administradores pueden limpiar cache\")",
+      "path": "backend/server.py",
+      "replacement": "    # Verificar rol de administrador o supervisor (canónico SQL + legacy)\n    if not es_supervisor_o_superior(current_user):\n        raise HTTPException(status_code=403, detail=\"Solo administradores pueden limpiar cache\")",
+      "source_sha256": "783b19231136a80e493c87190537d255c73ab22064ea0cbb1cd9e38cb3f248a0",
+      "type": "replace_text"
+    },
+    {
+      "old_text": "    # Verificar rol de administrador\n    user_role = current_user.get(\"role\", \"\")\n    if user_role not in [\"SuperAdministrador\", \"Administrador\"]:\n        raise HTTPException(status_code=403, detail=\"Solo administradores pueden ejecutar sincronización\")",
+      "path": "backend/server.py",
+      "replacement": "    if not es_admin(current_user):\n        raise HTTPException(status_code=403, detail=\"Solo administradores pueden ejecutar sincronización\")",
+      "source_sha256": "6b4194d0937cb083355354a208c9ce0fdf437123ebfb4665a0a146e21d943ccc",
+      "type": "replace_text"
+    },
+    {
+      "old_text": "    user_role = current_user.get(\"role\", \"\")\n    if user_role not in [\"SuperAdministrador\", \"Administrador\"]:\n        raise HTTPException(status_code=403, detail=\"Solo administradores pueden liberar locks\")",
+      "path": "backend/server.py",
+      "replacement": "    if not es_admin(current_user):\n        raise HTTPException(status_code=403, detail=\"Solo administradores pueden liberar locks\")",
+      "source_sha256": "bf83a3aca739d290976846696f58633c22604a90508c44273ada526509d9eee3",
+      "type": "replace_text"
+    },
+    {
+      "old_text": "    user_role = current_user.get(\"role\", \"\")\n    if user_role not in [\"SuperAdministrador\", \"Administrador\"]:\n        raise HTTPException(status_code=403, detail=\"Solo administradores\")\n\n\n    EDARSAHUB_CONFIG = _get_edarsahub_config_dict()\n\n    query = \"\"\"\n    SELECT 'Compras_Sync_Log' AS tabla",
+      "path": "backend/server.py",
+      "replacement": "    if not es_admin(current_user):\n        raise HTTPException(status_code=403, detail=\"Solo administradores\")\n\n\n    EDARSAHUB_CONFIG = _get_edarsahub_config_dict()\n\n    query = \"\"\"\n    SELECT 'Compras_Sync_Log' AS tabla",
+      "source_sha256": "79f96596c82e10131830c407b163a8a514f866a91f22018edcc34972cb815938",
+      "type": "replace_text"
+    },
+    {
+      "old_text": "    user_role = current_user.get(\"role\", \"\")\n    if user_role not in [\"SuperAdministrador\", \"Administrador\"]:\n        raise HTTPException(status_code=403, detail=\"Solo administradores\")\n\n\n    EDARSAHUB_CONFIG = _get_edarsahub_config_dict()\n\n    query = \"\"\"\n    SELECT\n        TABLE_NAME,",
+      "path": "backend/server.py",
+      "replacement": "    if not es_admin(current_user):\n        raise HTTPException(status_code=403, detail=\"Solo administradores\")\n\n\n    EDARSAHUB_CONFIG = _get_edarsahub_config_dict()\n\n    query = \"\"\"\n    SELECT\n        TABLE_NAME,",
+      "source_sha256": "025983e3bd7874192d811c03bd35d8a1cf95169eaf5bb305e64071976302c34f",
+      "type": "replace_text"
+    },
+    {
+      "old_text": "from fastapi import APIRouter, HTTPException, status, Request",
+      "path": "backend/api/configuracion_operativa_unidades.py",
+      "replacement": "from fastapi import APIRouter, Depends, HTTPException, status, Request\nfrom core.security import get_current_user\nfrom core.rbac_helper_sql import es_admin",
+      "source_sha256": "7a1c246c1c47f73f2944aeda71b70839aa327cd230c8e526e2e43853c7685620",
+      "type": "replace_text"
+    },
+    {
+      "old_text": "@router.get(\"/todas/configuracion-operativa\")\nasync def get_todas_configuraciones():",
+      "path": "backend/api/configuracion_operativa_unidades.py",
+      "replacement": "def _require_admin_config_operativa(current_user: Dict[str, Any] = Depends(get_current_user)) -> Dict[str, Any]:\n    if not es_admin(current_user):\n        raise HTTPException(\n            status_code=status.HTTP_403_FORBIDDEN,\n            detail=\"Solo administradores pueden administrar la configuración operativa\"\n        )\n    return current_user\n\n\n@router.get(\"/todas/configuracion-operativa\")\nasync def get_todas_configuraciones(current_user: Dict[str, Any] = Depends(_require_admin_config_operativa)):",
+      "source_sha256": "9dbb25f276c8ba61feec25c1e5fe8e1447788ee27de824a1be7e4388738492ea",
+      "type": "replace_text"
+    },
+    {
+      "old_text": "@router.get(\"/{unidad_id}/configuracion-operativa\")\nasync def get_configuracion_operativa(unidad_id: str):",
+      "path": "backend/api/configuracion_operativa_unidades.py",
+      "replacement": "@router.get(\"/{unidad_id}/configuracion-operativa\")\nasync def get_configuracion_operativa(\n    unidad_id: str,\n    current_user: Dict[str, Any] = Depends(_require_admin_config_operativa),\n):",
+      "source_sha256": "d07119c7680b60847e293be8f1eec87f97ad592116c3600a6a77bf3345de089f",
+      "type": "replace_text"
+    },
+    {
+      "old_text": "@router.put(\"/{unidad_id}/configuracion-operativa\")\nasync def update_configuracion_operativa(\n    unidad_id: str,\n    config: ConfiguracionOperativaSchema\n):",
+      "path": "backend/api/configuracion_operativa_unidades.py",
+      "replacement": "@router.put(\"/{unidad_id}/configuracion-operativa\")\nasync def update_configuracion_operativa(\n    unidad_id: str,\n    config: ConfiguracionOperativaSchema,\n    current_user: Dict[str, Any] = Depends(_require_admin_config_operativa),\n):",
+      "source_sha256": "25f59723f802d86b852825b328d24cef6b09580ff8116b854ba1b5216f27f1ff",
+      "type": "replace_text"
+    },
+    {
+      "old_text": "@router.post(\"/{unidad_id}/probar-fecha-operacion\")\nasync def probar_fecha_operacion(\n    unidad_id: str,\n    request: PruebaFechaOperacionRequest\n):",
+      "path": "backend/api/configuracion_operativa_unidades.py",
+      "replacement": "@router.post(\"/{unidad_id}/probar-fecha-operacion\")\nasync def probar_fecha_operacion(\n    unidad_id: str,\n    request: PruebaFechaOperacionRequest,\n    current_user: Dict[str, Any] = Depends(_require_admin_config_operativa),\n):",
+      "source_sha256": "edb4b545143c30170012d5f4c6f8b480f79d3e3895ce5054ea5d44b200bbd0ac",
+      "type": "replace_text"
+    },
+    {
+      "old_text": "from fastapi import APIRouter, Query, Body",
+      "path": "backend/modules/corporate_filters/router.py",
+      "replacement": "from fastapi import APIRouter, Query, Body, Depends, HTTPException\nfrom core.security import get_current_user\nfrom core.rbac_helper_sql import es_admin",
+      "source_sha256": "2613d57a6c0fc8e379079afddd81bd2d49fd8f2ebd34f4d45d2b46ff3e93f78b",
+      "type": "replace_text"
+    },
+    {
+      "old_text": "@router.get(\"/admin/versiones-sistemas\")\nasync def listar_versiones_sistemas():",
+      "path": "backend/modules/corporate_filters/router.py",
+      "replacement": "def _require_corporate_filters_admin(current_user: Dict[str, Any] = Depends(get_current_user)) -> Dict[str, Any]:\n    if not es_admin(current_user):\n        raise HTTPException(status_code=403, detail=\"Solo administradores pueden gestionar versiones de sistemas\")\n    return current_user\n\n\n@router.get(\"/admin/versiones-sistemas\")\nasync def listar_versiones_sistemas(current_user: Dict[str, Any] = Depends(_require_corporate_filters_admin)):",
+      "source_sha256": "2a02f025173da47f23c5410a485038c957a9232681f12570faa12320c6fc13df",
+      "type": "replace_text"
+    },
+    {
+      "old_text": "@router.get(\"/admin/servidores-versiones\")\nasync def listar_servidores_con_versiones():",
+      "path": "backend/modules/corporate_filters/router.py",
+      "replacement": "@router.get(\"/admin/servidores-versiones\")\nasync def listar_servidores_con_versiones(current_user: Dict[str, Any] = Depends(_require_corporate_filters_admin)):",
+      "source_sha256": "4d3bf9ce66352833363fc350f7558ee14d67fb88be970d1385bec5fb96700530",
+      "type": "replace_text"
+    },
+    {
+      "old_text": "@router.post(\"/admin/versiones-sistemas\")\nasync def crear_version_sistema(payload: Dict[str, Any] = Body(...)):",
+      "path": "backend/modules/corporate_filters/router.py",
+      "replacement": "@router.post(\"/admin/versiones-sistemas\")\nasync def crear_version_sistema(\n    payload: Dict[str, Any] = Body(...),\n    current_user: Dict[str, Any] = Depends(_require_corporate_filters_admin),\n):",
+      "source_sha256": "1016ae84f74abbc110aa33cee7b5b49cbc1e6bfb0ab5630543fb650e7d1b6785",
+      "type": "replace_text"
+    },
+    {
+      "old_text": "@router.put(\"/admin/versiones-sistemas/{sistema_version_id}\")\nasync def actualizar_version_sistema(sistema_version_id: str, payload: Dict[str, Any] = Body(...)):",
+      "path": "backend/modules/corporate_filters/router.py",
+      "replacement": "@router.put(\"/admin/versiones-sistemas/{sistema_version_id}\")\nasync def actualizar_version_sistema(\n    sistema_version_id: str,\n    payload: Dict[str, Any] = Body(...),\n    current_user: Dict[str, Any] = Depends(_require_corporate_filters_admin),\n):",
+      "source_sha256": "5e4608d2b2f4db1429a99985e15349aa777b8eebd74c1a9c1b9e20af7fa367de",
+      "type": "replace_text"
+    },
+    {
+      "old_text": "@router.put(\"/admin/servidores/{servidor_conexion_id}/version\")\nasync def asignar_version_a_servidor(servidor_conexion_id: str, payload: Dict[str, Any] = Body(...)):",
+      "path": "backend/modules/corporate_filters/router.py",
+      "replacement": "@router.put(\"/admin/servidores/{servidor_conexion_id}/version\")\nasync def asignar_version_a_servidor(\n    servidor_conexion_id: str,\n    payload: Dict[str, Any] = Body(...),\n    current_user: Dict[str, Any] = Depends(_require_corporate_filters_admin),\n):",
+      "source_sha256": "8e98171388eed37ff1e3927156435e457d287dbfdb882e667f41452026f47cff",
+      "type": "replace_text"
+    },
+    {
+      "old_text": "@router.post(\"/resync/retry/{log_id}\")\ndef listar_resync_fallidos_pendientes(\n    limite: int = 100,\n) -> List[Dict[str, Any]]:",
+      "path": "backend/api/admin_scheduler_resync.py",
+      "replacement": "def listar_resync_fallidos_pendientes(\n    limite: int = 100,\n) -> List[Dict[str, Any]]:",
+      "source_sha256": "6ab8dedf8c0e0e2d8d75100454432b0a1863f9aa8e79c998e3570cdc6306f8cd",
+      "type": "replace_text"
+    },
+    {
+      "old_text": "async def reintentar_resync_fallido(\n    log_id: int,\n    background_tasks: BackgroundTasks,\n    current_user: dict = Depends(require_explicit_permission(\"SCHEDULER_ADMIN\"))\n):",
+      "path": "backend/api/admin_scheduler_resync.py",
+      "replacement": "@router.post(\"/resync/retry/{log_id}\")\nasync def reintentar_resync_fallido(\n    log_id: int,\n    background_tasks: BackgroundTasks,\n    current_user: dict = Depends(require_explicit_permission(\"SCHEDULER_ADMIN\"))\n):",
+      "source_sha256": "2c2eb72a9a2c0531faf842bfa989fcdae26a4ee2485fec065d9caf2391060452",
+      "type": "replace_text"
+    },
+    {
+      "content": "import pytest\nfrom fastapi import HTTPException\nfrom fastapi.security import HTTPAuthorizationCredentials\n\n\ndef test_superadmin_supremum_grants_active_admin_permissions_unless_explicitly_denied(monkeypatch):\n    from core.rbac_sql import service as svc_mod\n    from core.rbac_sql.service import RBACSQLService\n\n    # Case 1: SUPERADMIN missing direct row, but ADMIN_COMERCIAL has it and no active explicit deny -> ALLOWED\n    def fake_fetch_one_allow(sql, params):\n        if \"COUNT_BIG(*)\" in sql:\n            return {\"permitido\": 0, \"restriccion_sucursal\": 0}\n        if \"CodigoRol))) = 'SUPERADMIN'\" in sql and \"NOT EXISTS\" not in sql:\n            return {\"permitido\": 1}\n        if \"NOT EXISTS\" in sql:\n            return {\"permitido\": 1}\n        return None\n\n    monkeypatch.setattr(svc_mod, \"fetch_one_dict\", fake_fetch_one_allow)\n    res = RBACSQLService.get_permission_scope_by_code(8, \"INTELIGENCIA_COMERCIAL_CONFIGURAR\")\n    assert res is not None\n    assert res[\"permitido\"] is True\n\n    # Case 2: SUPERADMIN has an active explicit denial (NOT EXISTS returns empty) -> DENIED (fail-closed!)\n    def fake_fetch_one_explicit_deny(sql, params):\n        if \"COUNT_BIG(*)\" in sql:\n            return {\"permitido\": 0, \"restriccion_sucursal\": 0}\n        if \"CodigoRol))) = 'SUPERADMIN'\" in sql and \"NOT EXISTS\" not in sql:\n            return {\"permitido\": 1}\n        if \"NOT EXISTS\" in sql:\n            return None\n        return None\n\n    monkeypatch.setattr(svc_mod, \"fetch_one_dict\", fake_fetch_one_explicit_deny)\n    res_denied = RBACSQLService.get_permission_scope_by_code(8, \"PERMISO_RESTRINGIDO_EXPLICITO\")\n    assert res_denied is None\n\n\ndef test_effective_permissions_merges_supremum_for_sql_superadmin(monkeypatch):\n    from core.rbac_sql import service as svc_mod\n    from core.rbac_sql.service import RBACSQLService\n\n    monkeypatch.setattr(\n        svc_mod,\n        \"fetch_one_dict\",\n        lambda sql, params: {\"permitido\": 1} if \"SUPERADMIN\" in sql else None,\n    )\n\n    def fake_fetch_all(sql, params):\n        if \"NOT EXISTS\" in sql:\n            return [{\"PermissionCode\": \"INTELIGENCIA_COMERCIAL_CONFIGURAR\"}, {\"PermissionCode\": \"SERVIDORES_VER\"}]\n        return [{\"PermissionCode\": \"SERVIDORES_VER\"}]\n\n    monkeypatch.setattr(svc_mod, \"fetch_all_dict\", fake_fetch_all)\n    perms = RBACSQLService.get_effective_permissions(8)\n    assert \"SERVIDORES_VER\" in perms\n    assert \"INTELIGENCIA_COMERCIAL_CONFIGURAR\" in perms\n\n\n@pytest.mark.asyncio\nasync def test_auth_roles_modulos_allows_canonical_superadmin_and_rejects_visor():\n    from modules.auth.routes import get_modulos_disponibles\n\n    res = await get_modulos_disponibles(current_user={\"email\": \"sa@edarsa.com\", \"role\": \"SUPERADMIN\"})\n    assert isinstance(res, list) and len(res) > 0\n\n    with pytest.raises(HTTPException) as exc:\n        await get_modulos_disponibles(current_user={\"email\": \"visor@edarsa.com\", \"role\": \"VISOR\"})\n    assert exc.value.status_code == 403\n\n\ndef test_admin_config_operativa_and_corporate_filters_reject_non_admin():\n    from api.configuracion_operativa_unidades import _require_admin_config_operativa\n    from modules.corporate_filters.router import _require_corporate_filters_admin\n\n    assert _require_admin_config_operativa({\"email\": \"sa@edarsa.com\", \"role\": \"SUPERADMIN\"})[\"role\"] == \"SUPERADMIN\"\n    assert _require_corporate_filters_admin({\"email\": \"adm@edarsa.com\", \"role\": \"ADMIN\"})[\"role\"] == \"ADMIN\"\n\n    with pytest.raises(HTTPException) as exc1:\n        _require_admin_config_operativa({\"email\": \"op@edarsa.com\", \"role\": \"OPERADOR\"})\n    assert exc1.value.status_code == 403\n\n    with pytest.raises(HTTPException) as exc2:\n        _require_corporate_filters_admin({\"email\": \"visor@edarsa.com\", \"role\": \"VISOR\"})\n    assert exc2.value.status_code == 403\n\n\ndef test_scheduler_resync_retry_route_attached_to_protected_handler():\n    from api.admin_scheduler_resync import router\n\n    retry_routes = [r for r in router.routes if getattr(r, \"path\", \"\").endswith(\"/resync/retry/{log_id}\")]\n    assert len(retry_routes) == 1\n    assert retry_routes[0].endpoint.__name__ == \"reintentar_resync_fallido\"\n",
+      "path": "backend/tests/test_frente1_rbac_superadmin_admin_routes_contract.py",
+      "type": "write_file"
+    }
+  ],
+  "base_sha": "74c2e67600a6c57eb7eca7260dcbc9ad56291993",
+  "checks": [
+    {
+      "type": "git_diff_check"
+    },
+    {
+      "paths": [
+        "backend/core/rbac_sql/service.py",
+        "backend/core/rbac/middleware.py",
+        "backend/modules/auth/routes.py",
+        "backend/server.py",
+        "backend/api/configuracion_operativa_unidades.py",
+        "backend/modules/corporate_filters/router.py",
+        "backend/api/admin_scheduler_resync.py",
+        "backend/tests/test_frente1_rbac_superadmin_admin_routes_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_frente1_rbac_superadmin_admin_routes_contract.py",
+        "backend/tests/test_rbac_sql_scope.py",
+        "backend/tests/test_user_access_context_permisos_rbac_canonico.py",
+        "backend/tests/test_bos_usuarios_rbac_implementation_r1.py",
+        "backend/tests/test_catalogos_workflow_privileged_routes_rbac.py",
+        "backend/tests/test_servers_crud_explicit_rbac_contract.py"
+      ],
+      "type": "pytest"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "FRENTE1-SECRBAC-SUPERADMIN-ADMIN-ROUTES-R1",
+  "mode": "MUTATION",
+  "objective": "FRENTE 1 P0 SEC_RBAC/AUTH_RBAC: corregir permisos efectivos de SUPERADMIN en RBAC SQL y RBACExplicitDependency garantizando que ningun ADMINISTRADOR tenga mas permisos que SUPERADMIN salvo restriccion explicita activa; corregir checks de rol canonico en /roles/modulos y /admin/*; y proteger rutas administrativas expuestas en configuracion_operativa_unidades, corporate_filters/admin y admin_scheduler_resync.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "antigravity-frente1-infraestructura-admin",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC",
+      "AUTH_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
