@@ -1,0 +1,102 @@
+{
+  "base_sha": "f3cf07a63b2738238ed83fbd7925cba95feb23d6",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-04T03:04:42Z",
+  "execution_base_sha": "f3cf07a63b2738238ed83fbd7925cba95feb23d6",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-E343BF479568BEFC854C98E9",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-04T03:05:44Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [],
+        "certification": "CERTIFIED_READ_ONLY",
+        "evidence_availability": {
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "repository_contract_evidence": "NOT_APPLICABLE",
+          "sql_readonly_evidence": "COMPLETE",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "COMPLETE",
+        "evidence_summary": {
+          "sql_check_count": 1,
+          "sql_query_count": 2,
+          "sql_rows_returned": 2
+        },
+        "evidence_truncated": false,
+        "failed_checks": [],
+        "files_changed": [],
+        "percent_complete": 100,
+        "production_touched": false,
+        "quality_gate": "PASS",
+        "result_status": "READ_ONLY_COMPLETE",
+        "source_completed_at_utc": "2026-11-29T22:47:56Z",
+        "source_job_id": "SEM-REQUEST-B2144885D8D01BF34F9E9C83",
+        "source_terminal": true,
+        "sql_readonly_evidence": {
+          "checks": [
+            {
+              "connection": "readonly_sql_connection:default",
+              "evidence": [
+                {
+                  "columns": [
+                    "candidate_count",
+                    "source_exact_count",
+                    "repair_exact_count",
+                    "complete_link_count"
+                  ],
+                  "name": "worker_incident_exact_counts",
+                  "row_count_returned": 1,
+                  "rows": [
+                    [
+                      "0",
+                      0,
+                      0,
+                      0
+                    ]
+                  ],
+                  "truncated": false
+                },
+                {
+                  "columns": [
+                    "learned_capability_count",
+                    "certified_registry_link_count"
+                  ],
+                  "name": "worker_capability_exact_counts",
+                  "row_count_returned": 1,
+                  "rows": [
+                    [
+                      "0",
+                      0
+                    ]
+                  ],
+                  "truncated": false
+                }
+              ],
+              "mode": "READ_ONLY_SQL",
+              "status": "PASS"
+            }
+          ]
+        },
+        "tests": "PASS",
+        "work_completion": "COMPLETE"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-04T03:04:41Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
