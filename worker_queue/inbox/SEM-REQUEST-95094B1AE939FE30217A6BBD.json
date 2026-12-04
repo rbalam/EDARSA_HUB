@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "tools/mirror_sync/worker_cross_domain_handoff.py",
+          "tools/mirror_sync/worker_repair_planner.py",
+          "backend/tests/test_worker_repair_planner_canonical_ingress_capability.py",
+          "backend/tests/test_worker_universal_multichat_handoff_p1.py",
+          "backend/tests/test_worker_universal_multichat_handoff_p2.py"
+        ],
+        "search_terms": [
+          "sha256",
+          "source_sha256",
+          "git_blob_sha",
+          "base_head_sha",
+          "CANONICAL_INGRESS_IMPORT_ANCHOR_DRIFT"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-95094B1AE939FE30217A6BBD",
+  "mode": "READ_ONLY",
+  "objective": "Inventario READ_ONLY de identidad criptográfica de cinco archivos exactos del Gate WORKER-CORE-HANDOFF-REPAIR-GATE-R1. Devolver para cada ruta el SHA-256 del contenido actual leído desde el checkout canónico Edarsahub_Desarrollo, tamaño, blob SHA si está disponible y HEAD base verificado. No limitarse a listar símbolos; calcular/leer el hash real del archivo. No modificar archivos, no crear paquete, no tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
