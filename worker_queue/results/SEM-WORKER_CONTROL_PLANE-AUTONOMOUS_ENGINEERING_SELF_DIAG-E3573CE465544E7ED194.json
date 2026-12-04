@@ -1,7 +1,445 @@
 {
+  "autonomous_engineering_evidence": {
+    "checks": [
+      {
+        "audited_at_utc": "2026-12-04T21:18:57Z",
+        "autonomous_pillars": {
+          "APRENDIZAJE_CONTINUO": {
+            "components": [
+              "worker_repair_capability_registry"
+            ],
+            "knowledge_lessons_count": 1,
+            "learned_capabilities_count": 4,
+            "status": "ACCREDITED"
+          },
+          "AUTOCERTIFICACION": {
+            "components": [
+              "universal_job_dispatcher",
+              "worker_result_integrity",
+              "autonomous_engineering"
+            ],
+            "status": "ACCREDITED"
+          },
+          "AUTODIAGNOSTICO": {
+            "components": [
+              "universal_job_dispatcher",
+              "worker_result_reader",
+              "autonomous_engineering"
+            ],
+            "status": "ACCREDITED"
+          },
+          "AUTOEVALUACION": {
+            "components": [
+              "worker_result_reader",
+              "isolated_load_executor"
+            ],
+            "status": "ACCREDITED"
+          },
+          "AUTOPROGRAMACION_GOBERNADA": {
+            "components": [
+              "worker_compiler",
+              "worker_lifecycle_recovery",
+              "worker_agent_ingress_client"
+            ],
+            "status": "ACCREDITED"
+          },
+          "AUTORREPARACION": {
+            "components": [
+              "worker_repair_planner",
+              "worker_repair_execution",
+              "worker_repair_auto_loop"
+            ],
+            "status": "ACCREDITED"
+          },
+          "PREVENCION_DE_INCIDENTES": {
+            "components": [
+              "sql_environment_isolation",
+              "git_divergence_guard",
+              "triage_unassigned_handoffs"
+            ],
+            "status": "ACCREDITED"
+          },
+          "RECUPERACION_AUTONOMA": {
+            "components": [
+              "git_divergence_guard",
+              "worker_lifecycle_recovery",
+              "worker_control_plane"
+            ],
+            "status": "ACCREDITED"
+          }
+        },
+        "canonical_components": {
+          "agent_harness_compiler": true,
+          "agent_ingress_client": true,
+          "ai_gateway": true,
+          "capability_registry": true,
+          "consent_bridge_and_prepared_lifecycle": true,
+          "git_divergence_guard": true,
+          "learned_capability_registry": true,
+          "qa_stress_isolated_load_executor": true,
+          "repair_auto_loop": true,
+          "repair_execution_bridge": true,
+          "repair_planner": true,
+          "result_reader": true,
+          "sql_dev_prod_isolation_guard": true,
+          "universal_worker_v4": true
+        },
+        "m4_non_compensatory_scorecard": {
+          "m4_effective": false,
+          "p0_criteria": {
+            "autonomous_engineering_governed_provider_agnostic": true,
+            "prepared_packages_e2e_execution": true,
+            "qa_stress_isolated_executor_enabled": true,
+            "sql_dev_prod_isolation_guard_enforced": true,
+            "unassigned_handoffs_zero_backlog": false,
+            "ux_usability_accessibility_certified": false
+          },
+          "p0_met": 4,
+          "p0_total": 6,
+          "p0_unmet": [
+            "unassigned_handoffs_zero_backlog",
+            "ux_usability_accessibility_certified"
+          ],
+          "real_maturity_percent": 66.7,
+          "verdict": "M4_PARTIAL_GAPS_REMAINING"
+        },
+        "production_allowed": false,
+        "production_touched": false,
+        "provider_interchangeability": {
+          "failover_route_without_primary": {
+            "allowed": true,
+            "estimated_cost_usd": 0.0255,
+            "fallback_pool_size": 3,
+            "reasons": [],
+            "selected_model": "chatgpt-codex",
+            "selected_provider": "openai",
+            "vendor_lock_in": false
+          },
+          "primary_route": {
+            "allowed": true,
+            "estimated_cost_usd": 0.017,
+            "fallback_pool_size": 4,
+            "reasons": [],
+            "selected_model": "gemini-pro",
+            "selected_provider": "antigravity",
+            "vendor_lock_in": false
+          },
+          "verified": true
+        },
+        "queue_telemetry": {
+          "active_prepared_packages": 2,
+          "expired_prepared_packages": 80,
+          "handoff_triage": {
+            "by_target_domain": {
+              "ARQUITECTURA": 6,
+              "ARQ_COMMITS": 3,
+              "ATENCION_OMNICANAL": 2,
+              "AUTH_RBAC": 3,
+              "AUTOMATIZACIONES": 2,
+              "BITACORAS": 1,
+              "BOS.V1.QUALITY": 5,
+              "BOS_CERTIFICATION": 6,
+              "BOS_EXECUTIVE": 4,
+              "BUSQUEDAS_FORMATEADAS": 1,
+              "CATALOGO_AMPLIADO_NOTIFICATIONS": 2,
+              "CAVAS_CORPORATIVAS": 2,
+              "CAVA_SOCIOS": 3,
+              "CENTRO_CONTROL": 2,
+              "CENTRO_CONTROL_SECURITY": 2,
+              "COA": 2,
+              "COMERCIAL": 4,
+              "COMERCIAL.MARKETING": 1,
+              "COMERCIAL_ANALYTICS": 7,
+              "COMERCIAL_POS": 2,
+              "COMPRAS": 3,
+              "COMUNICACIONES_CFDI": 3,
+              "CONEXIONES_COMUNICACIONES": 6,
+              "CONTABILIDAD": 2,
+              "CONTINUIDAD_OPERATIVA": 1,
+              "CRM": 2,
+              "EDARSA_SPORTS": 2,
+              "FABRIC.CLOUD": 1,
+              "FABRIC.MARKETPLACE": 1,
+              "FABRIC_COMERCIAL": 1,
+              "FABRIC_EXTERNA": 1,
+              "FABRIC_INTERNA": 1,
+              "FABRIC_STUDIO": 1,
+              "FINANZAS": 3,
+              "FINANZAS_CXP": 2,
+              "FIN_DOCUMENT_EDITION": 2,
+              "FIN_MARGENES_RBAC": 3,
+              "GLOBALIZATION": 2,
+              "HCM": 1,
+              "HOSPITALITY": 3,
+              "IA_ASSISTANT": 3,
+              "INFRASTRUCTURE_DIAGNOSTICS": 1,
+              "INTEGRACIONES": 1,
+              "INTEGRACIONES_EXTERNAS": 3,
+              "INVENTARIOS": 2,
+              "INVENTARIOS_FISICOS": 5,
+              "LINE_CHECK": 1,
+              "LOGISTICS": 4,
+              "MASTER_DATA": 3,
+              "MOBILE": 1,
+              "NETPAY": 2,
+              "OPERACIONES.MISE_EN_PLACE": 1,
+              "PLANEACION_GESTION_TRABAJO": 1,
+              "PORTAL_PROVEEDORES": 4,
+              "PRIMARY": 3,
+              "PRIMARY_INDUSTRIES": 3,
+              "RH": 2,
+              "RH_GLOBAL_HCM": 1,
+              "RLS_GATE0": 1,
+              "RRR": 1,
+              "SCHEDULER": 3,
+              "SEC_RBAC": 9,
+              "SQL_CONNECTIONS_8OF10": 6,
+              "TABLAJERIA": 2,
+              "TOAST": 2,
+              "TPV": 1,
+              "UNIVERSAL_AI_INTEGRATION": 6,
+              "UNIVERSAL_BANKING": 2,
+              "WORKER_CONSOLE": 4,
+              "WORKER_CONTROL_PLANE": 119,
+              "WORKER_INGRESS": 5,
+              "WORKER_MCP": 2,
+              "WORKER_OPERATIONS": 2,
+              "WORKER_REPAIR_KNOWLEDGE_LOOP": 3,
+              "WORKER_RUNTIME_CONVERGENCE": 3,
+              "WORKER_SELF_HEALING": 2
+            },
+            "priority_unassigned_sample": [
+              {
+                "classification_reason": "BOUNDED_CONTEXT_OWNER_REQUIRED:WORKER_CONTROL_PLANE",
+                "executor_status": "UNASSIGNED_NO_EXECUTOR",
+                "handoff_id": "HO-ACCESOWEBPORTA-WORKERCONTROLP-6BC132BE1EDD4BB4",
+                "lifecycle_state": "QUEUED_IN_TARGET_DOMAIN",
+                "source_domain": "ACCESO_WEB_PORTAL_PROVEEDORES",
+                "target_domain": "WORKER_CONTROL_PLANE"
+              },
+              {
+                "classification_reason": "BOUNDED_CONTEXT_OWNER_REQUIRED:SQL_CONNECTIONS_8OF10",
+                "executor_status": "UNASSIGNED_NO_EXECUTOR",
+                "handoff_id": "HO-ARQCOMMITS-SQLCONNECTIONS-4475B2AA8AC2B026",
+                "lifecycle_state": "ESCALATED_HUMAN_REQUIRED",
+                "source_domain": "ARQ_COMMITS",
+                "target_domain": "SQL_CONNECTIONS_8OF10"
+              },
+              {
+                "classification_reason": "BOUNDED_CONTEXT_OWNER_REQUIRED:WORKER_CONTROL_PLANE",
+                "executor_status": "UNASSIGNED_NO_EXECUTOR",
+                "handoff_id": "HO-ARQCOMMITS-WORKERCONTROLP-8AF5230EA1AD077C",
+                "lifecycle_state": "QUEUED_IN_TARGET_DOMAIN",
+                "source_domain": "ARQ_COMMITS",
+                "target_domain": "WORKER_CONTROL_PLANE"
+              },
+              {
+                "classification_reason": "BOUNDED_CONTEXT_OWNER_REQUIRED:WORKER_CONTROL_PLANE",
+                "executor_status": "UNASSIGNED_NO_EXECUTOR",
+                "handoff_id": "HO-ARQCOMMITS-WORKERCONTROLP-D55ECB0B6DBFFCCA",
+                "lifecycle_state": "QUEUED_IN_TARGET_DOMAIN",
+                "source_domain": "ARQ_COMMITS",
+                "target_domain": "WORKER_CONTROL_PLANE"
+              },
+              {
+                "classification_reason": "BOUNDED_CONTEXT_OWNER_REQUIRED:WORKER_CONTROL_PLANE",
+                "executor_status": "UNASSIGNED_NO_EXECUTOR",
+                "handoff_id": "HO-ARQUITECTURA-WORKERCONTROLP-B05959FBE88C193C",
+                "lifecycle_state": "QUEUED_IN_TARGET_DOMAIN",
+                "source_domain": "ARQUITECTURA",
+                "target_domain": "WORKER_CONTROL_PLANE"
+              },
+              {
+                "classification_reason": "BOUNDED_CONTEXT_OWNER_REQUIRED:WORKER_CONTROL_PLANE",
+                "executor_status": "UNASSIGNED_NO_EXECUTOR",
+                "handoff_id": "HO-ATENCIONOMNICA-WORKERCONTROLP-8CED62E16D413DBC",
+                "lifecycle_state": "QUEUED_IN_TARGET_DOMAIN",
+                "source_domain": "ATENCION_OMNICANAL",
+                "target_domain": "WORKER_CONTROL_PLANE"
+              },
+              {
+                "classification_reason": "CAPABILITY_DOMAIN_INCOMPATIBLE:WORKER_MAINTENANCE_HISTORY_READONLY:WORKER_CONTROL_PLANE",
+                "executor_status": "NO_COMPATIBLE_CAPABILITY",
+                "handoff_id": "HO-AUTHRBAC-WORKERCONTROLP-0EA6EA2000BA699A",
+                "lifecycle_state": "ESCALATED_HUMAN_REQUIRED",
+                "source_domain": "AUTH_RBAC",
+                "target_domain": "WORKER_CONTROL_PLANE"
+              },
+              {
+                "classification_reason": "BOUNDED_CONTEXT_OWNER_REQUIRED:WORKER_CONTROL_PLANE",
+                "executor_status": "UNASSIGNED_NO_EXECUTOR",
+                "handoff_id": "HO-AUTOMATIZACION-WORKERCONTROLP-999D7C35F0E9B573",
+                "lifecycle_state": "QUEUED_IN_TARGET_DOMAIN",
+                "source_domain": "AUTOMATIZACIONES",
+                "target_domain": "WORKER_CONTROL_PLANE"
+              },
+              {
+                "classification_reason": "BOUNDED_CONTEXT_OWNER_REQUIRED:ARQ_COMMITS",
+                "executor_status": "UNASSIGNED_NO_EXECUTOR",
+                "handoff_id": "HO-BOSCERTIFICATI-ARQCOMMITS-3DB2F2CFE804487E",
+                "lifecycle_state": "ESCALATED_HUMAN_REQUIRED",
+                "source_domain": "BOS_CERTIFICATION",
+                "target_domain": "ARQ_COMMITS"
+              },
+              {
+                "classification_reason": "BOUNDED_CONTEXT_OWNER_REQUIRED:ARQ_COMMITS",
+                "executor_status": "UNASSIGNED_NO_EXECUTOR",
+                "handoff_id": "HO-BOSCERTIFICATI-ARQCOMMITS-E0DAFC260A0B9937",
+                "lifecycle_state": "ESCALATED_HUMAN_REQUIRED",
+                "source_domain": "BOS_CERTIFICATION",
+                "target_domain": "ARQ_COMMITS"
+              },
+              {
+                "classification_reason": "BOUNDED_CONTEXT_OWNER_REQUIRED:ARQUITECTURA",
+                "executor_status": "UNASSIGNED_NO_EXECUTOR",
+                "handoff_id": "HO-BOSCERTIFICATI-ARQUITECTURA-6791EDD0F449C154",
+                "lifecycle_state": "ESCALATED_HUMAN_REQUIRED",
+                "source_domain": "BOS_CERTIFICATION",
+                "target_domain": "ARQUITECTURA"
+              },
+              {
+                "classification_reason": "BOUNDED_CONTEXT_OWNER_REQUIRED:ARQUITECTURA",
+                "executor_status": "UNASSIGNED_NO_EXECUTOR",
+                "handoff_id": "HO-BOSCERTIFICATI-ARQUITECTURA-9BE93C14517FDECB",
+                "lifecycle_state": "ESCALATED_HUMAN_REQUIRED",
+                "source_domain": "BOS_CERTIFICATION",
+                "target_domain": "ARQUITECTURA"
+              },
+              {
+                "classification_reason": "BOUNDED_CONTEXT_OWNER_REQUIRED:ARQUITECTURA",
+                "executor_status": "UNASSIGNED_NO_EXECUTOR",
+                "handoff_id": "HO-BOSCERTIFICATI-ARQUITECTURA-F82A5EDF32E66328",
+                "lifecycle_state": "ESCALATED_HUMAN_REQUIRED",
+                "source_domain": "BOS_CERTIFICATION",
+                "target_domain": "ARQUITECTURA"
+              },
+              {
+                "classification_reason": "BOUNDED_CONTEXT_OWNER_REQUIRED:ATENCION_OMNICANAL",
+                "executor_status": "UNASSIGNED_NO_EXECUTOR",
+                "handoff_id": "HO-BOSCERTIFICATI-ATENCIONOMNICA-2B03B12990961817",
+                "lifecycle_state": "ESCALATED_HUMAN_REQUIRED",
+                "source_domain": "BOS_CERTIFICATION",
+                "target_domain": "ATENCION_OMNICANAL"
+              },
+              {
+                "classification_reason": "BOUNDED_CONTEXT_OWNER_REQUIRED:ATENCION_OMNICANAL",
+                "executor_status": "UNASSIGNED_NO_EXECUTOR",
+                "handoff_id": "HO-BOSCERTIFICATI-ATENCIONOMNICA-35F99B34C68FA7ED",
+                "lifecycle_state": "ESCALATED_HUMAN_REQUIRED",
+                "source_domain": "BOS_CERTIFICATION",
+                "target_domain": "ATENCION_OMNICANAL"
+              },
+              {
+                "classification_reason": "BOUNDED_CONTEXT_OWNER_REQUIRED:AUTH_RBAC",
+                "executor_status": "UNASSIGNED_NO_EXECUTOR",
+                "handoff_id": "HO-BOSCERTIFICATI-AUTHRBAC-0A7469A6F735FD17",
+                "lifecycle_state": "ESCALATED_HUMAN_REQUIRED",
+                "source_domain": "BOS_CERTIFICATION",
+                "target_domain": "AUTH_RBAC"
+              },
+              {
+                "classification_reason": "BOUNDED_CONTEXT_OWNER_REQUIRED:AUTH_RBAC",
+                "executor_status": "UNASSIGNED_NO_EXECUTOR",
+                "handoff_id": "HO-BOSCERTIFICATI-AUTHRBAC-D68CC80FAEBAA9F2",
+                "lifecycle_state": "ESCALATED_HUMAN_REQUIRED",
+                "source_domain": "BOS_CERTIFICATION",
+                "target_domain": "AUTH_RBAC"
+              },
+              {
+                "classification_reason": "BOUNDED_CONTEXT_OWNER_REQUIRED:AUTOMATIZACIONES",
+                "executor_status": "UNASSIGNED_NO_EXECUTOR",
+                "handoff_id": "HO-BOSCERTIFICATI-AUTOMATIZACION-F3766987BAF0783E",
+                "lifecycle_state": "ESCALATED_HUMAN_REQUIRED",
+                "source_domain": "BOS_CERTIFICATION",
+                "target_domain": "AUTOMATIZACIONES"
+              },
+              {
+                "classification_reason": "BOUNDED_CONTEXT_OWNER_REQUIRED:BITACORAS",
+                "executor_status": "UNASSIGNED_NO_EXECUTOR",
+                "handoff_id": "HO-BOSCERTIFICATI-BITACORAS-ACE94AFE71B5999D",
+                "lifecycle_state": "ESCALATED_HUMAN_REQUIRED",
+                "source_domain": "BOS_CERTIFICATION",
+                "target_domain": "BITACORAS"
+              },
+              {
+                "classification_reason": "BOUNDED_CONTEXT_OWNER_REQUIRED:BOS_EXECUTIVE",
+                "executor_status": "UNASSIGNED_NO_EXECUTOR",
+                "handoff_id": "HO-BOSCERTIFICATI-BOSEXECUTIVE-2629C03EDE04098F",
+                "lifecycle_state": "ESCALATED_HUMAN_REQUIRED",
+                "source_domain": "BOS_CERTIFICATION",
+                "target_domain": "BOS_EXECUTIVE"
+              },
+              {
+                "classification_reason": "BOUNDED_CONTEXT_OWNER_REQUIRED:BOS_EXECUTIVE",
+                "executor_status": "UNASSIGNED_NO_EXECUTOR",
+                "handoff_id": "HO-BOSCERTIFICATI-BOSEXECUTIVE-B590F2891A25D374",
+                "lifecycle_state": "ESCALATED_HUMAN_REQUIRED",
+                "source_domain": "BOS_CERTIFICATION",
+                "target_domain": "BOS_EXECUTIVE"
+              },
+              {
+                "classification_reason": "BOUNDED_CONTEXT_OWNER_REQUIRED:BOS.V1.QUALITY",
+                "executor_status": "UNASSIGNED_NO_EXECUTOR",
+                "handoff_id": "HO-BOSCERTIFICATI-BOSV1QUALITY-D790F300CB365BA9",
+                "lifecycle_state": "ESCALATED_HUMAN_REQUIRED",
+                "source_domain": "BOS_CERTIFICATION",
+                "target_domain": "BOS.V1.QUALITY"
+              },
+              {
+                "classification_reason": "BOUNDED_CONTEXT_OWNER_REQUIRED:BOS.V1.QUALITY",
+                "executor_status": "UNASSIGNED_NO_EXECUTOR",
+                "handoff_id": "HO-BOSCERTIFICATI-BOSV1QUALITY-DA4324B23367DE9C",
+                "lifecycle_state": "ESCALATED_HUMAN_REQUIRED",
+                "source_domain": "BOS_CERTIFICATION",
+                "target_domain": "BOS.V1.QUALITY"
+              },
+              {
+                "classification_reason": "BOUNDED_CONTEXT_OWNER_REQUIRED:BOS.V1.QUALITY",
+                "executor_status": "UNASSIGNED_NO_EXECUTOR",
+                "handoff_id": "HO-BOSCERTIFICATI-BOSV1QUALITY-F25CCCACE97F1A06",
+                "lifecycle_state": "ESCALATED_HUMAN_REQUIRED",
+                "source_domain": "BOS_CERTIFICATION",
+                "target_domain": "BOS.V1.QUALITY"
+              },
+              {
+                "classification_reason": "BOUNDED_CONTEXT_OWNER_REQUIRED:BUSQUEDAS_FORMATEADAS",
+                "executor_status": "UNASSIGNED_NO_EXECUTOR",
+                "handoff_id": "HO-BOSCERTIFICATI-BUSQUEDASFORMA-48BB52BCB5CCE756",
+                "lifecycle_state": "ESCALATED_HUMAN_REQUIRED",
+                "source_domain": "BOS_CERTIFICATION",
+                "target_domain": "BUSQUEDAS_FORMATEADAS"
+              }
+            ],
+            "satisfied_count": 65,
+            "total_handoffs": 380,
+            "unassigned_no_executor_count": 250,
+            "unsatisfied_count": 315
+          },
+          "knowledge_lessons_count": 1,
+          "learned_capabilities_count": 4
+        },
+        "repo_state": {
+          "branch": "Edarsahub_Desarrollo",
+          "head_sha": "e7cb034c29bd155bc060dfee96e1a1b3f121567e"
+        },
+        "schema": "edarsahub.autonomous-engineering-audit.v1",
+        "sql_dev_prod_isolation": {
+          "allowed": true,
+          "database_redacted": "UNCONFIGURED",
+          "environment_class": "UNCONFIGURED",
+          "login_policy_ok": true,
+          "operation_mode": "READ_ONLY",
+          "production_touched": false,
+          "reasons": [],
+          "target_branch": "Edarsahub_Desarrollo"
+        }
+      }
+    ]
+  },
   "base_sha": "e7cb034c29bd155bc060dfee96e1a1b3f121567e",
   "blockers": [],
-  "certification": "NOT_CERTIFIED",
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_AUTONOMOUS_ENGINEERING_PASS_PLUS_SANITIZED_EVIDENCE",
   "completed_at_utc": "2026-12-04T21:18:57Z",
   "execution_base_sha": "e7cb034c29bd155bc060dfee96e1a1b3f121567e",
   "executor": "chatgpt-deterministic",
@@ -9,9 +447,9 @@
   "human_summary_language": "es",
   "human_summary_level": "13yo-non-programmer",
   "job_id": "SEM-WORKER_CONTROL_PLANE-AUTONOMOUS_ENGINEERING_SELF_DIAG-E3573CE465544E7ED194",
-  "percent_complete": 95,
+  "percent_complete": 100,
   "production_touched": false,
-  "published_at_utc": "2026-12-04T21:19:44Z",
+  "published_at_utc": "2026-12-04T21:53:36Z",
   "quality_gate": "PASS",
   "schema": "edarsahub.worker-result.v2",
   "source_branch": "Edarsahub_Desarrollo",
@@ -20,5 +458,5 @@
   "status": "READ_ONLY_COMPLETE",
   "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
   "tests": "PASS",
-  "work_completion": "NOT_CERTIFIED"
+  "work_completion": "COMPLETE"
 }
