@@ -4,43 +4,49 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "LOCAL_AHEAD_ONLY",
   "development_sha": "b461e195e201dbb4ddb900531d67b6c44c178da7",
-  "generated_at_utc": "2026-12-04T01:38:55Z",
+  "generated_at_utc": "2026-12-04T01:40:16Z",
   "history": {
-    "done_total_local": 3017,
+    "done_total_local": 3018,
     "pending_total_local": 0,
     "processing_total_local": 0,
     "rejected_total_local": 1480,
-    "results_total_local": 1553
+    "results_total_local": 1554
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 3095,
+      "age_seconds": 61,
+      "job_id": "SEM-REQUEST-0BE0170EB70C388BA0E3C564",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 3176,
       "job_id": "SEM-REQUEST-22E0270A2B409CC0652F92D5",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 34,
+      "age_seconds": 114,
       "job_id": "SEM-REQUEST-682919629167CE0C7674ABFC",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3149,
+      "age_seconds": 3230,
       "job_id": "SEM-REQUEST-72AF7CE30218B81390187545",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3221,
+      "age_seconds": 3302,
       "job_id": "SEM-REQUEST-D50B86CA3799B5AEDDDE0E64",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3312,
+      "age_seconds": 3393,
       "job_id": "SEM-REQUEST-F171315AB95DC5DB2DC10E08",
       "reason": null,
       "state": "RESULT_READY"
@@ -54,15 +60,15 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 5,
+  "queue_result_ready_recent": 6,
   "queue_running": 0,
   "remote_development_sha": "b461e195e201dbb4ddb900531d67b6c44c178da7",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-04T01:38:27Z",
-    "last_receive_utc": "2026-12-04T01:38:50Z",
-    "last_terminal_utc": "2026-12-04T01:38:21Z",
+    "last_cycle_utc": "2026-12-04T01:40:04Z",
+    "last_receive_utc": "2026-12-04T01:39:59Z",
+    "last_terminal_utc": "2026-12-04T01:39:15Z",
     "pid": "88",
     "runtime_fingerprint": {
       "active_worker_code_tree_sha": "ad6093ecd0fdbb08fdec5155e241dfc129e07c99",
