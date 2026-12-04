@@ -218,7 +218,29 @@ async def obtener_plantilla(plantilla_id: str):
 
 @router.post("/plantillas")
 async def crear_plantilla(data: PlantillaCreate, current_user: Dict = Depends(get_current_user)):
-    """Crea una plantilla editable en BORRADOR."""
+    """Crea plantilla con balance de kg y políticas de costeo válidas."""
+    if not data.detalles or data.cantidad_base_estandar <= 0:
+        raise HTTPException(status_code=422, detail="Se requiere base positiva y derivados")
+    if not data.insumo_base_codigo or not data.insumo_base_nombre:
+        raise HTTPException(status_code=422, detail="Falta identificar el insumo base")
+    try:
+        uuid.UUID(str(data.empresa_id))
+    except (ValueError, TypeError, AttributeError):
+        raise HTTPException(status_code=422, detail="Empresa canónica inválida")
+    codigos = set()
+    base = data.insumo_base_codigo.strip().upper()
+    for row in data.detalles:
+        codigo = (row.producto_derivado_codigo or '').strip().upper()
+        if not codigo or codigo == base or codigo in codigos or row.cantidad_esperada <= 0:
+            raise HTTPException(status_code=422, detail="Derivados repetidos o kg inválidos")
+        codigos.add(codigo)
+        if row.costo_fijo and (row.prorratea_costo or row.costo_fijo_unitario is None or row.costo_fijo_unitario < 0):
+            raise HTTPException(status_code=422, detail="Costo fijo inválido")
+        if row.tipo_derivado.value == 'MERMA' and (row.costo_fijo or row.prorratea_costo):
+            raise HTTPException(status_code=422, detail="Merma debe usar costo cero")
+    pesos = sum((d.cantidad_esperada for d in data.detalles), Decimal('0'))
+    if pesos.quantize(Decimal('0.001')) != data.cantidad_base_estandar.quantize(Decimal('0.001')):
+        raise HTTPException(status_code=422, detail="BALANCE_KG_PLANTILLA: base diferente de derivados y merma")
     conn = get_connection()
     plantilla_id = str(uuid.uuid4())
     now_utc = datetime.utcnow()

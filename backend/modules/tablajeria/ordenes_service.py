@@ -104,29 +104,36 @@ class TablajeriaOrdenesService:
             
             # 1. Validar que la plantilla existe y está PUBLICADA
             cursor.execute("""
-                SELECT 
+                SELECT
                     PlantillaID, NombrePlantilla, InsumoBaseCodigo, InsumoBaseNombre,
                     RendimientoEsperadoPorcentaje, MermaEsperadaPorcentaje,
-                    ReglaCosteo, VersionActual, Estatus, EmpresaID
+                    ReglaCosteo, VersionActual, Estatus, EmpresaID, UnidadNegocioID, CantidadBaseEstandar
                 FROM Operaciones_Tablaje_Plantillas
                 WHERE PlantillaID = %s AND Activo = 1
             """, (data.plantilla_id,))
-            
+
             plantilla = cursor.fetchone()
             if not plantilla:
                 raise ValueError(f"Plantilla no encontrada: {data.plantilla_id}")
-            
+
             if plantilla['Estatus'] not in ('PUBLICADA', 'SINCRONIZADA', 'VALIDADA'):
                 raise ValueError(f"Plantilla no disponible para uso. Estatus: {plantilla['Estatus']}")
-            
+
+            if str(plantilla['EmpresaID']).lower() != str(data.empresa_id).lower():
+                raise ValueError("EMPRESA_PLANTILLA_NO_COINCIDE")
+            if plantilla.get('UnidadNegocioID') and str(plantilla['UnidadNegocioID']).lower() != str(data.unidad_negocio_pk or '').lower():
+                raise ValueError("UNIDAD_PLANTILLA_NO_COINCIDE")
+            base_estandar = Decimal(str(plantilla.get('CantidadBaseEstandar') or 0))
+            if base_estandar <= 0 or data.cantidad_base_planeada <= 0:
+                raise ValueError("CANTIDAD_BASE_INVALIDA")
             # 2. Generar folio
             folio = self._generar_folio(cursor, data.empresa_id)
-            
+
             # 3. Crear orden
             orden_id = str(uuid.uuid4())
             now_utc = self._now_utc()
             fecha_op = data.fecha_operacion_mexico or self._today_mexico()
-            
+
             cursor.execute("""
                 INSERT INTO Operaciones_Tablaje_Ordenes (
                     OrdenID, EmpresaID, UnidadNegocioID, SucursalID,
@@ -165,10 +172,10 @@ class TablajeriaOrdenesService:
                 now_utc,
                 usuario_id
             ))
-            
+
             # 4. Copiar detalles de la plantilla a la orden
             cursor.execute("""
-                SELECT 
+                SELECT
                     PlantillaDetalleID, ProductoDerivadoID, ProductoDerivadoCodigo,
                     ProductoDerivadoNombre, TipoDerivado, CantidadEsperada,
                     PorcentajeRendimientoEsperado, PorcentajeCostoAsignado,
@@ -177,17 +184,17 @@ class TablajeriaOrdenesService:
                 WHERE PlantillaID = %s AND Activo = 1
                 ORDER BY OrdenVisual
             """, (data.plantilla_id,))
-            
+
             detalles_plantilla = cursor.fetchall()
-            
+
             for det in detalles_plantilla:
                 detalle_id = str(uuid.uuid4())
-                
+
                 # Calcular cantidad esperada proporcional
                 cantidad_esperada = None
                 if det['CantidadEsperada'] and data.cantidad_base_planeada:
-                    cantidad_esperada = float(det['CantidadEsperada']) * float(data.cantidad_base_planeada)
-                
+                    cantidad_esperada = float(Decimal(str(det['CantidadEsperada'])) * (data.cantidad_base_planeada / base_estandar))
+
                 cursor.execute("""
                     INSERT INTO Operaciones_Tablaje_OrdenesDetalle (
                         OrdenDetalleID, OrdenID, PlantillaDetalleID,

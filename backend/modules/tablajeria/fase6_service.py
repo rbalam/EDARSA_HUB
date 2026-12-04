@@ -465,6 +465,70 @@ class TablajeriaFase6Service:
     # COSTEO DE PRODUCCIÓN
     # =========================================================================
     
+    @staticmethod
+    def _asignar_costos_mixtos(detalles, costo_total, regla='PROPORCIONAL'):
+        """Distribuye costo a centavos: CERO, FIJO por kg, PROPORCIONAL restante."""
+        import json
+        from decimal import ROUND_HALF_UP
+        centavo = Decimal('0.01')
+        total = Decimal(str(costo_total)).quantize(centavo, rounding=ROUND_HALF_UP)
+        if total < 0:
+            raise ValueError('COSTO_TOTAL_NEGATIVO')
+        salidas = []
+        proporcionales = []
+        fijo = Decimal('0.00')
+        for i, d in enumerate(detalles):
+            kg = Decimal(str(d.get('CantidadReal') or 0))
+            if kg <= 0:
+                raise ValueError('CANTIDAD_DERIVADO_INVALIDA')
+            obs = d.get('ObservacionesPlantilla') or ''
+            meta = {}
+            if isinstance(obs, str) and obs.startswith('{'):
+                parsed = json.loads(obs)
+                if isinstance(parsed, dict):
+                    meta = parsed.get('uat_scope_lonja_plantillas') or {}
+            tipo = str(d.get('TipoDerivado') or '').upper()
+            is_fixed = meta.get('costo_fijo') is True
+            is_zero = tipo in ('MERMA', 'DESPERDICIO') or (meta.get('prorratea_costo') is False and not is_fixed)
+            if is_fixed:
+                unit = meta.get('costo_fijo_unitario')
+                if unit is None or Decimal(str(unit)) < 0:
+                    raise ValueError('COSTO_FIJO_UNITARIO_INVALIDO')
+                val = (kg * Decimal(str(unit))).quantize(centavo, rounding=ROUND_HALF_UP)
+                mode = 'FIJO'
+                fijo += val
+            elif is_zero:
+                val, mode = Decimal('0.00'), 'CERO'
+            elif not meta and regla == 'FIJO' and d.get('PorcentajeCostoAsignado'):
+                percent = Decimal(str(d['PorcentajeCostoAsignado']))
+                if percent < 0 or percent > 100:
+                    raise ValueError('PORCENTAJE_FIJO_INVALIDO')
+                val = (total * percent / 100).quantize(centavo, rounding=ROUND_HALF_UP)
+                mode = 'FIJO'
+                fijo += val
+            else:
+                val, mode = Decimal('0.00'), 'PROPORCIONAL'
+                proporcionales.append(i)
+            salidas.append({'modo_costo':mode,'costo_asignado':val,'cantidad':kg})
+        restante = total - fijo
+        if restante < 0:
+            raise ValueError('COSTOS_FIJOS_SUPERAN_ORIGEN')
+        if not proporcionales and restante != 0:
+            raise ValueError('COSTO_SIN_DESTINO_PROPORCIONAL')
+        if proporcionales:
+            kg_total = sum((salidas[i]['cantidad'] for i in proporcionales), Decimal('0'))
+            acumulado = Decimal('0.00')
+            for i in proporcionales[:-1]:
+                val = (restante * salidas[i]['cantidad'] / kg_total).quantize(centavo, rounding=ROUND_HALF_UP)
+                salidas[i]['costo_asignado'] = val
+                acumulado += val
+            salidas[proporcionales[-1]]['costo_asignado'] = restante - acumulado
+        if sum((x['costo_asignado'] for x in salidas), Decimal('0')) != total:
+            raise ValueError('BALANCE_COSTO_DESCUADRADO')
+        for item in salidas:
+            item['porcentaje'] = item['costo_asignado']*100/total if total else Decimal('0')
+        return salidas
+
     def calcular_costeo_orden(
         self,
         orden_id: str,
@@ -474,38 +538,38 @@ class TablajeriaFase6Service:
     ) -> Dict[str, Any]:
         """
         Calcula y registra el costeo de producción de una orden.
-        
+
         Args:
             orden_id: ID de la orden
             costo_unitario_insumo: Costo por unidad del insumo base
             costos_adicionales: Dict con {mano_obra, indirectos, energia, otros}
             usuario_id: Usuario que realiza el costeo
-            
+
         Returns:
             Dict con resumen del costeo
         """
         costos = costos_adicionales or {}
         conn = self._get_connection()
-        
+
         try:
             cursor = conn.cursor(as_dict=True)
-            
+
             # Obtener orden y plantilla
             cursor.execute("""
-                SELECT 
+                SELECT
                     o.OrdenID, o.EmpresaID, o.FolioOrden,
                     o.InsumoBaseCodigo, o.InsumoBaseNombre,
-                    o.CantidadBaseReal, 
+                    o.CantidadBaseReal, o.MermaRealKg,
                     p.ReglaCosteo
                 FROM Operaciones_Tablaje_Ordenes o
                 LEFT JOIN Operaciones_Tablaje_Plantillas p ON o.PlantillaID = p.PlantillaID
                 WHERE o.OrdenID = %s AND o.Activo = 1
             """, (orden_id,))
-            
+
             orden = cursor.fetchone()
             if not orden:
                 raise ValueError("Orden no encontrada")
-            
+
             if not orden['CantidadBaseReal']:
                 raise ValueError("Orden sin cantidad real registrada")
 
@@ -524,58 +588,68 @@ class TablajeriaFase6Service:
                     },
                     "detalles": []
                 }
-            
+
             # Calcular costo total del insumo
             cantidad_insumo = Decimal(str(orden['CantidadBaseReal']))
             costo_total_insumo = cantidad_insumo * costo_unitario_insumo
-            
+
             # Costos adicionales
             costo_mano_obra = Decimal(str(costos.get('mano_obra', 0)))
             costo_indirectos = Decimal(str(costos.get('indirectos', 0)))
             costo_energia = Decimal(str(costos.get('energia', 0)))
             otros_costos = Decimal(str(costos.get('otros', 0)))
-            
+
             costo_total_produccion = (
-                costo_total_insumo + 
-                costo_mano_obra + 
-                costo_indirectos + 
-                costo_energia + 
+                costo_total_insumo +
+                costo_mano_obra +
+                costo_indirectos +
+                costo_energia +
                 otros_costos
             )
-            
+
             # Obtener detalles de producción
             # Nota: OrdenesDetalle no tiene EsInventariable, se infiere de TipoDerivado
             cursor.execute("""
-                SELECT 
-                    OrdenDetalleID, ProductoDerivadoCodigo, ProductoDerivadoNombre,
-                    TipoDerivado, CantidadReal, PorcentajeCostoAsignado,
-                    GeneraMovimiento
-                FROM Operaciones_Tablaje_OrdenesDetalle
-                WHERE OrdenID = %s AND CantidadReal > 0
+                SELECT
+                    d.OrdenDetalleID, d.ProductoDerivadoCodigo, d.ProductoDerivadoNombre,
+                    d.TipoDerivado, d.CantidadReal, d.PorcentajeCostoAsignado,
+                    d.GeneraMovimiento, p.Observaciones AS ObservacionesPlantilla
+                FROM Operaciones_Tablaje_OrdenesDetalle d
+                LEFT JOIN Operaciones_Tablaje_PlantillasDetalle p ON p.PlantillaDetalleID = d.PlantillaDetalleID
+                WHERE d.OrdenID = %s AND d.CantidadReal > 0
             """, (orden_id,))
-            
+
             detalles = cursor.fetchall()
-            
+
+            if costo_unitario_insumo < 0 or any(Decimal(str(v)) < 0 for v in costos.values()):
+                raise ValueError("COSTO_NEGATIVO_NO_PERMITIDO")
+            if not detalles:
+                raise ValueError("SIN_DERIVADOS_REALES")
+            peso_derivados = sum((Decimal(str(d['CantidadReal'])) for d in detalles), Decimal('0'))
+            merma_detallada = any(d['TipoDerivado'] == 'MERMA' for d in detalles)
+            merma_separada = Decimal('0') if merma_detallada else Decimal(str(orden.get('MermaRealKg') or 0))
+            if (peso_derivados + merma_separada).quantize(Decimal('0.001')) != cantidad_insumo.quantize(Decimal('0.001')):
+                raise ValueError("BALANCE_KG_DESCUADRADO")
             # Calcular cantidad total producida
             total_producido = sum(
-                Decimal(str(d['CantidadReal'] or 0)) 
-                for d in detalles 
+                Decimal(str(d['CantidadReal'] or 0))
+                for d in detalles
                 if d['TipoDerivado'] != 'MERMA'
             )
-            
+
             # Costo unitario promedio
             costo_unitario_promedio = (
-                costo_total_produccion / total_producido 
+                costo_total_produccion / total_producido
                 if total_producido > 0 else Decimal('0')
             )
-            
+
             # Regla de costeo
             regla = orden.get('ReglaCosteo') or 'PROPORCIONAL'
-            
+
             # Guardar costeo principal
             costeo_id = str(uuid.uuid4())
             now = self._now_utc()
-            
+
             cursor.execute("""
                 INSERT INTO Tablajeria_CosteoProduccion (
                     CosteoID, OrdenID, FechaCosteo,
@@ -596,39 +670,21 @@ class TablajeriaFase6Service:
                 float(costo_total_produccion), float(costo_unitario_promedio),
                 regla, usuario_id
             ))
-            
+
             # Calcular y guardar costeo por producto derivado
             detalles_costeo = []
-            
-            for det in detalles:
+
+            distribucion = self._asignar_costos_mixtos(detalles, costo_total_produccion, regla)
+            for det, asiento in zip(detalles, distribucion):
                 cantidad = Decimal(str(det['CantidadReal'] or 0))
-                
-                if regla == 'PROPORCIONAL':
-                    # Costo proporcional a la cantidad producida
-                    if total_producido > 0:
-                        porcentaje = (cantidad / total_producido) * 100
-                        costo_asignado = costo_total_produccion * (cantidad / total_producido)
-                    else:
-                        porcentaje = Decimal('0')
-                        costo_asignado = Decimal('0')
-                elif regla == 'FIJO' and det['PorcentajeCostoAsignado']:
-                    # Costo fijo según porcentaje definido en plantilla
-                    porcentaje = Decimal(str(det['PorcentajeCostoAsignado']))
-                    costo_asignado = costo_total_produccion * (porcentaje / 100)
-                else:
-                    # Default: proporcional
-                    if total_producido > 0:
-                        porcentaje = (cantidad / total_producido) * 100
-                        costo_asignado = costo_total_produccion * (cantidad / total_producido)
-                    else:
-                        porcentaje = Decimal('0')
-                        costo_asignado = Decimal('0')
-                
+                costo_asignado = asiento['costo_asignado']
+                porcentaje = asiento['porcentaje']
+
                 costo_unitario = costo_asignado / cantidad if cantidad > 0 else Decimal('0')
-                
+
                 # Inferir EsInventariable: si no es MERMA y genera movimiento
                 es_inventariable = det['TipoDerivado'] != 'MERMA' and det.get('GeneraMovimiento', True)
-                
+
                 detalle_id = str(uuid.uuid4())
                 cursor.execute("""
                     INSERT INTO Tablajeria_CosteoDetalle (
@@ -645,19 +701,20 @@ class TablajeriaFase6Service:
                     float(costo_asignado), float(costo_unitario),
                     es_inventariable
                 ))
-                
+
                 detalles_costeo.append({
                     "producto": det['ProductoDerivadoCodigo'],
                     "cantidad": float(cantidad),
                     "porcentaje": float(porcentaje),
                     "costo_asignado": float(costo_asignado),
-                    "costo_unitario": float(costo_unitario)
+                    "costo_unitario": float(costo_unitario),
+                    "modo_costo": asiento["modo_costo"]
                 })
-            
+
             conn.commit()
-            
+
             logger.info(f"[FASE6] Costeo calculado para orden {orden['FolioOrden']}: ${float(costo_total_produccion):,.2f}")
-            
+
             return {
                 "costeo_id": costeo_id,
                 "orden_id": orden_id,
@@ -674,18 +731,18 @@ class TablajeriaFase6Service:
                 },
                 "detalles": detalles_costeo
             }
-            
+
         except Exception as e:
             conn.rollback()
             logger.error(f"[FASE6] Error calculando costeo: {e}")
             raise
         finally:
             conn.close()
-    
+
     # =========================================================================
     # PÓLIZAS CONTABLES
     # =========================================================================
-    
+
     def generar_poliza_produccion(
         self,
         orden_id: str,

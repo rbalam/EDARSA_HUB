@@ -117,10 +117,12 @@ export default function OrdenesPage() {
     setSubmitting(true);
     try {
       const plantilla = plantillas.find(p => p.PlantillaID === formCrear.plantilla_id);
+      if (!plantilla?.EmpresaID) throw new Error('La plantilla no tiene empresa canónica');
       const response = await api.post('/tablajeria/ordenes', {
-        empresa_id: plantilla?.EmpresaID || '00000000-0000-0000-0000-000000000001',
+        empresa_id: plantilla.EmpresaID,
+        unidad_negocio_pk: plantilla.UnidadNegocioID || null,
+        sucursal_id: plantilla.SucursalID || null,
         plantilla_id: formCrear.plantilla_id,
-        fecha_operacion_mexico: new Date().toISOString().split('T')[0],
         cantidad_base_planeada: parseFloat(formCrear.cantidad_base_planeada),
         lote_insumo: formCrear.lote_insumo || null,
         observaciones: formCrear.observaciones || null
