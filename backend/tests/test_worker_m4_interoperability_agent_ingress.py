@@ -512,3 +512,95 @@ def test_prepare_get_preflight_submit_and_isolated_dispatch_with_staged_after_sh
             package_sha256="not-a-sha",
             authorization_ref="GO-X",
         )
+
+
+def test_integrate_releases_own_agent_guard_claim_before_push_and_client_preflight_route(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Verify integrate() releases only its own Agent Guard claim right before git push (preventing
+    self-blocking on matching staged files in ROOT) and worker_agent_ingress_client uses the canonical
+    /api/internal/worker/objectives/preflight route."""
+    from tools.mirror_sync import universal_job_dispatcher as ujd
+
+    events: list[tuple[str, str]] = []
+    base_sha = "a" * 40
+    cand_sha = "b" * 40
+
+    class _FakeProc:
+        def __init__(self, returncode: int = 0, stdout: str = "") -> None:
+            self.returncode = returncode
+            self.stdout = stdout
+
+    monkeypatch.setattr(ujd, "ROOT", tmp_path)
+    monkeypatch.setattr(ujd, "resolve_repository_credential_helper", lambda: "!true")
+    monkeypatch.setattr(ujd, "compare_and_swap", lambda root, remote_at_start: base_sha)
+    monkeypatch.setattr(ujd, "git", lambda *args, **kw: _FakeProc(0, base_sha))
+    monkeypatch.setattr(ujd, "validate_commit_scope", lambda *args, **kw: None)
+
+    def _fake_release(jid: str) -> tuple[bool, str]:
+        events.append(("release_own_claim", jid))
+        return True, "RELEASED"
+
+    def _fake_run(cmd: list[str], **kw) -> _FakeProc:
+        if "push" in cmd:
+            events.append(("git_push", str(kw.get("cwd"))))
+        return _FakeProc(0, "ok")
+
+    monkeypatch.setattr(ujd, "release_agent_guard_claim", _fake_release)
+    monkeypatch.setattr(ujd, "run", _fake_run)
+    monkeypatch.setattr(
+        ujd,
+        "post_push_verify",
+        lambda wt, sha: {"remote_after_push": sha, "local_after": sha, "ahead_after": 0, "behind_after": 0},
+    )
+
+    ok, detail, final_head, evidence = ujd.integrate(
+        tmp_path / "wt",
+        "agent/worker/SEM-REQUEST-TEST",
+        cand_sha,
+        base_sha,
+        {"backend/modules/corporate_filters/router.py"},
+        "SEM-REQUEST-TEST",
+        base_sha,
+    )
+    assert ok is True, detail
+    assert final_head == cand_sha
+    assert events == [("release_own_claim", "SEM-REQUEST-TEST"), ("git_push", str(tmp_path))]
+    assert evidence[-1]["pre_push_own_claim_release"] == "PASS"
+
+    # Fail-closed when own claim release fails unexpectedly
+    monkeypatch.setattr(ujd, "release_agent_guard_claim", lambda jid: (False, "AGENT_GUARD_ERROR"))
+    ok2, detail2, _, evidence2 = ujd.integrate(
+        tmp_path / "wt",
+        "agent/worker/SEM-REQUEST-TEST2",
+        cand_sha,
+        base_sha,
+        {"backend/modules/corporate_filters/router.py"},
+        "SEM-REQUEST-TEST2",
+        base_sha,
+    )
+    assert ok2 is False
+    assert detail2 == "GIT_PUSH_FAILED:pre_push_own_claim_release_failed"
+    assert evidence2[-1]["push_attempted"] is False
+
+    # Verify canonical preflight endpoint path in worker_agent_ingress_client
+    captured_urls: list[str] = []
+    monkeypatch.setattr(
+        agy_client,
+        "_mint_authenticated_session",
+        lambda **kw: ("tok-test", {"email": "ricardo@edarsa.com.mx"}),
+    )
+
+    def _fake_http(*, method: str, url: str, token: str, payload=None, timeout: int = 30):
+        captured_urls.append(f"{method} {url}")
+        return {"ok": True, "status": "PREFLIGHT_READY"}
+
+    monkeypatch.setattr(agy_client, "_http_json", _fake_http)
+    res = agy_client.preflight_objective_authenticated(
+        {"objective": "test", "bounded_context": "MASTER_DATA", "mode": "READ_ONLY"},
+        agent_client="ANTIGRAVITY",
+        actor_email="ricardo@edarsa.com.mx",
+        backend_url="http://127.0.0.1:8001",
+    )
+    assert res["ok"] is True
+    assert captured_urls == ["POST http://127.0.0.1:8001/api/internal/worker/objectives/preflight"]

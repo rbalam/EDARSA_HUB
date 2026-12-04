@@ -261,7 +261,7 @@ def preflight_objective_authenticated(
     )
     return _http_json(
         method="POST",
-        url=f"{base_url}/api/internal/worker/preflight",
+        url=f"{base_url}/api/internal/worker/objectives/preflight",
         token=token,
         payload=objective_payload,
     )

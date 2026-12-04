@@ -939,6 +939,17 @@ def integrate(worktree: Path, branch: str, head: str, base_sha: str, write_scope
         check=run([PYTHON_BIN,str(guard),"--range",base_sha,candidate],cwd=ROOT)
         if check.returncode != 0: step["artifact_guard"]="FAIL"; step["artifact_guard_output"]=check.stdout[-1000:]; evidence.append(step); return False,"GIT_SCOPE_VIOLATION:repository_artifact_guard_failed",candidate,evidence
         step["artifact_guard"]="PASS"
+    # Release only this worker job's own Agent Guard claim right before pushing from ROOT
+    # (git-writer.lock is held and compare_and_swap + scope + artifact checks already passed).
+    # This prevents pre-push from self-blocking when ROOT holds matching staged files while
+    # preserving fail-closed blocking against any other agent's active claim.
+    own_rel_ok, own_rel_detail = release_agent_guard_claim(job_id)
+    step["pre_push_own_claim_release"] = "PASS" if own_rel_ok else f"FAIL:{own_rel_detail}"
+    if not own_rel_ok:
+        step["decision"] = "GIT_PUSH_FAILED"
+        step["push_output"] = f"pre_push_own_claim_release_failed:{own_rel_detail}"
+        evidence.append(step)
+        return False, "GIT_PUSH_FAILED:pre_push_own_claim_release_failed", candidate, evidence
     push_env=scoped_push_env(job_id,"universal-worker",os.environ); push=run(["git","-c","credential.helper=","-c",f"credential.helper={credential_helper}","push",REMOTE,f"{candidate}:refs/heads/{DEV_BRANCH}"],cwd=ROOT,env_extra={k:push_env[k] for k in ("EDARSA_ALLOW_PUSH","EDARSA_PUSH_JOB_ID","EDARSA_PUSH_OWNER")})
     step["push_attempted"]=True; step["push_returncode"]=push.returncode; step["push_result"]="PASS" if push.returncode==0 else "FAIL"
     if push.returncode != 0: step["push_output"]=(push.stdout or "")[-1000:]; step["decision"]="GIT_PUSH_FAILED"; evidence.append(step); return False,"GIT_PUSH_FAILED",candidate,evidence
