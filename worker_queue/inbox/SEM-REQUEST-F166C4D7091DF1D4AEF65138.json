@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 50,
+        "paths": [
+          "backend/core/empresa_resolver.py",
+          "backend/core/corporate_filters/",
+          "backend/core/unidades_service.py",
+          "backend/modules/auth/context_service.py",
+          "backend/modules/rbac_context_sql/"
+        ],
+        "search_terms": [
+          "Sistema_Empresas",
+          "empresa_id",
+          "empresa_uuid",
+          "get_empresas_disponibles",
+          "Sistema_EmpresasServidores",
+          "Unidades_Negocio",
+          "sucursal_id"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F166C4D7091DF1D4AEF65138",
+  "mode": "READ_ONLY",
+  "objective": "Auditar exclusivamente contrato transversal de identidad empresarial MDM: autoridad Sistema_Empresas, resolución canónica de identidad, filtros corporativos, contexto de sesión, relaciones unidades y sucursales, disponibilidad y RBAC. Reutilizar evidencia previa de conexiones SEM-REQUEST-F02282E2E543009369954DDC y no auditar ni reparar formularios de servidores/almacenes. Identificar discrepancias y consumidores para certificación por menú, sin mutaciones ni secretos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "MASTER_DATA",
+    "conflict_domains": [
+      "MASTER_DATA"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
