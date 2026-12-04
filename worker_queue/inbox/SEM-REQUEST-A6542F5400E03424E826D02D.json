@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "tools/mirror_sync/worker_result_status.py",
+          "tools/mirror_sync/worker_result_integrity.py",
+          "tools/mirror_sync/universal_job_result_publisher.py",
+          "tools/mirror_sync/worker_result_reader.py",
+          "tools/mirror_sync/worker_result_detail_read.py",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "CONTRADICTORY_RESULT_ARTIFACT",
+          "published_marker",
+          "READ_ONLY_COMPLETE",
+          "terminal_result_valid",
+          "result_integrity",
+          "result_status"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-A6542F5400E03424E826D02D",
+  "mode": "READ_ONLY",
+  "objective": "Auditar READ_ONLY la causa raíz de CONTRADICTORY_RESULT_ARTIFACT del Universal Worker. Inspeccionar los componentes propietarios de estado, integridad, publicación y lectura del resultado, junto con pruebas que validan published_marker frente a resultados READ_ONLY no mutantes. Determinar qué campo/version/precedencia produce falsos conflictos y solución mínima; no modificar ni reescribir resultados.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
