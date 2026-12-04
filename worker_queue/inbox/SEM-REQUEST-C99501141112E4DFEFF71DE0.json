@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 45,
+        "paths": [
+          "tools/mirror_sync/",
+          "backend/modules/worker_mcp/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "HANDOFF_SEMANTIC_CRITERIA_UNMET",
+          "DOMAIN_CRITERION_EVIDENCE_REQUIRED",
+          "semantic_validation",
+          "acceptance_criteria",
+          "cross_domain_handoff"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-C99501141112E4DFEFF71DE0",
+  "mode": "READ_ONLY",
+  "objective": "WORKER_CONTROL_PLANE — preparar corrección mínima autorizada en Desarrollo del validador de criterios semánticos de CROSS_DOMAIN_HANDOFF_REGISTER, sin ejecutar MUTATION. Inspeccionar exclusivamente contratos fuente del Worker/handoff en tools/mirror_sync/ y módulos Worker, ubicar productor/validador que retorna HANDOFF_SEMANTIC_CRITERIA_UNMET tras CERTIFIED_READ_ONLY, determinar si hay bug real frente a evidencia insuficiente, identificar paths existentes y tests precisos, rollback y dependencia ALIGN_HEAD_FIRST. Reutilizar el handoff HO-INTEGRACIONESE-COMPRAS-17223F14BE082E1F y auditorías certificadas sin repetirlas. No inventar éxito ni fabricar criterios, no modificaciones de archivos, sin conexiones LIVE, sin Producción. Gate de preparación para autorización de cambio mínima con source SHA256 a obtener después de convergencia.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
