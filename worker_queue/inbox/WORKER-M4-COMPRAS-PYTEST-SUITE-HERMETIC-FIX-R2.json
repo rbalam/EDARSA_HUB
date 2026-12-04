@@ -1,0 +1,61 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "        bounded_context=\"COMPRAS\",\n        paths=(\n            \"backend/tests/test_compras_canonical_unidad.py\",\n            \"backend/tests/test_compras_catalog_filter_matching.py\",\n            \"backend/tests/test_compras_sync_writers_unidad_uuid.py\",\n            \"backend/tests/test_operativo_compras_scope.py\",\n            \"backend/tests/test_bos_transversal_agent_compras_inventarios.py\",\n        ),",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "        bounded_context=\"COMPRAS\",\n        paths=(\n            \"backend/tests/test_compras_sql_profile_and_pytest_suite_contract.py\",\n            \"backend/tests/test_compras_catalog_filter_matching.py\",\n            \"backend/tests/test_compras_sync_writers_unidad_uuid.py\",\n            \"backend/tests/test_operativo_compras_scope.py\",\n            \"backend/tests/test_bos_transversal_agent_compras_inventarios.py\",\n        ),",
+      "source_sha256": "d0ed345fdded0b4ab0430dc65258d4a9145106fdbfc7278dea414989e8533b7b",
+      "type": "replace_text"
+    }
+  ],
+  "base_sha": "cadbb41f24fff3d8393cf98478633163c663d6e6",
+  "checks": [
+    {
+      "type": "git_diff_check"
+    },
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "isolation": "HERMETIC_READONLY",
+      "paths": [
+        "backend/tests/test_compras_sql_profile_and_pytest_suite_contract.py",
+        "backend/tests/test_compras_catalog_filter_matching.py",
+        "backend/tests/test_compras_sync_writers_unidad_uuid.py",
+        "backend/tests/test_operativo_compras_scope.py",
+        "backend/tests/test_bos_transversal_agent_compras_inventarios.py"
+      ],
+      "type": "pytest"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "WORKER-M4-COMPRAS-PYTEST-SUITE-HERMETIC-FIX-R2",
+  "mode": "MUTATION",
+  "objective": "M4 Gate 2 R2: garantizar hermetismo estricto (requires_sql=False, requires_network=False) en la suite fija HERMETIC_READONLY de COMPRAS reemplazando test_compras_canonical_unidad.py (dependiente de catalogo SQL vivo) por test_compras_sql_profile_and_pytest_suite_contract.py, sin tocar Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "antigravity-worker-m4-certification",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
