@@ -1,0 +1,383 @@
+{
+  "base_sha": "f3cf07a63b2738238ed83fbd7925cba95feb23d6",
+  "blockers": [],
+  "bridge_verdict": "SOURCE_SEMANTIC_FIELDS_DERIVED_FAIL_CLOSED",
+  "can_emit_semantic_fields_from_source_result": true,
+  "can_read_worker_results_by_blob_sha": true,
+  "can_read_worker_results_by_branch_path": false,
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_SEMANTIC_EXTRACT_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-04T03:00:24Z",
+  "execution_base_sha": "f3cf07a63b2738238ed83fbd7925cba95feb23d6",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "gate3_allowed": false,
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "WORKER-RESULT-READER-BRIDGE-VERIFY-R5-R2",
+  "missing_semantic_fields": [],
+  "next_allowed_step": "GATE3_HOLD_PENDING_EXPLICIT_SEMANTIC_FIELDS",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-04T03:00:35Z",
+  "quality_gate": "PASS",
+  "required_runtime_change": null,
+  "runtime_gap_confirmed": false,
+  "schema": "edarsahub.worker-result.v2",
+  "semantic_field_provenance": {
+    "blocking_reason_if_any": {
+      "derivation": "FAIL_CLOSED_DEFAULT",
+      "source_key": null,
+      "status": "MISSING_IN_SOURCE"
+    },
+    "gate3_allowed": {
+      "derivation": "FAIL_CLOSED_DEFAULT",
+      "source_key": null,
+      "status": "MISSING_IN_SOURCE"
+    },
+    "last_gate_certified": {
+      "derivation": "FAIL_CLOSED_DEFAULT",
+      "source_key": null,
+      "status": "MISSING_IN_SOURCE"
+    },
+    "last_gate_executed": {
+      "derivation": "FAIL_CLOSED_DEFAULT",
+      "source_key": null,
+      "status": "MISSING_IN_SOURCE"
+    },
+    "next_allowed_gate": {
+      "derivation": "FAIL_CLOSED_DEFAULT",
+      "source_key": null,
+      "status": "MISSING_IN_SOURCE"
+    },
+    "real_implementation_percent": {
+      "derivation": "FAIL_CLOSED_DEFAULT",
+      "source_key": null,
+      "status": "MISSING_IN_SOURCE"
+    }
+  },
+  "semantic_fields": {
+    "blocking_reason_if_any": "SOURCE_SEMANTIC_FIELDS_MISSING",
+    "gate3_allowed": false,
+    "last_gate_certified": false,
+    "last_gate_executed": "SEM-REQUEST-D465ABCFD025D7D77059A87D",
+    "next_allowed_gate": "GATE3_HOLD_PENDING_EXPLICIT_SEMANTIC_FIELDS",
+    "real_implementation_percent": null
+  },
+  "semantic_fields_complete": true,
+  "source_blockers": [],
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_certification": "CERTIFIED_READ_ONLY",
+  "source_explicit_missing_semantic_fields": [
+    "blocking_reason_if_any",
+    "gate3_allowed",
+    "last_gate_certified",
+    "last_gate_executed",
+    "next_allowed_gate",
+    "real_implementation_percent"
+  ],
+  "source_files_changed": [],
+  "source_missing_semantic_fields": [
+    "blocking_reason_if_any",
+    "gate3_allowed",
+    "last_gate_certified",
+    "last_gate_executed",
+    "next_allowed_gate",
+    "real_implementation_percent"
+  ],
+  "source_percent_complete": 100,
+  "source_production_touched": false,
+  "source_quality_gate": "PASS",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "source_result_blob_sha": "4128751445abb5d217aa476a69ca46df439153d0",
+  "source_result_branch": "worker/results",
+  "source_result_commit": "ef1991733b8e48c1b0e911c940d7b6f1ecb71844",
+  "source_result_loader": "git_cat_file:origin/worker/results:worker_queue/results/SEM-REQUEST-D465ABCFD025D7D77059A87D.json",
+  "source_result_path": "worker_queue/results/SEM-REQUEST-D465ABCFD025D7D77059A87D.json",
+  "source_result_read_status": "RESULT_READ_OK",
+  "source_result_reader_capability_current_state": "CAN_READ_SOURCE_RESULT_ARTIFACT",
+  "source_result_sha256": "d2b333915f2e2813bb0ee6673b4350fd311565ebfef1c94fd3076c0b522c9de5",
+  "source_result_size_bytes": 7047,
+  "source_semantic_fields_complete": false,
+  "source_status": "READ_ONLY_COMPLETE",
+  "source_work_completion": "COMPLETE",
+  "started_at_utc": "2026-12-04T03:00:24Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE",
+  "worker_result_semantic_evidence": {
+    "bridge_verdict": "SOURCE_SEMANTIC_FIELDS_DERIVED_FAIL_CLOSED",
+    "can_emit_semantic_fields_from_source_result": true,
+    "can_read_worker_results_by_blob_sha": true,
+    "can_read_worker_results_by_branch_path": false,
+    "checks": [
+      {
+        "payload": {
+          "bridge_verdict": "SOURCE_SEMANTIC_FIELDS_DERIVED_FAIL_CLOSED",
+          "can_emit_semantic_fields_from_source_result": true,
+          "can_read_worker_results_by_blob_sha": true,
+          "can_read_worker_results_by_branch_path": false,
+          "gate3_allowed": false,
+          "missing_semantic_fields": [],
+          "mode": "READ_ONLY_WORKER_RESULT_SEMANTIC_EXTRACT",
+          "next_allowed_step": "GATE3_HOLD_PENDING_EXPLICIT_SEMANTIC_FIELDS",
+          "required_runtime_change": null,
+          "runtime_gap_confirmed": false,
+          "semantic_field_provenance": {
+            "blocking_reason_if_any": {
+              "derivation": "FAIL_CLOSED_DEFAULT",
+              "source_key": null,
+              "status": "MISSING_IN_SOURCE"
+            },
+            "gate3_allowed": {
+              "derivation": "FAIL_CLOSED_DEFAULT",
+              "source_key": null,
+              "status": "MISSING_IN_SOURCE"
+            },
+            "last_gate_certified": {
+              "derivation": "FAIL_CLOSED_DEFAULT",
+              "source_key": null,
+              "status": "MISSING_IN_SOURCE"
+            },
+            "last_gate_executed": {
+              "derivation": "FAIL_CLOSED_DEFAULT",
+              "source_key": null,
+              "status": "MISSING_IN_SOURCE"
+            },
+            "next_allowed_gate": {
+              "derivation": "FAIL_CLOSED_DEFAULT",
+              "source_key": null,
+              "status": "MISSING_IN_SOURCE"
+            },
+            "real_implementation_percent": {
+              "derivation": "FAIL_CLOSED_DEFAULT",
+              "source_key": null,
+              "status": "MISSING_IN_SOURCE"
+            }
+          },
+          "semantic_fields": {
+            "blocking_reason_if_any": "SOURCE_SEMANTIC_FIELDS_MISSING",
+            "gate3_allowed": false,
+            "last_gate_certified": false,
+            "last_gate_executed": "SEM-REQUEST-D465ABCFD025D7D77059A87D",
+            "next_allowed_gate": "GATE3_HOLD_PENDING_EXPLICIT_SEMANTIC_FIELDS",
+            "real_implementation_percent": null
+          },
+          "semantic_fields_complete": true,
+          "source_blockers": [],
+          "source_certification": "CERTIFIED_READ_ONLY",
+          "source_explicit_missing_semantic_fields": [
+            "blocking_reason_if_any",
+            "gate3_allowed",
+            "last_gate_certified",
+            "last_gate_executed",
+            "next_allowed_gate",
+            "real_implementation_percent"
+          ],
+          "source_files_changed": [],
+          "source_missing_semantic_fields": [
+            "blocking_reason_if_any",
+            "gate3_allowed",
+            "last_gate_certified",
+            "last_gate_executed",
+            "next_allowed_gate",
+            "real_implementation_percent"
+          ],
+          "source_percent_complete": 100,
+          "source_production_touched": false,
+          "source_quality_gate": "PASS",
+          "source_result_blob_sha": "4128751445abb5d217aa476a69ca46df439153d0",
+          "source_result_branch": "worker/results",
+          "source_result_commit": "ef1991733b8e48c1b0e911c940d7b6f1ecb71844",
+          "source_result_loader": "git_cat_file:origin/worker/results:worker_queue/results/SEM-REQUEST-D465ABCFD025D7D77059A87D.json",
+          "source_result_path": "worker_queue/results/SEM-REQUEST-D465ABCFD025D7D77059A87D.json",
+          "source_result_read_status": "RESULT_READ_OK",
+          "source_result_reader_capability_current_state": "CAN_READ_SOURCE_RESULT_ARTIFACT",
+          "source_result_sha256": "d2b333915f2e2813bb0ee6673b4350fd311565ebfef1c94fd3076c0b522c9de5",
+          "source_result_size_bytes": 7047,
+          "source_semantic_fields_complete": false,
+          "source_status": "READ_ONLY_COMPLETE",
+          "source_work_completion": "COMPLETE",
+          "status": "PASS"
+        },
+        "returncode": 0,
+        "status": "PASS"
+      },
+      {
+        "payload": {
+          "bridge_verdict": "SOURCE_SEMANTIC_FIELDS_DERIVED_FAIL_CLOSED",
+          "can_emit_semantic_fields_from_source_result": true,
+          "can_read_worker_results_by_blob_sha": true,
+          "can_read_worker_results_by_branch_path": false,
+          "gate3_allowed": false,
+          "missing_semantic_fields": [],
+          "mode": "READ_ONLY_WORKER_RESULT_SEMANTIC_EXTRACT",
+          "next_allowed_step": "GATE3_HOLD_PENDING_EXPLICIT_SEMANTIC_FIELDS",
+          "required_runtime_change": null,
+          "runtime_gap_confirmed": false,
+          "semantic_field_provenance": {
+            "blocking_reason_if_any": {
+              "derivation": "FAIL_CLOSED_DEFAULT",
+              "source_key": null,
+              "status": "MISSING_IN_SOURCE"
+            },
+            "gate3_allowed": {
+              "derivation": "FAIL_CLOSED_DEFAULT",
+              "source_key": null,
+              "status": "MISSING_IN_SOURCE"
+            },
+            "last_gate_certified": {
+              "derivation": "FAIL_CLOSED_DEFAULT",
+              "source_key": null,
+              "status": "MISSING_IN_SOURCE"
+            },
+            "last_gate_executed": {
+              "derivation": "FAIL_CLOSED_DEFAULT",
+              "source_key": null,
+              "status": "MISSING_IN_SOURCE"
+            },
+            "next_allowed_gate": {
+              "derivation": "FAIL_CLOSED_DEFAULT",
+              "source_key": null,
+              "status": "MISSING_IN_SOURCE"
+            },
+            "real_implementation_percent": {
+              "derivation": "FAIL_CLOSED_DEFAULT",
+              "source_key": null,
+              "status": "MISSING_IN_SOURCE"
+            }
+          },
+          "semantic_fields": {
+            "blocking_reason_if_any": "SOURCE_SEMANTIC_FIELDS_MISSING",
+            "gate3_allowed": false,
+            "last_gate_certified": false,
+            "last_gate_executed": "SEM-REQUEST-F02282E2E543009369954DDC",
+            "next_allowed_gate": "GATE3_HOLD_PENDING_EXPLICIT_SEMANTIC_FIELDS",
+            "real_implementation_percent": null
+          },
+          "semantic_fields_complete": true,
+          "source_blockers": [],
+          "source_certification": "CERTIFIED_READ_ONLY",
+          "source_explicit_missing_semantic_fields": [
+            "blocking_reason_if_any",
+            "gate3_allowed",
+            "last_gate_certified",
+            "last_gate_executed",
+            "next_allowed_gate",
+            "real_implementation_percent"
+          ],
+          "source_files_changed": [],
+          "source_missing_semantic_fields": [
+            "blocking_reason_if_any",
+            "gate3_allowed",
+            "last_gate_certified",
+            "last_gate_executed",
+            "next_allowed_gate",
+            "real_implementation_percent"
+          ],
+          "source_percent_complete": 100,
+          "source_production_touched": false,
+          "source_quality_gate": "PASS",
+          "source_result_blob_sha": "0e2b31658da0e015f52377e9e58dd6b68f39591e",
+          "source_result_branch": "worker/results",
+          "source_result_commit": "ef1991733b8e48c1b0e911c940d7b6f1ecb71844",
+          "source_result_loader": "git_cat_file:origin/worker/results:worker_queue/results/SEM-REQUEST-F02282E2E543009369954DDC.json",
+          "source_result_path": "worker_queue/results/SEM-REQUEST-F02282E2E543009369954DDC.json",
+          "source_result_read_status": "RESULT_READ_OK",
+          "source_result_reader_capability_current_state": "CAN_READ_SOURCE_RESULT_ARTIFACT",
+          "source_result_sha256": "07e397258a3ca73478ef57c1ced943d4973ffab9f69ee29d3489dfa8402b8249",
+          "source_result_size_bytes": 110958,
+          "source_semantic_fields_complete": false,
+          "source_status": "READ_ONLY_COMPLETE",
+          "source_work_completion": "COMPLETE",
+          "status": "PASS"
+        },
+        "returncode": 0,
+        "status": "PASS"
+      }
+    ],
+    "gate3_allowed": false,
+    "missing_semantic_fields": [],
+    "mode": "READ_ONLY_WORKER_RESULT_SEMANTIC_EXTRACT",
+    "next_allowed_step": "GATE3_HOLD_PENDING_EXPLICIT_SEMANTIC_FIELDS",
+    "required_runtime_change": null,
+    "runtime_gap_confirmed": false,
+    "semantic_field_provenance": {
+      "blocking_reason_if_any": {
+        "derivation": "FAIL_CLOSED_DEFAULT",
+        "source_key": null,
+        "status": "MISSING_IN_SOURCE"
+      },
+      "gate3_allowed": {
+        "derivation": "FAIL_CLOSED_DEFAULT",
+        "source_key": null,
+        "status": "MISSING_IN_SOURCE"
+      },
+      "last_gate_certified": {
+        "derivation": "FAIL_CLOSED_DEFAULT",
+        "source_key": null,
+        "status": "MISSING_IN_SOURCE"
+      },
+      "last_gate_executed": {
+        "derivation": "FAIL_CLOSED_DEFAULT",
+        "source_key": null,
+        "status": "MISSING_IN_SOURCE"
+      },
+      "next_allowed_gate": {
+        "derivation": "FAIL_CLOSED_DEFAULT",
+        "source_key": null,
+        "status": "MISSING_IN_SOURCE"
+      },
+      "real_implementation_percent": {
+        "derivation": "FAIL_CLOSED_DEFAULT",
+        "source_key": null,
+        "status": "MISSING_IN_SOURCE"
+      }
+    },
+    "semantic_fields": {
+      "blocking_reason_if_any": "SOURCE_SEMANTIC_FIELDS_MISSING",
+      "gate3_allowed": false,
+      "last_gate_certified": false,
+      "last_gate_executed": "SEM-REQUEST-D465ABCFD025D7D77059A87D",
+      "next_allowed_gate": "GATE3_HOLD_PENDING_EXPLICIT_SEMANTIC_FIELDS",
+      "real_implementation_percent": null
+    },
+    "semantic_fields_complete": true,
+    "source_blockers": [],
+    "source_certification": "CERTIFIED_READ_ONLY",
+    "source_explicit_missing_semantic_fields": [
+      "blocking_reason_if_any",
+      "gate3_allowed",
+      "last_gate_certified",
+      "last_gate_executed",
+      "next_allowed_gate",
+      "real_implementation_percent"
+    ],
+    "source_files_changed": [],
+    "source_missing_semantic_fields": [
+      "blocking_reason_if_any",
+      "gate3_allowed",
+      "last_gate_certified",
+      "last_gate_executed",
+      "next_allowed_gate",
+      "real_implementation_percent"
+    ],
+    "source_percent_complete": 100,
+    "source_production_touched": false,
+    "source_quality_gate": "PASS",
+    "source_result_blob_sha": "4128751445abb5d217aa476a69ca46df439153d0",
+    "source_result_branch": "worker/results",
+    "source_result_commit": "ef1991733b8e48c1b0e911c940d7b6f1ecb71844",
+    "source_result_loader": "git_cat_file:origin/worker/results:worker_queue/results/SEM-REQUEST-D465ABCFD025D7D77059A87D.json",
+    "source_result_path": "worker_queue/results/SEM-REQUEST-D465ABCFD025D7D77059A87D.json",
+    "source_result_read_status": "RESULT_READ_OK",
+    "source_result_reader_capability_current_state": "CAN_READ_SOURCE_RESULT_ARTIFACT",
+    "source_result_sha256": "d2b333915f2e2813bb0ee6673b4350fd311565ebfef1c94fd3076c0b522c9de5",
+    "source_result_size_bytes": 7047,
+    "source_semantic_fields_complete": false,
+    "source_status": "READ_ONLY_COMPLETE",
+    "source_work_completion": "COMPLETE",
+    "status": "PASS"
+  }
+}
