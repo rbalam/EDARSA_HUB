@@ -2,8 +2,11 @@
   "base_sha": "152e05f14908834755d6114379d84c0c3e56de3f",
   "blockers": [],
   "candidate_sha": "11830959c453d93b589d1f2ffa17519ea93997ee",
-  "certification": "PENDING_AUDIT_EVIDENCE",
+  "certification": "CERTIFIED",
+  "certification_basis": "SHA_BOUND_ATTESTATION_PLUS_ARTIFACT_CONVERGENCE",
+  "certified_source_sha": "11830959c453d93b589d1f2ffa17519ea93997ee",
   "completed_at_utc": "2026-12-04T22:30:04Z",
+  "converged_head": "11830959c453d93b589d1f2ffa17519ea93997ee",
   "development_sha": "11830959c453d93b589d1f2ffa17519ea93997ee",
   "execution_base_sha": "152e05f14908834755d6114379d84c0c3e56de3f",
   "executor": "chatgpt-deterministic",
@@ -18,9 +21,9 @@
   "human_summary_language": "es",
   "human_summary_level": "13yo-non-programmer",
   "job_id": "TABLAJERIA-MVP-G1-CAPTURA-COSTEO-R2-20261204",
-  "percent_complete": 95,
+  "percent_complete": 100,
   "production_touched": false,
-  "published_at_utc": "2026-12-04T22:30:06Z",
+  "published_at_utc": "2026-12-04T22:30:43Z",
   "quality_gate": "PASS",
   "schema": "edarsahub.worker-result.v2",
   "source_branch": "Edarsahub_Desarrollo",
@@ -29,5 +32,5 @@
   "status": "INTEGRATED",
   "summary_es": "ChatGPT envio cambios exactos; el Worker uso worktree aislado, writer lock y compare-and-swap remoto, publico solo fast-forward y certifico topology 0/0 sin merge, rebase ni force. Produccion no fue tocada.",
   "tests": "PASS",
-  "work_completion": "PENDING_CERTIFICATION"
+  "work_completion": "COMPLETE"
 }
