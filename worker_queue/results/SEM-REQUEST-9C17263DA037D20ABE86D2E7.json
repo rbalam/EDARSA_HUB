@@ -1,0 +1,65 @@
+{
+  "base_sha": "26c0ea96cb59306b90725d62a68b12e8eefc79c3",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-04T20:48:44Z",
+  "execution_base_sha": "26c0ea96cb59306b90725d62a68b12e8eefc79c3",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-9C17263DA037D20ABE86D2E7",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-04T20:48:54Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.hospitality",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "f6dd677933ffa57256491548176f4225527610c6a49f3befd64519b0bfaeb5c9",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "maximas"
+            ],
+            "path": "backend/modules/hospitality/services/hospitality_rules.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "f6dd677933ffa57256491548176f4225527610c6a49f3befd64519b0bfaeb5c9",
+            "size_bytes": 445,
+            "symbols": [],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "26c0ea96cb59306b90725d62a68b12e8eefc79c3",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 1,
+          "scanned_files": 1236,
+          "skipped_sensitive": 606
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-04T20:48:44Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
