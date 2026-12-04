@@ -73,22 +73,7 @@ DDL_TABLAS_NUEVAS = """
 -- Creados por Módulo Maestro de Catálogos - Diciembre 2025
 -- ============================================================================
 
--- 1. EMPRESAS
-IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'Global_Cat_Empresas')
-BEGIN
-    CREATE TABLE Global_Cat_Empresas (
-        EmpresaID INT IDENTITY(1,1) PRIMARY KEY,
-        CodigoEmpresa VARCHAR(20) NOT NULL UNIQUE,
-        RazonSocial VARCHAR(200) NOT NULL,
-        NombreComercial VARCHAR(150) NULL,
-        RFC VARCHAR(13) NULL,
-        RegimenFiscalID INT NULL,
-        Activo BIT NOT NULL DEFAULT 1,
-        FechaAlta DATETIME2 NOT NULL DEFAULT GETDATE(),
-        FechaModificacion DATETIME2 NULL
-    );
-    PRINT 'Tabla Global_Cat_Empresas creada';
-END;
+-- 1. EMPRESAS: dbo.Sistema_Empresas es la fuente canonica unica (NO crear Global_Cat_Empresas duplicada).
 
 -- 2. BANCOS
 IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'Global_Cat_Bancos')
@@ -311,7 +296,7 @@ SELECT
     t.name AS Tabla,
     CASE WHEN t.name IS NOT NULL THEN 'EXISTE' ELSE 'NO EXISTE' END AS Estado
 FROM (VALUES 
-    ('Global_Cat_Empresas'),
+    ('Sistema_Empresas'),
     ('Global_Cat_Bancos'),
     ('Global_Cat_UnidadesMedida'),
     ('Global_Cat_CentrosCosto'),
@@ -347,7 +332,11 @@ async def listar_registros_catalogo(
         limit: Máximo de registros a retornar
     """
     server = await get_edarsa_hub_connection(db)
-    
+
+    # Compatibilidad sin duplicar catalogos: Global_Cat_Empresas -> Sistema_Empresas canonica
+    if tabla == "Global_Cat_Empresas":
+        tabla = "Sistema_Empresas"
+
     estructura = ESTRUCTURA_TABLAS.get(tabla)
     if not estructura:
         raise ValueError(f"Tabla '{tabla}' no está configurada en el módulo de catálogos")
@@ -380,6 +369,9 @@ async def listar_registros_catalogo(
         result = execute_edarsa_query(server, query)
         return result
     except Exception as e:
+        if "invalid object name" in str(e).lower():
+            logger.warning(f"Tabla de catálogo {tabla} pendiente de provisión en SQL: {e}")
+            return []
         logger.error(f"Error listando catálogo {tabla}: {e}")
         raise
 
@@ -688,7 +680,7 @@ async def verificar_tablas_nuevas(db) -> Dict[str, bool]:
     server = await get_edarsa_hub_connection(db)
     
     tablas_nuevas = [
-        "Global_Cat_Empresas",
+        "Sistema_Empresas",
         "Global_Cat_Bancos",
         "Global_Cat_UnidadesMedida",
         "Global_Cat_CentrosCosto",

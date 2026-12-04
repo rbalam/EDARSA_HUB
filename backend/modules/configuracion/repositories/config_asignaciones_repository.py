@@ -397,40 +397,46 @@ class ConfigAsignacionesRepository:
         """Lista almacenes canonicos de una unidad desde EDARSAHUB SQL."""
         resultado = [{"id": "", "nombre": "(Todos los almacenes)", "source": "EDARSAHUB_SQL"}]
         query = """
-            WITH inventarios_unidad AS (
-                SELECT DISTINCT
-                    LTRIM(RTRIM(almacen_id)) AS almacen_id,
-                    UPPER(LTRIM(RTRIM(almacen))) AS almacen
-                FROM dbo.Compras_Inventarios_Fisicos_Sync
-                WHERE unidad_negocio_id = %s
-                  AND sync_status IN ('ACTIVE', 'REPLACED')
-                  AND NULLIF(LTRIM(RTRIM(almacen_id)), '') IS NOT NULL
-            ), candidatos AS (
-                SELECT a.SucursalID, COUNT_BIG(*) AS coincidencias
-                FROM dbo.Inventario_Almacenes a
-                INNER JOIN inventarios_unidad i
-                    ON LTRIM(RTRIM(a.CodigoAlmacen)) = i.almacen_id
-                   AND UPPER(LTRIM(RTRIM(a.NombreAlmacen))) = i.almacen
-                GROUP BY a.SucursalID
-            ), sucursal_canonica AS (
-                SELECT TOP (1) SucursalID
-                FROM candidatos
-                ORDER BY coincidencias DESC, SucursalID
+            WITH sucursales_unidad AS (
+                SELECT DISTINCT m.SucursalID
+                FROM dbo.Unidades_Negocio u
+                INNER JOIN dbo.Sistema_SucursalServidorMapeo m
+                    ON LOWER(CONVERT(nvarchar(100), m.ServidorID)) = LOWER(CONVERT(nvarchar(100), u.server_id))
+                   AND ISNULL(m.Activo, 1) = 1
+                   AND (
+                        NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(50), u.sucursal_origen_id))), '')
+                            = NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(50), m.SucursalOrigenID))), '')
+                        OR (
+                            NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(50), u.sucursal_origen_id))), '') IS NULL
+                            AND NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(50), m.SucursalOrigenID))), '') IS NULL
+                        )
+                   )
+                INNER JOIN dbo.Sistema_Sucursales s
+                    ON s.SucursalID = m.SucursalID
+                   AND ISNULL(s.Activo, 1) = 1
+                WHERE (
+                    LOWER(CONVERT(nvarchar(100), u.id)) = LOWER(%s)
+                    OR UPPER(LTRIM(RTRIM(u.codigo))) = UPPER(LTRIM(RTRIM(%s)))
+                )
+                  AND ISNULL(u.activo, 1) = 1
             )
             SELECT
                 LTRIM(RTRIM(a.CodigoAlmacen)) AS id,
                 LTRIM(RTRIM(a.CodigoAlmacen)) AS almacen_id,
+                a.AlmacenID AS almacen_pk,
+                a.EmpresaID AS empresa_id,
+                a.SucursalID AS sucursal_id,
                 LTRIM(RTRIM(a.NombreAlmacen)) AS nombre,
                 LTRIM(RTRIM(a.NombreAlmacen)) AS almacen,
                 a.TipoAlmacen AS tipo_almacen,
                 'EDARSAHUB_SQL' AS source
             FROM dbo.Inventario_Almacenes a
-            INNER JOIN sucursal_canonica s ON s.SucursalID = a.SucursalID
+            INNER JOIN sucursales_unidad su ON su.SucursalID = a.SucursalID
             WHERE a.Activo = 1
             ORDER BY a.NombreAlmacen, a.CodigoAlmacen
         """
         try:
-            resultado.extend(await _execute_sql_async(query, (unidad_negocio_pk,)))
+            resultado.extend(await _execute_sql_async(query, (unidad_negocio_pk, unidad_negocio_pk)))
         except Exception as e:
             logger.error(f"[CONFIG_ASIG] Error listando almacenes canonicos: {e}")
         return resultado

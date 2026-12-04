@@ -298,10 +298,12 @@ async def actualizar_sistema(
     if not descripcion:
         raise HTTPException(status_code=400, detail="Descripción es obligatoria")
     
+    descripcion_safe = descripcion.replace("'", "''")
+    sistema_id_int = int(sistema_id)
     # Verificar duplicados (excepto el actual)
     check_query = f"""
         SELECT COUNT(*) as cnt FROM Sistema_Catalogo 
-        WHERE Descripcion = '{descripcion}' AND SistemaID <> {sistema_id}
+        WHERE Descripcion = '{descripcion_safe}' AND SistemaID <> {sistema_id_int}
     """
     try:
         result = execute_sql_query(
@@ -314,8 +316,8 @@ async def actualizar_sistema(
         # Actualizar
         update_query = f"""
             UPDATE Sistema_Catalogo 
-            SET Descripcion = '{descripcion}', FechaActualizacion = SYSDATETIME()
-            WHERE SistemaID = {sistema_id}
+            SET Descripcion = '{descripcion_safe}', FechaActualizacion = SYSDATETIME()
+            WHERE SistemaID = {sistema_id_int}
         """
         execute_sql_query(
             os.getenv('EDARSAHUB_SQL_HOST'), 1433, 'EDARSAHUB', os.getenv('EDARSAHUB_SQL_USER'), os.getenv('EDARSAHUB_SQL_PASSWORD'),
@@ -1497,6 +1499,9 @@ async def verificar_tablas_nuevas(current_user: Dict = Depends(get_current_user)
     
     Retorna un diccionario con el estado de cada tabla.
     """
+    if not es_admin(current_user):
+        from fastapi import HTTPException
+        raise HTTPException(status_code=403, detail="Solo administradores pueden verificar tablas del sistema")
     service = get_catalogos_service()
     estado = await service.verificar_tablas_nuevas()
     return {"success": True, "tablas": estado}
