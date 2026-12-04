@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "96d64502ca55bd646031558851d9ad0f1e047c7b",
-  "generated_at_utc": "2026-12-04T07:10:43Z",
+  "generated_at_utc": "2026-12-04T07:12:12Z",
   "history": {
     "done_total_local": 3092,
     "pending_total_local": 0,
@@ -16,28 +16,28 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 352,
+      "age_seconds": 66,
       "job_id": "WORKER-M4-HANDOFF-SEMANTIC-SHA256-R1",
-      "reason": "El worker no termino esta orden dentro del tiempo esperado.",
-      "state": "BLOCKED"
+      "reason": null,
+      "state": "RUNNING"
     }
   ],
   "local_development_sha": "96d64502ca55bd646031558851d9ad0f1e047c7b",
   "oldest_pending_age_seconds": 0,
   "production_touched": false,
-  "queue_blocked": 1,
+  "queue_blocked": 0,
   "queue_depth": 1,
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
   "queue_result_ready_recent": 0,
-  "queue_running": 0,
+  "queue_running": 1,
   "remote_development_sha": "96d64502ca55bd646031558851d9ad0f1e047c7b",
   "runtime": {
     "current_job_id": "WORKER-M4-HANDOFF-SEMANTIC-SHA256-R1",
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-04T07:10:16Z",
-    "last_receive_utc": "2026-12-04T07:10:40Z",
+    "last_cycle_utc": "2026-12-04T07:12:02Z",
+    "last_receive_utc": "2026-12-04T07:11:57Z",
     "last_terminal_utc": "2026-12-04T05:16:03Z",
     "pid": "87",
     "runtime_fingerprint": {
