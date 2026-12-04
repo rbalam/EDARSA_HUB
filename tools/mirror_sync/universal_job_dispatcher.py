@@ -1358,16 +1358,37 @@ def process_one(path: Path, *, already_claimed: bool = False) -> int:
             check_results = []
             for check in checks:
                 # A READ_ONLY pytest result must certify the exact recorded revision.
-                # Never run it against a dirty or divergent shared checkout.
+                # When the shared checkout has concurrent parallel-domain dirty edits or differs from base_sha,
+                # execute pytest inside an ephemeral clean detached worktree pinned to base_sha (never against dirty files).
                 if check.get("type") == "pytest" and (
                     readonly_head_before != base_sha or effective_tracked_before
                 ):
-                    raise RuntimeError(
-                        "READONLY_PYTEST_REVISION_MISMATCH:"
-                        f"recorded={base_sha}:checkout={readonly_head_before}:"
-                        f"tracked_dirty={bool(effective_tracked_before)}"
-                    )
-                check_result = run_check(ROOT, check, readonly=True)
+                    ro_wt_dir = Path(tempfile.mkdtemp(prefix="edarsahub-ro-pytest-"))
+                    ro_wt = ro_wt_dir / "wt"
+                    try:
+                        wt_add = git("worktree", "add", "--detach", str(ro_wt), base_sha, cwd=ROOT, check=False)
+                        if wt_add.returncode != 0 or not ro_wt.is_dir():
+                            raise RuntimeError(
+                                "READONLY_PYTEST_REVISION_MISMATCH:"
+                                f"recorded={base_sha}:checkout={readonly_head_before}:"
+                                f"tracked_dirty={bool(effective_tracked_before)}"
+                            )
+                        wt_head = git("rev-parse", "HEAD", cwd=ro_wt, check=False).stdout.strip()
+                        wt_dirty = git("status", "--porcelain=v1", "--untracked-files=no", cwd=ro_wt, check=False).stdout.strip()
+                        if wt_head != base_sha or wt_dirty:
+                            raise RuntimeError(
+                                "READONLY_PYTEST_REVISION_MISMATCH:"
+                                f"recorded={base_sha}:checkout={wt_head}:"
+                                f"tracked_dirty={bool(wt_dirty)}"
+                            )
+                        check_result = run_check(ro_wt, check, readonly=True)
+                        check_result["isolated_readonly_worktree"] = True
+                        check_result["certified_revision"] = wt_head
+                    finally:
+                        git("worktree", "remove", "--force", str(ro_wt), cwd=ROOT, check=False)
+                        shutil.rmtree(ro_wt_dir, ignore_errors=True)
+                else:
+                    check_result = run_check(ROOT, check, readonly=True)
                 check_results.append(check_result)
                 if check_result["status"] != "PASS":
                     result["blockers"].append(f"check_failed:{check.get('type')}")
