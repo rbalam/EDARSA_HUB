@@ -1,0 +1,56 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "frontend/src/pages/Servidores.js",
+          "frontend/src/components/UnidadNegocioContextSelector.jsx",
+          "frontend/src/components/navigation/EnterpriseNavigationMenu.jsx",
+          "backend/modules/sistema/estructura_service.py",
+          "backend/modules/corporate_filters/router.py",
+          "backend/modules/auth/context_service.py",
+          "backend/core/empresa_resolver.py",
+          "backend/core/server_registry.py"
+        ],
+        "search_terms": [
+          "empresa_id",
+          "empresa_uuid",
+          "server_id",
+          "sucursal_id",
+          "unidad_negocio_id",
+          "get_empresas",
+          "get_servidores",
+          "get_sucursales"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-A9454EE74F3CE2A13E46B396",
+  "mode": "READ_ONLY",
+  "objective": "Auditoría READ_ONLY específica de la pantalla de Servidores y sus endpoints de estructura corporativa. Determinar campos de captura y resolución de Empresa ID, Servidor, Almacén, Sucursal y Unidad; identificar validaciones que exigen IDs canónicos incluso cuando el catálogo no está disponible y contratos de fallback permitidos. No modificar.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "MASTER_DATA",
+    "conflict_domains": [
+      "MASTER_DATA"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
