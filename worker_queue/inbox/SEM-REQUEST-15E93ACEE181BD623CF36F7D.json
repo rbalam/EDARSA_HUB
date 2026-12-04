@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/core/",
+          "backend/tests/",
+          "tools/mirror_sync/"
+        ],
+        "search_terms": [
+          "HERMETIC_READONLY",
+          "test_environment",
+          "sandbox",
+          "kill_switch",
+          "rate_limit",
+          "connection_pool",
+          "resource_limits",
+          "production_allowed",
+          "mock_transport",
+          "telemetry"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-15E93ACEE181BD623CF36F7D",
+  "mode": "READ_ONLY",
+  "objective": "G1 QA_STRESS: auditar exclusivamente configuraciones y guardas existentes para aislamiento de laboratorio de carga E2E, SQL de prueba, simuladores de integraciones, limites de recursos, interrupcion automatica y telemetria. Escenarios propuestos 100,1000,10000,50000,100000,250000,500000,1000000 usuarios concurrentes. No ejecutar carga ni modificar archivos o datos. Identificar evidencia y brechas para habilitar ejecucion autorizada.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "QA_STRESS",
+    "conflict_domains": [
+      "QA_STRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
