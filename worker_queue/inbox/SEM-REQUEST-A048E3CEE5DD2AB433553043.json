@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "frontend/src/App.js",
+          "backend/modules/dashboard_ejecutivo/routes.py",
+          "frontend/src/pages/TableroEjecutivo.js"
+        ],
+        "search_terms": [
+          "dashboard-ejecutivo",
+          "ProtectedRoute",
+          "unidad_negocio",
+          "Depends",
+          "require_permission",
+          "current_user"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-A048E3CEE5DD2AB433553043",
+  "mode": "READ_ONLY",
+  "objective": "Diagnosticar con evidencia focalizada el hallazgo AGY BLK-04 de ruta administrativa dashboard ejecutivo sin proteccion y totales sin aislamiento por unidad. Revisar ruta frontend y backend, controles canonicos y pruebas existentes; preparar evidencia para correccion del propietario BOS_EXECUTIVE, no modificar codigo ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_EXECUTIVE",
+    "conflict_domains": [
+      "BOS_EXECUTIVE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
