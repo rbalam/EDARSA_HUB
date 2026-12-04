@@ -1122,6 +1122,8 @@ def sanitize_result_detail_evidence(
                 "sql_readonly_evidence",
                 "worker_result_semantic_evidence",
                 "maintenance_history_evidence",
+                "qa_stress_evidence",
+                "autonomous_engineering_evidence",
             ):
                 ev_state = str(raw_ev_avail.get(ev_key) or "").strip().upper()
                 if ev_state in allowed_evidence_statuses:
@@ -1144,6 +1146,8 @@ def sanitize_result_detail_evidence(
                 "semantic_check_count",
                 "semantic_fields_count",
                 "maintenance_check_count",
+                "qa_stress_check_count",
+                "autonomous_engineering_check_count",
             ):
                 val = raw_ev_summary.get(key)
                 if isinstance(val, int) and not isinstance(val, bool) and val >= 0:
@@ -1240,6 +1244,35 @@ def sanitize_result_detail_evidence(
                 if isinstance(safe_item.get("evidence_availability"), dict):
                     safe_item["evidence_availability"]["maintenance_history_evidence"] = "REJECTED_UNSAFE_OR_OVERSIZED"
 
+        for custom_ev_key, custom_chk_type, custom_sanitizer in (
+            ("qa_stress_evidence", "qa_stress_isolated_load", sanitize_qa_stress_evidence),
+            ("autonomous_engineering_evidence", "autonomous_engineering_audit", sanitize_autonomous_engineering_evidence),
+        ):
+            raw_custom = payload.get(custom_ev_key)
+            if raw_custom is None:
+                continue
+            custom_checks = raw_custom.get("checks") if isinstance(raw_custom, dict) else None
+            sanitized_custom = None
+            if isinstance(custom_checks, list) and custom_checks:
+                sanitized_custom = custom_sanitizer({
+                    "checks": [
+                        {"type": custom_chk_type, custom_ev_key: item}
+                        for item in custom_checks
+                        if isinstance(item, dict)
+                    ]
+                })
+            if sanitized_custom is not None:
+                safe_item[custom_ev_key] = sanitized_custom
+                if len(json.dumps(safe_item, ensure_ascii=False, sort_keys=True).encode("utf-8")) > MAX_SERIALIZED_BYTES:
+                    safe_item.pop(custom_ev_key, None)
+                    safe_item["evidence_status"] = "REJECTED_UNSAFE_OR_OVERSIZED"
+                    if isinstance(safe_item.get("evidence_availability"), dict):
+                        safe_item["evidence_availability"][custom_ev_key] = "REJECTED_UNSAFE_OR_OVERSIZED"
+            else:
+                safe_item["evidence_status"] = "REJECTED_UNSAFE_OR_OVERSIZED"
+                if isinstance(safe_item.get("evidence_availability"), dict):
+                    safe_item["evidence_availability"][custom_ev_key] = "REJECTED_UNSAFE_OR_OVERSIZED"
+
         safe_checks.append(safe_item)
 
     if not safe_checks:
@@ -1317,6 +1350,97 @@ def sanitize_maintenance_history_evidence(
         if len(serialized.encode("utf-8")) > MAX_SERIALIZED_BYTES:
             continue
         safe_checks.append(payload)
+    if not safe_checks:
+        return None
+    return {"checks": safe_checks}
+
+
+_QA_STRESS_CERTIFIED_VERDICTS = frozenset({
+    "CERTIFIED_ISOLATION_ONLY",
+    "CERTIFIED_PLAN_READY",
+    "CERTIFIED_ISOLATED_LOAD_PASS",
+    "CERTIFIED_SATURATION_BOUNDARY_DETECTED",
+})
+
+
+def sanitize_qa_stress_evidence(
+    result: dict[str, Any],
+) -> dict[str, Any] | None:
+    """Publish only bounded, fail-closed QA Stress isolated load evidence (zero Production/SQL writes)."""
+    safe_checks: list[dict[str, Any]] = []
+    for check in result.get("checks") or []:
+        if not isinstance(check, dict) or check.get("type") != "qa_stress_isolated_load":
+            continue
+        payload = check.get("qa_stress_evidence")
+        if not isinstance(payload, dict):
+            raw = check.get("output")
+            if isinstance(raw, str):
+                try:
+                    candidate = json.loads(raw.strip())
+                except (json.JSONDecodeError, TypeError):
+                    candidate = None
+                if isinstance(candidate, dict):
+                    payload = candidate
+        if (
+            not isinstance(payload, dict)
+            or payload.get("schema") != "edarsahub.qa-stress-isolated-load-result.v1"
+            or payload.get("production_allowed") is not False
+            or payload.get("production_touched") is not False
+            or payload.get("sql_writes_attempted") != 0
+            or payload.get("certification_verdict") not in _QA_STRESS_CERTIFIED_VERDICTS
+        ):
+            continue
+        serialized = json.dumps(payload, ensure_ascii=False, sort_keys=True)
+        if has_sensitive_marker(serialized):
+            continue
+        if len(serialized.encode("utf-8")) > MAX_SERIALIZED_BYTES:
+            continue
+        safe_checks.append(payload)
+    if not safe_checks:
+        return None
+    return {"checks": safe_checks}
+
+
+def sanitize_autonomous_engineering_evidence(
+    result: dict[str, Any],
+) -> dict[str, Any] | None:
+    """Publish only bounded, fail-closed Autonomous Engineering self-diagnosis & Master Plan V1 evidence."""
+    safe_checks: list[dict[str, Any]] = []
+    for check in result.get("checks") or []:
+        if not isinstance(check, dict) or check.get("type") != "autonomous_engineering_audit":
+            continue
+        payload = check.get("autonomous_engineering_evidence")
+        if not isinstance(payload, dict):
+            raw = check.get("output")
+            if isinstance(raw, str):
+                try:
+                    candidate = json.loads(raw.strip())
+                except (json.JSONDecodeError, TypeError):
+                    candidate = None
+                if isinstance(candidate, dict):
+                    payload = candidate
+        if (
+            not isinstance(payload, dict)
+            or payload.get("schema") != "edarsahub.autonomous-engineering-audit.v1"
+            or payload.get("production_allowed") is not False
+            or payload.get("production_touched") is not False
+        ):
+            continue
+        clean = json.loads(json.dumps(payload, ensure_ascii=False))
+        serialized = json.dumps(clean, ensure_ascii=False, sort_keys=True)
+        if len(serialized.encode("utf-8")) > MAX_SERIALIZED_BYTES:
+            # Deterministically trim only verbose handoff sample list if payload exceeds byte cap
+            qt = clean.get("queue_telemetry")
+            if isinstance(qt, dict) and isinstance(qt.get("handoff_triage"), dict):
+                qt["handoff_triage"]["priority_unassigned_sample"] = (
+                    qt["handoff_triage"].get("priority_unassigned_sample") or []
+                )[:5]
+            serialized = json.dumps(clean, ensure_ascii=False, sort_keys=True)
+        if has_sensitive_marker(serialized):
+            continue
+        if len(serialized.encode("utf-8")) > MAX_SERIALIZED_BYTES:
+            continue
+        safe_checks.append(clean)
     if not safe_checks:
         return None
     return {"checks": safe_checks}
@@ -1407,6 +1531,8 @@ def certification_evidence(result: dict[str, Any]) -> dict[str, Any]:
         semantic_evidence = sanitize_semantic_evidence(result)
         result_detail_evidence = sanitize_result_detail_evidence(result)
         maintenance_evidence = sanitize_maintenance_history_evidence(result)
+        qa_stress_evidence = sanitize_qa_stress_evidence(result)
+        autonomous_engineering_evidence = sanitize_autonomous_engineering_evidence(result)
         generic_evidence = generic_readonly_evidence(result)
         base_pass = (
             str(result.get("tests", "")).upper() == "PASS"
@@ -1460,6 +1586,8 @@ def certification_evidence(result: dict[str, Any]) -> dict[str, Any]:
             or semantic_evidence is not None
             or result_detail_evidence is not None
             or maintenance_evidence is not None
+            or qa_stress_evidence is not None
+            or autonomous_engineering_evidence is not None
         ):
             if readonly_evidence is not None:
                 basis = "READ_ONLY_SQL_PASS_PLUS_SANITIZED_EVIDENCE"
@@ -1469,6 +1597,10 @@ def certification_evidence(result: dict[str, Any]) -> dict[str, Any]:
                 basis = "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE"
             elif maintenance_evidence is not None:
                 basis = "READ_ONLY_MAINTENANCE_HISTORY_PASS_PLUS_SANITIZED_EVIDENCE"
+            elif qa_stress_evidence is not None:
+                basis = "READ_ONLY_QA_STRESS_PASS_PLUS_SANITIZED_EVIDENCE"
+            elif autonomous_engineering_evidence is not None:
+                basis = "READ_ONLY_AUTONOMOUS_ENGINEERING_PASS_PLUS_SANITIZED_EVIDENCE"
             else:
                 basis = "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE"
             return {
@@ -1762,6 +1894,14 @@ def sanitize(result: dict[str, Any]) -> dict[str, Any]:
     maintenance_evidence = sanitize_maintenance_history_evidence(result)
     if maintenance_evidence is not None:
         public["maintenance_history_evidence"] = maintenance_evidence
+
+    qa_stress_evidence = sanitize_qa_stress_evidence(result)
+    if qa_stress_evidence is not None:
+        public["qa_stress_evidence"] = qa_stress_evidence
+
+    autonomous_engineering_evidence = sanitize_autonomous_engineering_evidence(result)
+    if autonomous_engineering_evidence is not None:
+        public["autonomous_engineering_evidence"] = autonomous_engineering_evidence
 
     raw_op_val = result.get("operational_validation")
     if raw_op_val is not None:

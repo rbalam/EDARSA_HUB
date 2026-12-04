@@ -26,7 +26,9 @@ try:
         sanitize_repository_contract_payload,
     )
     from tools.mirror_sync.universal_job_result_publisher import (
+        sanitize_autonomous_engineering_evidence,
         sanitize_maintenance_history_evidence,
+        sanitize_qa_stress_evidence,
         sanitize_readonly_evidence,
         sanitize_semantic_evidence,
     )
@@ -41,7 +43,9 @@ except ModuleNotFoundError:
         sanitize_repository_contract_payload,
     )
     from universal_job_result_publisher import (
+        sanitize_autonomous_engineering_evidence,
         sanitize_maintenance_history_evidence,
+        sanitize_qa_stress_evidence,
         sanitize_readonly_evidence,
         sanitize_semantic_evidence,
     )
@@ -416,6 +420,62 @@ def _extract_typed_evidence(
                     ]
                 })
 
+    qa_stress_applicable = (
+        "qa_stress_isolated_load" in check_types
+        or "qa_stress_evidence" in payload
+        or "QA_STRESS" in basis
+    )
+    qa_stress_raw_seen = (
+        payload.get("qa_stress_evidence") is not None
+        or any(
+            isinstance(c, dict)
+            and c.get("type") == "qa_stress_isolated_load"
+            and (c.get("qa_stress_evidence") is not None or bool(str(c.get("output") or "").strip()))
+            for c in checks
+        )
+    )
+    qa_stress_ev = None
+    if qa_stress_applicable:
+        qa_stress_ev = sanitize_qa_stress_evidence(payload)
+        if qa_stress_ev is None and isinstance(payload.get("qa_stress_evidence"), dict):
+            pub_checks = payload["qa_stress_evidence"].get("checks")
+            if isinstance(pub_checks, list) and pub_checks:
+                qa_stress_ev = sanitize_qa_stress_evidence({
+                    "checks": [
+                        {"type": "qa_stress_isolated_load", "qa_stress_evidence": item}
+                        for item in pub_checks
+                        if isinstance(item, dict)
+                    ]
+                })
+
+    auton_applicable = (
+        "autonomous_engineering_audit" in check_types
+        or "autonomous_engineering_evidence" in payload
+        or "AUTONOMOUS_ENGINEERING" in basis
+    )
+    auton_raw_seen = (
+        payload.get("autonomous_engineering_evidence") is not None
+        or any(
+            isinstance(c, dict)
+            and c.get("type") == "autonomous_engineering_audit"
+            and (c.get("autonomous_engineering_evidence") is not None or bool(str(c.get("output") or "").strip()))
+            for c in checks
+        )
+    )
+    auton_ev = None
+    if auton_applicable:
+        auton_ev = sanitize_autonomous_engineering_evidence(payload)
+        if auton_ev is None and isinstance(payload.get("autonomous_engineering_evidence"), dict):
+            pub_checks = payload["autonomous_engineering_evidence"].get("checks")
+            if isinstance(pub_checks, list) and pub_checks:
+                auton_ev = sanitize_autonomous_engineering_evidence({
+                    "checks": [
+                        {"type": "autonomous_engineering_audit", "autonomous_engineering_evidence": item}
+                        for item in pub_checks
+                        if isinstance(item, dict)
+                    ]
+                })
+
     def _channel_state(
         ev: dict[str, Any] | None,
         *,
@@ -446,6 +506,12 @@ def _extract_typed_evidence(
         "maintenance_history_evidence": _channel_state(
             maint_ev, applicable=maint_applicable, raw_seen=maint_raw_seen, truncated=False
         ),
+        "qa_stress_evidence": _channel_state(
+            qa_stress_ev, applicable=qa_stress_applicable, raw_seen=qa_stress_raw_seen, truncated=False
+        ),
+        "autonomous_engineering_evidence": _channel_state(
+            auton_ev, applicable=auton_applicable, raw_seen=auton_raw_seen, truncated=False
+        ),
     }
 
     summary: dict[str, int] = dict(repo_summary or {})
@@ -467,8 +533,14 @@ def _extract_typed_evidence(
     if isinstance(maint_ev, dict):
         maint_checks = [c for c in (maint_ev.get("checks") or []) if isinstance(c, dict)]
         summary["maintenance_check_count"] = len(maint_checks)
+    if isinstance(qa_stress_ev, dict):
+        qa_checks = [c for c in (qa_stress_ev.get("checks") or []) if isinstance(c, dict)]
+        summary["qa_stress_check_count"] = len(qa_checks)
+    if isinstance(auton_ev, dict):
+        auton_checks = [c for c in (auton_ev.get("checks") or []) if isinstance(c, dict)]
+        summary["autonomous_engineering_check_count"] = len(auton_checks)
 
-    any_recovered = any(x is not None for x in (repo_ev, sql_ev, sem_ev, maint_ev))
+    any_recovered = any(x is not None for x in (repo_ev, sql_ev, sem_ev, maint_ev, qa_stress_ev, auton_ev))
     any_rejected = any(v == "REJECTED_UNSAFE_OR_OVERSIZED" for v in availability.values())
     any_truncated = bool(repo_truncated or sql_truncated)
 
@@ -493,6 +565,8 @@ def _extract_typed_evidence(
         "sql_readonly_evidence": sql_ev,
         "worker_result_semantic_evidence": sem_ev,
         "maintenance_history_evidence": maint_ev,
+        "qa_stress_evidence": qa_stress_ev,
+        "autonomous_engineering_evidence": auton_ev,
         "evidence_availability": availability,
         "evidence_summary": summary or None,
         "evidence_truncated": any_truncated,
@@ -656,6 +730,8 @@ def collect(job_id: str) -> dict[str, Any]:
             "sql_readonly_evidence": None,
             "worker_result_semantic_evidence": None,
             "maintenance_history_evidence": None,
+            "qa_stress_evidence": None,
+            "autonomous_engineering_evidence": None,
             "production_touched": (
                 production_touched
             ),
@@ -715,6 +791,8 @@ def collect(job_id: str) -> dict[str, Any]:
         "sql_readonly_evidence": typed["sql_readonly_evidence"],
         "worker_result_semantic_evidence": typed["worker_result_semantic_evidence"],
         "maintenance_history_evidence": typed["maintenance_history_evidence"],
+        "qa_stress_evidence": typed["qa_stress_evidence"],
+        "autonomous_engineering_evidence": typed["autonomous_engineering_evidence"],
         "production_touched": (
             production_touched
         ),
