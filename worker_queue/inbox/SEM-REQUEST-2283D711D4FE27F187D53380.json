@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "backend/modules/compras/"
+        ],
+        "search_terms": [
+          "entrada_compra",
+          "folio",
+          "autorizacion",
+          "referencia",
+          "comentario",
+          "softrestaurant"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-2283D711D4FE27F187D53380",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-INTEGRACIONESE-COMPRAS-17223F14BE082E1F INTEGRACIONES_EXTERNAS->COMPRAS] Registrar handoff al dominio COMPRAS responsable del chat BD Edicion de Doctos. Transferir exclusivamente evidencia de integraciones externas ya certificada, no repetir trabajos. Reutilizar adaptadores MPRO y SoftRestaurant, sync_service, explorador SQL y contratos canónicos. El dominio COMPRAS debe recuperar su Gate real de edicion documental, revisar duplicados y permisos, ejecutar trabajo funcional propio solo con autorización. Integraciones Externas conserva propiedad de los contratos SDK/API y capa transversal; COMPRAS es dueño de captura/edición documental, autorizaciones y experiencia de usuario. No ejecutar SQL externo LIVE ni escrituras a MPRO/SoftRestaurant ni Produccion. Confirmar recepción del handoff y dependencia de evidencia antes de futuros Gates.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMPRAS",
+    "conflict_domains": [
+      "COMPRAS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
