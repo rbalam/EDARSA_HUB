@@ -834,6 +834,10 @@ _DEV_CONTEXT_PATH_OWNERSHIP: dict[str, frozenset[str]] = {
         "backend/database/migrations/20261128_002_rh_integridad_case_access.sql",
         "backend/database/migrations/20261128_002_rh_integridad_case_access_rollback.sql",
     }),
+    "SEC_RBAC": frozenset({
+        "backend/database/migrations/20261204_001_frente1_rbac_centro_control_superadmin_catalogos.sql",
+        "backend/database/migrations/20261204_001_frente1_rbac_centro_control_superadmin_catalogos_rollback.sql",
+    }),
 }
 
 _DEV_SHA256_RE = _g3_re.compile(r"^[0-9a-f]{64}$")
