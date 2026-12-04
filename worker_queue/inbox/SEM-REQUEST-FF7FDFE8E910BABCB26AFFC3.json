@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 5,
+        "paths": [
+          "backend/modules/qa_stress/isolated_load_executor.py",
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/tests/test_bos_qa_stress_g2_executor_enablement.py"
+        ],
+        "search_terms": [
+          "QA_STRESS_ISOLATED_LOAD_EXECUTE",
+          "SEMANTIC_QA_STRESS_ACTION_INVALID",
+          "sql_target_mode",
+          "saturation_test_injection",
+          "target_env"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-FF7FDFE8E910BABCB26AFFC3",
+  "mode": "READ_ONLY",
+  "objective": "Recuperar contrato exacto del ejecutor QA_STRESS_ISOLATED_LOAD_EXECUTE recién certificado en 99c2a5dd: acciones admitidas, guardas de aislamiento, modos SQL, presupuestos, telemetría y parada. Solo inspección de símbolos y evidencia, sin tráfico ni generación de datos ni modificaciones.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_QA_STRESS",
+    "conflict_domains": [
+      "BOS_QA_STRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
