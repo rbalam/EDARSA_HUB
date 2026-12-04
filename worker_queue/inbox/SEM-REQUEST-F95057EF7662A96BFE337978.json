@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "tools/mirror_sync/worker_result_reader.py",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "worker_result_reader",
+          "blob_sha",
+          "source_sha256",
+          "sha256",
+          "read_result_artifact"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F95057EF7662A96BFE337978",
+  "mode": "READ_ONLY",
+  "objective": "Auditar de forma READ_ONLY el lector canónico de resultados y sus pruebas propietarias para la ampliación autorizada del Gate R1. Identificar pruebas exactas, rutas, contrato de lectura por blob SHA, cualquier helper existente de cálculo/validación de SHA-256 y metadatos live disponibles. No modificar ni repetir auditorías previas de handoff/planner.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
