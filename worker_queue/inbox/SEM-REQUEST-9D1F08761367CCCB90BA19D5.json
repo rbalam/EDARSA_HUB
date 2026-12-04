@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-PRODUCCION_TABLAJERIA-REPOSITORY_CONTRACT_AUDIT_BOUNDE-C00FECF80867A2B93756"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-9D1F08761367CCCB90BA19D5",
+  "mode": "READ_ONLY",
+  "objective": "TRANSFERENCIA DE ARQUITECTURA CANONICA - origen chat Pro Tablajeria Arquitectura -> receptor tecnico Pro Tablajeria 5 (Worker), dominio TABLAJERIA; referenciar auditoria certificada PRODUCCION_TABLAJERIA G1B y no duplicar Gates.\nGOBIERNO 5 CHATS: ERP verdad del proceso/costeo/merma; Plan Arquitectonico menus/tabs/UX/fases; Arquitectura contratos tecnicos SQL y bounded contexts; Inversa formulas/reproceso/reversas; Tablajeria 5 unico maestro ejecutor Worker v4. Consolidar, no crear sexto chat, no archivar origen antes de ACK semantico.\nSQL FIRST: EDARSAHUB SQL Server unica autoridad; modelos existentes Operaciones_Tablaje_* para ordenes/plantillas/versiones/detalles/rendimientos/mermas/autorizaciones/auditoria/eventos contables; Tablajeria_* y lonjas/legacy solo compatibilidad o candidatos, comprobar existencia fisica, FKs, indices y tipos mediante perfil sellado SQL_READONLY_PROFILE_AUDIT (TABLAJERIA_SCHEMA_METADATA pendiente). No Mongo operativo ni consultas LIVE.\nOWNERSHIP: Tablajeria crea conversion directa/inversa; Inventarios propietario unico de kardex/ledger; Compras propietario entradas/OC/proveedores/lotes; Costeo motor canonico/procedencia; Contabilidad propietaria poliza definitiva; Production Quality/Foto Finish evidencia; Comercial/Recetas/POS consumo validado; RBAC SQL transversal. Reutilizar resolvers de producto/empresa/sucursal/almacen/tipo-movimiento, get_operational_window, sesiones y scopes, sin catálogos paralelos.\nFLUJO: orden -> resultados fisicos -> balance masa KG+PZ -> diferencias vs merma real -> autorizacion si aplica -> aplicar inventario (salida base, entradas derivados/subproductos y remanente), costear con Decimal y prorrateo exacto -> evento contable durable -> cierre idempotente y auditable; no CERRADA prematura. SKU unico producto con conversiones canonicas; genealogia lote-lonja-orden-derivados-remanente/reproceso/reversion. No reescribir historicos aplicados.\nCONTROLES: transaccion unica, SERIALIZABLE/UPDLOCK/HOLDLOCK por orden, rollback, idempotencia basada en folio y eventos, concurrencia, reversas compensatorias, importacion/sync autorizado, auditoria actor/fecha UTC y ventana operativa, RBAC real backend y scope empresa/unidad/almacen, sin hardcode costos ni cuentas.\nEVIDENCIA: G0 SEM-PRODUCCION_TABLAJERIA-REPOSITORY_CONTRACT_AUDIT_BOUNDE-A9EA45C4A9152C8269C6 CERTIFIED_READ_ONLY; G1A ...F5A90E33E5BFB5092C73; G1B ...C00FECF80867A2B93756 CERTIFIED_READ_ONLY (solo repo, no fisico SQL). G2A Writer TABLAJERIA-G2A-WRITER-CANONICAL-R2-20261204 INTEGRATED/CERTIFIED commit 5e37cb3c47b9d236e8b6963f1c0c29c881b933b6, cambia fase6_service.py y test_tablajeria_fase6_service_unit.py. No reevaluar o republicar Gates.\nINCIDENTES HISTORICOS a revalidar vs HEAD: defecto PorcentajeRendimientoEsperado vs PorcentajeEsperado; cierre antes de cost/inventario; ledger Tablajeria paralelo; diferencia auto-merma; SucursalID usado como AlmacenID; costo suministrado por usuario; division prorrateo MERMA; valores cero sustituidos por default 5; rutas sin comprobacion efectiva RBAC. G2A corrige writer canonico y parte de transaccion, pero no inferir certificacion E2E ni SQL fisico. Incidente HANDOFF_PRODUCTION_FORBIDDEN falso positivo por dominio PRODUCCION_TABLAJERIA, consentimiento WORKER_INGRESS G1 materializado, correccion aun no certificada.\nACCION RECEPTOR: ingestar en registro maestro de Tablajeria 5, clasificar hechos/propuestas/pendientes, conciliar con repo y metadatos SQL (sin inventar); devolver evidencia de recepcion y ACK semantico especifico. Verificar G2A E2E, polizas, aprobaciones, RBAC, vistas frontend y no duplicacion. No mutar Produccion ni nuevas colas, motores o tablas. Esta lectura de evidencia no equivale a certificacion funcional.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "TABLAJERIA",
+    "conflict_domains": [
+      "TABLAJERIA"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
