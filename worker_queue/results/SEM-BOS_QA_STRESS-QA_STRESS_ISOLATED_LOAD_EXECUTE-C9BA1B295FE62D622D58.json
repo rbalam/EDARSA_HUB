@@ -1,7 +1,8 @@
 {
   "base_sha": "e7cb034c29bd155bc060dfee96e1a1b3f121567e",
   "blockers": [],
-  "certification": "NOT_CERTIFIED",
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_QA_STRESS_PASS_PLUS_SANITIZED_EVIDENCE",
   "completed_at_utc": "2026-12-04T21:18:34Z",
   "execution_base_sha": "e7cb034c29bd155bc060dfee96e1a1b3f121567e",
   "executor": "chatgpt-deterministic",
@@ -9,9 +10,250 @@
   "human_summary_language": "es",
   "human_summary_level": "13yo-non-programmer",
   "job_id": "SEM-BOS_QA_STRESS-QA_STRESS_ISOLATED_LOAD_EXECUTE-C9BA1B295FE62D622D58",
-  "percent_complete": 95,
+  "percent_complete": 100,
   "production_touched": false,
-  "published_at_utc": "2026-12-04T21:18:36Z",
+  "published_at_utc": "2026-12-04T21:53:03Z",
+  "qa_stress_evidence": {
+    "checks": [
+      {
+        "action": "EXECUTE_SCENARIO",
+        "budgets": {
+          "max_duration_seconds": 60.0,
+          "max_error_rate": 0.01,
+          "max_memory_mb": 2048.0,
+          "max_p95_latency_ms": 250.0,
+          "operations_per_tier_cap": 2000,
+          "wave_concurrency": 16
+        },
+        "canonical_user_tiers": [
+          100,
+          1000,
+          10000,
+          50000,
+          100000,
+          250000,
+          500000,
+          1000000
+        ],
+        "certification_verdict": "CERTIFIED_ISOLATED_LOAD_PASS",
+        "completed_at_utc": "2026-12-04T21:18:34Z",
+        "emergency_stop_triggered": false,
+        "handoff_id": "HO-BOSQASTRESS-WORKERCONTROLP-6454E51504EE614F",
+        "isolation_attestation": {
+          "attestation_sha256": "cb72cc89a771ed8142a905ce3e8149c20d972fb226e8e8496c7c0870cbbddb74",
+          "attested_at_utc": "2026-12-04T21:18:33Z",
+          "external_integrations_mode": "SYNTHETIC_MOCK_ONLY",
+          "git_branch": "Edarsahub_Desarrollo",
+          "isolated_verified": true,
+          "production_allowed": false,
+          "production_touched": false,
+          "schema": "edarsahub.qa-stress-isolation-attestation.v1",
+          "sql_database_name": "SYNTHETIC_LAB_MEMORY",
+          "sql_target_mode": "SYNTHETIC_IN_MEMORY",
+          "sql_writes_attempted": 0,
+          "synthetic_tenant_prefix": "SYNTH-CORP-",
+          "target_env": "SYNTHETIC_IN_MEMORY_LAB",
+          "violations": []
+        },
+        "production_allowed": false,
+        "production_touched": false,
+        "recovery_probe": {
+          "probe_errors": 0,
+          "probe_operations": 20,
+          "probe_p95_ms": 0.0093,
+          "recovery_verified": true,
+          "rss_mb_after_stop": 25.18
+        },
+        "requested_scenarios": [
+          100,
+          1000,
+          10000,
+          50000,
+          100000,
+          250000,
+          500000,
+          1000000
+        ],
+        "saturation_diagnosis": null,
+        "schema": "edarsahub.qa-stress-isolated-load-result.v1",
+        "sql_writes_attempted": 0,
+        "started_at_utc": "2026-12-04T21:18:33Z",
+        "status": "PASS",
+        "summary_metrics": {
+          "highest_tier_completed": 1000000,
+          "overall_elapsed_seconds": 0.4707,
+          "overall_error_rate": 0.0,
+          "peak_rss_mb": 25.18,
+          "tiers_executed": 8,
+          "total_failed_operations": 0,
+          "total_measured_operations": 13100
+        },
+        "synthetic_company_count": 1000,
+        "tier_results": [
+          {
+            "actual_measured_operations": 100,
+            "cohort_scale_factor": 1.0,
+            "elapsed_seconds": 0.0043,
+            "error_rate": 0.0,
+            "error_reasons": {},
+            "failed_operations": 0,
+            "latency_ms": {
+              "max": 0.0433,
+              "mean": 0.0084,
+              "p50": 0.0054,
+              "p95": 0.0305,
+              "p99": 0.0373
+            },
+            "rss_mb": 25.18,
+            "stop_reason": null,
+            "stopped_early": false,
+            "throughput_ops_per_sec": 23318.87,
+            "virtual_users_target": 100
+          },
+          {
+            "actual_measured_operations": 1000,
+            "cohort_scale_factor": 1.0,
+            "elapsed_seconds": 0.0635,
+            "error_rate": 0.0,
+            "error_reasons": {},
+            "failed_operations": 0,
+            "latency_ms": {
+              "max": 0.0562,
+              "mean": 0.0054,
+              "p50": 0.0046,
+              "p95": 0.0084,
+              "p99": 0.0312
+            },
+            "rss_mb": 25.18,
+            "stop_reason": null,
+            "stopped_early": false,
+            "throughput_ops_per_sec": 15742.49,
+            "virtual_users_target": 1000
+          },
+          {
+            "actual_measured_operations": 2000,
+            "cohort_scale_factor": 5.0,
+            "elapsed_seconds": 0.0317,
+            "error_rate": 0.0,
+            "error_reasons": {},
+            "failed_operations": 0,
+            "latency_ms": {
+              "max": 0.0451,
+              "mean": 0.0053,
+              "p50": 0.0046,
+              "p95": 0.0076,
+              "p99": 0.0271
+            },
+            "rss_mb": 25.18,
+            "stop_reason": null,
+            "stopped_early": false,
+            "throughput_ops_per_sec": 63142.94,
+            "virtual_users_target": 10000
+          },
+          {
+            "actual_measured_operations": 2000,
+            "cohort_scale_factor": 25.0,
+            "elapsed_seconds": 0.0819,
+            "error_rate": 0.0,
+            "error_reasons": {},
+            "failed_operations": 0,
+            "latency_ms": {
+              "max": 0.0521,
+              "mean": 0.0052,
+              "p50": 0.0045,
+              "p95": 0.007,
+              "p99": 0.0226
+            },
+            "rss_mb": 25.18,
+            "stop_reason": null,
+            "stopped_early": false,
+            "throughput_ops_per_sec": 24417.68,
+            "virtual_users_target": 50000
+          },
+          {
+            "actual_measured_operations": 2000,
+            "cohort_scale_factor": 50.0,
+            "elapsed_seconds": 0.0853,
+            "error_rate": 0.0,
+            "error_reasons": {},
+            "failed_operations": 0,
+            "latency_ms": {
+              "max": 0.1469,
+              "mean": 0.0054,
+              "p50": 0.0046,
+              "p95": 0.0077,
+              "p99": 0.0295
+            },
+            "rss_mb": 25.18,
+            "stop_reason": null,
+            "stopped_early": false,
+            "throughput_ops_per_sec": 23438.1,
+            "virtual_users_target": 100000
+          },
+          {
+            "actual_measured_operations": 2000,
+            "cohort_scale_factor": 125.0,
+            "elapsed_seconds": 0.0309,
+            "error_rate": 0.0,
+            "error_reasons": {},
+            "failed_operations": 0,
+            "latency_ms": {
+              "max": 0.0869,
+              "mean": 0.0052,
+              "p50": 0.0045,
+              "p95": 0.0072,
+              "p99": 0.0244
+            },
+            "rss_mb": 25.18,
+            "stop_reason": null,
+            "stopped_early": false,
+            "throughput_ops_per_sec": 64709.35,
+            "virtual_users_target": 250000
+          },
+          {
+            "actual_measured_operations": 2000,
+            "cohort_scale_factor": 250.0,
+            "elapsed_seconds": 0.0817,
+            "error_rate": 0.0,
+            "error_reasons": {},
+            "failed_operations": 0,
+            "latency_ms": {
+              "max": 0.0614,
+              "mean": 0.0052,
+              "p50": 0.0045,
+              "p95": 0.0074,
+              "p99": 0.0247
+            },
+            "rss_mb": 25.18,
+            "stop_reason": null,
+            "stopped_early": false,
+            "throughput_ops_per_sec": 24471.39,
+            "virtual_users_target": 500000
+          },
+          {
+            "actual_measured_operations": 2000,
+            "cohort_scale_factor": 500.0,
+            "elapsed_seconds": 0.09,
+            "error_rate": 0.0,
+            "error_reasons": {},
+            "failed_operations": 0,
+            "latency_ms": {
+              "max": 0.0596,
+              "mean": 0.0053,
+              "p50": 0.0045,
+              "p95": 0.0077,
+              "p99": 0.0257
+            },
+            "rss_mb": 25.18,
+            "stop_reason": null,
+            "stopped_early": false,
+            "throughput_ops_per_sec": 22233.41,
+            "virtual_users_target": 1000000
+          }
+        ]
+      }
+    ]
+  },
   "quality_gate": "PASS",
   "schema": "edarsahub.worker-result.v2",
   "source_branch": "Edarsahub_Desarrollo",
@@ -20,5 +262,5 @@
   "status": "READ_ONLY_COMPLETE",
   "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
   "tests": "PASS",
-  "work_completion": "NOT_CERTIFIED"
+  "work_completion": "COMPLETE"
 }
