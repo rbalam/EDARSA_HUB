@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/tests/",
+          "backend/modules/",
+          "tools/mirror_sync/"
+        ],
+        "search_terms": [
+          "locust",
+          "k6",
+          "load_test",
+          "stress_test",
+          "playwright",
+          "benchmark",
+          "tenant_isolation",
+          "synthetic_data"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-67756E3ABAA65DC5323A5AD4",
+  "mode": "READ_ONLY",
+  "objective": "Gate0 descubrimiento READ_ONLY de infraestructura QA existente para simulación E2E de 1000 empresas y carga escalonada en laboratorio aislado; identificar generadores, pruebas, aislamiento SQL, métricas y límites; no ejecutar tráfico ni escrituras.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "QA_STRESS",
+    "conflict_domains": [
+      "QA_STRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
