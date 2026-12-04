@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/",
+          "backend/core/",
+          "backend/tests/",
+          "frontend/src/",
+          "tools/mirror_sync/"
+        ],
+        "search_terms": [
+          "APIRouter",
+          "include_router",
+          "pytest",
+          "CREATE",
+          "RBAC",
+          "certification",
+          "worker_job",
+          "export"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-9A62E562365388D8923847C6",
+  "mode": "READ_ONLY",
+  "objective": "Inventario patrimonial AS-IS acotado de evidencia de implementacion propia y pruebas, sin atribuir madurez a coincidencias; identificar rutas y contratos de modulos, frontend, core y worker; excluir secretos, dependencias y duplicados; reportar limites y SHA, sin Produccion. No repetir certificaciones.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_VALUATION",
+    "conflict_domains": [
+      "BOS_VALUATION"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
