@@ -1,0 +1,72 @@
+{
+  "base_sha": "96d64502ca55bd646031558851d9ad0f1e047c7b",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-04T07:32:52Z",
+  "execution_base_sha": "96d64502ca55bd646031558851d9ad0f1e047c7b",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-9E5E83665918D58E71A94007",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-04T07:33:20Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [
+          "check_failed:pytest"
+        ],
+        "certification": "NOT_CERTIFIED",
+        "evidence_availability": {
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "repository_contract_evidence": "NOT_APPLICABLE",
+          "sql_readonly_evidence": "NOT_APPLICABLE",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "FAILED_RESULT_NO_STRUCTURED_EVIDENCE",
+        "evidence_truncated": false,
+        "failed_checks": [
+          {
+            "assertion_lines": [
+              "collected 0 items / 1 error",
+              "________ ERROR collecting tests/test_worker_rh_whatsapp_otp_profile.py _________",
+              "E   modules.worker_ingress.semantic_capabilities.SemanticCapabilityError: SQL_PROFILE_NON_READONLY_KEYWORD_FORBIDDEN",
+              "ERROR tests/test_worker_rh_whatsapp_otp_profile.py - modules.worker_ingress.s...",
+              "!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!",
+              "=============================== 1 error in 0.31s ==============================="
+            ],
+            "output": "============================= test session starts ==============================\nplatform linux -- Python 3.11.18, pytest-9.0.2, pluggy-1.6.0\nrootdir: /tmp/edarsahub-worker-jobs/SEM-REQUEST-A2B5F6C7BA60AB5C59BD106A/backend\nconfigfile: pytest.ini\nplugins: anyio-4.12.1, asyncio-1.4.0\nasyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function\ncollected 0 items / 1 error\n\n==================================== ERRORS ====================================\n________ ERROR collecting tests/test_worker_rh_whatsapp_otp_profile.py _________\ntests/test_worker_rh_whatsapp_otp_profile.py:3: in <module>\n    from modules.worker_ingress import semantic_capabilities as sem\nmodules/worker_ingress/semantic_capabilities.py:3450: in <module>\n    register_sql_readonly_profile(\nmodules/worker_ingress/semantic_capabilities.py:2153: in register_sql_readonly_profile\n    normalized_queries = tuple(_validate_readonly_sql_query(q) for q in profile.queries)\n                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nmodules/worker_ingress/semantic_capabilities.py:2153: in <genexpr>\n    normalized_queries = tuple(_validate_readonly_sql_query(q) for q in profile.queries)\n                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nmodules/worker_ingress/semantic_capabilities.py:2123: in _validate_readonly_sql_query\n    raise SemanticCapabilityError(\"SQL_PROFILE_NON_READONLY_KEYWORD_FORBIDDEN\")\nE   modules.worker_ingress.semantic_capabilities.SemanticCapabilityError: SQL_PROFILE_NON_READONLY_KEYWORD_FORBIDDEN\n=========================== short test summary info ============================\nERROR tests/test_worker_rh_whatsapp_otp_profile.py - modules.worker_ingress.s...\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n=============================== 1 error in 0.31s ===============================",
+            "returncode": 2,
+            "status": "FAIL",
+            "type": "pytest"
+          }
+        ],
+        "files_changed": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/tests/test_worker_rh_whatsapp_otp_profile.py",
+          "tools/mirror_sync/readonly_audit_profiles.py"
+        ],
+        "percent_complete": 80,
+        "production_touched": false,
+        "quality_gate": "FAIL",
+        "result_status": "GIT_TESTS_FAILED",
+        "source_completed_at_utc": "2026-12-04T07:31:56Z",
+        "source_job_id": "SEM-REQUEST-A2B5F6C7BA60AB5C59BD106A",
+        "source_terminal": true,
+        "tests": "FAIL"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-04T07:32:52Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
