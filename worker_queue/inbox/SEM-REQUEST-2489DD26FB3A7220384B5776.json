@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/modules/corporate_filters/",
+          "backend/core/corporate_filters/",
+          "backend/modules/rbac_context_sql/",
+          "backend/tests/test_rbac_sql_company_scope.py",
+          "backend/tests/test_master_data_g3b_corporate_filters_isolation.py"
+        ],
+        "search_terms": [
+          "_apply_rbac_scope",
+          "get_current_user",
+          "include_router",
+          "bootstrap",
+          "classify_filter_record_scope"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-2489DD26FB3A7220384B5776",
+  "mode": "READ_ONLY",
+  "objective": "G3B-R2 comprobar exclusivamente protección HTTP y aplicación RBAC de corporate_filters antes de reemplazar router: identificar dependencias de autenticación, scope empresarial y pruebas existentes; no repetir G1/G2 ni R2.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "MASTER_DATA",
+    "conflict_domains": [
+      "MASTER_DATA"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
