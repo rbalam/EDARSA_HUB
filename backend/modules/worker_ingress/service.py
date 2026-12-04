@@ -794,6 +794,7 @@ def _expand_prepared_submission(
         auth_ref, domain=domain, requested_paths=package["target_paths"],
         requested_operations=package["authorized_operations"],
         expected_base_head_sha=package["base_head_sha"],
+        expected_after_sha256=package.get("after_sha256"),
         state_root=STATE_ROOT, repo_root=REPO_ROOT, verify_live_sha=True,
     )
     if checked.get("authorized") is not True:
@@ -3109,6 +3110,66 @@ def _is_convergence_recovery_request(
     return str(constraints.get("capability_code") or "").strip().upper() == "RUNTIME_CONVERGENCE_RECOVERY"
 
 
+def _compute_expected_after_sha256_for_actions(
+    actions: list[Mapping[str, Any]] | tuple[Mapping[str, Any], ...],
+    *,
+    repo_root: Path,
+) -> dict[str, str]:
+    """Compute canonical post-mutation SHA-256 per path by virtually applying actions to HEAD."""
+    import hashlib
+    import subprocess
+    from .semantic_capabilities import _dev_apply_virtual_change
+
+    virtual_files: dict[str, str] = {}
+    for action in actions:
+        if not isinstance(action, Mapping):
+            continue
+        op = _clean(action.get("type"))
+        rel = _clean(action.get("path"))
+        if not rel or not op:
+            continue
+        if op == "write_file":
+            content = action.get("content")
+            if isinstance(content, str):
+                virtual_files[rel] = content
+            continue
+        if op not in {"replace_text", "insert_before", "insert_after", "append_once"}:
+            virtual_files.pop(rel, None)
+            continue
+        if rel not in virtual_files:
+            base_text: str | None = None
+            if (repo_root / ".git").exists():
+                try:
+                    blob = subprocess.run(
+                        ["git", "-C", str(repo_root), "cat-file", "blob", f"HEAD:{rel}"],
+                        capture_output=True,
+                        check=False,
+                        timeout=10,
+                    )
+                    if blob.returncode == 0:
+                        base_text = blob.stdout.decode("utf-8")
+                except (OSError, subprocess.SubprocessError, UnicodeDecodeError):
+                    base_text = None
+            if base_text is None:
+                disk_target = repo_root / rel
+                if disk_target.is_file():
+                    try:
+                        base_text = disk_target.read_text(encoding="utf-8")
+                    except (OSError, UnicodeDecodeError):
+                        base_text = None
+            if base_text is None:
+                continue
+            virtual_files[rel] = base_text
+        try:
+            virtual_files[rel] = _dev_apply_virtual_change(virtual_files[rel], action)
+        except Exception:
+            virtual_files.pop(rel, None)
+    return {
+        rel: hashlib.sha256(text.encode("utf-8")).hexdigest()
+        for rel, text in virtual_files.items()
+    }
+
+
 def _require_mutation_runtime_convergence() -> dict[str, Any]:
     """Fail closed before any mutation publication when the active runtime is stale."""
     from tools.mirror_sync.worker_runtime_fingerprint import (
@@ -3400,11 +3461,16 @@ def preflight_semantic_objective(
                     for a in (canonical_job.get("actions") or [])
                     if isinstance(a, Mapping) and _clean(a.get("type"))
                 ]
+                expected_after = _compute_expected_after_sha256_for_actions(
+                    canonical_job.get("actions") or (),
+                    repo_root=REPO_ROOT,
+                )
                 reval = lifecycle_mod.revalidate_gate_authorization_for_mutation(
                     job_auth_ref,
                     domain=bounded_context,
                     requested_paths=req_paths,
                     requested_operations=req_ops,
+                    expected_after_sha256=expected_after,
                     state_root=STATE_ROOT,
                     repo_root=REPO_ROOT,
                     verify_live_sha=True,

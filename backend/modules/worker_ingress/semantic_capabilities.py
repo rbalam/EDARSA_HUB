@@ -913,6 +913,26 @@ def _dev_apply_virtual_change(current_text: str, action: dict[str, Any]) -> str:
     raise SemanticCapabilityError("SEMANTIC_DEV_OPERATION_FORBIDDEN")
 
 
+def _dev_read_git_head_blob(rel_path: str) -> tuple[bool, bytes | None]:
+    """Read committed HEAD blob bytes for rel_path without modifying the shared worktree."""
+    import subprocess as _subprocess
+
+    if not (_DEV_REPO_ROOT / ".git").exists():
+        return False, None
+    try:
+        blob = _subprocess.run(
+            ["git", "-C", str(_DEV_REPO_ROOT), "cat-file", "blob", f"HEAD:{rel_path}"],
+            capture_output=True,
+            check=False,
+            timeout=10,
+        )
+    except (OSError, _subprocess.SubprocessError):
+        return False, None
+    if blob.returncode != 0:
+        return False, None
+    return True, blob.stdout
+
+
 def _development_mutation_bounded_builder(request: Mapping[str, Any]) -> dict[str, Any]:
     context = _g3_context(request)
     c = _g3_constraints(
@@ -979,14 +999,18 @@ def _development_mutation_bounded_builder(request: Mapping[str, Any]) -> dict[st
             context=context,
         )
         disk_path = _DEV_REPO_ROOT / rel_path
+        from_disk_unvirtualized = rel_path not in virtual_files
 
-        if rel_path in virtual_files:
+        if not from_disk_unvirtualized:
             live_text = virtual_files[rel_path]
+            disk_bytes: bytes | None = None
             file_exists = True
         elif disk_path.is_file():
-            live_text = disk_path.read_text(encoding="utf-8")
+            disk_bytes = disk_path.read_bytes()
+            live_text = disk_bytes.decode("utf-8")
             file_exists = True
         else:
+            disk_bytes = None
             live_text = ""
             file_exists = False
 
@@ -1003,20 +1027,51 @@ def _development_mutation_bounded_builder(request: Mapping[str, Any]) -> dict[st
             content = item.get("content")
             if not isinstance(content, str) or not content:
                 raise SemanticCapabilityError("SEMANTIC_DEV_CONTENT_REQUIRED")
-            new_size = len(content.encode("utf-8"))
+            content_bytes = content.encode("utf-8")
+            new_size = len(content_bytes)
             if new_size > _DEV_MAX_TEXT_BYTES:
                 raise SemanticCapabilityError("SEMANTIC_DEV_CONTENT_TOO_LARGE")
             overwrite = bool(item.get("overwrite", False))
             actual_sha: str | None = None
-            if file_exists:
-                if not overwrite:
+            if file_exists and not overwrite:
+                # Fail-closed staged new-file reconciliation: allow ONLY if file is absent in
+                # committed HEAD and the untracked local file on disk is byte-for-byte identical
+                # to the exact submitted content. Any other local file fails closed.
+                in_head, _ = _dev_read_git_head_blob(rel_path) if from_disk_unvirtualized else (True, None)
+                if (
+                    from_disk_unvirtualized
+                    and (_DEV_REPO_ROOT / ".git").exists()
+                    and not in_head
+                    and disk_bytes is not None
+                    and disk_bytes == content_bytes
+                ):
+                    file_exists = False
+                else:
                     raise SemanticCapabilityError("SEMANTIC_DEV_FILE_ALREADY_EXISTS")
+            if file_exists:
                 if not isinstance(supplied_sha, str) or not _DEV_SHA256_RE.fullmatch(supplied_sha.strip().lower()):
                     raise SemanticCapabilityError("SEMANTIC_SOURCE_SHA256_REQUIRED")
+                supplied_low = supplied_sha.strip().lower()
                 live_bytes = live_text.encode("utf-8")
                 actual_sha = _gate_b_hashlib.sha256(live_bytes).hexdigest()
-                if supplied_sha.strip().lower() != actual_sha:
-                    raise SemanticCapabilityError("SEMANTIC_SOURCE_SHA256_MISMATCH")
+                if supplied_low != actual_sha:
+                    # Fail-closed staged-target reconciliation: allow ONLY when committed HEAD:<rel>
+                    # STILL matches supplied source_sha256 AND local disk ALREADY holds the exact
+                    # target bytes being written (content_bytes). Unrelated dirty edits fail closed.
+                    reconciled_head_bytes: bytes | None = None
+                    if from_disk_unvirtualized and disk_bytes is not None and disk_bytes == content_bytes:
+                        in_head, head_bytes = _dev_read_git_head_blob(rel_path)
+                        if (
+                            in_head
+                            and head_bytes is not None
+                            and _gate_b_hashlib.sha256(head_bytes).hexdigest() == supplied_low
+                        ):
+                            reconciled_head_bytes = head_bytes
+                    if reconciled_head_bytes is None:
+                        raise SemanticCapabilityError("SEMANTIC_SOURCE_SHA256_MISMATCH")
+                    live_bytes = reconciled_head_bytes
+                    live_text = reconciled_head_bytes.decode("utf-8")
+                    actual_sha = supplied_low
                 if len(live_bytes) >= 4096 and new_size < int(len(live_bytes) * 0.75):
                     raise SemanticCapabilityError("SEMANTIC_DEV_WRITE_LARGE_SHRINK_BLOCKED")
             action: dict[str, Any] = {
@@ -1033,9 +1088,22 @@ def _development_mutation_bounded_builder(request: Mapping[str, Any]) -> dict[st
                 raise SemanticCapabilityError("SEMANTIC_SOURCE_FILE_MISSING")
             if not isinstance(supplied_sha, str) or not _DEV_SHA256_RE.fullmatch(supplied_sha.strip().lower()):
                 raise SemanticCapabilityError("SEMANTIC_SOURCE_SHA256_REQUIRED")
+            supplied_low = supplied_sha.strip().lower()
             actual_sha = _gate_b_hashlib.sha256(live_text.encode("utf-8")).hexdigest()
-            if supplied_sha.strip().lower() != actual_sha:
-                raise SemanticCapabilityError("SEMANTIC_SOURCE_SHA256_MISMATCH")
+            staged_target_reconciled = False
+            if supplied_low != actual_sha:
+                if from_disk_unvirtualized and disk_bytes is not None:
+                    in_head, head_bytes = _dev_read_git_head_blob(rel_path)
+                    if (
+                        in_head
+                        and head_bytes is not None
+                        and _gate_b_hashlib.sha256(head_bytes).hexdigest() == supplied_low
+                    ):
+                        live_text = head_bytes.decode("utf-8")
+                        actual_sha = supplied_low
+                        staged_target_reconciled = True
+                if not staged_target_reconciled:
+                    raise SemanticCapabilityError("SEMANTIC_SOURCE_SHA256_MISMATCH")
 
             action = {
                 "type": op,
@@ -1073,7 +1141,10 @@ def _development_mutation_bounded_builder(request: Mapping[str, Any]) -> dict[st
                 action["replacement"] = replacement
                 action["expected_occurrences"] = 1
 
-            virtual_files[rel_path] = _dev_apply_virtual_change(live_text, action)
+            after_text = _dev_apply_virtual_change(live_text, action)
+            if staged_target_reconciled and disk_bytes is not None and after_text.encode("utf-8") != disk_bytes:
+                raise SemanticCapabilityError("SEMANTIC_SOURCE_SHA256_MISMATCH")
+            virtual_files[rel_path] = after_text
 
         built_actions.append(action)
         if rel_path.endswith(".py") and rel_path not in touched_py_paths:
@@ -1680,6 +1751,7 @@ def _capability_contract_details(code: str, meta: Mapping[str, Any]) -> dict[str
             "RESERVE": "MUTATION",
             "RELEASE_RESERVATION": "MUTATION",
             "PREPARE": "MUTATION",
+            "SUBMIT": "MUTATION",
             "RELEASE_PREPARED": "MUTATION",
         }
         return {
@@ -1694,11 +1766,13 @@ def _capability_contract_details(code: str, meta: Mapping[str, Any]) -> dict[str
                 "RESERVE": ["request_key", "paths", "base_head_sha", "source_sha256"],
                 "RELEASE_RESERVATION": ["reservation_id", "reason"],
                 "PREPARE": ["request_key", "base_head_sha", "change_spec", "verification_tests", "rollback_plan"],
+                "SUBMIT": ["prepared_id", "package_sha256", "authorization_ref"],
                 "RELEASE_PREPARED": ["prepared_id", "reason"],
             },
             "formats": {
                 "action": "|".join(sorted(action_modes)),
                 "prepared_id": _G3_JOB_ID.pattern,
+                "authorization_ref": _G3_JOB_ID.pattern,
                 "reservation_id": _G3_JOB_ID.pattern,
                 "request_key": _G3_JOB_ID.pattern,
                 "package_sha256": _DEV_SHA256_RE.pattern,
@@ -1717,6 +1791,9 @@ def _capability_contract_details(code: str, meta: Mapping[str, Any]) -> dict[str
                 "auto_publish": False,
                 "get_verifies_package_digest_and_live_source_sha": True,
                 "get_supports_handoff_id_and_request_key_lookup": True,
+                "submit_expands_to_development_mutation_bounded": True,
+                "submit_requires_valid_authorization_ref": True,
+                "submit_preserves_original_source_sha256_and_head": True,
                 "release_owner_or_superadmin_only": True,
                 "production_allowed": False,
             },
@@ -1727,6 +1804,18 @@ def _capability_contract_details(code: str, meta: Mapping[str, Any]) -> dict[str
                 "mode": "READ_ONLY",
                 "capability": code,
                 "constraints": {"action": "INSPECT_RESERVATIONS"},
+            },
+            "submit_example": {
+                "objective": "Ejecutar paquete preparado validado sin modificar el worktree compartido.",
+                "bounded_context": "MASTER_DATA",
+                "mode": "MUTATION",
+                "capability": code,
+                "constraints": {
+                    "action": "SUBMIT",
+                    "prepared_id": "PREP-MASTER_DATA-EXAMPLE00001",
+                    "package_sha256": "0" * 64,
+                    "authorization_ref": "GO-MASTER-DATA-EXAMPLE-R1",
+                },
             },
         }
 

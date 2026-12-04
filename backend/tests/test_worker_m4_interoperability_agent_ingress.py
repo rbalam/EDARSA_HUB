@@ -244,6 +244,271 @@ def test_negative_fail_closed_controls_for_lookup_domain_handoff_fs_and_producti
     contract = entry.get("contract") or entry
     assert contract["limits"]["get_supports_handoff_id_and_request_key_lookup"] is True
     assert "handoff_id" in contract["action_required_constraints"]["GET"][0]
+    assert "SUBMIT" in contract["actions"]
+    assert contract["action_modes"]["SUBMIT"] == "MUTATION"
+    assert contract["action_required_constraints"]["SUBMIT"] == ["prepared_id", "package_sha256", "authorization_ref"]
+    assert contract["limits"]["submit_expands_to_development_mutation_bounded"] is True
+    assert contract["submit_example"]["constraints"]["action"] == "SUBMIT"
     cap_spec = tcr.get_domain_capability("WORKER_PREPARED_PACKAGE_EXCHANGE")
     assert cap_spec.required_permission == "RBAC_ADMIN"
     assert cap_spec.approval_required is True
+
+
+def test_prepare_get_preflight_submit_and_isolated_dispatch_with_staged_after_sha256(tmp_path, monkeypatch):
+    """End-to-end unification of PREPARE -> GET -> AUTH -> PREFLIGHT -> SUBMIT -> ISOLATED WORKTREE
+    when shared checkout already holds exact after_sha256 while committed HEAD still matches source_sha256.
+    Verifies both positive harmonization and strict fail-closed rejection on any drift or tampering.
+    """
+    from tools.mirror_sync import git_divergence_guard as gdg
+    from tools.mirror_sync import universal_job_dispatcher as ujd
+
+    repo, state, head_sha, orig_sha = _init_git_fixture(tmp_path)
+    actor = _actor()
+    resolver = _resolver({actor["email"]: actor})
+    monkeypatch.setattr(wlr, "_validate_authorized_actor_identity", lambda u, **kw: resolver(u))
+    monkeypatch.setattr(sc, "_DEV_REPO_ROOT", repo)
+    monkeypatch.setattr(wis, "REPO_ROOT", repo)
+    monkeypatch.setattr(wis, "STATE_ROOT", state)
+    monkeypatch.setattr(wis, "_assert_mutation_rbac", lambda user: None)
+
+    target_rel = "backend/modules/corporate_filters/router.py"
+    new_test_rel = "backend/tests/test_master_data_g3b_corporate_filters_isolation.py"
+    new_content = "# updated master data router\ndef router():\n    return 'isolated-g3b'\n"
+    new_test_content = "def test_g3b_isolation():\n    assert True\n"
+    after_sha = hashlib.sha256(new_content.encode("utf-8")).hexdigest()
+
+    # Simulate shared /app checkout already containing exact staged target bytes (router modified + test untracked)
+    (repo / target_rel).write_text(new_content, encoding="utf-8")
+    (repo / new_test_rel).write_text(new_test_content, encoding="utf-8")
+
+    change_spec = [
+        {
+            "operation": "write_file",
+            "path": target_rel,
+            "overwrite": True,
+            "source_sha256": orig_sha,
+            "content": new_content,
+        },
+        {
+            "operation": "write_file",
+            "path": new_test_rel,
+            "overwrite": False,
+            "content": new_test_content,
+        },
+    ]
+
+    # 1. PREPARE + GET
+    prep = wlr.register_prepared_change_package(
+        {
+            "objective": "Integrar Master Data G3B sin alterar worktree compartido.",
+            "bounded_context": "MASTER_DATA",
+            "mode": "MUTATION",
+            "capability": "PREPARED_CHANGE_LIFECYCLE",
+            "constraints": {
+                "action": "PREPARE",
+                "request_key": "master-data-g3b-submit-unify",
+                "base_head_sha": head_sha,
+                "change_spec": change_spec,
+                "verification_tests": [new_test_rel],
+                "rollback_plan": "Revertir commit G3B en Edarsahub_Desarrollo.",
+                "reserve_files": True,
+            },
+        },
+        current_user=actor,
+        state_root=state,
+        repo_root=repo,
+    )
+    assert prep["status"] == "PREPARED"
+    assert prep["source_sha256"] == {target_rel: orig_sha}
+    assert prep["after_sha256"][target_rel] == after_sha
+
+    fetched = wlr.get_prepared_change_package(
+        prep["prepared_id"],
+        current_user=actor,
+        domain="MASTER_DATA",
+        state_root=state,
+        repo_root=repo,
+    )
+    assert fetched["live_sha_intact"] is True
+
+    # 2. Materialize valid Gate authorization bound to original HEAD + source_sha256 (no hash substitution)
+    auth_ref = "GO-MASTER-DATA-G3B-UNIFY-R1"
+    mat = wlr.materialize_gate_authorization(
+        gate_id="MASTER-DATA-G3B-UNIFY-R1",
+        authorization_id=auth_ref,
+        granted_by=actor["email"],
+        domains=["MASTER_DATA"],
+        allowed_paths=sorted([target_rel, new_test_rel]),
+        authorization_classes=["DEVELOPMENT_MUTATION"],
+        base_head_sha=head_sha,
+        state_root=state,
+        production_allowed=False,
+    )
+    auth_path = Path(mat["authorization_path"])
+    auth_doc = json.loads(auth_path.read_text(encoding="utf-8"))
+    auth_doc["authorized_operations"] = ["write_file"]
+    auth_doc["source_sha256"] = {target_rel: orig_sha}
+    auth_path.write_text(json.dumps(auth_doc, indent=2), encoding="utf-8")
+
+    # 3. Authorization revalidation:
+    #    - FAILS closed without expected_after_sha256 (backward-compatible strictness)
+    deny_no_after = wlr.revalidate_gate_authorization_for_mutation(
+        auth_ref,
+        domain="MASTER_DATA",
+        requested_paths=[target_rel, new_test_rel],
+        requested_operations=["write_file"],
+        expected_base_head_sha=head_sha,
+        state_root=state,
+        repo_root=repo,
+        verify_live_sha=True,
+    )
+    assert deny_no_after["authorized"] is False
+    assert deny_no_after["reason"] == f"AUTHORIZATION_SOURCE_SHA256_STALE:{target_rel}"
+
+    #    - PASSES with matching expected_after_sha256 while HEAD:<rel> still equals source_sha256
+    ok_reval = wlr.revalidate_gate_authorization_for_mutation(
+        auth_ref,
+        domain="MASTER_DATA",
+        requested_paths=[target_rel, new_test_rel],
+        requested_operations=["write_file"],
+        expected_base_head_sha=head_sha,
+        expected_after_sha256={target_rel: after_sha},
+        state_root=state,
+        repo_root=repo,
+        verify_live_sha=True,
+    )
+    assert ok_reval["authorized"] is True
+
+    #    - FAILS closed with mismatched expected_after_sha256 (unrelated dirty edit)
+    deny_wrong_after = wlr.revalidate_gate_authorization_for_mutation(
+        auth_ref,
+        domain="MASTER_DATA",
+        requested_paths=[target_rel, new_test_rel],
+        requested_operations=["write_file"],
+        expected_base_head_sha=head_sha,
+        expected_after_sha256={target_rel: "0" * 64},
+        state_root=state,
+        repo_root=repo,
+        verify_live_sha=True,
+    )
+    assert deny_wrong_after["authorized"] is False
+    assert deny_wrong_after["reason"] == f"AUTHORIZATION_SOURCE_SHA256_STALE:{target_rel}"
+
+    # 4. Canonical SUBMIT payload + preflight_semantic_objective PASSES end-to-end
+    submit_payload = agy_client.build_prepared_submit_payload(
+        domain="MASTER_DATA",
+        prepared_id=prep["prepared_id"],
+        package_sha256=prep["package_sha256"],
+        authorization_ref=auth_ref,
+    )
+    pf = wis.preflight_semantic_objective(
+        submit_payload,
+        current_user=actor,
+        enforce_runtime_convergence=False,
+    )
+    assert pf["ok"] is True, pf
+    assert pf["status"] == "PREFLIGHT_READY"
+    assert pf["capability"] == "DEVELOPMENT_MUTATION_BOUNDED"
+    assert pf["action_count"] == 2
+    assert pf["production_allowed"] is False
+
+    # Verify canonical job preserves original HEAD source_sha256 (never swaps to after_sha256)
+    expanded = wis._expand_prepared_submission(submit_payload, current_user=actor)
+    canonical_job = wis.build_semantic_job(expanded, current_user=actor)
+    router_action = next(a for a in canonical_job["actions"] if a["path"] == target_rel)
+    assert router_action["source_sha256"] == orig_sha
+    test_action = next(a for a in canonical_job["actions"] if a["path"] == new_test_rel)
+    assert "source_sha256" not in test_action
+
+    # 5. Isolated worktree dispatcher + git_divergence_guard.mutation_policy:
+    #    - Exact matching dirty paths are allowed with local_checkout_refresh_deferred=True
+    dirty_paths = [target_rel, new_test_rel, "backend/modules/other_domain/wip.py"]
+    matched = ujd._compute_matching_target_dirty_paths(
+        repo,
+        canonical_job,
+        dirty_paths=dirty_paths,
+        requested_paths=[target_rel, new_test_rel],
+        base_ref=head_sha,
+    )
+    assert matched == sorted([target_rel, new_test_rel])
+
+    git_state = {
+        "current_branch": gdg.DEV_BRANCH,
+        "ahead_count": 0,
+        "behind_count": 0,
+        "worktree_dirty": True,
+        "dirty_paths": dirty_paths,
+    }
+    pol_ok = gdg.mutation_policy(
+        git_state,
+        requested_paths=[target_rel, new_test_rel],
+        isolated_worktree=True,
+        matching_target_paths=matched,
+    )
+    assert pol_ok["allowed"] is True
+    assert pol_ok["local_checkout_refresh_deferred"] is True
+    assert pol_ok["scope_conflicts"] == []
+    assert pol_ok["matching_target_paths"] == sorted([target_rel, new_test_rel])
+    assert "backend/modules/other_domain/wip.py" in pol_ok["dirty_paths_preserved"]
+
+    # 6. Negative controls (strict fail-closed):
+    #    a) Tampered package_sha256 rejected
+    bad_digest_payload = agy_client.build_prepared_submit_payload(
+        domain="MASTER_DATA",
+        prepared_id=prep["prepared_id"],
+        package_sha256="f" * 64,
+        authorization_ref=auth_ref,
+    )
+    pf_bad_digest = wis.preflight_semantic_objective(
+        bad_digest_payload,
+        current_user=actor,
+        enforce_runtime_convergence=False,
+    )
+    assert pf_bad_digest["ok"] is False
+    assert pf_bad_digest["error_code"] == "PREPARED_CHANGE_INTEGRITY_MISMATCH"
+
+    #    b) Unrelated dirty edit on target file fails closed in BOTH builder AND dispatcher/guard!
+    (repo / target_rel).write_text("# UNRELATED DRIFT EDIT\n", encoding="utf-8")
+    pf_drift = wis.preflight_semantic_objective(
+        submit_payload,
+        current_user=actor,
+        enforce_runtime_convergence=False,
+    )
+    assert pf_drift["ok"] is False
+    assert pf_drift["error_code"] == "PREPARED_CHANGE_SOURCE_DRIFT"
+
+    with pytest.raises(wis.WorkerIngressError, match="SEMANTIC_SOURCE_SHA256_MISMATCH"):
+        wis.build_semantic_job(expanded, current_user=actor)
+
+    matched_drift = ujd._compute_matching_target_dirty_paths(
+        repo,
+        canonical_job,
+        dirty_paths=dirty_paths,
+        requested_paths=[target_rel, new_test_rel],
+        base_ref=head_sha,
+    )
+    assert target_rel not in matched_drift
+    pol_drift = gdg.mutation_policy(
+        git_state,
+        requested_paths=[target_rel, new_test_rel],
+        isolated_worktree=True,
+        matching_target_paths=matched_drift,
+    )
+    assert pol_drift["allowed"] is False
+    assert pol_drift["reason"] == "GIT_WORKTREE_CONCURRENT_SCOPE_CONFLICT"
+    assert pol_drift["scope_conflicts"] == [target_rel]
+
+    #    c) Restore target_rel, tamper untracked new test file -> fails closed with SEMANTIC_DEV_FILE_ALREADY_EXISTS
+    (repo / target_rel).write_text(new_content, encoding="utf-8")
+    (repo / new_test_rel).write_text("# DIFFERENT UNTRACKED CONTENT\n", encoding="utf-8")
+    with pytest.raises(wis.WorkerIngressError, match="SEMANTIC_DEV_FILE_ALREADY_EXISTS"):
+        wis.build_semantic_job(expanded, current_user=actor)
+
+    #    d) Invalid submit constraints helper fails closed
+    with pytest.raises(agy_client.AgentIngressError, match="PREPARED_SUBMIT_CONSTRAINTS_INVALID"):
+        agy_client.build_prepared_submit_payload(
+            domain="MASTER_DATA",
+            prepared_id="PREP-X",
+            package_sha256="not-a-sha",
+            authorization_ref="GO-X",
+        )

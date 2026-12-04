@@ -244,6 +244,29 @@ def verify_agent_identity(
     }
 
 
+def preflight_objective_authenticated(
+    objective_payload: Mapping[str, Any],
+    *,
+    agent_client: str = "ANTIGRAVITY",
+    actor_email: str | None = None,
+    backend_url: str | None = None,
+) -> dict[str, Any]:
+    if objective_payload.get("production_allowed") is True:
+        raise AgentIngressError("PRODUCTION_FORBIDDEN")
+    base_url = _resolve_backend_url(backend_url)
+    token, _identity = _mint_authenticated_session(
+        agent_client=agent_client,
+        actor_email=actor_email,
+        backend_url=base_url,
+    )
+    return _http_json(
+        method="POST",
+        url=f"{base_url}/api/internal/worker/preflight",
+        token=token,
+        payload=objective_payload,
+    )
+
+
 def submit_objective_authenticated(
     objective_payload: Mapping[str, Any],
     *,
@@ -377,6 +400,88 @@ def request_consent_from_gate_package(
     )
 
 
+def build_prepared_submit_payload(
+    *,
+    domain: str,
+    prepared_id: str,
+    package_sha256: str,
+    authorization_ref: str,
+    objective: str | None = None,
+) -> dict[str, Any]:
+    dom = str(domain or "").strip().upper()
+    if not dom:
+        raise AgentIngressError("BOUNDED_CONTEXT_REQUIRED")
+    prep = str(prepared_id or "").strip()
+    digest = str(package_sha256 or "").strip().lower()
+    auth_ref = str(authorization_ref or "").strip()
+    if not prep or not re.fullmatch(r"[0-9a-f]{64}", digest) or not auth_ref:
+        raise AgentIngressError("PREPARED_SUBMIT_CONSTRAINTS_INVALID")
+    return {
+        "objective": str(objective or f"Ejecutar paquete preparado {prep} para dominio {dom} mediante Universal Worker V4.").strip(),
+        "bounded_context": dom,
+        "mode": "MUTATION",
+        "capability": "PREPARED_CHANGE_LIFECYCLE",
+        "constraints": {
+            "action": "SUBMIT",
+            "prepared_id": prep,
+            "package_sha256": digest,
+            "authorization_ref": auth_ref,
+        },
+    }
+
+
+def preflight_prepared_package_authenticated(
+    *,
+    domain: str,
+    prepared_id: str,
+    package_sha256: str,
+    authorization_ref: str,
+    objective: str | None = None,
+    agent_client: str = "ANTIGRAVITY",
+    actor_email: str | None = None,
+    backend_url: str | None = None,
+) -> dict[str, Any]:
+    payload = build_prepared_submit_payload(
+        domain=domain,
+        prepared_id=prepared_id,
+        package_sha256=package_sha256,
+        authorization_ref=authorization_ref,
+        objective=objective,
+    )
+    return preflight_objective_authenticated(
+        payload,
+        agent_client=agent_client,
+        actor_email=actor_email,
+        backend_url=backend_url,
+    )
+
+
+def submit_prepared_package_authenticated(
+    *,
+    domain: str,
+    prepared_id: str,
+    package_sha256: str,
+    authorization_ref: str,
+    objective: str | None = None,
+    agent_client: str = "ANTIGRAVITY",
+    actor_email: str | None = None,
+    backend_url: str | None = None,
+) -> dict[str, Any]:
+    payload = build_prepared_submit_payload(
+        domain=domain,
+        prepared_id=prepared_id,
+        package_sha256=package_sha256,
+        authorization_ref=authorization_ref,
+        objective=objective,
+    )
+    return submit_objective_authenticated(
+        payload,
+        agent_client=agent_client,
+        actor_email=actor_email,
+        backend_url=backend_url,
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Canonical authenticated Universal Worker V4 agent ingress client")
     parser.add_argument("--agent-client", default="ANTIGRAVITY", choices=sorted(ALLOWED_AGENT_CLIENTS))
@@ -404,6 +509,20 @@ def main(argv: list[str] | None = None) -> int:
     p_cons.add_argument("--package-path", required=True)
     p_cons.add_argument("--handoff-id", default=None)
     p_cons.add_argument("--refresh-base-head", action="store_true")
+
+    p_pf_sub = sub.add_parser("preflight-prepared")
+    p_pf_sub.add_argument("--domain", required=True)
+    p_pf_sub.add_argument("--prepared-id", required=True)
+    p_pf_sub.add_argument("--package-sha256", required=True)
+    p_pf_sub.add_argument("--authorization-ref", required=True)
+    p_pf_sub.add_argument("--objective", default=None)
+
+    p_sub = sub.add_parser("submit-prepared")
+    p_sub.add_argument("--domain", required=True)
+    p_sub.add_argument("--prepared-id", required=True)
+    p_sub.add_argument("--package-sha256", required=True)
+    p_sub.add_argument("--authorization-ref", required=True)
+    p_sub.add_argument("--objective", default=None)
 
     args = parser.parse_args(argv)
     if args.cmd == "verify-identity":
@@ -434,6 +553,28 @@ def main(argv: list[str] | None = None) -> int:
             args.package_path,
             handoff_id=args.handoff_id,
             refresh_base_head=args.refresh_base_head,
+            agent_client=args.agent_client,
+            actor_email=args.actor_email,
+            backend_url=args.backend_url,
+        )
+    elif args.cmd == "preflight-prepared":
+        res = preflight_prepared_package_authenticated(
+            domain=args.domain,
+            prepared_id=args.prepared_id,
+            package_sha256=args.package_sha256,
+            authorization_ref=args.authorization_ref,
+            objective=args.objective,
+            agent_client=args.agent_client,
+            actor_email=args.actor_email,
+            backend_url=args.backend_url,
+        )
+    elif args.cmd == "submit-prepared":
+        res = submit_prepared_package_authenticated(
+            domain=args.domain,
+            prepared_id=args.prepared_id,
+            package_sha256=args.package_sha256,
+            authorization_ref=args.authorization_ref,
+            objective=args.objective,
             agent_client=args.agent_client,
             actor_email=args.actor_email,
             backend_url=args.backend_url,

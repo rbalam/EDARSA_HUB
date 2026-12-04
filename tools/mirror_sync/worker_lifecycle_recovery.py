@@ -5592,6 +5592,7 @@ def revalidate_gate_authorization_for_mutation(
     requested_paths: list[str] | tuple[str, ...] | set[str] = (),
     requested_operations: list[str] | tuple[str, ...] | set[str] = (),
     expected_base_head_sha: str | None = None,
+    expected_after_sha256: Mapping[str, str] | None = None,
     state_root: Path | None = None,
     repo_root: Path | None = None,
     verify_live_sha: bool = False,
@@ -5713,6 +5714,7 @@ def revalidate_gate_authorization_for_mutation(
 
     if verify_live_sha:
         bound_shas = doc.get("source_sha256")
+        after_map = expected_after_sha256 if isinstance(expected_after_sha256, Mapping) else {}
         if isinstance(bound_shas, Mapping):
             for rel, expected_sha in bound_shas.items():
                 if req_paths and rel not in req_paths:
@@ -5726,15 +5728,41 @@ def revalidate_gate_authorization_for_mutation(
                         "authorization_id": doc.get("authorization_id"),
                         "production_touched": False,
                     }
+                expected_low = str(expected_sha).strip().lower()
                 actual_sha = hashlib.sha256(target.read_bytes()).hexdigest()
-                if actual_sha != str(expected_sha).strip().lower():
-                    return {
-                        "authorized": False,
-                        "reason": f"AUTHORIZATION_SOURCE_SHA256_STALE:{rel}",
-                        "gate_id": doc.get("gate_id"),
-                        "authorization_id": doc.get("authorization_id"),
-                        "production_touched": False,
-                    }
+                if actual_sha != expected_low:
+                    # Fail-closed staged-target reconciliation: if the shared checkout already holds
+                    # the exact expected post-mutation target bytes (expected_after_sha256[rel]),
+                    # allow ONLY when committed HEAD:<rel> STILL matches the authorized source_sha256.
+                    target_after = str(after_map.get(rel) or "").strip().lower()
+                    head_matches_source = False
+                    if (
+                        target_after
+                        and re.fullmatch(r"[0-9a-f]{64}", target_after)
+                        and actual_sha == target_after
+                        and (rroot / ".git").exists()
+                    ):
+                        try:
+                            blob = subprocess.run(
+                                ["git", "-C", str(rroot), "cat-file", "blob", f"HEAD:{rel}"],
+                                capture_output=True,
+                                check=False,
+                                timeout=10,
+                            )
+                            head_matches_source = (
+                                blob.returncode == 0
+                                and hashlib.sha256(blob.stdout).hexdigest() == expected_low
+                            )
+                        except (OSError, subprocess.SubprocessError):
+                            head_matches_source = False
+                    if not head_matches_source:
+                        return {
+                            "authorized": False,
+                            "reason": f"AUTHORIZATION_SOURCE_SHA256_STALE:{rel}",
+                            "gate_id": doc.get("gate_id"),
+                            "authorization_id": doc.get("authorization_id"),
+                            "production_touched": False,
+                        }
 
     return {
         "authorized": True,

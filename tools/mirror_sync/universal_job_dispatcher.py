@@ -1218,6 +1218,104 @@ def _revalidate_sql_migration_authorization(
     return checked
 
 
+def _compute_matching_target_dirty_paths(
+    repo: Path,
+    job: dict[str, Any],
+    *,
+    dirty_paths: list[str] | tuple[str, ...] | set[str] | None,
+    requested_paths: list[str] | tuple[str, ...] | set[str] | None,
+    base_ref: str,
+) -> list[str]:
+    """Return dirty requested paths whose local disk bytes match the exact post-action target of job.
+
+    Fail-closed: any mismatch, unreadable file, unsupported op, or git error excludes the path so
+    mutation_policy blocks with GIT_WORKTREE_CONCURRENT_SCOPE_CONFLICT.
+    """
+    dirty_set = {str(p or "").strip().replace("\\", "/").lstrip("./") for p in (dirty_paths or ()) if str(p or "").strip()}
+    req_set = {str(p or "").strip().replace("\\", "/").lstrip("./") for p in (requested_paths or ()) if str(p or "").strip()}
+    overlap = dirty_set & req_set
+    if not overlap:
+        return []
+    actions = job.get("actions") or []
+    if not isinstance(actions, list) or not actions:
+        return []
+    virtual_files: dict[str, bytes] = {}
+    poisoned: set[str] = set()
+    for action in actions:
+        if not isinstance(action, dict):
+            continue
+        op = str(action.get("type") or "").strip()
+        rel = str(action.get("path") or "").strip().replace("\\", "/").lstrip("./")
+        if rel not in overlap or rel in poisoned:
+            continue
+        if op == "write_file":
+            content = action.get("content")
+            if not isinstance(content, str):
+                poisoned.add(rel)
+                continue
+            virtual_files[rel] = content.encode("utf-8")
+            continue
+        if op not in {"replace_text", "insert_before", "insert_after", "append_once"}:
+            poisoned.add(rel)
+            continue
+        if rel not in virtual_files:
+            blob = subprocess.run(
+                ["git", "-C", str(repo), "cat-file", "blob", f"{base_ref}:{rel}"],
+                capture_output=True,
+                check=False,
+                timeout=10,
+            )
+            if blob.returncode != 0:
+                poisoned.add(rel)
+                continue
+            virtual_files[rel] = blob.stdout
+        try:
+            text = virtual_files[rel].decode("utf-8")
+            if op == "replace_text":
+                old_text = str(action.get("old_text") or "")
+                replacement = str(action.get("replacement") or "")
+                expected_occ = int(action.get("expected_occurrences", 1))
+                if not old_text or text.count(old_text) != expected_occ:
+                    poisoned.add(rel)
+                    continue
+                text = text.replace(old_text, replacement, expected_occ)
+            elif op == "insert_before":
+                anchor = str(action.get("anchor") or "")
+                replacement = str(action.get("replacement") or "")
+                if not anchor or text.count(anchor) != 1:
+                    poisoned.add(rel)
+                    continue
+                text = text.replace(anchor, replacement + anchor, 1)
+            elif op == "insert_after":
+                anchor = str(action.get("anchor") or "")
+                replacement = str(action.get("replacement") or "")
+                if not anchor or text.count(anchor) != 1:
+                    poisoned.add(rel)
+                    continue
+                text = text.replace(anchor, anchor + replacement, 1)
+            elif op == "append_once":
+                replacement = str(action.get("replacement") or "")
+                if not replacement or replacement in text:
+                    poisoned.add(rel)
+                    continue
+                text = text + replacement
+            virtual_files[rel] = text.encode("utf-8")
+        except Exception:
+            poisoned.add(rel)
+    matched: list[str] = []
+    for rel in sorted(overlap - poisoned):
+        target_bytes = virtual_files.get(rel)
+        disk_target = repo / rel
+        if target_bytes is None or not disk_target.is_file():
+            continue
+        try:
+            if hashlib.sha256(disk_target.read_bytes()).hexdigest() == hashlib.sha256(target_bytes).hexdigest():
+                matched.append(rel)
+        except OSError:
+            continue
+    return matched
+
+
 def process_one(path: Path, *, already_claimed: bool = False) -> int:
     envelope = load_envelope(path)
     job = envelope["job"]
@@ -1305,10 +1403,18 @@ def process_one(path: Path, *, already_claimed: bool = False) -> int:
                     result["status"] = exc.code
                     result["git_guard_error"] = exc.evidence
                     raise RuntimeError(exc.code) from exc
+            matching_target_paths = _compute_matching_target_dirty_paths(
+                ROOT,
+                job,
+                dirty_paths=git_state.get("dirty_paths"),
+                requested_paths=requested_paths,
+                base_ref=str(git_state.get("remote_head") or "HEAD"),
+            )
             git_policy = mutation_policy(
                 git_state,
                 requested_paths=requested_paths,
                 isolated_worktree=True,
+                matching_target_paths=matching_target_paths,
             )
             result["multiagent_concurrency_isolation"] = {
                 "isolated_worktree": True,
@@ -1316,6 +1422,7 @@ def process_one(path: Path, *, already_claimed: bool = False) -> int:
                 "reason": git_policy.get("reason"),
                 "local_checkout_refresh_deferred": bool(git_policy.get("local_checkout_refresh_deferred")),
                 "dirty_paths_preserved": list(git_policy.get("dirty_paths_preserved") or []),
+                "matching_target_paths": list(git_policy.get("matching_target_paths") or []),
                 "scope_conflicts": list(git_policy.get("scope_conflicts") or []),
             }
             if not git_policy["allowed"]:

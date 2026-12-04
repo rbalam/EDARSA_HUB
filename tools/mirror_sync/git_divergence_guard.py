@@ -228,11 +228,18 @@ def _evaluate_isolated_history_safety(
     local_only_paths_complete: bool | None,
     remote_only_paths_complete: bool | None,
     requested_paths: list[str] | tuple[str, ...] | set[str] | None,
+    matching_target_paths: list[str] | tuple[str, ...] | set[str] | None = None,
 ) -> dict[str, Any]:
     dirty_set = {_normalize_rel_path(p) for p in (dirty_paths or ()) if _normalize_rel_path(p)}
     local_set = {_normalize_rel_path(p) for p in (local_only_paths or ()) if _normalize_rel_path(p)}
     remote_set = {_normalize_rel_path(p) for p in (remote_only_paths or ()) if _normalize_rel_path(p)}
     req_set = {_normalize_rel_path(p) for p in (requested_paths or ()) if _normalize_rel_path(p)}
+    matching_set = (
+        {_normalize_rel_path(p) for p in (matching_target_paths or ()) if _normalize_rel_path(p)}
+        & dirty_set
+        & req_set
+    )
+    conflicting_dirty_set = dirty_set - matching_set
     if not req_set:
         return {
             "safe": False,
@@ -284,7 +291,7 @@ def _evaluate_isolated_history_safety(
             "local_only_paths_preserved": sorted(local_set),
             "remote_only_paths_preserved": sorted(remote_set),
         }
-    scope_conflicts = sorted((dirty_set | local_set | remote_set) & req_set)
+    scope_conflicts = sorted((conflicting_dirty_set | local_set | remote_set) & req_set)
     if scope_conflicts:
         return {
             "safe": False,
@@ -292,6 +299,7 @@ def _evaluate_isolated_history_safety(
             "scope_conflicts": scope_conflicts,
             "history_conflicts": [],
             "dirty_paths_preserved": sorted(dirty_set),
+            "matching_target_paths": sorted(matching_set),
             "local_only_paths_preserved": sorted(local_set),
             "remote_only_paths_preserved": sorted(remote_set),
         }
@@ -301,6 +309,7 @@ def _evaluate_isolated_history_safety(
         "scope_conflicts": [],
         "history_conflicts": [],
         "dirty_paths_preserved": sorted(dirty_set),
+        "matching_target_paths": sorted(matching_set),
         "local_only_paths_preserved": sorted(local_set),
         "remote_only_paths_preserved": sorted(remote_set),
     }
@@ -312,6 +321,7 @@ def mutation_policy(
     allow_local_ahead: bool = False,
     requested_paths: list[str] | tuple[str, ...] | set[str] | None = None,
     isolated_worktree: bool = False,
+    matching_target_paths: list[str] | tuple[str, ...] | set[str] | None = None,
 ) -> dict[str, Any]:
     if state.get("current_branch") != DEV_BRANCH:
         return {"allowed": False, "terminal_status": "GIT_DIVERGENCE_BLOCKED", "reason": "WRONG_CANONICAL_BRANCH"}
@@ -321,16 +331,27 @@ def mutation_policy(
         if isolated_worktree:
             dirty_set = {_normalize_rel_path(p) for p in (state.get("dirty_paths") or ()) if _normalize_rel_path(p)}
             req_set = {_normalize_rel_path(p) for p in (requested_paths or ()) if _normalize_rel_path(p)}
+            matching_set = (
+                {_normalize_rel_path(p) for p in (matching_target_paths or ()) if _normalize_rel_path(p)}
+                & dirty_set
+                & req_set
+            )
+            conflicting_dirty_set = dirty_set - matching_set
             if ahead_count == 0 and behind_count == 0 and dirty_set and req_set:
-                conflicts = sorted(dirty_set & req_set)
+                conflicts = sorted(conflicting_dirty_set & req_set)
                 if not conflicts:
                     return {
                         "allowed": True,
                         "terminal_status": "ISOLATED_WORKTREE_DISJOINT_DIRTY",
-                        "reason": "ISOLATED_EXECUTION_DISJOINT_FROM_LOCAL_DIRTY",
+                        "reason": (
+                            "ISOLATED_EXECUTION_MATCHING_STAGED_TARGET"
+                            if matching_set
+                            else "ISOLATED_EXECUTION_DISJOINT_FROM_LOCAL_DIRTY"
+                        ),
                         "isolated_worktree": True,
                         "local_checkout_refresh_deferred": True,
                         "dirty_paths_preserved": sorted(dirty_set),
+                        "matching_target_paths": sorted(matching_set),
                         "scope_conflicts": [],
                     }
                 return {
@@ -340,6 +361,7 @@ def mutation_policy(
                     "isolated_worktree": True,
                     "scope_conflicts": conflicts,
                     "dirty_paths_preserved": sorted(dirty_set),
+                    "matching_target_paths": sorted(matching_set),
                 }
             if (ahead_count > 0 or behind_count > 0) and req_set:
                 check = _evaluate_isolated_history_safety(
@@ -352,6 +374,7 @@ def mutation_policy(
                     local_only_paths_complete=state.get("local_only_paths_complete"),
                     remote_only_paths_complete=state.get("remote_only_paths_complete"),
                     requested_paths=requested_paths,
+                    matching_target_paths=matching_target_paths,
                 )
                 if check["safe"]:
                     return {
