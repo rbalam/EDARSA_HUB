@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 10,
+        "paths": [
+          "tools/mirror_sync/worker_lifecycle_recovery.py",
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/modules/worker_ingress/service.py",
+          "backend/modules/worker_mcp/server.py",
+          "backend/tests/test_worker_aap07_prepared_change_and_reservations.py",
+          "backend/tests/test_worker_prepared_submit_aap07c.py"
+        ],
+        "search_terms": [
+          "prepared_id",
+          "register_prepared_change_package",
+          "get_prepared_change_package",
+          "_expand_prepared_submission",
+          "oauth"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-8AF0595CBDC58097877AC3FB",
+  "mode": "READ_ONLY",
+  "objective": "Recuperar evidencia exacta SHA256 y HEAD posterior a Gate M4 SHA256 R2 de los componentes canónicos de paquetes preparados e ingreso de agentes. Verificar contrato PREPARE/GET y puntos de extensión para vincular un prepared_id autorizado al handoff existente de MASTER_DATA G3B, sin leer filesystem temporal, secretos ni modificar archivos. Complementar exclusivamente evidencia anterior SEM-REQUEST-6947630FD28085BAB1E568AD que carecía de hashes, no repetir descubrimiento general.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
