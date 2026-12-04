@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/compras/",
+          "backend/modules/automatizacion/"
+        ],
+        "search_terms": [
+          "recepciones",
+          "folio_factura",
+          "factura",
+          "observaciones",
+          "fecha_documento",
+          "fecha_vencimiento",
+          "cuenta_contable",
+          "entrada",
+          "UPDATE"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-7DBA15E8FBA5CF40B1CCCE69",
+  "mode": "READ_ONLY",
+  "objective": "GATE1A descubrir específicamente contratos de entradas por compras SoftRestaurant y mapeo de folio factura, observaciones, fecha documento, vencimiento y cuenta contable; identificar lecturas, escrituras autorizadas, identidad documento, dependencias CxP, sincronización y pruebas; reportar evidencia y brechas sin modificar nada.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_DOCUMENT_EDITION",
+    "conflict_domains": [
+      "FIN_DOCUMENT_EDITION"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
