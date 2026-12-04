@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/modules/fin_document_edition/",
+          "backend/modules/finanzas/",
+          "backend/modules/compras/",
+          "backend/core/rbac_sql/",
+          "backend/modules/catalogos_workflow_sql/"
+        ],
+        "search_terms": [
+          "sp_Usuario_ResolverAutorizacion",
+          "sp_Usuario_CrearAutorizacion",
+          "AutorizacionID",
+          "idempotency_key",
+          "UPDLOCK",
+          "ROWLOCK",
+          "get_permission_scope_by_code",
+          "rowversion"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-B68C49D9436CFF7B6DEF2BB7",
+  "mode": "READ_ONLY",
+  "objective": "Resolver exclusivamente el delta de seguridad del paquete G3AB recibido antes de integrarlo: localizar contratos vigentes de autorizacion SQL efectiva, invalidacion/reemision, claim atomico previo al efecto externo, idempotencia y contexto RBAC. No repetir G0-G2; no escrituras, no Produccion. Mantener roadmap y triple check humano obligatorio G6A antes de cualquier escritura productiva.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_DOCUMENT_EDITION",
+    "conflict_domains": [
+      "FIN_DOCUMENT_EDITION"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
