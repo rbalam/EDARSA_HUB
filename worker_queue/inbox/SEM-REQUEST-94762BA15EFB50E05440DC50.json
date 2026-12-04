@@ -1,0 +1,57 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/",
+          "backend/core/",
+          "frontend/src/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "Fiscal_DocumentosEmitidos",
+          "Fiscal_DocumentosEmitidosEstatus",
+          "timbrado",
+          "timbrar",
+          "cancelacion",
+          "refacturacion",
+          "autofacturacion",
+          "factura_global",
+          "publico_general",
+          "complemento_pago",
+          "PAC",
+          "CFDI",
+          "tasa_impuesto"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-94762BA15EFB50E05440DC50",
+  "mode": "READ_ONLY",
+  "objective": "Gate1B successor: discover fiscal issued-document ownership and contracts for timbrado, cancellation, substitution, global invoices, ticket self billing, taxes and payment complements; distinguish purchasing CFDI from sales issuance, identify existing adapters and evidence gaps. No mutation.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_SALES",
+    "conflict_domains": [
+      "BOS_SALES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
