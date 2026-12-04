@@ -1,0 +1,59 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 85,
+        "paths": [
+          "backend/modules/rh/service.py",
+          "backend/modules/finanzas/propinas_tpv/routes_edarsahub.py",
+          "backend/modules/finanzas/propinas_tpv/routes.py",
+          "backend/modules/finanzas/propinas_tpv/routes_sql.py",
+          "backend/modules/finanzas/propinas_tpv/sql_repository.py",
+          "backend/modules/finanzas/access.py",
+          "backend/modules/rh/repository.py"
+        ],
+        "search_terms": [
+          "validar_asistencia",
+          "registrar_asistencia",
+          "require_finanzas_permission",
+          "FINANZAS_ADMINISTRAR",
+          "get_current_user",
+          "collection_control",
+          "registrar_pago",
+          "router",
+          "get_router_sql",
+          "propinas_tpv_control",
+          "permiso",
+          "RBAC"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-897E7FFD0DEC555918F2A83A",
+  "mode": "READ_ONLY",
+  "objective": "G3B security and canonical-path focused audit: determine actual POS/finance tip router registration and source-of-truth, whether legacy Mongo propinas repository is still operational or only compatibility, and whether RH attendance validation requires manager privilege beyond authentication. Reuse G3A certified evidence, do not repeat same five files. Inspect runtime routing symbols, SQL-first propinas v2, RH service and permission helpers, repo tests. Report exact gap with paths/routes and reversible minimal mitigation; no SQL, no production, no code changes.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_POS",
+    "conflict_domains": [
+      "COMERCIAL_POS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
