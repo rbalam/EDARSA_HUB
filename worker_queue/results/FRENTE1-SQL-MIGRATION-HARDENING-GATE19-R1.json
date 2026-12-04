@@ -1,0 +1,33 @@
+{
+  "base_sha": "3faea5c739775a3465f023b4d90b97eb2878d1f8",
+  "blockers": [
+    "check_failed:pytest"
+  ],
+  "candidate_sha": "1599447e109ccd3ff380a6209944c9e6e2105625",
+  "certification": "NOT_CERTIFIED",
+  "completed_at_utc": "2026-12-04T04:22:00Z",
+  "execution_base_sha": "3faea5c739775a3465f023b4d90b97eb2878d1f8",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [
+    "backend/database/migrations/20261204_001_frente1_rbac_centro_control_superadmin_catalogos.sql",
+    "backend/database/migrations/20261204_001_frente1_rbac_centro_control_superadmin_catalogos_rollback.sql",
+    "backend/modules/worker_ingress/semantic_capabilities.py",
+    "backend/tests/test_frente1_sql_migration_gate19_contract.py"
+  ],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "FRENTE1-SQL-MIGRATION-HARDENING-GATE19-R1",
+  "percent_complete": 80,
+  "production_touched": false,
+  "published_at_utc": "2026-12-04T04:22:05Z",
+  "quality_gate": "FAIL",
+  "requested_base_sha": "3faea5c739775a3465f023b4d90b97eb2878d1f8",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-04T04:21:47Z",
+  "status": "GIT_TESTS_FAILED",
+  "summary_es": "La orden de ChatGPT no se integro porque una validacion o candado fallo. El worker se detuvo sin ampliar el alcance y sin tocar Produccion.",
+  "tests": "FAIL",
+  "work_completion": "NOT_CERTIFIED"
+}
