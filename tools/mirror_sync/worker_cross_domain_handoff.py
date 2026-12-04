@@ -600,9 +600,20 @@ def _resolve_canonical_sql_service_identity(email: str) -> dict[str, Any]:
         # The standalone control plane does not run the backend bootstrap.
         # Reuse the canonical requester module before importing backend services.
         import sys
-        repo_root = str(Path(__file__).resolve().parents[2])
+        repo_path = Path(__file__).resolve().parents[2]
+        repo_root = str(repo_path)
+        backend_root = str(repo_path / "backend")
         if repo_root not in sys.path:
             sys.path.insert(0, repo_root)
+        if backend_root not in sys.path:
+            sys.path.insert(0, backend_root)
+        try:
+            from dotenv import load_dotenv
+            env_file = repo_path / "backend" / ".env"
+            if env_file.is_file():
+                load_dotenv(env_file, override=False)
+        except Exception:
+            pass
         from tools.mirror_sync.worker_requester_rbac import authorize_requester
         from modules.auth.repository import AuthRepository
         from core.rbac_sql.service import RBACSQLService
@@ -1384,8 +1395,15 @@ def resolve_compatible_capabilities(
             "auto_dispatch_safe": code in SAFE_REUSABLE_READONLY_CAPABILITIES and mode == "READ_ONLY",
         })
 
-    # Prioritize domain-specific capabilities ahead of generic ANY_VALID_TOKEN ones
-    compatible_list.sort(key=lambda item: (not item["domain_specific"], item["code"]))
+    # Prioritize domain-specific, auto-dispatch-safe capabilities with fewer preconditions first
+    compatible_list.sort(
+        key=lambda item: (
+            not item["domain_specific"],
+            not item["auto_dispatch_safe"],
+            bool(item["required_constraints"]),
+            item["code"],
+        )
+    )
 
     if req_cap:
         if req_cap == "CROSS_DOMAIN_HANDOFF_REGISTER":
@@ -2093,14 +2111,80 @@ def validate_handoff_constraints(
         "resolution_job_id",
         "successor_spec",
         "existing_handoff_id",
+        "semantic_assessment",
     }
     extra = sorted(set(constraints.keys()) - allowed_keys)
     if extra:
         raise HandoffError(f"SEMANTIC_CONSTRAINTS_UNSUPPORTED:{','.join(extra)}")
 
     if "existing_handoff_id" in constraints:
+        if "semantic_assessment" in constraints:
+            allowed_sem_keys = {"existing_handoff_id", "semantic_assessment", "resolution_job_id"}
+            if not (set(constraints) <= allowed_sem_keys):
+                raise HandoffSecurityError("HANDOFF_SUCCESSOR_ID_FIELDS_INVALID")
+            if handoff_mode != "READ_ONLY":
+                raise HandoffSecurityError("HANDOFF_SUCCESSOR_ID_READ_ONLY_REQUIRED")
+            hid = _validate_optional_token(constraints.get("existing_handoff_id"), field_name="existing_handoff_id", job_id_style=True)
+            if not hid:
+                raise HandoffError("HANDOFF_ID_INVALID")
+            existing = load_handoff(hid, state_root=qroot)
+            if existing is None:
+                raise HandoffError("HANDOFF_NOT_FOUND")
+            existing_src = validate_domain_token(existing.get("source_domain"), field_name="source_domain")
+            existing_tgt = validate_domain_token(existing.get("target_domain"), field_name="target_domain")
+            if existing.get("handoff_id") != hid or source_domain not in {existing_src, existing_tgt}:
+                raise HandoffSecurityError("HANDOFF_SUCCESSOR_DOMAIN_MISMATCH")
+            if existing.get("production_allowed") is not False or existing.get("production_touched") is not False:
+                raise HandoffSecurityError("HANDOFF_PRODUCTION_FORBIDDEN")
+            if existing.get("handoff_mode") != "READ_ONLY":
+                raise HandoffSecurityError("HANDOFF_SUCCESSOR_ID_READ_ONLY_REQUIRED")
+            _verify_caller_rbac_and_scope(
+                current_user=current_user, requester=requester, source_domain=existing_src,
+                target_domain=existing_tgt, handoff_mode="READ_ONLY",
+            )
+            if existing.get("dependency_satisfied") is True:
+                raise HandoffConflictError("HANDOFF_ALREADY_SATISFIED")
+            if _clean(existing.get("lifecycle_state")).upper() not in UPDATABLE_HANDOFF_STATES:
+                raise HandoffConflictError("HANDOFF_STATE_NOT_ASSESSABLE")
+            supplied_res = _validate_optional_token(constraints.get("resolution_job_id"), field_name="resolution_job_id", job_id_style=True)
+            existing_res = _clean(existing.get("resolution_job_id")) or None
+            if supplied_res and existing_res and supplied_res != existing_res:
+                raise HandoffConflictError("HANDOFF_RESOLUTION_JOB_MISMATCH")
+            target_res_jid = supplied_res or existing_res
+            if not target_res_jid:
+                raise HandoffError("HANDOFF_RESOLUTION_JOB_REQUIRED")
+            verified_res = _verify_terminal_result_certification(target_res_jid, state_root=qroot)
+            if verified_res is None:
+                raise HandoffSecurityError("HANDOFF_TERMINAL_CERTIFICATION_INVALID")
+            validated_assessment = _validate_semantic_assessment(
+                constraints.get("semantic_assessment"),
+                handoff=existing,
+            )
+            fingerprint = existing.get("payload_fingerprint")
+            if not fingerprint:
+                raise HandoffSecurityError("HANDOFF_SUCCESSOR_PAYLOAD_CONFLICT")
+            return {
+                "duplicate": False,
+                "pending_update": False,
+                "successor_update": False,
+                "semantic_assessment_update": True,
+                "existing_handoff": existing,
+                "semantic_assessment": validated_assessment,
+                "resolution_job_id": target_res_jid,
+                "handoff_id": hid,
+                "dependency_id": existing["dependency_id"],
+                "source_domain": existing_src,
+                "target_domain": existing_tgt,
+                "request_key": existing["request_key"],
+                "payload_fingerprint": fingerprint,
+                "production_touched": False,
+            }
         # A narrow ID-based continuation, never a new handoff or mutation successor.
-        if set(constraints) != {"existing_handoff_id", "successor_spec"}:
+        constraint_keys = set(constraints)
+        if constraint_keys not in (
+            {"existing_handoff_id", "successor_spec"},
+            {"existing_handoff_id", "successor_spec", "target_domain"},
+        ):
             raise HandoffSecurityError("HANDOFF_SUCCESSOR_ID_FIELDS_INVALID")
         if handoff_mode != "READ_ONLY":
             raise HandoffSecurityError("HANDOFF_SUCCESSOR_ID_READ_ONLY_REQUIRED")
@@ -2113,6 +2197,10 @@ def validate_handoff_constraints(
         if existing.get("handoff_id") != hid or existing.get("source_domain") != source_domain:
             raise HandoffSecurityError("HANDOFF_SUCCESSOR_DOMAIN_MISMATCH")
         target = validate_domain_token(existing.get("target_domain"), field_name="target_domain")
+        if "target_domain" in constraints:
+            supplied_target = validate_domain_token(constraints.get("target_domain"), field_name="target_domain")
+            if supplied_target != target:
+                raise HandoffSecurityError("HANDOFF_SUCCESSOR_DOMAIN_MISMATCH")
         if existing.get("production_allowed") is not False or existing.get("production_touched") is not False:
             raise HandoffSecurityError("HANDOFF_PRODUCTION_FORBIDDEN")
         if existing.get("handoff_mode") != "READ_ONLY":
@@ -2945,6 +3033,65 @@ def _validate_successor_spec(
     }
 
 
+def _validate_semantic_assessment(
+    raw_assessment: Any,
+    *,
+    handoff: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Validate an explicit semantic assessment payload fail-closed before linking it to a certified resolution."""
+    if not isinstance(raw_assessment, Mapping):
+        raise HandoffError("HANDOFF_SEMANTIC_ASSESSMENT_INVALID")
+    _assert_no_secrets(raw_assessment, "semantic_assessment")
+    _assert_no_untrusted_prompt(raw_assessment, "semantic_assessment")
+    allowed = {
+        "satisfied",
+        "resolution_stage",
+        "met_criteria",
+        "unmet_criteria",
+        "blockers",
+        "blocker_code",
+        "summary",
+        "details",
+    }
+    extra = sorted(set(raw_assessment.keys()) - allowed)
+    if extra:
+        raise HandoffError(f"HANDOFF_SEMANTIC_ASSESSMENT_UNSUPPORTED:{','.join(extra)}")
+    satisfied = raw_assessment.get("satisfied")
+    if not isinstance(satisfied, bool):
+        raise HandoffError("HANDOFF_SEMANTIC_ASSESSMENT_SATISFIED_REQUIRED")
+    summary = _clean(raw_assessment.get("summary"))
+    if not summary or len(summary) < 5 or len(summary) > 1000:
+        raise HandoffError("HANDOFF_SEMANTIC_ASSESSMENT_SUMMARY_REQUIRED")
+    met = [str(x).strip() for x in (raw_assessment.get("met_criteria") or ()) if str(x).strip()]
+    unmet = [str(x).strip() for x in (raw_assessment.get("unmet_criteria") or ()) if str(x).strip()]
+    blockers = [str(x).strip() for x in (raw_assessment.get("blockers") or ()) if str(x).strip()]
+    details = dict(raw_assessment.get("details") or {}) if isinstance(raw_assessment.get("details"), Mapping) else {}
+    stage = _clean(raw_assessment.get("resolution_stage")).upper()
+    if stage and stage not in RESOLUTION_STAGES:
+        raise HandoffError("HANDOFF_SEMANTIC_ASSESSMENT_STAGE_INVALID")
+    criteria = [str(c).strip() for c in (handoff.get("acceptance_criteria") or ()) if str(c).strip()]
+    domain_criteria = [c for c in criteria if c not in _GENERIC_ACCEPTANCE_CRITERIA]
+    eff_cap = _clean(handoff.get("requested_capability")).upper() or None
+    if satisfied is True:
+        if eff_cap == "READ_ONLY_CANARY" and domain_criteria:
+            raise HandoffSecurityError("HANDOFF_CANARY_INSUFFICIENT_FOR_OBJECTIVE")
+        if unmet or blockers:
+            raise HandoffError("HANDOFF_SEMANTIC_ASSESSMENT_CONTRADICTORY")
+        missing = [c for c in domain_criteria if c not in met]
+        if missing:
+            raise HandoffError("HANDOFF_SEMANTIC_ASSESSMENT_INCOMPLETE")
+    return {
+        "satisfied": satisfied,
+        "resolution_stage": stage or ("RESULT_CERTIFIED" if satisfied else "BLOCKER_IDENTIFIED_EVIDENCE_CERTIFIED"),
+        "met_criteria": met,
+        "unmet_criteria": unmet,
+        "blockers": blockers,
+        "blocker_code": _clean(raw_assessment.get("blocker_code")) or None,
+        "summary": summary,
+        "details": details,
+    }
+
+
 def evaluate_handoff_semantic_satisfaction(
     handoff: Mapping[str, Any],
     certified_evidence: Mapping[str, Any],
@@ -2959,6 +3106,21 @@ def evaluate_handoff_semantic_satisfaction(
     cert = _clean(certified_evidence.get("certification")).upper()
     status = _clean(certified_evidence.get("status")).upper()
 
+    # Fail-closed guard: READ_ONLY_CANARY NEVER substitutes for domain-specific acceptance criteria
+    if eff_cap == "READ_ONLY_CANARY" and domain_criteria:
+        if not (isinstance(semantic_assessment, Mapping) and semantic_assessment.get("satisfied") is False):
+            return {
+                "satisfied": False,
+                "resolution_stage": "AUDIT_EXECUTED",
+                "capability_used": eff_cap,
+                "met_criteria": [c for c in criteria if c in _GENERIC_ACCEPTANCE_CRITERIA],
+                "unmet_criteria": domain_criteria,
+                "blockers": ["READ_ONLY_CANARY_CANNOT_SATISFY_DOMAIN_OBJECTIVE"],
+                "exception_code": "HANDOFF_CANARY_INSUFFICIENT_FOR_OBJECTIVE",
+                "summary": "READ_ONLY_CANARY no sustituye una resolucion funcional o tecnica real; la dependencia permanece insatisfecha.",
+                "details": {},
+            }
+
     if isinstance(semantic_assessment, Mapping):
         explicit_sat = semantic_assessment.get("satisfied")
         unmet = [str(x).strip() for x in (semantic_assessment.get("unmet_criteria") or ()) if str(x).strip()]
@@ -2967,6 +3129,20 @@ def evaluate_handoff_semantic_satisfaction(
         stage = _clean(semantic_assessment.get("resolution_stage")).upper()
         if stage not in RESOLUTION_STAGES:
             stage = "BLOCKER_IDENTIFIED_EVIDENCE_CERTIFIED" if (explicit_sat is False or unmet or blockers) else "RESULT_CERTIFIED"
+        if explicit_sat is True and domain_criteria:
+            missing_domain = [c for c in domain_criteria if c not in met]
+            if missing_domain:
+                return {
+                    "satisfied": False,
+                    "resolution_stage": "BLOCKER_IDENTIFIED_EVIDENCE_CERTIFIED",
+                    "capability_used": eff_cap,
+                    "met_criteria": met,
+                    "unmet_criteria": missing_domain,
+                    "blockers": ["DOMAIN_CRITERION_EVIDENCE_REQUIRED"],
+                    "exception_code": "HANDOFF_SEMANTIC_CRITERIA_UNMET",
+                    "summary": "La evaluacion semantica no cubre todos los criterios de aceptacion del dominio.",
+                    "details": dict(semantic_assessment.get("details") or {}) if isinstance(semantic_assessment.get("details"), Mapping) else {},
+                }
         if explicit_sat is False or unmet or blockers:
             return {
                 "satisfied": False,
@@ -3003,6 +3179,29 @@ def evaluate_handoff_semantic_satisfaction(
             "exception_code": "HANDOFF_CANARY_INSUFFICIENT_FOR_OBJECTIVE",
             "summary": "READ_ONLY_CANARY no sustituye una resolucion funcional o tecnica real; la dependencia permanece insatisfecha.",
             "details": {},
+        }
+
+    # A terminally INTEGRATED MUTATION job with verified commit SHA, PASS tests, PASS quality gate,
+    # and production_touched=False proves real implementation for MUTATION handoffs.
+    commit_sha = _clean(certified_evidence.get("commit_sha")).lower()
+    if (
+        _clean(handoff.get("handoff_mode")).upper() == "MUTATION"
+        and status == "INTEGRATED"
+        and bool(re.fullmatch(r"[0-9a-f]{40}", commit_sha))
+        and _clean(certified_evidence.get("tests")).upper() == "PASS"
+        and _clean(certified_evidence.get("quality_gate")).upper() == "PASS"
+        and certified_evidence.get("production_touched") is False
+    ):
+        return {
+            "satisfied": True,
+            "resolution_stage": "IMPLEMENTATION_INTEGRATED",
+            "capability_used": eff_cap or "DEVELOPMENT_MUTATION_BOUNDED",
+            "met_criteria": criteria,
+            "unmet_criteria": [],
+            "blockers": [],
+            "exception_code": None,
+            "summary": f"Implementacion integrada y certificada en commit {commit_sha[:12]} con pruebas PASS y sin tocar Produccion.",
+            "details": {"commit_sha": commit_sha, "tests": "PASS", "quality_gate": "PASS"},
         }
 
     # Certified generic checks are not proof of domain-specific outcomes.
@@ -3907,7 +4106,7 @@ def update_pending_handoff(
             now_utc=now_utc,
         )
         return {
-            "status": "RETURNED_TO_SOURCE",
+            "status": handoff["lifecycle_state"],
             "handoff_updated": True,
             "duplicate_prevented": True,
             "reused_certified_resolution": True,
@@ -4006,6 +4205,22 @@ def register_cross_domain_handoff(
         dry_run=False,
     )
 
+    if validated.get("semantic_assessment_update") is True:
+        existing_ho = validated["existing_handoff"]
+        return link_certified_resolution_to_handoff(
+            validated["handoff_id"],
+            validated["resolution_job_id"],
+            semantic_assessment=validated["semantic_assessment"],
+            capability_used=existing_ho.get("requested_capability"),
+            current_user=current_user,
+            requester=requester,
+            identity_resolver=identity_resolver,
+            state_root=qroot,
+            repo_root=repo_root,
+            submit_fn=submit_fn,
+            now_utc=now_utc,
+        )
+
     if validated.get("successor_update") is True:
         updated = register_handoff_successor(
             validated["handoff_id"], validated["successor_spec"],
@@ -4102,7 +4317,7 @@ def register_cross_domain_handoff(
             now_utc=now_utc,
         )
         return {
-            "status": "RETURNED_TO_SOURCE",
+            "status": handoff["lifecycle_state"],
             "duplicate_prevented": False,
             "handoff_updated": False,
             "reused_certified_resolution": True,
@@ -4115,9 +4330,9 @@ def register_cross_domain_handoff(
             "lifecycle_state": handoff["lifecycle_state"],
             "certification": handoff["certification"],
             "next_allowed_action": handoff["next_allowed_action"],
-            "has_executor": True,
-            "executor_status": "RESOLVED",
-            "exception_code": None,
+            "has_executor": bool(handoff.get("has_executor", False)),
+            "executor_status": handoff.get("executor_status"),
+            "exception_code": handoff.get("exception_code"),
             "production_touched": False,
             "handoff": handoff,
         }

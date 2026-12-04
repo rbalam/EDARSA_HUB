@@ -2407,6 +2407,7 @@ def process_one(path: Path, *, already_claimed: bool = False) -> int:
                         result["blockers"].append("check_failed:worker_sql_backfill_post_audit")
                         break
             result["checks"] = check_results
+            _promote_native_decision_from_semantic_extract(result, check_results)
             result["tests"] = "PASS" if (preflight_results and check_results and all(x["status"] == "PASS" for x in preflight_results + check_results)) else "FAIL"
             result["quality_gate"] = "PASS" if not result["blockers"] else "FAIL"
             if not result["blockers"]:

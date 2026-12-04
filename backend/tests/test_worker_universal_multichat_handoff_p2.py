@@ -1344,3 +1344,114 @@ def test_aap06b_lineage_rejects_missing_predecessor(tmp_path):
     )
     assert result["verified"] is False
     assert result["reason"] == "PACKAGE_PREDECESSOR_NOT_CERTIFIED"
+
+
+def test_compras_existing_handoff_semantic_assessment_fail_closed_and_resolution(tmp_path):
+    """Existing COMPRAS handoff (INTEGRACIONES_EXTERNAS -> COMPRAS) closes fail-closed with explicit verified semantic_assessment without duplicating handoffs."""
+    qroot = _setup_queue(tmp_path)
+    actor = _canonical_actor()
+    criteria = [
+        "Handoff recibido por COMPRAS sin duplicar Gate existente",
+        "Contratos de adaptadores y SDK transversales pertenecen a INTEGRACIONES_EXTERNAS",
+        "Operativa documental pertenece a COMPRAS",
+        "No conexiones LIVE ni escrituras externas",
+        "No modificaciones en Produccion",
+    ]
+    reg = handoff_mod.register_cross_domain_handoff(
+        {
+            "objective": "Transferir evidencia certificada de integraciones externas a COMPRAS sin duplicar Gate.",
+            "bounded_context": "INTEGRACIONES_EXTERNAS",
+            "mode": "READ_ONLY",
+            "request_key": "compras-existing-semantic-repair-r1",
+            "constraints": {
+                "target_domain": "COMPRAS",
+                "requested_capability": "REPOSITORY_CONTRACT_AUDIT_BOUNDED",
+                "requested_constraints": {
+                    "paths": ["backend/modules/compras/"],
+                    "search_terms": ["entrada_compra", "softrestaurant"],
+                    "max_results": 30,
+                },
+                "acceptance_criteria": criteria,
+                "auto_dispatch": False,
+            },
+        },
+        current_user=actor,
+        state_root=qroot,
+    )
+    hid = reg["handoff_id"]
+    res_jid = "SEM-COMPRAS-REPO-CERT-001"
+    _write_certified_result(qroot, res_jid, domain="COMPRAS")
+
+    # 1. Linking certified generic audit without semantic_assessment remains fail-closed
+    escalated = handoff_mod.link_certified_resolution_to_handoff(
+        hid, res_jid, capability_used="REPOSITORY_CONTRACT_AUDIT_BOUNDED",
+        current_user=actor, state_root=qroot,
+    )
+    assert escalated["dependency_satisfied"] is False
+    assert escalated["lifecycle_state"] == "ESCALATED_HUMAN_REQUIRED"
+    assert escalated["handoff"]["exception_code"] == "HANDOFF_SEMANTIC_CRITERIA_UNMET"
+
+    # 2. Incomplete semantic_assessment (missing 1 domain criterion) fails closed
+    incomplete_req = {
+        "objective": "Adjuntar evaluacion semantica incompleta sobre handoff COMPRAS existente.",
+        "bounded_context": "COMPRAS",
+        "mode": "READ_ONLY",
+        "request_key": "compras-semantic-assess-incomplete",
+        "constraints": {
+            "existing_handoff_id": hid,
+            "resolution_job_id": res_jid,
+            "semantic_assessment": {
+                "satisfied": True,
+                "resolution_stage": "RESULT_CERTIFIED",
+                "met_criteria": criteria[:-1],
+                "unmet_criteria": [],
+                "blockers": [],
+                "summary": "Falta verificar el ultimo criterio de dominio.",
+            },
+        },
+    }
+    with pytest.raises(handoff_mod.HandoffError, match="HANDOFF_SEMANTIC_ASSESSMENT_INCOMPLETE"):
+        handoff_mod.register_cross_domain_handoff(incomplete_req, current_user=actor, state_root=qroot)
+
+    # 3. READ_ONLY_CANARY cannot be overridden even with satisfied=True semantic_assessment
+    canary_eval = handoff_mod.evaluate_handoff_semantic_satisfaction(
+        {"requested_capability": "READ_ONLY_CANARY", "acceptance_criteria": criteria},
+        {"status": "READ_ONLY_COMPLETE", "certification": "CERTIFIED_READ_ONLY"},
+        capability_used="READ_ONLY_CANARY",
+        semantic_assessment={
+            "satisfied": True,
+            "met_criteria": criteria,
+            "unmet_criteria": [],
+            "blockers": [],
+            "summary": "Intento invalido de aprobar canary.",
+        },
+    )
+    assert canary_eval["satisfied"] is False
+    assert canary_eval["exception_code"] == "HANDOFF_CANARY_INSUFFICIENT_FOR_OBJECTIVE"
+
+    # 4. Complete verified semantic_assessment from target domain COMPRAS closes existing handoff without duplication
+    complete_req = {
+        "objective": "Registrar evaluacion semantica verificada sobre handoff COMPRAS existente.",
+        "bounded_context": "COMPRAS",
+        "mode": "READ_ONLY",
+        "request_key": "compras-semantic-assess-complete",
+        "constraints": {
+            "existing_handoff_id": hid,
+            "resolution_job_id": res_jid,
+            "semantic_assessment": {
+                "satisfied": True,
+                "resolution_stage": "RESULT_CERTIFIED",
+                "met_criteria": criteria,
+                "unmet_criteria": [],
+                "blockers": [],
+                "summary": "Evidencia certificada SEM-COMPRAS-REPO-CERT-001 verificada por COMPRAS para los 5 criterios.",
+            },
+        },
+    }
+    closed = handoff_mod.register_cross_domain_handoff(complete_req, current_user=actor, state_root=qroot)
+    assert closed["handoff_id"] == hid
+    assert closed["lifecycle_state"] == "RETURNED_TO_SOURCE"
+    assert closed["dependency_satisfied"] is True
+    assert closed["certification"] == "CERTIFIED_READ_ONLY"
+    assert closed["production_touched"] is False
+    assert len(handoff_mod.list_handoffs(state_root=qroot)) == 1

@@ -4,8 +4,10 @@ from __future__ import annotations
 import argparse
 import ast
 import fnmatch
+import hashlib
 import json
 import re
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -143,7 +145,9 @@ def scan_repository(root: Path, request: dict[str, Any]) -> dict[str, Any]:
             try:
                 if path.stat().st_size > MAX_FILE_BYTES:
                     continue
-                text = path.read_text(encoding="utf-8", errors="replace")
+                raw_bytes = path.read_bytes()
+                file_sha256 = hashlib.sha256(raw_bytes).hexdigest()
+                text = raw_bytes.decode("utf-8", errors="replace")
             except OSError:
                 continue
             scanned_files += 1
@@ -160,6 +164,9 @@ def scan_repository(root: Path, request: dict[str, Any]) -> dict[str, Any]:
             tables = sorted(set(table_re.findall(text)))
             record = {
                 "path": relative,
+                "file_sha256": file_sha256,
+                "sha256": file_sha256,
+                "size_bytes": len(raw_bytes),
                 "matched_terms": matched_terms,
                 "candidate_ownership": _ownership(relative),
                 "symbols": symbols,
@@ -178,16 +185,38 @@ def scan_repository(root: Path, request: dict[str, Any]) -> dict[str, Any]:
                     truncated = True
             evidence.append(record)
             if len(evidence) >= min(cfg["max_results"], MAX_CONTAINER_ITEMS):
+                head_sha = None
+                try:
+                    hp = subprocess.run(
+                        ["git", "-C", str(root), "rev-parse", "HEAD"],
+                        capture_output=True, text=True, check=False, timeout=5,
+                    )
+                    if hp.returncode == 0 and re.fullmatch(r"[0-9a-f]{40}", hp.stdout.strip().lower()):
+                        head_sha = hp.stdout.strip().lower()
+                except OSError:
+                    head_sha = None
                 return {
                     "status": "PASS",
                     "mode": "READ_ONLY_REPOSITORY",
+                    "head_sha": head_sha,
                     "summary": {"scanned_files": scanned_files, "matched_files": len(evidence), "skipped_sensitive": skipped_sensitive},
                     "truncated": True,
                     "evidence": evidence,
                 }
+    head_sha = None
+    try:
+        hp = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "HEAD"],
+            capture_output=True, text=True, check=False, timeout=5,
+        )
+        if hp.returncode == 0 and re.fullmatch(r"[0-9a-f]{40}", hp.stdout.strip().lower()):
+            head_sha = hp.stdout.strip().lower()
+    except OSError:
+        head_sha = None
     return {
         "status": "PASS",
         "mode": "READ_ONLY_REPOSITORY",
+        "head_sha": head_sha,
         "summary": {"scanned_files": scanned_files, "matched_files": len(evidence), "skipped_sensitive": skipped_sensitive},
         "truncated": truncated,
         "evidence": evidence,

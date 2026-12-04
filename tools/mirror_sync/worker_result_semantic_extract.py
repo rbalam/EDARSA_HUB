@@ -72,6 +72,9 @@ ALLOWED_REPOSITORY_SUMMARY_KEYS = (
 )
 ALLOWED_REPOSITORY_ENTRY_KEYS = (
     "path",
+    "file_sha256",
+    "sha256",
+    "size_bytes",
     "matched_terms",
     "candidate_ownership",
     "symbols",
@@ -427,7 +430,10 @@ def sanitize_repository_contract_payload(value: Any, *, diagnostics: list[str] |
     else:
         return reject("INVALID_PAYLOAD")
 
-    list_entry_keys = tuple(k for k in ALLOWED_REPOSITORY_ENTRY_KEYS if k not in {"path", "candidate_ownership"})
+    list_entry_keys = tuple(
+        k for k in ALLOWED_REPOSITORY_ENTRY_KEYS
+        if k not in {"path", "file_sha256", "sha256", "size_bytes", "candidate_ownership"}
+    )
     sanitized_checks = []
     for check in candidates:
         if not isinstance(check, dict):
@@ -450,6 +456,17 @@ def sanitize_repository_contract_payload(value: Any, *, diagnostics: list[str] |
                 if clean_path is None:
                     return reject("INVALID_PATH")
                 clean_entry["path"] = clean_path
+            for sha_key in ("file_sha256", "sha256"):
+                if sha_key in entry and entry.get(sha_key) is not None:
+                    raw_sha = str(entry.get(sha_key) or "").strip().lower()
+                    if not re.fullmatch(r"[0-9a-f]{64}", raw_sha):
+                        return reject("INVALID_SHA256")
+                    clean_entry[sha_key] = raw_sha
+            if "size_bytes" in entry and entry.get("size_bytes") is not None:
+                raw_sz = entry.get("size_bytes")
+                if isinstance(raw_sz, bool) or not isinstance(raw_sz, int) or raw_sz < 0:
+                    return reject("INVALID_SIZE_BYTES")
+                clean_entry["size_bytes"] = raw_sz
             if "candidate_ownership" in entry:
                 clean_owner = _sanitize_repo_entry_string(
                     entry.get("candidate_ownership"), max_length=128, allow_empty=True
@@ -471,13 +488,17 @@ def sanitize_repository_contract_payload(value: Any, *, diagnostics: list[str] |
                     clean_list.append(clean_item)
                 clean_entry[list_key] = clean_list
             entries.append(clean_entry)
-        sanitized_checks.append({
+        sanitized_check: dict[str, Any] = {
             "status": "PASS",
             "mode": "READ_ONLY_REPOSITORY",
             "summary": summary,
             "truncated": bool(check.get("truncated")),
             "evidence": entries,
-        })
+        }
+        raw_head = check.get("head_sha")
+        if isinstance(raw_head, str) and re.fullmatch(r"[0-9a-f]{40}", raw_head.strip().lower()):
+            sanitized_check["head_sha"] = raw_head.strip().lower()
+        sanitized_checks.append(sanitized_check)
     result = {"checks": sanitized_checks} if sanitized_checks else None
     if result is not None:
         encoded = json.dumps(result, ensure_ascii=False, sort_keys=True).encode("utf-8")

@@ -98,12 +98,13 @@ def test_readonly_py_compile_redirects_bytecode(monkeypatch):
         returncode = 0
         stdout = ''
 
-    def fake_run(args, cwd=None, check=False, timeout=None, env_extra=None):
+    def fake_run(args, *, cwd=None, check=False, timeout=None, env_extra=None, clean_env=False, preexec_fn=None):
         captured['args'] = args
         captured['env_extra'] = env_extra or {}
         return Completed()
 
     monkeypatch.setattr(dispatcher, 'run', fake_run)
+    monkeypatch.setattr(dispatcher, 'run_check_process', fake_run)
     result = dispatcher.run_check(ROOT, {'type': 'py_compile', 'paths': ['tools/mirror_sync/universal_job_bridge.py']}, readonly=True)
     assert result['status'] == 'PASS'
     assert 'PYTHONPYCACHEPREFIX' in captured['env_extra']
@@ -118,12 +119,13 @@ def test_readonly_pytest_disables_repo_cache_and_bytecode(monkeypatch):
         returncode = 0
         stdout = ''
 
-    def fake_run(args, cwd=None, check=False, timeout=None, env_extra=None):
+    def fake_run(args, *, cwd=None, check=False, timeout=None, env_extra=None, clean_env=False, preexec_fn=None):
         captured['args'] = args
         captured['env_extra'] = env_extra or {}
         return Completed()
 
     monkeypatch.setattr(dispatcher, 'run', fake_run)
+    monkeypatch.setattr(dispatcher, 'run_check_process', fake_run)
     result = dispatcher.run_check(ROOT, {'type': 'pytest', 'paths': ['backend/tests/test_worker_generic_readonly.py']}, readonly=True)
     assert result['status'] == 'PASS'
     assert ['-p', 'no:cacheprovider'] == captured['args'][captured['args'].index('-p'):captured['args'].index('-p') + 2]
