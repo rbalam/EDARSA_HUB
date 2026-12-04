@@ -1,0 +1,57 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/modules/worker_ingress/service.py",
+          "tools/mirror_sync/worker_prepared_change.py",
+          "backend/tests/test_worker_aap07_prepared_change_and_reservations.py",
+          "backend/tests/test_worker_prepared_submit_aap07c.py",
+          "backend/tests/test_worker_authorization_consent_bridge_g1.py",
+          "backend/tests/test_worker_aap08a_administrative_authorization.py"
+        ],
+        "search_terms": [
+          "gate_package",
+          "package_sha256",
+          "source_sha256",
+          "prepared_id",
+          "step_1_prepare_change_request",
+          "REQUEST_CONSENT",
+          "read_json",
+          "artifact_path",
+          "attachment_id",
+          "file_id"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-CC95B1F2A58B4B6DC032F901",
+  "mode": "READ_ONLY",
+  "objective": "Auditoría READ_ONLY del contrato de ingestión y validación de paquetes existentes en GATE_AUTHORIZATION_LIFECYCLE y PREPARED_CHANGE_LIFECYCLE. Determinar el esquema exacto de gate_package, si soporta referencia a artefacto local/adjunto/ID, cómo se valida package_sha256/source_sha256/base_head_sha y si existe un flujo oficial para consumir un JSON ya copiado bajo /app/tmp/agent_handoffs sin abrir una ruta arbitraria. Inspeccionar builders y pruebas propietarias, no modificar.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
