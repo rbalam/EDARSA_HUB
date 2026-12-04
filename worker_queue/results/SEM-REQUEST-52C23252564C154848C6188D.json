@@ -1,0 +1,197 @@
+{
+  "base_sha": "c6bcfc9799b4b9ecd822203b6c387d52bc32ffbd",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-04T23:48:49Z",
+  "execution_base_sha": "c6bcfc9799b4b9ecd822203b6c387d52bc32ffbd",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-52C23252564C154848C6188D",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-04T23:48:51Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [],
+        "certification": "CERTIFIED_READ_ONLY",
+        "evidence_availability": {
+          "autonomous_engineering_evidence": "NOT_APPLICABLE",
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "qa_stress_evidence": "COMPLETE",
+          "repository_contract_evidence": "NOT_APPLICABLE",
+          "sql_readonly_evidence": "NOT_APPLICABLE",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "COMPLETE",
+        "evidence_summary": {
+          "qa_stress_check_count": 1
+        },
+        "evidence_truncated": false,
+        "failed_checks": [],
+        "files_changed": [],
+        "percent_complete": 100,
+        "production_touched": false,
+        "qa_stress_evidence": {
+          "checks": [
+            {
+              "action": "EXECUTE_SCENARIO",
+              "budgets": {
+                "max_duration_seconds": 30.0,
+                "max_error_rate": 0.05,
+                "max_memory_mb": 2048.0,
+                "max_p95_latency_ms": 250.0,
+                "operations_per_tier_cap": 500,
+                "wave_concurrency": 8
+              },
+              "canonical_user_tiers": [
+                100,
+                1000,
+                10000,
+                50000,
+                100000,
+                250000,
+                500000,
+                1000000
+              ],
+              "certification_verdict": "CERTIFIED_SATURATION_BOUNDARY_DETECTED",
+              "completed_at_utc": "2026-12-04T21:18:31Z",
+              "emergency_stop_triggered": true,
+              "handoff_id": "HO-BOSQASTRESS-WORKERCONTROLP-6454E51504EE614F",
+              "isolation_attestation": {
+                "attestation_sha256": "cb72cc89a771ed8142a905ce3e8149c20d972fb226e8e8496c7c0870cbbddb74",
+                "attested_at_utc": "2026-12-04T21:18:31Z",
+                "external_integrations_mode": "SYNTHETIC_MOCK_ONLY",
+                "git_branch": "Edarsahub_Desarrollo",
+                "isolated_verified": true,
+                "production_allowed": false,
+                "production_touched": false,
+                "schema": "edarsahub.qa-stress-isolation-attestation.v1",
+                "sql_database_name": "SYNTHETIC_LAB_MEMORY",
+                "sql_target_mode": "SYNTHETIC_IN_MEMORY",
+                "sql_writes_attempted": 0,
+                "synthetic_tenant_prefix": "SYNTH-CORP-",
+                "target_env": "SYNTHETIC_IN_MEMORY_LAB",
+                "violations": []
+              },
+              "production_allowed": false,
+              "production_touched": false,
+              "recovery_probe": {
+                "probe_errors": 0,
+                "probe_operations": 20,
+                "probe_p95_ms": 0.0094,
+                "recovery_verified": true,
+                "rss_mb_after_stop": 25.332
+              },
+              "requested_scenarios": [
+                100,
+                1000,
+                10000
+              ],
+              "saturation_diagnosis": {
+                "budgets": {
+                  "max_duration_seconds": 30.0,
+                  "max_error_rate": 0.05,
+                  "max_memory_mb": 2048.0,
+                  "max_p95_latency_ms": 250.0,
+                  "operations_per_tier_cap": 500,
+                  "wave_concurrency": 8
+                },
+                "error_reasons": {
+                  "SYNTHETIC_INJECTED_SATURATION_FAULT": 8
+                },
+                "observed": {
+                  "elapsed_seconds": 0.0048,
+                  "error_rate": 0.25,
+                  "p95_latency_ms": 0.0318,
+                  "rss_mb": 25.332
+                },
+                "operations_completed_before_stop": 32,
+                "recommended_action": "Inspect bottleneck class and scale concurrency/pool before advancing to higher user tier.",
+                "stop_reason": "SATURATION_ERROR_RATE_EXCEEDED",
+                "triggered_at_tier": 1000
+              },
+              "schema": "edarsahub.qa-stress-isolated-load-result.v1",
+              "sql_writes_attempted": 0,
+              "started_at_utc": "2026-12-04T21:18:31Z",
+              "status": "EMERGENCY_STOP_CERTIFIED",
+              "summary_metrics": {
+                "highest_tier_completed": 100,
+                "overall_elapsed_seconds": 0.0052,
+                "overall_error_rate": 0.060606,
+                "peak_rss_mb": 25.332,
+                "tiers_executed": 2,
+                "total_failed_operations": 8,
+                "total_measured_operations": 132
+              },
+              "synthetic_company_count": 100,
+              "tier_results": [
+                {
+                  "actual_measured_operations": 100,
+                  "cohort_scale_factor": 1.0,
+                  "elapsed_seconds": 0.0034,
+                  "error_rate": 0.0,
+                  "error_reasons": {},
+                  "failed_operations": 0,
+                  "latency_ms": {
+                    "max": 0.0371,
+                    "mean": 0.0076,
+                    "p50": 0.0051,
+                    "p95": 0.0285,
+                    "p99": 0.0324
+                  },
+                  "rss_mb": 25.332,
+                  "stop_reason": null,
+                  "stopped_early": false,
+                  "throughput_ops_per_sec": 29211.73,
+                  "virtual_users_target": 100
+                },
+                {
+                  "actual_measured_operations": 32,
+                  "cohort_scale_factor": 2.0,
+                  "elapsed_seconds": 0.0016,
+                  "error_rate": 0.25,
+                  "error_reasons": {
+                    "SYNTHETIC_INJECTED_SATURATION_FAULT": 8
+                  },
+                  "failed_operations": 8,
+                  "latency_ms": {
+                    "max": 0.0344,
+                    "mean": 0.0086,
+                    "p50": 0.0057,
+                    "p95": 0.0318,
+                    "p99": 0.0342
+                  },
+                  "rss_mb": 25.332,
+                  "stop_reason": "SATURATION_ERROR_RATE_EXCEEDED",
+                  "stopped_early": true,
+                  "throughput_ops_per_sec": 19608.92,
+                  "virtual_users_target": 1000
+                }
+              ]
+            }
+          ]
+        },
+        "quality_gate": "PASS",
+        "result_status": "READ_ONLY_COMPLETE",
+        "source_completed_at_utc": "2026-12-04T21:18:31Z",
+        "source_job_id": "SEM-BOS_QA_STRESS-QA_STRESS_ISOLATED_LOAD_EXECUTE-859E32205C5F41E3CA69",
+        "source_terminal": true,
+        "tests": "PASS",
+        "work_completion": "COMPLETE"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-04T23:48:49Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
