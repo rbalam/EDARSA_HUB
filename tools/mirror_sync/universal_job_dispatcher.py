@@ -69,9 +69,9 @@ MAX_SECONDS = int(os.environ.get("EDARSAHUB_JOB_MAX_SECONDS", "1800"))
 MAX_CONCURRENCY_REPLAY_ATTEMPTS = int(os.environ.get("EDARSAHUB_CONCURRENCY_REPLAY_ATTEMPTS", "3"))
 JOB_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{2,120}$")
 ALLOWED_ACTIONS = {"replace_text", "write_file", "delete_file", "insert_before", "insert_after", "append_once"}
-ALLOWED_CHECKS = {"git_diff_check", "py_compile", "pytest", "frontend_build", "sql_readonly_audit", "repository_contract_audit", "worker_result_semantic_extract", "worker_maintenance_history_readonly", "worker_result_detail_read", "qa_stress_isolated_load"}
+ALLOWED_CHECKS = {"git_diff_check", "py_compile", "pytest", "frontend_build", "sql_readonly_audit", "repository_contract_audit", "worker_result_semantic_extract", "worker_maintenance_history_readonly", "worker_result_detail_read", "qa_stress_isolated_load", "autonomous_engineering_audit"}
 READ_ONLY_MODE = "READ_ONLY"
-READ_ONLY_CHECKS = {"git_diff_check", "py_compile", "pytest", "sql_readonly_audit", "repository_contract_audit", "worker_result_semantic_extract", "worker_maintenance_history_readonly", "worker_result_detail_read", "qa_stress_isolated_load"}
+READ_ONLY_CHECKS = {"git_diff_check", "py_compile", "pytest", "sql_readonly_audit", "repository_contract_audit", "worker_result_semantic_extract", "worker_maintenance_history_readonly", "worker_result_detail_read", "qa_stress_isolated_load", "autonomous_engineering_audit"}
 SOFTRESTAURANT_FULL_HISTORY_MODE = "SOFTRESTAURANT_FULL_HISTORY_RESYNC"
 MPRO_FULL_HISTORY_MODE = "MPRO_FULL_HISTORY_RESYNC"
 COMERCIAL_RANGE_RESYNC_MODE = "COMERCIAL_RANGE_RESYNC"
@@ -824,6 +824,16 @@ def run_check(worktree: Path, check: dict[str, Any], readonly: bool = False, bas
         cmd = [PYTHON_BIN, str(helper), "--request-json", json.dumps(check.get("request") or {}, ensure_ascii=False)]
         cwd = worktree
         env_extra = {"PYTHONDONTWRITEBYTECODE": "1", "PYTHONPATH": str(backend)}
+    elif kind == "autonomous_engineering_audit":
+        helper = worktree / "backend" / "modules" / "agent_harness" / "autonomous_engineering.py"
+        if not helper.is_file():
+            helper = ROOT / "backend" / "modules" / "agent_harness" / "autonomous_engineering.py"
+        backend = worktree / "backend"
+        if not backend.is_dir():
+            backend = ROOT / "backend"
+        cmd = [PYTHON_BIN, str(helper), "--repo-root", str(worktree), "--state-root", str(STATE)]
+        cwd = worktree
+        env_extra = {"PYTHONDONTWRITEBYTECODE": "1", "PYTHONPATH": f"{worktree}:{backend}"}
     elif kind == "sql_readonly_audit":
         helper = worktree / "tools" / "mirror_sync" / "sql_readonly_audit.py"
         if not helper.is_file():
@@ -873,7 +883,7 @@ def run_check(worktree: Path, check: dict[str, Any], readonly: bool = False, bas
         response = {"type": kind, "status": "PASS" if result.returncode == 0 else "FAIL", "returncode": result.returncode, "started_at_utc": started, "completed_at_utc": now(), "output": full_output[-12000:]}
         if isolation_profile is not None:
             response["isolation"] = isolation_profile
-        if kind in {"sql_readonly_audit", "repository_contract_audit", "worker_result_semantic_extract", "worker_maintenance_history_readonly", "worker_result_detail_read", "qa_stress_isolated_load"}:
+        if kind in {"sql_readonly_audit", "repository_contract_audit", "worker_result_semantic_extract", "worker_maintenance_history_readonly", "worker_result_detail_read", "qa_stress_isolated_load", "autonomous_engineering_audit"}:
             try:
                 structured_evidence = json.loads(full_output.strip())
             except (json.JSONDecodeError, TypeError):
@@ -889,6 +899,8 @@ def run_check(worktree: Path, check: dict[str, Any], readonly: bool = False, bas
                     response["result_detail_evidence"] = structured_evidence
                 elif kind == "qa_stress_isolated_load":
                     response["qa_stress_evidence"] = structured_evidence
+                elif kind == "autonomous_engineering_audit":
+                    response["autonomous_engineering_evidence"] = structured_evidence
                 else:
                     response["semantic_evidence"] = structured_evidence
         return response

@@ -238,6 +238,16 @@ _CAPABILITIES: Mapping[str, DomainCapabilitySpec] = {
         data_classification=DataClassification.INTERNAL,
         tool_codes=('worker_qa_stress_isolated_load',),
     ),
+    'AUTONOMOUS_ENGINEERING_SELF_DIAGNOSE': DomainCapabilitySpec(
+        code='AUTONOMOUS_ENGINEERING_SELF_DIAGNOSE',
+        display_name_es='Autodiagnostico, triaje de handoffs, aislamiento SQL DEV/PROD y scorecard M4 no compensatorio',
+        domain='WORKER_CONTROL_PLANE',
+        procedure='autonomous-engineering-self-diagnose',
+        required_permission='RBAC_ADMIN',
+        risk=RiskLevel.R1,
+        data_classification=DataClassification.INTERNAL,
+        tool_codes=('worker_autonomous_engineering_audit',),
+    ),
 }
 
 

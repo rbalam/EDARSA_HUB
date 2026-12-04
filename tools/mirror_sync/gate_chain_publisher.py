@@ -64,6 +64,7 @@ ALLOWED_CHECKS = {
     "worker_maintenance_history_readonly",
     "worker_result_detail_read",
     "qa_stress_isolated_load",
+    "autonomous_engineering_audit",
 }
 
 FORBIDDEN_KEYS = {

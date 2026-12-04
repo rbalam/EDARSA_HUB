@@ -3704,3 +3704,39 @@ register_pytest_certification_suite(
         isolation="HERMETIC_READONLY",
     )
 )
+
+
+# WORKER-M4-AUTONOMOUS-ENGINEERING-GOVERNANCE-R1: provider-agnostic self-diagnosis & M4 scorecard.
+def _autonomous_engineering_self_diagnose_builder(request: Mapping[str, Any]) -> dict[str, Any]:
+    context = _g3_context(request)
+    c = _g3_constraints(request, {"include_handoff_triage"})
+    req: dict[str, Any] = {}
+    if "include_handoff_triage" in c:
+        if type(c["include_handoff_triage"]) is not bool:
+            raise SemanticCapabilityError("SEMANTIC_CONSTRAINTS_INVALID")
+        req["include_handoff_triage"] = c["include_handoff_triage"]
+    return {
+        "actions": [],
+        "checks": [
+            {
+                "type": "autonomous_engineering_audit",
+                "request": req,
+            }
+        ],
+        "scheduling": _g3_scheduling(context),
+    }
+
+
+register_capability(
+    SemanticCapability(
+        code="AUTONOMOUS_ENGINEERING_SELF_DIAGNOSE",
+        modes=("READ_ONLY",),
+        builder=_autonomous_engineering_self_diagnose_builder,
+    )
+)
+_CAPABILITY_METADATA["AUTONOMOUS_ENGINEERING_SELF_DIAGNOSE"] = {
+    "bounded_context_rule": "ANY_VALID_TOKEN",
+    "allowed_constraints": ("include_handoff_triage",),
+    "required_constraints": (),
+    "allowed_path_roots": (),
+}
