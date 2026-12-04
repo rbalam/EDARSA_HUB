@@ -3615,3 +3615,92 @@ register_sql_readonly_profile(
 ]),
     )
 )
+
+
+# BOS-QA-STRESS-G2-EXECUTOR-ENABLEMENT-R1: canonical isolated synthetic load executor governed by Universal Worker V4.
+_QA_STRESS_ALLOWED_CONTEXTS = frozenset({"BOS_QA_STRESS", "QA_STRESS", "WORKER_CONTROL_PLANE"})
+_QA_STRESS_ALLOWED_CONSTRAINTS = (
+    "action",
+    "target_env",
+    "git_branch",
+    "sql_target_mode",
+    "sql_database_name",
+    "external_integrations_mode",
+    "synthetic_tenant_prefix",
+    "synthetic_company_count",
+    "units_per_company",
+    "scenarios",
+    "budgets",
+    "handoff_id",
+    "saturation_test_injection",
+)
+
+
+def _qa_stress_isolated_load_builder(request: Mapping[str, Any]) -> dict[str, Any]:
+    from modules.qa_stress.isolated_load_executor import (
+        ALLOWED_ACTIONS as _QA_ACTIONS,
+        IsolatedLoadError,
+        _validate_budgets,
+        _validate_scenarios,
+        verify_production_isolation,
+    )
+
+    context = _g3_context(request)
+    if context not in _QA_STRESS_ALLOWED_CONTEXTS:
+        raise SemanticCapabilityError("SEMANTIC_BOUNDED_CONTEXT_UNSUPPORTED")
+
+    c = _g3_constraints(request, set(_QA_STRESS_ALLOWED_CONSTRAINTS))
+    action = str(c.get("action") or "VERIFY_ISOLATION").strip().upper()
+    if action not in _QA_ACTIONS:
+        raise SemanticCapabilityError("SEMANTIC_QA_STRESS_ACTION_INVALID")
+
+    payload = {k: v for k, v in c.items() if k in _QA_STRESS_ALLOWED_CONSTRAINTS}
+    payload["action"] = action
+    payload.setdefault("target_env", "SYNTHETIC_IN_MEMORY_LAB")
+    payload.setdefault("git_branch", "Edarsahub_Desarrollo")
+    payload.setdefault("sql_target_mode", "SYNTHETIC_IN_MEMORY")
+    payload.setdefault("sql_database_name", "SYNTHETIC_LAB_MEMORY")
+    payload.setdefault("external_integrations_mode", "SYNTHETIC_MOCK_ONLY")
+    payload.setdefault("synthetic_tenant_prefix", "SYNTH-CORP-")
+
+    try:
+        verify_production_isolation(payload)
+        _validate_scenarios(payload.get("scenarios"))
+        _validate_budgets(payload.get("budgets"))
+    except IsolatedLoadError as exc:
+        raise SemanticCapabilityError(str(exc)) from exc
+
+    return {
+        "actions": [],
+        "checks": [
+            {
+                "type": "qa_stress_isolated_load",
+                "request": payload,
+            }
+        ],
+        "scheduling": _g3_scheduling(context),
+    }
+
+
+register_capability(
+    SemanticCapability(
+        code="QA_STRESS_ISOLATED_LOAD_EXECUTE",
+        modes=("READ_ONLY",),
+        builder=_qa_stress_isolated_load_builder,
+    )
+)
+_CAPABILITY_METADATA["QA_STRESS_ISOLATED_LOAD_EXECUTE"] = {
+    "bounded_context_rule": "EXACT_OR_WORKER_CONTROL_PLANE",
+    "allowed_bounded_contexts": sorted(_QA_STRESS_ALLOWED_CONTEXTS),
+    "allowed_constraints": _QA_STRESS_ALLOWED_CONSTRAINTS,
+    "required_constraints": ("action",),
+    "allowed_path_roots": (),
+}
+
+register_pytest_certification_suite(
+    PytestCertificationSuite(
+        bounded_context="BOS_QA_STRESS",
+        paths=("backend/tests/test_bos_qa_stress_g2_executor_enablement.py",),
+        isolation="HERMETIC_READONLY",
+    )
+)

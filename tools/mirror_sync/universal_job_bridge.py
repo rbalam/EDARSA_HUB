@@ -57,9 +57,9 @@ QUEUE_REF = os.environ.get(
 SCHEMA = "edarsahub.worker-job.v2"
 JOB_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{2,120}$")
 ALLOWED_ACTIONS = {"replace_text", "write_file", "delete_file", "insert_before", "insert_after", "append_once"}
-ALLOWED_CHECKS = {"git_diff_check", "py_compile", "pytest", "frontend_build", "sql_readonly_audit", "repository_contract_audit", "worker_result_semantic_extract", "worker_maintenance_history_readonly", "worker_result_detail_read"}
+ALLOWED_CHECKS = {"git_diff_check", "py_compile", "pytest", "frontend_build", "sql_readonly_audit", "repository_contract_audit", "worker_result_semantic_extract", "worker_maintenance_history_readonly", "worker_result_detail_read", "qa_stress_isolated_load"}
 READ_ONLY_MODE = "READ_ONLY"
-READ_ONLY_CHECKS = {"git_diff_check", "py_compile", "pytest", "sql_readonly_audit", "repository_contract_audit", "worker_result_semantic_extract", "worker_maintenance_history_readonly", "worker_result_detail_read"}
+READ_ONLY_CHECKS = {"git_diff_check", "py_compile", "pytest", "sql_readonly_audit", "repository_contract_audit", "worker_result_semantic_extract", "worker_maintenance_history_readonly", "worker_result_detail_read", "qa_stress_isolated_load"}
 SOFTRESTAURANT_FULL_HISTORY_MODE = "SOFTRESTAURANT_FULL_HISTORY_RESYNC"
 MPRO_FULL_HISTORY_MODE = "MPRO_FULL_HISTORY_RESYNC"
 COMERCIAL_RANGE_RESYNC_MODE = "COMERCIAL_RANGE_RESYNC"
@@ -311,6 +311,34 @@ def validate_check(check: Any, index: int) -> list[str]:
         max_results = request.get("max_results", 500)
         if not isinstance(max_results, int) or max_results < 1 or max_results > 5000:
             return [f"{prefix}_MAX_RESULTS_INVALID"]
+    if kind == "qa_stress_isolated_load":
+        if set(check) != {"type", "request"}:
+            return [f"{prefix}_UNSUPPORTED_FIELDS"]
+        request = check.get("request")
+        if not isinstance(request, dict):
+            return [f"{prefix}_REQUEST_REQUIRED"]
+        if request.get("production_allowed") is True:
+            return [f"{prefix}_PRODUCTION_FORBIDDEN"]
+        allowed_req_keys = {
+            "action",
+            "target_env",
+            "git_branch",
+            "sql_target_mode",
+            "sql_database_name",
+            "external_integrations_mode",
+            "synthetic_tenant_prefix",
+            "synthetic_company_count",
+            "units_per_company",
+            "scenarios",
+            "budgets",
+            "handoff_id",
+            "saturation_test_injection",
+        }
+        if set(request) - allowed_req_keys:
+            return [f"{prefix}_REQUEST_FIELDS_INVALID"]
+        action = str(request.get("action") or "").strip().upper()
+        if action not in {"VERIFY_ISOLATION", "DRY_RUN_PLAN", "EXECUTE_SCENARIO"}:
+            return [f"{prefix}_ACTION_INVALID"]
     return []
 
 

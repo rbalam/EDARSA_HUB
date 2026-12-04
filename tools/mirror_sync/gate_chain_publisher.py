@@ -63,6 +63,7 @@ ALLOWED_CHECKS = {
     "worker_result_semantic_extract",
     "worker_maintenance_history_readonly",
     "worker_result_detail_read",
+    "qa_stress_isolated_load",
 }
 
 FORBIDDEN_KEYS = {

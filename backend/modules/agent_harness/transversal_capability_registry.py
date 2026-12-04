@@ -228,6 +228,16 @@ _CAPABILITIES: Mapping[str, DomainCapabilitySpec] = {
         side_effect=True,
         approval_required=True,
     ),
+    'QA_STRESS_ISOLATED_LOAD_EXECUTE': DomainCapabilitySpec(
+        code='QA_STRESS_ISOLATED_LOAD_EXECUTE',
+        display_name_es='Ejecutor canonico de pruebas de estres en laboratorio sintetico aislado (100 a 1M usuarios)',
+        domain='BOS_QA_STRESS',
+        procedure='qa-stress-isolated-load-execute',
+        required_permission='RBAC_ADMIN',
+        risk=RiskLevel.R2,
+        data_classification=DataClassification.INTERNAL,
+        tool_codes=('worker_qa_stress_isolated_load',),
+    ),
 }
 
 
