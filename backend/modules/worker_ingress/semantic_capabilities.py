@@ -3473,7 +3473,7 @@ register_pytest_certification_suite(
     PytestCertificationSuite(
         bounded_context="COMPRAS",
         paths=(
-            "backend/tests/test_compras_canonical_unidad.py",
+            "backend/tests/test_compras_sql_profile_and_pytest_suite_contract.py",
             "backend/tests/test_compras_catalog_filter_matching.py",
             "backend/tests/test_compras_sync_writers_unidad_uuid.py",
             "backend/tests/test_operativo_compras_scope.py",
