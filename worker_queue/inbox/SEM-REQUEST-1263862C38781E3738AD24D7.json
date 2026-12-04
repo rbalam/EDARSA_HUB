@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "tools/mirror_sync/worker_cross_domain_handoff.py",
+          "tools/mirror_sync/worker_repair_planner.py",
+          "tools/mirror_sync/worker_result_reader.py",
+          "backend/tests/test_worker_repair_planner_canonical_ingress_capability.py",
+          "backend/tests/test_worker_universal_multichat_handoff_p2.py",
+          "backend/tests/test_worker_result_reader_status_contract.py",
+          "backend/tests/test_worker_result_detail_read.py"
+        ],
+        "search_terms": [
+          "register_handoff_successor",
+          "CANONICAL_INGRESS_IMPORT_ANCHOR_DRIFT",
+          "read_canonical_result",
+          "_verify_published_result_bytes",
+          "source_sha256",
+          "blob_sha"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-1263862C38781E3738AD24D7",
+  "mode": "READ_ONLY",
+  "objective": "Auditoría READ_ONLY final del alcance ampliado y autorizado para WORKER-CORE-HANDOFF-REPAIR-GATE-R1. Validar el contrato y pruebas exactas de los cambios previstos en worker_cross_domain_handoff.py, worker_repair_planner.py y worker_result_reader.py; identificar tests propietarios de reader status/detail. Incluir metadatos criptográficos actuales por archivo si el backend puede exponerlos (source_sha256 y Git blob SHA) y base HEAD. No modificar.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
