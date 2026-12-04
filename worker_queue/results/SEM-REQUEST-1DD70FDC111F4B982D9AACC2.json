@@ -1,0 +1,99 @@
+{
+  "base_sha": "b461e195e201dbb4ddb900531d67b6c44c178da7",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-04T02:47:43Z",
+  "execution_base_sha": "b461e195e201dbb4ddb900531d67b6c44c178da7",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-1DD70FDC111F4B982D9AACC2",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-04T02:47:47Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "helpers": [],
+            "imports": [
+              "asyncio",
+              "core"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "validate_server_payload"
+            ],
+            "path": "backend/tests/test_server_registry_inactive_update.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "fake_get",
+              "fake_validate",
+              "fake_write",
+              "test_update_server_can_resolve_inactive_record_without_activating_it"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "sql_first"
+            ],
+            "helpers": [],
+            "imports": [
+              "ast",
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "create_server"
+            ],
+            "path": "backend/tests/test_servers_crud_explicit_rbac_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "symbols": [
+              "_function",
+              "_segment",
+              "_source",
+              "_tree",
+              "test_bypass_test_local_no_se_modifica_en_este_parche",
+              "test_get_server_conserva_scope_individual",
+              "test_listado_conserva_sql_first",
+              "test_mutaciones_conservan_no_mongo",
+              "test_no_role_hardcode_en_mutaciones",
+              "test_server_access_accepts_exact_branch_scope_without_global_bypass",
+              "test_servers_crud_usa_rbac_explicito",
+              "test_update_delete_conservan_core_guard"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 2,
+          "scanned_files": 1409,
+          "skipped_sensitive": 499
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-04T02:47:43Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
