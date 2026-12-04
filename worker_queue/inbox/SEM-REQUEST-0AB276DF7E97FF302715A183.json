@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "server_registry",
+          "validate_server_payload",
+          "create_server",
+          "resolve_server_context",
+          "resolve_empresa_by_id",
+          "empresa_id",
+          "Sistema_EmpresasServidores"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-0AB276DF7E97FF302715A183",
+  "mode": "READ_ONLY",
+  "objective": "Auditoría READ_ONLY de cobertura de pruebas de MASTER_DATA G3 y regresión Servidor MPro: localizar las pruebas existentes para server_registry, alta de servidor, asociación empresa-servidor-sucursal y resolución canónica de empresa/unidad. Identificar pruebas positivas y negativas reutilizables; no ejecutar ni modificar.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "MASTER_DATA",
+    "conflict_domains": [
+      "MASTER_DATA"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
