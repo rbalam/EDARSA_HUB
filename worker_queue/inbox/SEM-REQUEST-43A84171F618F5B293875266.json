@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 70,
+        "paths": [
+          "backend/tests/",
+          "backend/modules/catalogos/routes.py",
+          "backend/core/rbac/",
+          "backend/core/rbac_helper_sql.py"
+        ],
+        "search_terms": [
+          "Usuario_MatrizAutorizacion",
+          "Usuario_PermisosCatalogosFlujo",
+          "autoaprobacion",
+          "liberar_solicitud",
+          "aprobar_solicitud",
+          "solicitante",
+          "autorizador",
+          "segregacion",
+          "fecha_operativa"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-43A84171F618F5B293875266",
+  "mode": "READ_ONLY",
+  "objective": "G2A READ_ONLY: identificar exclusivamente contratos de permisos contextuales y pruebas existentes de segregacion solicitante/autorizador/ejecutor para reutilizar en solicitudes de correccion de ENTRADAS POR COMPRAS SoftRestaurant. Cinco campos cerrados: folio factura, observaciones, fecha documento, vencimiento, cuenta contable. Identificar matriz por empresa/sucursal, rechazo de autoaprobacion, validacion de actor, historial y controles de transicion. No repetir auditoria G1B de componentes, no auditar esquema fisico ni escribir codigo; BD SDK es propietario de adaptador.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_DOCUMENT_EDITION",
+    "conflict_domains": [
+      "FIN_DOCUMENT_EDITION"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
