@@ -1,0 +1,31 @@
+{
+  "base_sha": "96d64502ca55bd646031558851d9ad0f1e047c7b",
+  "blockers": [
+    "check_failed:pytest"
+  ],
+  "candidate_sha": "b61a30cdf2b136a30ed11c8d8de437cb1f29f7c5",
+  "certification": "NOT_CERTIFIED",
+  "completed_at_utc": "2026-12-04T07:31:56Z",
+  "execution_base_sha": "96d64502ca55bd646031558851d9ad0f1e047c7b",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [
+    "backend/modules/worker_ingress/semantic_capabilities.py",
+    "backend/tests/test_worker_rh_whatsapp_otp_profile.py",
+    "tools/mirror_sync/readonly_audit_profiles.py"
+  ],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-A2B5F6C7BA60AB5C59BD106A",
+  "percent_complete": 80,
+  "production_touched": false,
+  "published_at_utc": "2026-12-04T07:31:59Z",
+  "quality_gate": "FAIL",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-04T07:31:52Z",
+  "status": "GIT_TESTS_FAILED",
+  "summary_es": "La orden de ChatGPT no se integro porque una validacion o candado fallo. El worker se detuvo sin ampliar el alcance y sin tocar Produccion.",
+  "tests": "FAIL",
+  "work_completion": "NOT_CERTIFIED"
+}
