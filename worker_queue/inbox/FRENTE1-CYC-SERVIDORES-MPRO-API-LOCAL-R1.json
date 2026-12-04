@@ -1,0 +1,130 @@
+{
+  "actions": [
+    {
+      "old_text": "class ServerCreate(BaseModel):\n    name: str\n    host: str\n    port: int = 1433\n    database: str\n    username: str\n    password: str\n    system_type: str\n    date_calculation_method: str = \"inventory_dates\"\n    sucursales: List[str] = []\n    tipos_movimiento: List[str] = []\n    categorias: List[str] = []\n    departamentos: List[str] = []\n    visible_en_operaciones: bool = True  # Por defecto visible",
+      "path": "backend/server.py",
+      "replacement": "class ServerCreate(BaseModel):\n    name: str\n    host: str\n    port: int = 1433\n    database: str\n    username: str\n    password: str\n    system_type: str\n    date_calculation_method: str = \"inventory_dates\"\n    sucursales: List[str] = []\n    tipos_movimiento: List[str] = []\n    categorias: List[str] = []\n    departamentos: List[str] = []\n    visible_en_operaciones: bool = True  # Por defecto visible\n    active: bool = True\n    activo: Optional[bool] = None\n    empresa_id: Optional[int] = None",
+      "source_sha256": "b0e0cb0408fc5522b1021cf3a7120f2ec6360eb372282e193edef4146b2224b6",
+      "type": "replace_text"
+    },
+    {
+      "old_text": "    # Campos requeridos para crear\n    if mode == \"create\":\n        required = ['name', 'system_type', 'host']\n        for field in required:\n            if not payload.get(field) and not payload.get('nombre'):\n                if field == 'name' and payload.get('nombre'):\n                    continue\n                errors.append(f\"Campo requerido faltante: {field}\")",
+      "path": "backend/core/server_registry.py",
+      "replacement": "    # Campos requeridos para crear\n    if mode == \"create\":\n        if not (payload.get('name') or payload.get('nombre')):\n            errors.append(\"Campo requerido faltante: name\")\n        for field in ('system_type', 'host'):\n            if not payload.get(field):\n                errors.append(f\"Campo requerido faltante: {field}\")",
+      "source_sha256": "b5a9a63641f18f1f71f429bdce8c08c196f0fb90cb24b39af8d69c551e73f98b",
+      "type": "replace_text"
+    },
+    {
+      "old_text": "    # Query de inserción SQL\n    query = \"\"\"\n    INSERT INTO Servidores_Conexiones (\n        id, nombre, system_type, tipo_conexion, host, port, database_name,\n        username, password_encrypted, api_url, api_key_encrypted,\n        activo, visible_en_operaciones, visible_en_listado, es_editable_ui, es_eliminable_ui,\n        created_at, updated_at, mongodb_id\n    ) VALUES (\n        %s, %s, %s, %s, %s, %s, %s,\n        %s, %s, %s, %s,\n        %s, %s, %s, %s, %s,\n        %s, %s, %s\n    )\n    \"\"\"\n    \n    # FASE 3C: Cifrar secretos antes de guardar\n    from core.secret_manager import encrypt_secret\n    \n    password_to_store = encrypt_secret(payload.get('password', '')) if payload.get('password') else ''\n    api_key_to_store = encrypt_secret(payload.get('api_key', '')) if payload.get('api_key') else ''\n    \n    params = (\n        server_id,\n        nombre,\n        system_type,\n        payload.get('tipo_conexion', 'DATA_SOURCE'),\n        payload.get('host', ''),\n        payload.get('port', 1433),\n        payload.get('database') or payload.get('database_name', ''),\n        payload.get('username', ''),\n        password_to_store,  # FASE 3C: Cifrado\n        payload.get('api_url', ''),\n        api_key_to_store,  # FASE 3C: Cifrado\n        True,  # activo\n        False,  # safe default: operational scope must be mapped before activation\n        payload.get('visible_en_listado', True),\n        payload.get('es_editable_ui', True),\n        payload.get('es_eliminable_ui', True),\n        now,\n        now,\n        server_id  # mongodb_id será el mismo inicialmente\n    )",
+      "path": "backend/core/server_registry.py",
+      "replacement": "    # Resolver activo y EmpresaID opcional (sin exigir IDs canónicos injustificados)\n    raw_activo = payload.get('activo')\n    if raw_activo is None:\n        raw_activo = payload.get('active', True)\n    activo_value = bool(raw_activo)\n\n    raw_empresa_id = payload.get('EmpresaID')\n    if raw_empresa_id is None:\n        raw_empresa_id = payload.get('empresa_id')\n    empresa_id_int = None\n    if raw_empresa_id not in (None, '', 0, '0'):\n        try:\n            candidate_eid = int(raw_empresa_id)\n            if candidate_eid > 0:\n                empresa_id_int = candidate_eid\n        except (TypeError, ValueError):\n            empresa_id_int = None\n\n    # Query de inserción SQL\n    query = \"\"\"\n    INSERT INTO Servidores_Conexiones (\n        id, nombre, system_type, tipo_conexion, host, port, database_name,\n        username, password_encrypted, api_url, api_key_encrypted,\n        activo, visible_en_operaciones, visible_en_listado, es_editable_ui, es_eliminable_ui,\n        EmpresaID, created_at, updated_at, mongodb_id\n    ) VALUES (\n        %s, %s, %s, %s, %s, %s, %s,\n        %s, %s, %s, %s,\n        %s, %s, %s, %s, %s,\n        %s, %s, %s, %s\n    )\n    \"\"\"\n    \n    # FASE 3C: Cifrar secretos antes de guardar\n    from core.secret_manager import encrypt_secret\n    \n    password_to_store = encrypt_secret(payload.get('password', '')) if payload.get('password') else ''\n    api_key_to_store = encrypt_secret(payload.get('api_key', '')) if payload.get('api_key') else ''\n    \n    params = (\n        server_id,\n        nombre,\n        system_type,\n        payload.get('tipo_conexion', 'DATA_SOURCE'),\n        payload.get('host', ''),\n        payload.get('port', 1433),\n        payload.get('database') or payload.get('database_name', ''),\n        payload.get('username', ''),\n        password_to_store,  # FASE 3C: Cifrado\n        payload.get('api_url', ''),\n        api_key_to_store,  # FASE 3C: Cifrado\n        activo_value,  # permite activar/inactivar desde flujo de alta\n        False,  # safe default: operational scope must be mapped before activation\n        payload.get('visible_en_listado', True),\n        payload.get('es_editable_ui', True),\n        payload.get('es_eliminable_ui', True),\n        empresa_id_int,\n        now,\n        now,\n        server_id  # mongodb_id será el mismo inicialmente\n    )",
+      "source_sha256": "63c77380d0e9fbba07d7e1943993c6d54c240a3e85e891cea8c9a515c9bf1466",
+      "type": "replace_text"
+    },
+    {
+      "old_text": "    field_mapping = {\n        'name': 'nombre',\n        'nombre': 'nombre',\n        'system_type': 'system_type',\n        'host': 'host',\n        'port': 'port',\n        'database': 'database_name',\n        'database_name': 'database_name',\n        'username': 'username',\n        'api_url': 'api_url',\n        'visible_en_operaciones': 'visible_en_operaciones',\n        'visible_en_listado': 'visible_en_listado'\n    }",
+      "path": "backend/core/server_registry.py",
+      "replacement": "    field_mapping = {\n        'name': 'nombre',\n        'nombre': 'nombre',\n        'system_type': 'system_type',\n        'host': 'host',\n        'port': 'port',\n        'database': 'database_name',\n        'database_name': 'database_name',\n        'username': 'username',\n        'api_url': 'api_url',\n        'activo': 'activo',\n        'active': 'activo',\n        'EmpresaID': 'EmpresaID',\n        'empresa_id': 'EmpresaID',\n        'visible_en_operaciones': 'visible_en_operaciones',\n        'visible_en_listado': 'visible_en_listado'\n    }",
+      "source_sha256": "d08c5c867ee6e76f160e4310c40b4a638093c39f27d3c3d9f4f4ae0051839261",
+      "type": "replace_text"
+    },
+    {
+      "old_text": "        connection_empresa_id = connection_raw.get(\"EmpresaID\")\n\n        if connection_empresa_id is None:\n            logger.warning(\"[API-UQT] Conexión %s sin EmpresaID\", connection_id)\n            return {\n                \"allowed\": False,\n                \"status_code\": 409,\n                \"detail\": API_CONNECTION_MISSING_EMPRESAID_DETAIL,\n                \"reason\": \"MISSING_EMPRESAID\",\n            }\n\n        if not can_access_empresa_sql(usuario_id, connection_empresa_id):\n            logger.warning(\n                \"[API-UQT] Usuario SQL %s sin acceso a empresa %s\",\n                usuario_id,\n                connection_empresa_id,\n            )\n            return {\n                \"allowed\": False,\n                \"status_code\": 403,\n                \"detail\": API_CONNECTION_ACCESS_DENIED_DETAIL,\n                \"reason\": \"EMPRESA_SCOPE_DENIED\",\n            }",
+      "path": "backend/modules/api_connections/universal_test_routes.py",
+      "replacement": "        connection_empresa_id = connection_raw.get(\"EmpresaID\")\n        candidate_empresa_ids = []\n        if connection_empresa_id is not None:\n            candidate_empresa_ids.append(connection_empresa_id)\n        elif connection_id:\n            try:\n                from .assignment_repository import list_api_operational_assignments\n                assignments = list_api_operational_assignments(str(connection_id))\n                for item in assignments or []:\n                    eid = item.get(\"empresa_id\")\n                    if eid is not None and eid not in candidate_empresa_ids:\n                        candidate_empresa_ids.append(eid)\n            except Exception:\n                candidate_empresa_ids = []\n\n        if not candidate_empresa_ids:\n            logger.warning(\"[API-UQT] Conexión %s sin EmpresaID ni asignación en Sistema_EmpresasServidores\", connection_id)\n            return {\n                \"allowed\": False,\n                \"status_code\": 409,\n                \"detail\": API_CONNECTION_MISSING_EMPRESAID_DETAIL,\n                \"reason\": \"MISSING_EMPRESAID\",\n            }\n\n        if not any(can_access_empresa_sql(usuario_id, eid) for eid in candidate_empresa_ids):\n            logger.warning(\n                \"[API-UQT] Usuario SQL %s sin acceso a empresas %s\",\n                usuario_id,\n                candidate_empresa_ids,\n            )\n            return {\n                \"allowed\": False,\n                \"status_code\": 403,\n                \"detail\": API_CONNECTION_ACCESS_DENIED_DETAIL,\n                \"reason\": \"EMPRESA_SCOPE_DENIED\",\n            }",
+      "source_sha256": "8b19a5c5f2cdb297691200bc5717e64a03c60405113b3ea689b703b97fb179bd",
+      "type": "replace_text"
+    },
+    {
+      "old_text": "  const [formData, setFormData] = useState({\n    name: '',\n    host: '',\n    port: 1433,\n    database: '',\n    username: '',\n    password: '',\n    system_type: 'MPRO',\n    date_calculation_method: 'inventory_dates',\n    sucursales: [],\n    tipos_movimiento: [],\n    categorias: [],\n    departamentos: [],\n    visible_en_operaciones: true\n  });",
+      "path": "frontend/src/pages/Servidores.js",
+      "replacement": "  const [formData, setFormData] = useState({\n    name: '',\n    host: '',\n    port: 1433,\n    database: '',\n    username: '',\n    password: '',\n    system_type: 'MPRO',\n    date_calculation_method: 'inventory_dates',\n    sucursales: [],\n    tipos_movimiento: [],\n    categorias: [],\n    departamentos: [],\n    active: true,\n    visible_en_operaciones: true\n  });",
+      "source_sha256": "60885a075396585a289de7e7222ef5acbce9c04c9ae737f367e01682d5803c89",
+      "type": "replace_text"
+    },
+    {
+      "old_text": "  const testConnection = async () => {\n    if (!formData.host || !formData.database || !formData.username || !formData.password) {\n      toast.error('Completa todos los campos de conexión');\n      return;\n    }",
+      "path": "frontend/src/pages/Servidores.js",
+      "replacement": "  const testConnection = async () => {\n    if (!formData.name || !formData.host || !formData.database || !formData.username || (!editingServer && !formData.password)) {\n      toast.error('Completa todos los campos de conexión');\n      return;\n    }",
+      "source_sha256": "0617e18d3ca4bd5a7940e77e331c662562bda20eff2fda322a572b92c158ec56",
+      "type": "replace_text"
+    },
+    {
+      "old_text": "  const resetForm = () => {\n    setFormData({\n      name: '',\n      host: '',\n      port: 1433,\n      database: '',\n      username: '',\n      password: '',\n      system_type: 'MPRO',\n      date_calculation_method: 'inventory_dates',\n      sucursales: [],\n      tipos_movimiento: [],\n      categorias: [],\n      departamentos: []\n    });\n    setConnectionValid(false);\n    setEditingServer(null);\n  };\n\n  // Edición: hidratar detalle desde el contrato legacy por ID.\n  // La membresía del inventario sigue siendo integrations-center.\n  const openEditDialog = async (server) => {\n    try {\n      const response = await api.get(`/servers/${server.id}`);\n      const detail = response.data || {};\n      setFormData({\n        name: detail.name || '',\n        host: detail.host || '',\n        port: detail.port || 1433,\n        database: detail.database || detail.database_name || '',\n        username: detail.username || '',\n        password: '',\n        system_type: detail.system_type || 'MPRO',\n        date_calculation_method: detail.date_calculation_method || 'inventory_dates',\n        sucursales: detail.sucursales || [],\n        tipos_movimiento: detail.tipos_movimiento || [],\n        categorias: detail.categorias || [],\n        departamentos: detail.departamentos || [],\n        visible_en_operaciones: detail.visible_en_operaciones !== false\n      });",
+      "path": "frontend/src/pages/Servidores.js",
+      "replacement": "  const resetForm = () => {\n    setFormData({\n      name: '',\n      host: '',\n      port: 1433,\n      database: '',\n      username: '',\n      password: '',\n      system_type: 'MPRO',\n      date_calculation_method: 'inventory_dates',\n      sucursales: [],\n      tipos_movimiento: [],\n      categorias: [],\n      departamentos: [],\n      active: true,\n      visible_en_operaciones: true\n    });\n    setConnectionValid(false);\n    setEditingServer(null);\n  };\n\n  // Edición: hidratar detalle desde el contrato legacy por ID.\n  // La membresía del inventario sigue siendo integrations-center.\n  const openEditDialog = async (server) => {\n    try {\n      const response = await api.get(`/servers/${server.id}`);\n      const detail = response.data || {};\n      setFormData({\n        name: detail.name || '',\n        host: detail.host || '',\n        port: detail.port || 1433,\n        database: detail.database || detail.database_name || '',\n        username: detail.username || '',\n        password: '',\n        system_type: detail.system_type || 'MPRO',\n        date_calculation_method: detail.date_calculation_method || 'inventory_dates',\n        sucursales: detail.sucursales || [],\n        tipos_movimiento: detail.tipos_movimiento || [],\n        categorias: detail.categorias || [],\n        departamentos: detail.departamentos || [],\n        active: detail.active !== false && detail.activo !== false,\n        visible_en_operaciones: detail.visible_en_operaciones !== false\n      });",
+      "source_sha256": "d294105d56dbb2e634c94fbd78076a8a247beb2dbd16d206b2480cb6d92a39a1",
+      "type": "replace_text"
+    },
+    {
+      "old_text": "  const loadApiAssignments = async (apiId) => {\n    setLoadingApiAssignments(true);\n    try {\n      const [units, assignmentsResponse] = await Promise.all([\n        fetchUnidadesNegocio(),\n        api.get(`/api-connections/${apiId}/assignments`)\n      ]);\n      setApiOperationalUnits(units || []);\n      setApiAssignments(assignmentsResponse.data?.data || []);",
+      "path": "frontend/src/pages/Servidores.js",
+      "replacement": "  const loadApiAssignments = async (apiId) => {\n    setLoadingApiAssignments(true);\n    try {\n      const [estructuraResponse, assignmentsResponse] = await Promise.all([\n        api.get('/sistema/estructura-organizacional'),\n        api.get(`/api-connections/${apiId}/assignments`)\n      ]);\n      const empresas = (estructuraResponse.data?.empresas || []).map(emp => ({\n        id: Number(emp.id),\n        codigo: emp.codigo,\n        nombre: emp.nombre || emp.codigo || String(emp.id)\n      })).filter(emp => Number.isInteger(emp.id) && emp.id > 0);\n      setApiOperationalUnits(empresas);\n      setApiAssignments(assignmentsResponse.data?.data || []);",
+      "source_sha256": "2afb67860551aa8b3f18b52fa68cdd6b9ad6e0586914b4210d39c101cb9ec710",
+      "type": "replace_text"
+    },
+    {
+      "old_text": "            <div className=\"bg-blue-50 border border-blue-200 rounded-md p-3\">\n              <p className=\"text-xs text-blue-900 font-medium mb-1\">Cálculo automático de fechas:</p>",
+      "path": "frontend/src/pages/Servidores.js",
+      "replacement": "            <div className=\"flex items-center justify-between rounded-md border border-zinc-200 px-3 py-2\">\n              <div>\n                <Label htmlFor=\"server-active-switch\" className=\"text-sm font-medium\">Servidor activo</Label>\n                <p className=\"text-xs text-zinc-500\">Habilita el servidor desde el alta o edición</p>\n              </div>\n              <Switch\n                id=\"server-active-switch\"\n                checked={formData.active !== false}\n                onCheckedChange={(checked) => setFormData({ ...formData, active: checked, activo: checked })}\n                data-testid=\"server-active-switch\"\n              />\n            </div>\n\n            <div className=\"bg-blue-50 border border-blue-200 rounded-md p-3\">\n              <p className=\"text-xs text-blue-900 font-medium mb-1\">Cálculo automático de fechas:</p>",
+      "source_sha256": "41fd0dd37dd85835db15c4fc8f21c7b0f30ca152ea2f8ba35607ab7ad91eb9d8",
+      "type": "replace_text"
+    },
+    {
+      "content": "import pytest\nfrom pathlib import Path\n\n\n@pytest.mark.asyncio\nasync def test_create_server_mpro_allows_activation_without_mandatory_canonical_ids(monkeypatch):\n    from core import server_registry as sr\n\n    captured = {}\n\n    def fake_write(query, params=None):\n        captured[\"query\"] = query\n        captured[\"params\"] = params\n        return True\n\n    monkeypatch.setattr(sr, \"_execute_sql_write\", fake_write)\n    monkeypatch.setattr(\"core.secret_manager.encrypt_secret\", lambda v: f\"ENC:{v}\")\n\n    res = await sr.create_server(\n        payload={\n            \"name\": \"MPRO_TEST_NUEVO\",\n            \"system_type\": \"MPRO\",\n            \"host\": \"127.0.0.1\",\n            \"port\": 1433,\n            \"database\": \"MPRO_DB\",\n            \"username\": \"sa\",\n            \"password\": \"secret-value\",\n            \"active\": True,\n        }\n    )\n\n    assert res[\"success\"] is True\n    assert res[\"system_type\"] == \"MPRO\"\n    assert res[\"system_type_normalized\"] == \"MANAGEMENTPRO\"\n    # activo=True persisted, EmpresaID=None allowed (no unjustified mandatory canonical ID)\n    assert captured[\"params\"][11] is True\n    assert captured[\"params\"][16] is None\n\n\ndef test_validate_server_payload_rejects_missing_host_even_when_nombre_present():\n    from core.server_registry import validate_server_payload\n\n    with pytest.raises(ValueError, match=\"host\"):\n        validate_server_payload({\"nombre\": \"MPRO_SIN_HOST\", \"system_type\": \"MPRO\"}, mode=\"create\")\n\n    with pytest.raises(ValueError, match=\"system_type\"):\n        validate_server_payload({\"nombre\": \"MPRO_SIN_TIPO\", \"host\": \"127.0.0.1\"}, mode=\"create\")\n\n\n@pytest.mark.asyncio\nasync def test_update_server_allows_activating_inactive_server(monkeypatch):\n    from core import server_registry as sr\n\n    captured = {}\n\n    monkeypatch.setattr(\n        sr,\n        \"_get_server_by_id_from_sql\",\n        lambda server_id, include_inactive=False: {\n            \"id\": server_id,\n            \"tipo_conexion\": \"DATA_SOURCE\",\n            \"active\": False,\n        },\n    )\n\n    def fake_write(query, params=None):\n        captured[\"query\"] = query\n        captured[\"params\"] = params\n        return True\n\n    monkeypatch.setattr(sr, \"_execute_sql_write\", fake_write)\n\n    res = await sr.update_server(\n        server_id=\"11111111-1111-4111-8111-111111111111\",\n        payload={\"active\": True},\n    )\n    assert res[\"success\"] is True\n    assert \"activo = %s\" in captured[\"query\"]\n    assert True in captured[\"params\"]\n\n\n@pytest.mark.asyncio\nasync def test_api_local_access_resolves_empresa_from_sistema_empresasservidores(monkeypatch):\n    from modules.api_connections import universal_test_routes as utr\n    from modules.api_connections import assignment_repository as ar\n\n    monkeypatch.setattr(utr, \"resolve_sql_usuario_id\", lambda user: 8)\n    monkeypatch.setattr(utr, \"can_access_permission_sql\", lambda uid, perm: perm == \"SERVIDORES_VER\")\n    monkeypatch.setattr(utr, \"can_access_empresa_sql\", lambda uid, eid: eid == 2)\n    monkeypatch.setattr(\n        ar,\n        \"list_api_operational_assignments\",\n        lambda conn_id: [{\"empresa_id\": 2, \"rol_conexion\": \"VENTAS_DIA_API_LOCAL\", \"activo\": True}],\n    )\n\n    allowed = await utr.get_api_connection_access_result(\n        {\"email\": \"admin@edarsa.com.mx\"},\n        {\"id\": \"72f6e9a7-8ea2-4eb2-802e-4ee31753435e\", \"EmpresaID\": None},\n    )\n    assert allowed[\"allowed\"] is True\n    assert allowed[\"status_code\"] == 200\n\n    # Negative: user without access to assigned empresa must be denied 403\n    monkeypatch.setattr(utr, \"can_access_empresa_sql\", lambda uid, eid: False)\n    denied = await utr.get_api_connection_access_result(\n        {\"email\": \"other@edarsa.com.mx\"},\n        {\"id\": \"72f6e9a7-8ea2-4eb2-802e-4ee31753435e\", \"EmpresaID\": None},\n    )\n    assert denied[\"allowed\"] is False\n    assert denied[\"status_code\"] == 403\n    assert denied[\"reason\"] == \"EMPRESA_SCOPE_DENIED\"\n\n\ndef test_servidores_ui_contract_edit_without_password_active_switch_and_empresa_ids():\n    src = (Path(__file__).resolve().parents[2] / \"frontend\" / \"src\" / \"pages\" / \"Servidores.js\").read_text(encoding=\"utf-8\")\n    assert \"(!editingServer && !formData.password)\" in src\n    assert \"server-active-switch\" in src\n    assert \"/sistema/estructura-organizacional\" in src\n",
+      "path": "backend/tests/test_frente1_servidores_mpro_api_local_contract.py",
+      "type": "write_file"
+    }
+  ],
+  "base_sha": "f3cf07a63b2738238ed83fbd7925cba95feb23d6",
+  "checks": [
+    {
+      "type": "git_diff_check"
+    },
+    {
+      "paths": [
+        "backend/server.py",
+        "backend/core/server_registry.py",
+        "backend/modules/api_connections/universal_test_routes.py",
+        "backend/tests/test_frente1_servidores_mpro_api_local_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_frente1_servidores_mpro_api_local_contract.py",
+        "backend/tests/test_server_registry_inactive_update.py",
+        "backend/tests/test_server_registry_operational_scope_fail_closed.py",
+        "backend/tests/test_servers_crud_explicit_rbac_contract.py",
+        "backend/tests/test_api_connections_universal_rbac.py",
+        "backend/tests/test_api_connections_canonical_semantics.py"
+      ],
+      "type": "pytest"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "FRENTE1-CYC-SERVIDORES-MPRO-API-LOCAL-R1",
+  "mode": "MUTATION",
+  "objective": "FRENTE 1 P0 CONEXIONES_COMUNICACIONES: resolver regresion alta/edicion servidor MPro, permitir activar servidores desde alta y edicion, eliminar obligatoriedad injustificada de IDs canonicos, resolver EmpresaID API_LOCAL via Sistema_EmpresasServidores sin debilitar RBAC fail-closed y corregir selector numerico de EmpresaID en Servidores.js.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "antigravity-frente1-infraestructura-admin",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
