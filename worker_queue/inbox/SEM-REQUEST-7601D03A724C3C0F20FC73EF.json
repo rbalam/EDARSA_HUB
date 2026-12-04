@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "frontend/src/config/",
+          "frontend/src/pages/",
+          "backend/modules/"
+        ],
+        "search_terms": [
+          "crm",
+          "tareas",
+          "actividades",
+          "cajas",
+          "arqueo",
+          "workflow",
+          "agenda"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-7601D03A724C3C0F20FC73EF",
+  "mode": "READ_ONLY",
+  "objective": "Inventario focalizado de ownership y contratos existentes para certificacion comercial de menus CRM, Tareas, Actividades y Cajas; identificar rutas frontend, endpoints backend, permisos y pruebas, sin crear modulos ni repetir auditoria general.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_CERTIFICATION",
+    "conflict_domains": [
+      "BOS_CERTIFICATION"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
