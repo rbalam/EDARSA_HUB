@@ -1,0 +1,57 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 65,
+        "paths": [
+          "backend/modules/rh/routes.py",
+          "backend/modules/rh/schemas.py",
+          "backend/modules/crm/comercial_service.py",
+          "backend/modules/comercial/crm_router.py",
+          "frontend/src/components/recursos-humanos/RhAsistencia.jsx"
+        ],
+        "search_terms": [
+          "turno",
+          "asistencia",
+          "asignacion",
+          "cambio",
+          "cliente",
+          "preferencia",
+          "usuario",
+          "autorizacion",
+          "auditoria",
+          "solicitud",
+          "permiso",
+          "historial"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-3EBFB26BFE23A8210B2D2DAF",
+  "mode": "READ_ONLY",
+  "objective": "G3-A preparatoria antifraude mesas-turnos: auditoria nueva y acotada SOLO de contratos de RH/asistencia y CRM/cliente no cubiertos en Gate1 ni Gate2 certificados. Determinar si existen permisos y modelo canónico de cambios de turno, asignacion de colaboradores, preferencias verificables de clientes y bitácoras correlacionables con POS. Clasificar EXISTENTE, PARCIAL o NO DEMOSTRADO; no calificar a personas ni inferir fraude; no ejecutar SQL, no modificar archivos ni Produccion. Git divergent: solo READ_ONLY. No repetir SEM-REQUEST-646175ACB355468857162BA0 ni SEM-REQUEST-EAB04700E6D6F20B526F8115.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_POS",
+    "conflict_domains": [
+      "COMERCIAL_POS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
