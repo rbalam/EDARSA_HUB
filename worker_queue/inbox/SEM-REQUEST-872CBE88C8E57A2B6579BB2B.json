@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 70,
+        "paths": [
+          "frontend/src/",
+          "backend/tests/test_tablajeria_fase6_service_unit.py",
+          "backend/tests/test_tablajeria_uat_scope_lonja_plantillas_static.py",
+          "backend/tests/test_tablajeria_r24f_uat_preview_static.py"
+        ],
+        "search_terms": [
+          "tablajeria",
+          "Tablajeria",
+          "lonjas",
+          "merma",
+          "fase6",
+          "RibEye"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-872CBE88C8E57A2B6579BB2B",
+  "mode": "READ_ONLY",
+  "objective": "MarginEdge + Tablajeria arranque cliente martes 2026-12-08. Auditar solo interfaz y pruebas existentes para operar despiece 1:N de una lonja Rib Eye a cortes diferenciados, con pesos kg/piezas, merma, costo total conservado, RBAC y conciliacion. Identificar pantalla/tab/menu y pruebas existentes y evidenciar bloqueos de UX antes de cualquier mutacion; no repetir auditoria backend certificada ni tocar produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "TABLAJERIA",
+    "conflict_domains": [
+      "TABLAJERIA"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
