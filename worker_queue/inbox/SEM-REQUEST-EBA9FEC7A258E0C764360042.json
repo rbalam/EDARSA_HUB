@@ -1,0 +1,46 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 12,
+        "paths": [
+          "backend/modules/fin_document_edition/",
+          "backend/tests/test_fin_document_edition_g3ab.py"
+        ],
+        "search_terms": [
+          "import",
+          "FinDocument",
+          "FIN_DOC_EDICION",
+          "__all__"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-EBA9FEC7A258E0C764360042",
+  "mode": "READ_ONLY",
+  "objective": "Reconciliar exactamente los ocho archivos del paquete FIN G3AB R2 PREP-FIN_DOCUMENT_E-E06B3AF785EF con la integración certificada SEM-REQUEST-767B7FADF14A606A3F209C8C. Recuperar SHA256 actuales de archivos, sin repetir implementación ni auditoría funcional, sin modificar código o SQL.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_DOCUMENT_EDITION",
+    "conflict_domains": [
+      "FIN_DOCUMENT_EDITION"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
