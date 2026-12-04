@@ -1,0 +1,43 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 2,
+        "paths": [
+          "backend/modules/corporate_filters/router.py"
+        ],
+        "search_terms": [
+          "router",
+          "id_empresa"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-6BE771EA6747DF93EB9D7FCC",
+  "mode": "READ_ONLY",
+  "objective": "Diagnosticar discrepancia de SHA256 entre GET de paquete preparado MASTER_DATA G3B y preflight de mutación autorizada. Recuperar únicamente hash y evidencia del router corporativo actual, sin modificar archivo, paquete, consentimiento ni worktree.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "MASTER_DATA",
+    "conflict_domains": [
+      "MASTER_DATA"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
