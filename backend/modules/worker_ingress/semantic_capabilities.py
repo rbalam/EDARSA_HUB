@@ -1690,7 +1690,7 @@ def _capability_contract_details(code: str, meta: Mapping[str, Any]) -> dict[str
             "action_modes": action_modes,
             "action_required_constraints": {
                 "INSPECT_RESERVATIONS": [],
-                "GET": ["prepared_id"],
+                "GET": ["prepared_id|handoff_id|request_key"],
                 "RESERVE": ["request_key", "paths", "base_head_sha", "source_sha256"],
                 "RELEASE_RESERVATION": ["reservation_id", "reason"],
                 "PREPARE": ["request_key", "base_head_sha", "change_spec", "verification_tests", "rollback_plan"],
@@ -1716,6 +1716,7 @@ def _capability_contract_details(code: str, meta: Mapping[str, Any]) -> dict[str
                 "prepared_package_executable": False,
                 "auto_publish": False,
                 "get_verifies_package_digest_and_live_source_sha": True,
+                "get_supports_handoff_id_and_request_key_lookup": True,
                 "release_owner_or_superadmin_only": True,
                 "production_allowed": False,
             },
@@ -3280,6 +3281,8 @@ def _prepared_change_lifecycle_submitter(
                 str(constraints.get("prepared_id") or ""),
                 current_user=current_user,
                 domain=str(clean_req.get("bounded_context") or "") or None,
+                handoff_id=str(constraints.get("handoff_id") or "") or None,
+                request_key=str(constraints.get("request_key") or "") or None,
                 state_root=ingress_service.STATE_ROOT,
                 repo_root=ingress_service.REPO_ROOT,
             )

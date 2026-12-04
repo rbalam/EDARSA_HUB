@@ -4618,17 +4618,49 @@ def _validate_gate_paths_and_hashes(
         str(k).strip().lstrip("./"): str(v).strip().lower()
         for k, v in (source_sha256.items() if isinstance(source_sha256, Mapping) else ())
     }
+    def _git_head_blob_bytes(rel_path: str) -> tuple[bool, bytes | None]:
+        if not (repo_root / ".git").exists():
+            return False, None
+        chk = subprocess.run(
+            ["git", "-C", str(repo_root), "cat-file", "-e", f"HEAD:{rel_path}"],
+            capture_output=True, check=False, timeout=10,
+        )
+        if chk.returncode != 0:
+            return False, None
+        blob = subprocess.run(
+            ["git", "-C", str(repo_root), "cat-file", "blob", f"HEAD:{rel_path}"],
+            capture_output=True, check=False, timeout=10,
+        )
+        if blob.returncode != 0:
+            return False, None
+        return True, blob.stdout
+
     verified_sha: dict[str, str] = {}
     for rel in clean_paths:
         target = repo_root / rel
+        in_head, head_bytes = _git_head_blob_bytes(rel)
         if target.is_file():
             actual = hashlib.sha256(target.read_bytes()).hexdigest()
             exp = supplied_sha.get(rel)
             if not exp or not re.fullmatch(r"[0-9a-f]{64}", exp):
+                if (repo_root / ".git").exists() and not in_head:
+                    # Untracked local draft file in shared checkout while absent in HEAD -> new file relative to HEAD
+                    continue
                 raise GateAuthorizationError(f"AUTHORIZATION_SOURCE_SHA256_REQUIRED:{rel}")
             if exp != actual:
+                if in_head and head_bytes is not None and hashlib.sha256(head_bytes).hexdigest() == exp:
+                    verified_sha[rel] = exp
+                    continue
                 raise GateAuthorizationError(f"AUTHORIZATION_SOURCE_SHA256_STALE:{rel}")
             verified_sha[rel] = actual
+        elif in_head and head_bytes is not None:
+            actual_head = hashlib.sha256(head_bytes).hexdigest()
+            exp = supplied_sha.get(rel)
+            if not exp or not re.fullmatch(r"[0-9a-f]{64}", exp):
+                raise GateAuthorizationError(f"AUTHORIZATION_SOURCE_SHA256_REQUIRED:{rel}")
+            if exp != actual_head:
+                raise GateAuthorizationError(f"AUTHORIZATION_SOURCE_SHA256_STALE:{rel}")
+            verified_sha[rel] = actual_head
         else:
             if rel in supplied_sha and supplied_sha[rel]:
                 raise GateAuthorizationError(f"AUTHORIZATION_NEW_FILE_SHA256_UNEXPECTED:{rel}")
@@ -6355,6 +6387,15 @@ def _normalize_reservation_paths(
     verified_sha: dict[str, str] = {}
     for rel in clean_paths:
         target = repo_root / rel
+        in_head = False
+        head_sha_val = None
+        if (repo_root / ".git").exists():
+            chk_h = subprocess.run(["git", "-C", str(repo_root), "cat-file", "-e", f"HEAD:{rel}"], capture_output=True, check=False, timeout=10)
+            if chk_h.returncode == 0:
+                blob_h = subprocess.run(["git", "-C", str(repo_root), "cat-file", "blob", f"HEAD:{rel}"], capture_output=True, check=False, timeout=10)
+                if blob_h.returncode == 0:
+                    in_head = True
+                    head_sha_val = hashlib.sha256(blob_h.stdout).hexdigest()
         if target.is_file():
             actual = hashlib.sha256(target.read_bytes()).hexdigest()
             exp = supplied_sha.get(rel)
@@ -6362,8 +6403,19 @@ def _normalize_reservation_paths(
                 if not re.fullmatch(r"[0-9a-f]{64}", exp):
                     raise GateAuthorizationError(f"RESERVATION_SOURCE_SHA256_INVALID:{rel}")
                 if exp != actual:
+                    if in_head and head_sha_val == exp:
+                        verified_sha[rel] = exp
+                        continue
                     raise GateAuthorizationError(f"RESERVATION_SOURCE_SHA256_STALE:{rel}")
             verified_sha[rel] = actual
+        elif in_head and head_sha_val is not None:
+            exp = supplied_sha.get(rel)
+            if exp is not None and exp != "":
+                if not re.fullmatch(r"[0-9a-f]{64}", exp):
+                    raise GateAuthorizationError(f"RESERVATION_SOURCE_SHA256_INVALID:{rel}")
+                if exp != head_sha_val:
+                    raise GateAuthorizationError(f"RESERVATION_SOURCE_SHA256_STALE:{rel}")
+            verified_sha[rel] = head_sha_val
         else:
             if rel in supplied_sha and supplied_sha[rel]:
                 raise GateAuthorizationError(f"RESERVATION_NEW_FILE_SHA256_UNEXPECTED:{rel}")
@@ -6871,6 +6923,39 @@ def _validate_prepared_change_spec_against_repo(
         if rel_path in virtual_files:
             live_text = virtual_files[rel_path]
             file_exists = True
+        elif (repo_root / ".git").exists():
+            head_ref = str(base_head_sha or "").strip().lower()
+            if not re.fullmatch(r"[0-9a-f]{40}", head_ref):
+                head_ref = "HEAD"
+            chk_git = subprocess.run(
+                ["git", "-C", str(repo_root), "cat-file", "-e", f"{head_ref}:{rel_path}"],
+                capture_output=True, check=False, timeout=10,
+            )
+            if chk_git.returncode == 0:
+                blob_git = subprocess.run(
+                    ["git", "-C", str(repo_root), "cat-file", "blob", f"{head_ref}:{rel_path}"],
+                    capture_output=True, check=False, timeout=10,
+                )
+                if blob_git.returncode == 0:
+                    head_raw = blob_git.stdout
+                    head_sha = hashlib.sha256(head_raw).hexdigest()
+                    disk_sha = hashlib.sha256(disk_path.read_bytes()).hexdigest() if disk_path.is_file() else None
+                    raw_hint = item.get("source_sha256") if item.get("source_sha256") is not None else item.get("expected_sha256")
+                    hint_sha = str(raw_hint or "").strip().lower()
+                    if disk_path.is_file() and disk_sha == hint_sha:
+                        live_text = disk_path.read_text(encoding="utf-8")
+                        initial_shas[rel_path] = disk_sha
+                    else:
+                        live_text = head_raw.decode("utf-8")
+                        initial_shas[rel_path] = head_sha
+                    file_exists = True
+                else:
+                    live_text = ""
+                    file_exists = False
+            else:
+                # Absent in committed HEAD/base_head_sha: treat as new file even if untracked draft exists locally
+                live_text = ""
+                file_exists = False
         elif disk_path.is_file():
             live_text = disk_path.read_text(encoding="utf-8")
             file_exists = True
@@ -7114,6 +7199,21 @@ def register_prepared_change_package(
 
     raw_handoff = str(constraints.get("handoff_id") or "").strip()
     handoff_id = _safe_id(raw_handoff) if raw_handoff else None
+    if raw_handoff and not handoff_id:
+        raise GateAuthorizationError("PREPARED_HANDOFF_ID_INVALID")
+    if handoff_id:
+        ho_path_check = qroot / "maintenance" / "handoffs" / f"{handoff_id}.json"
+        if not ho_path_check.is_file():
+            raise GateAuthorizationError("PREPARED_HANDOFF_NOT_FOUND")
+        ho_doc_check = _read_json_safe(ho_path_check)
+        if not isinstance(ho_doc_check, dict) or ho_doc_check.get("handoff_id") != handoff_id:
+            raise GateAuthorizationError("PREPARED_HANDOFF_NOT_FOUND")
+        ho_domains = {
+            str(ho_doc_check.get("source_domain") or "").strip().upper(),
+            str(ho_doc_check.get("target_domain") or "").strip().upper(),
+        }
+        if domain not in ho_domains:
+            raise GateAuthorizationError("PREPARED_HANDOFF_DOMAIN_MISMATCH")
     supplied_res_id = _safe_id(str(constraints.get("reservation_id") or "")) if constraints.get("reservation_id") else None
     want_reserve = bool(constraints.get("reserve_files", False))
 
@@ -7149,6 +7249,20 @@ def register_prepared_change_package(
                     continue
                 if str(doc.get("domain") or "").upper() == domain and str(doc.get("request_key") or "") == raw_key:
                     if str(doc.get("package_sha256") or "") == package_sha256:
+                        if not dry_run and handoff_id:
+                            if not doc.get("handoff_id"):
+                                doc["handoff_id"] = handoff_id
+                                _atomic_write_json(p, doc)
+                            _associate_prepared_id_with_handoff(
+                                handoff_id=handoff_id,
+                                prepared_id=str(doc["prepared_id"]),
+                                package_sha256=package_sha256,
+                                request_key=raw_key,
+                                expires_at_utc=str(doc.get("expires_at_utc") or exp_str),
+                                actor=actor,
+                                state_root=qroot,
+                                now_str=now_str,
+                            )
                         return {
                             "schema": SCHEMA_PREPARED_CHANGE,
                             "status": "EXISTS",
@@ -7282,6 +7396,17 @@ def register_prepared_change_package(
             ],
         }
         _atomic_write_json(pdir / f"{prepared_id}.json", doc)
+        if handoff_id:
+            _associate_prepared_id_with_handoff(
+                handoff_id=handoff_id,
+                prepared_id=prepared_id,
+                package_sha256=package_sha256,
+                request_key=raw_key,
+                expires_at_utc=exp_str,
+                actor=actor,
+                state_root=qroot,
+                now_str=now_str,
+            )
         return {
             **doc,
             "duplicate_prevented": False,
@@ -7299,25 +7424,203 @@ def register_prepared_change_package(
             fcntl.flock(lock_fh.fileno(), fcntl.LOCK_UN)
 
 
-def get_prepared_change_package(
+def _associate_prepared_id_with_handoff(
+    *,
+    handoff_id: str,
     prepared_id: str,
+    package_sha256: str,
+    request_key: str,
+    expires_at_utc: str,
+    actor: Mapping[str, Any],
+    state_root: Path,
+    now_str: str,
+) -> None:
+    """Non-destructively attach prepared_id metadata to an existing canonical handoff (never duplicates)."""
+    ho_path = state_root / "maintenance" / "handoffs" / f"{handoff_id}.json"
+    if not ho_path.is_file():
+        return
+    ho_doc = _read_json_safe(ho_path)
+    if not isinstance(ho_doc, dict) or ho_doc.get("handoff_id") != handoff_id:
+        return
+    if (
+        ho_doc.get("linked_prepared_id") == prepared_id
+        and ho_doc.get("linked_prepared_sha256") == package_sha256
+    ):
+        return
+    ho_doc["linked_prepared_id"] = prepared_id
+    ho_doc["linked_prepared_sha256"] = package_sha256
+    ho_doc["linked_prepared_request_key"] = request_key
+    ho_doc["linked_prepared_expires_at_utc"] = expires_at_utc
+    ho_doc["linked_prepared_at_utc"] = now_str
+    ho_doc["updated_at_utc"] = now_str
+    history = ho_doc.get("history") if isinstance(ho_doc.get("history"), list) else []
+    history.append({
+        "at_utc": now_str,
+        "event": "PREPARED_CHANGE_LINKED",
+        "lifecycle_state": ho_doc.get("lifecycle_state"),
+        "details": {
+            "prepared_id": prepared_id,
+            "package_sha256": package_sha256,
+            "request_key": request_key,
+            "actor_email": actor.get("email"),
+        },
+    })
+    ho_doc["history"] = history[-100:]
+    _atomic_write_json(ho_path, ho_doc)
+
+
+def resolve_prepared_change_id(
+    *,
+    prepared_id: str | None = None,
+    handoff_id: str | None = None,
+    request_key: str | None = None,
+    domain: str | None = None,
+    state_root: Path | None = None,
+    now_utc: datetime | None = None,
+) -> tuple[str, str]:
+    """Resolve a canonical prepared_id deterministically from prepared_id, handoff_id, or request_key (fail-closed)."""
+    clean_pid = _safe_id(str(prepared_id or ""))
+    if clean_pid:
+        return clean_pid, "prepared_id"
+
+    clean_hid = _safe_id(str(handoff_id or ""))
+    clean_rk = str(request_key or "").strip()
+    if clean_rk and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:/-]{2,120}", clean_rk):
+        raise GateAuthorizationError("PREPARED_REQUEST_KEY_INVALID")
+
+    if not clean_hid and not clean_rk:
+        raise GateAuthorizationError("PREPARED_ID_REQUIRED")
+
+    qroot = state_root or (Path(os.environ.get("EDARSAHUB_ROOT", "/app")) / ".git" / "universal-worker-queue")
+    pdir = _prepared_changes_dir(qroot)
+    clean_dom = str(domain or "").strip().upper()
+    now = now_utc or datetime.now(timezone.utc)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=timezone.utc)
+
+    def _is_active(d: Mapping[str, Any]) -> bool:
+        if str(d.get("status") or "").upper() != "PREPARED":
+            return False
+        exp_dt = _parse_iso_utc_dt(d.get("expires_at_utc"))
+        return exp_dt is not None and exp_dt > now
+
+    # Fast canonical lookup via handoff.linked_prepared_id first when handoff_id supplied
+    candidates_by_id: dict[str, dict[str, Any]] = {}
+    if clean_hid:
+        ho_doc = _read_json_safe(qroot / "maintenance" / "handoffs" / f"{clean_hid}.json")
+        if isinstance(ho_doc, dict):
+            linked_pid = _safe_id(str(ho_doc.get("linked_prepared_id") or ""))
+            if linked_pid:
+                linked_doc = _read_json_safe(pdir / f"{linked_pid}.json")
+                if isinstance(linked_doc, dict) and linked_doc.get("schema") == SCHEMA_PREPARED_CHANGE:
+                    candidates_by_id[linked_pid] = linked_doc
+
+    if pdir.is_dir():
+        for p in sorted(pdir.glob("*.json")):
+            doc = _read_json_safe(p)
+            if not isinstance(doc, dict) or doc.get("schema") != SCHEMA_PREPARED_CHANGE:
+                continue
+            pid = str(doc.get("prepared_id") or p.stem)
+            if clean_hid and str(doc.get("handoff_id") or "") == clean_hid:
+                if clean_rk and str(doc.get("request_key") or "") != clean_rk:
+                    continue
+                candidates_by_id[pid] = doc
+            elif not clean_hid and clean_rk and str(doc.get("request_key") or "") == clean_rk:
+                candidates_by_id[pid] = doc
+
+    if not candidates_by_id:
+        raise GateAuthorizationError("PREPARED_CHANGE_NOT_FOUND")
+
+    all_docs = list(candidates_by_id.values())
+    if clean_dom:
+        dom_docs = [d for d in all_docs if str(d.get("domain") or "").upper() == clean_dom]
+        if not dom_docs:
+            raise GateAuthorizationError("PREPARED_DOMAIN_MISMATCH")
+        all_docs = dom_docs
+
+    active_docs = [d for d in all_docs if _is_active(d)]
+    pool = active_docs if active_docs else all_docs
+    if len(pool) > 1:
+        raise GateAuthorizationError("PREPARED_CHANGE_AMBIGUOUS")
+
+    chosen = str(pool[0].get("prepared_id") or "")
+    resolved_by = "handoff_id" if clean_hid else "request_key"
+    return chosen, resolved_by
+
+
+def list_active_prepared_changes_for_domain(
+    domain: str,
+    *,
+    state_root: Path | None = None,
+    now_utc: datetime | None = None,
+    limit: int = 20,
+) -> list[dict[str, Any]]:
+    """Return read-only metadata summary of active PREPARED packages for a domain (for get_go_context)."""
+    clean_dom = str(domain or "").strip().upper()
+    if not clean_dom:
+        return []
+    qroot = state_root or (Path(os.environ.get("EDARSAHUB_ROOT", "/app")) / ".git" / "universal-worker-queue")
+    pdir = _prepared_changes_dir(qroot)
+    if not pdir.is_dir():
+        return []
+    now = now_utc or datetime.now(timezone.utc)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=timezone.utc)
+    items: list[dict[str, Any]] = []
+    for p in sorted(pdir.glob("*.json")):
+        doc = _read_json_safe(p)
+        if not isinstance(doc, dict) or doc.get("schema") != SCHEMA_PREPARED_CHANGE:
+            continue
+        if str(doc.get("domain") or "").upper() != clean_dom:
+            continue
+        if str(doc.get("status") or "").upper() != "PREPARED":
+            continue
+        exp_dt = _parse_iso_utc_dt(doc.get("expires_at_utc"))
+        if exp_dt is None or exp_dt <= now:
+            continue
+        items.append({
+            "prepared_id": doc.get("prepared_id"),
+            "request_key": doc.get("request_key"),
+            "handoff_id": doc.get("handoff_id"),
+            "package_sha256": doc.get("package_sha256"),
+            "base_head_sha": doc.get("base_head_sha"),
+            "target_paths": list(doc.get("target_paths") or []),
+            "reservation_id": doc.get("reservation_id"),
+            "status": "PREPARED",
+            "expires_at_utc": doc.get("expires_at_utc"),
+            "created_at_utc": doc.get("created_at_utc"),
+            "executable": False,
+            "production_allowed": False,
+        })
+    items.sort(key=lambda x: str(x.get("created_at_utc") or ""), reverse=True)
+    return items[:max(1, int(limit))]
+
+
+def get_prepared_change_package(
+    prepared_id: str = "",
     *,
     current_user: Mapping[str, Any] | None,
     domain: str | None = None,
+    handoff_id: str | None = None,
+    request_key: str | None = None,
     state_root: Path | None = None,
     repo_root: Path | None = None,
     verify_integrity: bool = True,
     identity_resolver: Any = None,
     now_utc: datetime | None = None,
 ) -> dict[str, Any]:
-    """Retrieve a non-executable PREPARED change package by ID with cryptographic SHA-256 integrity verification."""
+    """Retrieve a non-executable PREPARED change package by prepared_id, handoff_id, or request_key with SHA-256 verification."""
     _validate_authorized_actor_identity(current_user, identity_resolver=identity_resolver)
-    clean_id = _safe_id(prepared_id)
-    if not clean_id:
-        raise GateAuthorizationError("PREPARED_ID_REQUIRED")
-
     qroot = state_root or (Path(os.environ.get("EDARSAHUB_ROOT", "/app")) / ".git" / "universal-worker-queue")
     rroot = repo_root or Path(os.environ.get("EDARSAHUB_ROOT", "/app"))
+    clean_id, resolved_by = resolve_prepared_change_id(
+        prepared_id=prepared_id,
+        handoff_id=handoff_id,
+        request_key=request_key,
+        domain=domain,
+        state_root=qroot,
+        now_utc=now_utc,
+    )
     doc = _read_json_safe(_prepared_changes_dir(qroot) / f"{clean_id}.json")
     if not isinstance(doc, dict) or doc.get("schema") != SCHEMA_PREPARED_CHANGE:
         raise GateAuthorizationError("PREPARED_CHANGE_NOT_FOUND")
@@ -7354,17 +7657,32 @@ def get_prepared_change_package(
 
     live_sha_intact = True
     live_drift_paths: list[str] = []
+    after_shas_map = doc.get("after_sha256") if isinstance(doc.get("after_sha256"), Mapping) else {}
     if verify_integrity and rroot.is_dir():
         for rel, exp_sha in (doc.get("source_sha256") or {}).items():
             fp = rroot / rel
-            if not fp.is_file() or hashlib.sha256(fp.read_bytes()).hexdigest() != str(exp_sha).lower():
-                live_sha_intact = False
-                live_drift_paths.append(rel)
+            exp_low = str(exp_sha).lower()
+            disk_sha = hashlib.sha256(fp.read_bytes()).hexdigest() if fp.is_file() else None
+            if disk_sha == exp_low:
+                continue
+            # If the shared checkout already holds this exact package's staged target output (after_sha256),
+            # verify the canonical committed HEAD blob still matches source_sha256 (fail-closed on any real drift).
+            target_after = str(after_shas_map.get(rel) or "").strip().lower()
+            if disk_sha and target_after and disk_sha == target_after and (rroot / ".git").exists():
+                blob = subprocess.run(
+                    ["git", "-C", str(rroot), "cat-file", "blob", f"HEAD:{rel}"],
+                    capture_output=True, check=False, timeout=10,
+                )
+                if blob.returncode == 0 and hashlib.sha256(blob.stdout).hexdigest() == exp_low:
+                    continue
+            live_sha_intact = False
+            live_drift_paths.append(rel)
 
     return {
         "schema": SCHEMA_PREPARED_CHANGE,
         "found": True,
         "prepared_id": clean_id,
+        "resolved_by": resolved_by,
         "status": effective_status,
         "expired": expired,
         "executable": False,
@@ -7529,6 +7847,8 @@ def preflight_prepared_change_lifecycle(
             str(constraints.get("prepared_id") or ""),
             current_user=current_user,
             domain=domain or None,
+            handoff_id=str(constraints.get("handoff_id") or "") or None,
+            request_key=str(constraints.get("request_key") or "") or None,
             state_root=qroot,
             repo_root=rroot,
             identity_resolver=identity_resolver,

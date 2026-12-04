@@ -913,6 +913,8 @@ def submit_objective(
                 "reservation",
                 "reservation_release",
                 "handoff_id",
+                "request_key",
+                "resolved_by",
             ):
                 if extra_key in result:
                     out_prep[extra_key] = result.get(extra_key)
@@ -2700,6 +2702,10 @@ def resolve_go_context(
         },
         "gate_dependencies": gate_dependencies,
         "cross_domain_handoffs": cross_domain_handoffs,
+        "prepared_changes": (
+            __import__("tools.mirror_sync.worker_lifecycle_recovery", fromlist=["list_active_prepared_changes_for_domain"])
+            .list_active_prepared_changes_for_domain(domain_upper, state_root=STATE_ROOT)
+        ),
         "continuity": continuity,
         "policy_tier": policy_tier,
         "mutation_allowed": mutation_allowed,

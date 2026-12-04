@@ -216,6 +216,18 @@ _CAPABILITIES: Mapping[str, DomainCapabilitySpec] = {
         data_classification=DataClassification.FINANCIAL_PRIVATE,
         tool_codes=('edarsahub_sql_read', 'hr_read', 'payroll_read', 'ai_inference'),
     ),
+    'WORKER_PREPARED_PACKAGE_EXCHANGE': DomainCapabilitySpec(
+        code='WORKER_PREPARED_PACKAGE_EXCHANGE',
+        display_name_es='Intercambio autenticado de paquetes preparados entre agentes (PREPARE/GET)',
+        domain='WORKER_CONTROL_PLANE',
+        procedure='worker-prepared-package-exchange',
+        required_permission='RBAC_ADMIN',
+        risk=RiskLevel.R2,
+        data_classification=DataClassification.INTERNAL,
+        tool_codes=('worker_ingress_prepare', 'worker_ingress_get', 'worker_consent_request'),
+        side_effect=True,
+        approval_required=True,
+    ),
 }
 
 
