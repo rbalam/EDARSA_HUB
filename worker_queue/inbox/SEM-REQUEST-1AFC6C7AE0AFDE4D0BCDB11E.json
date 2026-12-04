@@ -1,0 +1,54 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/catalogos_workflow_sql/",
+          "backend/modules/catalogos_workflow_compat/",
+          "backend/core/communications/",
+          "backend/modules/catalogo_ampliado/"
+        ],
+        "search_terms": [
+          "solicitud",
+          "aprobar",
+          "rechazar",
+          "liberar",
+          "historial",
+          "Sistema_Tareas",
+          "whatsapp",
+          "idempotencia",
+          "notificacion",
+          "autorizacion"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-1AFC6C7AE0AFDE4D0BCDB11E",
+  "mode": "READ_ONLY",
+  "objective": "GATE1B: identificar contratos reutilizables de solicitudes, autorizaciones, liberación, tareas, historial, segregación de funciones y notificaciones multicanal para correcciones contextuales de entradas SoftRestaurant. Identificar permisos por empresa/sucursal, actor autenticado, idempotencia y transición de estado desde correo y WhatsApp. Sin modificaciones.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_DOCUMENT_EDITION",
+    "conflict_domains": [
+      "FIN_DOCUMENT_EDITION"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
