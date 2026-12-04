@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "1e632785aefb431e614e27081e77b667ac9a4f35",
-  "generated_at_utc": "2026-12-04T08:45:13Z",
+  "generated_at_utc": "2026-12-04T08:46:34Z",
   "history": {
     "done_total_local": 3107,
     "pending_total_local": 0,
@@ -16,55 +16,55 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 3490,
+      "age_seconds": 3570,
       "job_id": "SEM-REQUEST-901F5784B96291F116551571",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 345,
+      "age_seconds": 425,
       "job_id": "WORKER-M4-COMPRAS-PYTEST-SUITE-HERMETIC-FIX-R2",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3480,
+      "age_seconds": 3560,
       "job_id": "WORKER-M4-COMPRAS-SQL-PROFILE-PYTEST-SUITE-R1",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3332,
+      "age_seconds": 3413,
       "job_id": "WORKER-M4-E2E-COMPRAS-PYTEST-SUITE-READONLY-R1",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1856,
+      "age_seconds": 1937,
       "job_id": "WORKER-M4-E2E-COMPRAS-PYTEST-SUITE-READONLY-R2",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 239,
+      "age_seconds": 319,
       "job_id": "WORKER-M4-E2E-COMPRAS-PYTEST-SUITE-READONLY-R3",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3285,
+      "age_seconds": 3365,
       "job_id": "WORKER-M4-E2E-COMPRAS-SQL-METADATA-READONLY-R1",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3330,
+      "age_seconds": 3410,
       "job_id": "WORKER-M4-E2E-REPO-SHA256-AUDIT-READONLY-R1",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1978,
+      "age_seconds": 2058,
       "job_id": "WORKER-M4-READONLY-PYTEST-ISOLATED-WORKTREE-R1",
       "reason": null,
       "state": "RESULT_READY"
@@ -84,8 +84,8 @@
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-04T08:44:52Z",
-    "last_receive_utc": "2026-12-04T08:44:47Z",
+    "last_cycle_utc": "2026-12-04T08:46:21Z",
+    "last_receive_utc": "2026-12-04T08:46:16Z",
     "last_terminal_utc": "2026-12-04T08:41:14Z",
     "pid": "536403",
     "runtime_fingerprint": {
