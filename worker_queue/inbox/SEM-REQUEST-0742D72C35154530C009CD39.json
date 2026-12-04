@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/worker_ingress/",
+          "tools/mirror_sync/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "REPOSITORY_CONTRACT_AUDIT_BOUNDED",
+          "repository_contract_audit",
+          "matched_files",
+          "source_sha256",
+          "git_blob_sha"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-0742D72C35154530C009CD39",
+  "mode": "READ_ONLY",
+  "objective": "Auditoría READ_ONLY para identificar el módulo propietario que ejecuta REPOSITORY_CONTRACT_AUDIT_BOUNDED y serializa la evidencia de archivos. Determinar si puede exponer source_sha256 y Git blob SHA desde el checkout canónico, sin abrir un mecanismo paralelo ni modificar código. Devolver rutas propietarias, pruebas y dependencias.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
