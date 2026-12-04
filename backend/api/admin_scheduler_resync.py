@@ -1720,7 +1720,6 @@ async def listar_catalogo_sync(
     }
 
 
-@router.post("/resync/retry/{log_id}")
 def listar_resync_fallidos_pendientes(
     limite: int = 100,
 ) -> List[Dict[str, Any]]:
@@ -1751,6 +1750,7 @@ def listar_resync_fallidos_pendientes(
     return rows or []
 
 
+@router.post("/resync/retry/{log_id}")
 async def reintentar_resync_fallido(
     log_id: int,
     background_tasks: BackgroundTasks,

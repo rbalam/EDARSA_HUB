@@ -1,6 +1,8 @@
 from core.unidades_service import UnidadesService
 from core.corporate_filters.service import CorporateFilterService
-from fastapi import APIRouter, Query, Body
+from fastapi import APIRouter, Query, Body, Depends, HTTPException
+from core.security import get_current_user
+from core.rbac_helper_sql import es_admin
 from typing import Dict, Any, List, Optional
 import os
 import logging
@@ -397,8 +399,14 @@ async def resolve(payload: Dict[str, Any] = Body(...)):
 # Endpoints Admin Versiones Sistemas
 # ============================================================
 
+def _require_corporate_filters_admin(current_user: Dict[str, Any] = Depends(get_current_user)) -> Dict[str, Any]:
+    if not es_admin(current_user):
+        raise HTTPException(status_code=403, detail="Solo administradores pueden gestionar versiones de sistemas")
+    return current_user
+
+
 @router.get("/admin/versiones-sistemas")
-async def listar_versiones_sistemas():
+async def listar_versiones_sistemas(current_user: Dict[str, Any] = Depends(_require_corporate_filters_admin)):
     if not table_exists("Sistema_VersionesSistemas"):
         return {"success": False, "message": "Tabla no existe", "data": []}
     sql = "SELECT sistema_version_id, tipo_sistema, nombre_sistema, version_sistema, descripcion, proveedor, motor_base_datos, es_version_default, activo, created_at FROM Sistema_VersionesSistemas ORDER BY tipo_sistema, version_sistema"
@@ -406,7 +414,7 @@ async def listar_versiones_sistemas():
 
 
 @router.get("/admin/servidores-versiones")
-async def listar_servidores_con_versiones():
+async def listar_servidores_con_versiones(current_user: Dict[str, Any] = Depends(_require_corporate_filters_admin)):
     if object_exists("vw_Servidores_Conexiones_Versiones", "V"):
         sql = "SELECT servidor_conexion_id, nombre, tipo_sistema, host, database_name, activo, sistema_version_id, nombre_sistema, version_sistema, es_version_default, version_activa FROM vw_Servidores_Conexiones_Versiones ORDER BY tipo_sistema, nombre"
     else:
@@ -415,7 +423,10 @@ async def listar_servidores_con_versiones():
 
 
 @router.post("/admin/versiones-sistemas")
-async def crear_version_sistema(payload: Dict[str, Any] = Body(...)):
+async def crear_version_sistema(
+    payload: Dict[str, Any] = Body(...),
+    current_user: Dict[str, Any] = Depends(_require_corporate_filters_admin),
+):
     tipo = safe_sql_literal(payload.get("tipo_sistema") or "")
     nombre = safe_sql_literal(payload.get("nombre_sistema") or tipo)
     version = safe_sql_literal(payload.get("version_sistema") or "")
@@ -429,7 +440,11 @@ async def crear_version_sistema(payload: Dict[str, Any] = Body(...)):
 
 
 @router.put("/admin/versiones-sistemas/{sistema_version_id}")
-async def actualizar_version_sistema(sistema_version_id: str, payload: Dict[str, Any] = Body(...)):
+async def actualizar_version_sistema(
+    sistema_version_id: str,
+    payload: Dict[str, Any] = Body(...),
+    current_user: Dict[str, Any] = Depends(_require_corporate_filters_admin),
+):
     allowed = ["nombre_sistema", "version_sistema", "descripcion", "proveedor", "motor_base_datos", "es_version_default", "activo", "observaciones"]
     updates = []
     for f in allowed:
@@ -450,7 +465,11 @@ async def actualizar_version_sistema(sistema_version_id: str, payload: Dict[str,
 
 
 @router.put("/admin/servidores/{servidor_conexion_id}/version")
-async def asignar_version_a_servidor(servidor_conexion_id: str, payload: Dict[str, Any] = Body(...)):
+async def asignar_version_a_servidor(
+    servidor_conexion_id: str,
+    payload: Dict[str, Any] = Body(...),
+    current_user: Dict[str, Any] = Depends(_require_corporate_filters_admin),
+):
     version_id = safe_sql_literal(payload.get("sistema_version_id") or "")
     if not version_id:
         return {"success": False, "message": "sistema_version_id obligatorio"}

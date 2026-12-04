@@ -881,8 +881,8 @@ async def update_user_permissions(user_id: str, permissions: Dict, current_user:
 @router.get("/roles/modulos")
 async def get_modulos_disponibles(current_user: Dict = Depends(get_user_dual)):
     """Obtiene la lista de módulos disponibles para asignar permisos."""
-    # Permitir acceso a SuperAdministrador y Administrador
-    if current_user['role'] not in ['SuperAdministrador', 'Administrador']:
+    from core.rbac_helper_sql import es_admin
+    if not es_admin(current_user):
         from fastapi import HTTPException
         raise HTTPException(status_code=403, detail="No autorizado")
     return MODULOS_DISPONIBLES

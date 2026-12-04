@@ -329,7 +329,7 @@ class RBACSQLService:
         if not usuario_id:
             return False
 
-        return bool(fetch_one_dict("""
+        row = fetch_one_dict("""
             SELECT TOP 1 1 AS permitido
             FROM dbo.Usuario_RolesAsignacion AS ura
             INNER JOIN dbo.Usuario_Roles AS r
@@ -338,7 +338,85 @@ class RBACSQLService:
               AND UPPER(LTRIM(RTRIM(r.CodigoRol))) = 'SUPERADMIN'
               AND ISNULL(ura.Activo, 1) = 1
               AND ISNULL(r.Activo, 1) = 1
-        """, [usuario_id]))
+        """, [usuario_id])
+        return bool((row or {}).get("permitido"))
+
+    @staticmethod
+    def _has_supremum_permission(usuario_id, normalized_permission):
+        """Garantiza en SQL que SUPERADMIN nunca tenga menos permisos que otro rol activo,
+        respetando cualquier restriccion explicita activa (Activo=1 AND Permitido=0)."""
+        if not RBACSQLService._has_superadmin_role(usuario_id):
+            return False
+
+        row = fetch_one_dict("""
+            SELECT TOP 1 1 AS permitido
+            FROM dbo.Usuario_PermisosRolModulo AS prm
+            INNER JOIN dbo.Usuario_Roles AS r
+                ON r.RolID = prm.RolID
+               AND ISNULL(r.Activo, 1) = 1
+            INNER JOIN dbo.Usuario_Modulos AS m
+                ON m.ModuloID = prm.ModuloID
+               AND ISNULL(m.Activo, 1) = 1
+            INNER JOIN dbo.Usuario_Acciones AS a
+                ON a.AccionID = prm.AccionID
+               AND ISNULL(a.Activo, 1) = 1
+            WHERE ISNULL(prm.Activo, 1) = 1
+              AND ISNULL(prm.Permitido, 0) = 1
+              AND UPPER(CONCAT(m.CodigoModulo, '_', a.CodigoAccion)) = UPPER(%s)
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM dbo.Usuario_PermisosRolModulo AS prm_deny
+                  INNER JOIN dbo.Usuario_Roles AS r_deny
+                      ON r_deny.RolID = prm_deny.RolID
+                  WHERE UPPER(LTRIM(RTRIM(r_deny.CodigoRol))) = 'SUPERADMIN'
+                    AND prm_deny.ModuloID = prm.ModuloID
+                    AND prm_deny.AccionID = prm.AccionID
+                    AND ISNULL(prm_deny.Activo, 1) = 1
+                    AND ISNULL(prm_deny.Permitido, 0) = 0
+              )
+        """, [normalized_permission])
+        return bool((row or {}).get("permitido"))
+
+    @staticmethod
+    def _list_supremum_permissions(usuario_id):
+        """Devuelve permisos adicionales activos de cualquier rol activo para SUPERADMIN SQL,
+        excluyendo restricciones explicitas activas (Activo=1 AND Permitido=0)."""
+        if not RBACSQLService._has_superadmin_role(usuario_id):
+            return []
+
+        rows = fetch_all_dict("""
+            SELECT DISTINCT
+                CONCAT(m.CodigoModulo, '_', a.CodigoAccion) AS PermissionCode
+            FROM dbo.Usuario_PermisosRolModulo AS prm
+            INNER JOIN dbo.Usuario_Roles AS r
+                ON r.RolID = prm.RolID
+               AND ISNULL(r.Activo, 1) = 1
+            INNER JOIN dbo.Usuario_Modulos AS m
+                ON m.ModuloID = prm.ModuloID
+               AND ISNULL(m.Activo, 1) = 1
+            INNER JOIN dbo.Usuario_Acciones AS a
+                ON a.AccionID = prm.AccionID
+               AND ISNULL(a.Activo, 1) = 1
+            WHERE ISNULL(prm.Activo, 1) = 1
+              AND ISNULL(prm.Permitido, 0) = 1
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM dbo.Usuario_PermisosRolModulo AS prm_deny
+                  INNER JOIN dbo.Usuario_Roles AS r_deny
+                      ON r_deny.RolID = prm_deny.RolID
+                  WHERE UPPER(LTRIM(RTRIM(r_deny.CodigoRol))) = 'SUPERADMIN'
+                    AND prm_deny.ModuloID = prm.ModuloID
+                    AND prm_deny.AccionID = prm.AccionID
+                    AND ISNULL(prm_deny.Activo, 1) = 1
+                    AND ISNULL(prm_deny.Permitido, 0) = 0
+              )
+            ORDER BY PermissionCode
+        """, [])
+        return [
+            str(r.get("PermissionCode") or "").strip()
+            for r in (rows or [])
+            if str(r.get("PermissionCode") or "").strip()
+        ]
 
     @staticmethod
     def can_access_empresa(usuario_id, empresa_id):
@@ -483,6 +561,15 @@ class RBACSQLService:
         """, [usuario_id, normalized_permission])
 
         if not row or not bool(row.get("permitido")):
+            if RBACSQLService._has_supremum_permission(
+                usuario_id,
+                normalized_permission,
+            ):
+                return {
+                    "permission_code": normalized_permission,
+                    "permitido": True,
+                    "restriccion_sucursal": False,
+                }
             return None
 
         return {
@@ -540,6 +627,12 @@ class RBACSQLService:
 
             if code:
                 permisos.append(code)
+
+        extra = RBACSQLService._list_supremum_permissions(
+            usuario_id
+        )
+        if extra:
+            permisos = sorted(set(permisos) | set(extra))
 
         return permisos
 

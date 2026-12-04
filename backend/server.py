@@ -811,9 +811,8 @@ async def admin_cache_cleanup(
     Args:
         max_age_hours: Máximo de horas para considerar un cache como expirado (default 24h)
     """
-    # Verificar rol de administrador
-    user_role = current_user.get("role", "")
-    if user_role not in ["SuperAdministrador", "Administrador", "Supervisor"]:
+    # Verificar rol de administrador o supervisor (canónico SQL + legacy)
+    if not es_supervisor_o_superior(current_user):
         raise HTTPException(status_code=403, detail="Solo administradores pueden limpiar cache")
 
     result = await cleanup_expired_cache(max_age_hours)
@@ -837,9 +836,7 @@ async def admin_sync_compras_manual(
     Returns:
         Resultado de la sincronización con detalles por servidor
     """
-    # Verificar rol de administrador
-    user_role = current_user.get("role", "")
-    if user_role not in ["SuperAdministrador", "Administrador"]:
+    if not es_admin(current_user):
         raise HTTPException(status_code=403, detail="Solo administradores pueden ejecutar sincronización")
 
     from core.scheduler.jobs.sync_compras_job import run_sync_compras_job
@@ -859,8 +856,7 @@ async def admin_sync_compras_force_unlock(
     Fuerza la liberación de locks de sincronización de compras atascados.
     Uso: cuando un sync falló y dejó el lock activo.
     """
-    user_role = current_user.get("role", "")
-    if user_role not in ["SuperAdministrador", "Administrador"]:
+    if not es_admin(current_user):
         raise HTTPException(status_code=403, detail="Solo administradores pueden liberar locks")
 
     from datetime import datetime
@@ -917,8 +913,7 @@ async def admin_sync_compras_table_counts(
     Retorna conteos de tablas de sincronización Compras/Inventarios en EDARSAHUB.
     Útil para verificar si el sync está llenando las tablas correctamente.
     """
-    user_role = current_user.get("role", "")
-    if user_role not in ["SuperAdministrador", "Administrador"]:
+    if not es_admin(current_user):
         raise HTTPException(status_code=403, detail="Solo administradores")
 
 
@@ -970,8 +965,7 @@ async def admin_sync_compras_validate_columns(
     Valida que existan las columnas esperadas en las tablas de sincronización.
     Compara INFORMATION_SCHEMA.COLUMNS con los campos usados por los MERGE.
     """
-    user_role = current_user.get("role", "")
-    if user_role not in ["SuperAdministrador", "Administrador"]:
+    if not es_admin(current_user):
         raise HTTPException(status_code=403, detail="Solo administradores")
 
 
