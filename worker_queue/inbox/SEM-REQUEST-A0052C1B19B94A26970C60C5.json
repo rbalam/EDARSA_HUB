@@ -1,0 +1,57 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/",
+          "backend/core/",
+          "frontend/src/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "NetPay",
+          "NetLink",
+          "tokenizacion",
+          "payment_token",
+          "payment_intent",
+          "cargo_recurrente",
+          "cuentas_por_cobrar",
+          "Finanzas_CuentasPorCobrar",
+          "cobranza",
+          "payment_webhook",
+          "charge_id",
+          "payment_idempotency",
+          "conciliar_pago"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-A0052C1B19B94A26970C60C5",
+  "mode": "READ_ONLY",
+  "objective": "Gate1D: identificar contratos existentes de cobranza comercial CxC, cargos recurrentes autorizados, tokenización proveedor, TPV virtual y fisica, webhooks, conciliación, reintentos y protección idempotente. No ejecutar cargos ni modificar archivos; distinguir CxP de CxC; preservar NetPay.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_SALES",
+    "conflict_domains": [
+      "BOS_SALES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
