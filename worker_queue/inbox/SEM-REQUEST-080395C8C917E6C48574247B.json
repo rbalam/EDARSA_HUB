@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "tools/mirror_sync/worker_repair_planner.py",
+          "backend/tests/test_worker_repair_planner_canonical_ingress_capability.py",
+          "tools/mirror_sync/worker_cross_domain_handoff.py"
+        ],
+        "search_terms": [
+          "_canonical_job_ingress_recipe",
+          "CANONICAL_INGRESS_IMPORT_ANCHOR_DRIFT",
+          "canonical_import_anchor",
+          "register_handoff_successor",
+          "existing_handoff_id",
+          "HANDOFF_SUCCESSOR_ID_FIELDS_INVALID"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-080395C8C917E6C48574247B",
+  "mode": "READ_ONLY",
+  "objective": "Auditar READ_ONLY la causa raíz de pytest del Worker Repair Planner. Inspeccionar _canonical_job_ingress_recipe y las pruebas que fallan por CANONICAL_INGRESS_IMPORT_ANCHOR_DRIFT; determinar el import anchor real, contrato esperado, causa de drift y corrección mínima segura. Revisar también el contrato de handoffs existentes para asignar executors sin infraestructura paralela. No modificar.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_REPAIR_KNOWLEDGE_LOOP",
+    "conflict_domains": [
+      "WORKER_REPAIR_KNOWLEDGE_LOOP"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
