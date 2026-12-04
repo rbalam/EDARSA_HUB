@@ -1,0 +1,56 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/",
+          "backend/core/",
+          "frontend/src/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "Fiscal_DocumentosEmitidos",
+          "Fiscal_DocumentosEmitidosEstatus",
+          "timbrado",
+          "timbrar",
+          "refacturacion",
+          "autofacturacion",
+          "factura_global",
+          "publico_general",
+          "complemento_pago",
+          "cancelar_cfdi",
+          "facturapi",
+          "facturama"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-379DC36A5C701391AF6900AA",
+  "mode": "READ_ONLY",
+  "objective": "Completar exclusivamente evidencia omitida por truncamiento G1B, sin repetir coincidencias PAC: localizar contratos específicos de emisión fiscal, timbrado, autofacturación, global, sustitución y complementos. Identificar rutas y tablas candidatas, no inferir ausencia fuera del alcance.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_SALES",
+    "conflict_domains": [
+      "BOS_SALES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
