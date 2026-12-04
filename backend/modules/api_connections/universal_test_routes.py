@@ -279,9 +279,22 @@ async def get_api_connection_access_result(
             }
 
         connection_empresa_id = connection_raw.get("EmpresaID")
+        candidate_empresa_ids = []
+        if connection_empresa_id is not None:
+            candidate_empresa_ids.append(connection_empresa_id)
+        elif connection_id:
+            try:
+                from .assignment_repository import list_api_operational_assignments
+                assignments = list_api_operational_assignments(str(connection_id))
+                for item in assignments or []:
+                    eid = item.get("empresa_id")
+                    if eid is not None and eid not in candidate_empresa_ids:
+                        candidate_empresa_ids.append(eid)
+            except Exception:
+                candidate_empresa_ids = []
 
-        if connection_empresa_id is None:
-            logger.warning("[API-UQT] Conexión %s sin EmpresaID", connection_id)
+        if not candidate_empresa_ids:
+            logger.warning("[API-UQT] Conexión %s sin EmpresaID ni asignación en Sistema_EmpresasServidores", connection_id)
             return {
                 "allowed": False,
                 "status_code": 409,
@@ -289,11 +302,11 @@ async def get_api_connection_access_result(
                 "reason": "MISSING_EMPRESAID",
             }
 
-        if not can_access_empresa_sql(usuario_id, connection_empresa_id):
+        if not any(can_access_empresa_sql(usuario_id, eid) for eid in candidate_empresa_ids):
             logger.warning(
-                "[API-UQT] Usuario SQL %s sin acceso a empresa %s",
+                "[API-UQT] Usuario SQL %s sin acceso a empresas %s",
                 usuario_id,
-                connection_empresa_id,
+                candidate_empresa_ids,
             )
             return {
                 "allowed": False,

@@ -1380,6 +1380,9 @@ class ServerCreate(BaseModel):
     categorias: List[str] = []
     departamentos: List[str] = []
     visible_en_operaciones: bool = True  # Por defecto visible
+    active: bool = True
+    activo: Optional[bool] = None
+    empresa_id: Optional[int] = None
     # Consultas SQL opcionales (se pueden configurar después)
     query_inventario: Optional[Dict] = None
     query_ventas: Optional[Dict] = None

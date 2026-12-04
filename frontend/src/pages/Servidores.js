@@ -770,6 +770,7 @@ const Servidores = () => {
     tipos_movimiento: [],
     categorias: [],
     departamentos: [],
+    active: true,
     visible_en_operaciones: true
   });
 
@@ -1054,7 +1055,7 @@ const Servidores = () => {
   };
 
   const testConnection = async () => {
-    if (!formData.host || !formData.database || !formData.username || !formData.password) {
+    if (!formData.name || !formData.host || !formData.database || !formData.username || (!editingServer && !formData.password)) {
       toast.error('Completa todos los campos de conexión');
       return;
     }
@@ -1446,7 +1447,9 @@ const Servidores = () => {
       sucursales: [],
       tipos_movimiento: [],
       categorias: [],
-      departamentos: []
+      departamentos: [],
+      active: true,
+      visible_en_operaciones: true
     });
     setConnectionValid(false);
     setEditingServer(null);
@@ -1471,6 +1474,7 @@ const Servidores = () => {
         tipos_movimiento: detail.tipos_movimiento || [],
         categorias: detail.categorias || [],
         departamentos: detail.departamentos || [],
+        active: detail.active !== false && detail.activo !== false,
         visible_en_operaciones: detail.visible_en_operaciones !== false
       });
       setEditingServer({ ...server, ...detail });
@@ -1485,11 +1489,16 @@ const Servidores = () => {
   const loadApiAssignments = async (apiId) => {
     setLoadingApiAssignments(true);
     try {
-      const [units, assignmentsResponse] = await Promise.all([
-        fetchUnidadesNegocio(),
+      const [estructuraResponse, assignmentsResponse] = await Promise.all([
+        api.get('/sistema/estructura-organizacional'),
         api.get(`/api-connections/${apiId}/assignments`)
       ]);
-      setApiOperationalUnits(units || []);
+      const empresas = (estructuraResponse.data?.empresas || []).map(emp => ({
+        id: Number(emp.id),
+        codigo: emp.codigo,
+        nombre: emp.nombre || emp.codigo || String(emp.id)
+      })).filter(emp => Number.isInteger(emp.id) && emp.id > 0);
+      setApiOperationalUnits(empresas);
       setApiAssignments(assignmentsResponse.data?.data || []);
     } catch (error) {
       console.error('Error cargando asignaciones operativas:', error);
@@ -3846,6 +3855,19 @@ const Servidores = () => {
                   data-testid="server-password-input"
                 />
               </div>
+            </div>
+
+            <div className="flex items-center justify-between rounded-md border border-zinc-200 px-3 py-2">
+              <div>
+                <Label htmlFor="server-active-switch" className="text-sm font-medium">Servidor activo</Label>
+                <p className="text-xs text-zinc-500">Habilita el servidor desde el alta o edición</p>
+              </div>
+              <Switch
+                id="server-active-switch"
+                checked={formData.active !== false}
+                onCheckedChange={(checked) => setFormData({ ...formData, active: checked, activo: checked })}
+                data-testid="server-active-switch"
+              />
             </div>
 
             <div className="bg-blue-50 border border-blue-200 rounded-md p-3">

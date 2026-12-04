@@ -843,11 +843,10 @@ def validate_server_payload(payload: Dict, mode: str = "create") -> Dict:
     
     # Campos requeridos para crear
     if mode == "create":
-        required = ['name', 'system_type', 'host']
-        for field in required:
-            if not payload.get(field) and not payload.get('nombre'):
-                if field == 'name' and payload.get('nombre'):
-                    continue
+        if not (payload.get('name') or payload.get('nombre')):
+            errors.append("Campo requerido faltante: name")
+        for field in ('system_type', 'host'):
+            if not payload.get(field):
                 errors.append(f"Campo requerido faltante: {field}")
     
     # Normalizar system_type
@@ -952,18 +951,36 @@ async def create_server(
     system_type = payload.get('system_type', 'UNKNOWN')
     system_type_normalized = payload.get('system_type_normalized', normalize_system_type(system_type))
     
+    # Resolver activo y EmpresaID opcional (sin exigir IDs canónicos injustificados)
+    raw_activo = payload.get('activo')
+    if raw_activo is None:
+        raw_activo = payload.get('active', True)
+    activo_value = bool(raw_activo)
+
+    raw_empresa_id = payload.get('EmpresaID')
+    if raw_empresa_id is None:
+        raw_empresa_id = payload.get('empresa_id')
+    empresa_id_int = None
+    if raw_empresa_id not in (None, '', 0, '0'):
+        try:
+            candidate_eid = int(raw_empresa_id)
+            if candidate_eid > 0:
+                empresa_id_int = candidate_eid
+        except (TypeError, ValueError):
+            empresa_id_int = None
+
     # Query de inserción SQL
     query = """
     INSERT INTO Servidores_Conexiones (
         id, nombre, system_type, tipo_conexion, host, port, database_name,
         username, password_encrypted, api_url, api_key_encrypted,
         activo, visible_en_operaciones, visible_en_listado, es_editable_ui, es_eliminable_ui,
-        created_at, updated_at, mongodb_id
+        EmpresaID, created_at, updated_at, mongodb_id
     ) VALUES (
         %s, %s, %s, %s, %s, %s, %s,
         %s, %s, %s, %s,
         %s, %s, %s, %s, %s,
-        %s, %s, %s
+        %s, %s, %s, %s
     )
     """
     
@@ -985,11 +1002,12 @@ async def create_server(
         password_to_store,  # FASE 3C: Cifrado
         payload.get('api_url', ''),
         api_key_to_store,  # FASE 3C: Cifrado
-        True,  # activo
+        activo_value,  # permite activar/inactivar desde flujo de alta
         False,  # safe default: operational scope must be mapped before activation
         payload.get('visible_en_listado', True),
         payload.get('es_editable_ui', True),
         payload.get('es_eliminable_ui', True),
+        empresa_id_int,
         now,
         now,
         server_id  # mongodb_id será el mismo inicialmente
@@ -1095,6 +1113,10 @@ async def update_server(
         'database_name': 'database_name',
         'username': 'username',
         'api_url': 'api_url',
+        'activo': 'activo',
+        'active': 'activo',
+        'EmpresaID': 'EmpresaID',
+        'empresa_id': 'EmpresaID',
         'visible_en_operaciones': 'visible_en_operaciones',
         'visible_en_listado': 'visible_en_listado'
     }
