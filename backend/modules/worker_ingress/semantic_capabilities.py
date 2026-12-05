@@ -838,6 +838,10 @@ _DEV_CONTEXT_PATH_OWNERSHIP: dict[str, frozenset[str]] = {
         "backend/database/migrations/20261204_001_frente1_rbac_centro_control_superadmin_catalogos.sql",
         "backend/database/migrations/20261204_001_frente1_rbac_centro_control_superadmin_catalogos_rollback.sql",
     }),
+    "FIN_DOCUMENT_EDITION": frozenset({
+        "backend/database/migrations/20261204_002_fin_document_edition_g3b_persistence.sql",
+        "backend/database/migrations/20261204_002_fin_document_edition_g3b_persistence_rollback.sql",
+    }),
 }
 
 _DEV_SHA256_RE = _g3_re.compile(r"^[0-9a-f]{64}$")
