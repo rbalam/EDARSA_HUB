@@ -394,31 +394,51 @@ class ConfigAsignacionesRepository:
     # =========================================================================
     
     async def listar_almacenes(self, unidad_negocio_pk: str) -> List[Dict]:
-        """
-        Lista almacenes disponibles para una unidad de negocio.
-        Retorna opción "(Todos)" + almacenes del servidor.
-        """
-        resultado = [{"id": "", "nombre": "(Todos los almacenes)"}]
-        
-        # Intentar obtener almacenes desde SQL Server (tablas del servidor)
-        try:
-            # Buscar el server_id asociado a la unidad
-            server_query = """
-                SELECT CAST(id AS VARCHAR(50)) as id, host, db_name
-                FROM Servidores_Conexiones
-                WHERE activo = 1 AND (
-                    CAST(id AS VARCHAR(50)) = %s OR nombre = %s
+        """Lista almacenes canonicos de una unidad desde EDARSAHUB SQL."""
+        resultado = [{"id": "", "nombre": "(Todos los almacenes)", "source": "EDARSAHUB_SQL"}]
+        query = """
+            WITH sucursales_unidad AS (
+                SELECT DISTINCT m.SucursalID
+                FROM dbo.Unidades_Negocio u
+                INNER JOIN dbo.Sistema_SucursalServidorMapeo m
+                    ON LOWER(CONVERT(nvarchar(100), m.ServidorID)) = LOWER(CONVERT(nvarchar(100), u.server_id))
+                   AND ISNULL(m.Activo, 1) = 1
+                   AND (
+                        NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(50), u.sucursal_origen_id))), '')
+                            = NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(50), m.SucursalOrigenID))), '')
+                        OR (
+                            NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(50), u.sucursal_origen_id))), '') IS NULL
+                            AND NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(50), m.SucursalOrigenID))), '') IS NULL
+                        )
+                   )
+                INNER JOIN dbo.Sistema_Sucursales s
+                    ON s.SucursalID = m.SucursalID
+                   AND ISNULL(s.Activo, 1) = 1
+                WHERE (
+                    LOWER(CONVERT(nvarchar(100), u.id)) = LOWER(%s)
+                    OR UPPER(LTRIM(RTRIM(u.codigo))) = UPPER(LTRIM(RTRIM(%s)))
                 )
-            """
-            servers = await _execute_sql_async(server_query, (unidad_negocio_pk, unidad_negocio_pk))
-            
-            if servers:
-                # Por ahora retornar lista vacía de almacenes específicos
-                # La implementación completa requeriría consultar al servidor remoto
-                pass
+                  AND ISNULL(u.activo, 1) = 1
+            )
+            SELECT
+                LTRIM(RTRIM(a.CodigoAlmacen)) AS id,
+                LTRIM(RTRIM(a.CodigoAlmacen)) AS almacen_id,
+                a.AlmacenID AS almacen_pk,
+                a.EmpresaID AS empresa_id,
+                a.SucursalID AS sucursal_id,
+                LTRIM(RTRIM(a.NombreAlmacen)) AS nombre,
+                LTRIM(RTRIM(a.NombreAlmacen)) AS almacen,
+                a.TipoAlmacen AS tipo_almacen,
+                'EDARSAHUB_SQL' AS source
+            FROM dbo.Inventario_Almacenes a
+            INNER JOIN sucursales_unidad su ON su.SucursalID = a.SucursalID
+            WHERE a.Activo = 1
+            ORDER BY a.NombreAlmacen, a.CodigoAlmacen
+        """
+        try:
+            resultado.extend(await _execute_sql_async(query, (unidad_negocio_pk, unidad_negocio_pk)))
         except Exception as e:
-            logger.debug(f"Error listando almacenes: {e}")
-        
+            logger.error(f"[CONFIG_ASIG] Error listando almacenes canonicos: {e}")
         return resultado
     
     async def sincronizar_almacenes_unidad(

@@ -11,6 +11,7 @@ os.environ.setdefault(
 
 import asyncio
 from datetime import date
+from types import SimpleNamespace
 
 import pytest
 from fastapi import HTTPException
@@ -147,8 +148,12 @@ def test_ventas_dia_conserva_fecha_operativa_por_unidad(
 
     monkeypatch.setattr(
         operational_window,
-        "get_fecha_operacion_now",
-        fecha_operacion_now,
+        "get_operational_window",
+        lambda unidad: SimpleNamespace(
+            fecha_operacion=fecha_operacion_now(unidad),
+            metodo_fecha_operacion="TURNO_ACTIVO",
+            alertas=[],
+        ),
     )
 
     response = asyncio.run(
@@ -222,8 +227,12 @@ def test_ventas_dia_sin_fecha_canonica_ni_sql_devuelve_503(
 
     monkeypatch.setattr(
         operational_window,
-        "get_fecha_operacion_now",
-        fecha_operacion_now,
+        "get_operational_window",
+        lambda unidad: SimpleNamespace(
+            fecha_operacion=fecha_operacion_now(unidad),
+            metodo_fecha_operacion="TURNO_ACTIVO",
+            alertas=[],
+        ),
     )
 
     with pytest.raises(HTTPException) as exc_info:
@@ -244,3 +253,88 @@ def test_ventas_dia_sin_fecha_canonica_ni_sql_devuelve_503(
     assert exc_info.value.detail[
         "unidades_sin_fecha_operativa"
     ] == ["U404"]
+
+
+
+def test_resolver_rechaza_ventana_default_y_reutiliza_fecha_sql(monkeypatch):
+    from core.utils import operational_window
+
+    monkeypatch.setattr(
+        operational_window,
+        "get_operational_window",
+        lambda _unidad: SimpleNamespace(
+            fecha_operacion=date(2026, 7, 12),
+            metodo_fecha_operacion="FALLBACK_DIA_ACTUAL",
+            alertas=["SIN_CONFIGURACION_TURNOS"],
+        ),
+    )
+    monkeypatch.setattr(routes, "_resolver_unidad_codigo_runtime", lambda u: u)
+    monkeypatch.setattr(
+        routes,
+        "get_ultimas_fechas_operacion_abiertas",
+        lambda unidades: {"U1": date(2026, 7, 10)} if unidades == ["U1", "U2"] else {},
+    )
+    fechas, sin_fecha = routes._resolver_fechas_operativas_comercial(["U1", "U2"])
+    assert fechas == {"U1": date(2026, 7, 10)}
+    assert sin_fecha == ["U2"]
+
+
+def test_resolver_no_lee_sql_si_ventanas_configuradas(monkeypatch):
+    from core.utils import operational_window
+
+    monkeypatch.setattr(
+        operational_window,
+        "get_operational_window",
+        lambda unidad: SimpleNamespace(
+            fecha_operacion={"U1": date(2026, 7, 12), "U2": date(2026, 7, 11)}[unidad],
+            metodo_fecha_operacion="TURNO_ACTIVO",
+            alertas=[],
+        ),
+    )
+
+    def no_sql(_unidades):
+        pytest.fail("No se debe consultar respaldo si todas las ventanas son validas")
+
+    monkeypatch.setattr(routes, "get_ultimas_fechas_operacion_abiertas", no_sql)
+    fechas, sin_fecha = routes._resolver_fechas_operativas_comercial(["U1", "U2"])
+    assert fechas == {"U1": date(2026, 7, 12), "U2": date(2026, 7, 11)}
+    assert sin_fecha == []
+
+
+def test_dashboard_sin_fecha_para_una_unidad_no_devuelve_totales_parciales(monkeypatch):
+    async def unidades_permitidas(_current_user):
+        return ["U1", "U2"]
+
+    monkeypatch.setattr(routes, "get_unidades_permitidas_v2", unidades_permitidas)
+    from core.utils import operational_window
+
+    def ventana(unidad):
+        if unidad == "U2":
+            raise RuntimeError("motor no disponible")
+        return SimpleNamespace(
+            fecha_operacion=date(2026, 7, 12),
+            metodo_fecha_operacion="TURNO_ACTIVO",
+            alertas=[],
+        )
+
+    monkeypatch.setattr(operational_window, "get_operational_window", ventana)
+    monkeypatch.setattr(routes, "_resolver_unidad_codigo_runtime", lambda u: u)
+    monkeypatch.setattr(routes, "get_ultimas_fechas_operacion_abiertas", lambda _u: {})
+
+    def no_agregado(*args, **kwargs):
+        pytest.fail("No se debe consultar agregados con una fecha operativa sin resolver")
+
+    monkeypatch.setattr(routes, "get_kpis_diarios_agregados", no_agregado)
+    monkeypatch.setattr(routes, "get_kpis_por_unidad", no_agregado)
+    monkeypatch.setattr(routes, "get_ventas_dia_abiertas", no_agregado)
+    with pytest.raises(HTTPException) as exc_info:
+        asyncio.run(routes.comercial_v2_dashboard(
+            fecha_inicio=date(2026, 7, 1),
+            fecha_fin=date(2026, 7, 12),
+            unidad_negocio_pk=None,
+            meses=None,
+            current_user={"id": "TEST"},
+        ))
+    assert exc_info.value.status_code == 503
+    assert exc_info.value.detail["error"] == "FECHA_OPERACION_NO_DISPONIBLE"
+    assert exc_info.value.detail["unidades_sin_fecha_operativa"] == ["U2"]

@@ -142,6 +142,7 @@ FIELD_MAPPING = {
         "estado": "Estado",
         "excede_minimo": "ExcedeMinimo",
         "umbral_minimo": "UmbralMinimo",
+        "cargo_minimo_configurado_mxn": "UmbralMinimo",
         "fecha_calculo": "FechaCalculo",
         "fecha_creacion": "FechaCalculo",
         "fecha_actualizacion": "FechaUltimaActualizacion",
@@ -371,7 +372,7 @@ class SQLBaseRepository:
         # Crear mapeo inverso SQL → MongoDB
         inverse_map = {}
         for mongo_key, sql_key in self._field_map.items():
-            inverse_map[sql_key.lower()] = mongo_key
+            inverse_map.setdefault(sql_key.lower(), mongo_key)
         
         result = {}
         for key, value in row.items():
@@ -400,72 +401,66 @@ class SQLBaseRepository:
         return re.sub('([a-z0-9])([A-Z])', r'\1_\2', s1).lower()
     
     def _build_where_clause(self, filters: Dict) -> Tuple[str, List]:
-        """
-        Construye cláusula WHERE desde filtros estilo MongoDB.
-        
-        Returns:
-            Tuple[str, List]: (cláusula WHERE, lista de parámetros)
-        """
-        if not filters:
+        """Translate supported filters without silently widening their scope."""
+        if filters is None or filters == {}:
             return "", []
-        
+        if not isinstance(filters, dict):
+            raise ValueError("SQL_REPOSITORY_INVALID_FILTER")
+
         conditions = []
         params = []
-        
-        # Cache de columnas existentes para esta tabla
-        existing_columns = self._get_table_columns()
-        
+        existing_columns = {c.upper() for c in self._get_table_columns()}
+        comparison_ops = {
+            "$eq": "=", "$ne": "!=", "$gt": ">", "$gte": ">=",
+            "$lt": "<", "$lte": "<=",
+        }
+
         for key, value in filters.items():
+            if not isinstance(key, str) or not key:
+                raise ValueError("SQL_REPOSITORY_INVALID_FILTER_FIELD")
             sql_field = self._map_field(key)
-            
-            # Verificar si el campo existe en la tabla
-            if sql_field.upper() not in [c.upper() for c in existing_columns]:
-                logger.warning(f"[SQL_REPO] Campo '{sql_field}' no existe en {self.table_name}, omitiendo filtro")
-                continue
-            
+            if sql_field.upper() not in existing_columns:
+                raise ValueError("SQL_REPOSITORY_UNKNOWN_FILTER_FIELD")
+
             if isinstance(value, dict):
-                # Operadores MongoDB
+                if not value:
+                    raise ValueError("SQL_REPOSITORY_EMPTY_FILTER_OPERATOR")
                 for op, val in value.items():
-                    if op == "$eq":
-                        conditions.append(f"{sql_field} = %s")
+                    if op in comparison_ops:
+                        conditions.append(f"{sql_field} {comparison_ops[op]} %s")
                         params.append(val)
-                    elif op == "$ne":
-                        conditions.append(f"{sql_field} != %s")
-                        params.append(val)
-                    elif op == "$gt":
-                        conditions.append(f"{sql_field} > %s")
-                        params.append(val)
-                    elif op == "$gte":
-                        conditions.append(f"{sql_field} >= %s")
-                        params.append(val)
-                    elif op == "$lt":
-                        conditions.append(f"{sql_field} < %s")
-                        params.append(val)
-                    elif op == "$lte":
-                        conditions.append(f"{sql_field} <= %s")
-                        params.append(val)
-                    elif op == "$in":
-                        if val:  # Solo si hay valores
-                            placeholders = ", ".join(["%s"] * len(val))
-                            conditions.append(f"{sql_field} IN ({placeholders})")
-                            params.extend(val)
-                    elif op == "$nin":
-                        if val:  # Solo si hay valores
-                            placeholders = ", ".join(["%s"] * len(val))
-                            conditions.append(f"{sql_field} NOT IN ({placeholders})")
-                            params.extend(val)
+                    elif op in ("$in", "$nin"):
+                        if not isinstance(val, (list, tuple)):
+                            raise ValueError("SQL_REPOSITORY_INVALID_FILTER_VALUES")
+                        if not val:
+                            if op == "$in":
+                                conditions.append("1 = 0")
+                                continue
+                            raise ValueError("SQL_REPOSITORY_EMPTY_NIN_FILTER")
+                        placeholders = ", ".join(["%s"] * len(val))
+                        operator = "IN" if op == "$in" else "NOT IN"
+                        conditions.append(f"{sql_field} {operator} ({placeholders})")
+                        params.extend(val)
                     elif op == "$regex":
                         conditions.append(f"{sql_field} LIKE %s")
                         params.append(f"%{val}%")
+                    else:
+                        raise ValueError("SQL_REPOSITORY_UNSUPPORTED_FILTER_OPERATOR")
             elif value is None:
                 conditions.append(f"{sql_field} IS NULL")
             else:
                 conditions.append(f"{sql_field} = %s")
                 params.append(value)
-        
-        where_clause = " AND ".join(conditions)
+
+        return " AND ".join(conditions), params
+
+    def _require_mutation_where(self, filters: Dict) -> Tuple[str, List]:
+        """Refuse unscoped writes before opening a mutation connection."""
+        where_clause, params = self._build_where_clause(filters)
+        if not where_clause:
+            raise ValueError("SQL_REPOSITORY_MUTATION_FILTER_REQUIRED")
         return where_clause, params
-    
+
     def _get_table_columns(self) -> List[str]:
         """Obtiene la lista de columnas de la tabla."""
         if hasattr(self, '_cached_columns'):
@@ -876,7 +871,7 @@ class SQLBaseRepository:
         # Extraer datos de $set si existe
         data = update.get("$set", update)
         
-        where_clause, where_params = self._build_where_clause(filters)
+        where_clause, where_params = self._require_mutation_where(filters)
         
         # Construir SET
         set_parts = []
@@ -919,7 +914,7 @@ class SQLBaseRepository:
         Elimina un documento que coincida con los filtros.
         Versión síncrona para compatibilidad con MongoDB.
         """
-        where_clause, params = self._build_where_clause(filters)
+        where_clause, params = self._require_mutation_where(filters)
         
         sql = f"DELETE TOP(1) FROM {self.table_name}"
         if where_clause:
@@ -946,7 +941,7 @@ class SQLBaseRepository:
         Versión síncrona para compatibilidad con MongoDB.
         """
         data = update.get("$set", update)
-        where_clause, where_params = self._build_where_clause(filters)
+        where_clause, where_params = self._require_mutation_where(filters)
         
         set_parts = []
         set_params = []
@@ -991,7 +986,7 @@ class SQLBaseRepository:
         Versión síncrona para compatibilidad con MongoDB.
         """
         data = update.get("$set", update)
-        where_clause, where_params = self._build_where_clause(filters)
+        where_clause, where_params = self._require_mutation_where(filters)
         
         # Primero obtener el documento actual si return_document=True
         if return_document:

@@ -27,8 +27,16 @@ from .repository import (
     delete_api_connection,
     sync_all_to_mongo_cache,
     test_api_connection_health,
-    check_duplicate_api
+    check_duplicate_api,
+    get_api_replication_policy,
+    update_api_replication_policy,
 )
+from .assignment_repository import (
+    list_api_operational_assignments,
+    upsert_api_operational_assignment,
+    deactivate_api_operational_assignment,
+)
+from core.rbac.middleware import require_explicit_permission
 
 router = APIRouter(prefix="/api-connections", tags=["API Connections"])
 security = HTTPBearer()
@@ -43,11 +51,7 @@ class ApiConnectionCreate(BaseModel):
     url: str = Field(..., description="URL del endpoint API (único)")
     api_key: Optional[str] = Field(None, description="API Key para autenticación")
     tipo: str = Field("MPRO", description="Tipo de sistema (MPRO, SoftRestaurant)")
-    servidor_padre: Optional[str] = Field(None, description="Host del servidor padre en nube")
-    servidor_padre_id: Optional[str] = Field(None, description="ID del servidor padre")
-    sucursal_destino: Optional[str] = Field(None, description="Nombre de la sucursal destino")
-    hora_replica: str = Field("04:00", description="Hora de réplica diaria (HH:MM)")
-    solo_ventas_dia: bool = Field(True, description="Solo obtener ventas del día actual")
+    solo_ventas_dia: bool = Field(True, description="Compatibilidad de lectura; la relación operativa se administra por assignments")
     activo: bool = Field(True, description="Si la conexión está activa")
     visible_en_operaciones: bool = Field(False, description="Visible en módulo Operaciones")
 
@@ -57,13 +61,25 @@ class ApiConnectionUpdate(BaseModel):
     url: Optional[str] = None
     api_key: Optional[str] = None
     tipo: Optional[str] = None
-    servidor_padre: Optional[str] = None
-    servidor_padre_id: Optional[str] = None
-    sucursal_destino: Optional[str] = None
-    hora_replica: Optional[str] = None
     solo_ventas_dia: Optional[bool] = None
     activo: Optional[bool] = None
     visible_en_operaciones: Optional[bool] = None
+
+
+class ApiOperationalAssignmentRequest(BaseModel):
+    empresa_id: int
+    rol_conexion: str = Field("VENTAS_DIA_API_LOCAL")
+    numero_sucursal_sistema: Optional[int] = None
+    codigo_sucursal_sistema: Optional[str] = None
+    nombre_sucursal_sistema: Optional[str] = None
+    prioridad: int = Field(1, ge=1)
+    es_principal: bool = True
+
+
+class ApiReplicationPolicyRequest(BaseModel):
+    enabled: bool
+    cutoff_time: str = Field(..., pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    timezone: str = Field(..., min_length=1)
 
 
 class TestConnectionRequest(BaseModel):
@@ -169,13 +185,105 @@ async def get_api(api_id: str, credentials: HTTPAuthorizationCredentials = Depen
 
 
 # ============================================================================
+# ASIGNACIONES OPERATIVAS OPCIONALES
+# ============================================================================
+
+@router.get("/{api_id}/assignments")
+async def list_api_assignments(
+    api_id: str,
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+):
+    get_current_user(credentials)
+    return {
+        "success": True,
+        "data": list_api_operational_assignments(api_id),
+        "source": "SISTEMA_EMPRESASSERVIDORES",
+    }
+
+
+@router.post("/{api_id}/assignments")
+async def create_or_reactivate_api_assignment(
+    api_id: str,
+    data: ApiOperationalAssignmentRequest,
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    _admin: dict = Depends(require_explicit_permission("RBAC_ADMIN")),
+):
+    get_current_user(credentials)
+    assignment = upsert_api_operational_assignment(
+        api_id,
+        **data.model_dump(),
+    )
+    return {"success": True, "data": assignment}
+
+
+@router.delete("/{api_id}/assignments/{empresa_id}/{rol_conexion}")
+async def remove_api_assignment(
+    api_id: str,
+    empresa_id: int,
+    rol_conexion: str,
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    _admin: dict = Depends(require_explicit_permission("RBAC_ADMIN")),
+):
+    get_current_user(credentials)
+    changed = deactivate_api_operational_assignment(
+        api_id,
+        empresa_id=empresa_id,
+        rol_conexion=rol_conexion,
+    )
+    return {"success": True, "changed": changed}
+
+
+# ============================================================================
+# POLITICA DE REPLICA API_LOCAL
+# ============================================================================
+
+@router.get("/{api_id}/replication-policy")
+async def get_replication_policy(
+    api_id: str,
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+):
+    get_current_user(credentials)
+    try:
+        return {
+            "success": True,
+            "data": get_api_replication_policy(api_id),
+            "source": "API_CONNECTION_CONFIG",
+        }
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Conexión API no encontrada")
+
+
+@router.put("/{api_id}/replication-policy")
+async def put_replication_policy(
+    api_id: str,
+    data: ApiReplicationPolicyRequest,
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    _admin: dict = Depends(require_explicit_permission("RBAC_ADMIN")),
+):
+    user = get_current_user(credentials)
+    try:
+        policy = await update_api_replication_policy(
+            api_id,
+            data.model_dump(),
+            updated_by=user.get("email", "system"),
+        )
+        return {"success": True, "data": policy}
+    except ValueError as exc:
+        code = str(exc)
+        if code == "API_LOCAL_NOT_FOUND":
+            raise HTTPException(status_code=404, detail="Conexión API no encontrada")
+        raise HTTPException(status_code=400, detail="Política de réplica inválida")
+
+
+# ============================================================================
 # ENDPOINTS - ESCRITURA (PRIMERO EDARSAHUB SQL, LUEGO CACHÉ)
 # ============================================================================
 
 @router.post("")
 async def create_api(
     data: ApiConnectionCreate,
-    credentials: HTTPAuthorizationCredentials = Depends(security)
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    _admin: dict = Depends(require_explicit_permission("RBAC_ADMIN")),
 ):
     """
     Crea una nueva conexión API.
@@ -208,7 +316,8 @@ async def create_api(
 async def update_api(
     api_id: str,
     data: ApiConnectionUpdate,
-    credentials: HTTPAuthorizationCredentials = Depends(security)
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    _admin: dict = Depends(require_explicit_permission("RBAC_ADMIN")),
 ):
     """
     Actualiza una conexión API existente.
@@ -243,7 +352,11 @@ async def update_api(
 
 
 @router.delete("/{api_id}")
-async def delete_api(api_id: str, credentials: HTTPAuthorizationCredentials = Depends(security)):
+async def delete_api(
+    api_id: str,
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    _admin: dict = Depends(require_explicit_permission("RBAC_ADMIN")),
+):
     """
     Elimina (soft delete) una conexión API.
     DESTINO: EDARSAHUB SQL (autoritativo).
@@ -273,9 +386,10 @@ async def delete_api(api_id: str, credentials: HTTPAuthorizationCredentials = De
 @router.post("/test")
 async def test_connection(
     data: TestConnectionRequest,
-    credentials: HTTPAuthorizationCredentials = Depends(security)
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    _admin: dict = Depends(require_explicit_permission("RBAC_ADMIN")),
 ):
-    """Prueba la conexión a una URL de API."""
+    """Prueba una URL ad-hoc solo con autorización administrativa explícita."""
     get_current_user(credentials)
     result = await test_api_connection_health(url=data.url, api_key=data.api_key)
     return result
@@ -284,10 +398,11 @@ async def test_connection(
 @router.post("/{api_id}/test")
 async def test_connection_by_id(
     api_id: str,
-    credentials: HTTPAuthorizationCredentials = Depends(security)
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    _admin: dict = Depends(require_explicit_permission("RBAC_ADMIN")),
 ):
     """
-    Prueba la conexión de una API existente por ID.
+    Prueba administrativa de una API existente por ID.
     Lee configuración de EDARSAHUB SQL.
     """
     get_current_user(credentials)
@@ -326,7 +441,8 @@ async def sync_to_mongo(credentials: HTTPAuthorizationCredentials = Depends(secu
 async def test_query_by_connection(
     api_id: str,
     data: TestQueryRequest,
-    credentials: HTTPAuthorizationCredentials = Depends(security)
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    _admin: dict = Depends(require_explicit_permission("RBAC_ADMIN")),
 ):
     """
     Prueba una consulta SQL contra una conexión API existente.
@@ -343,6 +459,23 @@ async def test_query_by_connection(
     - Bloquea: DELETE, UPDATE, INSERT, DROP, ALTER, TRUNCATE, EXEC, xp_, sp_
     """
     user = get_current_user(credentials)
+
+    # Validar SQL identity, RBAC y EmpresaID ANTES de descifrar credenciales o consultar.
+    from .universal_test_routes import (
+        get_api_connection_raw_for_auth,
+        get_api_connection_access_result,
+    )
+    connection_raw = get_api_connection_raw_for_auth(api_id)
+    if connection_raw is None:
+        raise HTTPException(status_code=404, detail="Conexión API no encontrada")
+    access = await get_api_connection_access_result(user, connection_raw)
+    if not access.get("allowed"):
+        raise HTTPException(
+            status_code=access.get("status_code", 403),
+            detail=access.get("detail", "Acceso denegado"),
+        )
+    if not connection_raw.get("activo"):
+        raise HTTPException(status_code=409, detail="Conexión API inactiva")
 
     # Importar función de ejecución
     from .repository import execute_test_query
@@ -370,106 +503,78 @@ async def test_query_by_connection(
 @router.post("/test-query-draft")
 async def test_query_draft(
     data: TestQueryDraftRequest,
-    credentials: HTTPAuthorizationCredentials = Depends(security)
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    _admin: dict = Depends(require_explicit_permission("RBAC_ADMIN")),
 ):
-    """
-    Prueba una consulta SQL sin conexión guardada (para alta nueva).
+    """Read-only draft test using the bounded public HTTPS transport.
 
-    Requiere URL y opcionalmente API key.
-
-    SEGURIDAD:
-    - Valida SQL (solo SELECT permitido)
-    - No guarda credenciales
-    - Registra auditoría
+    No private/intranet destination is admitted by the canonical transport.
+    Enterprise private egress requires a separately authorized SQL policy.
     """
+    import json
     import time
-    import requests
+    from urllib.parse import urlsplit
     from modules.consultas_sql.validator import get_validator
+    from modules.integrations_runtime.rest_transport import (
+        get_rest_bytes, RestHTTPError, RestTransportError,
+    )
 
-    user = get_current_user(credentials)
-
-    # 1. Validar SQL
-    validator = get_validator()
-    validation = validator.validate_sql_text(data.sql_query, strict_mode=True)
-
+    get_current_user(credentials)
+    validation = get_validator().validate_sql_text(data.sql_query, strict_mode=True)
     if not validation.is_valid:
-        errors = [e['message'] for e in validation.errors]
         return {
-            "success": False,
-            "error": "SQL no válido",
-            "validation_errors": errors,
-            "sql_blocked": True
+            "success": False, "error": "SQL no válido",
+            "validation_errors": [item["message"] for item in validation.errors],
+            "sql_blocked": True,
         }
-
-    # 2. Ejecutar consulta
-    start_time = time.time()
 
     try:
-        headers = {"x-api-key": data.api_key} if data.api_key else {}
+        parsed = urlsplit(data.url)
+        if (parsed.scheme != "https" or not parsed.hostname
+                or parsed.username is not None or parsed.password is not None
+                or parsed.query or parsed.fragment or parsed.port not in (None, 443)):
+            raise ValueError("Invalid HTTPS URL")
+        origin, path = "https://" + parsed.netloc, parsed.path or "/"
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=403, detail="Destino API no permitido")
 
-        response = requests.get(
-            data.url,
-            headers=headers,
-            params={"sql": data.sql_query},
-            timeout=data.timeout
+    started = time.monotonic()
+    try:
+        body = get_rest_bytes(
+            origin, path, allowed_hosts={parsed.hostname.lower()},
+            timeout=data.timeout, max_response_bytes=65536,
+            api_key=data.api_key, query={"sql": data.sql_query},
         )
-
-        elapsed_ms = round((time.time() - start_time) * 1000, 2)
-
-        if response.status_code == 200:
-            try:
-                response_data = response.json()
-
-                rows = []
-                columns = []
-
-                if isinstance(response_data, list):
-                    rows = response_data[:20]
-                    if rows and isinstance(rows[0], dict):
-                        columns = list(rows[0].keys())
-                elif isinstance(response_data, dict):
-                    if 'data' in response_data:
-                        rows = response_data['data'][:20] if isinstance(response_data['data'], list) else []
-                    elif 'results' in response_data:
-                        rows = response_data['results'][:20] if isinstance(response_data['results'], list) else []
-                    if rows and isinstance(rows[0], dict):
-                        columns = list(rows[0].keys())
-
-                return {
-                    "success": True,
-                    "status_code": 200,
-                    "response_time_ms": elapsed_ms,
-                    "rows_count": len(rows),
-                    "columns": columns,
-                    "preview_data": rows,
-                    "message": f"Consulta ejecutada ({len(rows)} filas)"
-                }
-
-            except Exception:
-                return {
-                    "success": True,
-                    "status_code": 200,
-                    "response_time_ms": elapsed_ms,
-                    "message": "Respuesta no es JSON válido"
-                }
-        else:
-            return {
-                "success": False,
-                "status_code": response.status_code,
-                "response_time_ms": elapsed_ms,
-                "error": f"HTTP {response.status_code}"
-            }
-
-    except requests.exceptions.Timeout:
+    except ValueError:
+        raise HTTPException(status_code=403, detail="Destino API no permitido")
+    except RestHTTPError as exc:
         return {
-            "success": False,
-            "error": f"Timeout ({data.timeout}s)"
+            "success": False, "status_code": exc.status_code,
+            "response_time_ms": round((time.monotonic() - started) * 1000, 2),
+            "error": f"HTTP {exc.status_code}",
         }
-    except requests.exceptions.ConnectionError:
+    except RestTransportError:
+        return {"success": False, "error": "Conexión rechazada por política de seguridad"}
+
+    elapsed_ms = round((time.monotonic() - started) * 1000, 2)
+    try:
+        result = json.loads(body)
+    except (UnicodeDecodeError, ValueError):
         return {
-            "success": False,
-            "error": "Sin conexión a la API"
+            "success": True, "status_code": 200, "response_time_ms": elapsed_ms,
+            "message": "Respuesta no es JSON válido",
         }
-    except Exception as e:
-        logging.error(f"[API_CONNECTIONS][TEST-QUERY-DRAFT] Error: {e}")
-        raise HTTPException(status_code=500, detail="Error ejecutando consulta")
+    if isinstance(result, list):
+        rows = result[:20]
+    elif isinstance(result, dict):
+        value = result.get("data", result.get("results", []))
+        rows = value[:20] if isinstance(value, list) else []
+    else:
+        rows = []
+    return {
+        "success": True, "status_code": 200, "response_time_ms": elapsed_ms,
+        "rows_count": len(rows),
+        "columns": list(rows[0].keys()) if rows and isinstance(rows[0], dict) else [],
+        "preview_data": rows,
+        "message": f"Consulta ejecutada ({len(rows)} filas)",
+    }

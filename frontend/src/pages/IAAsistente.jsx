@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Sparkles, Plus, Send, Trash2, Loader2, Bot, User } from 'lucide-react';
 import { toast } from 'sonner';
+import IACapabilityCatalog from '../components/ia/IACapabilityCatalog';
 import {
   listarSesiones,
   crearSesion,
@@ -181,6 +182,7 @@ export default function IAAsistente() {
             <p className="text-xs text-slate-400">OpenAI GPT-5.5 · EDARSA HUB</p>
           </div>
         </header>
+        <IACapabilityCatalog />
 
         <div ref={scrollRef} className="flex-1 overflow-y-auto px-6 py-6 space-y-6" data-testid="ia-mensajes">
           {mensajes.length === 0 && !enviando ? (

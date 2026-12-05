@@ -323,6 +323,46 @@ class RBACExplicitDependency:
                   )
             """, (email, self.permiso, self.permiso))
             row = cur.fetchone()
+            if not row:
+                cur.execute("""
+                    SELECT TOP 1 1
+                    FROM dbo.Usuario_Catalogo u
+                    INNER JOIN dbo.Usuario_RolesAsignacion ura
+                        ON ura.UsuarioID = u.UsuarioID
+                        AND ura.Activo = 1
+                    INNER JOIN dbo.Usuario_Roles r_sa
+                        ON r_sa.RolID = ura.RolID
+                        AND r_sa.Activo = 1
+                        AND UPPER(LTRIM(RTRIM(r_sa.CodigoRol))) = 'SUPERADMIN'
+                    INNER JOIN dbo.Usuario_PermisosRolModulo prm
+                        ON prm.Activo = 1
+                        AND prm.Permitido = 1
+                    INNER JOIN dbo.Usuario_Roles r_any
+                        ON r_any.RolID = prm.RolID
+                        AND r_any.Activo = 1
+                    INNER JOIN dbo.Usuario_Modulos m
+                        ON m.ModuloID = prm.ModuloID
+                        AND m.Activo = 1
+                    INNER JOIN dbo.Usuario_Acciones a
+                        ON a.AccionID = prm.AccionID
+                        AND a.Activo = 1
+                    WHERE u.Activo = 1
+                      AND LOWER(u.Email) = LOWER(%s)
+                      AND (
+                            UPPER(CONCAT(m.CodigoModulo, '_', a.CodigoAccion)) = UPPER(%s)
+                         OR LOWER(CONCAT(m.CodigoModulo, '.', a.CodigoAccion)) = LOWER(%s)
+                      )
+                      AND NOT EXISTS (
+                          SELECT 1
+                          FROM dbo.Usuario_PermisosRolModulo prm_deny
+                          WHERE prm_deny.RolID = r_sa.RolID
+                            AND prm_deny.ModuloID = prm.ModuloID
+                            AND prm_deny.AccionID = prm.AccionID
+                            AND prm_deny.Activo = 1
+                            AND prm_deny.Permitido = 0
+                      )
+                """, (email, self.permiso, self.permiso))
+                row = cur.fetchone()
         finally:
             conn.close()
 
