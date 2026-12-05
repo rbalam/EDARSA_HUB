@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "include_handoff_triage": true
+      },
+      "type": "autonomous_engineering_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-AD6A894206D87976E075B49B",
+  "mode": "READ_ONLY",
+  "objective": "BOS-AUTON-ENG-G2: verificación operacional posterior a integración CERTIFIED del commit 3a3acfba363894c5c541dd031a457fad0cb798e0. Ejecutar el autodiagnóstico canónico con triage sobre estado nuevo; contrastar asignación y entrega real de handoffs, ciclos, evidencia, pendientes y reanudación, con baseline previo. No repetir auditorías de código ni cargas; no ejecutar mutaciones; distinguir reasignación de resolución y retorno efectivo. Identificar próximo Gate G8 viable y bloqueos concretos de generación autónoma/consentimiento, sin inventar certificación A5/M4.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
