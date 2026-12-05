@@ -4,11 +4,11 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "4b785d73ab172840907169057c29e1ba5c0627f6",
-  "generated_at_utc": "2026-12-05T00:21:02Z",
+  "generated_at_utc": "2026-12-05T00:22:39Z",
   "history": {
     "done_total_local": 3169,
     "pending_total_local": 0,
-    "processing_total_local": 0,
+    "processing_total_local": 1,
     "rejected_total_local": 1497,
     "results_total_local": 1720
   },
@@ -16,118 +16,124 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 1042,
+      "age_seconds": 1139,
       "job_id": "BOS-AUTON-ENG-G2-HANDOFF-CYCLES-UNBLOCK-R1",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 262,
+      "age_seconds": 359,
       "job_id": "BOS-AUTON-ENG-G6-UX-A11Y-AND-GATE19-HARDENING-R1",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2957,
+      "age_seconds": 3054,
       "job_id": "SEM-REQUEST-0F3CD7B6FF0DB4FC0A507ACB",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2055,
+      "age_seconds": 2152,
       "job_id": "SEM-REQUEST-11B69970F2AB71EC4D718373",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3074,
+      "age_seconds": 3171,
       "job_id": "SEM-REQUEST-1366D83FDE20857D92D21922",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1933,
+      "age_seconds": 2030,
       "job_id": "SEM-REQUEST-52C23252564C154848C6188D",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 264,
+      "age_seconds": 361,
       "job_id": "SEM-REQUEST-80829E690CF677211C534A79",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 259,
+      "age_seconds": 356,
       "job_id": "SEM-REQUEST-916EEA63F967F613336C8756",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 813,
+      "age_seconds": 910,
       "job_id": "SEM-REQUEST-AD6A894206D87976E075B49B",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 257,
+      "age_seconds": 354,
       "job_id": "SEM-REQUEST-BFF0885FDD27C51035670E2C",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2876,
+      "age_seconds": 2973,
       "job_id": "SEM-REQUEST-C51DF78275014659D9E95B49",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3072,
+      "age_seconds": 3169,
       "job_id": "SEM-REQUEST-C7F848FCCA6FCD10CFFDDBCD",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 731,
+      "age_seconds": 828,
       "job_id": "SEM-REQUEST-C995599FC34D4E2EB0E59060",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1463,
+      "age_seconds": 1560,
       "job_id": "SEM-REQUEST-E50CF2CC152CE0CB5110C99E",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3133,
+      "age_seconds": 3230,
       "job_id": "TABLAJERIA-MVP-G2B-ATOMIC-MENU-IMPL-R1-20261204",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2998,
+      "age_seconds": 3095,
       "job_id": "TABLAJERIA-MVP-G2B-ATOMIC-MENU-IMPL-R2-20261204",
       "reason": null,
       "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 82,
+      "job_id": "BOS-AUTON-ENG-G6-FRONTEND-BUILD-CERT-R1",
+      "reason": null,
+      "state": "RUNNING"
     }
   ],
   "local_development_sha": "4b785d73ab172840907169057c29e1ba5c0627f6",
   "oldest_pending_age_seconds": 0,
   "production_touched": false,
   "queue_blocked": 0,
-  "queue_depth": 0,
+  "queue_depth": 1,
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
   "queue_result_ready_recent": 16,
-  "queue_running": 0,
+  "queue_running": 1,
   "remote_development_sha": "4b785d73ab172840907169057c29e1ba5c0627f6",
   "runtime": {
-    "current_job_id": null,
+    "current_job_id": "BOS-AUTON-ENG-G6-FRONTEND-BUILD-CERT-R1",
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-05T00:20:52Z",
-    "last_receive_utc": "2026-12-05T00:20:47Z",
+    "last_cycle_utc": "2026-12-05T00:22:31Z",
+    "last_receive_utc": "2026-12-05T00:22:26Z",
     "last_terminal_utc": "2026-12-05T00:16:45Z",
     "pid": "2514737",
     "runtime_fingerprint": {
