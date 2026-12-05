@@ -1,0 +1,44 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "tools/mirror_sync/",
+          "backend/modules/worker_ingress/"
+        ],
+        "search_terms": [
+          "SPORTS-S0B-OWNERSHIP-DOCS-R1",
+          "40e669b639a6e94dabd1067b4fea8eccdb6c28c332238d7a22ea857531ce5ade"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-D5DADEB2DF0AFCA0DA9A6517",
+  "mode": "READ_ONLY",
+  "objective": "Resolver handoff HO-EDARSASPORTS-WORKERCONTROLP-13AEC7478F17636B mediante búsqueda exacta de referencias del paquete S0B original, sin repetir auditoría genérica de lifecycle",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
