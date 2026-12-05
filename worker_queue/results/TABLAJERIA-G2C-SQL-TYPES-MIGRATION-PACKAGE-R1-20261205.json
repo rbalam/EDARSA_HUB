@@ -1,0 +1,30 @@
+{
+  "base_sha": "dcbe32a76cd49bc14d9e9028ec538940463b1d8e",
+  "blockers": [],
+  "candidate_sha": "0e30a100bf184d34ef6e9fc7951c43e9cdbc587c",
+  "certification": "PENDING_AUDIT_EVIDENCE",
+  "completed_at_utc": "2026-12-05T16:55:01Z",
+  "development_sha": "0e30a100bf184d34ef6e9fc7951c43e9cdbc587c",
+  "execution_base_sha": "dcbe32a76cd49bc14d9e9028ec538940463b1d8e",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [
+    "backend/database/migrations/20261205_001_inventarios_tablajeria_transformacion_tipos.sql",
+    "backend/database/migrations/20261205_001_inventarios_tablajeria_transformacion_tipos_rollback.sql",
+    "backend/tests/test_tablajeria_g2c_tipos_movimiento_migration.py"
+  ],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "TABLAJERIA-G2C-SQL-TYPES-MIGRATION-PACKAGE-R1-20261205",
+  "percent_complete": 95,
+  "production_touched": false,
+  "published_at_utc": "2026-12-05T16:55:10Z",
+  "quality_gate": "PASS",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-05T16:54:55Z",
+  "status": "INTEGRATED",
+  "summary_es": "ChatGPT envio cambios exactos; el Worker uso worktree aislado, writer lock y compare-and-swap remoto, publico solo fast-forward y certifico topology 0/0 sin merge, rebase ni force. Produccion no fue tocada.",
+  "tests": "PASS",
+  "work_completion": "PENDING_CERTIFICATION"
+}
