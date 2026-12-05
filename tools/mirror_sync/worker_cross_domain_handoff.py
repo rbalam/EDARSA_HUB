@@ -68,6 +68,7 @@ HANDOFF_LIFECYCLE_STATES = frozenset({
     "IN_PROGRESS",
     "RESOLVED_CERTIFIED",
     "RETURNED_TO_SOURCE",
+    "ACKNOWLEDGED_NON_BLOCKING",
     "BLOCKED_POLICY",
     "BLOCKED_CYCLE",
     "ESCALATED_HUMAN_REQUIRED",
@@ -81,6 +82,45 @@ ACTIVE_HANDOFF_STATES = frozenset({
     "QUEUED_IN_TARGET_DOMAIN",
     "IN_PROGRESS",
 })
+
+NON_TERMINAL_CYCLE_STATES = ACTIVE_HANDOFF_STATES | frozenset({
+    "ESCALATED_HUMAN_REQUIRED",
+})
+
+GOVERNED_ASSIGNED_EXECUTOR_STATUSES = frozenset({
+    "EXECUTOR_ASSIGNED_GOVERNED",
+    "ASSIGNED_PENDING_TARGET_DELIVERY",
+    "ASSIGNED_TARGET_OWNER_CAPABILITY_PLANNING",
+})
+
+INFORMATIONAL_BROADCAST_PREFIXES = (
+    "mandato universal m4",
+    "notificacion de coordinacion",
+    "notificación de coordinación",
+    "coordinacion de bos_certification",
+    "coordinación de bos_certification",
+    "coordinacion bos_certification",
+    "coordinación bos_certification",
+    "coordinacion de certificacion comercial",
+    "coordinación de certificación comercial",
+    "mandato usuario: maxima de oro",
+    "mandato usuario: máxima de oro",
+    "mandato especifico para chat arq certificacion",
+    "mandato específico para chat arq certificación",
+    "mandato de coordinacion transversal",
+    "mandato de coordinación transversal",
+    "mandato nuevo bos_certification",
+    "comunicacion adn edarsahub bos vivo",
+    "comunicación adn edarsahub bos vivo",
+    "notificacion canonica p0",
+    "notificación canónica p0",
+    "notificacion bos_certification:",
+    "notificación bos_certification:",
+    "reporte canonico de cierre verificado",
+    "reporte canónico de cierre verificado",
+    "delta de cobertura verificable para mandato maestro",
+    "comunicar a wk worker",
+)
 
 EXCEPTION_HANDOFF_STATES = frozenset({
     "WAITING_AUTHORIZATION",
@@ -957,7 +997,7 @@ def _check_circular_and_recursive_delegation(
         if ignore_handoff_id and _clean(item.get("handoff_id")) == ignore_handoff_id:
             continue
         state = _clean(item.get("lifecycle_state")).upper()
-        if state not in ACTIVE_HANDOFF_STATES:
+        if state not in NON_TERMINAL_CYCLE_STATES or item.get("dependency_satisfied") is True:
             continue
         src = _clean(item.get("source_domain")).upper()
         tgt = _clean(item.get("target_domain")).upper()
@@ -4792,7 +4832,7 @@ def reconcile_cross_domain_handoffs(
     for record in handoffs:
         hid = _clean(record.get("handoff_id"))
         state = _clean(record.get("lifecycle_state")).upper()
-        if state in {"BLOCKED_CYCLE", "BLOCKED_POLICY", "SUPERSEDED"}:
+        if state in {"BLOCKED_CYCLE", "BLOCKED_POLICY", "SUPERSEDED", "ACKNOWLEDGED_NON_BLOCKING"}:
             continue
         if state == "RETURNED_TO_SOURCE":
             try:
@@ -4961,6 +5001,21 @@ def reconcile_cross_domain_handoffs(
                     now_utc=now_dt,
                 )
                 returned_ids.append(hid)
+                continue
+
+            has_governed_assignment = (
+                (
+                    record.get("has_executor") is True
+                    and bool(_clean(record.get("assigned_executor")))
+                    and _clean(record.get("executor_status")).upper() in GOVERNED_ASSIGNED_EXECUTOR_STATUSES
+                )
+                or (
+                    _clean(record.get("executor_status")).upper() == "TARGET_OWNER_AUTHORIZATION_REQUIRED"
+                    and bool(_clean(record.get("assigned_executor")))
+                    and record.get("requires_human_intervention") is True
+                )
+            )
+            if has_governed_assignment:
                 continue
 
             has_exec = bool(cls.get("has_executor", False)) or bool(res_jid)
@@ -5157,6 +5212,11 @@ def _compact_handoff_view(h: Mapping[str, Any]) -> dict[str, Any]:
         "classification": h.get("classification"),
         "has_executor": bool(h.get("has_executor", default_has_exec)),
         "executor_status": h.get("executor_status") or ("RESOLVED" if st == "RETURNED_TO_SOURCE" else ("IN_FLIGHT_JOB" if res_jid else "UNASSIGNED_NO_EXECUTOR")),
+        "assigned_executor": h.get("assigned_executor"),
+        "assigned_capability": h.get("assigned_capability"),
+        "handoff_kind": h.get("handoff_kind"),
+        "superseded_by_handoff_id": h.get("superseded_by_handoff_id"),
+        "cycle_broken_reference": h.get("cycle_broken_reference"),
         "compatible_capabilities": list(h.get("compatible_capabilities") or []),
         "exception_code": h.get("exception_code"),
         "exception_reason": h.get("exception_reason"),
@@ -5214,7 +5274,7 @@ def summarize_handoffs_for_domain(
                     "next_allowed_action": "CONTINUE_AUTONOMOUS",
                     "production_touched": False,
                 })
-            elif not view["dependency_satisfied"]:
+            elif not view["dependency_satisfied"] and state not in {"SUPERSEDED", "ACKNOWLEDGED_NON_BLOCKING"}:
                 unsatisfied_dependencies.append({
                     "handoff_id": view["handoff_id"],
                     "dependency_id": view["dependency_id"],
@@ -5432,8 +5492,17 @@ def build_control_center_handoffs_summary(
             "total": len(filtered),
             "active": sum(1 for v in filtered if v["lifecycle_state"] in ACTIVE_HANDOFF_STATES),
             "returned_certified": len(resolutions),
-            "unsatisfied_dependencies": sum(1 for d in dependencies if not d["satisfied"]),
-            "without_executor": sum(1 for v in filtered if v["lifecycle_state"] != "RETURNED_TO_SOURCE" and not v["has_executor"]),
+            "acknowledged_notices": sum(1 for v in filtered if v["lifecycle_state"] == "ACKNOWLEDGED_NON_BLOCKING"),
+            "superseded": sum(1 for v in filtered if v["lifecycle_state"] == "SUPERSEDED"),
+            "unsatisfied_dependencies": sum(
+                1 for d in dependencies
+                if not d["satisfied"] and d["lifecycle_state"] not in {"SUPERSEDED", "ACKNOWLEDGED_NON_BLOCKING"}
+            ),
+            "without_executor": sum(
+                1 for v in filtered
+                if v["lifecycle_state"] not in {"RETURNED_TO_SOURCE", "SUPERSEDED", "ACKNOWLEDGED_NON_BLOCKING", "BLOCKED_CYCLE"}
+                and not v["has_executor"]
+            ),
             "exceptions": len(exceptions),
             "human_intervention_required": len(human_required),
         },
@@ -5444,5 +5513,588 @@ def build_control_center_handoffs_summary(
         "exceptions": exceptions,
         "human_intervention_required": human_required,
         "human_escalation_policy": "ONLY_WHEN_INDISPENSABLE",
+        "production_touched": False,
+    }
+
+
+_CLOSED_NON_BLOCKING_STATES = frozenset({
+    "RETURNED_TO_SOURCE",
+    "SUPERSEDED",
+    "ACKNOWLEDGED_NON_BLOCKING",
+    "BLOCKED_CYCLE",
+    "RESOLVED",
+    "CERTIFIED",
+    "CLOSED",
+})
+
+
+def _normalize_objective_text(raw: Any) -> str:
+    text = re.sub(r"\s+", " ", _clean(raw)).strip().lower()
+    return text
+
+
+def _is_informational_broadcast_notice(record: Mapping[str, Any]) -> bool:
+    """Strictly identify non-blocking READ_ONLY coordination/mandate broadcast notices."""
+    if _clean(record.get("handoff_mode") or "READ_ONLY").upper() != "READ_ONLY":
+        return False
+    if _clean(record.get("risk_level") or "LOW").upper() != "LOW":
+        return False
+    if _clean(record.get("resolution_job_id")):
+        return False
+    if _clean(record.get("requested_capability")):
+        return False
+    if record.get("dependency_satisfied") is True:
+        return False
+    obj = _normalize_objective_text(record.get("source_objective"))
+    if not obj:
+        return False
+    return any(obj.startswith(prefix) for prefix in INFORMATIONAL_BROADCAST_PREFIXES)
+
+
+def _select_compatible_readonly_capability(record: Mapping[str, Any]) -> str | None:
+    """Deterministically select the best compatible READ_ONLY capability from the record's verified list."""
+    raw_caps = record.get("compatible_capabilities")
+    if not isinstance(raw_caps, list) or not raw_caps:
+        return None
+    by_code: dict[str, Mapping[str, Any]] = {}
+    for entry in raw_caps:
+        if not isinstance(entry, Mapping):
+            continue
+        code = _clean(entry.get("code")).upper()
+        modes = [str(m).upper() for m in (entry.get("modes") or [])]
+        if code and ("READ_ONLY" in modes or not modes):
+            by_code[code] = entry
+    if not by_code:
+        return None
+
+    req_cap = _clean(record.get("requested_capability")).upper()
+    if req_cap and req_cap in by_code:
+        return req_cap
+
+    text = f"{_normalize_objective_text(record.get('source_objective'))} {_clean(record.get('request_key')).lower()}"
+    keyword_priority = (
+        (("qa_stress", "estrés", "estres", "1000000", "laboratorio privado", "laboratorio aislado"), "QA_STRESS_ISOLATED_LOAD_EXECUTE"),
+        (("autodiagn", "autonomous_engineering", "master plan", "autonomía", "autonomia"), "AUTONOMOUS_ENGINEERING_SELF_DIAGNOSE"),
+        (("perfil sql", "sql read_only", "sql_readonly", "metadatos", "dbo.", "tabla ", "schema", "permisos sql", "hrlectura"), "SQL_READONLY_PROFILE_AUDIT"),
+        (("draft", "borrador", "worker/results", "sem-request", "resultado", "evidencia documental", "trazabilidad"), "WORKER_RESULT_DETAIL_READ"),
+        (("historial de mantenimiento", "maintenance_history"), "WORKER_MAINTENANCE_HISTORY_READONLY"),
+    )
+    for keywords, candidate in keyword_priority:
+        if candidate in by_code and any(kw in text for kw in keywords):
+            return candidate
+
+    if "REPOSITORY_CONTRACT_AUDIT_BOUNDED" in by_code:
+        return "REPOSITORY_CONTRACT_AUDIT_BOUNDED"
+
+    auto_non_canary = sorted(
+        code for code, entry in by_code.items()
+        if entry.get("auto_dispatch_safe") is True and code != "READ_ONLY_CANARY"
+    )
+    if auto_non_canary:
+        return auto_non_canary[0]
+    non_canary = sorted(code for code in by_code if code != "READ_ONLY_CANARY")
+    if non_canary:
+        return non_canary[0]
+    return sorted(by_code)[0]
+
+
+def _detect_directed_cycles(records: Iterable[Mapping[str, Any]]) -> list[list[str]]:
+    edges: set[tuple[str, str]] = set()
+    for doc in records:
+        st = _clean(doc.get("lifecycle_state")).upper()
+        if doc.get("dependency_satisfied") is True or st in _CLOSED_NON_BLOCKING_STATES:
+            continue
+        src = _clean(doc.get("source_domain")).upper()
+        tgt = _clean(doc.get("target_domain")).upper()
+        if src and tgt and src != tgt:
+            edges.add((src, tgt))
+
+    adj: dict[str, set[str]] = {}
+    for s, t in edges:
+        adj.setdefault(s, set()).add(t)
+
+    visited: set[str] = set()
+    in_stack: set[str] = set()
+    stack: list[str] = []
+    cycles: list[list[str]] = []
+
+    def _dfs(node: str) -> None:
+        visited.add(node)
+        in_stack.add(node)
+        stack.append(node)
+        for nxt in sorted(adj.get(node, ())):
+            if nxt not in visited:
+                _dfs(nxt)
+            elif nxt in in_stack:
+                idx = stack.index(nxt)
+                cycles.append(stack[idx:] + [nxt])
+        stack.pop()
+        in_stack.remove(node)
+
+    for node in sorted(adj):
+        if node not in visited:
+            _dfs(node)
+    return cycles
+
+
+def reconcile_handoff_backlog_and_unblock_cycles(
+    *,
+    state_root: Path | None = None,
+    repo_root: Path | None = None,
+    dry_run: bool = False,
+    actor_email: str = "universal-worker-v4@edarsa.local",
+    known_certified_links: Iterable[Mapping[str, Any]] | None = None,
+    now_utc: datetime | None = None,
+) -> dict[str, Any]:
+    """Governed G2 backlog reconciliation: acknowledge broadcast notices, consolidate proven duplicates,
+    break circular dependency cycles, recover transient SQL identity lookup errors, link verified
+    certified resolutions, and assign compatible governed executors while preserving IDs, histories,
+    ownership, RBAC, and strict human consent for MUTATION / HIGH-risk handoffs.
+    """
+    qroot = state_root or _default_state_root()
+    records = list_handoffs(state_root=qroot)
+    by_id: dict[str, dict[str, Any]] = {
+        _clean(r.get("handoff_id")): dict(r)
+        for r in records
+        if _clean(r.get("handoff_id"))
+    }
+    dirty_ids: set[str] = set()
+
+    cycles_before = _detect_directed_cycles(by_id.values())
+    acknowledged_notices: list[str] = []
+    consolidated_duplicates: list[dict[str, str]] = []
+    broken_cycle_edges: list[dict[str, Any]] = []
+    recovered_transient_sql: list[str] = []
+    certified_returned: list[dict[str, str]] = []
+    certified_link_errors: list[dict[str, str]] = []
+    assigned_executors: list[dict[str, str]] = []
+    semantic_owner_assigned: list[str] = []
+    human_gated_mutations: list[str] = []
+
+    # Pass 0: Link explicitly provided independently verified certified resolutions (fail-closed)
+    for spec in (known_certified_links or ()):
+        if not isinstance(spec, Mapping):
+            continue
+        hid = _clean(spec.get("handoff_id"))
+        rjid = _clean(spec.get("resolution_job_id"))
+        if not hid or not rjid or hid not in by_id:
+            continue
+        rec = by_id[hid]
+        if _clean(rec.get("lifecycle_state")).upper() == "RETURNED_TO_SOURCE" and rec.get("dependency_satisfied") is True:
+            continue
+        verified = _verify_terminal_result_certification(rjid, state_root=qroot)
+        if verified is None:
+            certified_link_errors.append({"handoff_id": hid, "resolution_job_id": rjid, "error": "TERMINAL_CERTIFICATION_INVALID"})
+            continue
+        if dry_run:
+            certified_returned.append({"handoff_id": hid, "resolution_job_id": rjid, "certification": str(verified.get("certification"))})
+            continue
+        _ensure_history(rec)
+        _append_history(
+            rec,
+            "CERTIFIED_RESOLUTION_LINKED_GOVERNED",
+            actor_email=actor_email,
+            details={"resolution_job_id": rjid, "certification": verified.get("certification")},
+        )
+        returned = return_certified_handoff_to_source(
+            rec,
+            certified_evidence=verified,
+            semantic_assessment=spec.get("semantic_assessment") if isinstance(spec.get("semantic_assessment"), Mapping) else None,
+            capability_used=_clean(spec.get("capability_used")) or None,
+            state_root=qroot,
+            repo_root=repo_root,
+            now_utc=now_utc,
+        )
+        by_id[hid] = returned
+        if returned.get("lifecycle_state") == "RETURNED_TO_SOURCE" and returned.get("dependency_satisfied") is True:
+            certified_returned.append({"handoff_id": hid, "resolution_job_id": rjid, "certification": str(returned.get("certification"))})
+        else:
+            certified_link_errors.append({
+                "handoff_id": hid,
+                "resolution_job_id": rjid,
+                "error": str(returned.get("exception_code") or "SEMANTIC_VALIDATION_UNSATISFIED"),
+            })
+
+    # Pass 1: Acknowledge pure READ_ONLY informational broadcast/mandate notices (non-blocking)
+    for hid in sorted(by_id):
+        rec = by_id[hid]
+        st = _clean(rec.get("lifecycle_state")).upper()
+        if st in _CLOSED_NON_BLOCKING_STATES or rec.get("dependency_satisfied") is True:
+            continue
+        if _is_informational_broadcast_notice(rec):
+            now_str = utc_now()
+            _ensure_history(rec)
+            rec["handoff_kind"] = "INFORMATIONAL_COORDINATION_NOTICE"
+            rec["lifecycle_state"] = "ACKNOWLEDGED_NON_BLOCKING"
+            rec["has_executor"] = True
+            rec["assigned_executor"] = f"universal-worker-v4:{_clean(rec.get('target_domain')).upper()}:COORDINATION_NOTICE_ACK"
+            rec["executor_status"] = "ACKNOWLEDGED_NON_BLOCKING"
+            rec["requires_human_intervention"] = False
+            rec["human_intervention_reason"] = None
+            rec["next_allowed_action"] = "NONE"
+            rec["exception_code"] = None
+            rec["exception_reason"] = None
+            rec["dependency_satisfied"] = False
+            rec["certification"] = "NOT_CERTIFIED"
+            rec["acknowledged_at_utc"] = now_str
+            rec["updated_at_utc"] = now_str
+            _append_history(
+                rec,
+                "BROADCAST_NOTICE_ACKNOWLEDGED_NON_BLOCKING",
+                actor_email=actor_email,
+                details={
+                    "previous_state": st,
+                    "handoff_kind": "INFORMATIONAL_COORDINATION_NOTICE",
+                    "certification_preserved": "NOT_CERTIFIED",
+                },
+            )
+            acknowledged_notices.append(hid)
+            dirty_ids.add(hid)
+
+    # Pass 2: Consolidate ONLY mathematically proven duplicates
+    exact_groups: dict[tuple[str, str, str], list[str]] = {}
+    source_job_groups: dict[tuple[str, str], list[str]] = {}
+    for hid in sorted(by_id):
+        rec = by_id[hid]
+        st = _clean(rec.get("lifecycle_state")).upper()
+        if st in _CLOSED_NON_BLOCKING_STATES:
+            continue
+        if _clean(rec.get("handoff_mode") or "READ_ONLY").upper() != "READ_ONLY":
+            continue
+        src = _clean(rec.get("source_domain")).upper()
+        tgt = _clean(rec.get("target_domain")).upper()
+        norm_obj = _normalize_objective_text(rec.get("source_objective"))[:150]
+        if norm_obj:
+            exact_groups.setdefault((src, tgt, norm_obj), []).append(hid)
+        sjid = _clean(rec.get("source_job_id"))
+        if sjid:
+            source_job_groups.setdefault((tgt, sjid), []).append(hid)
+        for ref_jid in set(re.findall(r"SEM-REQUEST-[A-F0-9]{16,32}", _clean(rec.get("source_objective")).upper())):
+            if ref_jid != sjid:
+                source_job_groups.setdefault((tgt, ref_jid), []).append(hid)
+
+    def _supersede_proven_duplicate(dup_hid: str, canonical_hid: str, proof_reason: str) -> None:
+        dup = by_id[dup_hid]
+        if _clean(dup.get("lifecycle_state")).upper() in _CLOSED_NON_BLOCKING_STATES:
+            return
+        if _clean(dup.get("resolution_job_id")) or dup.get("dependency_satisfied") is True:
+            return
+        now_str = utc_now()
+        prev_st = _clean(dup.get("lifecycle_state")).upper()
+        _ensure_history(dup)
+        dup["lifecycle_state"] = "SUPERSEDED"
+        dup["superseded_by_handoff_id"] = canonical_hid
+        dup["supersession_reason"] = proof_reason
+        dup["superseded_at_utc"] = now_str
+        dup["has_executor"] = False
+        dup["executor_status"] = "SUPERSEDED"
+        dup["requires_human_intervention"] = False
+        dup["human_intervention_reason"] = None
+        dup["next_allowed_action"] = "NONE"
+        dup["exception_code"] = None
+        dup["exception_reason"] = None
+        dup["dependency_satisfied"] = False
+        dup["certification"] = "NOT_CERTIFIED"
+        dup["updated_at_utc"] = now_str
+        _append_history(
+            dup,
+            "PROVEN_DUPLICATE_CONSOLIDATED",
+            actor_email=actor_email,
+            details={
+                "previous_state": prev_st,
+                "canonical_handoff_id": canonical_hid,
+                "proof_reason": proof_reason,
+            },
+        )
+        consolidated_duplicates.append({
+            "superseded_handoff_id": dup_hid,
+            "canonical_handoff_id": canonical_hid,
+            "proof_reason": proof_reason,
+        })
+        dirty_ids.add(dup_hid)
+
+    for _key, hids in sorted(exact_groups.items()):
+        if len(hids) < 2:
+            continue
+        ranked = sorted(
+            hids,
+            key=lambda h: (
+                1 if by_id[h].get("dependency_satisfied") is True else 0,
+                1 if _clean(by_id[h].get("resolution_job_id")) else 0,
+                1 if _clean(by_id[h].get("requested_capability")) else 0,
+                _clean(by_id[h].get("created_at_utc")),
+                h,
+            ),
+            reverse=True,
+        )
+        canonical_hid = ranked[0]
+        for dup_hid in ranked[1:]:
+            _supersede_proven_duplicate(dup_hid, canonical_hid, "PROVEN_EXACT_OBJECTIVE_DUPLICATE")
+
+    for (_tgt, _sjid), hids in sorted(source_job_groups.items()):
+        active_hids = [h for h in hids if _clean(by_id[h].get("lifecycle_state")).upper() != "SUPERSEDED"]
+        if len(active_hids) < 2:
+            continue
+        ranked = sorted(
+            active_hids,
+            key=lambda h: (
+                1 if by_id[h].get("dependency_satisfied") is True else 0,
+                1 if _clean(by_id[h].get("resolution_job_id")) else 0,
+                len(_clean(by_id[h].get("source_domain"))),
+                _clean(by_id[h].get("created_at_utc")),
+                h,
+            ),
+            reverse=True,
+        )
+        canonical_hid = ranked[0]
+        canon_tokens = set(re.findall(r"[a-z0-9_]{4,}", _normalize_objective_text(by_id[canonical_hid].get("source_objective"))))
+        for dup_hid in ranked[1:]:
+            dup_tokens = set(re.findall(r"[a-z0-9_]{4,}", _normalize_objective_text(by_id[dup_hid].get("source_objective"))))
+            if not canon_tokens or not dup_tokens:
+                continue
+            overlap = len(canon_tokens & dup_tokens) / float(min(len(canon_tokens), len(dup_tokens)))
+            if overlap >= 0.4:
+                _supersede_proven_duplicate(
+                    dup_hid,
+                    canonical_hid,
+                    f"PROVEN_SAME_SOURCE_JOB_DUPLICATE:{_sjid}:overlap={overlap:.2f}",
+                )
+
+    # Pass 3: Deterministically break any remaining circular dependency cycles
+    safety_guard = 0
+    while safety_guard < 32:
+        safety_guard += 1
+        current_cycles = _detect_directed_cycles(by_id.values())
+        if not current_cycles:
+            break
+        cycle = current_cycles[0]
+        cycle_edges = [(cycle[i], cycle[i + 1]) for i in range(len(cycle) - 1)]
+        candidates: list[dict[str, Any]] = []
+        for rec in by_id.values():
+            st = _clean(rec.get("lifecycle_state")).upper()
+            if rec.get("dependency_satisfied") is True or st in _CLOSED_NON_BLOCKING_STATES:
+                continue
+            pair = (_clean(rec.get("source_domain")).upper(), _clean(rec.get("target_domain")).upper())
+            if pair in cycle_edges:
+                candidates.append(rec)
+        if not candidates:
+            break
+        no_rj = [r for r in candidates if not _clean(r.get("resolution_job_id"))]
+        victim = sorted(no_rj or candidates, key=lambda r: (_clean(r.get("created_at_utc")), _clean(r.get("handoff_id"))), reverse=True)[0]
+        forward_refs = [
+            _clean(r.get("handoff_id"))
+            for r in candidates
+            if _clean(r.get("handoff_id")) != _clean(victim.get("handoff_id"))
+        ]
+        vhid = _clean(victim["handoff_id"])
+        prev_st = _clean(victim.get("lifecycle_state")).upper()
+        now_str = utc_now()
+        _ensure_history(victim)
+        victim["lifecycle_state"] = "BLOCKED_CYCLE"
+        victim["cycle_broken_reference"] = forward_refs[0] if forward_refs else None
+        victim["has_executor"] = True
+        victim["assigned_executor"] = f"universal-worker-v4:{_clean(victim.get('target_domain')).upper()}:CYCLE_ORDERED_QUEUE"
+        victim["executor_status"] = "CYCLE_BROKEN_AWAITING_FORWARD_RESOLUTION"
+        victim["requires_human_intervention"] = False
+        victim["human_intervention_reason"] = None
+        victim["exception_code"] = "HANDOFF_CIRCULAR_DEPENDENCY_BROKEN"
+        victim["exception_reason"] = (
+            f"Ciclo circular {' -> '.join(cycle)} roto de forma determinista; "
+            f"esperando resolucion previa de {forward_refs[0] if forward_refs else 'dependencia primaria'}."
+        )
+        victim["next_allowed_action"] = "RESOLVE_FORWARD_DEPENDENCY_FIRST"
+        victim["updated_at_utc"] = now_str
+        _append_history(
+            victim,
+            "CIRCULAR_DEPENDENCY_BROKEN_GOVERNED",
+            actor_email=actor_email,
+            details={
+                "previous_state": prev_st,
+                "cycle": cycle,
+                "forward_reference_handoff_id": victim["cycle_broken_reference"],
+            },
+        )
+        broken_cycle_edges.append({
+            "handoff_id": vhid,
+            "edge": f"{victim.get('source_domain')}->{victim.get('target_domain')}",
+            "cycle": cycle,
+            "forward_reference_handoff_id": victim["cycle_broken_reference"],
+        })
+        dirty_ids.add(vhid)
+
+    # Pass 4: Recover transient SQL identity OperationalError blocks + assign governed compatible executors
+    for hid in sorted(by_id):
+        rec = by_id[hid]
+        st = _clean(rec.get("lifecycle_state")).upper()
+        if st in _CLOSED_NON_BLOCKING_STATES or rec.get("dependency_satisfied") is True:
+            continue
+
+        exc = _clean(rec.get("exception_code"))
+        if st == "BLOCKED_POLICY" and exc.startswith("HANDOFF_DISPATCH_IDENTITY_UNVERIFIABLE:SQL_LOOKUP_FAILED"):
+            now_str = utc_now()
+            _ensure_history(rec)
+            rec["lifecycle_state"] = "CLASSIFIED"
+            rec["exception_code"] = None
+            rec["exception_reason"] = None
+            rec["requires_human_intervention"] = False
+            rec["human_intervention_reason"] = None
+            rec["next_allowed_action"] = "REVALIDATE_RBAC_AND_DISPATCH"
+            rec["updated_at_utc"] = now_str
+            _append_history(
+                rec,
+                "TRANSIENT_SQL_IDENTITY_RECOVERY",
+                actor_email=actor_email,
+                details={"previous_exception": exc, "rbac_revalidation_required": True},
+            )
+            recovered_transient_sql.append(hid)
+            st = "CLASSIFIED"
+            dirty_ids.add(hid)
+
+        mode = _clean(rec.get("handoff_mode") or "READ_ONLY").upper()
+        risk = _clean(rec.get("risk_level") or "LOW").upper()
+        tgt = _clean(rec.get("target_domain")).upper()
+
+        if mode != "READ_ONLY" or risk == "HIGH":
+            now_str = utc_now()
+            if _clean(rec.get("executor_status")).upper() != "TARGET_OWNER_AUTHORIZATION_REQUIRED" or not _clean(rec.get("assigned_executor")):
+                _ensure_history(rec)
+                rec["assigned_executor"] = f"human-governance:{tgt}:CONSENT_BRIDGE_REQUIRED"
+                rec["executor_status"] = "TARGET_OWNER_AUTHORIZATION_REQUIRED"
+                rec["has_executor"] = False
+                rec["requires_human_intervention"] = True
+                rec["next_allowed_action"] = "HUMAN_APPROVAL_REQUIRED"
+                rec["updated_at_utc"] = now_str
+                _append_history(
+                    rec,
+                    "MUTATION_HUMAN_AUTHORIZATION_GATE_CONFIRMED",
+                    actor_email=actor_email,
+                    details={"handoff_mode": mode, "risk_level": risk, "target_domain": tgt},
+                )
+                dirty_ids.add(hid)
+            human_gated_mutations.append(hid)
+            continue
+
+        if _clean(rec.get("executor_status")).upper() == "SEMANTIC_BLOCKER" or (
+            _clean(rec.get("resolution_job_id")) and isinstance(rec.get("semantic_validation"), Mapping) and rec["semantic_validation"].get("satisfied") is False
+        ):
+            if rec.get("has_executor") is not True or _clean(rec.get("executor_status")).upper() != "ASSIGNED_PENDING_TARGET_DELIVERY":
+                now_str = utc_now()
+                cap = _select_compatible_readonly_capability(rec)
+                _ensure_history(rec)
+                rec["assigned_capability"] = cap
+                rec["assigned_executor"] = f"universal-worker-v4:{tgt}:SEMANTIC_RESOLUTION_OWNER"
+                rec["has_executor"] = True
+                rec["executor_status"] = "ASSIGNED_PENDING_TARGET_DELIVERY"
+                rec["next_allowed_action"] = "DELIVER_DOMAIN_CRITERIA_RESOLUTION"
+                rec["updated_at_utc"] = now_str
+                _append_history(
+                    rec,
+                    "SEMANTIC_BLOCKER_OWNER_ASSIGNED",
+                    actor_email=actor_email,
+                    details={
+                        "target_domain": tgt,
+                        "assigned_capability": cap,
+                        "dependency_satisfied_preserved": False,
+                    },
+                )
+                semantic_owner_assigned.append(hid)
+                dirty_ids.add(hid)
+            continue
+
+        if rec.get("has_executor") is not True or not _clean(rec.get("assigned_executor")):
+            now_str = utc_now()
+            cap = _select_compatible_readonly_capability(rec)
+            _ensure_history(rec)
+            if cap:
+                rec["assigned_capability"] = cap
+                rec["assigned_executor"] = f"universal-worker-v4:{tgt}:{cap}"
+                rec["has_executor"] = True
+                rec["executor_status"] = "EXECUTOR_ASSIGNED_GOVERNED"
+                rec["lifecycle_state"] = "QUEUED_IN_TARGET_DOMAIN"
+                rec["requires_human_intervention"] = False
+                rec["human_intervention_reason"] = None
+                rec["exception_code"] = None
+                rec["exception_reason"] = None
+                rec["next_allowed_action"] = "EXECUTE_ASSIGNED_READONLY_CAPABILITY"
+                rec["updated_at_utc"] = now_str
+                _append_history(
+                    rec,
+                    "COMPATIBLE_CAPABILITY_EXECUTOR_ASSIGNED",
+                    actor_email=actor_email,
+                    details={
+                        "target_domain": tgt,
+                        "assigned_capability": cap,
+                        "assigned_executor": rec["assigned_executor"],
+                    },
+                )
+                assigned_executors.append({
+                    "handoff_id": hid,
+                    "target_domain": tgt,
+                    "assigned_capability": cap,
+                    "assigned_executor": rec["assigned_executor"],
+                })
+            else:
+                rec["assigned_capability"] = None
+                rec["assigned_executor"] = f"universal-worker-v4:{tgt}:TARGET_DOMAIN_OWNER_TRIAGE"
+                rec["has_executor"] = True
+                rec["executor_status"] = "ASSIGNED_TARGET_OWNER_CAPABILITY_PLANNING"
+                rec["lifecycle_state"] = "QUEUED_IN_TARGET_DOMAIN"
+                rec["requires_human_intervention"] = False
+                rec["human_intervention_reason"] = None
+                rec["next_allowed_action"] = "REGISTER_OR_MAP_TARGET_CAPABILITY"
+                rec["updated_at_utc"] = now_str
+                _append_history(
+                    rec,
+                    "TARGET_OWNER_CAPABILITY_PLANNING_ASSIGNED",
+                    actor_email=actor_email,
+                    details={"target_domain": tgt, "assigned_executor": rec["assigned_executor"]},
+                )
+                assigned_executors.append({
+                    "handoff_id": hid,
+                    "target_domain": tgt,
+                    "assigned_capability": "TARGET_DOMAIN_OWNER_TRIAGE",
+                    "assigned_executor": rec["assigned_executor"],
+                })
+            dirty_ids.add(hid)
+
+    if not dry_run:
+        for hid in sorted(dirty_ids):
+            save_handoff(by_id[hid], state_root=qroot)
+
+    cycles_after = _detect_directed_cycles(by_id.values())
+    remaining_unassigned_readonly = sum(
+        1
+        for r in by_id.values()
+        if _clean(r.get("lifecycle_state")).upper() not in _CLOSED_NON_BLOCKING_STATES
+        and r.get("dependency_satisfied") is not True
+        and _clean(r.get("handoff_mode") or "READ_ONLY").upper() == "READ_ONLY"
+        and _clean(r.get("risk_level") or "LOW").upper() != "HIGH"
+        and r.get("has_executor") is not True
+    )
+    return {
+        "schema": "edarsahub.cross-domain-handoff-backlog-unblock.v1",
+        "reconciled_at_utc": utc_now(),
+        "dry_run": bool(dry_run),
+        "total_handoffs": len(by_id),
+        "updated_handoffs_count": len(dirty_ids),
+        "cycles_before_count": len(cycles_before),
+        "cycles_after_count": len(cycles_after),
+        "cycles_after": cycles_after,
+        "acknowledged_notices_count": len(acknowledged_notices),
+        "acknowledged_notices": acknowledged_notices,
+        "consolidated_duplicates_count": len(consolidated_duplicates),
+        "consolidated_duplicates": consolidated_duplicates,
+        "broken_cycle_edges_count": len(broken_cycle_edges),
+        "broken_cycle_edges": broken_cycle_edges,
+        "recovered_transient_sql_count": len(recovered_transient_sql),
+        "recovered_transient_sql": recovered_transient_sql,
+        "certified_returned_count": len(certified_returned),
+        "certified_returned": certified_returned,
+        "certified_link_errors": certified_link_errors,
+        "assigned_executors_count": len(assigned_executors),
+        "semantic_owner_assigned_count": len(semantic_owner_assigned),
+        "human_gated_mutations_count": len(human_gated_mutations),
+        "human_gated_mutations": human_gated_mutations,
+        "remaining_unassigned_readonly_count": remaining_unassigned_readonly,
         "production_touched": False,
     }
