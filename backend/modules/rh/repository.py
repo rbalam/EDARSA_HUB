@@ -1260,7 +1260,8 @@ def query_listar_asistencias(
     fecha_desde: Optional[str] = None,
     fecha_hasta: Optional[str] = None,
     page: int = 1,
-    limit: int = 100
+    limit: int = 100,
+    allowed_sucursal_ids: Optional[List[int]] = None,
 ) -> Dict[str, Any]:
     """
     Lista registros del reloj checador con filtros y paginación.
@@ -1274,6 +1275,12 @@ def query_listar_asistencias(
             RH_Cat_Sucursales, RH_Cat_Puestos
     """
     conditions = ["1=1"]
+    if allowed_sucursal_ids is not None:
+        allowed = sorted({int(x) for x in allowed_sucursal_ids if int(x) > 0})
+        if not allowed:
+            conditions.append("1=0")
+        else:
+            conditions.append("c.SucursalID IN (" + ",".join(str(x) for x in allowed) + ")")
     
     # Filtros con validación de enteros (seguros - casting a int)
     if colaborador_id is not None:

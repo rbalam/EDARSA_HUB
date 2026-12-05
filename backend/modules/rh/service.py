@@ -994,7 +994,8 @@ class RHAsistenciaService:
         fecha_desde: Optional[str] = None,
         fecha_hasta: Optional[str] = None,
         page: int = 1,
-        limit: int = 100
+        limit: int = 100,
+        allowed_sucursal_ids: Optional[List[int]] = None,
     ) -> Dict[str, Any]:
         """
         Lista registros del reloj checador con filtros y paginación.
@@ -1006,6 +1007,15 @@ class RHAsistenciaService:
         - fecha_desde: Fecha inicial (YYYY-MM-DD)
         - fecha_hasta: Fecha final (YYYY-MM-DD)
         """
+        if allowed_sucursal_ids is not None:
+            try:
+                allowed = {int(x) for x in allowed_sucursal_ids if int(x) > 0}
+            except (TypeError, ValueError):
+                raise HTTPException(status_code=403, detail="Alcance RH inválido")
+            if not allowed:
+                raise HTTPException(status_code=403, detail="Sin alcance efectivo de sucursales RH")
+            if sucursal_id is not None and int(sucursal_id) not in allowed:
+                raise HTTPException(status_code=403, detail="Sucursal fuera de alcance RH")
         server = await self._get_server()
         
         result = query_listar_asistencias(
@@ -1016,7 +1026,8 @@ class RHAsistenciaService:
             fecha_desde=fecha_desde,
             fecha_hasta=fecha_hasta,
             page=page,
-            limit=limit
+            limit=limit,
+            allowed_sucursal_ids=allowed_sucursal_ids,
         )
         
         return {

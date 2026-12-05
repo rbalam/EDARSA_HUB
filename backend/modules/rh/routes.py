@@ -663,6 +663,7 @@ async def rrhh_listar_asistencias(
     
     Requiere autenticación.
     """
+    allowed_sucursal_ids = await resolve_rh_allowed_sucursal_ids(current_user)
     return await rh_asistencia_service.listar_asistencias(
         colaborador_id=colaborador_id,
         sucursal_id=sucursal_id,
@@ -670,7 +671,8 @@ async def rrhh_listar_asistencias(
         fecha_desde=fecha_desde,
         fecha_hasta=fecha_hasta,
         page=page,
-        limit=limit
+        limit=limit,
+        allowed_sucursal_ids=allowed_sucursal_ids,
     )
 
 
