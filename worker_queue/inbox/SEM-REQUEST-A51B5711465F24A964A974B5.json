@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-9C17263DA037D20ABE86D2E7"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-A51B5711465F24A964A974B5",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-ARQUITECTURA-WORKERCONTROLP-B05959FBE88C193C ARQUITECTURA->WORKER_CONTROL_PLANE] Resolver exclusivamente bloqueo de evidencia documental y semantica del handoff HO-COMERCIAL-ARQUITECTURA-A12CEDAA368F1BD1, reutilizando resultado certificado SEM-REQUEST-9C17263DA037D20ABE86D2E7 sin repetirlo. Recuperar Maximas de Oro canonicas y mecanismo autorizado de acceso a documentacion institucional fuera de alcance de auditoria generica. Reutilizar soluciones de handoffs semanticos previos e interoperabilidad M4 certificada; identificar capacidad existente para presentar evidencia de criterios de dominio, sin falsear certificacion ni crear infraestructura paralela. Devolver ruta documental, SHA, evidencia y procedimiento canonico para reconciliar handoff original; si requiere mutacion preparar paquete y consentimiento especifico, no aplicar. Sin Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
