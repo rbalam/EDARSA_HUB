@@ -1,0 +1,237 @@
+{
+  "base_sha": "6f1f79e1bcc86f74ae48fedb62f42117c2ecdac9",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-05T15:06:04Z",
+  "execution_base_sha": "6f1f79e1bcc86f74ae48fedb62f42117c2ecdac9",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-7866050DD2714C89AEDD1D71",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-05T15:06:10Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.tablajeria",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "e318cf456c0488eda000610d39bca2e638be8d6e7928ea6105720a7e900aa613",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.sql_first.connection_factory",
+              "core.unidades_service",
+              "datetime",
+              "decimal",
+              "json",
+              "logging",
+              "pymssql",
+              "schemas",
+              "typing",
+              "uuid",
+              "zoneinfo"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "tablajeria"
+            ],
+            "path": "backend/modules/tablajeria/ordenes_service.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "e318cf456c0488eda000610d39bca2e638be8d6e7928ea6105720a7e900aa613",
+            "size_bytes": 45306,
+            "symbols": [
+              "TablajeriaOrdenesService",
+              "__init__",
+              "_generar_folio",
+              "_get_connection",
+              "_now_utc",
+              "_today_mexico",
+              "autorizar_orden",
+              "cancelar_orden",
+              "cerrar_orden",
+              "crear_orden",
+              "crear_orden_captura_directa",
+              "iniciar_ejecucion",
+              "listar_ordenes",
+              "obtener_orden",
+              "registrar_resultados",
+              "to_uuid_safe"
+            ],
+            "tables_referenced": [
+              "Inventario_Almacenes"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.tablajeria",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "1e2c44c15ae605370557ad46435f447ad4eedc8152df775e80c2607fa4abbfe6",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "core.config.edarsahub_config",
+              "core.corporate_filters.service",
+              "core.sql_first.db",
+              "core.unidades_service",
+              "dataclasses",
+              "datetime",
+              "decimal",
+              "enum",
+              "json",
+              "logging",
+              "os",
+              "pymssql",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "afectar_inventario_orden",
+              "calcular_costeo_orden",
+              "generar_poliza_produccion",
+              "procesar_cierre_completo",
+              "tablajeria"
+            ],
+            "path": "backend/modules/tablajeria/fase6_service.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "1e2c44c15ae605370557ad46435f447ad4eedc8152df775e80c2607fa4abbfe6",
+            "size_bytes": 51397,
+            "symbols": [
+              "ConfigContable",
+              "EstatusPoliza",
+              "TablajeriaFase6Service",
+              "TipoMovimiento",
+              "TipoPoliza",
+              "__init__",
+              "_asignar_costos_mixtos",
+              "_decimal_money",
+              "_fetch_existing_costeo",
+              "_fetch_existing_inventory_movements",
+              "_fetch_existing_poliza",
+              "_fetch_poliza_asientos",
+              "_get_connection",
+              "_now_utc",
+              "_validar_balance_asientos",
+              "afectar_inventario_orden",
+              "calcular_costeo_orden",
+              "generar_poliza_produccion",
+              "get_tablajeria_fase6_service",
+              "guardar_config_contable",
+              "movement_type",
+              "obtener_config_contable",
+              "post_movement",
+              "procesar_cierre_completo",
+              "resolve_product"
+            ],
+            "tables_referenced": [
+              "Inventario_Almacenes",
+              "Inventario_Existencias",
+              "Inventario_Movimientos",
+              "Inventario_MovimientosDetalle",
+              "Inventario_TipoMovimiento",
+              "Operaciones_Tablaje_Ordenes",
+              "Producto_Catalogo",
+              "Producto_MapeoOrigen",
+              "Sistema_Empresas",
+              "Tablajeria_CosteoDetalle",
+              "Tablajeria_CosteoProduccion",
+              "Unidades_Negocio"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "097f5256e70374540d91bb1f166e92f056fc4b903e0936c64ff3efb6dd8d8e1f",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "decimal",
+              "json",
+              "pathlib",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "afectar_inventario_orden",
+              "calcular_costeo_orden",
+              "generar_poliza_produccion",
+              "idempotency",
+              "procesar_cierre_completo",
+              "tablajeria"
+            ],
+            "path": "backend/tests/test_tablajeria_fase6_service_unit.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "097f5256e70374540d91bb1f166e92f056fc4b903e0936c64ff3efb6dd8d8e1f",
+            "size_bytes": 7719,
+            "symbols": [
+              "FakeConnection",
+              "FakeCursor",
+              "FakeService",
+              "__init__",
+              "_cost_allocator",
+              "_get_connection",
+              "_source",
+              "close",
+              "commit",
+              "cursor",
+              "d",
+              "execute",
+              "fetchone",
+              "rollback",
+              "test_costeo_bloquea_excedente_fijo_o_costo_sin_receptor",
+              "test_costeo_mixto_cero_fijo_proporcional_y_merma",
+              "test_costeo_redondeo_cierra_al_centavo",
+              "test_fase6_idempotency_helpers_are_present_without_sql_runtime",
+              "test_fase6_poliza_has_balance_guard_and_no_hardcoded_merma_cost",
+              "test_fase6_uses_canonical_merma_and_keeps_compatibility",
+              "test_fase6_writer_uses_single_canonical_inventory_ledger",
+              "test_g2b_rollback_blocks_partial_close_with_invalid_canonical_context",
+              "test_g2b_route_and_warehouse_controls",
+              "test_g2b_single_transaction_orchestrator_contract",
+              "test_guard_cuadra_kg_y_reutiliza_metadatos_de_plantilla"
+            ],
+            "tables_referenced": [
+              "Inventario_Existencias",
+              "Inventario_Movimientos",
+              "Inventario_MovimientosDetalle"
+            ]
+          }
+        ],
+        "head_sha": "6f1f79e1bcc86f74ae48fedb62f42117c2ecdac9",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 3,
+          "scanned_files": 3,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-05T15:06:04Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
