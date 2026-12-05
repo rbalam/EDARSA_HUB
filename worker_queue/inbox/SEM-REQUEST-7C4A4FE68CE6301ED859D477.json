@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-FC45C2DBA90C26EB952F6B55"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-7C4A4FE68CE6301ED859D477",
+  "mode": "READ_ONLY",
+  "objective": "Recuperar el detalle terminal ya generado por SEM-REQUEST-FC45C2DBA90C26EB952F6B55 para diagnosticar exactamente por qué el handoff existente HO-FINDOCUMENTEDI-SQLCONNECTIONS-93DFB1F7B018CEE5 permanece HANDOFF_SEMANTIC_CRITERIA_UNMET. Solo lectura del resultado; no repetir checks, SQL, auditorías, handoffs ni modificar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SQL_CONNECTIONS_8OF10",
+    "conflict_domains": [
+      "SQL_CONNECTIONS_8OF10"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
