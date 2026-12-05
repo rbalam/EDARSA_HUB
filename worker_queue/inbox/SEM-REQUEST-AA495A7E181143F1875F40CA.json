@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-897E7FFD0DEC555918F2A83A"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-AA495A7E181143F1875F40CA",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-VENTASCOMERCIA-COMERCIALPOS-2B3168D9D57D2F6E VENTAS_COMERCIAL_POS->COMERCIAL_POS] POS 3 - reconciliar continuidad del Comandero con dominio canónico COMERCIAL_POS. El job certificado SEM-REQUEST-0F3CD7B6FF0DB4FC0A507ACB extrajo del job fuente SEM-VENTAS_COMERCIAL_POS-REPOSITORY_CONTRACT_AUDIT_BOUNDE-2F2658B2F7609E542EEC la ausencia comprobada de campos explicitos de Gates e implementacion y devolvio GATE3_HOLD_PENDING_EXPLICIT_SEMANTIC_FIELDS. No confundir ese GATE3 generico con los Gates funcionales POS2/POS3. Resolver a partir de resultados certificados existentes la matriz de Gates funcionales, alcance, bloqueos, propietario canonico y el siguiente Gate permitido; indicar NO_COMPROBADO donde falte evidencia. Sin repetir auditorias ni crear infraestructura nueva, sin writes ni produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_POS",
+    "conflict_domains": [
+      "COMERCIAL_POS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
