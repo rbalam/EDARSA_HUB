@@ -1,0 +1,38 @@
+{
+  "actions": [],
+  "authorization_ref": "GO-INVENTARIOS-TABLAJERIA-G2C-SQL-EXECUTION-R1-20261205",
+  "base_sha": "d1d3c9f7061b75a41afafc9a04e6cc8bd7286915",
+  "checks": [],
+  "confirm_sql_migration": true,
+  "confirm_use_existing_sql_writer": false,
+  "human_summary_language": "es",
+  "job_id": "SQL-AUTH-B9DF26AF160C6EEFA794A9B2",
+  "migration_path": "backend/database/migrations/20261205_001_inventarios_tablajeria_transformacion_tipos.sql",
+  "migration_sha256": "953ca4973706511a633e306523d1c8b7b99725a886e98d2d7133a9b10f21a3da",
+  "mode": "SQL_MIGRATION_DEVELOPMENT",
+  "objective": "Ejecutar una sola vez migración SQL G2C certificada de dos códigos canónicos ENTRADA_PRODUCCION/SALIDA_PRODUCCION sobre EDARSAHUB Desarrollo por writer DEDICATED_ONLY y auditorías selladas COMPRAS_CANONICAL_SCHEMA_METADATA antes/después. Respetar hash SHA256 y rollback separado autorizado; no Producción ni nuevas tablas ni writers paralelos.",
+  "post_audit_profile": "COMPRAS_CANONICAL_SCHEMA_METADATA",
+  "preflight_audit_profile": "COMPRAS_CANONICAL_SCHEMA_METADATA",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INVENTARIOS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "INVENTARIOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
