@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/tablajeria/fase6_service.py",
+          "backend/core/inventarios/resolver_canonico.py",
+          "backend/core/inventarios/sync_movimientos_canonico.py",
+          "backend/modules/catalogos/schemas.py"
+        ],
+        "search_terms": [
+          "Inventario_TipoMovimiento",
+          "SALIDA_PRODUCCION",
+          "ENTRADA_PRODUCCION",
+          "AfectaCostoPromedio",
+          "Naturaleza",
+          "MovimientosDetalle",
+          "reconcile",
+          "idempotencia"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-80829E690CF677211C534A79",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-TABLAJERIA-INVENTARIOS-33A91E21CC50E1D1 TABLAJERIA->INVENTARIOS] TABLAJERIA Gate2C -> INVENTARIOS propietario: resolver brecha fisica en catalogo canonico dbo.Inventario_TipoMovimiento. El writer Tablajeria Gate2B CERTIFIED espera SALIDA_PRODUCCION y ENTRADA_PRODUCCION, ausentes en Gate3 SQL READ_ONLY certificado; definir Naturaleza S/E y politica AfectaCostoPromedio sin reutilizar AJUSTE ni TRASPASO. Coordinar paquete migracion versionado + rollback verificado para Desarrollo solamente, con autoria del dominio inventarios y permisos SQL separados. No duplicar catalogos, escritores, historicos ni auditorias certificadas. Produccion prohibida. Devolver contrato canonico y evidencia al Maestro Tecnico TABLAJERIA para E2E.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INVENTARIOS",
+    "conflict_domains": [
+      "INVENTARIOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
