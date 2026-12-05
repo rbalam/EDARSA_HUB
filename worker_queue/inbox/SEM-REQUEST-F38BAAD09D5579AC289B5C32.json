@@ -1,0 +1,56 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "\ndef collect(source_job_id: str | None = None) -> dict:\n    directory = maintenance.INCIDENT_DIR\n    if directory.is_symlink() or not directory.is_dir():\n",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "\ndef collect(source_job_id: str | None = None) -> dict:\n    if source_job_id is not None:\n        if not isinstance(source_job_id, str) or not SAFE_JOB_ID.fullmatch(source_job_id):\n            raise ValueError(\"G4_SOURCE_JOB_INVALID\")\n    directory = maintenance.INCIDENT_DIR\n    if directory.is_symlink() or not directory.is_dir():\n",
+      "source_sha256": "315125c066a82dbd5c902a3247c9f12a46a67c8166cd5283a6c9cd17401cf30e",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-BOS-AUTON-ENG-G2-R2-CONSOLIDATION-KNOWLEDGE-R1",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_maintenance_history_readonly.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_maintenance_history_readonly.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F38BAAD09D5579AC289B5C32",
+  "mode": "MUTATION",
+  "objective": "Fase 2A secuencial sucesora de INFRA-R2 certificado y delta S2 P0: reutilizar exclusivamente validacion temprana del source_job_id en Maintenance History antes de acceso a directorio. Mantener Knowledge Loop canonico, sin modificar autenticacion, handoffs, activacion ni FinOps. Verificar suite existente 25 casos y rollback atomico. No tocar Produccion. No ejecutar paquete S2 anterior con drift.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
