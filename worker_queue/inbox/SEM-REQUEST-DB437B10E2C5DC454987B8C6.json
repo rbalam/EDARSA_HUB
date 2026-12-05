@@ -1,0 +1,45 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "tools/mirror_sync/",
+          "backend/modules/"
+        ],
+        "search_terms": [
+          "WK-CP-RH-INTEGRIDAD-8F5K-OWNERSHIP-R4-20261204",
+          "6d1e0bb280bd7837294c5765ee74d493e8e33f5f39adc74b23fe676e5b3f0a7f",
+          "GATE_AUTHORIZATION_LIFECYCLE"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-DB437B10E2C5DC454987B8C6",
+  "mode": "READ_ONLY",
+  "objective": "Localizar referencias de procedencia y paquete original verificable para Gate WK-CP-RH-INTEGRIDAD-8F5K-OWNERSHIP-R4-20261204 y digest 6d1e0bb280bd7837294c5765ee74d493e8e33f5f39adc74b23fe676e5b3f0a7f; determinar si el paquete es recuperable y registrar solo evidencia, no generar consentimiento, cambios o duplicados.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
