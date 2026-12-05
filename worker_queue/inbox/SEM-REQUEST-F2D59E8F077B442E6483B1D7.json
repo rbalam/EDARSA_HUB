@@ -1,0 +1,54 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "tools/mirror_sync/worker_lifecycle_recovery.py",
+          "tools/mirror_sync/worker_agent_ingress_client.py",
+          "backend/modules/worker_ingress/service.py",
+          "backend/modules/agent_harness/worker_compiler.py",
+          "tools/mirror_sync/worker_cross_domain_handoff.py"
+        ],
+        "search_terms": [
+          "source_sha256",
+          "prepared_id",
+          "change_spec",
+          "ownership",
+          "prepare",
+          "source_read",
+          "read_source",
+          "package_sha256",
+          "HANDOFF_SUCCESSOR_ID_FIELDS_INVALID"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F2D59E8F077B442E6483B1D7",
+  "mode": "READ_ONLY",
+  "objective": "Ejecutar resolución READ_ONLY del handoff HO-COMMUNICATIONS-WORKERCONTROLP-AA68813E148AFBAB mediante inspección focalizada del mecanismo canónico de preparación y validación de hashes, ownership y lectura fuente autorizada. Verificar contratos posteriores a la corrección certificada SEM-REQUEST-3483CFE2568DDBE7B37971EC. No modificar repositorio, no repetir auditorías de Comunicaciones, no declarar satisfecho el handoff sin evidencia.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
