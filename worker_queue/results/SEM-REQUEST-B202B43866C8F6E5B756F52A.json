@@ -1,0 +1,76 @@
+{
+  "base_sha": "b1afa94d1db628df1e9a3953f4a796ac170cc7f1",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-05T17:36:46Z",
+  "execution_base_sha": "b1afa94d1db628df1e9a3953f4a796ac170cc7f1",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-B202B43866C8F6E5B756F52A",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-05T17:36:49Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [
+          "check_failed:pytest"
+        ],
+        "certification": "NOT_CERTIFIED",
+        "evidence_availability": {
+          "autonomous_engineering_evidence": "NOT_APPLICABLE",
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "qa_stress_evidence": "NOT_APPLICABLE",
+          "repository_contract_evidence": "NOT_APPLICABLE",
+          "sql_readonly_evidence": "NOT_APPLICABLE",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "FAILED_RESULT_NO_STRUCTURED_EVIDENCE",
+        "evidence_truncated": false,
+        "failed_checks": [
+          {
+            "assertion_lines": [
+              "E   AssertionError: assert 'NO_COMPATIBL...Y_UNAVAILABLE' == 'NO_COMPATIBL...ITY_AVAILABLE'",
+              "E     - NO_COMPATIBLE_CAPABILITY_AVAILABLE",
+              "E     + NO_COMPATIBLE_CAPABILITY_REGISTRY_UNAVAILABLE",
+              "E     ?                          +++++++++++",
+              "E   AssertionError: assert 'ESCALATED_HUMAN_REQUIRED' == 'RETURNED_TO_SOURCE'",
+              "E     - RETURNED_TO_SOURCE",
+              "E     + ESCALATED_HUMAN_REQUIRED",
+              "FAILED tests/test_worker_universal_multichat_handoff_p1.py::test_p1_req5_and_6_capability_registry_resolution_and_concrete_exceptions",
+              "FAILED tests/test_worker_universal_multichat_handoff_p1.py::test_p1_req9_and_10_link_certified_resolution_and_gate0_end_to_end_continuity"
+            ],
+            "output": "============================= test session starts ==============================\nplatform linux -- Python 3.11.18, pytest-9.0.2, pluggy-1.6.0\nrootdir: /tmp/edarsahub-worker-jobs/SEM-REQUEST-AD9E07BB21B22B5A261C1FFC/backend\nconfigfile: pytest.ini\nplugins: asyncio-1.4.0, anyio-4.12.1\nasyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function\ncollected 28 items\n\ntests/test_bos_autonomous_engineering_g2_handoff_cycles.py ...           [ 10%]\ntests/test_worker_universal_multichat_handoff_p1.py ..F..F               [ 32%]\ntests/test_worker_universal_multichat_handoff_p2.py ...................  [100%]\n\n=================================== FAILURES ===================================\n__ test_p1_req5_and_6_capability_registry_resolution_and_concrete_exceptions ___\ntests/test_worker_universal_multichat_handoff_p1.py:484: in test_p1_req5_and_6_capability_registry_resolution_and_concrete_exceptions\n    assert no_cap[\"exception_code\"] == \"NO_COMPATIBLE_CAPABILITY_AVAILABLE\"\nE   AssertionError: assert 'NO_COMPATIBL...Y_UNAVAILABLE' == 'NO_COMPATIBL...ITY_AVAILABLE'\nE     \nE     - NO_COMPATIBLE_CAPABILITY_AVAILABLE\nE     + NO_COMPATIBLE_CAPABILITY_REGISTRY_UNAVAILABLE\nE     ?                          +++++++++++\n_ test_p1_req9_and_10_link_certified_resolution_and_gate0_end_to_end_continuity _\ntests/test_worker_universal_multichat_handoff_p1.py:733: in test_p1_req9_and_10_link_certified_resolution_and_gate0_end_to_end_continuity\n    assert final_doc[\"lifecycle_state\"] == \"RETURNED_TO_SOURCE\"\nE   AssertionError: assert 'ESCALATED_HUMAN_REQUIRED' == 'RETURNED_TO_SOURCE'\nE     \nE     - RETURNED_TO_SOURCE\nE     + ESCALATED_HUMAN_REQUIRED\n=============================== warnings summary ===============================\ntests/test_worker_universal_multichat_handoff_p2.py::test_p2a_autonomous_authorization_lifecycle_and_6_mcp_tools_preserved\n  /root/.venv/lib/python3.11/site-packages/starlette/formparsers.py:12: PendingDeprecationWarning: Please use `import python_multipart` instead.\n    import multipart\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED tests/test_worker_universal_multichat_handoff_p1.py::test_p1_req5_and_6_capability_registry_resolution_and_concrete_exceptions\nFAILED tests/test_worker_universal_multichat_handoff_p1.py::test_p1_req9_and_10_link_certified_resolution_and_gate0_end_to_end_continuity\n=================== 2 failed, 26 passed, 1 warning in 4.20s ====================",
+            "returncode": 1,
+            "status": "FAIL",
+            "type": "pytest"
+          }
+        ],
+        "files_changed": [
+          "backend/tests/test_bos_autonomous_engineering_g2_handoff_cycles.py",
+          "tools/mirror_sync/worker_cross_domain_handoff.py"
+        ],
+        "percent_complete": 80,
+        "production_touched": false,
+        "quality_gate": "FAIL",
+        "result_status": "GIT_TESTS_FAILED",
+        "source_completed_at_utc": "2026-12-05T17:33:51Z",
+        "source_job_id": "SEM-REQUEST-AD9E07BB21B22B5A261C1FFC",
+        "source_terminal": true,
+        "tests": "FAIL"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-05T17:36:46Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
