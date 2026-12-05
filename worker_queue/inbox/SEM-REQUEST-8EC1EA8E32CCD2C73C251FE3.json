@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "tools/mirror_sync/",
+          "backend/tests/test_compras_sql_profile_and_pytest_suite_contract.py",
+          "backend/tests/test_worker_control_plane_context_ownership_gate_p0.py"
+        ],
+        "search_terms": [
+          "register_sql_readonly_profile",
+          "register_pytest_certification_suite",
+          "COMPRAS_CANONICAL_SCHEMA_METADATA",
+          "FINANZAS_CXP_PAYMENT_SCHEMA_METADATA",
+          "SqlReadonlyProfile",
+          "PytestCertificationSuite",
+          "readonly_audit_profiles"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-8EC1EA8E32CCD2C73C251FE3",
+  "mode": "READ_ONLY",
+  "objective": "Resolver preparación técnica del handoff G2A existente: identificar contratos exactos y hashes del registro de perfiles SQL sellados y suites fijas, pruebas de ownership y patrones existentes de metadatos. No repetir auditoría funcional ni modificar infraestructura; entregar evidencia para paquete acotado del dominio propietario.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_SALES",
+    "conflict_domains": [
+      "BOS_SALES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
