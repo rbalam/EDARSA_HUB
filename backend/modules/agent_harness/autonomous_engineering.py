@@ -1033,6 +1033,175 @@ def _inspect_p1_anchor_drifts(repo_root: Path) -> dict[str, Any]:
     }
 
 
+def evaluate_ux_usability_accessibility(
+    repo_root: Path,
+    state_root: Path,
+) -> dict[str, Any]:
+    """Execute the real frontend UX/usability/accessibility verifier fail-closed."""
+    script = repo_root / "frontend" / "scripts" / "validate_ux_accessibility.js"
+    if not script.is_file():
+        return {
+            "certified": False,
+            "status": "MISSING_VERIFIER",
+            "reason": "UX_ACCESSIBILITY_VERIFIER_NOT_FOUND",
+            "production_touched": False,
+        }
+    try:
+        proc = subprocess.run(
+            ["node", str(script)],
+            cwd=str(repo_root / "frontend"),
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=30,
+        )
+    except Exception as exc:
+        return {
+            "certified": False,
+            "status": "EXECUTION_ERROR",
+            "reason": f"UX_VERIFIER_EXECUTION_FAILED:{type(exc).__name__}",
+            "production_touched": False,
+        }
+    if proc.returncode != 0:
+        return {
+            "certified": False,
+            "status": "FAIL",
+            "reason": "UX_ACCESSIBILITY_VERIFIER_FAILED",
+            "returncode": proc.returncode,
+            "production_touched": False,
+        }
+    try:
+        payload = json.loads(proc.stdout)
+    except Exception:
+        return {
+            "certified": False,
+            "status": "INVALID_OUTPUT",
+            "reason": "UX_ACCESSIBILITY_VERIFIER_NON_JSON",
+            "production_touched": False,
+        }
+    if not isinstance(payload, dict) or payload.get("status") != "PASS" or payload.get("production_touched") is not False:
+        return {
+            "certified": False,
+            "status": "FAIL",
+            "reason": "UX_ACCESSIBILITY_CONTRACT_FAILED",
+            "production_touched": False,
+        }
+
+    # Check whether a certified frontend_build result also exists in queue results
+    frontend_build_certified = False
+    res_dir = state_root / "results"
+    if res_dir.is_dir():
+        for rf in sorted(res_dir.glob("*.json"), reverse=True):
+            doc = _safe_load_json(rf)
+            if not doc:
+                continue
+            if doc.get("production_touched") is True:
+                continue
+            if str(doc.get("build") or "").upper() == "PASS" and str(doc.get("tests") or "").upper() == "PASS":
+                frontend_build_certified = True
+                break
+            for chk in (doc.get("checks") or []):
+                if isinstance(chk, dict) and chk.get("type") == "frontend_build" and chk.get("status") == "PASS":
+                    frontend_build_certified = True
+                    break
+            if frontend_build_certified:
+                break
+
+    overall_certified = bool(frontend_build_certified)
+    return {
+        "certified": overall_certified,
+        "status": "PASS" if overall_certified else "PARTIAL_PENDING_FRONTEND_BUILD_CERTIFICATION",
+        "static_ux_a11y_passed": True,
+        "schema": payload.get("schema"),
+        "audited_at_utc": payload.get("audited_at_utc"),
+        "a11y_error_count": int((payload.get("jsx_a11y_audit") or {}).get("a11y_error_count", 0)),
+        "a11y_files_checked": int((payload.get("jsx_a11y_audit") or {}).get("files_checked", 0)),
+        "ux_pages_passed": int((payload.get("ux_structural_contracts") or {}).get("pages_passed", 0)),
+        "frontend_build_certified": frontend_build_certified,
+        "production_touched": False,
+    }
+
+
+def evaluate_sustained_autonomy_window(
+    *,
+    state_root: Path,
+    handoff_triage: Mapping[str, Any],
+    handoff_graph: Mapping[str, Any],
+    lessons_count: int,
+    ux_certified: bool,
+) -> dict[str, Any]:
+    """Evaluate sustained governed autonomy window strictly from real terminal queue artifacts."""
+    res_dir = state_root / "results"
+    pub_dir = state_root / "published"
+    certified_domains: set[str] = set()
+    qa_stress_1m_certified = False
+    qa_stress_stop_certified = False
+    production_touch_detected = False
+
+    if res_dir.is_dir() and pub_dir.is_dir():
+        for rf in sorted(res_dir.glob("*.json")):
+            doc = _safe_load_json(rf)
+            if not doc:
+                continue
+            if doc.get("production_touched") is True:
+                production_touch_detected = True
+                continue
+            jid = str(doc.get("job_id") or rf.stem)
+            pf = pub_dir / f"{jid}.json"
+            if not pf.is_file():
+                continue
+            marker = pf.read_text(encoding="utf-8", errors="replace")
+            if "certification=CERTIFIED" not in marker and "certification=CERTIFIED_READ_ONLY" not in marker:
+                continue
+            # Identify bounded context from job_id or done envelope
+            done_doc = _safe_load_json(state_root / "done" / f"{jid}.json") or {}
+            job_part = done_doc.get("job") if isinstance(done_doc.get("job"), dict) else {}
+            bc = str(((job_part.get("scheduling") or {}).get("bounded_context")) or "").strip().upper()
+            if not bc:
+                if "BOS_QA_STRESS" in jid.upper() or "QA-STRESS" in jid.upper():
+                    bc = "BOS_QA_STRESS"
+                elif "MASTER_DATA" in jid.upper() or "MASTER-DATA" in jid.upper():
+                    bc = "MASTER_DATA"
+                elif "COMPRAS" in jid.upper():
+                    bc = "COMPRAS"
+                elif "WORKER" in jid.upper() or "AUTON-ENG" in jid.upper():
+                    bc = "WORKER_CONTROL_PLANE"
+            if bc:
+                certified_domains.add(bc)
+
+            for chk in (doc.get("checks") or []):
+                if not isinstance(chk, dict) or chk.get("type") != "qa_stress_isolated_load" or chk.get("status") != "PASS":
+                    continue
+                qev = chk.get("qa_stress_evidence")
+                if not isinstance(qev, dict):
+                    continue
+                if qev.get("status") == "COMPLETED_CERTIFIED" and int((qev.get("summary_metrics") or {}).get("highest_tier_completed", 0)) >= 1_000_000:
+                    qa_stress_1m_certified = True
+                if qev.get("status") == "EMERGENCY_STOP_CERTIFIED" and bool((qev.get("recovery_evidence") or {}).get("recovery_verified")):
+                    qa_stress_stop_certified = True
+
+    criteria = {
+        "multi_domain_certified_jobs_min_3": len(certified_domains) >= 3,
+        "qa_stress_1m_and_emergency_stop_certified": bool(qa_stress_1m_certified and qa_stress_stop_certified),
+        "knowledge_loop_lessons_min_5": int(lessons_count) >= 5,
+        "zero_handoff_cycles_and_zero_unassigned_backlog": (
+            int(handoff_graph.get("cycle_count", 1)) == 0
+            and int(handoff_triage.get("unassigned_no_executor_count", 1)) == 0
+        ),
+        "ux_usability_accessibility_certified": bool(ux_certified),
+        "zero_production_touches": not production_touch_detected,
+    }
+    proven = all(criteria.values())
+    return {
+        "proven": proven,
+        "certified_domains_count": len(certified_domains),
+        "certified_domains": sorted(certified_domains)[:15],
+        "criteria": criteria,
+        "unmet_criteria": sorted(k for k, v in criteria.items() if not v),
+        "production_touched": False,
+    }
+
+
 def evaluate_autonomy_level(
     *,
     components: Mapping[str, bool],
@@ -1155,6 +1324,14 @@ def evaluate_autonomous_engineering_readiness(
 
     handoff_triage = triage_unassigned_handoffs(qroot, limit=25)
     handoff_graph = analyze_handoff_graph_and_root_causes(qroot, top_clusters=15)
+    ux_eval = evaluate_ux_usability_accessibility(rroot, qroot)
+    sustained_eval = evaluate_sustained_autonomy_window(
+        state_root=qroot,
+        handoff_triage=handoff_triage,
+        handoff_graph=handoff_graph,
+        lessons_count=lessons_count,
+        ux_certified=bool(ux_eval.get("certified")),
+    )
     infra_20 = audit_canonical_infrastructure(rroot, qroot)
     for comp in infra_20.get("components") or []:
         if comp.get("component") == "Cross-Domain Handoffs" and comp.get("status") == "PARTIAL":
@@ -1234,7 +1411,7 @@ def evaluate_autonomous_engineering_readiness(
             handoff_triage["unassigned_no_executor_count"] == 0
             and handoff_graph["cycle_count"] == 0
         ),
-        "ux_usability_accessibility_certified": False,
+        "ux_usability_accessibility_certified": bool(ux_eval.get("certified")),
     }
     met_p0 = sum(1 for v in p0_criteria.values() if v)
     total_p0 = len(p0_criteria)
@@ -1248,7 +1425,7 @@ def evaluate_autonomous_engineering_readiness(
         provider_interchangeability_verified=provider_interchangeability_verified,
         m4_effective=m4_effective,
         unassigned_handoffs=handoff_triage["unassigned_no_executor_count"],
-        sustained_window_proven=False,
+        sustained_window_proven=bool(sustained_eval.get("proven")),
     )
 
     return {
@@ -1281,6 +1458,8 @@ def evaluate_autonomous_engineering_readiness(
             "handoff_dependency_graph": handoff_graph,
         },
         "autonomous_pillars": pillars,
+        "ux_usability_accessibility": ux_eval,
+        "sustained_autonomy_window": sustained_eval,
         "autonomy_level": autonomy_level,
         "m4_non_compensatory_scorecard": {
             "m4_effective": m4_effective,

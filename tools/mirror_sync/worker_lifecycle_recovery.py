@@ -3090,6 +3090,13 @@ def _validate_sql_migration_repository_scope(
         )
         if blob.returncode != 0 or hashlib.sha256(blob.stdout).hexdigest() != hashes.get(path):
             raise GateAuthorizationError(f"AUTHORIZATION_SOURCE_SHA256_STALE:{path}")
+        # Fail closed on uncommitted on-disk tampering of SQL forward/rollback scripts as well.
+        try:
+            disk_sha = hashlib.sha256(target.read_bytes()).hexdigest()
+        except OSError as exc:
+            raise GateAuthorizationError(f"AUTHORIZATION_SOURCE_SHA256_STALE:{path}") from exc
+        if disk_sha != hashes.get(path):
+            raise GateAuthorizationError(f"AUTHORIZATION_SOURCE_SHA256_STALE:{path}")
     return clean_paths, hashes, tests, approved_head, live_head
 
 
