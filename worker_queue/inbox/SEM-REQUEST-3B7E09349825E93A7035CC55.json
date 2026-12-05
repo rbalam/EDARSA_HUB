@@ -1,0 +1,46 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "frontend/src/pages/comercial/CostosMargenes.jsx",
+          "backend/tests/test_comercial_pricing_guardrails.py"
+        ],
+        "search_terms": [
+          "margen_efectivo",
+          "margenSimuladoPct",
+          "margenObjetivo",
+          "test_comercial_pricing_guardrails"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-3B7E09349825E93A7035CC55",
+  "mode": "READ_ONLY",
+  "objective": "Verificar en solo lectura los dos archivos del Gate R5 en el checkout vivo de Desarrollo: calcular/retornar SHA-256, detectar cambios locales respecto al HEAD, confirmar que los anclajes de reemplazo existen una sola vez y que no hubo cambios ajenos en los mismos archivos. No mostrar contenidos sensibles ni modificar.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_MARGENES_RBAC",
+    "conflict_domains": [
+      "FIN_MARGENES_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
