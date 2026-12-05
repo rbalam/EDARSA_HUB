@@ -1,0 +1,46 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "tools/mirror_sync/",
+          "backend/modules/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "SQL_MIGRATION_AUTHORIZATION_UNVERIFIABLE",
+          "ModuleNotFoundError",
+          "SQL_MIGRATION_DEVELOPMENT"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-EA7CE570A169A19305086B6B",
+  "mode": "READ_ONLY",
+  "objective": "Diagnosticar sin cambios la causa de ModuleNotFoundError en SQL_MIGRATION_AUTHORIZATION_UNVERIFIABLE:before_preflight del job SQL-AUTH-B9DF26AF160C6EEFA794A9B2; identificar import faltante, owner, tests y correccion minima, reutilizar componentes existentes y no relanzar migracion ni tocar Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
