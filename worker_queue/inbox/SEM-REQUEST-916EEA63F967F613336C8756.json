@@ -1,0 +1,58 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 12,
+        "paths": [
+          "backend/core/system_capability_resolver.py",
+          "backend/core/system_capability_integration.py",
+          "backend/core/system_type_utils.py",
+          "backend/core/corporate_identity_resolver.py",
+          "backend/core/cerebro.py",
+          "backend/core/server_registry.py"
+        ],
+        "search_terms": [
+          "get_all_systems",
+          "SystemCapabilityResolver",
+          "SystemType",
+          "get_system_type_aliases",
+          "normalize_system_type",
+          "Sistema_VersionesSistemas",
+          "Sistema_Sistemas",
+          "Sistema_TiposSistemas",
+          "execute_sql_query",
+          "get_sql_connection",
+          "SYSTEM_CAPABILITIES",
+          "SYSTEM_TYPES"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-916EEA63F967F613336C8756",
+  "mode": "READ_ONLY",
+  "objective": "G4A.3 identificar fuente de verdad y contratos del resolver de capacidades de sistemas existente; localizar referencias SQL o configuración/enum, catálogo de alias y API de lectura reutilizable. Alcance preciso sobre componentes identificados en SEM-REQUEST-11B69970F2AB71EC4D718373; no repetir búsqueda general, no mutar.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "MASTER_DATA",
+    "conflict_domains": [
+      "MASTER_DATA"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
