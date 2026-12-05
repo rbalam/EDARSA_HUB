@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "include_handoff_triage": true
+      },
+      "type": "autonomous_engineering_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-FC45C2DBA90C26EB952F6B55",
+  "mode": "READ_ONLY",
+  "objective": "Clasificar solamente el bloqueo existente del handoff HO-FINDOCUMENTEDI-SQLCONNECTIONS-93DFB1F7B018CEE5 de FIN_DOCUMENT_EDITION G3B. Reutilizar el job certificado SEM-REQUEST-71BF9B244BBC873A8D5A4AC4 y evidencias existentes; no repetir auditorias de SQL ni crear nuevo handoff. Determinar si capacidad registrada puede aportar los criterios semanticos pendientes; si no, registrar exactamente la intervencion de infraestructura DBA y autorizacion humana requeridas para destino DEV aislado/principal migracion minimo privilegio. READ_ONLY, sin DDL/DML, sin secretos, sin Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SQL_CONNECTIONS_8OF10",
+    "conflict_domains": [
+      "SQL_CONNECTIONS_8OF10"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
