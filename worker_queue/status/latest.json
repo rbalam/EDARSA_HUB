@@ -4,31 +4,37 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "a541928fc0d62440d47ac824ea7ae728dd0b3f37",
-  "generated_at_utc": "2026-12-05T19:35:33Z",
+  "generated_at_utc": "2026-12-05T19:37:03Z",
   "history": {
-    "done_total_local": 3220,
+    "done_total_local": 3221,
     "pending_total_local": 0,
     "processing_total_local": 0,
     "rejected_total_local": 1505,
-    "results_total_local": 1779
+    "results_total_local": 1780
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 3455,
+      "age_seconds": 3544,
       "job_id": "SEM-REQUEST-8B52BA2F8CA8AD59A1A882B5",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 30,
+      "age_seconds": 31,
+      "job_id": "SEM-REQUEST-A3EFA89BB41806F0D9B7D874",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 119,
       "job_id": "SEM-REQUEST-A7ADF08B1F8568E2EA129D04",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3411,
+      "age_seconds": 3500,
       "job_id": "SEM-REQUEST-DF37307FB6A1EB7FD1B6E000",
       "reason": null,
       "state": "RESULT_READY"
@@ -42,15 +48,15 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 3,
+  "queue_result_ready_recent": 4,
   "queue_running": 0,
   "remote_development_sha": "a541928fc0d62440d47ac824ea7ae728dd0b3f37",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-05T19:35:12Z",
-    "last_receive_utc": "2026-12-05T19:35:07Z",
-    "last_terminal_utc": "2026-12-05T19:35:03Z",
+    "last_cycle_utc": "2026-12-05T19:37:00Z",
+    "last_receive_utc": "2026-12-05T19:36:55Z",
+    "last_terminal_utc": "2026-12-05T19:36:32Z",
     "pid": "2644987",
     "runtime_fingerprint": {
       "active_worker_code_tree_sha": "99a497175d9b52e816bc51d51e60e9e830602e59",
