@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-AD6A894206D87976E075B49B"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-C995599FC34D4E2EB0E59060",
+  "mode": "READ_ONLY",
+  "objective": "Recuperar evidencia detallada original del autodiagnóstico operacional posterior a G2 certificado SEM-REQUEST-AD6A894206D87976E075B49B, incluyendo triage, ciclos, asignaciones, retornos efectivos, scorecard y próximos bloqueos. No repetir autodiagnóstico ni mutar; preservar procedencia y reportar ausencia de evidencia sin inferir.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
