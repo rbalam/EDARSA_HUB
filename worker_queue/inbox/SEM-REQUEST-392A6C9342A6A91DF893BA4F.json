@@ -1,0 +1,161 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "const formatPercent = (value) => {\n  if (value === null || value === undefined) return 'Sin dato';\n  return `${value.toFixed(1)}%`;\n};",
+      "path": "frontend/src/pages/comercial/CostosMargenes.jsx",
+      "replacement": "const getMarginStatus = (actual, efectivo) => {\n  if (actual === null || actual === undefined || !Number.isFinite(Number(actual))) return 'SIN_DATOS';\n  if (efectivo === null || efectivo === undefined || !Number.isFinite(Number(efectivo))) return 'SIN_CONFIGURAR';\n  return Number(actual) < Number(efectivo) ? 'BAJO' : 'CUMPLE';\n};\n\nconst formatPercent = (value) => {\n  if (value === null || value === undefined) return 'Sin dato';\n  return `${value.toFixed(1)}%`;\n};",
+      "source_sha256": "b05384270385b531fff5587a244469d49c54fee14bf5e26d30a2a6716111c628",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    const costo = producto.costo_receta || 0;\n    const precioActual = producto.precio_venta || 0;\n    \n    // Margen actual\n    const margenActualPesos = precioActual - costo;\n    const margenActualPct = precioActual > 0 ? (margenActualPesos / precioActual) * 100 : 0;\n    \n    // Margen simulado\n    const margenSimuladoPesos = precio - costo;\n    const margenSimuladoPct = precio > 0 ? (margenSimuladoPesos / precio) * 100 : 0;\n    \n    // Variación\n    const variacionPesos = precio - precioActual;\n    const variacionPct = precioActual > 0 ? (variacionPesos / precioActual) * 100 : 0;\n    \n    // Advertencias\n    const advertencias = [];\n    if (margenSimuladoPesos < 0) {\n      advertencias.push({ tipo: 'error', mensaje: 'MARGEN NEGATIVO: El precio está por debajo del costo' });\n    } else if (margenSimuladoPct < 20) {\n      advertencias.push({ tipo: 'warning', mensaje: 'Margen bajo: Menor al 20% recomendado' });\n    }\n    if (Math.abs(variacionPct) > 15) {\n      advertencias.push({ tipo: 'info', mensaje: `Variación significativa: ${variacionPct.toFixed(1)}%` });\n    }",
+      "path": "frontend/src/pages/comercial/CostosMargenes.jsx",
+      "replacement": "    const costo = Number(producto.costo_receta);\n    const costoDisponible = Number.isFinite(costo) && costo > 0;\n    const precioActual = Number(producto.precio_venta) || 0;\n    const precioActualNeto = Number(producto.precio_sin_impuestos);\n    const tasaImpuesto = producto.tasa_impuesto === null || producto.tasa_impuesto === undefined\n      ? null\n      : Number(producto.tasa_impuesto);\n    const tasaDisponible = tasaImpuesto !== null\n      && Number.isFinite(tasaImpuesto)\n      && tasaImpuesto >= 0\n      && producto.estado_impuesto !== 'IMPUESTO_NO_CONFIGURADO';\n    const factorImpuesto = tasaDisponible ? 1 + (tasaImpuesto / 100) : null;\n\n    // El margen real y el simulado se calculan sobre precio neto sin impuestos.\n    const margenActualCalculable = costoDisponible\n      && Number.isFinite(precioActualNeto)\n      && precioActualNeto > 0;\n    const margenActualPesos = margenActualCalculable ? precioActualNeto - costo : null;\n    const margenActualPct = margenActualCalculable\n      ? (margenActualPesos / precioActualNeto) * 100\n      : null;\n\n    const simulacionCalculable = costoDisponible && factorImpuesto !== null && factorImpuesto > 0;\n    const precioNuevoNeto = simulacionCalculable ? precio / factorImpuesto : null;\n    const margenSimuladoPesos = simulacionCalculable ? precioNuevoNeto - costo : null;\n    const margenSimuladoPct = simulacionCalculable\n      ? (margenSimuladoPesos / precioNuevoNeto) * 100\n      : null;\n\n    // La variación se expresa sobre precio público y no determina el margen.\n    const variacionPesos = precio - precioActual;\n    const variacionPct = precioActual > 0 ? (variacionPesos / precioActual) * 100 : 0;\n\n    const advertencias = [];\n    if (!simulacionCalculable) {\n      advertencias.push({ tipo: 'warning', mensaje: 'SIN_DATOS: Se requiere costo real y tasa de impuesto configurada para calcular el margen neto.' });\n    } else if (margenSimuladoPesos < 0) {\n      advertencias.push({ tipo: 'error', mensaje: 'MARGEN NEGATIVO: El precio neto está por debajo del costo.' });\n    } else if (producto.margen_efectivo === null || producto.margen_efectivo === undefined) {\n      advertencias.push({ tipo: 'warning', mensaje: 'SIN_CONFIGURAR: No existe un margen efectivo aplicable; no se evalúa un umbral.' });\n    } else if (margenSimuladoPct < Number(producto.margen_efectivo)) {\n      advertencias.push({ tipo: 'warning', mensaje: `MARGEN_BAJO: El margen simulado (${margenSimuladoPct.toFixed(1)}%) está por debajo del margen efectivo (${Number(producto.margen_efectivo).toFixed(1)}%).` });\n    }\n    if (Math.abs(variacionPct) > 15) {\n      advertencias.push({ tipo: 'info', mensaje: `Variación significativa: ${variacionPct.toFixed(1)}%` });\n    }",
+      "source_sha256": "1a638e1da0038add9dac529e4ed014f4b3eead0228d016681942dc4978685ef9",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "      margen_simulado_porcentaje: margenSimuladoPct,\n      variacion_pesos: variacionPesos,",
+      "path": "frontend/src/pages/comercial/CostosMargenes.jsx",
+      "replacement": "      margen_simulado_porcentaje: margenSimuladoPct,\n      margen_efectivo: producto.margen_efectivo ?? null,\n      fuente_margen_efectivo: producto.fuente_margen_efectivo ?? null,\n      variacion_pesos: variacionPesos,",
+      "source_sha256": "346fb6609c2fef35850a7732a57c2cc439184adb9207c3c3daa3a6e7ebee30c6",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "              <div className={`text-xl font-bold ${\n                producto.margen_porcentaje < 20 ? 'text-orange-600' : 'text-green-600'\n              }`}>",
+      "path": "frontend/src/pages/comercial/CostosMargenes.jsx",
+      "replacement": "              <div className={`text-xl font-bold ${\n                getMarginStatus(producto.margen_porcentaje, producto.margen_efectivo) === 'BAJO'\n                  ? 'text-red-600'\n                  : getMarginStatus(producto.margen_porcentaje, producto.margen_efectivo) === 'CUMPLE'\n                    ? 'text-green-600'\n                    : 'text-gray-500'\n              }`}>",
+      "source_sha256": "c7a88f760048a5e2ae050e33cda5bbd93b51dd0a0b0029d328562d6f02505143",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                  <div className={`text-lg font-bold ${\n                    simulacion.margen_simulado_porcentaje < 20 ? 'text-orange-600' : 'text-green-600'\n                  }`}>",
+      "path": "frontend/src/pages/comercial/CostosMargenes.jsx",
+      "replacement": "                  <div className={`text-lg font-bold ${\n                    getMarginStatus(simulacion.margen_simulado_porcentaje, simulacion.margen_efectivo) === 'BAJO'\n                      ? 'text-red-600'\n                      : getMarginStatus(simulacion.margen_simulado_porcentaje, simulacion.margen_efectivo) === 'CUMPLE'\n                        ? 'text-green-600'\n                        : 'text-gray-500'\n                  }`}>",
+      "source_sha256": "88e52b03bfcb12a5148e46b15ac32218a0fa41d8fdc6b500b3f1f90c08ab4f0e",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                  <div className={`text-lg font-semibold ${\n                    solicitud.margen_solicitado_pesos < 0 ? 'text-red-600' : \n                    solicitud.margen_solicitado_porcentaje < 20 ? 'text-orange-600' : 'text-green-600'\n                  }`}>",
+      "path": "frontend/src/pages/comercial/CostosMargenes.jsx",
+      "replacement": "                  <div className={`text-lg font-semibold ${\n                    solicitud.margen_solicitado_pesos < 0 ? 'text-red-600' : 'text-gray-600'\n                  }`}>",
+      "source_sha256": "1fc9de8f3f239e632738b37714be8506bed58364b8a8f352414c8e8a410a8eda",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                                <span className={prod.margen_porcentaje < 20 ? 'text-red-600 font-medium' : 'text-green-600'}>",
+      "path": "frontend/src/pages/comercial/CostosMargenes.jsx",
+      "replacement": "                                <span className={\n                                  getMarginStatus(prod.margen_porcentaje, prod.margen_efectivo) === 'BAJO'\n                                    ? 'text-red-600 font-medium'\n                                    : getMarginStatus(prod.margen_porcentaje, prod.margen_efectivo) === 'CUMPLE'\n                                      ? 'text-green-600'\n                                      : 'text-gray-500'\n                                }>",
+      "source_sha256": "30f350551e4fb85df433e0f394ee9194752cba37a6d6b4aaa7518b175c4959ac",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                              {prod.margen_porcentaje < 20 ? (\n                                <TrendingDown className=\"w-4 h-4 text-red-500\" />\n                              ) : (\n                                <TrendingUp className=\"w-4 h-4 text-green-500\" />\n                              )}\n                              <span className={prod.margen_porcentaje < 20 ? 'text-red-600 font-medium' : 'text-green-600'}>",
+      "path": "frontend/src/pages/comercial/CostosMargenes.jsx",
+      "replacement": "                              {getMarginStatus(prod.margen_porcentaje, prod.margen_efectivo) === 'BAJO' ? (\n                                <TrendingDown className=\"w-4 h-4 text-red-500\" />\n                              ) : getMarginStatus(prod.margen_porcentaje, prod.margen_efectivo) === 'CUMPLE' ? (\n                                <TrendingUp className=\"w-4 h-4 text-green-500\" />\n                              ) : null}\n                              <span className={\n                                getMarginStatus(prod.margen_porcentaje, prod.margen_efectivo) === 'BAJO'\n                                  ? 'text-red-600 font-medium'\n                                  : getMarginStatus(prod.margen_porcentaje, prod.margen_efectivo) === 'CUMPLE'\n                                    ? 'text-green-600'\n                                    : 'text-gray-500'\n                              }>",
+      "source_sha256": "cceacf04df39576cae7c57a16f7906fd3d5b3be908e77d7b27c279887a88018e",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    fuente: '',\n    margenObjetivo: 0.35,\n    incluirInactivos: false // BUG-COSTOS-001",
+      "path": "frontend/src/pages/comercial/CostosMargenes.jsx",
+      "replacement": "    fuente: '',\n    incluirInactivos: false // BUG-COSTOS-001",
+      "source_sha256": "f50f80cb21ab0f41fc5eec0e1fc9d81b87fa835ba8a7882414c0ce4b1a912a4a",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "          <div>\n            <label className=\"block text-xs font-medium text-gray-500 mb-1\">Margen Obj.</label>\n            <select\n              value={filters.margenObjetivo}\n              onChange={(e) => setFilters(f => ({ ...f, margenObjetivo: parseFloat(e.target.value) }))}\n              className=\"px-3 py-2 border rounded-lg text-sm\"\n            >\n              <option value=\"0.25\">25%</option>\n              <option value=\"0.30\">30%</option>\n              <option value=\"0.35\">35%</option>\n              <option value=\"0.40\">40%</option>\n              <option value=\"0.45\">45%</option>\n            </select>\n          </div>\n          ",
+      "path": "frontend/src/pages/comercial/CostosMargenes.jsx",
+      "replacement": "",
+      "source_sha256": "f39bc3c9186d46e5422177842ef735fd7395eaaad38ad24a471438279831967f",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                              Margen prom: <span className={`font-medium ${grupo.promedioMargen < 20 ? 'text-red-600' : grupo.promedioMargen < 35 ? 'text-yellow-600' : 'text-green-600'}`}>\n                                {grupo.promedioMargen.toFixed(1)}%\n                              </span>",
+      "path": "frontend/src/pages/comercial/CostosMargenes.jsx",
+      "replacement": "                              Margen prom: <span className=\"font-medium text-gray-700\">\n                                {grupo.promedioMargen.toFixed(1)}%\n                              </span>",
+      "source_sha256": "4163ffacaf468d0e77a9040d7f263d81ed729f197d7ccb76cde5dad7818942b1",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                          <span className={`text-xs font-medium ${p.margen_porcentaje < 20 ? 'text-red-600' : p.margen_porcentaje < 35 ? 'text-yellow-600' : 'text-green-600'}`}>\n                            {p.margen_porcentaje != null ? `${p.margen_porcentaje.toFixed(1)}%` : '-'}\n                          </span>",
+      "path": "frontend/src/pages/comercial/CostosMargenes.jsx",
+      "replacement": "                          <span className={`text-xs font-medium ${\n                            getMarginStatus(p.margen_porcentaje, p.margen_efectivo) === 'BAJO'\n                              ? 'text-red-600'\n                              : getMarginStatus(p.margen_porcentaje, p.margen_efectivo) === 'CUMPLE'\n                                ? 'text-green-600'\n                                : 'text-gray-500'\n                          }`}>\n                            {p.margen_porcentaje != null ? `${p.margen_porcentaje.toFixed(1)}%` : '-'}\n                          </span>",
+      "source_sha256": "03d006a6b58f719451a6194fb056a717c05b434b21c968b8d91ec6d895efaf6a",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                      <span className={`text-xs ${p.margen_porcentaje < 20 ? 'text-red-600 font-medium' : 'text-gray-700'}`}>\n                        {p.margen_porcentaje != null ? `${p.margen_porcentaje.toFixed(1)}%` : '-'}\n                      </span>",
+      "path": "frontend/src/pages/comercial/CostosMargenes.jsx",
+      "replacement": "                      <span className={`text-xs ${\n                        getMarginStatus(p.margen_porcentaje, p.margen_efectivo) === 'BAJO'\n                          ? 'text-red-600 font-medium'\n                          : getMarginStatus(p.margen_porcentaje, p.margen_efectivo) === 'CUMPLE'\n                            ? 'text-green-600'\n                            : 'text-gray-500'\n                      }`}>\n                        {p.margen_porcentaje != null ? `${p.margen_porcentaje.toFixed(1)}%` : '-'}\n                      </span>",
+      "source_sha256": "38651f9b2ae2090538dd273ab300a0e5b9085fbc63b138e03ddcf33ddc3a6f4b",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    assert \"data.resumen.ventas_total ?? data.resumen.venta_total\" in source\n",
+      "path": "backend/tests/test_comercial_pricing_guardrails.py",
+      "replacement": "    assert \"data.resumen.ventas_total ?? data.resumen.venta_total\" in source\n\n\ndef test_costos_margenes_ui_uses_effective_margin_and_has_no_fixed_margin_thresholds():\n    source = _source(FRONTEND / \"comercial/CostosMargenes.jsx\")\n\n    for token in (\n        \"margenSimuladoPct < 20\",\n        \"margen_porcentaje < 20\",\n        \"margen_porcentaje < 35\",\n        \"margenObjetivo: 0.35\",\n        \"Margen Obj.\",\n        \"margen_simulado_porcentaje < 20\",\n    ):\n        assert token not in source\n\n    assert \"const getMarginStatus = (actual, efectivo)\" in source\n    assert \"producto.margen_efectivo\" in source\n    assert \"p.margen_efectivo\" in source\n    assert \"SIN_CONFIGURAR\" in source\n    assert \"SIN_DATOS\" in source\n    assert \"producto.precio_sin_impuestos\" in source\n    assert \"producto.tasa_impuesto\" in source\n",
+      "source_sha256": "2cf80a09035e87c29837e219a961b45d6febc18531d2db79e9dc13bac9f237d7",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-FIN-MARGENES-UI-CANONICAL-THRESHOLDS-GATE1-R5-20261205",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_comercial_pricing_guardrails.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_comercial_pricing_guardrails.py",
+        "backend/tests/test_costos_margenes_listado_margen_atomico.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-392A6C9342A6A91DF893BA4F",
+  "mode": "MUTATION",
+  "objective": "Aplicar paquete aprobado R5 en Desarrollo: eliminar umbrales fijos 20/35 y selector fijo; usar margen_efectivo individual; mostrar SIN_CONFIGURAR/SIN_DATOS; corregir simulación sobre precio neto, tasa y costo real; no usar costo cero; promedios de familia neutrales; solicitudes solo resaltan margen negativo; preservar VINOS_RANGOS_MX. Solo dos archivos y reemplazos autorizados.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_MARGENES_RBAC",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "FIN_MARGENES_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
