@@ -1,0 +1,30 @@
+{
+  "base_sha": "0f18f4258cff8fb81cd1229726f670cf4d119c08",
+  "blockers": [
+    "check_failed:pytest"
+  ],
+  "candidate_sha": "bc5413c39d870b52cedf517b85ef6f5c3989b9c5",
+  "certification": "NOT_CERTIFIED",
+  "completed_at_utc": "2026-12-05T16:20:13Z",
+  "execution_base_sha": "0f18f4258cff8fb81cd1229726f670cf4d119c08",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [
+    "backend/modules/worker_ingress/semantic_capabilities.py",
+    "backend/tests/test_worker_inventarios_tablajeria_sql_ownership.py"
+  ],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "TABLAJERIA-G2C-INVENTARIOS-EXACT-PATH-OWNERSHIP-R1-20261205",
+  "percent_complete": 80,
+  "production_touched": false,
+  "published_at_utc": "2026-12-05T16:20:19Z",
+  "quality_gate": "FAIL",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-05T16:20:10Z",
+  "status": "GIT_TESTS_FAILED",
+  "summary_es": "La orden de ChatGPT no se integro porque una validacion o candado fallo. El worker se detuvo sin ampliar el alcance y sin tocar Produccion.",
+  "tests": "FAIL",
+  "work_completion": "NOT_CERTIFIED"
+}
