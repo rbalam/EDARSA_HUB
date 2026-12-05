@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "4b785d73ab172840907169057c29e1ba5c0627f6",
-  "generated_at_utc": "2026-12-05T01:05:39Z",
+  "generated_at_utc": "2026-12-05T13:12:26Z",
   "history": {
     "done_total_local": 3169,
     "pending_total_local": 0,
@@ -14,50 +14,7 @@
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
-  "jobs": [
-    {
-      "age_seconds": 2545,
-      "job_id": "BOS-AUTON-ENG-G6-FRONTEND-BUILD-CERT-R1",
-      "reason": null,
-      "state": "RESULT_READY"
-    },
-    {
-      "age_seconds": 2938,
-      "job_id": "BOS-AUTON-ENG-G6-UX-A11Y-AND-GATE19-HARDENING-R1",
-      "reason": null,
-      "state": "RESULT_READY"
-    },
-    {
-      "age_seconds": 2941,
-      "job_id": "SEM-REQUEST-80829E690CF677211C534A79",
-      "reason": null,
-      "state": "RESULT_READY"
-    },
-    {
-      "age_seconds": 2936,
-      "job_id": "SEM-REQUEST-916EEA63F967F613336C8756",
-      "reason": null,
-      "state": "RESULT_READY"
-    },
-    {
-      "age_seconds": 3489,
-      "job_id": "SEM-REQUEST-AD6A894206D87976E075B49B",
-      "reason": null,
-      "state": "RESULT_READY"
-    },
-    {
-      "age_seconds": 2933,
-      "job_id": "SEM-REQUEST-BFF0885FDD27C51035670E2C",
-      "reason": null,
-      "state": "RESULT_READY"
-    },
-    {
-      "age_seconds": 3407,
-      "job_id": "SEM-REQUEST-C995599FC34D4E2EB0E59060",
-      "reason": null,
-      "state": "RESULT_READY"
-    }
-  ],
+  "jobs": [],
   "local_development_sha": "4b785d73ab172840907169057c29e1ba5c0627f6",
   "oldest_pending_age_seconds": 0,
   "production_touched": false,
@@ -66,16 +23,16 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 7,
+  "queue_result_ready_recent": 0,
   "queue_running": 0,
   "remote_development_sha": "4b785d73ab172840907169057c29e1ba5c0627f6",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-05T01:05:25Z",
-    "last_receive_utc": "2026-12-05T01:05:20Z",
+    "last_cycle_utc": "2026-12-05T13:11:47Z",
+    "last_receive_utc": "2026-12-05T01:06:37Z",
     "last_terminal_utc": "2026-12-05T00:23:14Z",
-    "pid": "2514737",
+    "pid": "87",
     "runtime_fingerprint": {
       "active_worker_code_tree_sha": "cb6dc1461da62094055129d9dd794237cc7ec9a8",
       "actual_generation": "20261117-universal-job-worker-lifecycle-v4",
