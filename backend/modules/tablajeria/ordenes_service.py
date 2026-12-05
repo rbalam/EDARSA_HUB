@@ -90,67 +90,100 @@ class TablajeriaOrdenesService:
     ) -> Dict[str, Any]:
         """
         Crea una nueva orden de tablaje basada en una plantilla.
-        
+
         Args:
             data: Datos de la orden
             usuario_id: UUID del usuario que crea
-            
+
         Returns:
             Dict con la orden creada
         """
+        if not data.unidad_negocio_pk or not data.almacen_origen_id or not data.almacen_destino_id:
+            raise ValueError("UNIDAD_Y_ALMACENES_REQUERIDOS")
+        try:
+            origen = int(data.almacen_origen_id)
+            destino = int(data.almacen_destino_id)
+        except (TypeError, ValueError):
+            raise ValueError("ALMACEN_CANONICO_INVALIDO")
+        if min(origen, destino) <= 0:
+            raise ValueError("ALMACEN_CANONICO_INVALIDO")
         conn = self._get_connection()
         try:
             cursor = conn.cursor(as_dict=True)
-            
+
+            cursor.execute("""
+                SELECT AlmacenID, EmpresaID, SucursalID
+                FROM dbo.Inventario_Almacenes
+                WHERE AlmacenID IN (%s,%s) AND Activo=1
+            """, (origen, destino))
+            almacenes = cursor.fetchall()
+            idx = {int(a['AlmacenID']): a for a in almacenes}
+            if set(idx) != {origen, destino}:
+                raise ValueError("ALMACEN_NO_EXISTE_O_INACTIVO")
+            almac_origen = idx[origen]
+            sucursal = int(almac_origen['SucursalID'])
+            empresa = int(almac_origen['EmpresaID'])
+            if any(int(a['SucursalID']) != sucursal or int(a['EmpresaID']) != empresa for a in almacenes):
+                raise ValueError("ALMACENES_EMPRESA_SUCURSAL_INCONSISTENTE")
+            if data.sucursal_id is not None and int(data.sucursal_id) != sucursal:
+                raise ValueError("SUCURSAL_ALMACEN_NO_COINCIDE")
             # 1. Validar que la plantilla existe y está PUBLICADA
             cursor.execute("""
-                SELECT 
+                SELECT
                     PlantillaID, NombrePlantilla, InsumoBaseCodigo, InsumoBaseNombre,
                     RendimientoEsperadoPorcentaje, MermaEsperadaPorcentaje,
-                    ReglaCosteo, VersionActual, Estatus, EmpresaID
+                    ReglaCosteo, VersionActual, Estatus, EmpresaID, UnidadNegocioID, CantidadBaseEstandar
                 FROM Operaciones_Tablaje_Plantillas
                 WHERE PlantillaID = %s AND Activo = 1
             """, (data.plantilla_id,))
-            
+
             plantilla = cursor.fetchone()
             if not plantilla:
                 raise ValueError(f"Plantilla no encontrada: {data.plantilla_id}")
-            
+
             if plantilla['Estatus'] not in ('PUBLICADA', 'SINCRONIZADA', 'VALIDADA'):
                 raise ValueError(f"Plantilla no disponible para uso. Estatus: {plantilla['Estatus']}")
-            
+
+            if str(plantilla['EmpresaID']).lower() != str(data.empresa_id).lower():
+                raise ValueError("EMPRESA_PLANTILLA_NO_COINCIDE")
+            if plantilla.get('UnidadNegocioID') and str(plantilla['UnidadNegocioID']).lower() != str(data.unidad_negocio_pk or '').lower():
+                raise ValueError("UNIDAD_PLANTILLA_NO_COINCIDE")
+            base_estandar = Decimal(str(plantilla.get('CantidadBaseEstandar') or 0))
+            if base_estandar <= 0 or data.cantidad_base_planeada <= 0:
+                raise ValueError("CANTIDAD_BASE_INVALIDA")
             # 2. Generar folio
             folio = self._generar_folio(cursor, data.empresa_id)
-            
+
             # 3. Crear orden
             orden_id = str(uuid.uuid4())
             now_utc = self._now_utc()
             fecha_op = data.fecha_operacion_mexico or self._today_mexico()
-            
+
             cursor.execute("""
                 INSERT INTO Operaciones_Tablaje_Ordenes (
                     OrdenID, EmpresaID, UnidadNegocioID, SucursalID,
                     FolioOrden, PlantillaID, PlantillaVersion,
                     InsumoBaseCodigo, InsumoBaseNombre, LoteInsumo,
-                    CantidadBasePlaneada, UnidadBaseID,
+                    AlmacenOrigenID, AlmacenDestinoID, CantidadBasePlaneada, UnidadBaseID,
                     RendimientoEsperadoPorcentaje, MermaEsperadaPorcentaje,
                     EstatusOrden, FechaOperacionMexico, FechaProgramada,
                     OrigenOrden, AfectaInventario, Observaciones,
                     Activo, FechaAltaUTC, UsuarioAltaID
                 ) VALUES (
-                    %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s
+                    %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s
                 )
             """, (
                 orden_id,
                 data.empresa_id,
                 data.unidad_negocio_pk,
-                data.sucursal_id,
+                sucursal,
                 folio,
                 data.plantilla_id,
                 plantilla['VersionActual'],
                 plantilla['InsumoBaseCodigo'],
                 plantilla['InsumoBaseNombre'],
                 data.lote_insumo,
+                origen, destino,
                 float(data.cantidad_base_planeada),
                 None,  # UnidadBaseID
                 float(plantilla['RendimientoEsperadoPorcentaje']) if plantilla['RendimientoEsperadoPorcentaje'] else None,
@@ -165,10 +198,10 @@ class TablajeriaOrdenesService:
                 now_utc,
                 usuario_id
             ))
-            
+
             # 4. Copiar detalles de la plantilla a la orden
             cursor.execute("""
-                SELECT 
+                SELECT
                     PlantillaDetalleID, ProductoDerivadoID, ProductoDerivadoCodigo,
                     ProductoDerivadoNombre, TipoDerivado, CantidadEsperada,
                     PorcentajeRendimientoEsperado, PorcentajeCostoAsignado,
@@ -177,17 +210,17 @@ class TablajeriaOrdenesService:
                 WHERE PlantillaID = %s AND Activo = 1
                 ORDER BY OrdenVisual
             """, (data.plantilla_id,))
-            
+
             detalles_plantilla = cursor.fetchall()
-            
+
             for det in detalles_plantilla:
                 detalle_id = str(uuid.uuid4())
-                
+
                 # Calcular cantidad esperada proporcional
                 cantidad_esperada = None
                 if det['CantidadEsperada'] and data.cantidad_base_planeada:
-                    cantidad_esperada = float(det['CantidadEsperada']) * float(data.cantidad_base_planeada)
-                
+                    cantidad_esperada = float(Decimal(str(det['CantidadEsperada'])) * (data.cantidad_base_planeada / base_estandar))
+
                 cursor.execute("""
                     INSERT INTO Operaciones_Tablaje_OrdenesDetalle (
                         OrdenDetalleID, OrdenID, PlantillaDetalleID,
@@ -211,11 +244,11 @@ class TablajeriaOrdenesService:
                     det['UnidadDerivadoCodigo'],
                     not det['EsMerma']  # Mermas no generan movimiento de inventario directo
                 ))
-            
+
             conn.commit()
-            
+
             logger.info(f"[TablajeriaOrdenes] Orden creada: {folio} (PlantillaID: {data.plantilla_id})")
-            
+
             return {
                 "orden_id": orden_id,
                 "folio_orden": folio,
@@ -226,18 +259,18 @@ class TablajeriaOrdenesService:
                 "fecha_operacion_mexico": str(fecha_op),
                 "detalles_count": len(detalles_plantilla)
             }
-            
+
         except Exception as e:
             conn.rollback()
             logger.error(f"[TablajeriaOrdenes] Error creando orden: {e}")
             raise
         finally:
             conn.close()
-    
+
     # ============================================================
     # FASE 4: CAPTURA DIRECTA (crear orden sin plantilla)
     # ============================================================
-    
+
     def crear_orden_captura_directa(
         self, 
         data: 'OrdenCapturaDirectaCreate', 
@@ -778,50 +811,52 @@ class TablajeriaOrdenesService:
         self,
         orden_id: str,
         usuario_id: str,
-        observaciones: Optional[str] = None
+        observaciones: Optional[str] = None,
+        conn=None
     ) -> Dict[str, Any]:
         """
         Cierra la orden después de la ejecución.
         Verifica si requiere autorización por desviaciones.
         """
-        conn = self._get_connection()
+        owns_connection = conn is None
+        conn = conn or self._get_connection()
         try:
             cursor = conn.cursor(as_dict=True)
-            
+
             # Obtener orden
             cursor.execute("""
-                SELECT 
+                SELECT
                     o.*, p.ToleranciaRendimiento
-                FROM Operaciones_Tablaje_Ordenes o
+                FROM Operaciones_Tablaje_Ordenes o WITH (UPDLOCK, HOLDLOCK)
                 LEFT JOIN Operaciones_Tablaje_Plantillas p ON o.PlantillaID = p.PlantillaID
                 WHERE o.OrdenID = %s AND o.Activo = 1
             """, (orden_id,))
-            
+
             orden = cursor.fetchone()
             if not orden:
                 raise ValueError("Orden no encontrada")
-            
+
             if orden['EstatusOrden'] != 'EN_EJECUCION':
                 raise ValueError(f"Solo se pueden cerrar órdenes EN_EJECUCION. Estatus: {orden['EstatusOrden']}")
-            
+
             # Verificar si hay resultados registrados
             if not orden['CantidadBaseReal']:
                 raise ValueError("Debe registrar los resultados antes de cerrar la orden")
-            
+
             now_utc = self._now_utc()
-            
+
             # Verificar si requiere autorización por desviación
             requiere_autorizacion = False
             motivo_autorizacion = None
             tolerancia = float(orden['ToleranciaRendimiento'] or 5.0)
-            
+
             if orden['DesviacionRendimiento'] is not None:
                 if abs(orden['DesviacionRendimiento']) > tolerancia:
                     requiere_autorizacion = True
                     motivo_autorizacion = f"Desviación de rendimiento ({orden['DesviacionRendimiento']:.2f}%) excede tolerancia ({tolerancia}%)"
-            
+
             nuevo_estatus = EstatusOrden.PENDIENTE_AUTORIZACION.value if requiere_autorizacion else EstatusOrden.CERRADA.value
-            
+
             cursor.execute("""
                 UPDATE Operaciones_Tablaje_Ordenes SET
                     EstatusOrden = %s,
@@ -842,7 +877,7 @@ class TablajeriaOrdenesService:
                 usuario_id,
                 orden_id
             ))
-            
+
             # Registrar rendimiento histórico (solo si hay rendimiento calculado)
             # NOTA: La tabla Operaciones_Tablaje_Rendimientos no permite NULL en RendimientoRealPorcentaje
             if orden.get('RendimientoRealPorcentaje') is not None:
@@ -854,7 +889,7 @@ class TablajeriaOrdenesService:
                         RendimientoEsperadoPorcentaje, RendimientoRealPorcentaje,
                         DesviacionPorcentaje, DentroTolerancia, FechaRegistroUTC
                     )
-                    SELECT 
+                    SELECT
                         NEWID(), OrdenID, EmpresaID, UnidadNegocioID,
                         FechaOperacionMexico, PlantillaID, %s,
                         InsumoBaseNombre, CantidadBaseReal,
@@ -870,7 +905,7 @@ class TablajeriaOrdenesService:
                 ))
             else:
                 logger.warning(f"[TablajeriaOrdenes] Orden {orden['FolioOrden']} cerrada sin rendimiento calculado - no se registra en histórico")
-            
+
             # Registrar mermas si hay
             if orden['MermaRealKg']:
                 cursor.execute("""
@@ -898,11 +933,12 @@ class TablajeriaOrdenesService:
                     now_utc,
                     usuario_id
                 ))
-            
-            conn.commit()
-            
+
+            if owns_connection:
+                conn.commit()
+
             logger.info(f"[TablajeriaOrdenes] Orden cerrada: {orden['FolioOrden']} -> {nuevo_estatus}")
-            
+
             return {
                 "orden_id": orden_id,
                 "folio": orden['FolioOrden'],
@@ -912,18 +948,20 @@ class TablajeriaOrdenesService:
                 "rendimiento_real": float(orden['RendimientoRealPorcentaje']) if orden['RendimientoRealPorcentaje'] else None,
                 "desviacion": orden['DesviacionRendimiento']
             }
-            
+
         except Exception as e:
-            conn.rollback()
+            if owns_connection:
+                conn.rollback()
             logger.error(f"[TablajeriaOrdenes] Error cerrando orden: {e}")
             raise
         finally:
-            conn.close()
-    
+            if owns_connection:
+                conn.close()
+
     # ============================================================
     # CANCELAR ORDEN
     # ============================================================
-    
+
     def cancelar_orden(
         self,
         orden_id: str,

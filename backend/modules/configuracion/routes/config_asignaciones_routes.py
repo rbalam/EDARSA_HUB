@@ -628,7 +628,7 @@ async def sincronizar_almacenes(
     result = await sincronizar_almacenes_desde_origen(
         db=get_db(),
         user=current_user,
-        unidad_negocio_pk=unidad_negocio_pk,
+        unidad_negocio_id=unidad_negocio_pk,
         usuario_sync=current_user.get("email", "SISTEMA")
     )
     

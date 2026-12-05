@@ -333,94 +333,22 @@ def _normalizar_importe_decision(row: Dict[str, Any], data: "ActualizarDecisionP
 
 
 def _cxp_upsert_decision(row: Dict[str, Any], data: "ActualizarDecisionPago", current_user: Dict[str, Any]) -> Decimal:
-    hash_origen = str(row.get("HashOrigen") or "").strip().lower()
-    unidad_pk = str(row.get("UnidadNegocioIDCanonica") or "").strip()
-    if not hash_origen:
-        raise HTTPException(
-            status_code=409,
-            detail="La factura CxP canonica no tiene HashOrigen; no se puede persistir decision.",
-        )
-    if not unidad_pk:
-        raise HTTPException(
-            status_code=409,
-            detail="La factura CxP canonica no tiene unidad_negocio_pk.",
-        )
+    from modules.finanzas.payment_executor.producer import ProducerConflict, save_decision
 
+    _cxp_require_queue_schema()
     importe = _normalizar_importe_decision(row, data)
-    decision_bit = 1 if data.decision_pago else 0
-    usuario_id = _get_cxp_usuario_id(current_user)
-    cxp_sync_id = int(row.get("CxpSyncID"))
-    decision_pago_id = row.get("DecisionPagoIDCanonica")
-    decision_pago_id = int(decision_pago_id) if decision_pago_id else None
-    _cxp_block_if_pago_origen_locked(decision_pago_id)
-
-    execute_sql(
-        """
-        UPDATE dbo.Finanzas_CxP_DecisionesPago
-        SET
-            CxpSyncID = %s,
-            UnidadNegocioID = CONVERT(uniqueidentifier, %s),
-            DecisionPago = %s,
-            ImporteAPagar = %s,
-            UsuarioID = %s,
-            EstadoAutorizacion = CASE WHEN %s = 1 THEN 'PENDIENTE_AUTORIZACION' ELSE 'CANCELADO' END,
-            AutorizadoPorUsuarioID = NULL,
-            FechaAutorizacion = NULL,
-            RechazadoPorUsuarioID = NULL,
-            FechaRechazo = NULL,
-            ComentarioAutorizacion = NULL,
-            Activo = 1,
-            FechaDecision = SYSUTCDATETIME(),
-            FechaModificacion = SYSUTCDATETIME()
-        WHERE HashOrigen = %s
-          AND Activo = 1;
-
-        IF @@ROWCOUNT = 0
-        BEGIN
-            INSERT INTO dbo.Finanzas_CxP_DecisionesPago (
-                HashOrigen,
-                CxpSyncID,
-                UnidadNegocioID,
-                DecisionPago,
-                ImporteAPagar,
-                UsuarioID,
-                EstadoAutorizacion,
-                Activo,
-                FechaDecision,
-                FechaAlta
-            )
-            VALUES (
-                %s,
-                %s,
-                CONVERT(uniqueidentifier, %s),
-                %s,
-                %s,
-                %s,
-                CASE WHEN %s = 1 THEN 'PENDIENTE_AUTORIZACION' ELSE 'CANCELADO' END,
-                1,
-                SYSUTCDATETIME(),
-                SYSUTCDATETIME()
-            );
-        END;
-        """,
-        (
-            cxp_sync_id,
-            unidad_pk,
-            decision_bit,
-            str(importe),
-            usuario_id,
-            decision_bit,
-            hash_origen,
-            hash_origen,
-            cxp_sync_id,
-            unidad_pk,
-            decision_bit,
-            str(importe),
-            usuario_id,
-            decision_bit,
-        ),
-    )
-    _cxp_cancel_queue_pendiente(decision_pago_id)
+    try:
+        save_decision(
+            hash_origen=str(row.get("HashOrigen") or "").strip().lower(),
+            unidad=row.get("UnidadNegocioIDCanonica"),
+            sync_id=int(row["CxpSyncID"]),
+            expected_decision_id=row.get("DecisionPagoIDCanonica"),
+            selected=data.decision_pago,
+            amount=importe,
+            actor_id=_get_cxp_usuario_id(current_user),
+        )
+    except ProducerConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     return importe
 
 
@@ -449,53 +377,6 @@ def _cxp_decision_row_for_hash(hash_origen: str) -> Dict[str, Any]:
             detail="No existe decision canonica de pago para la CxP seleccionada.",
         )
     return rows[0]
-
-
-def _cxp_queue_estados_for_decision(decision_pago_id: Optional[int]) -> List[str]:
-    if not decision_pago_id or not _cxp_queue_schema_ready():
-        return []
-    rows = fetch_all_dict(
-        """
-        SELECT EstadoEnvio
-        FROM dbo.Finanzas_CxP_PagosOrigenQueue
-        WHERE DecisionPagoID = %s
-          AND Activo = 1
-          AND EstadoEnvio IN ('PENDIENTE', 'ERROR', 'EN_PROCESO', 'ENVIADO')
-        """,
-        (int(decision_pago_id),),
-    )
-    return [str(row.get("EstadoEnvio") or "").upper() for row in rows]
-
-
-def _cxp_block_if_pago_origen_locked(decision_pago_id: Optional[int]) -> None:
-    estados = set(_cxp_queue_estados_for_decision(decision_pago_id))
-    if estados.intersection({"EN_PROCESO", "ENVIADO"}):
-        raise HTTPException(
-            status_code=409,
-            detail=(
-                "La decision de pago ya esta en proceso o enviada a origen; "
-                "no puede modificarse desde el tablero."
-            ),
-        )
-
-
-def _cxp_cancel_queue_pendiente(decision_pago_id: Optional[int]) -> None:
-    if not decision_pago_id or not _cxp_queue_schema_ready():
-        return
-    execute_sql(
-        """
-        UPDATE dbo.Finanzas_CxP_PagosOrigenQueue
-        SET
-            EstadoEnvio = 'CANCELADO',
-            Activo = 0,
-            FechaModificacion = SYSUTCDATETIME()
-        WHERE DecisionPagoID = %s
-          AND Activo = 1
-          AND EstadoEnvio IN ('PENDIENTE', 'ERROR');
-        """,
-        (int(decision_pago_id),),
-    )
-
 
 
 CXP_AUTHORIZATION_TYPE_CODE = "AUT_TES_PAGOS"
@@ -966,72 +847,13 @@ def _cxp_update_autorizacion(
 
 
 def _cxp_enqueue_pago_origen(decision: Dict[str, Any], current_user: Dict[str, Any]) -> None:
-    usuario_id = _get_cxp_usuario_id(current_user)
-    _cxp_block_if_pago_origen_locked(int(decision["DecisionPagoID"]))
-    execute_sql(
-        """
-        UPDATE dbo.Finanzas_CxP_PagosOrigenQueue
-        SET
-            CxpSyncID = %s,
-            ImporteAPagar = %s,
-            EstadoEnvio = 'PENDIENTE',
-            UsuarioAutorizacionID = %s,
-            UltimoError = NULL,
-            FechaProgramada = SYSUTCDATETIME(),
-            FechaModificacion = SYSUTCDATETIME()
-        WHERE DecisionPagoID = %s
-          AND Activo = 1
-          AND EstadoEnvio IN ('PENDIENTE', 'ERROR');
+    from modules.finanzas.payment_executor.producer import ProducerConflict, enqueue_decision
 
-        IF @@ROWCOUNT = 0
-           AND NOT EXISTS (
-                SELECT 1
-                FROM dbo.Finanzas_CxP_PagosOrigenQueue
-                WHERE DecisionPagoID = %s
-                  AND Activo = 1
-                  AND EstadoEnvio IN ('PENDIENTE', 'EN_PROCESO', 'ENVIADO')
-           )
-        BEGIN
-            INSERT INTO dbo.Finanzas_CxP_PagosOrigenQueue (
-                DecisionPagoID,
-                HashOrigen,
-                UnidadNegocioID,
-                CxpSyncID,
-                ImporteAPagar,
-                EstadoEnvio,
-                FechaProgramada,
-                UsuarioAutorizacionID,
-                Activo,
-                FechaAlta
-            )
-            VALUES (
-                %s,
-                %s,
-                CONVERT(uniqueidentifier, %s),
-                %s,
-                %s,
-                'PENDIENTE',
-                SYSUTCDATETIME(),
-                %s,
-                1,
-                SYSUTCDATETIME()
-            );
-        END;
-        """,
-        (
-            decision.get("CxpSyncID"),
-            str(decision.get("ImporteAPagar") or "0"),
-            usuario_id,
-            int(decision["DecisionPagoID"]),
-            int(decision["DecisionPagoID"]),
-            int(decision["DecisionPagoID"]),
-            str(decision.get("HashOrigen") or "").lower(),
-            str(decision.get("UnidadNegocioID") or ""),
-            decision.get("CxpSyncID"),
-            str(decision.get("ImporteAPagar") or "0"),
-            usuario_id,
-        ),
-    )
+    _cxp_require_queue_schema()
+    try:
+        enqueue_decision(decision=decision, actor_id=_get_cxp_usuario_id(current_user))
+    except ProducerConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
 def _cxp_factura_dict(r, current_user=None):
@@ -1101,9 +923,9 @@ def _cxp_factura_dict(r, current_user=None):
     }
 
 
-def _cxp_listar_canonico(unidad_negocio_pk, tipo, solo_vencidas, solo_decision_pago=False, proveedor_id=None, fecha_corte=None, unidades_permitidas=None):
+def _cxp_listar_canonico(unidad_negocio_pk, tipo, solo_vencidas, solo_decision_pago=False, proveedor_id=None, fecha_corte=None, unidades_permitidas=None, current_user=None):
     facturas = [
-        _cxp_factura_dict(r)
+        _cxp_factura_dict(r, current_user)
         for r in _cxp_rows_canonico(
             unidad_negocio_pk,
             tipo,
@@ -1910,6 +1732,7 @@ async def listar_facturas_pendientes(
         proveedor_id,
         fecha_corte,
         unidades_permitidas,
+        current_user,
     )
 
 @router.get("/resumen")
