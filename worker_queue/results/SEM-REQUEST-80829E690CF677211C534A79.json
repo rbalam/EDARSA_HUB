@@ -1,0 +1,254 @@
+{
+  "base_sha": "4b785d73ab172840907169057c29e1ba5c0627f6",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-05T00:16:38Z",
+  "execution_base_sha": "4b785d73ab172840907169057c29e1ba5c0627f6",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-80829E690CF677211C534A79",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-05T00:19:40Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.tablajeria",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "1e2c44c15ae605370557ad46435f447ad4eedc8152df775e80c2607fa4abbfe6",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "core.config.edarsahub_config",
+              "core.corporate_filters.service",
+              "core.sql_first.db",
+              "core.unidades_service",
+              "dataclasses",
+              "datetime",
+              "decimal",
+              "enum",
+              "json",
+              "logging",
+              "os",
+              "pymssql",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "entrada_produccion",
+              "inventario_tipomovimiento",
+              "movimientosdetalle",
+              "salida_produccion"
+            ],
+            "path": "backend/modules/tablajeria/fase6_service.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "1e2c44c15ae605370557ad46435f447ad4eedc8152df775e80c2607fa4abbfe6",
+            "size_bytes": 51397,
+            "symbols": [
+              "ConfigContable",
+              "EstatusPoliza",
+              "TablajeriaFase6Service",
+              "TipoMovimiento",
+              "TipoPoliza",
+              "__init__",
+              "_asignar_costos_mixtos",
+              "_decimal_money",
+              "_fetch_existing_costeo",
+              "_fetch_existing_inventory_movements",
+              "_fetch_existing_poliza",
+              "_fetch_poliza_asientos",
+              "_get_connection",
+              "_now_utc",
+              "_validar_balance_asientos",
+              "afectar_inventario_orden",
+              "calcular_costeo_orden",
+              "generar_poliza_produccion",
+              "get_tablajeria_fase6_service",
+              "guardar_config_contable",
+              "movement_type",
+              "obtener_config_contable",
+              "post_movement",
+              "procesar_cierre_completo",
+              "resolve_product"
+            ],
+            "tables_referenced": [
+              "Inventario_Almacenes",
+              "Inventario_Existencias",
+              "Inventario_Movimientos",
+              "Inventario_MovimientosDetalle",
+              "Inventario_TipoMovimiento",
+              "Operaciones_Tablaje_Ordenes",
+              "Producto_Catalogo",
+              "Producto_MapeoOrigen",
+              "Sistema_Empresas",
+              "Tablajeria_CosteoDetalle",
+              "Tablajeria_CosteoProduccion",
+              "Unidades_Negocio"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.core.inventarios",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "a4bb93775df5955512cf152529136f92265e7a9c5aafbc33603a2ca45ffa6059",
+            "helpers": [
+              "corporate_identity_resolver",
+              "get_sql_connection"
+            ],
+            "imports": [
+              "__future__",
+              "core.corporate_identity_resolver",
+              "core.server_registry",
+              "core.sql_first.db",
+              "dataclasses",
+              "logging",
+              "typing"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "inventario_tipomovimiento"
+            ],
+            "path": "backend/core/inventarios/resolver_canonico.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a4bb93775df5955512cf152529136f92265e7a9c5aafbc33603a2ca45ffa6059",
+            "size_bytes": 16987,
+            "symbols": [
+              "ResultadoResolucion",
+              "_fetchall",
+              "_get_conn",
+              "_server_id_de_unidad",
+              "_tabla_existe",
+              "clear_resolver_caches",
+              "ok",
+              "pendiente",
+              "precargar_productos_mapeo",
+              "resolver_almacen_id",
+              "resolver_empresa_id",
+              "resolver_producto_id",
+              "resolver_sucursal_id",
+              "resolver_tipo_movimiento_desde_concepto",
+              "resolver_tipo_movimiento_por_codigo"
+            ],
+            "tables_referenced": [
+              "Sistema_Empresas",
+              "Sistema_Sucursales",
+              "Unidades_Negocio"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.core.inventarios",
+            "connections": [],
+            "file_sha256": "a66ea0017f767dde98a8df78ef47d3a570dd54410543ca6bee1a672362961d2c",
+            "helpers": [
+              "resolver_canonico"
+            ],
+            "imports": [
+              "__future__",
+              "core.inventarios.movement_filter_config",
+              "core.inventarios.resolver_canonico",
+              "logging",
+              "modules.compras.sync_service",
+              "typing"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "movimientosdetalle"
+            ],
+            "path": "backend/core/inventarios/sync_movimientos_canonico.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a66ea0017f767dde98a8df78ef47d3a570dd54410543ca6bee1a672362961d2c",
+            "size_bytes": 20115,
+            "symbols": [
+              "_FallbackTipo",
+              "_merge_soft_movement_sources",
+              "_query_origen",
+              "_query_origen_soft_movsinv",
+              "_query_origen_soft_presentaciones",
+              "_soft_dedupe_key",
+              "sync_movimientos_canonico"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.catalogos",
+            "connections": [],
+            "file_sha256": "76ffad3c2358c76f9b40ac7104d0fc735b95f2bc78aebbfde831a96ac3ac7853",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "datetime",
+              "pydantic",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "afectacostopromedio",
+              "inventario_tipomovimiento",
+              "naturaleza"
+            ],
+            "path": "backend/modules/catalogos/schemas.py",
+            "rbac_contracts": [
+              "Usuario_Roles"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "76ffad3c2358c76f9b40ac7104d0fc735b95f2bc78aebbfde831a96ac3ac7853",
+            "size_bytes": 31814,
+            "symbols": [
+              "CatalogoListResponse",
+              "CatalogoRegistroCreate",
+              "CatalogoRegistroResponse",
+              "CatalogoRegistroUpdate",
+              "DominiosResponse",
+              "EstructuraTablaResponse"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "3a3acfba363894c5c541dd031a457fad0cb798e0",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 4,
+          "scanned_files": 4,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-05T00:16:37Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
