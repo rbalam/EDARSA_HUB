@@ -4,53 +4,65 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "9f83bfe7da35875e7dc14d5eabffa3df6624cb7d",
-  "generated_at_utc": "2026-12-05T18:30:53Z",
+  "generated_at_utc": "2026-12-05T18:32:15Z",
   "history": {
-    "done_total_local": 3216,
-    "pending_total_local": 0,
+    "done_total_local": 3217,
+    "pending_total_local": 1,
     "processing_total_local": 0,
     "rejected_total_local": 1504,
-    "results_total_local": 1774
+    "results_total_local": 1775
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 1465,
+      "age_seconds": 2,
+      "job_id": "SEM-REQUEST-ECA2A38227E6BB9265C94A49",
+      "reason": null,
+      "state": "PENDING"
+    },
+    {
+      "age_seconds": 1,
+      "job_id": "SEM-REQUEST-3F0C334125D12AFF80D62135",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 1547,
       "job_id": "SEM-REQUEST-990703AF0BC00CC9F5F396DE",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3421,
+      "age_seconds": 3503,
       "job_id": "SEM-REQUEST-AD9E07BB21B22B5A261C1FFC",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3246,
+      "age_seconds": 3328,
       "job_id": "SEM-REQUEST-B202B43866C8F6E5B756F52A",
       "reason": null,
       "state": "RESULT_READY"
     }
   ],
   "local_development_sha": "9f83bfe7da35875e7dc14d5eabffa3df6624cb7d",
-  "oldest_pending_age_seconds": 0,
+  "oldest_pending_age_seconds": 2,
   "production_touched": false,
   "queue_blocked": 0,
-  "queue_depth": 0,
+  "queue_depth": 1,
   "queue_done_local_recent": 0,
-  "queue_pending": 0,
+  "queue_pending": 1,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 3,
+  "queue_result_ready_recent": 4,
   "queue_running": 0,
   "remote_development_sha": "9f83bfe7da35875e7dc14d5eabffa3df6624cb7d",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-05T18:30:45Z",
-    "last_receive_utc": "2026-12-05T18:30:40Z",
-    "last_terminal_utc": "2026-12-05T18:06:28Z",
+    "last_cycle_utc": "2026-12-05T18:31:58Z",
+    "last_receive_utc": "2026-12-05T18:31:53Z",
+    "last_terminal_utc": "2026-12-05T18:32:14Z",
     "pid": "2644987",
     "runtime_fingerprint": {
       "active_worker_code_tree_sha": "99a497175d9b52e816bc51d51e60e9e830602e59",
