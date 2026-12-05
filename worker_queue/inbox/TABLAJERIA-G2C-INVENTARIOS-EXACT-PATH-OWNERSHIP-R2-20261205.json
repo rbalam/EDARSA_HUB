@@ -1,0 +1,63 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    \"FIN_DOCUMENT_EDITION\": frozenset({\n        \"backend/database/migrations/20261204_002_fin_document_edition_g3b_persistence.sql\",\n        \"backend/database/migrations/20261204_002_fin_document_edition_g3b_persistence_rollback.sql\",\n    }),",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "    \"FIN_DOCUMENT_EDITION\": frozenset({\n        \"backend/database/migrations/20261204_002_fin_document_edition_g3b_persistence.sql\",\n        \"backend/database/migrations/20261204_002_fin_document_edition_g3b_persistence_rollback.sql\",\n    }),\n    \"INVENTARIOS\": frozenset({\n        \"backend/database/migrations/20261205_001_inventarios_tablajeria_transformacion_tipos.sql\",\n        \"backend/database/migrations/20261205_001_inventarios_tablajeria_transformacion_tipos_rollback.sql\",\n    }),",
+      "source_sha256": "63aba4d54cfa3f70b01d4a61592535b28a996b94fe5ed7283ee12292ad649fb3",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"Gate 2C: only the two inventory production migration files may be edited.\n\nThis test authorizes no SQL execution, no global path root, and no other domains.\n\"\"\"\nimport pytest\nfrom modules.worker_ingress import semantic_capabilities as caps\n\nFORWARD = \"backend/database/migrations/20261205_001_inventarios_tablajeria_transformacion_tipos.sql\"\nROLLBACK = \"backend/database/migrations/20261205_001_inventarios_tablajeria_transformacion_tipos_rollback.sql\"\nOWNED = frozenset({FORWARD, ROLLBACK})\n\n\ndef test_exact_inventory_production_migration_ownership():\n    assert caps._DEV_CONTEXT_PATH_OWNERSHIP[\"INVENTARIOS\"] == OWNED\n    for path in OWNED:\n        assert caps._dev_validate_path(path, context=\"INVENTARIOS\") == path\n\n\n@pytest.mark.parametrize(\"domain\", [\"TABLAJERIA\", \"WORKER_INGRESS\", \"WORKER_CONTROL_PLANE\", \"SEC_RBAC\", \"COMERCIAL_POS\", \"RH\"])\ndef test_foreign_domains_cannot_change_inventory_migrations(domain):\n    for path in OWNED:\n        with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n            caps._dev_validate_path(path, context=domain)\n\n\ndef test_no_migration_directory_grant_or_extra_files():\n    capability = next(c for c in caps.capability_catalog() if c[\"code\"] == \"DEVELOPMENT_MUTATION_BOUNDED\")\n    assert \"backend/database/migrations/\" not in capability[\"allowed_path_roots\"]\n    assert capability[\"bounded_context_path_ownership\"][\"INVENTARIOS\"] == sorted(OWNED)\n    for denied in (\"backend/database/migrations/20261205_002_inventarios_extra.sql\", FORWARD + \".bak\"):\n        with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n            caps._dev_validate_path(denied, context=\"INVENTARIOS\")\n    for path in OWNED:\n        with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n            caps._dev_validate_path(path, allowed_roots=caps._DEV_TEST_ROOTS, context=\"INVENTARIOS\")\n\n\ndef test_registry_ownership_does_not_authorize_sql_execution():\n    assert caps._DEV_ALLOWED_OPERATIONS == frozenset({\n        \"replace_text\", \"insert_before\", \"insert_after\", \"append_once\", \"write_file\"\n    })\n    migration = next(c for c in caps.capability_catalog() if c[\"code\"] == \"SQL_MIGRATION_DEVELOPMENT\")\n    assert \"authorization_ref\" in migration[\"required_constraints\"]\n",
+      "path": "backend/tests/test_worker_inventarios_tablajeria_sql_ownership.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-WORKER-INGRESS-INVENTARIOS-TABLAJERIA-G2C-PATH-OWNERSHIP-R1-20261205",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_worker_inventarios_tablajeria_sql_ownership.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_inventarios_tablajeria_sql_ownership.py",
+        "backend/tests/test_worker_mcp_dev_ingress_gate_b.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "TABLAJERIA-G2C-INVENTARIOS-EXACT-PATH-OWNERSHIP-R2-20261205",
+  "mode": "MUTATION",
+  "objective": "Gate2C ownership R2: corrige solo nombres de rutas migracion/rollback al español transformacion_tipos para respetar filtro global que prohíbe 'production'; mantiene dos permisos exactos, fail-closed y pruebas, sin alterar protecciones, SQL, sistema de colas ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_INGRESS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_INGRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
