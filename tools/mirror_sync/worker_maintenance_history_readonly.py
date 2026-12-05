@@ -525,6 +525,9 @@ def _focused_linkage(
 
 
 def collect(source_job_id: str | None = None) -> dict:
+    if source_job_id is not None:
+        if not isinstance(source_job_id, str) or not SAFE_JOB_ID.fullmatch(source_job_id):
+            raise ValueError("G4_SOURCE_JOB_INVALID")
     directory = maintenance.INCIDENT_DIR
     if directory.is_symlink() or not directory.is_dir():
         raise ValueError("G4_CANONICAL_INCIDENT_DIR_UNAVAILABLE")
