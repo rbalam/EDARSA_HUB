@@ -40,6 +40,12 @@ const formatCurrency = (value) => {
   }).format(value);
 };
 
+const getMarginStatus = (actual, efectivo) => {
+  if (actual === null || actual === undefined || !Number.isFinite(Number(actual))) return 'SIN_DATOS';
+  if (efectivo === null || efectivo === undefined || !Number.isFinite(Number(efectivo))) return 'SIN_CONFIGURAR';
+  return Number(actual) < Number(efectivo) ? 'BAJO' : 'CUMPLE';
+};
+
 const formatPercent = (value) => {
   if (value === null || value === undefined) return 'Sin dato';
   return `${value.toFixed(1)}%`;
@@ -698,27 +704,48 @@ const SimulacionPrecioModal = ({ isOpen, onClose, producto, unidad, onCrearSolic
       return;
     }
     
-    const costo = producto.costo_receta || 0;
-    const precioActual = producto.precio_venta || 0;
-    
-    // Margen actual
-    const margenActualPesos = precioActual - costo;
-    const margenActualPct = precioActual > 0 ? (margenActualPesos / precioActual) * 100 : 0;
-    
-    // Margen simulado
-    const margenSimuladoPesos = precio - costo;
-    const margenSimuladoPct = precio > 0 ? (margenSimuladoPesos / precio) * 100 : 0;
-    
-    // Variación
+    const costo = Number(producto.costo_receta);
+    const costoDisponible = Number.isFinite(costo) && costo > 0;
+    const precioActual = Number(producto.precio_venta) || 0;
+    const precioActualNeto = Number(producto.precio_sin_impuestos);
+    const tasaImpuesto = producto.tasa_impuesto === null || producto.tasa_impuesto === undefined
+      ? null
+      : Number(producto.tasa_impuesto);
+    const tasaDisponible = tasaImpuesto !== null
+      && Number.isFinite(tasaImpuesto)
+      && tasaImpuesto >= 0
+      && producto.estado_impuesto !== 'IMPUESTO_NO_CONFIGURADO';
+    const factorImpuesto = tasaDisponible ? 1 + (tasaImpuesto / 100) : null;
+
+    // El margen real y el simulado se calculan sobre precio neto sin impuestos.
+    const margenActualCalculable = costoDisponible
+      && Number.isFinite(precioActualNeto)
+      && precioActualNeto > 0;
+    const margenActualPesos = margenActualCalculable ? precioActualNeto - costo : null;
+    const margenActualPct = margenActualCalculable
+      ? (margenActualPesos / precioActualNeto) * 100
+      : null;
+
+    const simulacionCalculable = costoDisponible && factorImpuesto !== null && factorImpuesto > 0;
+    const precioNuevoNeto = simulacionCalculable ? precio / factorImpuesto : null;
+    const margenSimuladoPesos = simulacionCalculable ? precioNuevoNeto - costo : null;
+    const margenSimuladoPct = simulacionCalculable
+      ? (margenSimuladoPesos / precioNuevoNeto) * 100
+      : null;
+
+    // La variación se expresa sobre precio público y no determina el margen.
     const variacionPesos = precio - precioActual;
     const variacionPct = precioActual > 0 ? (variacionPesos / precioActual) * 100 : 0;
-    
-    // Advertencias
+
     const advertencias = [];
-    if (margenSimuladoPesos < 0) {
-      advertencias.push({ tipo: 'error', mensaje: 'MARGEN NEGATIVO: El precio está por debajo del costo' });
-    } else if (margenSimuladoPct < 20) {
-      advertencias.push({ tipo: 'warning', mensaje: 'Margen bajo: Menor al 20% recomendado' });
+    if (!simulacionCalculable) {
+      advertencias.push({ tipo: 'warning', mensaje: 'SIN_DATOS: Se requiere costo real y tasa de impuesto configurada para calcular el margen neto.' });
+    } else if (margenSimuladoPesos < 0) {
+      advertencias.push({ tipo: 'error', mensaje: 'MARGEN NEGATIVO: El precio neto está por debajo del costo.' });
+    } else if (producto.margen_efectivo === null || producto.margen_efectivo === undefined) {
+      advertencias.push({ tipo: 'warning', mensaje: 'SIN_CONFIGURAR: No existe un margen efectivo aplicable; no se evalúa un umbral.' });
+    } else if (margenSimuladoPct < Number(producto.margen_efectivo)) {
+      advertencias.push({ tipo: 'warning', mensaje: `MARGEN_BAJO: El margen simulado (${margenSimuladoPct.toFixed(1)}%) está por debajo del margen efectivo (${Number(producto.margen_efectivo).toFixed(1)}%).` });
     }
     if (Math.abs(variacionPct) > 15) {
       advertencias.push({ tipo: 'info', mensaje: `Variación significativa: ${variacionPct.toFixed(1)}%` });
@@ -732,6 +759,8 @@ const SimulacionPrecioModal = ({ isOpen, onClose, producto, unidad, onCrearSolic
       precio_simulado: precio,
       margen_simulado_pesos: margenSimuladoPesos,
       margen_simulado_porcentaje: margenSimuladoPct,
+      margen_efectivo: producto.margen_efectivo ?? null,
+      fuente_margen_efectivo: producto.fuente_margen_efectivo ?? null,
       variacion_pesos: variacionPesos,
       variacion_porcentaje: variacionPct,
       advertencias
@@ -842,7 +871,11 @@ const SimulacionPrecioModal = ({ isOpen, onClose, producto, unidad, onCrearSolic
             <div className="bg-white border rounded-lg p-4">
               <div className="text-sm text-gray-500 mb-1">Margen Actual (%)</div>
               <div className={`text-xl font-bold ${
-                producto.margen_porcentaje < 20 ? 'text-orange-600' : 'text-green-600'
+                getMarginStatus(producto.margen_porcentaje, producto.margen_efectivo) === 'BAJO'
+                  ? 'text-red-600'
+                  : getMarginStatus(producto.margen_porcentaje, producto.margen_efectivo) === 'CUMPLE'
+                    ? 'text-green-600'
+                    : 'text-gray-500'
               }`}>
                 {producto.margen_porcentaje !== null ? formatPercent(producto.margen_porcentaje) : 'Sin dato'}
               </div>
@@ -889,7 +922,11 @@ const SimulacionPrecioModal = ({ isOpen, onClose, producto, unidad, onCrearSolic
                 <div>
                   <div className="text-xs text-gray-500">Nuevo Margen (%)</div>
                   <div className={`text-lg font-bold ${
-                    simulacion.margen_simulado_porcentaje < 20 ? 'text-orange-600' : 'text-green-600'
+                    getMarginStatus(simulacion.margen_simulado_porcentaje, simulacion.margen_efectivo) === 'BAJO'
+                      ? 'text-red-600'
+                      : getMarginStatus(simulacion.margen_simulado_porcentaje, simulacion.margen_efectivo) === 'CUMPLE'
+                        ? 'text-green-600'
+                        : 'text-gray-500'
                   }`}>
                     {formatPercent(simulacion.margen_simulado_porcentaje)}
                   </div>
@@ -1155,8 +1192,7 @@ const DetalleSolicitudModal = ({ isOpen, onClose, solicitudId, onAccionRealizada
                 <div className="bg-white border rounded-lg p-4">
                   <div className="text-xs text-gray-500 mb-1">Margen Solicitado</div>
                   <div className={`text-lg font-semibold ${
-                    solicitud.margen_solicitado_pesos < 0 ? 'text-red-600' : 
-                    solicitud.margen_solicitado_porcentaje < 20 ? 'text-orange-600' : 'text-green-600'
+                    solicitud.margen_solicitado_pesos < 0 ? 'text-red-600' : 'text-gray-600'
                   }`}>
                     {formatCurrency(solicitud.margen_solicitado_pesos)} ({formatPercent(solicitud.margen_solicitado_porcentaje)})
                   </div>
@@ -1937,7 +1973,13 @@ const TabProductos = ({ onSimularPrecio }) => {
                             </td>
                             <td className="p-3 text-right">
                               {prod.margen_porcentaje != null ? (
-                                <span className={prod.margen_porcentaje < 20 ? 'text-red-600 font-medium' : 'text-green-600'}>
+                                <span className={
+                                  getMarginStatus(prod.margen_porcentaje, prod.margen_efectivo) === 'BAJO'
+                                    ? 'text-red-600 font-medium'
+                                    : getMarginStatus(prod.margen_porcentaje, prod.margen_efectivo) === 'CUMPLE'
+                                      ? 'text-green-600'
+                                      : 'text-gray-500'
+                                }>
                                   {formatPercent(prod.margen_porcentaje)}
                                 </span>
                               ) : <span className="text-gray-400">Sin dato</span>}
@@ -2109,12 +2151,18 @@ const TabProductos = ({ onSimularPrecio }) => {
                         <td className="p-3 text-right">
                           {prod.margen_porcentaje != null ? (
                             <div className="flex items-center justify-end gap-1">
-                              {prod.margen_porcentaje < 20 ? (
+                              {getMarginStatus(prod.margen_porcentaje, prod.margen_efectivo) === 'BAJO' ? (
                                 <TrendingDown className="w-4 h-4 text-red-500" />
-                              ) : (
+                              ) : getMarginStatus(prod.margen_porcentaje, prod.margen_efectivo) === 'CUMPLE' ? (
                                 <TrendingUp className="w-4 h-4 text-green-500" />
-                              )}
-                              <span className={prod.margen_porcentaje < 20 ? 'text-red-600 font-medium' : 'text-green-600'}>
+                              ) : null}
+                              <span className={
+                                getMarginStatus(prod.margen_porcentaje, prod.margen_efectivo) === 'BAJO'
+                                  ? 'text-red-600 font-medium'
+                                  : getMarginStatus(prod.margen_porcentaje, prod.margen_efectivo) === 'CUMPLE'
+                                    ? 'text-green-600'
+                                    : 'text-gray-500'
+                              }>
                                 {formatPercent(prod.margen_porcentaje)}
                               </span>
                             </div>
@@ -2300,7 +2348,6 @@ const TabPreciosSugeridos = () => {
     soloFueraRango: false,
     soloRequiereRevision: false,
     fuente: '',
-    margenObjetivo: 0.35,
     incluirInactivos: false // BUG-COSTOS-001
   });
   const [detalleModal, setDetalleModal] = useState({ open: false, producto: null });
@@ -2444,21 +2491,7 @@ const TabPreciosSugeridos = () => {
             </select>
           </div>
           
-          <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1">Margen Obj.</label>
-            <select
-              value={filters.margenObjetivo}
-              onChange={(e) => setFilters(f => ({ ...f, margenObjetivo: parseFloat(e.target.value) }))}
-              className="px-3 py-2 border rounded-lg text-sm"
-            >
-              <option value="0.25">25%</option>
-              <option value="0.30">30%</option>
-              <option value="0.35">35%</option>
-              <option value="0.40">40%</option>
-              <option value="0.45">45%</option>
-            </select>
-          </div>
-          
+
           <div className="flex gap-3">
             <label className="flex items-center gap-2 text-sm">
               <input
@@ -2579,7 +2612,7 @@ const TabPreciosSugeridos = () => {
                           </div>
                           <div className="flex items-center gap-6 text-sm">
                             <span className="text-gray-600">
-                              Margen prom: <span className={`font-medium ${grupo.promedioMargen < 20 ? 'text-red-600' : grupo.promedioMargen < 35 ? 'text-yellow-600' : 'text-green-600'}`}>
+                              Margen prom: <span className="font-medium text-gray-700">
                                 {grupo.promedioMargen.toFixed(1)}%
                               </span>
                             </span>
@@ -2616,7 +2649,13 @@ const TabPreciosSugeridos = () => {
                           {p.costo_receta > 0 ? formatCurrency(p.costo_receta) : <span className="text-gray-400">-</span>}
                         </td>
                         <td className="px-4 py-3 text-right">
-                          <span className={`text-xs font-medium ${p.margen_porcentaje < 20 ? 'text-red-600' : p.margen_porcentaje < 35 ? 'text-yellow-600' : 'text-green-600'}`}>
+                          <span className={`text-xs font-medium ${
+                            getMarginStatus(p.margen_porcentaje, p.margen_efectivo) === 'BAJO'
+                              ? 'text-red-600'
+                              : getMarginStatus(p.margen_porcentaje, p.margen_efectivo) === 'CUMPLE'
+                                ? 'text-green-600'
+                                : 'text-gray-500'
+                          }`}>
                             {p.margen_porcentaje != null ? `${p.margen_porcentaje.toFixed(1)}%` : '-'}
                           </span>
                         </td>
@@ -2691,7 +2730,13 @@ const TabPreciosSugeridos = () => {
                       {p.costo_receta > 0 ? formatCurrency(p.costo_receta) : <span className="text-gray-400">-</span>}
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <span className={`text-xs ${p.margen_porcentaje < 20 ? 'text-red-600 font-medium' : 'text-gray-700'}`}>
+                      <span className={`text-xs ${
+                        getMarginStatus(p.margen_porcentaje, p.margen_efectivo) === 'BAJO'
+                          ? 'text-red-600 font-medium'
+                          : getMarginStatus(p.margen_porcentaje, p.margen_efectivo) === 'CUMPLE'
+                            ? 'text-green-600'
+                            : 'text-gray-500'
+                      }`}>
                         {p.margen_porcentaje != null ? `${p.margen_porcentaje.toFixed(1)}%` : '-'}
                       </span>
                     </td>
