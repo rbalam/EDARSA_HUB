@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "include_handoff_triage": true
+      },
+      "type": "autonomous_engineering_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-3F873CC52D6621F0B41F65AE",
+  "mode": "READ_ONLY",
+  "objective": "Diagnosticar exclusivamente la falta de cierre semantico del handoff ya existente HO-TABLAJERIA-WORKERCONTROLP-2CE9827664436FDD aun con auditoria certificada SEM-REQUEST-7866050DD2714C89AEDD1D71. Identificar por criterios que evidencia falta para recepcion y si se puede reutilizar el resultado sin nueva auditoria. No ejecutar mutaciones ni duplicar handoff o jobs.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
