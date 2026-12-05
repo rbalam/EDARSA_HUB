@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-2CC2EA2FD27CB8E9FE576597"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F1502421A058BE2BAD598E7A",
+  "mode": "READ_ONLY",
+  "objective": "Ejecutar capacidad READ_ONLY asignada al handoff existente HO-ARQCOMMITS-WORKERCONTROLP-D55ECB0B6DBFFCCA: recuperar evidencia terminal detallada del job fuente bloqueado y determinar si contiene paths modificados, ownership y datos de aislamiento; no inferir inventario ausente ni cerrar dependencia sin criterios satisfechos. No modificar código, reservas ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
