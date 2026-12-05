@@ -20,7 +20,10 @@ COMERCIAL_KPI_CATALOG_STATE_V1 = "comercial_kpi_catalog_state_v1"
 RH_WHATSAPP_OTP_SCHEMA_METADATA_V1 = "RH_WHATSAPP_OTP_SCHEMA_METADATA_V1"
 COMPRAS_CANONICAL_SCHEMA_METADATA = "COMPRAS_CANONICAL_SCHEMA_METADATA"
 
+SEC_RBAC_REMOTE_ACCESS_MIGRATION_STATE_V1 = "sec_rbac_remote_access_migration_state_v1"
+
 _ALLOWED = {
+    SEC_RBAC_REMOTE_ACCESS_MIGRATION_STATE_V1,
     CHAPUR_CONNECTION_DISCOVERY_V1,
     RH_WHATSAPP_OTP_SCHEMA_METADATA_V1,
     COMPRAS_CANONICAL_SCHEMA_METADATA,
@@ -40,6 +43,22 @@ def is_allowed_readonly_audit_profile(value: str) -> bool:
 
 def build_readonly_audit_checks(profile: str) -> List[Dict[str, Any]]:
     name = str(profile or "").strip()
+    if name == SEC_RBAC_REMOTE_ACCESS_MIGRATION_STATE_V1:
+        return [{
+            "type": "sql_readonly_audit",
+            "source": "EDARSAHUB",
+            "max_rows": 150,
+            "queries": [
+                {"name": "sec_rbac_remote_migration_identity", "sql": "SELECT DB_NAME() AS database_name,SUSER_SNAME() AS login_name,USER_NAME() AS database_user"},
+                {"name": "sec_rbac_remote_tables", "sql": "SELECT s.name AS schema_name,t.name AS table_name,t.type_desc FROM sys.tables t JOIN sys.schemas s ON s.schema_id=t.schema_id WHERE s.name='dbo' AND t.name IN ('Usuario_Modulos','Usuario_Acciones','Usuario_PermisosRolModulo') ORDER BY t.name"},
+                {"name": "sec_rbac_remote_columns", "sql": "SELECT t.name AS table_name,c.column_id,c.name AS column_name,ty.name AS type_name,c.max_length,c.precision,c.scale,c.is_nullable,c.is_identity,dc.definition AS default_definition FROM sys.tables t JOIN sys.schemas s ON s.schema_id=t.schema_id JOIN sys.columns c ON c.object_id=t.object_id JOIN sys.types ty ON ty.user_type_id=c.user_type_id LEFT JOIN sys.default_constraints dc ON dc.object_id=c.default_object_id WHERE s.name='dbo' AND t.name IN ('Usuario_Modulos','Usuario_Acciones','Usuario_PermisosRolModulo') ORDER BY t.name,c.column_id"},
+                {"name": "sec_rbac_remote_keys", "sql": "SELECT t.name AS table_name,i.name AS index_name,i.is_unique,i.is_primary_key,i.has_filter,c.name AS column_name,ic.key_ordinal FROM sys.tables t JOIN sys.schemas s ON s.schema_id=t.schema_id JOIN sys.indexes i ON i.object_id=t.object_id JOIN sys.index_columns ic ON ic.object_id=i.object_id AND ic.index_id=i.index_id JOIN sys.columns c ON c.object_id=t.object_id AND c.column_id=ic.column_id WHERE s.name='dbo' AND t.name IN ('Usuario_Modulos','Usuario_Acciones','Usuario_PermisosRolModulo') AND i.is_unique=1 AND ic.key_ordinal>0 ORDER BY t.name,i.name,ic.key_ordinal"},
+                {"name": "sec_rbac_remote_foreign_keys", "sql": "SELECT parent_table.name AS parent_table,fk.name AS foreign_key_name,ref_table.name AS referenced_table,c_parent.name AS parent_column,c_ref.name AS referenced_column,fk.is_disabled,fk.is_not_trusted FROM sys.foreign_keys fk JOIN sys.tables parent_table ON parent_table.object_id=fk.parent_object_id JOIN sys.tables ref_table ON ref_table.object_id=fk.referenced_object_id JOIN sys.foreign_key_columns fkc ON fkc.constraint_object_id=fk.object_id JOIN sys.columns c_parent ON c_parent.object_id=fkc.parent_object_id AND c_parent.column_id=fkc.parent_column_id JOIN sys.columns c_ref ON c_ref.object_id=fkc.referenced_object_id AND c_ref.column_id=fkc.referenced_column_id WHERE parent_table.name IN ('Usuario_Modulos','Usuario_Acciones','Usuario_PermisosRolModulo') OR ref_table.name IN ('Usuario_Modulos','Usuario_Acciones','Usuario_PermisosRolModulo') ORDER BY parent_table.name,fk.name,fkc.constraint_column_id"},
+                {"name": "sec_rbac_remote_existing_module", "sql": "SELECT ModuloID,CodigoModulo,NombreModulo,TipoModulo,ModuloPadreID,Activo,EsVisibleMenu,Ruta,Icono,OrdenMenu FROM dbo.Usuario_Modulos WHERE UPPER(CodigoModulo)='ACCESO_REMOTO' ORDER BY ModuloID"},
+                {"name": "sec_rbac_remote_reusable_actions", "sql": "SELECT AccionID,CodigoAccion,NombreAccion,Activo FROM dbo.Usuario_Acciones WHERE UPPER(CodigoAccion) IN ('VER','EJECUTAR','AUTORIZAR','CONFIGURAR','GESTIONAR') ORDER BY CodigoAccion,AccionID"},
+                {"name": "sec_rbac_remote_existing_grants_aggregate", "sql": "SELECT COUNT_BIG(*) AS permission_row_count,COALESCE(SUM(CASE WHEN ISNULL(Activo,1)=1 AND ISNULL(Permitido,0)=1 THEN 1 ELSE 0 END),0) AS active_allowed_count FROM dbo.Usuario_PermisosRolModulo prm JOIN dbo.Usuario_Modulos m ON m.ModuloID=prm.ModuloID WHERE UPPER(m.CodigoModulo)='ACCESO_REMOTO'"},
+            ],
+        }]
     if name == COMPRAS_CANONICAL_SCHEMA_METADATA:
         return [{
             "type": "sql_readonly_audit",
