@@ -1,0 +1,67 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "            validated_assessment = _validate_semantic_assessment(\n                constraints.get(\"semantic_assessment\"),\n                handoff=existing,\n            )",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "            # Match the domain check performed by link_certified_resolution_to_handoff.\n            # Keep historical records intact; a foreign result cannot resolve this handoff.\n            res_raw = _read_json_safe(qroot / \"results\" / f\"{target_res_jid}.json\") or {}\n            res_bc = _extract_result_bounded_context(res_raw, target_res_jid, qroot)\n            if res_bc and res_bc != existing_tgt:\n                raise HandoffSecurityError(f\"HANDOFF_RESOLUTION_DOMAIN_MISMATCH:{res_bc}!={existing_tgt}\")\n            validated_assessment = _validate_semantic_assessment(\n                constraints.get(\"semantic_assessment\"),\n                handoff=existing,\n            )",
+      "source_sha256": "2d729aaa7452fc9efd1144c8262ec88fe873dbbcbd29127c5de505485d04f68f",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    # Case 5: Full registration on isolated copy updates the existing handoff cleanly (no duplicate, no POS gate created)\n",
+      "path": "backend/tests/test_bos_autonomous_engineering_g2_handoff_cycles.py",
+      "replacement": "    # Historical cross-domain evidence must fail consistently in both entry points.\n    result_path = qroot / \"results\" / f\"{res_jid}.json\"\n    original_result = result_path.read_bytes()\n    handoff_path = qroot / \"maintenance\" / \"handoffs\" / f\"{hid}.json\"\n    original_handoff = handoff_path.read_bytes()\n    foreign_result = json.loads(original_result)\n    foreign_result[\"scheduling\"] = {\"bounded_context\": \"FINANZAS_CXP\"}\n    _write_json(result_path, foreign_result)\n    foreign_pf = ingress_service.preflight_semantic_objective(req_with_target, current_user=user)\n    assert foreign_pf[\"ok\"] is False\n    assert foreign_pf[\"error_code\"] == \"HANDOFF_RESOLUTION_DOMAIN_MISMATCH\"\n    with pytest.raises(handoff_mod.HandoffSecurityError, match=\"HANDOFF_RESOLUTION_DOMAIN_MISMATCH\"):\n        handoff_mod.register_cross_domain_handoff(req_with_target, current_user=user, state_root=qroot)\n    assert handoff_path.read_bytes() == original_handoff\n    assert len(handoff_mod.list_handoffs(state_root=qroot)) == 1\n    result_path.write_bytes(original_result)\n\n    # Case 5: Full registration on isolated copy updates the existing handoff cleanly (no duplicate, no POS gate created)\n",
+      "source_sha256": "63def533ff9c3544c7948ca76d4169efc89883b99154a2cec439109d6861c540",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-BOS-AUTON-ENG-G2-HANDOFF-RESOLUTION-DOMAIN-PREFLIGHT-PARITY-R1",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_cross_domain_handoff.py",
+        "backend/tests/test_bos_autonomous_engineering_g2_handoff_cycles.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_bos_autonomous_engineering_g2_handoff_cycles.py",
+        "backend/tests/test_worker_universal_multichat_handoff_p1.py",
+        "backend/tests/test_worker_universal_multichat_handoff_p2.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-AD9E07BB21B22B5A261C1FFC",
+  "mode": "MUTATION",
+  "objective": "Alinear validacion de dominio de resolucion terminal en preflight y registro de handoff READ_ONLY. Reusar extractor existente, mantener rechazo de evidencia de dominio ajeno, conservar historial y criterios semanticos. Regresion hermetica de ambos puntos de entrada. Desarrollo exclusivamente.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
