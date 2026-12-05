@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "frontend/src/pages/comercial/CostosMargenes.jsx",
+          "backend/tests/test_comercial_pricing_guardrails.py"
+        ],
+        "search_terms": [
+          "margen_efectivo",
+          "SIN_CONFIGURAR",
+          "SIN_DATOS",
+          "precio_sin_impuestos",
+          "tasa_impuesto",
+          "VINOS_RANGOS_MX",
+          "margenObjetivo",
+          "margenSimuladoPct"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-FF8956B523B46740FEF04022",
+  "mode": "READ_ONLY",
+  "objective": "Auditoria READ_ONLY post-integracion del Gate R5 de Finanzas Costos y Margenes. Verificar sobre el HEAD publicado: ausencia de umbrales hardcodeados 20/35 y selector 25-45; uso de margen_efectivo y fuente_margen_efectivo; calculo de simulacion neta con costo real y tasa de impuesto; estados SIN_CONFIGURAR/SIN_DATOS; conservacion de VINOS_RANGOS_MX; cambios limitados a dos archivos; evidencia de calidad/test PASS y Produccion intacta. No modificar ni repetir pytest.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_MARGENES_RBAC",
+    "conflict_domains": [
+      "FIN_MARGENES_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
