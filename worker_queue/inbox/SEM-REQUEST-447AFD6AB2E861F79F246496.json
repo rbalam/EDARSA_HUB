@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/tests/test_iscam_detail_unit_scope_r12.py",
+          "backend/tests/test_iscam_ventas_periodos_runtime_v2_contract_r2c.py",
+          "backend/tests/test_iscam_ventas_periodos_executive_parity_r3.py",
+          "backend/modules/",
+          "backend/core/"
+        ],
+        "search_terms": [
+          "resolver_pk",
+          "resolver_codigo",
+          "vw_Comercial_KPIs_Diarios_v2_Runtime",
+          "QUERY_SOFTRESTAURANT_VENTAS_CERRADAS_DIA",
+          "ventas_periodos_productos"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-447AFD6AB2E861F79F246496",
+  "mode": "READ_ONLY",
+  "objective": "ISCAM Base: recuperar hashes y contratos actuales de las tres pruebas previamente fallidas y sus implementaciones, exclusivamente para reconciliar drift de resolver_pk/resolver_codigo, fuente KPI y fecha operativa. Reutilizar handoff HO-BOSCERTIFICATI-COMERCIALANALY-F0FE7AD7E28E4C58. No repetir suite anterior ni mutar.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
