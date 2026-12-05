@@ -152,6 +152,10 @@ def test_unassigned_handoff_triage_and_non_compensatory_m4_scorecard(tmp_path: P
     report = ae.evaluate_autonomous_engineering_readiness(repo_root=REPO_ROOT, state_root=qroot)
     assert report["production_touched"] is False
     assert report["provider_interchangeability"]["verified"] is True
+    assert report["provider_interchangeability"]["verification_scope"] == "POLICY_ROUTING_SIMULATION_ONLY"
+    assert report["provider_interchangeability"]["runtime_execution_evidence"]["verified"] is False
+    assert report["autonomy_level"]["current_level"] == "A2"
+    assert report["autonomy_level"]["blocking_next_level"] == "GOVERNED_PROVIDER_RUNTIME_EVIDENCE_REQUIRED"
     assert set(report["autonomous_pillars"]) == set(ae.AUTONOMOUS_PILLARS)
     assert all(p["status"] == "ACCREDITED" for p in report["autonomous_pillars"].values())
 
@@ -160,6 +164,7 @@ def test_unassigned_handoff_triage_and_non_compensatory_m4_scorecard(tmp_path: P
     assert scorecard["m4_effective"] is False
     assert scorecard["verdict"] == "M4_PARTIAL_GAPS_REMAINING"
     assert "unassigned_handoffs_zero_backlog" in scorecard["p0_unmet"]
+    assert "autonomous_engineering_governed_provider_agnostic" in scorecard["p0_unmet"]
     assert "ux_usability_accessibility_certified" in scorecard["p0_unmet"]
     assert 0.0 < scorecard["real_maturity_percent"] < 100.0
 
@@ -216,3 +221,5 @@ def test_autonomous_engineering_capability_wired_into_universal_worker_v4() -> N
     assert ev["schema"] == ae.SCHEMA_AUTONOMOUS_ENGINEERING_AUDIT
     assert ev["production_touched"] is False
     assert ev["provider_interchangeability"]["verified"] is True
+    assert ev["provider_interchangeability"]["runtime_execution_evidence"]["verified"] is False
+    assert ev["m4_non_compensatory_scorecard"]["p0_criteria"]["autonomous_engineering_governed_provider_agnostic"] is False

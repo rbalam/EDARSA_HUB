@@ -289,5 +289,7 @@ def test_certified_knowledge_loop_rejects_failed_results_and_3_domain_autonomy_p
     assert report["master_plan_id"] == "BOS-UNIVERSAL-AUTONOMOUS-ENGINEERING-MASTER-PLAN-V1"
     assert report["canonical_infrastructure_20"]["total_components"] == 20
     assert report["autonomy_level"]["replaces_official_m4"] is False
-    assert report["autonomy_level"]["current_level"] in {"A3", "A4"}
+    assert report["autonomy_level"]["current_level"] == "A2"
+    assert report["provider_interchangeability"]["verification_scope"] == "POLICY_ROUTING_SIMULATION_ONLY"
+    assert report["m4_non_compensatory_scorecard"]["p0_criteria"]["autonomous_engineering_governed_provider_agnostic"] is False
     assert report["m4_non_compensatory_scorecard"]["m4_effective"] is False

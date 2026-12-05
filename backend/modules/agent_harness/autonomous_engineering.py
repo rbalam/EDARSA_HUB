@@ -1244,7 +1244,8 @@ def evaluate_autonomy_level(
         "blocking_next_level": (
             "ZERO_UNASSIGNED_HANDOFFS_AND_SUSTAINED_AUTONOMY_WINDOW"
             if level == "A3"
-            else ("SUSTAINED_AUTONOMY_AND_EFFECTIVE_M4" if level == "A4" else "NONE")
+            else ("SUSTAINED_AUTONOMY_AND_EFFECTIVE_M4" if level == "A4"
+                  else ("GOVERNED_PROVIDER_RUNTIME_EVIDENCE_REQUIRED" if level == "A2" else "NONE"))
         ),
     }
 
@@ -1297,6 +1298,11 @@ def evaluate_autonomous_engineering_readiness(
         and failover_route["allowed"]
         and primary_route["selected_provider"] != failover_route["selected_provider"]
     )
+
+    # This function probes policy routing only: it does not call a provider, verify
+    # server-side inference authority, or reconcile metered runtime evidence.
+    # Do not credit a runtime criterion until a canonical verifier is integrated.
+    provider_runtime_evidence = {"status": "NOT_EVALUATED_BY_ROUTING_PROBE", "verified": False}
 
     sql_verdict = evaluate_sql_dev_prod_isolation(
         target_branch="Edarsahub_Desarrollo",
@@ -1401,6 +1407,7 @@ def evaluate_autonomous_engineering_readiness(
         ),
         "autonomous_engineering_governed_provider_agnostic": bool(
             provider_interchangeability_verified
+            and provider_runtime_evidence["verified"]
             and all(p["status"] == "ACCREDITED" for p in pillars.values())
         ),
         "sql_dev_prod_isolation_guard_enforced": bool(
@@ -1422,7 +1429,9 @@ def evaluate_autonomous_engineering_readiness(
 
     autonomy_level = evaluate_autonomy_level(
         components=components,
-        provider_interchangeability_verified=provider_interchangeability_verified,
+        provider_interchangeability_verified=(
+            provider_interchangeability_verified and provider_runtime_evidence["verified"]
+        ),
         m4_effective=m4_effective,
         unassigned_handoffs=handoff_triage["unassigned_no_executor_count"],
         sustained_window_proven=bool(sustained_eval.get("proven")),
@@ -1442,6 +1451,8 @@ def evaluate_autonomous_engineering_readiness(
         "canonical_infrastructure_20": infra_20,
         "provider_interchangeability": {
             "verified": provider_interchangeability_verified,
+            "verification_scope": "POLICY_ROUTING_SIMULATION_ONLY",
+            "runtime_execution_evidence": provider_runtime_evidence,
             "supported_failover_modes": list(AI_FAILOVER_MODES),
             "primary_route": primary_route,
             "failover_route_without_primary": failover_route,
