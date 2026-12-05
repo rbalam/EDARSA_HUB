@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 15,
+        "paths": [
+          "backend/modules/tablajeria/ordenes_service.py",
+          "backend/modules/tablajeria/fase6_service.py",
+          "backend/tests/test_tablajeria_fase6_service_unit.py"
+        ],
+        "search_terms": [
+          "procesar_cierre_completo",
+          "afectar_inventario_orden",
+          "calcular_costeo_orden",
+          "generar_poliza_produccion",
+          "idempotency",
+          "Tablajeria"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-7866050DD2714C89AEDD1D71",
+  "mode": "READ_ONLY",
+  "objective": "Resolver mediante capacidad READ_ONLY asignada el handoff existente HO-TABLAJERIA-WORKERCONTROLP-2CE9827664436FDD para Maestro Funcional Tablajerias y Tablajerias 5 Wk. Inspeccionar contratos de cierre 1:N, fases inventario costo poliza, orden atomico, idempotencia y pruebas. Devolver evidencias acotadas para acuse tecnico, sin repetir implementaciones G1 G2A, sin mutacion ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
