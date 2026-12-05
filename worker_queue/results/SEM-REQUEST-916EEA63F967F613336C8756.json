@@ -1,0 +1,389 @@
+{
+  "base_sha": "4b785d73ab172840907169057c29e1ba5c0627f6",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-05T00:16:43Z",
+  "execution_base_sha": "4b785d73ab172840907169057c29e1ba5c0627f6",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-916EEA63F967F613336C8756",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-05T00:18:00Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.core.system_capability_resolver.py",
+            "connections": [],
+            "file_sha256": "60df69b2eb8135165d8c19f594a4198cd638ba24968c3fdab84315a9b1d28e7f",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.db",
+              "core.system_type_utils",
+              "core.unidades_service",
+              "dataclasses",
+              "datetime",
+              "enum",
+              "logging",
+              "os",
+              "threading",
+              "typing"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "execute_sql_query",
+              "get_all_systems",
+              "normalize_system_type",
+              "systemcapabilityresolver"
+            ],
+            "path": "backend/core/system_capability_resolver.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "60df69b2eb8135165d8c19f594a4198cd638ba24968c3fdab84315a9b1d28e7f",
+            "size_bytes": 28197,
+            "symbols": [
+              "CacheEntry",
+              "Capability",
+              "LightCache",
+              "Module",
+              "SystemCapabilityResolver",
+              "__init__",
+              "_execute_query",
+              "clear",
+              "clear_cache",
+              "clear_expired",
+              "explain_system",
+              "get",
+              "get_all_systems",
+              "get_capabilities",
+              "get_explorable_systems",
+              "get_resolver",
+              "get_sync_sales_systems",
+              "get_systems_for_capability",
+              "get_visibility",
+              "get_visible_systems_for_module",
+              "is_expired",
+              "normalize_system_type",
+              "set",
+              "system_supports"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.core.system_capability_integration.py",
+            "connections": [],
+            "file_sha256": "a7c94297922a516c0f8c4f13f38aa7687d7d027d765a819cee2d0bddc9aec9d6",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.system_capability_resolver",
+              "core.unidades_service",
+              "logging",
+              "typing"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "get_all_systems",
+              "normalize_system_type",
+              "systemcapabilityresolver"
+            ],
+            "path": "backend/core/system_capability_integration.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a7c94297922a516c0f8c4f13f38aa7687d7d027d765a819cee2d0bddc9aec9d6",
+            "size_bytes": 15642,
+            "symbols": [
+              "filter_explorable_connections",
+              "filter_sync_sales_servers",
+              "get_explorable_system_codes",
+              "get_integration_status",
+              "get_sync_sales_system_codes",
+              "is_system_explorable",
+              "is_system_sync_sales_enabled",
+              "validate_server_for_sync"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.core.system_type_utils.py",
+            "connections": [],
+            "file_sha256": "c2f7f7dd12295fbfbe56094c50b8a3c23ff73984c15503e0272686312e005c85",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "dataclasses",
+              "enum",
+              "logging",
+              "typing"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "normalize_system_type",
+              "systemtype"
+            ],
+            "path": "backend/core/system_type_utils.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "c2f7f7dd12295fbfbe56094c50b8a3c23ff73984c15503e0272686312e005c85",
+            "size_bytes": 14181,
+            "symbols": [
+              "SystemType",
+              "build_cache_key_with_system_type",
+              "build_system_type_sql_filter",
+              "get_not_available_response",
+              "get_system_type_label",
+              "get_system_type_sql_values",
+              "get_unsupported_system_response",
+              "is_api_system",
+              "is_mpro_system",
+              "is_softrestaurant_system",
+              "is_supported_system_type",
+              "is_unknown_system",
+              "log_system_type_check",
+              "log_system_type_normalized",
+              "normalize_system_type"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.core.corporate_identity_resolver.py",
+            "connections": [],
+            "file_sha256": "00e1ca241b2e7785705d1639e3d8b76537d3a111f85f8741a871d09225c8d08c",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "re",
+              "typing"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "get_system_type_aliases",
+              "normalize_system_type"
+            ],
+            "path": "backend/core/corporate_identity_resolver.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "00e1ca241b2e7785705d1639e3d8b76537d3a111f85f8741a871d09225c8d08c",
+            "size_bytes": 10308,
+            "symbols": [
+              "build_canonical_subquery",
+              "build_entity_lookup_where",
+              "build_system_type_sql_filter",
+              "build_unidad_canonical_subquery",
+              "build_unidad_lookup_where",
+              "clean_text",
+              "compact_text",
+              "generate_operational_aliases",
+              "get_system_type_aliases",
+              "is_all_units_value",
+              "is_all_value",
+              "is_uuid_like",
+              "normalize_system_type",
+              "normalize_unidad_input",
+              "sql_literal"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.core.cerebro.py",
+            "connections": [],
+            "file_sha256": "a2825027079504e3148f44fa3e416bcf4607dc594a6e1f29552b9778f3da7a5e",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "datetime",
+              "enum",
+              "pydantic",
+              "re",
+              "typing"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "systemtype"
+            ],
+            "path": "backend/core/cerebro.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a2825027079504e3148f44fa3e416bcf4607dc594a6e1f29552b9778f3da7a5e",
+            "size_bytes": 21701,
+            "symbols": [
+              "CategoriaIncidencia",
+              "ConfigCatalogos",
+              "ConsultaCustom",
+              "CorteInventario",
+              "EstadoScript",
+              "EstatusGeneral",
+              "EstatusProveedor",
+              "EstatusTarea",
+              "EtapaNomina",
+              "Evidencia",
+              "HistorialCiclo",
+              "IndicadorKPI",
+              "InformeAuditoria",
+              "InventarioDiferenciaDetalle",
+              "InventarioDiferenciasCache",
+              "KPIsCache",
+              "KPIsData",
+              "NominaCiclo",
+              "NominaConfiguracion",
+              "NominaKPIsPuesto",
+              "NominaMovimiento",
+              "PermisosCatalogos",
+              "PortalSupplier",
+              "PrioridadTarea",
+              "ProductoDiferencia",
+              "Query",
+              "QueryConfig",
+              "ResultadoScript",
+              "ResultadoStatement",
+              "Role",
+              "RoleName",
+              "ScriptLog",
+              "ScriptPendiente",
+              "Server",
+              "ServerStatus",
+              "SolicitudCatalogo",
+              "SystemType",
+              "TareaSistema",
+              "TipoNomina",
+              "TipoTarea",
+              "UserBase",
+              "UserCreate",
+              "UserInDB",
+              "UserLogin",
+              "validar_clabe",
+              "validar_email_corporativo",
+              "validar_rfc"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.core.server_registry.py",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "fb8b8c7df6a898bedf7b7c1046762dbddd489d18f43f5ab67c8ee22f141e9fcb",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "core.config.edarsahub_config",
+              "core.connections.operational_scope",
+              "core.db",
+              "core.secret_manager",
+              "core.sql_first.db",
+              "core.system_type_utils",
+              "datetime",
+              "json",
+              "logging",
+              "os",
+              "pymssql",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "execute_sql_query",
+              "get_sql_connection",
+              "normalize_system_type"
+            ],
+            "path": "backend/core/server_registry.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "fb8b8c7df6a898bedf7b7c1046762dbddd489d18f43f5ab67c8ee22f141e9fcb",
+            "size_bytes": 74078,
+            "symbols": [
+              "_execute_sql_write",
+              "_get_server_by_id_from_sql",
+              "_get_servers_from_sql",
+              "_get_unidades_from_sql",
+              "_parse_json_field",
+              "_parse_tipos_movimiento",
+              "_serialize_catalog_field",
+              "_sql_row_to_server_dict",
+              "create_server",
+              "delete_server",
+              "filter_servers_by_user_permissions",
+              "get_connection_config",
+              "get_decrypted_credentials",
+              "get_server_by_id",
+              "get_server_by_unidad_codigo",
+              "get_server_connection_info",
+              "get_server_connection_info_with_secrets",
+              "get_server_sucursales",
+              "get_visible_servers_for_operaciones",
+              "list_operational_servers",
+              "list_servers",
+              "list_unidades_negocio",
+              "map_sql_to_api_server_response",
+              "mask_sensitive_fields",
+              "normalize_server_record",
+              "normalize_system_type",
+              "normalize_unidad_codigo",
+              "resolve_server_context",
+              "resolve_unidad_by_server_sucursal",
+              "update_server",
+              "validate_registry_integrity",
+              "validate_server_payload"
+            ],
+            "tables_referenced": [
+              "Servidores_Conexiones"
+            ]
+          }
+        ],
+        "head_sha": "3a3acfba363894c5c541dd031a457fad0cb798e0",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 6,
+          "scanned_files": 6,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-05T00:16:42Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
