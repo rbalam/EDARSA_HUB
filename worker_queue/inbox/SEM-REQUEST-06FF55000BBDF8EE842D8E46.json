@@ -1,0 +1,56 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    \"SEC_RBAC\": frozenset({\n        \"backend/database/migrations/20261204_001_frente1_rbac_centro_control_superadmin_catalogos.sql\",\n        \"backend/database/migrations/20261204_001_frente1_rbac_centro_control_superadmin_catalogos_rollback.sql\",\n    }),\n}\n",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "    \"SEC_RBAC\": frozenset({\n        \"backend/database/migrations/20261204_001_frente1_rbac_centro_control_superadmin_catalogos.sql\",\n        \"backend/database/migrations/20261204_001_frente1_rbac_centro_control_superadmin_catalogos_rollback.sql\",\n    }),\n    \"FIN_DOCUMENT_EDITION\": frozenset({\n        \"backend/database/migrations/20261204_002_fin_document_edition_g3b_persistence.sql\",\n        \"backend/database/migrations/20261204_002_fin_document_edition_g3b_persistence_rollback.sql\",\n    }),\n}\n",
+      "source_sha256": "2e0263ef4af7b7ef6be961a9b5113f103bda3fd22f482a3001208f1a1979ca1e",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-FIN-DOC-EDITION-G3B-OWNERSHIP-ONLY-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_control_plane_context_ownership_gate_p0.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-06FF55000BBDF8EE842D8E46",
+  "mode": "MUTATION",
+  "objective": "Integrar solamente ownership FIN_DOCUMENT_EDITION en backend/modules/worker_ingress/semantic_capabilities.py sin SQL, sin ampliacion global y sin Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
