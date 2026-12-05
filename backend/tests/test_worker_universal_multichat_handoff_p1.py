@@ -468,7 +468,7 @@ def test_p1_req5_and_6_capability_registry_resolution_and_concrete_exceptions(tm
     assert after_reject["requested_capability"] is None  # not corrupted
     assert after_reject["exception_code"] == "NO_COMPATIBLE_CAPABILITY_CONTRACT_INVALID"
 
-    # Negative 5: Empty catalog for a mode/domain records NO_COMPATIBLE_CAPABILITY_AVAILABLE
+    # Negative 5: Empty canonical catalog is unavailable, not a healthy registry with no match.
     monkeypatch.setattr(sem_caps, "capability_catalog", lambda: [])
     no_cap = handoff_mod.classify_handoff_request(
         {
@@ -481,7 +481,7 @@ def test_p1_req5_and_6_capability_registry_resolution_and_concrete_exceptions(tm
     )
     assert no_cap["classification"] == "NO_COMPATIBLE_CAPABILITY"
     assert no_cap["lifecycle_state"] == "ESCALATED_HUMAN_REQUIRED"
-    assert no_cap["exception_code"] == "NO_COMPATIBLE_CAPABILITY_AVAILABLE"
+    assert no_cap["exception_code"] == "NO_COMPATIBLE_CAPABILITY_REGISTRY_UNAVAILABLE"
 
 
 def test_p1_req7_no_artificial_superadmin_fallback_and_fail_closed_identity(tmp_path):
@@ -651,7 +651,7 @@ def test_p1_req8_revalidate_authorization_at_dispatch_time(tmp_path):
 
 
 def test_p1_req9_and_10_link_certified_resolution_and_gate0_end_to_end_continuity(tmp_path, monkeypatch):
-    """Corrections 9 & 10: link certified resolution fail-closed & demonstrate Gate0 continuity without manual prompts."""
+    """Corrections 9 & 10: preserve Gate0 identity, return evidence and require domain criteria before continuation."""
     qroot = _setup_queue(tmp_path)
     monkeypatch.setattr(wis, "STATE_ROOT", qroot)
     wis._GO_CONTEXT_CACHE.clear()
@@ -730,26 +730,32 @@ def test_p1_req9_and_10_link_certified_resolution_and_gate0_end_to_end_continuit
     assert final_doc["request_key"] == GATE0_REQUEST_KEY
     assert final_doc["dependency_id"] == GATE0_DEPENDENCY_ID
     assert final_doc["resolution_job_id"] == resolution_job_id
-    assert final_doc["lifecycle_state"] == "RETURNED_TO_SOURCE"
+    assert final_doc["lifecycle_state"] == "ESCALATED_HUMAN_REQUIRED"
     assert final_doc["certification"] == "CERTIFIED_READ_ONLY"
-    assert final_doc["dependency_satisfied"] is True
+    assert final_doc["dependency_satisfied"] is False
+    assert final_doc["exception_code"] == "HANDOFF_SEMANTIC_CRITERIA_UNMET"
+    assert set(final_doc["semantic_validation"]["unmet_criteria"]) == set(GATE0_ACCEPTANCE_CRITERIA) - {"production_touched_false"}
+    assert "DOMAIN_CRITERION_EVIDENCE_REQUIRED" in final_doc["semantic_validation"]["blockers"]
+    assert final_doc.get("source_resumed") is not True
     assert final_doc["evidence_link"]["resolution_job_id"] == resolution_job_id
     assert final_doc["evidence_link"]["tests"] == "PASS"
     assert final_doc["evidence_link"]["quality_gate"] == "PASS"
     assert final_doc["production_touched"] is False
     assert len(handoff_mod.list_handoffs(state_root=qroot)) == 1  # Never duplicated!
 
-    # Step D: Source domain WORKER_CONTROL_PLANE automatically receives certified resolution via get_go_context!
+    # Step D: Source receives certified audit evidence but does not resume a functional dependency.
     ctx_source = wis.resolve_go_context(
         domain="WORKER_CONTROL_PLANE",
         current_user=_canonical_service_actor(),
         config_dir=tmp_path / "nochains",
     )
-    assert ctx_source["next_allowed_action"] == "CONTINUE_AUTONOMOUS"
-    assert ctx_source["cross_domain_handoffs"]["counts"]["satisfied_resolutions"] == 1
-    sat = ctx_source["cross_domain_handoffs"]["satisfied_resolutions"][0]
-    assert sat["handoff_id"] == GATE0_HANDOFF_ID
-    assert sat["dependency_id"] == GATE0_DEPENDENCY_ID
-    assert sat["resolution_job_id"] == resolution_job_id
-    assert sat["certification"] == "CERTIFIED_READ_ONLY"
-    assert sat["production_touched"] is False
+    handoffs = ctx_source["cross_domain_handoffs"]
+    assert handoffs["counts"]["satisfied_resolutions"] == 0
+    assert handoffs["counts"]["unsatisfied_dependencies"] == 1
+    blocked = handoffs["unsatisfied_dependencies"][0]
+    assert blocked["handoff_id"] == GATE0_HANDOFF_ID
+    assert blocked["dependency_id"] == GATE0_DEPENDENCY_ID
+    assert blocked["resolution_job_id"] == resolution_job_id
+    assert blocked["exception_code"] == "HANDOFF_SEMANTIC_CRITERIA_UNMET"
+    assert blocked["evidence_link"]["certification"] == "CERTIFIED_READ_ONLY"
+    assert blocked["evidence_link"]["production_touched"] is False

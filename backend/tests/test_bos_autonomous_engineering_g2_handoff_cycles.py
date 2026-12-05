@@ -310,6 +310,23 @@ def test_real_acceptance_ho_ventascomercia_comercialpos_semantic_assessment_cont
     assert denied["ok"] is False
     assert denied["error_code"] == "DOMAIN_CRITERION_EVIDENCE_REQUIRED"
 
+    # Historical cross-domain evidence must fail consistently in both entry points.
+    result_path = qroot / "results" / f"{res_jid}.json"
+    original_result = result_path.read_bytes()
+    handoff_path = qroot / "maintenance" / "handoffs" / f"{hid}.json"
+    original_handoff = handoff_path.read_bytes()
+    foreign_result = json.loads(original_result)
+    foreign_result["scheduling"] = {"bounded_context": "FINANZAS_CXP"}
+    _write_json(result_path, foreign_result)
+    foreign_pf = ingress_service.preflight_semantic_objective(req_with_target, current_user=user)
+    assert foreign_pf["ok"] is False
+    assert foreign_pf["error_code"] == "HANDOFF_RESOLUTION_DOMAIN_MISMATCH"
+    with pytest.raises(handoff_mod.HandoffSecurityError, match="HANDOFF_RESOLUTION_DOMAIN_MISMATCH"):
+        handoff_mod.register_cross_domain_handoff(req_with_target, current_user=user, state_root=qroot)
+    assert handoff_path.read_bytes() == original_handoff
+    assert len(handoff_mod.list_handoffs(state_root=qroot)) == 1
+    result_path.write_bytes(original_result)
+
     # Case 5: Full registration on isolated copy updates the existing handoff cleanly (no duplicate, no POS gate created)
     reg = handoff_mod.register_cross_domain_handoff(
         req_with_target,

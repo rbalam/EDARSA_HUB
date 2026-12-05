@@ -2210,6 +2210,12 @@ def validate_handoff_constraints(
             verified_res = _verify_terminal_result_certification(target_res_jid, state_root=qroot)
             if verified_res is None:
                 raise HandoffSecurityError("HANDOFF_TERMINAL_CERTIFICATION_INVALID")
+            # Match the domain check performed by link_certified_resolution_to_handoff.
+            # Keep historical records intact; a foreign result cannot resolve this handoff.
+            res_raw = _read_json_safe(qroot / "results" / f"{target_res_jid}.json") or {}
+            res_bc = _extract_result_bounded_context(res_raw, target_res_jid, qroot)
+            if res_bc and res_bc != existing_tgt:
+                raise HandoffSecurityError(f"HANDOFF_RESOLUTION_DOMAIN_MISMATCH:{res_bc}!={existing_tgt}")
             validated_assessment = _validate_semantic_assessment(
                 constraints.get("semantic_assessment"),
                 handoff=existing,
