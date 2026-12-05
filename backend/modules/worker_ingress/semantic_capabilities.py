@@ -842,6 +842,10 @@ _DEV_CONTEXT_PATH_OWNERSHIP: dict[str, frozenset[str]] = {
         "backend/database/migrations/20261204_002_fin_document_edition_g3b_persistence.sql",
         "backend/database/migrations/20261204_002_fin_document_edition_g3b_persistence_rollback.sql",
     }),
+    "INVENTARIOS": frozenset({
+        "backend/database/migrations/20261205_001_inventarios_tablajeria_transformacion_tipos.sql",
+        "backend/database/migrations/20261205_001_inventarios_tablajeria_transformacion_tipos_rollback.sql",
+    }),
 }
 
 _DEV_SHA256_RE = _g3_re.compile(r"^[0-9a-f]{64}$")
