@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "include_handoff_triage": true
+      },
+      "type": "autonomous_engineering_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-BFF0885FDD27C51035670E2C",
+  "mode": "READ_ONLY",
+  "objective": "Diagnosticar readiness G2 y handoff existente HO-BOSSALES-WORKERCONTROLP-CDB4F5B2E6D38B2F: resolver clasificación técnica sin duplicar auditorías; identificar capacidad compatible para evidencia SQL fiscal, contratos, CxC y suite E2E, sin inferir autorizaciones ni mutar código.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_SALES",
+    "conflict_domains": [
+      "BOS_SALES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
