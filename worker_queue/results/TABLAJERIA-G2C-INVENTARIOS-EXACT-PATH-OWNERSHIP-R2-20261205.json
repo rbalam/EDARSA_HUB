@@ -2,8 +2,11 @@
   "base_sha": "0f18f4258cff8fb81cd1229726f670cf4d119c08",
   "blockers": [],
   "candidate_sha": "5da05f0d1224d01831dd80b72db1d88a294b295c",
-  "certification": "PENDING_AUDIT_EVIDENCE",
+  "certification": "CERTIFIED",
+  "certification_basis": "SHA_BOUND_ATTESTATION_PLUS_ARTIFACT_CONVERGENCE",
+  "certified_source_sha": "5da05f0d1224d01831dd80b72db1d88a294b295c",
   "completed_at_utc": "2026-12-05T16:22:29Z",
+  "converged_head": "5da05f0d1224d01831dd80b72db1d88a294b295c",
   "development_sha": "5da05f0d1224d01831dd80b72db1d88a294b295c",
   "execution_base_sha": "0f18f4258cff8fb81cd1229726f670cf4d119c08",
   "executor": "chatgpt-deterministic",
@@ -14,9 +17,9 @@
   "human_summary_language": "es",
   "human_summary_level": "13yo-non-programmer",
   "job_id": "TABLAJERIA-G2C-INVENTARIOS-EXACT-PATH-OWNERSHIP-R2-20261205",
-  "percent_complete": 95,
+  "percent_complete": 100,
   "production_touched": false,
-  "published_at_utc": "2026-12-05T16:22:35Z",
+  "published_at_utc": "2026-12-05T16:23:06Z",
   "quality_gate": "PASS",
   "schema": "edarsahub.worker-result.v2",
   "source_branch": "Edarsahub_Desarrollo",
@@ -25,5 +28,5 @@
   "status": "INTEGRATED",
   "summary_es": "ChatGPT envio cambios exactos; el Worker uso worktree aislado, writer lock y compare-and-swap remoto, publico solo fast-forward y certifico topology 0/0 sin merge, rebase ni force. Produccion no fue tocada.",
   "tests": "PASS",
-  "work_completion": "PENDING_CERTIFICATION"
+  "work_completion": "COMPLETE"
 }
