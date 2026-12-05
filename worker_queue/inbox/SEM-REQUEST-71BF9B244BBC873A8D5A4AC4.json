@@ -1,0 +1,56 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 200,
+        "paths": [
+          "backend/core/centro_control/routes.py",
+          "backend/core/config/edarsahub_config.py",
+          "backend/core/sql_first/connection_factory.py",
+          "backend/core/sql_first/db.py",
+          "backend/core/connections/hrlectura_connection_factory.py",
+          "backend/server.py"
+        ],
+        "search_terms": [
+          "get_edarsahub_pymssql_connection",
+          "EDARSAHUB_SQL_HOST",
+          "EDARSAHUB_SQL_PORT",
+          "EDARSAHUB_SQL_DATABASE",
+          "EDARSAHUB_SQL_USER",
+          "EDARSAHUB_SQL_PASSWORD",
+          "_cc_sql_connection",
+          "_cc_sql_env",
+          "pymssql",
+          "get_sql_connection"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-71BF9B244BBC873A8D5A4AC4",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-FINDOCUMENTEDI-SQLCONNECTIONS-93DFB1F7B018CEE5 FIN_DOCUMENT_EDITION->SQL_CONNECTIONS_8OF10] Desbloqueo G3B SQL Desarrollo solicitado por usuario: acreditar entorno DEV aislado física o lógicamente de Producción con identidad efectiva servidor/base, separación de datos y credenciales, controles de red y permisos que impidan efectos productivos. Reutilizar clasificación HO-RHHCM-SQLCONNECTIONS-108C00176C51C69B y coordinación HO-BOSCERTIFICATI-SQLCONNECTIONS-7C91F635CBC78F29; coordinar sin mezclar laboratorio de carga HO-BOSQASTRESS-SQLCONNECTIONS-2F648375C82C7E39. Si falta infraestructura, preparar alcance exacto y autorización específica de aprovisionamiento DBA/infraestructura y principal exclusivo DEV de migraciones, mínimo privilegio sin db_owner ni sysadmin; no crear objetos, usuarios, ejecutar DDL/DML, cambiar permisos o secretos durante este registro READ_ONLY. Configurar únicamente mediante gestor de secretos autorizado cuando exista capacidad y autorización; acreditar disponibilidad EDARSAHUB_MIGRATION_* sin valores ni fallback HRLectura/GptEscritura. Entregar evidencia verificable al Worker y devolver dependencia al propietario FIN_DOCUMENT_EDITION. No ejecutar migración G3B. Mantener autonomía A5/M4 Worker como prioridad transversal; gestionar este frente en dominio SQL propietario, sin duplicar auditorías ni infraestructura.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SQL_CONNECTIONS_8OF10",
+    "conflict_domains": [
+      "SQL_CONNECTIONS_8OF10"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
