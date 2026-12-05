@@ -1,0 +1,37 @@
+{
+  "actions": [],
+  "base_sha": "4b785d73ab172840907169057c29e1ba5c0627f6",
+  "checks": [
+    {
+      "type": "frontend_build"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "BOS-AUTON-ENG-G6-FRONTEND-BUILD-CERT-R1",
+  "mode": "FRONTEND_BUILD_CERTIFICATION",
+  "objective": "Certificacion no mutante G6 de frontend_build real (validate:navigation + craco build) en Universal Worker V4 sobre HEAD vigente sin mutaciones de codigo ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "bos-auton-eng-g6-frontend-build-cert-r1",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "antigravity-master-plan-v1-g6-frontend-cert"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
