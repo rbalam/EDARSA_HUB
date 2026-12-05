@@ -2190,7 +2190,7 @@ def execute_bounded_runtime_convergence_recovery(
                 owner=f"bounded-recovery:{clean_incident}",
                 dry_run=dry_run,
             )
-        elif cls_name == "BEHIND_ONLY":
+        elif cls_name in {"BEHIND_ONLY", "REMOTE_AHEAD_ONLY"}:
             if dry_run:
                 git_recovery = {
                     "recovered": False,
@@ -2201,9 +2201,15 @@ def execute_bounded_runtime_convergence_recovery(
                     "production_touched": False,
                 }
             else:
-                ff_res = gdg.fast_forward_refresh(root)
+                ff_res = gdg.fast_forward_refresh(
+                    root,
+                    expected_remote=str(topo.get("remote_head") or ""),
+                    job_id=clean_incident,
+                    owner=f"bounded-recovery:{clean_incident}",
+                    owner_pid=os.getpid(),
+                )
                 git_recovery = {
-                    "recovered": bool(ff_res.get("fast_forwarded") or ff_res.get("status") == "ALIGNED"),
+                    "recovered": bool(ff_res.get("classification") == "SYNC" or ff_res.get("fast_forwarded") or ff_res.get("status") == "ALIGNED"),
                     "dry_run": False,
                     "status": str(ff_res.get("status") or "FAST_FORWARD_REFRESH"),
                     "details": ff_res,

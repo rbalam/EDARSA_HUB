@@ -30,6 +30,7 @@ CERTIFICATION_BASIS_RE = re.compile(r"^[A-Z0-9_]{3,128}$")
 MAX_STRING_LENGTH = 4096
 MAX_SUMMARY_LENGTH = 2000
 MAX_CONTAINER_ITEMS = 100
+MAX_VALIDATED_SOURCE_ITEMS = 1000
 MAX_RECURSION_DEPTH = 4
 MAX_SERIALIZED_BYTES = 65536
 SENSITIVE_TOKENS = (
@@ -408,7 +409,12 @@ def _sanitize_repo_entry_string(value: Any, *, max_length: int = 512, allow_empt
     return stripped
 
 
-def sanitize_repository_contract_payload(value: Any, *, diagnostics: list[str] | None = None) -> dict[str, Any] | None:
+def sanitize_repository_contract_payload(
+    value: Any,
+    *,
+    diagnostics: list[str] | None = None,
+    allow_bounded_truncation: bool = False,
+) -> dict[str, Any] | None:
     def reject(code: str) -> None:
         if diagnostics is not None:
             diagnostics.append(code)
@@ -444,57 +450,98 @@ def sanitize_repository_contract_payload(value: Any, *, diagnostics: list[str] |
         if not summary_ok:
             return reject("INVALID_SUMMARY")
         evidence = check.get("evidence")
-        if not isinstance(evidence, list) or len(evidence) > MAX_CONTAINER_ITEMS:
+        if not isinstance(evidence, list):
             return reject("ENTRY_LIMIT_EXCEEDED")
-        entries = []
-        for entry in evidence:
+        max_source_entries = MAX_VALIDATED_SOURCE_ITEMS if allow_bounded_truncation else MAX_CONTAINER_ITEMS
+        if len(evidence) > max_source_entries:
+            return reject("ENTRY_LIMIT_EXCEEDED")
+        was_truncated = bool(check.get("truncated"))
+        original_evidence_count = len(evidence)
+        truncated_list_fields: dict[str, dict[str, int]] = {}
+        validated_full_entries: list[dict[str, Any]] = []
+        retained_entries: list[dict[str, Any]] = []
+        # SECURITY INVARIANT: validate EVERY entry and EVERY list item BEFORE any truncation
+        # so slicing can never drop or conceal invalid items, secrets, or real errors.
+        for idx, entry in enumerate(evidence):
             if not isinstance(entry, dict):
                 return reject("INVALID_ENTRY")
-            clean_entry: dict[str, Any] = {}
+            full_clean_entry: dict[str, Any] = {}
+            bounded_clean_entry: dict[str, Any] = {}
             if "path" in entry:
                 clean_path = _sanitize_repo_entry_string(entry.get("path"), max_length=512, allow_empty=False)
                 if clean_path is None:
                     return reject("INVALID_PATH")
-                clean_entry["path"] = clean_path
+                full_clean_entry["path"] = clean_path
+                bounded_clean_entry["path"] = clean_path
             for sha_key in ("file_sha256", "sha256"):
                 if sha_key in entry and entry.get(sha_key) is not None:
                     raw_sha = str(entry.get(sha_key) or "").strip().lower()
                     if not re.fullmatch(r"[0-9a-f]{64}", raw_sha):
                         return reject("INVALID_SHA256")
-                    clean_entry[sha_key] = raw_sha
+                    full_clean_entry[sha_key] = raw_sha
+                    bounded_clean_entry[sha_key] = raw_sha
             if "size_bytes" in entry and entry.get("size_bytes") is not None:
                 raw_sz = entry.get("size_bytes")
                 if isinstance(raw_sz, bool) or not isinstance(raw_sz, int) or raw_sz < 0:
                     return reject("INVALID_SIZE_BYTES")
-                clean_entry["size_bytes"] = raw_sz
+                full_clean_entry["size_bytes"] = raw_sz
+                bounded_clean_entry["size_bytes"] = raw_sz
             if "candidate_ownership" in entry:
                 clean_owner = _sanitize_repo_entry_string(
                     entry.get("candidate_ownership"), max_length=128, allow_empty=True
                 )
                 if clean_owner is None:
                     return reject("INVALID_OWNERSHIP")
-                clean_entry["candidate_ownership"] = clean_owner
+                full_clean_entry["candidate_ownership"] = clean_owner
+                bounded_clean_entry["candidate_ownership"] = clean_owner
             for list_key in list_entry_keys:
                 if list_key not in entry:
                     continue
                 raw_list = entry.get(list_key)
-                if not isinstance(raw_list, list) or len(raw_list) > MAX_CONTAINER_ITEMS:
+                max_source_list = MAX_VALIDATED_SOURCE_ITEMS if allow_bounded_truncation else MAX_CONTAINER_ITEMS
+                if not isinstance(raw_list, list) or len(raw_list) > max_source_list:
                     return reject("INVALID_FIELD_LIST")
-                clean_list: list[str] = []
+                clean_full_list: list[str] = []
                 for item in raw_list:
                     clean_item = _sanitize_repo_entry_string(item, max_length=256, allow_empty=False)
                     if clean_item is None:
                         return reject("INVALID_FIELD_VALUE")
-                    clean_list.append(clean_item)
-                clean_entry[list_key] = clean_list
-            entries.append(clean_entry)
+                    clean_full_list.append(clean_item)
+                full_clean_entry[list_key] = clean_full_list
+                if len(clean_full_list) > MAX_CONTAINER_ITEMS:
+                    was_truncated = True
+                    bounded_clean_entry[list_key] = clean_full_list[:MAX_CONTAINER_ITEMS]
+                    entry_label = full_clean_entry.get("path") or f"entry_{idx}"
+                    truncated_list_fields[f"{entry_label}:{list_key}"] = {
+                        "original_count": len(clean_full_list),
+                        "retained_count": MAX_CONTAINER_ITEMS,
+                    }
+                else:
+                    bounded_clean_entry[list_key] = clean_full_list
+            validated_full_entries.append(full_clean_entry)
+            if idx < MAX_CONTAINER_ITEMS:
+                retained_entries.append(bounded_clean_entry)
+            else:
+                was_truncated = True
+
         sanitized_check: dict[str, Any] = {
             "status": "PASS",
             "mode": "READ_ONLY_REPOSITORY",
             "summary": summary,
-            "truncated": bool(check.get("truncated")),
-            "evidence": entries,
+            "truncated": was_truncated,
+            "evidence": retained_entries,
         }
+        if allow_bounded_truncation and (was_truncated or original_evidence_count != len(retained_entries) or truncated_list_fields):
+            full_digest = hashlib.sha256(
+                json.dumps(validated_full_entries, ensure_ascii=False, sort_keys=True).encode("utf-8")
+            ).hexdigest()
+            sanitized_check["truncation_provenance"] = {
+                "all_items_validated_before_truncation": True,
+                "original_evidence_count": original_evidence_count,
+                "retained_evidence_count": len(retained_entries),
+                "truncated_list_fields": truncated_list_fields,
+                "validated_source_sha256": full_digest,
+            }
         raw_head = check.get("head_sha")
         if isinstance(raw_head, str) and re.fullmatch(r"[0-9a-f]{40}", raw_head.strip().lower()):
             sanitized_check["head_sha"] = raw_head.strip().lower()
@@ -510,6 +557,8 @@ def sanitize_repository_contract_payload(value: Any, *, diagnostics: list[str] |
                 while ev_list and len(encoded) > MAX_SERIALIZED_BYTES:
                     ev_list.pop()
                     check_item["truncated"] = True
+                    if isinstance(check_item.get("truncation_provenance"), dict):
+                        check_item["truncation_provenance"]["retained_evidence_count"] = len(ev_list)
                     encoded = json.dumps(result, ensure_ascii=False, sort_keys=True).encode("utf-8")
                 if len(encoded) <= MAX_SERIALIZED_BYTES:
                     break

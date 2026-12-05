@@ -3249,6 +3249,12 @@ def preflight_semantic_objective(
             if set(constraints.keys()) - allowed_keys:
                 raise WorkerIngressError("SEMANTIC_CONSTRAINTS_UNSUPPORTED")
             required_keys = set(meta.get("required_constraints", ()))
+            if (
+                capability.code == "CROSS_DOMAIN_HANDOFF_REGISTER"
+                and "existing_handoff_id" in constraints
+                and ("semantic_assessment" in constraints or "successor_spec" in constraints)
+            ):
+                required_keys.discard("target_domain")
             if required_keys - set(constraints.keys()):
                 raise WorkerIngressError("SEMANTIC_REQUIRED_CONSTRAINTS_MISSING")
             if capability.code == "WORKER_INCIDENT_PROVENANCE_READONLY":
@@ -3373,6 +3379,26 @@ def preflight_semantic_objective(
                     )
                 except handoff_mod.HandoffError as exc:
                     raise WorkerIngressError(str(exc)) from exc
+                if checked.get("semantic_assessment_update") is True:
+                    existing_h = checked["existing_handoff"]
+                    return {
+                        "schema": "edarsahub.worker-semantic-preflight.v1",
+                        "ok": True,
+                        "status": "PREFLIGHT_READY",
+                        "handoff_id": existing_h["handoff_id"],
+                        "dependency_id": existing_h["dependency_id"],
+                        "target_domain": checked["target_domain"],
+                        "resolution_job_id": checked["resolution_job_id"],
+                        "lifecycle_state": existing_h["lifecycle_state"],
+                        "handoff_update": True,
+                        "semantic_assessment_update": True,
+                        "duplicate_detected": False,
+                        "capability": capability.code,
+                        "bounded_context": bounded_context,
+                        "mode": requested_mode,
+                        "production_allowed": False,
+                        "production_touched": False,
+                    }
                 if checked.get("successor_update") is True:
                     existing_h = checked["existing_handoff"]
                     return {

@@ -1347,7 +1347,7 @@ def test_aap06b_lineage_rejects_missing_predecessor(tmp_path):
 
 
 def test_compras_existing_handoff_semantic_assessment_fail_closed_and_resolution(tmp_path):
-    """Existing COMPRAS handoff (INTEGRACIONES_EXTERNAS -> COMPRAS) closes fail-closed with explicit verified semantic_assessment without duplicating handoffs."""
+    """Existing COMPRAS handoff (INTEGRACIONES_EXTERNAS -> COMPRAS) rejects caller-only positive closure and retains the original dependency."""
     qroot = _setup_queue(tmp_path)
     actor = _canonical_actor()
     criteria = [
@@ -1429,7 +1429,7 @@ def test_compras_existing_handoff_semantic_assessment_fail_closed_and_resolution
     assert canary_eval["satisfied"] is False
     assert canary_eval["exception_code"] == "HANDOFF_CANARY_INSUFFICIENT_FOR_OBJECTIVE"
 
-    # 4. Complete verified semantic_assessment from target domain COMPRAS closes existing handoff without duplication
+    # 4. Caller-only positive assessment cannot certify domain evidence, even from COMPRAS.
     complete_req = {
         "objective": "Registrar evaluacion semantica verificada sobre handoff COMPRAS existente.",
         "bounded_context": "COMPRAS",
@@ -1448,10 +1448,20 @@ def test_compras_existing_handoff_semantic_assessment_fail_closed_and_resolution
             },
         },
     }
-    closed = handoff_mod.register_cross_domain_handoff(complete_req, current_user=actor, state_root=qroot)
-    assert closed["handoff_id"] == hid
-    assert closed["lifecycle_state"] == "RETURNED_TO_SOURCE"
-    assert closed["dependency_satisfied"] is True
-    assert closed["certification"] == "CERTIFIED_READ_ONLY"
-    assert closed["production_touched"] is False
+    with pytest.raises(handoff_mod.HandoffSecurityError, match="DOMAIN_CRITERION_EVIDENCE_REQUIRED"):
+        handoff_mod.register_cross_domain_handoff(complete_req, current_user=actor, state_root=qroot)
+    # An explicit negative assessment may document the unresolved evidence without closure.
+    assessment = complete_req["constraints"]["semantic_assessment"]
+    assessment.update({
+        "satisfied": False,
+        "resolution_stage": "BLOCKER_IDENTIFIED_EVIDENCE_CERTIFIED",
+        "met_criteria": [],
+        "unmet_criteria": criteria,
+        "blockers": ["DOMAIN_CRITERION_EVIDENCE_REQUIRED"],
+        "summary": "Evidencia de criterios de dominio pendiente de verificacion independiente.",
+    })
+    recorded = handoff_mod.register_cross_domain_handoff(complete_req, current_user=actor, state_root=qroot)
+    assert recorded["handoff_id"] == hid
+    assert recorded["dependency_satisfied"] is False
+    assert recorded["production_touched"] is False
     assert len(handoff_mod.list_handoffs(state_root=qroot)) == 1

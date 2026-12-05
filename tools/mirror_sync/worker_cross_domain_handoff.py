@@ -2159,7 +2159,13 @@ def validate_handoff_constraints(
 
     if "existing_handoff_id" in constraints:
         if "semantic_assessment" in constraints:
-            allowed_sem_keys = {"existing_handoff_id", "semantic_assessment", "resolution_job_id"}
+            allowed_sem_keys = {
+                "existing_handoff_id",
+                "semantic_assessment",
+                "resolution_job_id",
+                "target_domain",
+                "dependency_id",
+            }
             if not (set(constraints) <= allowed_sem_keys):
                 raise HandoffSecurityError("HANDOFF_SUCCESSOR_ID_FIELDS_INVALID")
             if handoff_mode != "READ_ONLY":
@@ -2174,6 +2180,14 @@ def validate_handoff_constraints(
             existing_tgt = validate_domain_token(existing.get("target_domain"), field_name="target_domain")
             if existing.get("handoff_id") != hid or source_domain not in {existing_src, existing_tgt}:
                 raise HandoffSecurityError("HANDOFF_SUCCESSOR_DOMAIN_MISMATCH")
+            if "target_domain" in constraints:
+                supplied_tgt = validate_domain_token(constraints.get("target_domain"), field_name="target_domain")
+                if supplied_tgt != existing_tgt:
+                    raise HandoffSecurityError("HANDOFF_SUCCESSOR_DOMAIN_MISMATCH")
+            if "dependency_id" in constraints:
+                supplied_dep = _validate_optional_token(constraints.get("dependency_id"), field_name="dependency_id", job_id_style=True)
+                if not supplied_dep or supplied_dep != _clean(existing.get("dependency_id")):
+                    raise HandoffSecurityError("HANDOFF_SUCCESSOR_ID_FIELDS_INVALID")
             if existing.get("production_allowed") is not False or existing.get("production_touched") is not False:
                 raise HandoffSecurityError("HANDOFF_PRODUCTION_FORBIDDEN")
             if existing.get("handoff_mode") != "READ_ONLY":
@@ -2200,6 +2214,10 @@ def validate_handoff_constraints(
                 constraints.get("semantic_assessment"),
                 handoff=existing,
             )
+            # A caller assessment can document an open blocker, not certify domain criteria.
+            # Positive closure requires a trusted domain-evidence verifier in the canonical path.
+            if validated_assessment.get("satisfied") is True:
+                raise HandoffSecurityError("DOMAIN_CRITERION_EVIDENCE_REQUIRED")
             fingerprint = existing.get("payload_fingerprint")
             if not fingerprint:
                 raise HandoffSecurityError("HANDOFF_SUCCESSOR_PAYLOAD_CONFLICT")
@@ -2221,10 +2239,8 @@ def validate_handoff_constraints(
             }
         # A narrow ID-based continuation, never a new handoff or mutation successor.
         constraint_keys = set(constraints)
-        if constraint_keys not in (
-            {"existing_handoff_id", "successor_spec"},
-            {"existing_handoff_id", "successor_spec", "target_domain"},
-        ):
+        allowed_succ_keys = {"existing_handoff_id", "successor_spec", "target_domain", "dependency_id"}
+        if not ({"existing_handoff_id", "successor_spec"} <= constraint_keys <= allowed_succ_keys):
             raise HandoffSecurityError("HANDOFF_SUCCESSOR_ID_FIELDS_INVALID")
         if handoff_mode != "READ_ONLY":
             raise HandoffSecurityError("HANDOFF_SUCCESSOR_ID_READ_ONLY_REQUIRED")
@@ -2241,6 +2257,10 @@ def validate_handoff_constraints(
             supplied_target = validate_domain_token(constraints.get("target_domain"), field_name="target_domain")
             if supplied_target != target:
                 raise HandoffSecurityError("HANDOFF_SUCCESSOR_DOMAIN_MISMATCH")
+        if "dependency_id" in constraints:
+            supplied_dep = _validate_optional_token(constraints.get("dependency_id"), field_name="dependency_id", job_id_style=True)
+            if not supplied_dep or supplied_dep != _clean(existing.get("dependency_id")):
+                raise HandoffSecurityError("HANDOFF_SUCCESSOR_ID_FIELDS_INVALID")
         if existing.get("production_allowed") is not False or existing.get("production_touched") is not False:
             raise HandoffSecurityError("HANDOFF_PRODUCTION_FORBIDDEN")
         if existing.get("handoff_mode") != "READ_ONLY":
@@ -2422,10 +2442,20 @@ def validate_handoff_constraints(
                     "production_touched": False,
                 }
 
-        # Pure idempotent replay (exact same payload and no pending enrichment requested)
-        if exact_payload_match and not (
-            wants_auto_dispatch_activation or wants_auth_upgrade or wants_resolution_link
-        ):
+        # Pure idempotent replay (exact same payload or matching core identity recovery with no conflicting mutation)
+        is_non_conflicting_recovery_replay = (
+            existing_core_fp == core_fp
+            and existing.get("dependency_satisfied") is not True
+            and requested_capability is None
+            and not wants_cap_assignment
+            and not wants_auto_dispatch_activation
+            and not wants_auth_upgrade
+            and not wants_resolution_link
+        )
+        if (
+            exact_payload_match
+            and not (wants_auto_dispatch_activation or wants_auth_upgrade or wants_resolution_link)
+        ) or is_non_conflicting_recovery_replay:
             return {
                 "duplicate": True,
                 "pending_update": False,
@@ -2441,11 +2471,18 @@ def validate_handoff_constraints(
 
         # Controlled enrichment or semantic-blocker recovery of an existing handoff without duplicating it:
         # preserves identity, history, RBAC, acceptance criteria, and prior evidence.
+        existing_exc = _clean(existing.get("exception_code")).upper()
+        recoverable_unsatisfied = existing_exc in {
+            "HANDOFF_CANARY_INSUFFICIENT_FOR_OBJECTIVE",
+            "HANDOFF_RESULT_EVIDENCE_CONTRADICTORY",
+            "TECHNICAL_RESOLUTION_PLAN_REQUIRED",
+            "HANDOFF_SEMANTIC_CRITERIA_UNMET",
+        }
         can_update_pending = (
             existing_core_fp == core_fp
-            and (existing_state in UPDATABLE_HANDOFF_STATES or semantic_reassignable)
+            and (existing_state in UPDATABLE_HANDOFF_STATES or semantic_reassignable or recoverable_unsatisfied)
             and existing.get("dependency_satisfied") is not True
-            and (existing_res_jid is None or wants_resolution_link or semantic_reassignable)
+            and (existing_res_jid is None or wants_resolution_link or semantic_reassignable or recoverable_unsatisfied)
             and (
                 wants_cap_assignment
                 or wants_auto_dispatch_activation
@@ -2459,7 +2496,7 @@ def validate_handoff_constraints(
                     requested_capability == existing_cap
                     and requested_constraints == existing_constraints
                 )
-                or (semantic_reassignable and wants_resolution_link and requested_capability is None)
+                or ((semantic_reassignable or recoverable_unsatisfied) and wants_resolution_link and requested_capability is None)
             )
         )
         if not can_update_pending:

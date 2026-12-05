@@ -7539,11 +7539,13 @@ def resolve_prepared_change_id(
         exp_dt = _parse_iso_utc_dt(d.get("expires_at_utc"))
         return exp_dt is not None and exp_dt > now
 
-    # Fast canonical lookup via handoff.linked_prepared_id first when handoff_id supplied
+    # Fast canonical lookup via handoff.linked_prepared_id and handoff.request_key when handoff_id supplied
     candidates_by_id: dict[str, dict[str, Any]] = {}
+    ho_request_key_norm = ""
     if clean_hid:
         ho_doc = _read_json_safe(qroot / "maintenance" / "handoffs" / f"{clean_hid}.json")
         if isinstance(ho_doc, dict):
+            ho_request_key_norm = str(ho_doc.get("request_key") or "").strip().casefold()
             linked_pid = _safe_id(str(ho_doc.get("linked_prepared_id") or ""))
             if linked_pid:
                 linked_doc = _read_json_safe(pdir / f"{linked_pid}.json")
@@ -7551,16 +7553,22 @@ def resolve_prepared_change_id(
                     candidates_by_id[linked_pid] = linked_doc
 
     if pdir.is_dir():
+        clean_rk_norm = clean_rk.casefold()
         for p in sorted(pdir.glob("*.json")):
             doc = _read_json_safe(p)
             if not isinstance(doc, dict) or doc.get("schema") != SCHEMA_PREPARED_CHANGE:
                 continue
             pid = str(doc.get("prepared_id") or p.stem)
+            doc_rk_norm = str(doc.get("request_key") or "").strip().casefold()
             if clean_hid and str(doc.get("handoff_id") or "") == clean_hid:
-                if clean_rk and str(doc.get("request_key") or "") != clean_rk:
+                if clean_rk_norm and doc_rk_norm != clean_rk_norm:
                     continue
                 candidates_by_id[pid] = doc
-            elif not clean_hid and clean_rk and str(doc.get("request_key") or "") == clean_rk:
+            elif clean_hid and ho_request_key_norm and doc_rk_norm == ho_request_key_norm:
+                if clean_rk_norm and doc_rk_norm != clean_rk_norm:
+                    continue
+                candidates_by_id[pid] = doc
+            elif not clean_hid and clean_rk_norm and doc_rk_norm == clean_rk_norm:
                 candidates_by_id[pid] = doc
 
     if not candidates_by_id:
