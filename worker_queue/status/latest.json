@@ -1,10 +1,10 @@
 {
   "ahead_count": 0,
-  "behind_count": 1,
+  "behind_count": 0,
   "branch": "Edarsahub_Desarrollo",
-  "convergence_status": "REMOTE_AHEAD_ONLY",
+  "convergence_status": "SYNC",
   "development_sha": "af46bb56367aa6e044019834f1832652e3460090",
-  "generated_at_utc": "2026-12-07T21:17:23Z",
+  "generated_at_utc": "2026-12-07T21:18:46Z",
   "history": {
     "done_total_local": 3243,
     "pending_total_local": 0,
@@ -16,7 +16,7 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 135,
+      "age_seconds": 218,
       "job_id": "SEM-REQUEST-D9F3C7878484AB0F983DA406",
       "reasons": [
         "REQUESTER_RBAC_DENIED:REQUESTER_RBAC_LOOKUP_FAILED"
@@ -25,79 +25,79 @@
       "summary_es": "El worker recibio la orden de ChatGPT, pero la rechazo porque el contrato determinista no es valido. Consulta 'reasons' para conocer el motivo exacto."
     },
     {
-      "age_seconds": 20,
+      "age_seconds": 104,
       "job_id": "SEM-REQUEST-116AD101BA0A740A698D73B0",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3375,
+      "age_seconds": 3458,
       "job_id": "SEM-REQUEST-2464CF86DC7560A0BD7BB98D",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2269,
+      "age_seconds": 2352,
       "job_id": "SEM-REQUEST-2CB478C85F86E3530F1F7874",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3109,
+      "age_seconds": 3192,
       "job_id": "SEM-REQUEST-2D97907724A51028DE017001",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 992,
+      "age_seconds": 1075,
       "job_id": "SEM-REQUEST-345D5A46E488DBB505230094",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 47,
+      "age_seconds": 130,
       "job_id": "SEM-REQUEST-640FE27D31ECE53CA6C4140E",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2014,
+      "age_seconds": 2097,
       "job_id": "SEM-REQUEST-665E22826FACED0E962E2CBE",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 647,
+      "age_seconds": 730,
       "job_id": "SEM-REQUEST-6C030A4ABAF7031679182972",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2091,
+      "age_seconds": 2174,
       "job_id": "SEM-REQUEST-97067D7C1A6C821E7F00D918",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2060,
+      "age_seconds": 2143,
       "job_id": "SEM-REQUEST-AD864C5E7757A49B56E0B1AD",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2700,
+      "age_seconds": 2783,
       "job_id": "SEM-REQUEST-B66222341CCB6AA0FF860446",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1583,
+      "age_seconds": 1667,
       "job_id": "SEM-REQUEST-FA4624D72CF3703241EE41F5",
       "reason": null,
       "state": "RESULT_READY"
     }
   ],
-  "local_development_sha": "3af3fa118703ebd73f159ff37f5c8f210e557a6f",
+  "local_development_sha": "af46bb56367aa6e044019834f1832652e3460090",
   "oldest_pending_age_seconds": 0,
   "production_touched": false,
   "queue_blocked": 0,
@@ -111,15 +111,15 @@
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-07T21:16:54Z",
-    "last_receive_utc": "2026-12-07T21:17:19Z",
+    "last_cycle_utc": "2026-12-07T21:18:39Z",
+    "last_receive_utc": "2026-12-07T21:18:34Z",
     "last_terminal_utc": "2026-12-07T21:17:02Z",
     "pid": "442937",
     "runtime_fingerprint": {
       "active_worker_code_tree_sha": "3bad1027a2f3afab8a033d53b9ff9e0dd00e6a6b",
       "actual_generation": "20261117-universal-job-worker-lifecycle-v4",
       "branch": "Edarsahub_Desarrollo",
-      "development_sha": "3af3fa118703ebd73f159ff37f5c8f210e557a6f",
+      "development_sha": "af46bb56367aa6e044019834f1832652e3460090",
       "expected_generation": "20261117-universal-job-worker-lifecycle-v4",
       "generation_aligned": true,
       "production_touched": false,
