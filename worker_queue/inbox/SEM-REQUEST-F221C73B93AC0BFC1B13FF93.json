@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/modules/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "Servidores_Conexiones",
+          "infraestructura",
+          "asset_inventory",
+          "infrastructure_asset",
+          "resource_topology",
+          "server_inventory",
+          "server_dependency",
+          "inventario_activos"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F221C73B93AC0BFC1B13FF93",
+  "mode": "READ_ONLY",
+  "objective": "INF-02A: localizar únicamente contratos existentes de identidad, inventario de activos tecnológicos, topología y dependencias, propiedad de recursos y telemetría asociados a Servidores_Conexiones. Buscar en bounded contexts y tests no cubiertos por INF-01A frontend ni repetir auditorías certificadas del core Centro Control/Scheduler. Identificar relaciones canónicas empresa/unidad/ambiente/proveedor y candidatos de reutilización; no inferir inexistencia de tablas ni certificar operación E2E. No analizar NS559627, no QA, no Scheduler, no LIVE, no cambios ni Producción. Evidencia estática acotada, hashes y símbolos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INFRASTRUCTURE_DIAGNOSTICS",
+    "conflict_domains": [
+      "INFRASTRUCTURE_DIAGNOSTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
