@@ -119,9 +119,10 @@ def test_sustained_autonomy_window_is_strictly_non_compensatory(tmp_path: Path) 
         lessons_count=5,
         ux_certified=True,
     )
-    assert ok["proven"] is True
+    assert ok["proven"] is False
+    assert "knowledge_loop_lessons_min_5" in ok["unmet_criteria"]
+    assert ok["verified_knowledge_lessons_count"] == 0
     assert ok["certified_domains_count"] >= 3
-    assert ok["unmet_criteria"] == []
 
     # Flipping UX off MUST immediately fail closed
     no_ux = ae.evaluate_sustained_autonomy_window(
@@ -133,3 +134,50 @@ def test_sustained_autonomy_window_is_strictly_non_compensatory(tmp_path: Path) 
     )
     assert no_ux["proven"] is False
     assert "ux_usability_accessibility_certified" in no_ux["unmet_criteria"]
+
+
+
+def test_knowledge_lesson_count_requires_certified_incident_and_result(tmp_path: Path) -> None:
+    from hashlib import sha256
+    from tools.mirror_sync.worker_maintenance_history_readonly import count_verified_knowledge_lessons
+
+    def write(rel, payload):
+        path = tmp_path / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(payload), encoding="utf-8")
+        return path
+
+    source = "JOB-FAILED-001"
+    repair = "JOB-REPAIR-001"
+    commit = "b" * 40
+    common = {"schema": "edarsahub.worker-result.v2", "production_touched": False,
+              "completed_at_utc": "2026-12-05T00:00:00Z"}
+    write(f"results/{source}.json", {**common, "job_id": source, "status": "GIT_TESTS_FAILED",
+          "tests": "FAIL", "quality_gate": "FAIL", "certification": "NOT_CERTIFIED",
+          "blockers": ["check_failed:pytest"], "work_completion": "NOT_CERTIFIED", "percent_complete": 80})
+    repaired = {**common, "job_id": repair, "status": "INTEGRATED", "tests": "PASS",
+                "quality_gate": "PASS", "certification": "CERTIFIED", "blockers": [],
+                "work_completion": "COMPLETE", "percent_complete": 100, "development_sha": commit,
+                "files_changed": ["backend/test.py"]}
+    result_path = write(f"results/{repair}.json", repaired)
+    write(f"published_results/{repair}.json", repaired)
+    write(f"published/{repair}.json", {"job_id": repair, "status": "PUBLISHED",
+          "certification": "CERTIFIED", "commit": "c" * 40,
+          "result_sha256": sha256(result_path.read_bytes()).hexdigest()})
+    write(f"test_attestations/{commit}.json", {"schema": "edarsahub.test-attestation.v1",
+          "job_id": repair, "source_sha": commit, "tests": "PASS", "quality_gate": "PASS",
+          "production_touched": False, "files_changed": repaired["files_changed"]})
+    lesson = {"schema": "edarsahub.worker-knowledge-lesson.v1", "certification": "CERTIFIED",
+              "source_job_id": source, "certified_repair_job_id": repair, "problem_signature": "SIG:TEST",
+              "certified_commit_sha": commit, "production_touched": False}
+    write("maintenance/knowledge_lessons/LESSON-ONE.json", lesson)
+    assert count_verified_knowledge_lessons(tmp_path) == 0
+    incident = {"state": "CERTIFIED", "source_job_id": source, "repair_job_id": repair,
+                "problem_signature": "SIG:TEST", "production_touched": False,
+                "repair_commit_sha": commit, "repair_result_sha256": sha256(result_path.read_bytes()).hexdigest()}
+    write("maintenance/incidents/INC-ONE.json", incident)
+    assert count_verified_knowledge_lessons(tmp_path) == 1
+    write("maintenance/knowledge_lessons/LESSON-DUPLICATE.json", lesson)
+    assert count_verified_knowledge_lessons(tmp_path) == 1
+    write("maintenance/incidents/INC-ONE.json", {**incident, "repair_result_sha256": "0" * 64})
+    assert count_verified_knowledge_lessons(tmp_path) == 0

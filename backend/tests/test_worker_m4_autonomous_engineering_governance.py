@@ -157,7 +157,11 @@ def test_unassigned_handoff_triage_and_non_compensatory_m4_scorecard(tmp_path: P
     assert report["autonomy_level"]["current_level"] == "A2"
     assert report["autonomy_level"]["blocking_next_level"] == "GOVERNED_PROVIDER_RUNTIME_EVIDENCE_REQUIRED"
     assert set(report["autonomous_pillars"]) == set(ae.AUTONOMOUS_PILLARS)
-    assert all(p["status"] == "ACCREDITED" for p in report["autonomous_pillars"].values())
+    pillars = report["autonomous_pillars"]
+    assert pillars["APRENDIZAJE_CONTINUO"]["status"] == "PARTIAL"
+    assert pillars["APRENDIZAJE_CONTINUO"]["verification_scope"] == "CERTIFIED_REPAIR_PROVENANCE_ONLY"
+    assert pillars["APRENDIZAJE_CONTINUO"]["knowledge_lessons_count"] == 0
+    assert all(p["status"] == "ACCREDITED" for name, p in pillars.items() if name != "APRENDIZAJE_CONTINUO")
 
     # Non-compensatory M4 rule: MUST NOT declare M4_EFFECTIVE when unassigned handoffs or UX cert are unmet
     scorecard = report["m4_non_compensatory_scorecard"]

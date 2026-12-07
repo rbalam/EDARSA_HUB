@@ -107,6 +107,97 @@ def _terminal_repair_certified(result: dict | None) -> bool:
     )
 
 
+def count_verified_knowledge_lessons(state_root: Path) -> int:
+    """Count unique, terminally verified repair links, not declarations."""
+    from itertools import islice
+
+    def records(directory: Path) -> list[dict]:
+        if directory.is_symlink() or not directory.is_dir():
+            return []
+        paths = list(islice(directory.glob("*.json"), MAX_FILES + 1))
+        if len(paths) > MAX_FILES:
+            return []
+        rows = []
+        for path in paths:
+            try:
+                rows.append(_safe_file(path, directory))
+            except (OSError, ValueError, TypeError):
+                continue
+        return rows
+
+    def result(job_id: str):
+        path = state_root / "results" / f"{job_id}.json"
+        try:
+            _safe_file(path, path.parent)
+            return read_canonical_result(path, expected_job_id=job_id)
+        except (OSError, ValueError, TypeError, OverflowError):
+            return None
+
+    incidents = {}
+    for row in records(state_root / "maintenance" / "incidents"):
+        source = row.get("source_job_id")
+        repair = row.get("repair_job_id")
+        signature = row.get("problem_signature")
+        if (
+            row.get("state") == "CERTIFIED"
+            and row.get("production_touched") is False
+            and all(isinstance(v, str) and SAFE_JOB_ID.fullmatch(v) for v in (source, repair))
+            and source != repair
+            and isinstance(signature, str) and signature
+        ):
+            incidents.setdefault((source, repair, signature.upper()), []).append(row)
+
+    verified = set()
+    for lesson in records(state_root / "maintenance" / "knowledge_lessons"):
+        if (
+            lesson.get("schema") != "edarsahub.worker-knowledge-lesson.v1"
+            or lesson.get("certification") != "CERTIFIED"
+            or lesson.get("production_touched") is not False
+        ):
+            continue
+        source, repair, signature = (lesson.get(k) for k in (
+            "source_job_id", "certified_repair_job_id", "problem_signature",
+        ))
+        if not all(isinstance(v, str) and v for v in (source, repair, signature)):
+            continue
+        key = (source, repair)
+        rows = incidents.get((source, repair, signature.upper()), [])
+        if not rows or key in verified:
+            continue
+        source_read = result(source)
+        repair_read = result(repair)
+        if not source_read or not repair_read or not source_read.terminal_result_valid or not repair_read.terminal_result_valid:
+            continue
+        failed = source_read.payload or {}
+        repaired = repair_read.payload or {}
+        if (
+            failed.get("production_touched") is not False
+            or failed.get("certification") != "NOT_CERTIFIED"
+            or (failed.get("quality_gate") != "FAIL" and failed.get("tests") != "FAIL")
+            or not _terminal_repair_certified(repaired)
+            or repaired.get("work_completion") != "COMPLETE"
+            or repaired.get("reconciliation_status") != "RECONCILED_CERTIFIED"
+            or repaired.get("published_certification_verified") is not True
+            or not all(isinstance(repaired.get(k), str) and re.fullmatch(r"[0-9a-f]{64}", repaired[k]) for k in (
+                "attestation_sha256", "published_result_sha256",
+            ))
+        ):
+            continue
+        commit = repaired.get("certified_source_sha")
+        if (
+            not isinstance(commit, str) or not re.fullmatch(r"[0-9a-f]{40}", commit)
+            or lesson.get("certified_commit_sha") != commit
+        ):
+            continue
+        if any(
+            row.get("repair_commit_sha") == commit
+            and row.get("repair_result_sha256") == repair_read.result_sha256
+            for row in rows
+        ):
+            verified.add(key)
+    return len(verified)
+
+
 def _superseded_linkage(reason: object) -> dict | None:
     if not isinstance(reason, str) or not reason.strip():
         return None

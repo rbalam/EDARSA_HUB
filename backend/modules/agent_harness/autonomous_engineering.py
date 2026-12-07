@@ -1180,10 +1180,14 @@ def evaluate_sustained_autonomy_window(
                 if qev.get("status") == "EMERGENCY_STOP_CERTIFIED" and bool((qev.get("recovery_evidence") or {}).get("recovery_verified")):
                     qa_stress_stop_certified = True
 
+    # Keep the legacy count parameter for compatibility, but derive evidence independently.
+    from tools.mirror_sync.worker_maintenance_history_readonly import count_verified_knowledge_lessons
+
+    verified_lessons_count = count_verified_knowledge_lessons(state_root)
     criteria = {
         "multi_domain_certified_jobs_min_3": len(certified_domains) >= 3,
         "qa_stress_1m_and_emergency_stop_certified": bool(qa_stress_1m_certified and qa_stress_stop_certified),
-        "knowledge_loop_lessons_min_5": int(lessons_count) >= 5,
+        "knowledge_loop_lessons_min_5": verified_lessons_count >= 5,
         "zero_handoff_cycles_and_zero_unassigned_backlog": (
             int(handoff_graph.get("cycle_count", 1)) == 0
             and int(handoff_triage.get("unassigned_no_executor_count", 1)) == 0
@@ -1194,6 +1198,7 @@ def evaluate_sustained_autonomy_window(
     proven = all(criteria.values())
     return {
         "proven": proven,
+        "verified_knowledge_lessons_count": verified_lessons_count,
         "certified_domains_count": len(certified_domains),
         "certified_domains": sorted(certified_domains)[:15],
         "criteria": criteria,
@@ -1338,13 +1343,11 @@ def evaluate_autonomous_engineering_readiness(
         lessons_count=lessons_count,
         ux_certified=bool(ux_eval.get("certified")),
     )
+    lessons_count = sustained_eval["verified_knowledge_lessons_count"]
     infra_20 = audit_canonical_infrastructure(rroot, qroot)
     for comp in infra_20.get("components") or []:
         if comp.get("component") == "Cross-Domain Handoffs" and comp.get("status") == "PARTIAL":
             if handoff_graph.get("cycle_count", 1) == 0 and handoff_triage.get("unassigned_no_executor_count", 1) == 0:
-                comp["status"] = "CERTIFIED"
-        elif comp.get("component") == "Knowledge Loop" and comp.get("status") == "PARTIAL":
-            if lessons_count >= 3 and learned_caps_count >= 4:
                 comp["status"] = "CERTIFIED"
     if isinstance(infra_20.get("components"), list):
         recounted: Counter[str] = Counter(c.get("status", "UNKNOWN") for c in infra_20["components"])
@@ -1384,7 +1387,8 @@ def evaluate_autonomous_engineering_readiness(
             "components": ["universal_job_dispatcher", "worker_result_integrity", "autonomous_engineering"],
         },
         "APRENDIZAJE_CONTINUO": {
-            "status": "ACCREDITED" if components["learned_capability_registry"] else "PARTIAL",
+            "status": "PARTIAL",
+            "verification_scope": "CERTIFIED_REPAIR_PROVENANCE_ONLY",
             "components": ["worker_repair_capability_registry", "record_certified_knowledge_lesson"],
             "learned_capabilities_count": learned_caps_count,
             "knowledge_lessons_count": lessons_count,
