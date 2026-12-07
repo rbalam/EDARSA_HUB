@@ -1,0 +1,77 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "def record_certified_knowledge_lesson(\n    *,\n    state_root: Path,\n    problem_signature: str,\n    root_cause: str,\n    bounded_context: str,\n    repair_summary: str,\n    source_job_id: str,\n    terminal_certification: str,\n    tests_passed: bool,\n    verification_tests: list[str] | tuple[str, ...],\n    reusable_conditions: list[str] | tuple[str, ...],\n    head_sha: str,\n) -> dict[str, Any]:\n    \"\"\"Persist a reusable lesson ONLY from certified passing evidence (fail-closed on failures).\"\"\"\n    cert = str(terminal_certification or \"\").strip().upper()\n    if cert not in CERTIFIED_RESULT_STATES or not tests_passed:\n        raise AutonomousEngineeringError(\"FAILED_RESULT_CANNOT_BECOME_CERTIFIED_LESSON\")\n\n    sig = str(problem_signature or \"\").strip().upper()\n    if not re.fullmatch(r\"[A-Z0-9][A-Z0-9_.:-]{2,140}\", sig):\n        raise AutonomousEngineeringError(\"KNOWLEDGE_SIGNATURE_INVALID\")\n    if not str(root_cause or \"\").strip() or not str(repair_summary or \"\").strip():\n        raise AutonomousEngineeringError(\"KNOWLEDGE_LESSON_FIELDS_REQUIRED\")\n\n    digest = hashlib.sha256(f\"{sig}|{bounded_context}|{source_job_id}\".encode(\"utf-8\")).hexdigest()[:12].upper()\n    lesson_id = f\"KL-{digest}\"\n    doc = {\n        \"schema\": SCHEMA_KNOWLEDGE_LESSON,\n        \"lesson_id\": lesson_id,\n        \"recorded_at_utc\": _utc_now(),\n        \"problem_signature\": sig,\n        \"bounded_context\": str(bounded_context).strip().upper(),\n        \"root_cause\": str(root_cause).strip(),\n        \"repair_summary\": str(repair_summary).strip(),\n        \"source_job_id\": str(source_job_id).strip(),\n        \"terminal_certification\": cert,\n        \"tests_passed\": True,\n        \"verification_tests\": sorted(set(str(t).strip() for t in verification_tests if str(t).strip())),\n        \"reusable_conditions\": list(reusable_conditions),\n        \"compatible_head_sha\": str(head_sha).strip(),\n        \"production_touched\": False,\n    }\n    target = state_root / \"maintenance\" / \"knowledge_lessons\" / f\"{lesson_id}.json\"\n    _atomic_write_json(target, doc)\n    return doc\n",
+      "path": "backend/modules/agent_harness/autonomous_engineering.py",
+      "replacement": "def record_certified_knowledge_lesson(\n    *,\n    state_root: Path,\n    problem_signature: str,\n    root_cause: str,\n    bounded_context: str,\n    repair_summary: str,\n    source_job_id: str,\n    terminal_certification: str,\n    tests_passed: bool,\n    verification_tests: list[str] | tuple[str, ...],\n    reusable_conditions: list[str] | tuple[str, ...],\n    head_sha: str,\n    certified_repair_job_id: str | None = None,\n    lesson_id: str | None = None,\n    failure_class: str | None = None,\n    reusable_guardrail: str | None = None,\n    prevention_rule: str | None = None,\n) -> dict[str, Any]:\n    \"\"\"Compatibility entrypoint; only the canonical writer may persist lessons.\n\n    Legacy caller claims are not evidence. Preserve historical files; never\n    translate a simulated cycle into certified learning.\n    \"\"\"\n    cert = str(terminal_certification or \"\").strip().upper()\n    if cert != \"CERTIFIED\" or tests_passed is not True:\n        raise AutonomousEngineeringError(\"FAILED_RESULT_CANNOT_BECOME_CERTIFIED_LESSON\")\n    sig = str(problem_signature or \"\").strip().upper()\n    if not re.fullmatch(r\"[A-Z0-9][A-Z0-9_.:-]{2,140}\", sig):\n        raise AutonomousEngineeringError(\"KNOWLEDGE_SIGNATURE_INVALID\")\n    if not str(root_cause or \"\").strip() or not str(repair_summary or \"\").strip():\n        raise AutonomousEngineeringError(\"KNOWLEDGE_LESSON_FIELDS_REQUIRED\")\n    if not all(isinstance(v, str) and v.strip() for v in (\n        certified_repair_job_id, lesson_id, failure_class, reusable_guardrail, prevention_rule,\n    )):\n        raise AutonomousEngineeringError(\"KNOWLEDGE_LESSON_PROVENANCE_REQUIRED\")\n\n    from tools.mirror_sync.worker_repair_auto_loop import record_dynamic_knowledge_lesson\n\n    try:\n        return record_dynamic_knowledge_lesson(\n            lesson_id=lesson_id,\n            failure_class=failure_class,\n            problem_signature=sig,\n            root_cause=root_cause,\n            source_job_id=source_job_id,\n            certified_repair_job_id=certified_repair_job_id,\n            reusable_guardrail=reusable_guardrail,\n            prevention_rule=prevention_rule,\n            certified_commit_sha=head_sha,\n            certification=cert,\n            lessons_dir=state_root / \"maintenance\" / \"knowledge_lessons\",\n        )\n    except ValueError as exc:\n        raise AutonomousEngineeringError(str(exc)) from exc\n",
+      "source_sha256": "8f4ee4324938529f0e738fdb11e0ef55b518bc3628331c5cef0952cdc380ef39",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    lessons_recorded = []\n\n    for dom in domains:\n        def _domain_exec(provider: str, model: str, ctx: dict) -> dict:\n            if provider == \"local_llm\":\n                return {\"ok\": False, \"failure_mode\": \"PROVIDER_UNAVAILABLE\"}\n            return {\n                \"ok\": True,\n                \"artifact\": {\n                    \"target_path\": f\"backend/modules/{ctx['domain'].lower()}/service.py\",\n                    \"code\": f\"def governed_{ctx['domain'].lower()}() -> bool:\\n    return True\\n\",\n                },\n                \"cost_usd\": 0.01,\n                \"quality_score\": 0.98,\n            }\n\n        orch = ae.orchestrate_multi_ai_with_failover(\n            objective_id=f\"AUTON-PROOF-{dom}\",\n            domain=dom,\n            required_capabilities={\"code_audit\", \"code_patch\", \"test_verification\"},\n            authorized_providers={\"local_llm\", \"antigravity\", \"openai\"},\n            executor=_domain_exec,\n            finops=finops,\n        )\n        assert orch[\"ok\"] is True\n        assert orch[\"failover_count\"] == 1\n        assert orch[\"selected_provider\"] != \"local_llm\"\n\n        art = orch[\"artifact\"]\n        review = ae.evaluate_change_independently(\n            generator_agent=orch[\"selected_provider\"],\n            reviewer_agent=\"OPENAI\" if orch[\"selected_provider\"].upper() != \"OPENAI\" else \"ANTHROPIC\",\n            risk_level=\"R3\",\n            domain=dom,\n            target_paths=[art[\"target_path\"]],\n            change_contents={art[\"target_path\"]: art[\"code\"]},\n        )\n        assert review[\"approved\"] is True\n\n        lesson = ae.record_certified_knowledge_lesson(\n            state_root=tmp_path,\n            problem_signature=f\"TRANSVERSAL_PROOF_{dom}\",\n            root_cause=f\"Verified governed autonomous cycle for {dom}\",\n            bounded_context=dom,\n            repair_summary=f\"Failover provider {orch['selected_provider']} prepared & independently verified patch.\",\n            source_job_id=f\"CERT-{dom}-01\",\n            terminal_certification=\"CERTIFIED\",\n            tests_passed=True,\n            verification_tests=[\"backend/tests/test_bos_autonomous_engineering_master_plan_v1.py\"],\n            reusable_conditions=[\"production_allowed=false\", \"independent_reviewer_required\"],\n            head_sha=\"e\" * 40,\n        )\n        lessons_recorded.append(lesson[\"lesson_id\"])\n\n    finops.record_transversal_reuse(domains_unblocked=3, estimated_single_repair_cost_usd=0.05)\n    snap = finops.snapshot()\n    assert len(lessons_recorded) == 3\n    assert snap[\"transversal_savings_usd\"] == 0.1\n    assert snap[\"total_cost_usd\"] == 0.03\n\n",
+      "path": "backend/tests/test_bos_autonomous_engineering_master_plan_v1.py",
+      "replacement": "    simulated_domains = []\n\n    for dom in domains:\n        def _domain_exec(provider: str, model: str, ctx: dict) -> dict:\n            if provider == \"local_llm\":\n                return {\"ok\": False, \"failure_mode\": \"PROVIDER_UNAVAILABLE\"}\n            return {\n                \"ok\": True,\n                \"artifact\": {\n                    \"target_path\": f\"backend/modules/{ctx['domain'].lower()}/service.py\",\n                    \"code\": f\"def governed_{ctx['domain'].lower()}() -> bool:\\n    return True\\n\",\n                },\n                \"cost_usd\": 0.01,\n                \"quality_score\": 0.98,\n            }\n\n        orch = ae.orchestrate_multi_ai_with_failover(\n            objective_id=f\"AUTON-PROOF-{dom}\",\n            domain=dom,\n            required_capabilities={\"code_audit\", \"code_patch\", \"test_verification\"},\n            authorized_providers={\"local_llm\", \"antigravity\", \"openai\"},\n            executor=_domain_exec,\n            finops=finops,\n        )\n        assert orch[\"ok\"] is True\n        assert orch[\"failover_count\"] == 1\n        assert orch[\"selected_provider\"] != \"local_llm\"\n\n        art = orch[\"artifact\"]\n        review = ae.evaluate_change_independently(\n            generator_agent=orch[\"selected_provider\"],\n            reviewer_agent=\"OPENAI\" if orch[\"selected_provider\"].upper() != \"OPENAI\" else \"ANTHROPIC\",\n            risk_level=\"R3\",\n            domain=dom,\n            target_paths=[art[\"target_path\"]],\n            change_contents={art[\"target_path\"]: art[\"code\"]},\n        )\n        assert review[\"approved\"] is True\n\n        with pytest.raises(ae.AutonomousEngineeringError, match=\"KNOWLEDGE_LESSON_PROVENANCE_REQUIRED\"):\n            ae.record_certified_knowledge_lesson(\n                state_root=tmp_path,\n                problem_signature=f\"TRANSVERSAL_PROOF_{dom}\",\n                root_cause=f\"Verified governed autonomous cycle for {dom}\",\n                bounded_context=dom,\n                repair_summary=f\"Failover provider {orch['selected_provider']} prepared & independently verified patch.\",\n                source_job_id=f\"CERT-{dom}-01\",\n                terminal_certification=\"CERTIFIED\",\n                tests_passed=True,\n                verification_tests=[\"backend/tests/test_bos_autonomous_engineering_master_plan_v1.py\"],\n                reusable_conditions=[\"production_allowed=false\", \"independent_reviewer_required\"],\n                head_sha=\"e\" * 40,\n            )\n        simulated_domains.append(dom)\n\n    finops.record_transversal_reuse(domains_unblocked=3, estimated_single_repair_cost_usd=0.05)\n    snap = finops.snapshot()\n    assert len(simulated_domains) == 3\n    assert not (tmp_path / \"maintenance\" / \"knowledge_lessons\").exists()\n    assert snap[\"transversal_savings_usd\"] == 0.1\n    assert snap[\"total_cost_usd\"] == 0.03\n\n",
+      "source_sha256": "6c8a99b02677e12c23fce85574a99b1244bc8a328f9a7989840e2cac025f09fc",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    saved = auto_loop.record_dynamic_knowledge_lesson(**kwargs)\n    assert auto_loop.record_dynamic_knowledge_lesson(**kwargs) == saved",
+      "path": "backend/tests/test_bos_auton_eng_g6_ux_a11y_certification.py",
+      "replacement": "    saved = auto_loop.record_dynamic_knowledge_lesson(**kwargs)\n    assert auto_loop.record_dynamic_knowledge_lesson(**kwargs) == saved\n    from modules.agent_harness import autonomous_engineering as ae\n    legacy = dict(state_root=tmp_path, problem_signature=\"SIG:TEST\", root_cause=\"Regression\",\n                  bounded_context=\"WORKER_CONTROL_PLANE\", repair_summary=\"Regression repair\",\n                  source_job_id=source, terminal_certification=\"CERTIFIED\", tests_passed=True,\n                  verification_tests=[\"backend/test.py\"], reusable_conditions=[\"Keep regression test\"],\n                  head_sha=commit, certified_repair_job_id=repair, lesson_id=\"LESSON-VERIFIED\",\n                  failure_class=\"TEST_FAILURE\", reusable_guardrail=\"Existing test\",\n                  prevention_rule=\"Keep regression test\")\n    assert ae.record_certified_knowledge_lesson(**legacy) == saved\n    with pytest.raises(ae.AutonomousEngineeringError, match=\"KNOWLEDGE_LESSON_PROVENANCE_REQUIRED\"):\n        ae.record_certified_knowledge_lesson(**{**legacy, \"certified_repair_job_id\": \"MISSING-REPAIR\"})\n    assert not list(lessons_dir.glob(\"KL-*.json\"))",
+      "source_sha256": "19d1a1ab9f1de273616f70ce578078ee5d1350823eb969b0d4dd83b3f39f8deb",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-BOS-AUTON-ENG-G2-KNOWLEDGE-LEGACY-WRITER-CANONICAL-ADAPTER-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/agent_harness/autonomous_engineering.py",
+        "backend/tests/test_bos_autonomous_engineering_master_plan_v1.py",
+        "backend/tests/test_bos_auton_eng_g6_ux_a11y_certification.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_bos_auton_eng_g6_ux_a11y_certification.py",
+        "backend/tests/test_bos_autonomous_engineering_master_plan_v1.py",
+        "backend/tests/test_worker_m4_autonomous_engineering_governance.py",
+        "backend/tests/test_worker_master_plan_ai_certification.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-D83AA09A92F3FD9BAC0C389B",
+  "mode": "MUTATION",
+  "objective": "Consolidar la segunda via de escritura de Knowledge Loop como adaptador al escritor canonico verificado. Rechazar simulaciones y declaraciones sin procedencia, conservar historico, probar paridad idempotente y referencias inexistentes. No registrar conocimiento causal inventado ni activar ejecucion autonoma. Desarrollo exclusivamente.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
