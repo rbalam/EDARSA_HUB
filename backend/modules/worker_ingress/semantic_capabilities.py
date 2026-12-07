@@ -846,6 +846,10 @@ _DEV_CONTEXT_PATH_OWNERSHIP: dict[str, frozenset[str]] = {
         "backend/database/migrations/20261205_001_inventarios_tablajeria_transformacion_tipos.sql",
         "backend/database/migrations/20261205_001_inventarios_tablajeria_transformacion_tipos_rollback.sql",
     }),
+    "HOSPITALITY": frozenset({
+        "docs/hospitality/architecture/EHAB_00_INDICE_MAESTRO.md",
+        "docs/hospitality/BLUEPRINT_EDARSAHUB_HOSPITALITY_V1.md",
+    }),
 }
 
 _DEV_SHA256_RE = _g3_re.compile(r"^[0-9a-f]{64}$")

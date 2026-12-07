@@ -138,3 +138,35 @@ def test_finanzas_cxp_owns_only_exact_migrations_and_sync_job():
     assert "backend/database/migrations/" not in mutation["allowed_path_roots"]
     assert "backend/core/" not in mutation["allowed_path_roots"]
     assert "backend/core/scheduler/" not in mutation["allowed_path_roots"]
+
+def test_hospitality_owns_only_exact_existing_architecture_documents():
+    expected = (
+        "docs/hospitality/BLUEPRINT_EDARSAHUB_HOSPITALITY_V1.md",
+        "docs/hospitality/architecture/EHAB_00_INDICE_MAESTRO.md",
+    )
+    for path in expected:
+        assert caps._dev_validate_path(path, context="HOSPITALITY") == path
+    catalog = {item["code"]: item for item in caps.capability_catalog()}
+    ownership = catalog["DEVELOPMENT_MUTATION_BOUNDED"]["bounded_context_path_ownership"]
+    assert ownership["HOSPITALITY"] == sorted(expected)
+
+
+def test_other_contexts_cannot_mutate_hospitality_architecture_documents():
+    for context in ("WORKER_INGRESS", "PRIMARY", "FINANZAS", "CRM", "COMERCIAL"):
+        for path in (
+            "docs/hospitality/architecture/EHAB_00_INDICE_MAESTRO.md",
+            "docs/hospitality/BLUEPRINT_EDARSAHUB_HOSPITALITY_V1.md",
+        ):
+            with pytest.raises(caps.SemanticCapabilityError, match="SEMANTIC_DEV_PATH_FORBIDDEN"):
+                caps._dev_validate_path(path, context=context)
+
+
+def test_hospitality_ownership_does_not_allow_other_docs_or_test_roots():
+    with pytest.raises(caps.SemanticCapabilityError, match="SEMANTIC_DEV_PATH_FORBIDDEN"):
+        caps._dev_validate_path("docs/hospitality/other.md", context="HOSPITALITY")
+    with pytest.raises(caps.SemanticCapabilityError, match="SEMANTIC_DEV_PATH_FORBIDDEN"):
+        caps._dev_validate_path(
+            "docs/hospitality/architecture/EHAB_00_INDICE_MAESTRO.md",
+            allowed_roots=caps._DEV_TEST_ROOTS,
+            context="HOSPITALITY",
+        )
