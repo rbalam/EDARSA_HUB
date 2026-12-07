@@ -1,0 +1,63 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "register_sql_readonly_profile(\n    SqlReadonlyProfile(\n        profile_code=\"SEC_RBAC_PERMISSION_MATRIX\"",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "register_sql_readonly_profile(\n    SqlReadonlyProfile(\n        profile_code=\"RH_ASISTENCIA_GERENCIA_RBAC_EXACT\",\n        description=\"Perfil SQL sellado de solo lectura: existencia de recursos_humanos.VALIDAR y asignaciones agregadas por rol, sin PII.\",\n        bounded_contexts=(\"SEC_RBAC\",),\n        queries=(\n            {\"name\": \"rh_asistencia_modulo_accion\", \"sql\": \"SELECT (SELECT COUNT_BIG(*) FROM dbo.Usuario_Modulos WHERE LOWER(CodigoModulo) = 'recursos_humanos' AND Activo = 1) AS ModulosActivos, (SELECT COUNT_BIG(*) FROM dbo.Usuario_Acciones WHERE UPPER(CodigoAccion) = 'VALIDAR' AND Activo = 1) AS AccionesActivas\"},\n            {\"name\": \"rh_asistencia_roles_validar\", \"sql\": \"SELECT r.CodigoRol, r.NivelJerarquia, MAX(CASE WHEN ISNULL(m.Activo,0)=1 AND ISNULL(a.Activo,0)=1 AND ISNULL(prm.Activo,0)=1 AND ISNULL(prm.Permitido,0)=1 THEN 1 ELSE 0 END) AS PermisoDirectoConcedido, MAX(CASE WHEN ISNULL(m.Activo,0)=1 AND ISNULL(a.Activo,0)=1 AND ISNULL(prm.Activo,0)=1 AND ISNULL(prm.Permitido,1)=0 THEN 1 ELSE 0 END) AS DenegacionExplicita, COUNT_BIG(DISTINCT CASE WHEN ISNULL(ura.Activo,0)=1 AND ISNULL(u.Activo,0)=1 THEN u.UsuarioID ELSE NULL END) AS UsuariosAsignadosActivos FROM dbo.Usuario_Roles AS r LEFT JOIN dbo.Usuario_Modulos AS m ON LOWER(m.CodigoModulo)='recursos_humanos' LEFT JOIN dbo.Usuario_Acciones AS a ON UPPER(a.CodigoAccion)='VALIDAR' LEFT JOIN dbo.Usuario_PermisosRolModulo AS prm ON prm.RolID=r.RolID AND prm.ModuloID=m.ModuloID AND prm.AccionID=a.AccionID LEFT JOIN dbo.Usuario_RolesAsignacion AS ura ON ura.RolID=r.RolID LEFT JOIN dbo.Usuario_Catalogo AS u ON u.UsuarioID=ura.UsuarioID WHERE r.Activo=1 GROUP BY r.CodigoRol,r.NivelJerarquia ORDER BY r.NivelJerarquia DESC,r.CodigoRol\"},\n        ),\n    )\n)\nregister_sql_readonly_profile(\n    SqlReadonlyProfile(\n        profile_code=\"SEC_RBAC_PERMISSION_MATRIX\"",
+      "source_sha256": "101c0637b75b5224c5a3b8cd4fb3d026f9fa051626f6c50ef2a2cd3d6fed90f4",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"Perfil SQL sellado: solo RBAC exacto de validacion de asistencia, sin PII.\"\"\"\nfrom modules.worker_ingress.semantic_capabilities import (\n    sql_readonly_profiles, _validate_readonly_sql_query,\n)\n\ndef test_rh_asistencia_permission_profile_sealed_and_domain_limited():\n    item = sql_readonly_profiles()[\"RH_ASISTENCIA_GERENCIA_RBAC_EXACT\"]\n    assert item.bounded_contexts == (\"SEC_RBAC\",)\n    assert item.source == \"EDARSAHUB\"\n    assert item.login_policy == \"HRLectura\"\n    assert item.read_only is True\n    assert len(item.queries) == 2\n    for query in item.queries:\n        assert _validate_readonly_sql_query(query) == query\n        sql = query[\"sql\"].upper()\n        assert sql.startswith(\"SELECT \")\n        assert \"RECURSOS_HUMANOS\" in sql\n        assert \"VALIDAR\" in sql\n        assert \"EMAIL\" not in sql\n        assert \"SELECT *\" not in sql\n\ndef test_rh_asistencia_profile_proves_denials_and_role_aggregates():\n    item = sql_readonly_profiles()[\"RH_ASISTENCIA_GERENCIA_RBAC_EXACT\"]\n    role_query = item.queries[1][\"sql\"]\n    assert \"DenegacionExplicita\" in role_query\n    assert \"PermisoDirectoConcedido\" in role_query\n    assert \"UsuariosAsignadosActivos\" in role_query\n    assert \"Usuario_RolesAsignacion\" in role_query\n    assert \"GROUP BY r.CodigoRol\" in role_query\n",
+      "path": "backend/tests/test_worker_rh_asistencia_rbac_exact_profile.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-RH-ASISTENCIA-GATE3A-SEC-RBAC-EXACT-SQL-READONLY-G0",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_worker_rh_asistencia_rbac_exact_profile.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_rh_asistencia_rbac_exact_profile.py",
+        "backend/tests/test_worker_sec_rbac_remote_access_catalog.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-9068894E367766170CB036F4",
+  "mode": "MUTATION",
+  "objective": "Preparar sin ejecutar ampliación mínima del REGISTRO EXISTENTE de perfiles SQL READ_ONLY en Worker Ingress, no nueva capacidad ni Worker. Perfil sellado RH_ASISTENCIA_GERENCIA_RBAC_EXACT para SEC_RBAC, SQL Server canónico HRLectura, solo existencia de modulo/accion y permisos agregados sin PII. Handoff existente HO-RH-SECRBAC-2F0BCE17E5FAA408. Dos archivos, pruebas, rollback, solo Desarrollo, aprobación separada antes de ejecución, sin Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_INGRESS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_INGRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
