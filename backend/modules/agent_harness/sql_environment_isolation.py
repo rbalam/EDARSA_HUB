@@ -81,6 +81,7 @@ def evaluate_sql_dev_prod_isolation(
     operation_mode: str = "READ_ONLY",
     production_allowed: bool = False,
     has_scoped_sql_authorization: bool = False,
+    has_verified_isolated_target: bool = False,
     sql_host: str | None = None,
     sql_database: str | None = None,
     sql_login: str | None = None,
@@ -118,6 +119,10 @@ def evaluate_sql_dev_prod_isolation(
     elif mode in {"WRITE", "MIGRATION"}:
         if not has_scoped_sql_authorization:
             reasons.append("SQL_WRITE_REQUIRES_SCOPED_AUTHORIZATION")
+        # Hostname/database tokens and an APP_ENV label are not isolation
+        # evidence. Require an independently verified target for SQL writes.
+        if not has_verified_isolated_target:
+            reasons.append("SQL_ISOLATION_EVIDENCE_REQUIRED")
         if env_class not in {"DEVELOPMENT", "QA_ISOLATED_LAB"}:
             reasons.append(f"SQL_WRITE_ENVIRONMENT_NOT_ISOLATED:{env_class}")
     elif mode == "SYNTHETIC_IN_MEMORY":

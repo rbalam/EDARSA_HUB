@@ -64,31 +64,50 @@ def build_child_env(source_env: dict[str, str] | None = None, *, allow_canonical
     expected_user = str(source.get('EDARSAHUB_MIGRATION_EXPECTED_USER') or '').strip()
     if bool(dedicated_user) != bool(dedicated_password):
         raise MigrationContractError('MIGRATION_CREDENTIALS_INCOMPLETE')
-    selected_source = 'dedicated'
-    if dedicated_user and dedicated_password:
-        user, password = dedicated_user, dedicated_password
-    elif allow_canonical_sql_writer:
-        selected_source = 'canonical'
-        user = str(source.get('EDARSAHUB_SQL_USER') or '').strip()
-        password = str(source.get('EDARSAHUB_SQL_PASSWORD') or '')
-        if not user or not password:
-            raise MigrationContractError('CANONICAL_SQL_WRITER_CREDENTIALS_REQUIRED')
-    else:
+    # Never use the canonical application login for schema migrations, even
+    # when legacy callers explicitly request the old fallback.
+    if allow_canonical_sql_writer:
+        raise MigrationContractError('CANONICAL_SQL_WRITER_FALLBACK_FORBIDDEN')
+    if not dedicated_user or not dedicated_password:
         raise MigrationContractError('MIGRATION_CREDENTIALS_REQUIRED')
-    if selected_source == 'dedicated' and user.lower() == 'hrlectura':
+    user, password = dedicated_user, dedicated_password
+    if user.casefold() == 'hrlectura':
         raise MigrationContractError('HRLECTURA_CANNOT_BE_MIGRATION_WRITER')
-    if selected_source == 'dedicated' and expected_user and user != expected_user:
+    if not expected_user:
+        raise MigrationContractError('MIGRATION_EXPECTED_USER_REQUIRED')
+    if user != expected_user:
         raise MigrationContractError('MIGRATION_WRITER_IDENTITY_MISMATCH')
+    canonical_user = str(source.get('EDARSAHUB_SQL_USER') or '').strip()
+    if canonical_user and user.casefold() == canonical_user.casefold():
+        raise MigrationContractError('MIGRATION_WRITER_MUST_BE_DEDICATED')
     for required in ('EDARSAHUB_SQL_HOST','EDARSAHUB_SQL_DATABASE'):
         if not str(source.get(required) or '').strip():
             raise MigrationContractError(f'CANONICAL_SQL_CONFIG_REQUIRED:{required}')
     if str(source['EDARSAHUB_SQL_DATABASE']).strip() != EXPECTED_DATABASE:
         raise MigrationContractError('MIGRATION_DATABASE_NOT_CANONICAL')
+
+    # Never infer isolation from git branch, database name or environment label.
+    # The DBA must supply a production endpoint reference from the governed
+    # runtime configuration. Missing reference fails closed.
+    prod_host = str(source.get('EDARSAHUB_PRODUCTION_SQL_HOST') or '').strip()
+    prod_db = str(source.get('EDARSAHUB_PRODUCTION_SQL_DATABASE') or '').strip()
+    if not prod_host or not prod_db:
+        raise MigrationContractError('MIGRATION_PRODUCTION_ENDPOINT_REFERENCE_REQUIRED')
+    target = (str(source['EDARSAHUB_SQL_HOST']).strip().casefold(),
+              str(source['EDARSAHUB_SQL_DATABASE']).strip().casefold())
+    production = (prod_host.casefold(), prod_db.casefold())
+    if target == production:
+        raise MigrationContractError('MIGRATION_SHARED_PRODUCTION_TARGET_FORBIDDEN')
+    # A mere environment flag cannot certify a target; the scoped Worker
+    # authorization and DBA isolation evidence are still mandatory.
+    evidence_ref = str(source.get('EDARSAHUB_MIGRATION_ISOLATION_EVIDENCE_REF') or '').strip()
+    if not evidence_ref:
+        raise MigrationContractError('MIGRATION_ISOLATION_EVIDENCE_REQUIRED')
     child = dict(source)
     child['EDARSAHUB_SQL_USER'] = user
     child['EDARSAHUB_SQL_PASSWORD'] = password
     child['EDARSAHUB_ALLOW_MIGRATIONS'] = 'true'
-    child['EDARSAHUB_MIGRATION_CREDENTIAL_SOURCE'] = selected_source
+    child['EDARSAHUB_MIGRATION_CREDENTIAL_SOURCE'] = 'dedicated'
     return child
 
 def execute_migration(*, migration_path: str, migration_sha256: str, confirm: bool, production_allowed: bool, source_env: dict[str,str] | None = None, allow_canonical_sql_writer: bool = False) -> dict[str, Any]:

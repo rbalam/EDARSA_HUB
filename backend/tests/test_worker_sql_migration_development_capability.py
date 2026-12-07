@@ -7,7 +7,7 @@ if str(ROOT) not in sys.path: sys.path.insert(0,str(ROOT))
 import tools.mirror_sync.sql_migration_development as mod
 
 def env(user='MigrationWriter'):
-    return {'EDARSAHUB_SQL_HOST':'db','EDARSAHUB_SQL_DATABASE':'EDARSAHUB','EDARSAHUB_MIGRATION_USER':user,'EDARSAHUB_MIGRATION_PASSWORD':'secret'}
+    return {'EDARSAHUB_SQL_HOST':'db','EDARSAHUB_SQL_DATABASE':'EDARSAHUB','EDARSAHUB_MIGRATION_USER':user,'EDARSAHUB_MIGRATION_PASSWORD':'secret','EDARSAHUB_MIGRATION_EXPECTED_USER':user,'EDARSAHUB_PRODUCTION_SQL_HOST':'prod-db','EDARSAHUB_PRODUCTION_SQL_DATABASE':'EDARSAHUB','EDARSAHUB_MIGRATION_ISOLATION_EVIDENCE_REF':'DBA-ISOLATION-SYNTHETIC-TEST'}
 
 def make_sql(tmp_path, monkeypatch):
     root=tmp_path/'repo'; migrations=root/'backend'/'database'/'migrations'; migrations.mkdir(parents=True); path=migrations/'001_test.sql'; path.write_text('SELECT 1;\n',encoding='utf-8'); monkeypatch.setattr(mod,'ROOT',root); monkeypatch.setattr(mod,'MIGRATIONS_ROOT',migrations.resolve()); monkeypatch.setattr(mod,'RUNNER',root/'backend'/'tools'/'edarsahub_sql_runner.py'); return path
@@ -48,9 +48,35 @@ def test_existing_canonical_writer_requires_explicit_opt_in():
     source={'EDARSAHUB_SQL_HOST':'db','EDARSAHUB_SQL_DATABASE':'EDARSAHUB','EDARSAHUB_SQL_USER':'HRLectura','EDARSAHUB_SQL_PASSWORD':'existing'}
     with pytest.raises(mod.MigrationContractError,match='MIGRATION_CREDENTIALS_REQUIRED'): mod.build_child_env(source)
 
-def test_explicit_canonical_writer_reuses_existing_sql_credentials():
+def test_canonical_writer_fallback_is_always_forbidden():
     source={'EDARSAHUB_SQL_HOST':'db','EDARSAHUB_SQL_DATABASE':'EDARSAHUB','EDARSAHUB_SQL_USER':'HRLectura','EDARSAHUB_SQL_PASSWORD':'existing'}
-    child=mod.build_child_env(source,allow_canonical_sql_writer=True); assert child['EDARSAHUB_SQL_USER']=='HRLectura'; assert child['EDARSAHUB_SQL_PASSWORD']=='existing'; assert child['EDARSAHUB_MIGRATION_CREDENTIAL_SOURCE']=='canonical'; assert child['EDARSAHUB_ALLOW_MIGRATIONS']=='true'
+    with pytest.raises(mod.MigrationContractError,match='CANONICAL_SQL_WRITER_FALLBACK_FORBIDDEN'):
+        mod.build_child_env(source,allow_canonical_sql_writer=True)
+
+def test_migration_writer_must_be_distinct_from_application_login():
+    source=env('MigrationWriter'); source['EDARSAHUB_SQL_USER']='MigrationWriter'
+    with pytest.raises(mod.MigrationContractError,match='MIGRATION_WRITER_MUST_BE_DEDICATED'):
+        mod.build_child_env(source)
+
+def test_migration_missing_production_identity_is_denied():
+    source=env(); source.pop('EDARSAHUB_PRODUCTION_SQL_HOST')
+    with pytest.raises(mod.MigrationContractError,match='MIGRATION_PRODUCTION_ENDPOINT_REFERENCE_REQUIRED'):
+        mod.build_child_env(source)
+
+def test_shared_preview_production_sql_target_is_denied():
+    source=env(); source['EDARSAHUB_PRODUCTION_SQL_HOST']='DB'
+    with pytest.raises(mod.MigrationContractError,match='MIGRATION_SHARED_PRODUCTION_TARGET_FORBIDDEN'):
+        mod.build_child_env(source)
+
+def test_migration_isolation_evidence_reference_required():
+    source=env(); source.pop('EDARSAHUB_MIGRATION_ISOLATION_EVIDENCE_REF')
+    with pytest.raises(mod.MigrationContractError,match='MIGRATION_ISOLATION_EVIDENCE_REQUIRED'):
+        mod.build_child_env(source)
+
+def test_migration_expected_identity_required():
+    source=env(); source.pop('EDARSAHUB_MIGRATION_EXPECTED_USER')
+    with pytest.raises(mod.MigrationContractError,match='MIGRATION_EXPECTED_USER_REQUIRED'):
+        mod.build_child_env(source)
 
 def test_child_env_reuses_host_db_and_overrides_only_credentials():
     source=env(); source['EDARSAHUB_SQL_PORT']='1433'; source['EDARSAHUB_SQL_USER']='HRLectura'; source['EDARSAHUB_SQL_PASSWORD']='readonly'
