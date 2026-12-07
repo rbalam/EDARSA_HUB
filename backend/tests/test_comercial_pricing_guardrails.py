@@ -77,3 +77,21 @@ def test_costos_margenes_ui_uses_effective_margin_and_has_no_fixed_margin_thresh
     assert "SIN_DATOS" in source
     assert "producto.precio_sin_impuestos" in source
     assert "producto.tasa_impuesto" in source
+
+
+def test_costos_margenes_configuracion_personal_ui_usa_contratos_canonicos():
+    source = _source(FRONTEND / "comercial/CostosMargenes.jsx")
+
+    assert "TabConfiguracionMargenPersonal" in source
+    assert "'/costos-margenes/productos?'" in source
+    assert "'/costos-margenes/configuracion/usuario?unidad='" in source
+    assert "configuracion_efectiva" in source
+    assert "configuracion?.fuentes" in source
+    assert "USUARIO" in source
+    assert "UNIDAD" in source
+    assert "EMPRESA" in source
+    assert "{ [campo]: null }" in source
+    assert "err.response?.status === 403" in source
+    assert "Acceso denegado" in source
+    assert "Guardar mi configuración" in source
+    assert "Restaurar herencia" in source

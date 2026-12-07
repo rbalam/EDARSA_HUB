@@ -3431,6 +3431,211 @@ const TabSolicitudesPrecio = () => {
   );
 };
 
+const TabConfiguracionMargenPersonal = ({ unidad }) => {
+  const [configuracion, setConfiguracion] = useState(null);
+  const [draft, setDraft] = useState({});
+  const [dirty, setDirty] = useState({});
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [mensaje, setMensaje] = useState('');
+
+  const campos = [
+    { key: 'margen_minimo_porcentaje', label: 'Margen mínimo', description: 'Porcentaje mínimo para evaluar el margen neto', type: 'number', min: '0.01', max: '99.99', step: '0.01', suffix: '%' },
+    { key: 'multiplo_redondeo', label: 'Múltiplo de redondeo', description: 'Incremento al que se ajustan los precios sugeridos', type: 'number', min: '0.0001', step: '0.0001', suffix: '' },
+    { key: 'metodo_redondeo', label: 'Método de redondeo', description: 'Regla utilizada al ajustar los precios sugeridos', type: 'select', options: [
+      { value: 'MAS_CERCANO', label: 'Al más cercano' },
+      { value: 'HACIA_ARRIBA', label: 'Siempre hacia arriba' },
+      { value: 'HACIA_ABAJO', label: 'Siempre hacia abajo' }
+    ] }
+  ];
+
+  const aplicarConfiguracion = (value) => {
+    const efectiva = value || null;
+    setConfiguracion(efectiva);
+    setDraft({
+      margen_minimo_porcentaje: efectiva?.margen_minimo_porcentaje == null ? '' : String(efectiva.margen_minimo_porcentaje),
+      multiplo_redondeo: efectiva?.multiplo_redondeo == null ? '' : String(efectiva.multiplo_redondeo),
+      metodo_redondeo: efectiva?.metodo_redondeo || ''
+    });
+    setDirty({});
+  };
+
+  const cargarConfiguracion = useCallback(async () => {
+    if (!unidad) {
+      aplicarConfiguracion(null);
+      setError('Selecciona una unidad de negocio para consultar la configuración efectiva.');
+      return;
+    }
+    setLoading(true);
+    setError('');
+    setMensaje('');
+    try {
+      const params = new URLSearchParams({ page: '1', page_size: '1', unidad: String(unidad) });
+      const response = await api.get('/costos-margenes/productos?' + params.toString());
+      aplicarConfiguracion(response.data?.configuracion_efectiva || null);
+    } catch (err) {
+      aplicarConfiguracion(null);
+      if (err.response?.status === 403) {
+        setError('No tienes permiso para consultar la configuración de Costos y Márgenes en esta unidad.');
+      } else {
+        setError(err.response?.data?.detail?.mensaje || err.response?.data?.detail || 'No fue posible consultar la configuración efectiva.');
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [unidad]);
+
+  useEffect(() => { cargarConfiguracion(); }, [cargarConfiguracion]);
+
+  const cambiarCampo = (key, value) => {
+    setDraft(prev => ({ ...prev, [key]: value }));
+    setDirty(prev => ({ ...prev, [key]: true }));
+    setMensaje('');
+  };
+
+  const guardarCambios = async () => {
+    if (!unidad) return;
+    const payload = {};
+    for (const campo of campos) {
+      if (!dirty[campo.key]) continue;
+      const value = draft[campo.key];
+      if (campo.type === 'number') {
+        const numberValue = Number(value);
+        if (value === '' || !Number.isFinite(numberValue) || numberValue <= 0) {
+          setError('Captura un valor numérico mayor que cero para ' + campo.label + '.');
+          return;
+        }
+        if (campo.key === 'margen_minimo_porcentaje' && numberValue >= 100) {
+          setError('El margen mínimo debe ser menor que 100%.');
+          return;
+        }
+        payload[campo.key] = numberValue;
+      } else {
+        if (!campo.options.some(option => option.value === value)) {
+          setError('Selecciona un método de redondeo válido.');
+          return;
+        }
+        payload[campo.key] = value;
+      }
+    }
+    if (!Object.keys(payload).length) return;
+    setSaving(true);
+    setError('');
+    setMensaje('');
+    try {
+      const response = await api.patch('/costos-margenes/configuracion/usuario?unidad=' + encodeURIComponent(unidad), payload);
+      aplicarConfiguracion(response.data?.configuracion_efectiva || null);
+      setMensaje('Tu configuración personal se guardó correctamente.');
+    } catch (err) {
+      if (err.response?.status === 403) {
+        setError('Acceso denegado. Tu usuario no tiene el permiso efectivo para configurar Costos y Márgenes en esta unidad.');
+      } else if (err.response?.status === 401) {
+        setError('No se pudo identificar tu usuario en la identidad SQL corporativa. No se guardaron cambios.');
+      } else {
+        setError(err.response?.data?.detail?.mensaje || err.response?.data?.detail || 'No fue posible guardar la configuración. No se confirmó ningún cambio.');
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const restaurarHerencia = async (campo) => {
+    if (!unidad || configuracion?.fuentes?.[campo] !== 'USUARIO') return;
+    setSaving(true);
+    setError('');
+    setMensaje('');
+    try {
+      const response = await api.patch('/costos-margenes/configuracion/usuario?unidad=' + encodeURIComponent(unidad), { [campo]: null });
+      aplicarConfiguracion(response.data?.configuracion_efectiva || null);
+      setMensaje('Se retiró tu override personal. El valor vuelve a heredarse de la unidad o empresa.');
+    } catch (err) {
+      if (err.response?.status === 403) setError('Acceso denegado. No se modificó la configuración personal.');
+      else setError(err.response?.data?.detail?.mensaje || err.response?.data?.detail || 'No fue posible restaurar la herencia.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const fuenteLabel = (fuente) => {
+    if (fuente === 'USUARIO') return 'Personal';
+    if (fuente === 'UNIDAD') return 'Unidad de negocio';
+    if (fuente === 'EMPRESA') return 'Empresa';
+    return 'Sin configurar';
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="bg-white border border-gray-200 rounded-lg p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold text-gray-800">Mi configuración de márgenes</h2>
+            <p className="mt-1 text-sm text-gray-500">Consulta el valor efectivo y, cuando tu permiso lo permita, guarda preferencias personales. Los valores no configurados permanecen sin configurar; no se asignan porcentajes automáticos.</p>
+            <p className="mt-2 text-xs text-gray-500">Unidad seleccionada: {unidad || 'Sin seleccionar'}</p>
+          </div>
+          <button type="button" onClick={cargarConfiguracion} disabled={loading || saving || !unidad} className="inline-flex items-center gap-2 px-3 py-2 border rounded-lg text-sm hover:bg-gray-50 disabled:opacity-50" data-testid="btn-recargar-config-margen">
+            <RefreshCw className={'w-4 h-4' + (loading ? ' animate-spin' : '')} />
+            Actualizar
+          </button>
+        </div>
+      </div>
+
+      {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><AlertCircle className="w-4 h-4 inline mr-2" />{error}</div>}
+      {mensaje && <div role="status" className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700"><CheckCircle className="w-4 h-4 inline mr-2" />{mensaje}</div>}
+
+      {loading ? (
+        <div className="bg-white border rounded-lg p-8 text-center text-gray-500"><RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2" />Consultando configuración efectiva...</div>
+      ) : (
+        <div className="bg-white border border-gray-200 rounded-lg divide-y">
+          {campos.map(campo => {
+            const fuente = configuracion?.fuentes?.[campo.key] || null;
+            const valorEfectivo = configuracion?.[campo.key];
+            const sinConfigurar = valorEfectivo === null || valorEfectivo === undefined;
+            return (
+              <div key={campo.key} className="p-5 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(260px,360px)] gap-4">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="font-medium text-gray-800">{campo.label}</h3>
+                    <span className="text-xs rounded-full border px-2 py-1 text-gray-600">Origen: {fuenteLabel(fuente)}</span>
+                  </div>
+                  <p className="mt-1 text-sm text-gray-500">{campo.description}</p>
+                  <p className="mt-2 text-sm text-gray-700">Valor efectivo: <strong>{sinConfigurar ? 'SIN_CONFIGURAR' : String(valorEfectivo) + (campo.suffix || '')}</strong></p>
+                  {fuente && fuente !== 'USUARIO' && <p className="mt-1 text-xs text-gray-500">Este valor se hereda. Al guardar un cambio crearás un override exclusivamente personal.</p>}
+                  {sinConfigurar && <p className="mt-1 text-xs text-amber-700">No existe un valor definido en la empresa, la unidad ni tu usuario.</p>}
+                </div>
+                <div className="space-y-2">
+                  {campo.type === 'select' ? (
+                    <select value={draft[campo.key] || ''} onChange={event => cambiarCampo(campo.key, event.target.value)} disabled={saving || !unidad} className="w-full border rounded-lg px-3 py-2 text-sm bg-white disabled:bg-gray-100" data-testid={'config-margen-' + campo.key}>
+                      <option value="">Sin configurar / heredar</option>
+                      {campo.options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+                    </select>
+                  ) : (
+                    <div className="flex items-center gap-2">
+                      <input type="number" min={campo.min} max={campo.max} step={campo.step} value={draft[campo.key] ?? ''} onChange={event => cambiarCampo(campo.key, event.target.value)} disabled={saving || !unidad} className="w-full border rounded-lg px-3 py-2 text-sm disabled:bg-gray-100" placeholder="Capturar valor personal" data-testid={'config-margen-' + campo.key} />
+                      {campo.suffix && <span className="text-sm text-gray-500">{campo.suffix}</span>}
+                    </div>
+                  )}
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" onClick={() => restaurarHerencia(campo.key)} disabled={saving || fuente !== 'USUARIO'} className="px-3 py-2 border rounded-lg text-xs hover:bg-gray-50 disabled:opacity-40" data-testid={'btn-restaurar-' + campo.key}>Restaurar herencia</button>
+                    {dirty[campo.key] && <span className="self-center text-xs text-blue-700">Cambio sin guardar</span>}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+          <div className="p-5 flex flex-wrap items-center justify-between gap-3 bg-gray-50">
+            <p className="text-xs text-gray-500">Solo se guardan los campos que modificaste. La API valida tu permiso y el alcance de la unidad.</p>
+            <button type="button" onClick={guardarCambios} disabled={saving || loading || !Object.values(dirty).some(Boolean) || !unidad} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:opacity-50" data-testid="btn-guardar-config-margen">
+              {saving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+              Guardar mi configuración
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
 // ==================== COMPONENTE PRINCIPAL ====================
 
 const CostosMargenesContent = () => {
@@ -3532,6 +3737,20 @@ const CostosMargenesContent = () => {
                 Reglas de Margen
               </div>
             </button>
+            <button
+              onClick={() => setActiveTab('configuracion')}
+              className={`py-3 px-1 border-b-2 font-medium text-sm transition-colors ${
+                activeTab === 'configuracion'
+                  ? 'border-slate-600 text-slate-700'
+                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+              }`}
+              data-testid="tab-configuracion-margenes"
+            >
+              <div className="flex items-center gap-2">
+                <Settings className="w-4 h-4" />
+                Mi Configuración
+              </div>
+            </button>
           </nav>
         </div>
       </div>
@@ -3555,6 +3774,10 @@ const CostosMargenesContent = () => {
       
       {activeTab === 'reglas-margen' && (
         <TabReglasMargen unidad={unidadNegocio} />
+      )}
+
+      {activeTab === 'configuracion' && (
+        <TabConfiguracionMargenPersonal unidad={unidadNegocio} />
       )}
       
       {/* Modal de simulación */}
