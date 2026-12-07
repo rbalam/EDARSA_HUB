@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 25,
+        "paths": [
+          "backend/modules/integrations_runtime/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "test_api_connection_health",
+          "SourceHealth",
+          "health_freshness",
+          "telemetry_snapshot",
+          "server_health",
+          "health_snapshot",
+          "resource_metrics",
+          "last_health_check"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-551B3C79B04D582D4716E268",
+  "mode": "READ_ONLY",
+  "objective": "INF-03A: identificar exclusivamente contratos de telemetría de infraestructura, salud y frescura de integraciones en backend/modules/integrations_runtime y pruebas focalizadas; reutilizar INF-01A e INF-02A certificados y auditorías anteriores Centro Control. Identificar proveedores de evidencia, estados, marcas temporales, fuentes, persistencia y guardas existentes sin acceder a secretos. No repetir auditoría general; no afirmar existencia física SQL por código; no analizar NS559627, no QA, no Scheduler, no conexiones LIVE, no mutaciones ni Producción. Entregar hashes, símbolos y brechas precisas para diseño de contrato de telemetría.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INFRASTRUCTURE_DIAGNOSTICS",
+    "conflict_domains": [
+      "INFRASTRUCTURE_DIAGNOSTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
