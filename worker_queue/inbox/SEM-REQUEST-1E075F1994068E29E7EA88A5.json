@@ -1,0 +1,46 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/modules/",
+          "frontend/src/",
+          "backend/core/"
+        ],
+        "search_terms": [
+          "SPORTS_OWNERSHIP_CONTRACT",
+          "S0B",
+          "EDARSA_SPORTS"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-1E075F1994068E29E7EA88A5",
+  "mode": "READ_ONLY",
+  "objective": "Descartar documentación equivalente fuera de ARBITROA antes de ampliar el contrato S0B; localizar referencias exactas de ownership deportivo",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "EDARSA_SPORTS",
+    "conflict_domains": [
+      "EDARSA_SPORTS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
