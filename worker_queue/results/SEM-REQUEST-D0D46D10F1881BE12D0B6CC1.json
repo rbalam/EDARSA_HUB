@@ -1,0 +1,425 @@
+{
+  "base_sha": "b8fe6b64a3e5ee849e3887f084fe3c51d39fa0fc",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-07T23:04:29Z",
+  "execution_base_sha": "b8fe6b64a3e5ee849e3887f084fe3c51d39fa0fc",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-D0D46D10F1881BE12D0B6CC1",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-07T23:05:08Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "ce118192f44fbf295e1b664ba6d8e19d59ae87c5d8d55a35bf9c173c9daf6685",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "centro-control",
+              "centrocontrol"
+            ],
+            "path": "frontend/src/App.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "ce118192f44fbf295e1b664ba6d8e19d59ae87c5d8d55a35bf9c173c9daf6685",
+            "size_bytes": 14635,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "6af1b502808772cb42d1c0e19b23304f204e4ddbfd22b0dbafadd45e6ace1d3c",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "centro-control",
+              "centrocontrol"
+            ],
+            "path": "frontend/src/components/centro-control/CentroControlComponents.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "6af1b502808772cb42d1c0e19b23304f204e4ddbfd22b0dbafadd45e6ace1d3c",
+            "size_bytes": 11579,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "b3a2b08b0f88c2986290a22233a9fa0504e3018134c8095a4b0d909596d41507",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "centro-control"
+            ],
+            "path": "frontend/src/components/centro-control/DestinatariosManager.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "b3a2b08b0f88c2986290a22233a9fa0504e3018134c8095a4b0d909596d41507",
+            "size_bytes": 9381,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "1d7aae1211f77fd372f25e7743af65c4251a37bcd57de68a259e30b66571a9da",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "centro-control",
+              "centrocontrol"
+            ],
+            "path": "frontend/src/components/centro-control/index.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "1d7aae1211f77fd372f25e7743af65c4251a37bcd57de68a259e30b66571a9da",
+            "size_bytes": 494,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "871147e01f030a566061beb818a9bc69b15bcdc448c61081f40e82d75f1931a6",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "centro-control",
+              "centrocontrol"
+            ],
+            "path": "frontend/src/components/centro-control/useCentroControlData.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "871147e01f030a566061beb818a9bc69b15bcdc448c61081f40e82d75f1931a6",
+            "size_bytes": 4783,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "66db8eb08bdd5d5977fc8b86534afd4290d4cd6b1b5486d69595741cd46db260",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "centro-control"
+            ],
+            "path": "frontend/src/components/centro-control/useWebSocketNotifications.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "66db8eb08bdd5d5977fc8b86534afd4290d4cd6b1b5486d69595741cd46db260",
+            "size_bytes": 5191,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "62e91098ee1847e5006f4e67b9cbb7af0bc801caa3e89b2343c743abfd3508fe",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "netpay"
+            ],
+            "matched_terms": [
+              "centro-control",
+              "infraestructura"
+            ],
+            "path": "frontend/src/config/enterpriseMenuConfig.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "62e91098ee1847e5006f4e67b9cbb7af0bc801caa3e89b2343c743abfd3508fe",
+            "size_bytes": 14425,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "d496413d5d54bbdb7ec60a1b8162c029cc489ae98f7ee0013e646bdbf48a98fb",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "centro-control",
+              "infraestructura"
+            ],
+            "path": "frontend/src/config/enterpriseNavigationRegistry.json",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "d496413d5d54bbdb7ec60a1b8162c029cc489ae98f7ee0013e646bdbf48a98fb",
+            "size_bytes": 42308,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "b895e52fcd5a9043e540e9b6d021bb91c09ebe3c3abc62df60a23ff0bfa02e76",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "centro-control"
+            ],
+            "path": "frontend/src/config/enterpriseRouteBaseline.json",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "b895e52fcd5a9043e540e9b6d021bb91c09ebe3c3abc62df60a23ff0bfa02e76",
+            "size_bytes": 2266,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "8ca224f938d1a054e8e08ee0b76c46421c04e89c7bb3007d78f1b3e27368cf55",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "vtiger"
+            ],
+            "matched_terms": [
+              "centrocontrol"
+            ],
+            "path": "frontend/src/config/enterpriseTabBaseline.json",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "8ca224f938d1a054e8e08ee0b76c46421c04e89c7bb3007d78f1b3e27368cf55",
+            "size_bytes": 2780,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "370e1d3d26cf5fd921c0b72ef3c6d0365ecb287a730fc59108626b5023468b99",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "infraestructura"
+            ],
+            "path": "frontend/src/config/enterpriseTabRegistry.json",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "370e1d3d26cf5fd921c0b72ef3c6d0365ecb287a730fc59108626b5023468b99",
+            "size_bytes": 681,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "ad9d45c1b04e7155c77ce73aec032b1180feef725af4f94a2aa061352f3d768a",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "centro-control"
+            ],
+            "path": "frontend/src/lib/ResilientWebSocket.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "ad9d45c1b04e7155c77ce73aec032b1180feef725af4f94a2aa061352f3d768a",
+            "size_bytes": 4579,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "65fcadaf74baf15f126bfe216047e836ee6040735f5c2d2406ec59ff937faec7",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "centro-control"
+            ],
+            "path": "frontend/src/lib/sincronizacionEnVivo.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "65fcadaf74baf15f126bfe216047e836ee6040735f5c2d2406ec59ff937faec7",
+            "size_bytes": 1098,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "c2314cde372a3959e569188ec445ccd180527824231478378859651a27609d8a",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "centro-control"
+            ],
+            "path": "frontend/src/lib/websocketBlindado.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "c2314cde372a3959e569188ec445ccd180527824231478378859651a27609d8a",
+            "size_bytes": 3950,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "854a72f95f27e7506bb8374fe110b119a4757e86537e3148694506c628901742",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "sap",
+              "twilio"
+            ],
+            "matched_terms": [
+              "centro-control",
+              "centro_control",
+              "centrocontrol"
+            ],
+            "path": "frontend/src/pages/CentroControl.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "854a72f95f27e7506bb8374fe110b119a4757e86537e3148694506c628901742",
+            "size_bytes": 64698,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "7308a7705b3d5458880a9bfa80e9f47226984f538d98ae6d72a0053111f73af1",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "centro-control",
+              "centro_control"
+            ],
+            "path": "frontend/src/pages/Layout.js",
+            "rbac_contracts": [
+              "menu-permissions"
+            ],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "7308a7705b3d5458880a9bfa80e9f47226984f538d98ae6d72a0053111f73af1",
+            "size_bytes": 39993,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "b0e39188dac6e2c298b3461046ad307050dd541c75979007fc6d5ffc9aacd72a",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro",
+              "sap",
+              "softrestaurant",
+              "vtiger"
+            ],
+            "matched_terms": [
+              "infraestructura"
+            ],
+            "path": "frontend/src/pages/Servidores.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "b0e39188dac6e2c298b3461046ad307050dd541c75979007fc6d5ffc9aacd72a",
+            "size_bytes": 187995,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "1749c29b04e8c8e83e50fe658f560532392fb37481bb572d114038c22062c78f",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "infraestructura"
+            ],
+            "path": "frontend/src/pages/satelites/SuperCajaPage.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "1749c29b04e8c8e83e50fe658f560532392fb37481bb572d114038c22062c78f",
+            "size_bytes": 2868,
+            "symbols": [],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "b8fe6b64a3e5ee849e3887f084fe3c51d39fa0fc",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 18,
+          "scanned_files": 351,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-07T23:04:29Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
