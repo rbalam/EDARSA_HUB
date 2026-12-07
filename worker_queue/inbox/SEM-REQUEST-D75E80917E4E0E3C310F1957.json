@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/modules/worker_ingress/service.py",
+          "tools/mirror_sync/worker_result_semantic_extract.py",
+          "tools/mirror_sync/semantic_capabilities.py"
+        ],
+        "search_terms": [
+          "semantic_fields",
+          "next_allowed_gate",
+          "last_gate_certified",
+          "real_implementation_percent",
+          "source_result"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-D75E80917E4E0E3C310F1957",
+  "mode": "READ_ONLY",
+  "objective": "Inspeccionar únicamente el contrato y la implementación existentes del extractor semántico de resultados para determinar de dónde deben provenir los campos faltantes de PRIMARY_INDUSTRIES y cómo reconciliarlos sin modificar el artefacto histórico. No repetir auditoría general, no cambiar código ni datos, no ejecutar Gate 3 y no tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "PRIMARY_INDUSTRIES",
+    "conflict_domains": [
+      "PRIMARY_INDUSTRIES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
