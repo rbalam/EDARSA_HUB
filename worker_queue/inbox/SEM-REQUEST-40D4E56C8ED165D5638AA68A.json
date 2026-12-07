@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/modules/agent_harness/sql_environment_isolation.py",
+          "tools/mirror_sync/sql_migration_development.py",
+          "backend/tests/test_worker_sql_migration_development_capability.py"
+        ],
+        "search_terms": [
+          "_classify_sql_target",
+          "EDARSAHUB_SQL_HOST",
+          "EDARSAHUB_SQL_DATABASE",
+          "MIGRATION_CREDENTIALS_REQUIRED",
+          "allow_canonical_sql_writer",
+          "has_scoped_sql_authorization",
+          "production_allowed",
+          "EDARSAHUB_MIGRATION_EXPECTED_USER"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-40D4E56C8ED165D5638AA68A",
+  "mode": "READ_ONLY",
+  "objective": "Auditar exclusivamente P0 comparticion SQL Preview/Produccion en guardias canonicas actuales sin repetir G3B ni gates M4 certificados. Usuario confirma UNA misma base SQL EDARSAHUB entre Preview y Produccion, procesos reales SoftRestaurant y MPRO. Revisar reglas de sql_environment_isolation.py y sql_migration_development.py contra clasificacion falsa DEVELOPMENT cuando host/base reales no contienen 'prod', env default 'development', y opcion CLI allow_canonical_sql_writer. Identificar riesgo de ejecucion accidental y criterios de correccion fail-closed (identidad efectiva destino, politica de entorno, principal dedicado, prohibicion fallback, consent SQL especifico). READ_ONLY repositorio, no SQL ni secretos ni Produccion, sin cambios ni duplicar handoffs.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SQL_CONNECTIONS_8OF10",
+    "conflict_domains": [
+      "SQL_CONNECTIONS_8OF10"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
