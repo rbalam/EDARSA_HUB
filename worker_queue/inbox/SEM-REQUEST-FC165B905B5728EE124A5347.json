@@ -1,0 +1,65 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "            if is_administrative or is_sql_migration:\n                # Retain the original canonical proof",
+      "path": "tools/mirror_sync/worker_lifecycle_recovery.py",
+      "replacement": "            if is_administrative or is_sql_migration or pf.get(\"package_digest\") is not None:\n                # Retain the original canonical proof",
+      "source_sha256": "2eaff566000e3e3a7df042c8e5fcb7b990f36ccfba0d0411c2d675b24a129f67",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    assert saved_auth[\"package_execution_enabled\"] is False\n    assert saved_auth[\"audit_trail\"][0][\"package_digest\"] == expected_pkg_digest",
+      "path": "backend/tests/test_worker_authorization_consent_bridge_g1.py",
+      "replacement": "    assert saved_auth[\"package_execution_enabled\"] is False\n    assert saved_auth[\"consent_attestation\"] == approved_doc[\"consent_attestation\"]\n    assert saved_auth[\"consent_attestation\"][\"package_digest\"] == expected_pkg_digest\n    assert saved_auth[\"audit_trail\"][0][\"package_digest\"] == expected_pkg_digest",
+      "source_sha256": "5be5c0222b11b86b64c166950d03daf798f2a197cca06c8df9e4da2f1fa3f0d7",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-WK70-AAP-06C2-P1-SIGNED-PROOF-R1",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_lifecycle_recovery.py",
+        "backend/tests/test_worker_authorization_consent_bridge_g1.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_authorization_consent_bridge_g1.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-FC165B905B5728EE124A5347",
+  "mode": "MUTATION",
+  "objective": "WK70 AAP-06C2 preparación P1: conservar prueba criptográfica original del consentimiento de paquete durante materialización, reutilizando persistencia canónica de pruebas de ámbitos especiales; exigir prueba vinculada al digest en test existente. Mantener ejecución automática deshabilitada y sin cambios de producción. Paquete PREPARED no ejecutable.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_INGRESS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_INGRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
