@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "include_handoff_triage": true
+      },
+      "type": "autonomous_engineering_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-4F577FCC2619C552D66E70E4",
+  "mode": "READ_ONLY",
+  "objective": "WORKER 13.0 / WORKER_CONTROL_PLANE: diagnosticar y resolver por la ruta canonica el bloqueo del handoff EXISTENTE HO-RH-WORKERCONTROLP-0DA76E2118BEDB50, exception CAPABILITY_NOT_SAFE_REUSABLE:GATE_AUTHORIZATION_LIFECYCLE. Reutilizar el handoff y la auditoria certificada SEM-REQUEST-DB437B10E2C5DC454987B8C6; comprobar asignacion de executor y triage, sin autoaprobar consentimiento ni relajar RBAC. Objetivo final recuperar trazabilidad de Gate WK-CP-RH-INTEGRIDAD-8F5K-OWNERSHIP-R4-20261204 y consentimiento caducado; reportar resolucion o bloqueo humano realmente indispensable. READ_ONLY, sin nuevos workers, colas, duplicados, cambios Git o Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
