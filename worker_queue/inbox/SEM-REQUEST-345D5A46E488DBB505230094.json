@@ -1,0 +1,54 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/modules/worker_mcp/oauth_server.py",
+          "backend/tests/test_worker_authorization_consent_bridge_g1.py",
+          "tools/mirror_sync/worker_lifecycle_recovery.py",
+          "tools/mirror_sync/gate_chain_publisher.py",
+          "tools/mirror_sync/universal_job_dispatcher.py"
+        ],
+        "search_terms": [
+          "AAP-06C2",
+          "AAP-06C1",
+          "gate_package",
+          "package_digest",
+          "predecessor",
+          "successor",
+          "revocation",
+          "auto_dispatch"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-345D5A46E488DBB505230094",
+  "mode": "READ_ONLY",
+  "objective": "WK70 AAP-06C2: recuperar evidencia de implementación existente y contrato técnico exacto para ejecución sucesiva de Gates de paquete firmado. Identificar puntos de integración, pruebas y faltantes sin repetir AAP-06C1, sin modificar código, SQL ni Producción. Verificar si AAP-06C2 ya está implementado; revisar validación del predecesor certificado, linaje SHA, digest, revocación, RBAC, idempotencia y concurrencia.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_INGRESS",
+    "conflict_domains": [
+      "WORKER_INGRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
