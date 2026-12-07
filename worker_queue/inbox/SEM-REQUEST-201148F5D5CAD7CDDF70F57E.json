@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 25,
+        "paths": [
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "enterpriseNavigationRegistry",
+          "menu-permissions",
+          "CentroControl",
+          "centro_control",
+          "health_summary",
+          "NO_MEDIDO",
+          "STALE"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-201148F5D5CAD7CDDF70F57E",
+  "mode": "READ_ONLY",
+  "objective": "INF-04A: verificar exclusivamente cobertura estática de pruebas de navegación, permisos efectivos y presentación de estados de salud del tablero de Infraestructura Tecnológica dentro de Centro de Control. Reutilizar INF-01A/02A/03A y Gate WebSocket certificado; no volver a auditar transportes WebSocket ni ejecutar E2E pendiente de Centro Control Gate2 P5. Identificar casos de prueba existentes de estados ausentes/desactualizados, aislamiento empresa/unidad, errores y acceso directo a rutas; señalar faltantes sin declarar certificación funcional. No MPRO, QA, Scheduler, conexiones LIVE, mutaciones ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INFRASTRUCTURE_DIAGNOSTICS",
+    "conflict_domains": [
+      "INFRASTRUCTURE_DIAGNOSTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
