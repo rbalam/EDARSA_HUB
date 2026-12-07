@@ -224,7 +224,7 @@ def test_certified_knowledge_loop_rejects_failed_results_and_3_domain_autonomy_p
     # simulating outage of primary provider (local_llm/antigravity) and automatic continuity
     finops = ae.FinOpsTracker(budget_ceiling_usd=2.0)
     domains = ("MASTER_DATA", "COMPRAS", "BOS_QA_STRESS")
-    lessons_recorded = []
+    simulated_domains = []
 
     for dom in domains:
         def _domain_exec(provider: str, model: str, ctx: dict) -> dict:
@@ -263,24 +263,26 @@ def test_certified_knowledge_loop_rejects_failed_results_and_3_domain_autonomy_p
         )
         assert review["approved"] is True
 
-        lesson = ae.record_certified_knowledge_lesson(
-            state_root=tmp_path,
-            problem_signature=f"TRANSVERSAL_PROOF_{dom}",
-            root_cause=f"Verified governed autonomous cycle for {dom}",
-            bounded_context=dom,
-            repair_summary=f"Failover provider {orch['selected_provider']} prepared & independently verified patch.",
-            source_job_id=f"CERT-{dom}-01",
-            terminal_certification="CERTIFIED",
-            tests_passed=True,
-            verification_tests=["backend/tests/test_bos_autonomous_engineering_master_plan_v1.py"],
-            reusable_conditions=["production_allowed=false", "independent_reviewer_required"],
-            head_sha="e" * 40,
-        )
-        lessons_recorded.append(lesson["lesson_id"])
+        with pytest.raises(ae.AutonomousEngineeringError, match="KNOWLEDGE_LESSON_PROVENANCE_REQUIRED"):
+            ae.record_certified_knowledge_lesson(
+                state_root=tmp_path,
+                problem_signature=f"TRANSVERSAL_PROOF_{dom}",
+                root_cause=f"Verified governed autonomous cycle for {dom}",
+                bounded_context=dom,
+                repair_summary=f"Failover provider {orch['selected_provider']} prepared & independently verified patch.",
+                source_job_id=f"CERT-{dom}-01",
+                terminal_certification="CERTIFIED",
+                tests_passed=True,
+                verification_tests=["backend/tests/test_bos_autonomous_engineering_master_plan_v1.py"],
+                reusable_conditions=["production_allowed=false", "independent_reviewer_required"],
+                head_sha="e" * 40,
+            )
+        simulated_domains.append(dom)
 
     finops.record_transversal_reuse(domains_unblocked=3, estimated_single_repair_cost_usd=0.05)
     snap = finops.snapshot()
-    assert len(lessons_recorded) == 3
+    assert len(simulated_domains) == 3
+    assert not (tmp_path / "maintenance" / "knowledge_lessons").exists()
     assert snap["transversal_savings_usd"] == 0.1
     assert snap["total_cost_usd"] == 0.03
 

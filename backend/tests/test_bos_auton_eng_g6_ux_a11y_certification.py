@@ -186,6 +186,18 @@ def test_knowledge_lesson_count_requires_certified_incident_and_result(tmp_path:
                   certified_commit_sha=commit, lessons_dir=lessons_dir)
     saved = auto_loop.record_dynamic_knowledge_lesson(**kwargs)
     assert auto_loop.record_dynamic_knowledge_lesson(**kwargs) == saved
+    from modules.agent_harness import autonomous_engineering as ae
+    legacy = dict(state_root=tmp_path, problem_signature="SIG:TEST", root_cause="Regression",
+                  bounded_context="WORKER_CONTROL_PLANE", repair_summary="Regression repair",
+                  source_job_id=source, terminal_certification="CERTIFIED", tests_passed=True,
+                  verification_tests=["backend/test.py"], reusable_conditions=["Keep regression test"],
+                  head_sha=commit, certified_repair_job_id=repair, lesson_id="LESSON-VERIFIED",
+                  failure_class="TEST_FAILURE", reusable_guardrail="Existing test",
+                  prevention_rule="Keep regression test")
+    assert ae.record_certified_knowledge_lesson(**legacy) == saved
+    with pytest.raises(ae.AutonomousEngineeringError, match="KNOWLEDGE_LESSON_PROVENANCE_REQUIRED"):
+        ae.record_certified_knowledge_lesson(**{**legacy, "certified_repair_job_id": "MISSING-REPAIR"})
+    assert not list(lessons_dir.glob("KL-*.json"))
     with pytest.raises(ValueError, match="KNOWLEDGE_LESSON_IDEMPOTENCY_CONFLICT"):
         auto_loop.record_dynamic_knowledge_lesson(**{**kwargs, "root_cause": "Conflicting claim"})
     assert auto_loop.lookup_canonical_lesson(problem_signature="SIG:TEST", lessons_dir=lessons_dir) == saved

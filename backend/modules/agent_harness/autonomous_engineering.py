@@ -625,39 +625,48 @@ def record_certified_knowledge_lesson(
     verification_tests: list[str] | tuple[str, ...],
     reusable_conditions: list[str] | tuple[str, ...],
     head_sha: str,
+    certified_repair_job_id: str | None = None,
+    lesson_id: str | None = None,
+    failure_class: str | None = None,
+    reusable_guardrail: str | None = None,
+    prevention_rule: str | None = None,
 ) -> dict[str, Any]:
-    """Persist a reusable lesson ONLY from certified passing evidence (fail-closed on failures)."""
-    cert = str(terminal_certification or "").strip().upper()
-    if cert not in CERTIFIED_RESULT_STATES or not tests_passed:
-        raise AutonomousEngineeringError("FAILED_RESULT_CANNOT_BECOME_CERTIFIED_LESSON")
+    """Compatibility entrypoint; only the canonical writer may persist lessons.
 
+    Legacy caller claims are not evidence. Preserve historical files; never
+    translate a simulated cycle into certified learning.
+    """
+    cert = str(terminal_certification or "").strip().upper()
+    if cert != "CERTIFIED" or tests_passed is not True:
+        raise AutonomousEngineeringError("FAILED_RESULT_CANNOT_BECOME_CERTIFIED_LESSON")
     sig = str(problem_signature or "").strip().upper()
     if not re.fullmatch(r"[A-Z0-9][A-Z0-9_.:-]{2,140}", sig):
         raise AutonomousEngineeringError("KNOWLEDGE_SIGNATURE_INVALID")
     if not str(root_cause or "").strip() or not str(repair_summary or "").strip():
         raise AutonomousEngineeringError("KNOWLEDGE_LESSON_FIELDS_REQUIRED")
+    if not all(isinstance(v, str) and v.strip() for v in (
+        certified_repair_job_id, lesson_id, failure_class, reusable_guardrail, prevention_rule,
+    )):
+        raise AutonomousEngineeringError("KNOWLEDGE_LESSON_PROVENANCE_REQUIRED")
 
-    digest = hashlib.sha256(f"{sig}|{bounded_context}|{source_job_id}".encode("utf-8")).hexdigest()[:12].upper()
-    lesson_id = f"KL-{digest}"
-    doc = {
-        "schema": SCHEMA_KNOWLEDGE_LESSON,
-        "lesson_id": lesson_id,
-        "recorded_at_utc": _utc_now(),
-        "problem_signature": sig,
-        "bounded_context": str(bounded_context).strip().upper(),
-        "root_cause": str(root_cause).strip(),
-        "repair_summary": str(repair_summary).strip(),
-        "source_job_id": str(source_job_id).strip(),
-        "terminal_certification": cert,
-        "tests_passed": True,
-        "verification_tests": sorted(set(str(t).strip() for t in verification_tests if str(t).strip())),
-        "reusable_conditions": list(reusable_conditions),
-        "compatible_head_sha": str(head_sha).strip(),
-        "production_touched": False,
-    }
-    target = state_root / "maintenance" / "knowledge_lessons" / f"{lesson_id}.json"
-    _atomic_write_json(target, doc)
-    return doc
+    from tools.mirror_sync.worker_repair_auto_loop import record_dynamic_knowledge_lesson
+
+    try:
+        return record_dynamic_knowledge_lesson(
+            lesson_id=lesson_id,
+            failure_class=failure_class,
+            problem_signature=sig,
+            root_cause=root_cause,
+            source_job_id=source_job_id,
+            certified_repair_job_id=certified_repair_job_id,
+            reusable_guardrail=reusable_guardrail,
+            prevention_rule=prevention_rule,
+            certified_commit_sha=head_sha,
+            certification=cert,
+            lessons_dir=state_root / "maintenance" / "knowledge_lessons",
+        )
+    except ValueError as exc:
+        raise AutonomousEngineeringError(str(exc)) from exc
 
 
 def audit_canonical_infrastructure(repo_root: Path, state_root: Path) -> dict[str, Any]:
