@@ -1,0 +1,82 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "@router.put(\"/asistencia/{check_id}/validar\")\nasync def rrhh_validar_asistencia(\n    check_id: int,\n    current_user: Dict = Depends(get_current_user)\n):\n    \"\"\"\n    Valida un registro de asistencia (gerencia).\n    \n    Establece Validado_Gerencia = 1 para el registro especificado.\n    \n    Requiere autenticación.\n    \"\"\"\n    return await rh_asistencia_service.validar_asistencia(check_id)\n\n\n\n",
+      "path": "backend/modules/rh/routes.py",
+      "replacement": "from core.rbac.middleware import require_explicit_permission_dual\n\n@router.put(\"/asistencia/{check_id}/validar\")\nasync def rrhh_validar_asistencia(\n    check_id: int,\n    current_user: Dict = Depends(get_current_user),\n    _permission_user: Dict = Depends(require_explicit_permission_dual(\"recursos_humanos.VALIDAR\")),\n):\n    \"\"\"\n    Valida un registro de asistencia (gerencia).\n    \n    Establece Validado_Gerencia = 1 para el registro especificado.\n    \n    Requiere autenticación.\n    \"\"\"\n    allowed_sucursal_ids = await resolve_rh_allowed_sucursal_ids(current_user)\n    return await rh_asistencia_service.validar_asistencia(\n        check_id, allowed_sucursal_ids=allowed_sucursal_ids\n    )\n\n\n\n",
+      "source_sha256": "cb0800039aa1e0a60f02298d82098c959d19d4a5d93efdbda25f8869a5101dfb",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    async def validar_asistencia(self, check_id: int) -> Dict[str, Any]:\n        \"\"\"\n        Valida un registro de asistencia (gerencia).\n        \n        Establece Validado_Gerencia = 1 para el registro especificado.\n        \"\"\"\n        server = await self._get_server()\n        \n        result = query_validar_asistencia(server, check_id)\n        \n        if not result.get(\"success\"):\n            raise HTTPException(\n                status_code=400,\n                detail=result.get(\"error\", \"Error al validar asistencia\")\n            )\n        \n        return {\"success\": True, \"message\": \"Asistencia validada\"}\n\n\n",
+      "path": "backend/modules/rh/service.py",
+      "replacement": "    async def validar_asistencia(\n        self, check_id: int, allowed_sucursal_ids: Optional[List[int]] = None\n    ) -> Dict[str, Any]:\n        \"\"\"Valida la asistencia gerencial con alcance efectivo de sucursales.\"\"\"\n        if allowed_sucursal_ids is not None:\n            try:\n                allowed = sorted({int(x) for x in allowed_sucursal_ids if int(x) > 0})\n            except (TypeError, ValueError):\n                raise HTTPException(status_code=403, detail=\"Alcance RH invalido\")\n            if not allowed:\n                raise HTTPException(status_code=403, detail=\"Sin sucursales RH autorizadas\")\n            allowed_sucursal_ids = allowed\n        server = await self._get_server()\n        result = query_validar_asistencia(\n            server, check_id, allowed_sucursal_ids=allowed_sucursal_ids\n        )\n        if not result.get(\"success\"):\n            raise HTTPException(status_code=403, detail=\"Registro inexistente o fuera de alcance\")\n        return {\"success\": True, \"message\": \"Asistencia validada\"}\n\n\n\n",
+      "source_sha256": "090139d710d47afc7d8c8083b1ac2f37e7098cf94b78840f66cfa583daa567ec",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def query_validar_asistencia(server: Dict, check_id: int) -> Dict[str, Any]:\n    \"\"\"\n    Valida un registro de asistencia (gerencia).\n    \n    PARÁMETROS NATIVOS: check_id (entero validado)\n    \n    Establece Validado_Gerencia = 1 para el registro.\n    \n    Tabla: RH_Reloj_Checador\n    \"\"\"\n    try:\n        id_safe = int(check_id)\n    except (ValueError, TypeError):\n        return {\"success\": False, \"error\": \"ID de registro inválido\"}\n    \n    query = \"\"\"\n        UPDATE RH_Reloj_Checador\n        SET Validado_Gerencia = 1\n        WHERE CheckID = %s\n    \"\"\"\n    \n    execute_hub_query_params(server, query, (id_safe,))\n    \n    return {\"success\": True}\n\n\n\n",
+      "path": "backend/modules/rh/repository.py",
+      "replacement": "def query_validar_asistencia(server: Dict, check_id: int, allowed_sucursal_ids: Optional[List[int]] = None) -> Dict[str, Any]:\n    \"\"\"Actualiza únicamente un registro de asistencia dentro del alcance del gerente.\"\"\"\n    try:\n        identifier = int(check_id)\n        if identifier <= 0:\n            return {\"success\": False, \"error\": \"ID invalido\"}\n    except (TypeError, ValueError):\n        return {\"success\": False, \"error\": \"ID invalido\"}\n    allowed = None\n    if allowed_sucursal_ids is not None:\n        try:\n            allowed = sorted({int(x) for x in allowed_sucursal_ids if int(x) > 0})\n        except (TypeError, ValueError):\n            return {\"success\": False, \"error\": \"Alcance RH invalido\"}\n        if not allowed:\n            return {\"success\": False, \"error\": \"Sin sucursales autorizadas\"}\n    scope = \"\"\n    parameters = (identifier,)\n    if allowed is not None:\n        scope = \" AND c.SucursalID IN (\" + \",\".join(\"%s\" for _ in allowed) + \")\"\n        parameters += tuple(allowed)\n    query = \"\"\"\n        UPDATE r SET Validado_Gerencia = 1\n        OUTPUT INSERTED.CheckID\n        FROM RH_Reloj_Checador AS r\n        INNER JOIN RH_Colaboradores_Expediente AS c ON c.ColaboradorID = r.ColaboradorID\n        WHERE r.CheckID = %s\n    \"\"\" + scope\n    rows = execute_hub_query_params(server, query, parameters)\n    if rows and any(row.get(\"CheckID\") is not None for row in rows):\n        return {\"success\": True}\n    return {\"success\": False, \"error\": \"Registro inexistente o fuera de alcance\"}\n\n\n\n",
+      "source_sha256": "6529c270e49535fb5109d485a2afae83b6bf61a4c7540cad23839bd1292fd52a",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"RH Gate 3A PUT: pruebas herméticas de RBAC SQL y aislamiento de sucursales.\"\"\"\nimport ast\nimport asyncio\nfrom pathlib import Path\nfrom typing import Any, Dict, List, Optional\n\nimport pytest\nfrom fastapi import HTTPException\n\nRH = Path(__file__).resolve().parents[1] / \"modules\" / \"rh\"\n\n\ndef _node(filename, symbol, kind):\n    tree = ast.parse((RH / filename).read_text(encoding=\"utf-8\"))\n    return next(n for n in ast.walk(tree) if isinstance(n, kind) and n.name == symbol)\n\n\ndef _repository(results):\n    seen = []\n    def execute(_server, query, parameters):\n        seen.append((query, parameters))\n        return results\n    ns = {\n        \"Optional\": Optional, \"Dict\": Dict, \"List\": List, \"Any\": Any,\n        \"execute_hub_query_params\": execute,\n    }\n    tree = ast.Module(body=[_node(\"repository.py\", \"query_validar_asistencia\", ast.FunctionDef)], type_ignores=[])\n    exec(compile(tree, \"rh-validate-repository\", \"exec\"), ns)\n    return ns[\"query_validar_asistencia\"], seen\n\n\ndef test_put_route_requires_explicit_sql_permission_and_scope():\n    text = (RH / \"routes.py\").read_text(encoding=\"utf-8\")\n    node = _node(\"routes.py\", \"rrhh_validar_asistencia\", ast.AsyncFunctionDef)\n    source = ast.get_source_segment(text, node)\n    assert 'require_explicit_permission_dual(\"recursos_humanos.VALIDAR\")' in source\n    assert \"await resolve_rh_allowed_sucursal_ids(current_user)\" in source\n    assert \"allowed_sucursal_ids=allowed_sucursal_ids\" in source\n\n\ndef test_put_updates_only_authorized_sucursal_in_same_sql_statement():\n    fn, calls = _repository([{\"CheckID\": 12}])\n    assert fn({}, 12, allowed_sucursal_ids=[2, 8])[\"success\"] is True\n    sql, args = calls[-1]\n    assert \"INNER JOIN RH_Colaboradores_Expediente\" in sql\n    assert \"c.SucursalID IN (%s,%s)\" in sql\n    assert \"OUTPUT INSERTED.CheckID\" in sql\n    assert args == (12, 2, 8)\n\n\ndef test_put_denies_empty_or_invalid_scope_without_database_access():\n    fn, calls = _repository([{\"CheckID\": 12}])\n    assert fn({}, 12, allowed_sucursal_ids=[])[\"success\"] is False\n    assert fn({}, 12, allowed_sucursal_ids=[\"bad\"])[\"success\"] is False\n    assert calls == []\n\n\ndef test_put_missing_record_never_returns_success():\n    fn, calls = _repository([])\n    assert fn({}, 999, allowed_sucursal_ids=[2])[\"success\"] is False\n\n\ndef test_put_rejects_nonpositive_identifier_without_database_access():\n    fn, calls = _repository([{\"CheckID\": 12}])\n    assert fn({}, -1, allowed_sucursal_ids=[2])[\"success\"] is False\n    assert calls == []\n\n\ndef test_put_service_denies_missing_scope_before_sql():\n    ns = {\n        \"Optional\": Optional, \"Dict\": Dict, \"List\": List, \"Any\": Any,\n        \"AsistenciaCreate\": object, \"HTTPException\": HTTPException,\n    }\n    tree = ast.Module(body=[_node(\"service.py\", \"RHAsistenciaService\", ast.ClassDef)], type_ignores=[])\n    exec(compile(tree, \"rh-validate-service\", \"exec\"), ns)\n    service = ns[\"RHAsistenciaService\"]()\n    with pytest.raises(HTTPException) as exc:\n        asyncio.run(service.validar_asistencia(12, allowed_sucursal_ids=[]))\n    assert exc.value.status_code == 403\n\n\ndef test_put_service_forwards_effective_scope():\n    ns = {\n        \"Optional\": Optional, \"Dict\": Dict, \"List\": List, \"Any\": Any,\n        \"AsistenciaCreate\": object, \"HTTPException\": HTTPException,\n    }\n    tree = ast.Module(body=[_node(\"service.py\", \"RHAsistenciaService\", ast.ClassDef)], type_ignores=[])\n    exec(compile(tree, \"rh-validate-service\", \"exec\"), ns)\n    service = ns[\"RHAsistenciaService\"]()\n    async def fake_server():\n        return {}\n    service._get_server = fake_server\n    captured = []\n    def fake_query(_srv, _id, **kwargs):\n        captured.append(kwargs)\n        return {\"success\": True}\n    ns[\"query_validar_asistencia\"] = fake_query\n    assert asyncio.run(service.validar_asistencia(12, allowed_sucursal_ids=[8]))[\"success\"] is True\n    assert captured[-1][\"allowed_sucursal_ids\"] == [8]\n",
+      "path": "backend/tests/test_rh_asistencia_put_permission_gate3a.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-RH-ASISTENCIA-V1-GATE3A-PUT-SCOPE-R3",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/rh/routes.py",
+        "backend/modules/rh/service.py",
+        "backend/modules/rh/repository.py",
+        "backend/tests/test_rh_asistencia_put_permission_gate3a.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_rh_asistencia_post_scope_gate3a.py",
+        "backend/tests/test_rh_asistencia_put_permission_gate3a.py",
+        "backend/tests/test_rh_asistencia_rbac_gate3a.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-116AD101BA0A740A698D73B0",
+  "mode": "MUTATION",
+  "objective": "Preparar paquete PUT Gate3A RH Asistencia para revisión y consentimiento separado: permission SQL explícito recursos_humanos.VALIDAR (pendiente de confirmar asignaciones), alcance sucursales canonical, UPDATE parametrizado y condición en misma sentencia, OUTPUT fila afectada, 403 fail closed y pruebas; no ejecutar ni modificar Producción, GET/POST ya certificados.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "RH",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "RH"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
