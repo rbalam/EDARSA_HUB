@@ -703,10 +703,13 @@ async def rrhh_registrar_asistencia(
     )
 
 
+from core.rbac.middleware import require_explicit_permission_dual
+
 @router.put("/asistencia/{check_id}/validar")
 async def rrhh_validar_asistencia(
     check_id: int,
-    current_user: Dict = Depends(get_current_user)
+    current_user: Dict = Depends(get_current_user),
+    _permission_user: Dict = Depends(require_explicit_permission_dual("recursos_humanos.VALIDAR")),
 ):
     """
     Valida un registro de asistencia (gerencia).
@@ -715,7 +718,10 @@ async def rrhh_validar_asistencia(
     
     Requiere autenticación.
     """
-    return await rh_asistencia_service.validar_asistencia(check_id)
+    allowed_sucursal_ids = await resolve_rh_allowed_sucursal_ids(current_user)
+    return await rh_asistencia_service.validar_asistencia(
+        check_id, allowed_sucursal_ids=allowed_sucursal_ids
+    )
 
 
 

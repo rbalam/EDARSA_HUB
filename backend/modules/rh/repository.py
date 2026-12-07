@@ -1408,30 +1408,38 @@ def query_registrar_asistencia(
     }
 
 
-def query_validar_asistencia(server: Dict, check_id: int) -> Dict[str, Any]:
-    """
-    Valida un registro de asistencia (gerencia).
-    
-    PARÁMETROS NATIVOS: check_id (entero validado)
-    
-    Establece Validado_Gerencia = 1 para el registro.
-    
-    Tabla: RH_Reloj_Checador
-    """
+def query_validar_asistencia(server: Dict, check_id: int, allowed_sucursal_ids: Optional[List[int]] = None) -> Dict[str, Any]:
+    """Actualiza únicamente un registro de asistencia dentro del alcance del gerente."""
     try:
-        id_safe = int(check_id)
-    except (ValueError, TypeError):
-        return {"success": False, "error": "ID de registro inválido"}
-    
+        identifier = int(check_id)
+        if identifier <= 0:
+            return {"success": False, "error": "ID invalido"}
+    except (TypeError, ValueError):
+        return {"success": False, "error": "ID invalido"}
+    allowed = None
+    if allowed_sucursal_ids is not None:
+        try:
+            allowed = sorted({int(x) for x in allowed_sucursal_ids if int(x) > 0})
+        except (TypeError, ValueError):
+            return {"success": False, "error": "Alcance RH invalido"}
+        if not allowed:
+            return {"success": False, "error": "Sin sucursales autorizadas"}
+    scope = ""
+    parameters = (identifier,)
+    if allowed is not None:
+        scope = " AND c.SucursalID IN (" + ",".join("%s" for _ in allowed) + ")"
+        parameters += tuple(allowed)
     query = """
-        UPDATE RH_Reloj_Checador
-        SET Validado_Gerencia = 1
-        WHERE CheckID = %s
-    """
-    
-    execute_hub_query_params(server, query, (id_safe,))
-    
-    return {"success": True}
+        UPDATE r SET Validado_Gerencia = 1
+        OUTPUT INSERTED.CheckID
+        FROM RH_Reloj_Checador AS r
+        INNER JOIN RH_Colaboradores_Expediente AS c ON c.ColaboradorID = r.ColaboradorID
+        WHERE r.CheckID = %s
+    """ + scope
+    rows = execute_hub_query_params(server, query, parameters)
+    if rows and any(row.get("CheckID") is not None for row in rows):
+        return {"success": True}
+    return {"success": False, "error": "Registro inexistente o fuera de alcance"}
 
 
 
