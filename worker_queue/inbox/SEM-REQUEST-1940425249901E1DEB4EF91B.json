@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/modules/worker_ingress/service.py",
+          "backend/modules/worker_ingress/semantic_capabilities.py"
+        ],
+        "search_terms": [
+          "resolve_go_context",
+          "last_gate_certified",
+          "next_allowed_gate",
+          "real_implementation_percent",
+          "semantic_fields",
+          "source_result"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-1940425249901E1DEB4EF91B",
+  "mode": "READ_ONLY",
+  "objective": "Completar la evidencia complementaria que no cubrió la auditoría previa: inspeccionar exclusivamente el resolver de GO context y las capacidades de Worker Ingress para establecer la procedencia canónica de los seis campos semánticos faltantes. No volver a auditar worker_result_semantic_extract.py, no modificar archivos ni resultados históricos, no ejecutar Gate 3 y no tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "PRIMARY_INDUSTRIES",
+    "conflict_domains": [
+      "PRIMARY_INDUSTRIES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
