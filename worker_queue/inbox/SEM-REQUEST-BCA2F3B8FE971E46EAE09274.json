@@ -1,0 +1,45 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 25,
+        "paths": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "rh_integridad",
+          "integridad",
+          "GATE_AUTHORIZATION_LIFECYCLE"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-BCA2F3B8FE971E46EAE09274",
+  "mode": "READ_ONLY",
+  "objective": "Gate R4 RH Integridad: verificar hashes actuales y ownership de componentes RH/Worker vinculados al consentimiento original recuperado, sobre HEAD convergente, usando solo READ_ONLY y sin repetir forensics certificados; reportar diferencias verificables y si existen datos suficientes para reautorizar. No modificar ni reemitir consentimiento.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
