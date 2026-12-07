@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "include_handoff_triage": true
+      },
+      "type": "autonomous_engineering_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "WK-MULTIDOMAIN-BACKLOG-RECOVERY-AUDIT-R1-20261207",
+  "mode": "READ_ONLY",
+  "objective": "Auditoria canonica READ_ONLY de desbloqueo multidominio Universal Worker V4 (WK-MULTIDOMAIN-BACKLOG-RECOVERY-V1): verificar convergencia runtime, estado de cola, handoffs pendientes, reservas, contratos PREPARED_CHANGE_LIFECYCLE/HANDOFF_SUCCESSOR_ID_FIELDS_INVALID/SQL_MIGRATION_AUTHORIZATION sin modificar codigo ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "wk-multidomain-backlog-recovery-v1",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
