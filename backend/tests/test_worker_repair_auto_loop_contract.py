@@ -208,6 +208,7 @@ def test_auto_loop_registers_learned_capability_only_after_certified_audit(
     assert first["action"] == "AUDITED"
     assert first["certified"] is True
     assert first["state"] == "CERTIFIED"
+    assert first["knowledge_lesson_registration"]["status"] == "CAUSAL_EVIDENCE_REQUIRED"
     assert (
         first["learned_capability_registration"]["status"]
         == "REGISTERED"

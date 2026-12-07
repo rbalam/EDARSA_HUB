@@ -466,6 +466,71 @@ def _register_certified_repair_capability(
     )
 
 
+def record_certified_repair_lesson(incident_id: str) -> dict[str, Any]:
+    """Capture exact curated causal knowledge only after independent repair audit."""
+    from hashlib import sha256
+    from tools.mirror_sync.worker_maintenance_history_readonly import verified_knowledge_lessons
+
+    def outcome(status: str, **details: Any) -> dict[str, Any]:
+        return {"status": status, **details, "production_touched": False}
+
+    incident = maintenance.read_runtime_incident(incident_id)
+    if incident is None or incident.state != "CERTIFIED" or incident.production_touched is not False:
+        return outcome("INCIDENT_NOT_CERTIFIED")
+    source = str(incident.source_job_id or "").strip()
+    repair = str(incident.repair_job_id or "").strip()
+    signature = str(incident.problem_signature or "").strip().upper()
+    commit = str(incident.repair_commit_sha or "").strip().lower()
+    if not source or not repair or source == repair or not signature or not re.fullmatch(r"[0-9a-f]{40}", commit):
+        return outcome("CAUSAL_EVIDENCE_REQUIRED")
+    matches = [
+        lesson for lesson in CANONICAL_KNOWLEDGE_LESSONS
+        if lesson.get("certification") == "CERTIFIED"
+        and lesson.get("production_touched") is False
+        and lesson.get("source_job_id") == source
+        and lesson.get("certified_repair_job_id") == repair
+        and str(lesson.get("problem_signature") or "").upper() == signature
+        and lesson.get("certified_commit_sha") == commit
+    ]
+    if len(matches) != 1:
+        return outcome("CAUSAL_EVIDENCE_REQUIRED" if not matches else "CAUSAL_EVIDENCE_AMBIGUOUS")
+    curated = matches[0]
+    fields = ("failure_class", "root_cause", "reusable_guardrail", "prevention_rule")
+    if not all(isinstance(curated.get(key), str) and curated[key].strip() for key in fields):
+        return outcome("CAUSAL_EVIDENCE_REQUIRED")
+    digest = sha256(f"{source}|{repair}|{signature}".encode("utf-8")).hexdigest()[:32].upper()
+    lesson_id = f"LESSON-VERIFIED-{digest}"
+    try:
+        existing = [
+            row for row in verified_knowledge_lessons(DYNAMIC_LESSONS_DIR.parent.parent)
+            if row.get("source_job_id") == source and row.get("certified_repair_job_id") == repair
+        ]
+        if existing:
+            if any(
+                row.get("certified_commit_sha") == commit
+                and row.get("problem_signature") == signature
+                and all(row.get(key) == curated[key] for key in fields)
+                and row.get("lesson_id")
+                for row in existing
+            ):
+                return outcome("ALREADY_RECORDED")
+            return outcome("CAUSAL_EVIDENCE_CONFLICT")
+        saved = record_dynamic_knowledge_lesson(
+            lesson_id=lesson_id,
+            failure_class=curated["failure_class"],
+            problem_signature=signature,
+            root_cause=curated["root_cause"],
+            source_job_id=source,
+            certified_repair_job_id=repair,
+            reusable_guardrail=curated["reusable_guardrail"],
+            prevention_rule=curated["prevention_rule"],
+            certified_commit_sha=commit,
+        )
+    except (OSError, ValueError, TypeError):
+        return outcome("REGISTRATION_FAILED_CLOSED")
+    return outcome("RECORDED", lesson_id=saved["lesson_id"])
+
+
 def _advance_bound_repair(
     incident_id: str,
     repair_job_id: str,
@@ -574,6 +639,13 @@ def _advance_bound_repair(
                 "status": "REGISTRATION_FAILED_CLOSED",
                 "reason": f"{type(exc).__name__}:{exc}",
                 "production_touched": False,
+            }
+
+        try:
+            response["knowledge_lesson_registration"] = record_certified_repair_lesson(incident_id)
+        except Exception:
+            response["knowledge_lesson_registration"] = {
+                "status": "REGISTRATION_FAILED_CLOSED", "production_touched": False,
             }
 
     return response

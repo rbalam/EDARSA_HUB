@@ -137,7 +137,7 @@ def test_sustained_autonomy_window_is_strictly_non_compensatory(tmp_path: Path) 
 
 
 
-def test_knowledge_lesson_count_requires_certified_incident_and_result(tmp_path: Path) -> None:
+def test_knowledge_lesson_count_requires_certified_incident_and_result(tmp_path: Path, monkeypatch) -> None:
     from hashlib import sha256
     from tools.mirror_sync.worker_maintenance_history_readonly import count_verified_knowledge_lessons
 
@@ -180,6 +180,26 @@ def test_knowledge_lesson_count_requires_certified_incident_and_result(tmp_path:
     from tools.mirror_sync import worker_repair_auto_loop as auto_loop
     import pytest
     lessons_dir = tmp_path / "maintenance" / "knowledge_lessons"
+    # Curated evidence must match the actual incident, repair and commit.
+    with monkeypatch.context() as mp:
+        mp.setattr(auto_loop.maintenance, "INCIDENT_DIR", tmp_path / "maintenance" / "incidents")
+        mp.setattr(auto_loop, "DYNAMIC_LESSONS_DIR", lessons_dir)
+        assert auto_loop.record_certified_repair_lesson("INC-ONE")["status"] == "CAUSAL_EVIDENCE_REQUIRED"
+        (lessons_dir / "LESSON-ONE.json").unlink()
+        curated = {**lesson, "lesson_id": "LESSON-CURATED-TEST", "failure_class": "TEST_FAILURE",
+                   "root_cause": "Regression", "reusable_guardrail": "Existing test",
+                   "prevention_rule": "Keep regression test"}
+        mp.setattr(auto_loop, "CANONICAL_KNOWLEDGE_LESSONS", ({**curated, "certified_commit_sha": "d" * 40},))
+        assert auto_loop.record_certified_repair_lesson("INC-ONE")["status"] == "CAUSAL_EVIDENCE_REQUIRED"
+        assert not list(lessons_dir.glob("*.json"))
+        mp.setattr(auto_loop, "CANONICAL_KNOWLEDGE_LESSONS", (curated,))
+        captured = auto_loop.record_certified_repair_lesson("INC-ONE")
+        assert captured["status"] == "RECORDED"
+        assert auto_loop.record_certified_repair_lesson("INC-ONE")["status"] == "ALREADY_RECORDED"
+        assert len(list(lessons_dir.glob("*.json"))) == 1
+        assert count_verified_knowledge_lessons(tmp_path) == 1
+        (lessons_dir / (captured["lesson_id"] + ".json")).unlink()
+    write("maintenance/knowledge_lessons/LESSON-ONE.json", lesson)
     kwargs = dict(lesson_id="LESSON-VERIFIED", failure_class="TEST_FAILURE", problem_signature="SIG:TEST",
                   root_cause="Regression", source_job_id=source, certified_repair_job_id=repair,
                   reusable_guardrail="Existing test", prevention_rule="Keep regression test",
