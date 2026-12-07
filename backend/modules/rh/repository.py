@@ -1355,7 +1355,8 @@ def query_registrar_asistencia(
     server: Dict,
     colaborador_id: int,
     tipo_registro: str,
-    geolocalizacion: Optional[str] = None
+    geolocalizacion: Optional[str] = None,
+    allowed_sucursal_ids: Optional[List[int]] = None,
 ) -> Dict[str, Any]:
     """
     Registra una entrada o salida en el reloj checador.
@@ -1369,19 +1370,29 @@ def query_registrar_asistencia(
     
     Tabla: RH_Reloj_Checador
     """
+    allowed = None
+    if allowed_sucursal_ids is not None:
+        try:
+            allowed = sorted({int(x) for x in allowed_sucursal_ids if int(x) > 0})
+        except (ValueError, TypeError):
+            return {"success": False, "error_code": "COLABORADOR_NO_AUTORIZADO"}
+        if not allowed:
+            return {"success": False, "error_code": "COLABORADOR_NO_AUTORIZADO"}
+    scope_where = ""
+    scope_params = ()
+    if allowed is not None:
+        scope_where = " AND c.SucursalID IN (" + ",".join("%s" for _ in allowed) + ")"
+        scope_params = tuple(allowed)
     query = """
-        INSERT INTO RH_Reloj_Checador 
+        INSERT INTO RH_Reloj_Checador
         (ColaboradorID, Tipo_Registro, FechaHora, Geolocalizacion, Validado_Gerencia)
         OUTPUT INSERTED.CheckID
-        VALUES (%s, %s, GETDATE(), %s, 0)
-    """
-    
-    params = (
-        int(colaborador_id),
-        tipo_registro,
-        geolocalizacion  # Puede ser None, SQL lo manejará como NULL
-    )
-    
+        SELECT c.ColaboradorID, %s, GETDATE(), %s, 0
+        FROM RH_Colaboradores_Expediente AS c
+        WHERE c.ColaboradorID = %s AND c.Colaborador_Activo = 1
+    """ + scope_where
+    params = (tipo_registro, geolocalizacion, int(colaborador_id)) + scope_params
+
     result = execute_hub_query_params(server, query, params)
     
     if result and len(result) > 0:
@@ -1393,7 +1404,7 @@ def query_registrar_asistencia(
     return {
         "success": False,
         "check_id": None,
-        "error": "No se pudo registrar la asistencia"
+        "error_code": "COLABORADOR_NO_AUTORIZADO"
     }
 
 

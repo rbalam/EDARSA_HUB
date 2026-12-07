@@ -697,7 +697,10 @@ async def rrhh_registrar_asistencia(
     
     Requiere autenticación.
     """
-    return await rh_asistencia_service.registrar_asistencia(body)
+    allowed_sucursal_ids = await resolve_rh_allowed_sucursal_ids(current_user)
+    return await rh_asistencia_service.registrar_asistencia(
+        body, allowed_sucursal_ids=allowed_sucursal_ids
+    )
 
 
 @router.put("/asistencia/{check_id}/validar")

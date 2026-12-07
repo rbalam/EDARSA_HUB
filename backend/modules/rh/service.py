@@ -1037,7 +1037,9 @@ class RHAsistenciaService:
             "limit": result.get("limit", limit)
         }
     
-    async def registrar_asistencia(self, data: AsistenciaCreate) -> Dict[str, Any]:
+    async def registrar_asistencia(
+        self, data: AsistenciaCreate, allowed_sucursal_ids: Optional[List[int]] = None
+    ) -> Dict[str, Any]:
         """
         Registra una entrada o salida.
         
@@ -1046,16 +1048,26 @@ class RHAsistenciaService:
         - El tipo_registro ya fue validado por Pydantic (Entrada/Salida)
         - La geolocalización es opcional sin formato forzado
         """
+        if allowed_sucursal_ids is not None:
+            try:
+                allowed_sucursal_ids = sorted({int(x) for x in allowed_sucursal_ids if int(x) > 0})
+            except (ValueError, TypeError):
+                raise HTTPException(status_code=403, detail="Alcance RH inválido")
+            if not allowed_sucursal_ids:
+                raise HTTPException(status_code=403, detail="Sin sucursales RH autorizadas")
         server = await self._get_server()
         
         result = query_registrar_asistencia(
             server,
             colaborador_id=data.colaborador_id,
             tipo_registro=data.tipo_registro,
-            geolocalizacion=data.geolocalizacion
+            geolocalizacion=data.geolocalizacion,
+            allowed_sucursal_ids=allowed_sucursal_ids,
         )
         
         if not result.get("success"):
+            if result.get("error_code") == "COLABORADOR_NO_AUTORIZADO":
+                raise HTTPException(status_code=403, detail="Colaborador fuera del alcance RH")
             raise HTTPException(
                 status_code=500,
                 detail=result.get("error", "Error al registrar asistencia")
