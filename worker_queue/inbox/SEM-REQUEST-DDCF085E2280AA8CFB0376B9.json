@@ -1,0 +1,54 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/modules/integrations_center/communications_routes.py",
+          "backend/modules/catalogo_ampliado/repository.py",
+          "backend/modules/catalogo_ampliado/external_delivery.py",
+          "backend/modules/fase2_operativo/services/tarea_service.py",
+          "backend/modules/fase2_operativo/services/sla_service.py",
+          "backend/modules/comercial/crm_router.py"
+        ],
+        "search_terms": [
+          "ensure_canonical_task_for_alert",
+          "Sistema_Tareas",
+          "registrar_actividad",
+          "CRM_Actividades",
+          "notify_sla_warning",
+          "dispatch_external_alert",
+          "list_providers",
+          "crear_tarea"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-DDCF085E2280AA8CFB0376B9",
+  "mode": "READ_ONLY",
+  "objective": "COMMUNICATIONS G1: identificar puntos exactos de integración existentes para contrato de compromisos a tareas, alertas y actividades especializadas: firmas y hashes de los adaptadores de notificaciones, tareas canónicas y CRM. Alcance nuevo, no repetir auditoría de reuniones ni del Worker; verificar ownership y anclajes de implementación sobre HEAD actual, sin cambios.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMMUNICATIONS",
+    "conflict_domains": [
+      "COMMUNICATIONS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
