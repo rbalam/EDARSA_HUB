@@ -1,0 +1,39 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "source_result": {
+          "branch": "worker/results",
+          "path": "worker_queue/results/SEM-REQUEST-D59A5BEEFF798E78259C2A85.json"
+        }
+      },
+      "type": "worker_result_semantic_extract"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-EA14451B654BF4DF87238423",
+  "mode": "READ_ONLY",
+  "objective": "Reutilizar la evidencia terminal de FIN_DOCUMENT_EDITION G3B SQL ARTIFACTS R2 integrada y certificada, SEM-REQUEST-D59A5BEEFF798E78259C2A85; extraer sin repetir implementacion los datos semanticos de cambio G3B para evaluar si es aditivo, compatible con base SQL EDARSAHUB compartida Preview/Produccion, sin inferir autorizacion para ejecutar sobre esa base. El usuario confirma que procesos operativos siguen en SoftRestaurant y MPRO. READ_ONLY, no ejecutar SQL, ni publicar infraestructura nueva, ni tocar Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_DOCUMENT_EDITION",
+    "conflict_domains": [
+      "FIN_DOCUMENT_EDITION"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
