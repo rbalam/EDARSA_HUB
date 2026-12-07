@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/modules/primary/",
+          "backend/modules/hospitality/"
+        ],
+        "search_terms": [
+          "Animal",
+          "Especie",
+          "Raza",
+          "UnidadProductivaRelacionada",
+          "Inventario_Existencias",
+          "Reserva",
+          "Experiencia"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-A1081B8057F46BD9B78BA7A0",
+  "mode": "READ_ONLY",
+  "objective": "PRIMARY-HOSPITALITY Agroturismo — resolución semántica READ_ONLY de alcance reducido para el handoff existente. Inspeccionar solo los módulos propietarios Primary y Hospitality, excluir tests generales para impedir truncamiento. Identificar archivos y símbolos concretos realmente implementados; diferenciar explícitamente CANONICAL DESIGN de IMPLEMENTED. Verificar si Primary tiene modelo/código biológico-productivo y si Hospitality tiene implementación de experiencias/reservas/cupos; documentar la frontera semántica apoyándose en el Gate Primary certificado ya existente, sin repetir dicho Gate. Confirmar que Inventarios, terceros, Finanzas, Documentos, RRHH y RBAC no se duplican. Entregar evidencia breve, íntegra y no truncada por cada criterio del handoff HO-HOSPITALITY-PRIMARY-DA86982B43B9FDD0. Sin cambios de código, SQL ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "PRIMARY",
+    "conflict_domains": [
+      "PRIMARY"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
