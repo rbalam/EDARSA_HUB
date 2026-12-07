@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "include_handoff_triage": true
+      },
+      "type": "autonomous_engineering_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-640FE27D31ECE53CA6C4140E",
+  "mode": "READ_ONLY",
+  "objective": "COMERCIAL_POS Comandero POS3 G4 - TRIAGE ACOTADO DE CONTINUIDAD, NO REAUDITORIA. Reutilizar handoff HO-VENTASCOMERCIA-COMERCIALPOS-2B3168D9D57D2F6E y evidencias existentes. Se verifico en HEAD 3af3fa118703ebd73f159ff37f5c8f210e557a6f que frontend/src/pages/satelites/ComanderoPage.jsx sigue siendo pantalla informativa con KPIs fijos; backend/modules/edge/comandero_local_core.py mantiene cola sqlite offline local; gestor_sincronizacion_rafagas.py solo envia rrr_attribution a /api/rrr/attribution/transactions (no es ingreso de comandas); backend/modules/edge/servidor_local_contingencia.py tiene receptor LAN offline; backend/modules/edge/orquestador_kds_core.py consume una tabla local de recetas. Determinar estado exacto del desbloqueo canónico G4, por qué NO_FUNCTIONAL_IMPLEMENTATION_GATE_CERTIFIED y NO_EXPLICIT_MUTATION_AUTHORIZATION; proponer un único siguiente paso verificable para preparación de cambio mínimo: ingreso de comanda canónica con autenticacion/RBAC, idempotencia, SQL oficial y pruebas E2E. Nunca modificar Producción ni código, no crear handoffs ni repetir auditorías certificadas, no confundir RRR/COA con POS.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_POS",
+    "conflict_domains": [
+      "COMERCIAL_POS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
