@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 80,
+        "paths": [
+          "tools/mirror_sync/gate_chain_controller.py",
+          "tools/mirror_sync/gate_chain_reconciler.py"
+        ],
+        "search_terms": [
+          "gate_chains",
+          "enabled",
+          "bounded_context",
+          "chain_id",
+          "gate_dependencies",
+          "resolve_go_context"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F8E52D3DF364C587C1D225D9",
+  "mode": "READ_ONLY",
+  "objective": "Determinar, mediante inspección READ_ONLY del controlador y reconciliador canónicos, cómo se descubren las cadenas Gate habilitadas por dominio y por qué PRIMARY_INDUSTRIES devuelve chain_id=null y gate_dependencies=[]; identificar si existe configuración de cadena existente sin crear ni modificar una. No repetir auditorías previas de Worker Ingress ni extractor semántico.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "PRIMARY_INDUSTRIES",
+    "conflict_domains": [
+      "PRIMARY_INDUSTRIES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
