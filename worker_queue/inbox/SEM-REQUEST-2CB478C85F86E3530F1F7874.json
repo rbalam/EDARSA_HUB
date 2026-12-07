@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 35,
+        "paths": [
+          "backend/core/connections/",
+          "backend/core/sql_first/"
+        ],
+        "search_terms": [
+          "SOFTRESTAURANT_PRO",
+          "softrestaurant12",
+          "HRLectura",
+          "EDARSAHUB_MIGRATION",
+          "get_sql_connection",
+          "isolation",
+          "sql_environment_isolation"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-2CB478C85F86E3530F1F7874",
+  "mode": "READ_ONLY",
+  "objective": "Auditoria focalizada READ_ONLY sobre el nuevo candidato de infraestructura existente PRUEBAS SOFTRESTAURANT mostrado por el usuario (SOFTRESTAURANT_PRO, softrestaurant12, login HRLectura): identificar en codigo canonico factories y controles de aislamiento/identidad de SQL DEV, si se confunde una conexion de sistema externo con destino de migraciones EDARSAHUB G3B, y evidencias faltantes. Reutilizar el handoff HO-FINDOCUMENTEDI-SQLCONNECTIONS-93DFB1F7B018CEE5 y auditorias previas; no certificar aislamiento por nombre PRUEBAS ni ejecutar DDL/DML, consultar SQL externo, manejar secretos, modificar Produccion o crear infraestructura.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SQL_CONNECTIONS_8OF10",
+    "conflict_domains": [
+      "SQL_CONNECTIONS_8OF10"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
