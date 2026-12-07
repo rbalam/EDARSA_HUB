@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 50,
+        "paths": [
+          "frontend/src/pages/Servidores.js",
+          "backend/core/server_registry.py",
+          "backend/tests/test_frente1_servidores_mpro_api_local_contract.py"
+        ],
+        "search_terms": [
+          "toggleVisibilidadOperaciones",
+          "visible_en_operaciones",
+          "get_server_by_id",
+          "update_server",
+          "_get_server_by_id_from_sql",
+          "mongodb_id",
+          "NOT_FOUND",
+          "SERVIDORES_EDITAR"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-FA4624D72CF3703241EE41F5",
+  "mode": "READ_ONLY",
+  "objective": "Diagnóstico P0 READ_ONLY error 404 Servidor no encontrado al desactivar Visible en Operaciones en todos los SQL servidores. Comparar frontend toggle PUT /servers/{id} y core/server_registry SQL list vs get_server_by_id incl active, UUID/mongodb_id, errores ocultos y permisos; backend/server.py fue leído por inspección GitHub, no volver a leer ruta fuera de alcance Worker. No cambios.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
