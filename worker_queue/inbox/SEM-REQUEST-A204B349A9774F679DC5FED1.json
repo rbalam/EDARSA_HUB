@@ -1,0 +1,54 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/core/config/edarsahub_config.py",
+          "backend/core/pool.py"
+        ],
+        "search_terms": [
+          "EDARSAHUB",
+          "SQL_SERVER",
+          "SQL_HOST",
+          "SQL_DATABASE",
+          "DATABASE",
+          "DB_NAME",
+          "DB_SERVER",
+          "DEV",
+          "PRODUCTION",
+          "MIGRATION",
+          "ENVIRONMENT",
+          "get_sql_connection"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-A204B349A9774F679DC5FED1",
+  "mode": "READ_ONLY",
+  "objective": "Acreditacion READ_ONLY del contrato que selecciona servidor y base SQL para EDARSAHUB Preview/Desarrollo, en codigo de configuracion canonico aun no incluido en audit SEM-REQUEST-2CB478C85F86E3530F1F7874. Verificar si se separan destinos DEV/PROD, nombre de variables sin valores, logica fail-closed y si existe identidad efectiva de destino o hace falta inspeccion runtime DBA. No leer secretos, no SQL LIVE ni DDL/DML, no alterar Produccion ni repetir auditorias previas. Relacionar hallazgos con handoff FIN_DOCUMENT_EDITION G3B HO-FINDOCUMENTEDI-SQLCONNECTIONS-93DFB1F7B018CEE5.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SQL_CONNECTIONS_8OF10",
+    "conflict_domains": [
+      "SQL_CONNECTIONS_8OF10"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
