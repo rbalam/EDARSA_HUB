@@ -2363,6 +2363,17 @@ register_sql_readonly_profile(
 )
 register_sql_readonly_profile(
     SqlReadonlyProfile(
+        profile_code="RH_ASISTENCIA_GERENCIA_RBAC_EXACT",
+        description="Perfil SQL sellado de solo lectura: existencia de recursos_humanos.VALIDAR y asignaciones agregadas por rol, sin PII.",
+        bounded_contexts=("SEC_RBAC",),
+        queries=(
+            {"name": "rh_asistencia_modulo_accion", "sql": "SELECT (SELECT COUNT_BIG(*) FROM dbo.Usuario_Modulos WHERE LOWER(CodigoModulo) = 'recursos_humanos' AND Activo = 1) AS ModulosActivos, (SELECT COUNT_BIG(*) FROM dbo.Usuario_Acciones WHERE UPPER(CodigoAccion) = 'VALIDAR' AND Activo = 1) AS AccionesActivas"},
+            {"name": "rh_asistencia_roles_validar", "sql": "SELECT r.CodigoRol, r.NivelJerarquia, MAX(CASE WHEN ISNULL(m.Activo,0)=1 AND ISNULL(a.Activo,0)=1 AND ISNULL(prm.Activo,0)=1 AND ISNULL(prm.Permitido,0)=1 THEN 1 ELSE 0 END) AS PermisoDirectoConcedido, MAX(CASE WHEN ISNULL(m.Activo,0)=1 AND ISNULL(a.Activo,0)=1 AND ISNULL(prm.Activo,0)=1 AND ISNULL(prm.Permitido,1)=0 THEN 1 ELSE 0 END) AS DenegacionExplicita, COUNT_BIG(DISTINCT CASE WHEN ISNULL(ura.Activo,0)=1 AND ISNULL(u.Activo,0)=1 THEN u.UsuarioID ELSE NULL END) AS UsuariosAsignadosActivos FROM dbo.Usuario_Roles AS r LEFT JOIN dbo.Usuario_Modulos AS m ON LOWER(m.CodigoModulo)='recursos_humanos' LEFT JOIN dbo.Usuario_Acciones AS a ON UPPER(a.CodigoAccion)='VALIDAR' LEFT JOIN dbo.Usuario_PermisosRolModulo AS prm ON prm.RolID=r.RolID AND prm.ModuloID=m.ModuloID AND prm.AccionID=a.AccionID LEFT JOIN dbo.Usuario_RolesAsignacion AS ura ON ura.RolID=r.RolID LEFT JOIN dbo.Usuario_Catalogo AS u ON u.UsuarioID=ura.UsuarioID WHERE r.Activo=1 GROUP BY r.CodigoRol,r.NivelJerarquia ORDER BY r.NivelJerarquia DESC,r.CodigoRol"},
+        ),
+    )
+)
+register_sql_readonly_profile(
+    SqlReadonlyProfile(
         profile_code="SEC_RBAC_PERMISSION_MATRIX",
         description="Auditoria sellada de permisos efectivos RBAC, jerarquia de roles e identidad publica activa.",
         bounded_contexts=("SEC_RBAC", "AUTH_RBAC", "SEGURIDAD"),
