@@ -1,0 +1,81 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "@router.post(\"/asistencia\")\nasync def rrhh_registrar_asistencia(\n    body: AsistenciaCreate,\n    current_user: Dict = Depends(get_current_user)\n):\n    \"\"\"\n    Registra una entrada o salida.\n    \n    Campos requeridos:\n    - colaborador_id: ID del colaborador\n    - tipo_registro: \"Entrada\" o \"Salida\" (validado)\n    \n    Campos opcionales:\n    - geolocalizacion: Coordenadas GPS (sin formato forzado)\n    \n    LÓGICA DE NEGOCIO:\n    - NO se validan duplicados de entrada/salida en el mismo día\n    - Validado_Gerencia se inicializa en 0 (pendiente)\n    \n    Requiere autenticación.\n    \"\"\"\n    return await rh_asistencia_service.registrar_asistencia(body)\n\n\n",
+      "path": "backend/modules/rh/routes.py",
+      "replacement": "@router.post(\"/asistencia\")\nasync def rrhh_registrar_asistencia(\n    body: AsistenciaCreate,\n    current_user: Dict = Depends(get_current_user)\n):\n    \"\"\"\n    Registra una entrada o salida.\n    \n    Campos requeridos:\n    - colaborador_id: ID del colaborador\n    - tipo_registro: \"Entrada\" o \"Salida\" (validado)\n    \n    Campos opcionales:\n    - geolocalizacion: Coordenadas GPS (sin formato forzado)\n    \n    LÓGICA DE NEGOCIO:\n    - NO se validan duplicados de entrada/salida en el mismo día\n    - Validado_Gerencia se inicializa en 0 (pendiente)\n    \n    Requiere autenticación.\n    \"\"\"\n    allowed_sucursal_ids = await resolve_rh_allowed_sucursal_ids(current_user)\n    return await rh_asistencia_service.registrar_asistencia(\n        body, allowed_sucursal_ids=allowed_sucursal_ids\n    )\n\n\n",
+      "source_sha256": "2c4f58c414baae24c327661ced470a7775b1f90a37afa580cc7242c9a1db22a4",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    async def registrar_asistencia(self, data: AsistenciaCreate) -> Dict[str, Any]:\n        \"\"\"\n        Registra una entrada o salida.\n        \n        LÓGICA DE NEGOCIO INTACTA:\n        - NO se validan duplicados de entrada/salida en el mismo día\n        - El tipo_registro ya fue validado por Pydantic (Entrada/Salida)\n        - La geolocalización es opcional sin formato forzado\n        \"\"\"\n        server = await self._get_server()\n        \n        result = query_registrar_asistencia(\n            server,\n            colaborador_id=data.colaborador_id,\n            tipo_registro=data.tipo_registro,\n            geolocalizacion=data.geolocalizacion\n        )\n        \n        if not result.get(\"success\"):\n            raise HTTPException(\n                status_code=500,\n                detail=result.get(\"error\", \"Error al registrar asistencia\")\n            )\n        \n        return {\n            \"success\": True,\n            \"message\": \"Asistencia registrada\",\n            \"check_id\": result.get(\"check_id\")\n        }\n    \n",
+      "path": "backend/modules/rh/service.py",
+      "replacement": "    async def registrar_asistencia(\n        self, data: AsistenciaCreate, allowed_sucursal_ids: Optional[List[int]] = None\n    ) -> Dict[str, Any]:\n        \"\"\"\n        Registra una entrada o salida.\n        \n        LÓGICA DE NEGOCIO INTACTA:\n        - NO se validan duplicados de entrada/salida en el mismo día\n        - El tipo_registro ya fue validado por Pydantic (Entrada/Salida)\n        - La geolocalización es opcional sin formato forzado\n        \"\"\"\n        if allowed_sucursal_ids is not None:\n            try:\n                allowed_sucursal_ids = sorted({int(x) for x in allowed_sucursal_ids if int(x) > 0})\n            except (ValueError, TypeError):\n                raise HTTPException(status_code=403, detail=\"Alcance RH inválido\")\n            if not allowed_sucursal_ids:\n                raise HTTPException(status_code=403, detail=\"Sin sucursales RH autorizadas\")\n        server = await self._get_server()\n        \n        result = query_registrar_asistencia(\n            server,\n            colaborador_id=data.colaborador_id,\n            tipo_registro=data.tipo_registro,\n            geolocalizacion=data.geolocalizacion,\n            allowed_sucursal_ids=allowed_sucursal_ids,\n        )\n        \n        if not result.get(\"success\"):\n            if result.get(\"error_code\") == \"COLABORADOR_NO_AUTORIZADO\":\n                raise HTTPException(status_code=403, detail=\"Colaborador fuera del alcance RH\")\n            raise HTTPException(\n                status_code=500,\n                detail=result.get(\"error\", \"Error al registrar asistencia\")\n            )\n        \n        return {\n            \"success\": True,\n            \"message\": \"Asistencia registrada\",\n            \"check_id\": result.get(\"check_id\")\n        }\n    \n",
+      "source_sha256": "d0b7c532536acd95e7586eb5ad37901d55431dc6a5f6639dca1a2ffb9cb8868a",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def query_registrar_asistencia(\n    server: Dict,\n    colaborador_id: int,\n    tipo_registro: str,\n    geolocalizacion: Optional[str] = None\n) -> Dict[str, Any]:\n    \"\"\"\n    Registra una entrada o salida en el reloj checador.\n    \n    PARÁMETROS NATIVOS: colaborador_id (int), tipo_registro, geolocalizacion\n    \n    LÓGICA DE NEGOCIO INTACTA (FASE 6E-B):\n    - NO se validan duplicados de entrada/salida en el mismo día\n    - El sistema actual permite múltiples registros del mismo tipo\n    - Validado_Gerencia se inicializa en 0 (pendiente de validación)\n    \n    Tabla: RH_Reloj_Checador\n    \"\"\"\n    query = \"\"\"\n        INSERT INTO RH_Reloj_Checador \n        (ColaboradorID, Tipo_Registro, FechaHora, Geolocalizacion, Validado_Gerencia)\n        OUTPUT INSERTED.CheckID\n        VALUES (%s, %s, GETDATE(), %s, 0)\n    \"\"\"\n    \n    params = (\n        int(colaborador_id),\n        tipo_registro,\n        geolocalizacion  # Puede ser None, SQL lo manejará como NULL\n    )\n    \n    result = execute_hub_query_params(server, query, params)\n    \n    if result and len(result) > 0:\n        return {\n            \"success\": True,\n            \"check_id\": result[0].get(\"CheckID\")\n        }\n    \n    return {\n        \"success\": False,\n        \"check_id\": None,\n        \"error\": \"No se pudo registrar la asistencia\"\n    }\n\n",
+      "path": "backend/modules/rh/repository.py",
+      "replacement": "def query_registrar_asistencia(\n    server: Dict,\n    colaborador_id: int,\n    tipo_registro: str,\n    geolocalizacion: Optional[str] = None,\n    allowed_sucursal_ids: Optional[List[int]] = None,\n) -> Dict[str, Any]:\n    \"\"\"\n    Registra una entrada o salida en el reloj checador.\n    \n    PARÁMETROS NATIVOS: colaborador_id (int), tipo_registro, geolocalizacion\n    \n    LÓGICA DE NEGOCIO INTACTA (FASE 6E-B):\n    - NO se validan duplicados de entrada/salida en el mismo día\n    - El sistema actual permite múltiples registros del mismo tipo\n    - Validado_Gerencia se inicializa en 0 (pendiente de validación)\n    \n    Tabla: RH_Reloj_Checador\n    \"\"\"\n    allowed = None\n    if allowed_sucursal_ids is not None:\n        try:\n            allowed = sorted({int(x) for x in allowed_sucursal_ids if int(x) > 0})\n        except (ValueError, TypeError):\n            return {\"success\": False, \"error_code\": \"COLABORADOR_NO_AUTORIZADO\"}\n        if not allowed:\n            return {\"success\": False, \"error_code\": \"COLABORADOR_NO_AUTORIZADO\"}\n    scope_where = \"\"\n    scope_params = ()\n    if allowed is not None:\n        scope_where = \" AND c.SucursalID IN (\" + \",\".join(\"%s\" for _ in allowed) + \")\"\n        scope_params = tuple(allowed)\n    query = \"\"\"\n        INSERT INTO RH_Reloj_Checador\n        (ColaboradorID, Tipo_Registro, FechaHora, Geolocalizacion, Validado_Gerencia)\n        OUTPUT INSERTED.CheckID\n        SELECT c.ColaboradorID, %s, GETDATE(), %s, 0\n        FROM RH_Colaboradores_Expediente AS c\n        WHERE c.ColaboradorID = %s AND c.Colaborador_Activo = 1\n    \"\"\" + scope_where\n    params = (tipo_registro, geolocalizacion, int(colaborador_id)) + scope_params\n\n    result = execute_hub_query_params(server, query, params)\n    \n    if result and len(result) > 0:\n        return {\n            \"success\": True,\n            \"check_id\": result[0].get(\"CheckID\")\n        }\n    \n    return {\n        \"success\": False,\n        \"check_id\": None,\n        \"error_code\": \"COLABORADOR_NO_AUTORIZADO\"\n    }\n\n",
+      "source_sha256": "ba9522f5842dc888c7b23aba49213253aaf01dafc05e35857246aaf958e95b2b",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"RH Gate3A POST: pruebas unitarias de permisos y alcance; no SQL real.\"\"\"\nimport ast\nimport asyncio\nfrom pathlib import Path\nfrom typing import Optional, Dict, List, Any\nfrom types import SimpleNamespace\nimport pytest\nfrom fastapi import HTTPException\nROOT = Path(__file__).resolve().parents[1] / \"modules\" / \"rh\"\ndef node(file, name, typ):\n    tree = ast.parse((ROOT / file).read_text(encoding=\"utf-8\"))\n    return next(n for n in ast.walk(tree) if isinstance(n, typ) and n.name == name)\ndef repository():\n    calls=[]\n    def stub(_s, sql, args):\n        calls.append((sql,args))\n        return [{\"CheckID\": 7}]\n    ns={\"Optional\":Optional,\"Dict\":Dict,\"List\":List,\"Any\":Any,\"execute_hub_query_params\":stub}\n    exec(compile(ast.Module(body=[node(\"repository.py\",\"query_registrar_asistencia\",ast.FunctionDef)],type_ignores=[]),\"repo\",\"exec\"),ns)\n    return ns[\"query_registrar_asistencia\"], calls\ndef test_scoped_insert_active_colaborador_atomic():\n    query,calls=repository()\n    assert query({},8,\"Entrada\",\"gps\",allowed_sucursal_ids=[2,6])[\"check_id\"]==7\n    sql,params=calls[-1]\n    assert \"FROM RH_Colaboradores_Expediente AS c\" in sql\n    assert \"c.Colaborador_Activo = 1\" in sql\n    assert \"c.SucursalID IN (%s,%s)\" in sql\n    assert params==(\"Entrada\",\"gps\",8,2,6)\ndef test_denies_empty_invalid_scope():\n    query,calls=repository()\n    assert query({},8,\"Salida\",allowed_sucursal_ids=[])[\"error_code\"]==\"COLABORADOR_NO_AUTORIZADO\"\n    assert query({},8,\"Salida\",allowed_sucursal_ids=[\"bad\"])[\"error_code\"]==\"COLABORADOR_NO_AUTORIZADO\"\n    assert calls==[]\ndef test_route_scope_forwarding():\n    src=(ROOT/\"routes.py\").read_text(encoding=\"utf-8\")\n    fn=node(\"routes.py\",\"rrhh_registrar_asistencia\",ast.AsyncFunctionDef)\n    body=ast.get_source_segment(src,fn)\n    assert \"await resolve_rh_allowed_sucursal_ids(current_user)\" in body\n    assert \"allowed_sucursal_ids=allowed_sucursal_ids\" in body\ndef test_service_rejects_empty_scope_before_sql():\n    ns={\"Optional\":Optional,\"Dict\":Dict,\"List\":List,\"Any\":Any,\"AsistenciaCreate\":object,\"HTTPException\":HTTPException}\n    exec(compile(ast.Module(body=[node(\"service.py\",\"RHAsistenciaService\",ast.ClassDef)],type_ignores=[]),\"svc\",\"exec\"),ns)\n    with pytest.raises(HTTPException) as err:\n        asyncio.run(ns[\"RHAsistenciaService\"]().registrar_asistencia(SimpleNamespace(colaborador_id=8,tipo_registro=\"Entrada\",geolocalizacion=None),allowed_sucursal_ids=[]))\n    assert err.value.status_code==403\n",
+      "path": "backend/tests/test_rh_asistencia_post_scope_gate3a.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-RH-ASISTENCIA-V1-GATE3A-POST-SCOPE-R2",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/rh/routes.py",
+        "backend/modules/rh/service.py",
+        "backend/modules/rh/repository.py",
+        "backend/tests/test_rh_asistencia_post_scope_gate3a.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_rh_asistencia_post_scope_gate3a.py",
+        "backend/tests/test_rh_asistencia_rbac_gate3a.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-6EC2BDBC832655E84B680708",
+  "mode": "MUTATION",
+  "objective": "Preparar SOLO subcambio POST RH Asistencia Gate3A: inserción SQL acotada a sucursales autorizadas y colaborador activo, sin ventana TOCTOU, pruebas negativas y rollback. No tocar GET ya certificado, PUT gerencial ni Producción. Antes de ejecutar se requiere nuevo consentimiento.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "RH",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "RH"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
