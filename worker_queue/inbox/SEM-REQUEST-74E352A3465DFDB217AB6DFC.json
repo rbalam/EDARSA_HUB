@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "include_handoff_triage": false
+      },
+      "type": "autonomous_engineering_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-74E352A3465DFDB217AB6DFC",
+  "mode": "READ_ONLY",
+  "objective": "Diagnosticar el preflight rechazado SEMANTIC_SOURCE_SHA256_MISMATCH del Gate FIN-MARGENES-USER-CONFIG-UI-GATE1-R3. Comparar el estado de trabajo local de los dos archivos autorizados con HEAD y con los SHA originales del consentimiento. Informar solo rutas, hashes, clasificación tracked/modified/untracked y discrepancias; no revelar contenidos; no modificar archivos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_MARGENES_RBAC",
+    "conflict_domains": [
+      "FIN_MARGENES_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
