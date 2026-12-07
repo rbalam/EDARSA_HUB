@@ -1,0 +1,300 @@
+{
+  "base_sha": "b8fe6b64a3e5ee849e3887f084fe3c51d39fa0fc",
+  "blockers": [],
+  "bridge_verdict": "SOURCE_SEMANTIC_FIELDS_DERIVED_FAIL_CLOSED",
+  "can_emit_semantic_fields_from_source_result": true,
+  "can_read_worker_results_by_blob_sha": true,
+  "can_read_worker_results_by_branch_path": false,
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_SEMANTIC_EXTRACT_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-07T23:04:08Z",
+  "execution_base_sha": "b8fe6b64a3e5ee849e3887f084fe3c51d39fa0fc",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "gate3_allowed": false,
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-EA14451B654BF4DF87238423",
+  "missing_semantic_fields": [],
+  "next_allowed_step": "GATE3_HOLD_PENDING_EXPLICIT_SEMANTIC_FIELDS",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-07T23:04:22Z",
+  "quality_gate": "PASS",
+  "required_runtime_change": null,
+  "runtime_gap_confirmed": false,
+  "schema": "edarsahub.worker-result.v2",
+  "semantic_field_provenance": {
+    "blocking_reason_if_any": {
+      "derivation": "FAIL_CLOSED_DEFAULT",
+      "source_key": null,
+      "status": "MISSING_IN_SOURCE"
+    },
+    "gate3_allowed": {
+      "derivation": "FAIL_CLOSED_DEFAULT",
+      "source_key": null,
+      "status": "MISSING_IN_SOURCE"
+    },
+    "last_gate_certified": {
+      "derivation": "FAIL_CLOSED_DEFAULT",
+      "source_key": null,
+      "status": "MISSING_IN_SOURCE"
+    },
+    "last_gate_executed": {
+      "derivation": "FAIL_CLOSED_DEFAULT",
+      "source_key": null,
+      "status": "MISSING_IN_SOURCE"
+    },
+    "next_allowed_gate": {
+      "derivation": "FAIL_CLOSED_DEFAULT",
+      "source_key": null,
+      "status": "MISSING_IN_SOURCE"
+    },
+    "real_implementation_percent": {
+      "derivation": "FAIL_CLOSED_DEFAULT",
+      "source_key": null,
+      "status": "MISSING_IN_SOURCE"
+    }
+  },
+  "semantic_fields": {
+    "blocking_reason_if_any": "SOURCE_SEMANTIC_FIELDS_MISSING",
+    "gate3_allowed": false,
+    "last_gate_certified": false,
+    "last_gate_executed": "SEM-REQUEST-D59A5BEEFF798E78259C2A85",
+    "next_allowed_gate": "GATE3_HOLD_PENDING_EXPLICIT_SEMANTIC_FIELDS",
+    "real_implementation_percent": null
+  },
+  "semantic_fields_complete": true,
+  "source_blockers": [],
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_certification": "CERTIFIED",
+  "source_explicit_missing_semantic_fields": [
+    "blocking_reason_if_any",
+    "gate3_allowed",
+    "last_gate_certified",
+    "last_gate_executed",
+    "next_allowed_gate",
+    "real_implementation_percent"
+  ],
+  "source_files_changed": [
+    "backend/database/migrations/20261204_002_fin_document_edition_g3b_persistence.sql",
+    "backend/database/migrations/20261204_002_fin_document_edition_g3b_persistence_rollback.sql"
+  ],
+  "source_missing_semantic_fields": [
+    "blocking_reason_if_any",
+    "gate3_allowed",
+    "last_gate_certified",
+    "last_gate_executed",
+    "next_allowed_gate",
+    "real_implementation_percent"
+  ],
+  "source_percent_complete": 100,
+  "source_production_touched": false,
+  "source_quality_gate": "PASS",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "source_result_blob_sha": "b198a92a4f668a3294d0300991ef292ae2771bc7",
+  "source_result_branch": "worker/results",
+  "source_result_commit": "fcc984da2887737df0f732d7c381a58b43bf24b3",
+  "source_result_loader": "git_cat_file:origin/worker/results:worker_queue/results/SEM-REQUEST-D59A5BEEFF798E78259C2A85.json",
+  "source_result_path": "worker_queue/results/SEM-REQUEST-D59A5BEEFF798E78259C2A85.json",
+  "source_result_read_status": "RESULT_READ_OK",
+  "source_result_reader_capability_current_state": "CAN_READ_SOURCE_RESULT_ARTIFACT",
+  "source_result_sha256": "e45e2c0be54b91da6fdf394c2c96b062fe1295c4f92b84ef930d8a60d10c5511",
+  "source_result_size_bytes": 1549,
+  "source_semantic_fields_complete": false,
+  "source_status": "INTEGRATED",
+  "source_work_completion": "COMPLETE",
+  "started_at_utc": "2026-12-07T23:04:08Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE",
+  "worker_result_semantic_evidence": {
+    "bridge_verdict": "SOURCE_SEMANTIC_FIELDS_DERIVED_FAIL_CLOSED",
+    "can_emit_semantic_fields_from_source_result": true,
+    "can_read_worker_results_by_blob_sha": true,
+    "can_read_worker_results_by_branch_path": false,
+    "checks": [
+      {
+        "payload": {
+          "bridge_verdict": "SOURCE_SEMANTIC_FIELDS_DERIVED_FAIL_CLOSED",
+          "can_emit_semantic_fields_from_source_result": true,
+          "can_read_worker_results_by_blob_sha": true,
+          "can_read_worker_results_by_branch_path": false,
+          "gate3_allowed": false,
+          "missing_semantic_fields": [],
+          "mode": "READ_ONLY_WORKER_RESULT_SEMANTIC_EXTRACT",
+          "next_allowed_step": "GATE3_HOLD_PENDING_EXPLICIT_SEMANTIC_FIELDS",
+          "required_runtime_change": null,
+          "runtime_gap_confirmed": false,
+          "semantic_field_provenance": {
+            "blocking_reason_if_any": {
+              "derivation": "FAIL_CLOSED_DEFAULT",
+              "source_key": null,
+              "status": "MISSING_IN_SOURCE"
+            },
+            "gate3_allowed": {
+              "derivation": "FAIL_CLOSED_DEFAULT",
+              "source_key": null,
+              "status": "MISSING_IN_SOURCE"
+            },
+            "last_gate_certified": {
+              "derivation": "FAIL_CLOSED_DEFAULT",
+              "source_key": null,
+              "status": "MISSING_IN_SOURCE"
+            },
+            "last_gate_executed": {
+              "derivation": "FAIL_CLOSED_DEFAULT",
+              "source_key": null,
+              "status": "MISSING_IN_SOURCE"
+            },
+            "next_allowed_gate": {
+              "derivation": "FAIL_CLOSED_DEFAULT",
+              "source_key": null,
+              "status": "MISSING_IN_SOURCE"
+            },
+            "real_implementation_percent": {
+              "derivation": "FAIL_CLOSED_DEFAULT",
+              "source_key": null,
+              "status": "MISSING_IN_SOURCE"
+            }
+          },
+          "semantic_fields": {
+            "blocking_reason_if_any": "SOURCE_SEMANTIC_FIELDS_MISSING",
+            "gate3_allowed": false,
+            "last_gate_certified": false,
+            "last_gate_executed": "SEM-REQUEST-D59A5BEEFF798E78259C2A85",
+            "next_allowed_gate": "GATE3_HOLD_PENDING_EXPLICIT_SEMANTIC_FIELDS",
+            "real_implementation_percent": null
+          },
+          "semantic_fields_complete": true,
+          "source_blockers": [],
+          "source_certification": "CERTIFIED",
+          "source_explicit_missing_semantic_fields": [
+            "blocking_reason_if_any",
+            "gate3_allowed",
+            "last_gate_certified",
+            "last_gate_executed",
+            "next_allowed_gate",
+            "real_implementation_percent"
+          ],
+          "source_files_changed": [
+            "backend/database/migrations/20261204_002_fin_document_edition_g3b_persistence.sql",
+            "backend/database/migrations/20261204_002_fin_document_edition_g3b_persistence_rollback.sql"
+          ],
+          "source_missing_semantic_fields": [
+            "blocking_reason_if_any",
+            "gate3_allowed",
+            "last_gate_certified",
+            "last_gate_executed",
+            "next_allowed_gate",
+            "real_implementation_percent"
+          ],
+          "source_percent_complete": 100,
+          "source_production_touched": false,
+          "source_quality_gate": "PASS",
+          "source_result_blob_sha": "b198a92a4f668a3294d0300991ef292ae2771bc7",
+          "source_result_branch": "worker/results",
+          "source_result_commit": "fcc984da2887737df0f732d7c381a58b43bf24b3",
+          "source_result_loader": "git_cat_file:origin/worker/results:worker_queue/results/SEM-REQUEST-D59A5BEEFF798E78259C2A85.json",
+          "source_result_path": "worker_queue/results/SEM-REQUEST-D59A5BEEFF798E78259C2A85.json",
+          "source_result_read_status": "RESULT_READ_OK",
+          "source_result_reader_capability_current_state": "CAN_READ_SOURCE_RESULT_ARTIFACT",
+          "source_result_sha256": "e45e2c0be54b91da6fdf394c2c96b062fe1295c4f92b84ef930d8a60d10c5511",
+          "source_result_size_bytes": 1549,
+          "source_semantic_fields_complete": false,
+          "source_status": "INTEGRATED",
+          "source_work_completion": "COMPLETE",
+          "status": "PASS"
+        },
+        "returncode": 0,
+        "status": "PASS"
+      }
+    ],
+    "gate3_allowed": false,
+    "missing_semantic_fields": [],
+    "mode": "READ_ONLY_WORKER_RESULT_SEMANTIC_EXTRACT",
+    "next_allowed_step": "GATE3_HOLD_PENDING_EXPLICIT_SEMANTIC_FIELDS",
+    "required_runtime_change": null,
+    "runtime_gap_confirmed": false,
+    "semantic_field_provenance": {
+      "blocking_reason_if_any": {
+        "derivation": "FAIL_CLOSED_DEFAULT",
+        "source_key": null,
+        "status": "MISSING_IN_SOURCE"
+      },
+      "gate3_allowed": {
+        "derivation": "FAIL_CLOSED_DEFAULT",
+        "source_key": null,
+        "status": "MISSING_IN_SOURCE"
+      },
+      "last_gate_certified": {
+        "derivation": "FAIL_CLOSED_DEFAULT",
+        "source_key": null,
+        "status": "MISSING_IN_SOURCE"
+      },
+      "last_gate_executed": {
+        "derivation": "FAIL_CLOSED_DEFAULT",
+        "source_key": null,
+        "status": "MISSING_IN_SOURCE"
+      },
+      "next_allowed_gate": {
+        "derivation": "FAIL_CLOSED_DEFAULT",
+        "source_key": null,
+        "status": "MISSING_IN_SOURCE"
+      },
+      "real_implementation_percent": {
+        "derivation": "FAIL_CLOSED_DEFAULT",
+        "source_key": null,
+        "status": "MISSING_IN_SOURCE"
+      }
+    },
+    "semantic_fields": {
+      "blocking_reason_if_any": "SOURCE_SEMANTIC_FIELDS_MISSING",
+      "gate3_allowed": false,
+      "last_gate_certified": false,
+      "last_gate_executed": "SEM-REQUEST-D59A5BEEFF798E78259C2A85",
+      "next_allowed_gate": "GATE3_HOLD_PENDING_EXPLICIT_SEMANTIC_FIELDS",
+      "real_implementation_percent": null
+    },
+    "semantic_fields_complete": true,
+    "source_blockers": [],
+    "source_certification": "CERTIFIED",
+    "source_explicit_missing_semantic_fields": [
+      "blocking_reason_if_any",
+      "gate3_allowed",
+      "last_gate_certified",
+      "last_gate_executed",
+      "next_allowed_gate",
+      "real_implementation_percent"
+    ],
+    "source_files_changed": [
+      "backend/database/migrations/20261204_002_fin_document_edition_g3b_persistence.sql",
+      "backend/database/migrations/20261204_002_fin_document_edition_g3b_persistence_rollback.sql"
+    ],
+    "source_missing_semantic_fields": [
+      "blocking_reason_if_any",
+      "gate3_allowed",
+      "last_gate_certified",
+      "last_gate_executed",
+      "next_allowed_gate",
+      "real_implementation_percent"
+    ],
+    "source_percent_complete": 100,
+    "source_production_touched": false,
+    "source_quality_gate": "PASS",
+    "source_result_blob_sha": "b198a92a4f668a3294d0300991ef292ae2771bc7",
+    "source_result_branch": "worker/results",
+    "source_result_commit": "fcc984da2887737df0f732d7c381a58b43bf24b3",
+    "source_result_loader": "git_cat_file:origin/worker/results:worker_queue/results/SEM-REQUEST-D59A5BEEFF798E78259C2A85.json",
+    "source_result_path": "worker_queue/results/SEM-REQUEST-D59A5BEEFF798E78259C2A85.json",
+    "source_result_read_status": "RESULT_READ_OK",
+    "source_result_reader_capability_current_state": "CAN_READ_SOURCE_RESULT_ARTIFACT",
+    "source_result_sha256": "e45e2c0be54b91da6fdf394c2c96b062fe1295c4f92b84ef930d8a60d10c5511",
+    "source_result_size_bytes": 1549,
+    "source_semantic_fields_complete": false,
+    "source_status": "INTEGRATED",
+    "source_work_completion": "COMPLETE",
+    "status": "PASS"
+  }
+}
