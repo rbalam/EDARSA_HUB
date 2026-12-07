@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 45,
+        "paths": [
+          "frontend/src/"
+        ],
+        "search_terms": [
+          "centro-control",
+          "centro_control",
+          "CentroControl",
+          "infraestructura",
+          "Infraestructura",
+          "serverHealth",
+          "system-health",
+          "SaludGlobal",
+          "ServidoresUniversales"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-D0D46D10F1881BE12D0B6CC1",
+  "mode": "READ_ONLY",
+  "objective": "INF-01A READ_ONLY: completar únicamente la brecha de evidencia frontend de Infraestructura Tecnológica, no repetir auditorías certificadas backend SEM-REQUEST-C081010866C485CF394858EE y SEM-REQUEST-542F8C475C1F0F04BE48ABA5. Identificar navegación, rutas, permisos, pantallas, clientes API, componentes y ownership existentes de Centro de Control/Salud global/Servidores/Infraestructura para reutilización y matriz de faltantes. No MPRO, QA, rediseño Scheduler, conexiones LIVE, mutaciones ni Producción. Entregar evidencia estática acotada con hashes, rutas y símbolos; no certificar funcionamiento E2E.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INFRASTRUCTURE_DIAGNOSTICS",
+    "conflict_domains": [
+      "INFRASTRUCTURE_DIAGNOSTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
