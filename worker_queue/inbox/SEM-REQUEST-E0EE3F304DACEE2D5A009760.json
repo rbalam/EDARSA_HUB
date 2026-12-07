@@ -1,0 +1,62 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    def registrar_comanda_offline(self, \n                                  mesa_id: str, \n                                  empleado_id: str, \n                                  tipo_comensal: str, \n                                  items: List[Dict], \n                                  totales: Dict, \n                                  contabilidad: Dict,\n                                  rrr_attribution: Optional[Dict[str, Any]] = None) -> str:\n        \"\"\"\n        Escribe la transacción directamente en el almacenamiento físico local.\n        Asigna un UUID global inmutable para asegurar la idempotencia.\n        \"\"\"\n        id_transaccion_global = str(uuid.uuid4())\n        \n        attribution = dict(rrr_attribution or {})\n        attribution[\"source_transaction_uuid\"] = id_transaccion_global\n\n        payload_local = {\n            \"rrr_attribution\": attribution,\n            \"offline_payload_control\": {\n                \"sync_status\": \"PENDING_SYNC\",\n                \"offline_interception_time\": time.strftime(\"%Y-%m-%dT%H:%M:%SZ\"),\n                \"dispositivo_origen_id\": \"POS-MOBILE-EDGE-01\"\n            },\n            \"registro_transaccion\": {\n                \"id_transaccion_global\": id_transaccion_global,\n                \"id_mesa\": mesa_id,\n                \"vendedor_id\": empleado_id,\n                \"segmentacion_kpi\": {\n                    \"tipo_comensal\": tipo_comensal, # PUBLICO, SOCIO_CAVA, INVERSIONISTA, PERSONAL\n                    \"afecta_ticket_promedio_salon\": 1 if tipo_comensal == \"PUBLICO\" else 0\n                },\n                \"items_comandados\": items,\n                \"totales_financieros\": totales,\n                \"mapeo_contable_erp\": contabilidad\n            }\n        }\n        \n        with sqlite3.connect(self.db_path) as conn:\n            cursor = conn.cursor()\n            \n            # Deducción automática del stock físico local por receta base\n            for item in items:\n                cursor.execute('''\n                    UPDATE catalogo_menu \n                    SET stock_local = stock_local - ? \n                    WHERE id_producto = ?\n                ''', (item['cantidad'], item['id_producto']))\n            \n            # Inyección inmutable en la cola FIFO local\n            cursor.execute('''\n                INSERT INTO cola_sincronizacion_offline (uuid_transaccion, payload_json, creado_at)\n                VALUES (?, ?, ?)\n            ''', (id_transaccion_global, json.dumps(payload_local), int(time.time())))\n            \n            conn.commit()\n            \n        return id_transaccion_global\n\n",
+      "path": "backend/modules/edge/comandero_local_core.py",
+      "replacement": "    def registrar_comanda_offline(self, \n                                  mesa_id: str, \n                                  empleado_id: str, \n                                  tipo_comensal: str, \n                                  items: List[Dict], \n                                  totales: Dict, \n                                  contabilidad: Dict,\n                                  rrr_attribution: Optional[Dict[str, Any]] = None,\n                                  transaction_uuid: Optional[str] = None) -> str:\n        \"\"\"\n        Escribe la transacción directamente en el almacenamiento físico local.\n        Asigna un UUID global inmutable para asegurar la idempotencia.\n        \"\"\"\n        id_transaccion_global = (str(uuid.UUID(str(transaction_uuid)))\n                                 if transaction_uuid is not None else str(uuid.uuid4()))\n        \n        attribution = dict(rrr_attribution or {})\n        attribution[\"source_transaction_uuid\"] = id_transaccion_global\n\n        payload_local = {\n            \"rrr_attribution\": attribution,\n            \"offline_payload_control\": {\n                \"sync_status\": \"PENDING_SYNC\",\n                \"offline_interception_time\": time.strftime(\"%Y-%m-%dT%H:%M:%SZ\"),\n                \"dispositivo_origen_id\": \"POS-MOBILE-EDGE-01\"\n            },\n            \"registro_transaccion\": {\n                \"id_transaccion_global\": id_transaccion_global,\n                \"id_mesa\": mesa_id,\n                \"vendedor_id\": empleado_id,\n                \"segmentacion_kpi\": {\n                    \"tipo_comensal\": tipo_comensal, # PUBLICO, SOCIO_CAVA, INVERSIONISTA, PERSONAL\n                    \"afecta_ticket_promedio_salon\": 1 if tipo_comensal == \"PUBLICO\" else 0\n                },\n                \"items_comandados\": items,\n                \"totales_financieros\": totales,\n                \"mapeo_contable_erp\": contabilidad\n            }\n        }\n        \n        with sqlite3.connect(self.db_path) as conn:\n            # Serializa reintentos concurrentes antes de tocar inventario o cola.\n            conn.execute(\"BEGIN IMMEDIATE\")\n            cursor = conn.cursor()\n            cursor.execute(\n                \"SELECT payload_json FROM cola_sincronizacion_offline WHERE uuid_transaccion = ?\",\n                (id_transaccion_global,)\n            )\n            existing = cursor.fetchone()\n            if existing:\n                previous = json.loads(existing[0])\n                if (previous.get(\"registro_transaccion\") != payload_local[\"registro_transaccion\"]\n                        or previous.get(\"rrr_attribution\") != payload_local[\"rrr_attribution\"]):\n                    raise ValueError(\"CONFLICTING_COMANDA_TRANSACTION_UUID\")\n                return id_transaccion_global\n\n            # Deducción automática del stock físico local por receta base\n            for item in items:\n                cursor.execute('''\n                    UPDATE catalogo_menu \n                    SET stock_local = stock_local - ? \n                    WHERE id_producto = ?\n                ''', (item['cantidad'], item['id_producto']))\n            \n            # Inyección inmutable en la cola FIFO local\n            cursor.execute('''\n                INSERT INTO cola_sincronizacion_offline (uuid_transaccion, payload_json, creado_at)\n                VALUES (?, ?, ?)\n            ''', (id_transaccion_global, json.dumps(payload_local), int(time.time())))\n            \n            conn.commit()\n            \n        return id_transaccion_global\n\n",
+      "source_sha256": "67c9b206bd99b69103644275c9bbb9b5950ef6e7935b382c02c72c44d93e0439",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"G4A: reintentos hermeticos del Comandero Edge, sin SQL ni llamadas de red.\"\"\"\nimport sqlite3\nimport uuid\n\nimport pytest\n\nfrom modules.edge.comandero_local_core import ComanderoLocalCore\n\n\n@pytest.fixture\ndef core(tmp_path):\n    instance = ComanderoLocalCore(db_path=str(tmp_path / \"comandero_edge.db\"))\n    instance.edge_sincronizar_producto({\n        \"id_producto\": \"SKU-1\",\n        \"nombre\": \"Platillo\",\n        \"unidad_negocio\": \"COCINA_PARRILLA\",\n        \"precio_final\": 116.0,\n        \"precio_neto\": 100.0,\n        \"impuesto_iva\": 16.0,\n        \"categoria_push\": \"ninguna\",\n        \"stock_local\": 10,\n        \"stock_critico\": 2,\n    })\n    return instance\n\n\ndef _register(core, transaction_uuid, quantity=2):\n    return core.registrar_comanda_offline(\n        mesa_id=\"MESA-1\",\n        empleado_id=\"EMP-1\",\n        tipo_comensal=\"PUBLICO\",\n        items=[{\"id_producto\": \"SKU-1\", \"cantidad\": quantity}],\n        totales={\"gran_total\": 116.0},\n        contabilidad={\"cuenta_ingresos\": \"CANONICAL-FIXTURE\"},\n        transaction_uuid=transaction_uuid,\n    )\n\n\ndef _snapshot(core):\n    with sqlite3.connect(core.db_path) as conn:\n        queue = conn.execute(\n            \"SELECT COUNT(*) FROM cola_sincronizacion_offline\"\n        ).fetchone()[0]\n        stock = conn.execute(\n            \"SELECT stock_local FROM catalogo_menu WHERE id_producto = ?\",\n            (\"SKU-1\",)\n        ).fetchone()[0]\n    return queue, stock\n\n\ndef test_identical_retry_keeps_uuid_and_deducts_stock_once(core):\n    transaction_uuid = str(uuid.uuid4())\n    assert _register(core, transaction_uuid) == transaction_uuid\n    assert _register(core, transaction_uuid) == transaction_uuid\n    assert _snapshot(core) == (1, 8)\n\n\ndef test_conflicting_retry_fails_closed_without_stock_change(core):\n    transaction_uuid = str(uuid.uuid4())\n    _register(core, transaction_uuid)\n    with pytest.raises(ValueError, match=\"CONFLICTING_COMANDA_TRANSACTION_UUID\"):\n        _register(core, transaction_uuid, quantity=3)\n    assert _snapshot(core) == (1, 8)\n\n\ndef test_invalid_uuid_rejected_without_writes(core):\n    with pytest.raises(ValueError):\n        _register(core, \"invalid-uuid\")\n    assert _snapshot(core) == (0, 10)\n\n\ndef test_legacy_call_without_client_uuid_still_works(core):\n    generated = core.registrar_comanda_offline(\n        mesa_id=\"MESA-1\",\n        empleado_id=\"EMP-1\",\n        tipo_comensal=\"PUBLICO\",\n        items=[{\"id_producto\": \"SKU-1\", \"cantidad\": 1}],\n        totales={\"gran_total\": 116.0},\n        contabilidad={\"cuenta_ingresos\": \"CANONICAL-FIXTURE\"},\n    )\n    assert str(uuid.UUID(generated)) == generated\n    assert _snapshot(core) == (1, 9)\n",
+      "path": "backend/tests/test_comandero_fifo_idempotency_g4a.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-POS3-G4A1-EDGE-FIFO-IDEMPOTENCY-R1-20261207",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/edge/comandero_local_core.py",
+        "backend/tests/test_comandero_fifo_idempotency_g4a.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_comandero_fifo_idempotency_g4a.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-E0EE3F304DACEE2D5A009760",
+  "mode": "MUTATION",
+  "objective": "Comandero POS3 G4A.1: registrar paquete NO EJECUTABLE (PREPARE) de idempotencia de cola offline. Conservar UUID entre reintentos, evitar doble descuento local, rechazar conflictos, pruebas hermeticas. No ejecutar codigo, SQL ni Produccion. Reutilizar handoff HO-VENTASCOMERCIA-COMERCIALPOS-2B3168D9D57D2F6E. Recuperar paquete por misma request_key si ya existe.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_POS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "COMERCIAL_POS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
