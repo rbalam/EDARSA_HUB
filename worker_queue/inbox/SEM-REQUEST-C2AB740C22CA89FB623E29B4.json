@@ -1,0 +1,55 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/modules/hospitality/",
+          "frontend/src/modules/hospitality/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "hospitality_health",
+          "hospitality_rules",
+          "reservation",
+          "availability",
+          "reservable_resource",
+          "guest",
+          "folio",
+          "checkin",
+          "checkout",
+          "capacity",
+          "cancellation",
+          "housekeeping"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-C2AB740C22CA89FB623E29B4",
+  "mode": "READ_ONLY",
+  "objective": "HOSPITALITY Diseño 2A — G4 P0 Implementation Readiness READ_ONLY. Verificar el estado actual exacto del núcleo Hospitality tras G3 certificado: reglas, router/health, frontend dashboard y tests relacionados. Clasificar cada capacidad P0 como stub, implementada o inexistente con rutas y símbolos. Reutilizar G0/G1/G2/G3 certificados y no repetir sus auditorías. En particular comprobar si hay contratos funcionales para propiedades/unidades, recursos reservables, disponibilidad, cupos, reservas, huéspedes/estancias, cancelaciones, seguridad y cargos. Identificar dependencias corporativas reutilizables y la frontera PRIMARY: el Gate Primary 1 es CANONICAL DESIGN — NO IMPLEMENTATION, por lo que no asumir recursos biológicos operativos. No crear ni modificar nada, no SQL writes, no Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "HOSPITALITY",
+    "conflict_domains": [
+      "HOSPITALITY"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
