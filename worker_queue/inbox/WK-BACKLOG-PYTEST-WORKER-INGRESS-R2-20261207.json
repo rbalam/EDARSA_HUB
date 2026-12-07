@@ -1,0 +1,39 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "bounded_context": "WORKER_INGRESS",
+      "isolation": "HERMETIC_READONLY",
+      "paths": [
+        "backend/tests/test_worker_universal_multichat_handoff_p2.py",
+        "backend/tests/test_bos_autonomous_engineering_g2_handoff_cycles.py"
+      ],
+      "type": "pytest"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "WK-BACKLOG-PYTEST-WORKER-INGRESS-R2-20261207",
+  "mode": "READ_ONLY",
+  "objective": "Certificacion pytest hermetica READ_ONLY de WORKER_INGRESS en HEAD vigente Edarsahub_Desarrollo para validar contratos de handoffs y capacidades tras WK-MULTIDOMAIN-BACKLOG-RECOVERY-V1 sin mutaciones ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "wk-multidomain-backlog-recovery-v1",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_INGRESS",
+    "conflict_domains": [
+      "WORKER_INGRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
