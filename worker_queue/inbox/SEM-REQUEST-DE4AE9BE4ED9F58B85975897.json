@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 80,
+        "paths": [
+          "backend/modules/compras/",
+          "backend/core/corporate_filters/",
+          "backend/modules/comercial/"
+        ],
+        "search_terms": [
+          "Sync_Precios_Historicos",
+          "Sync_Productos",
+          "Compras_PedidosDetalle",
+          "Compras_Recepciones",
+          "Compras_Sync_Log",
+          "Compras_Ordenes"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-DE4AE9BE4ED9F58B85975897",
+  "mode": "READ_ONLY",
+  "objective": "Identificar contratos de columnas y relaciones de alcance para BLK-04, exclusivamente tablas Sync_Precios_Historicos, Sync_Productos, Compras_Pedidos, Compras_PedidosDetalle, Compras_Ordenes, Compras_Recepciones y Compras_Sync_Log. No repetir diagnóstico de rutas.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_EXECUTIVE",
+    "conflict_domains": [
+      "BOS_EXECUTIVE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
