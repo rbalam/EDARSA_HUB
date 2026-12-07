@@ -4,19 +4,19 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "af46bb56367aa6e044019834f1832652e3460090",
-  "generated_at_utc": "2026-12-07T22:05:09Z",
+  "generated_at_utc": "2026-12-07T22:06:41Z",
   "history": {
-    "done_total_local": 3245,
+    "done_total_local": 3246,
     "pending_total_local": 0,
     "processing_total_local": 0,
     "rejected_total_local": 1506,
-    "results_total_local": 1804
+    "results_total_local": 1805
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 3001,
+      "age_seconds": 3093,
       "job_id": "SEM-REQUEST-D9F3C7878484AB0F983DA406",
       "reasons": [
         "REQUESTER_RBAC_DENIED:REQUESTER_RBAC_LOOKUP_FAILED"
@@ -25,32 +25,32 @@
       "summary_es": "El worker recibio la orden de ChatGPT, pero la rechazo porque el contrato determinista no es valido. Consulta 'reasons' para conocer el motivo exacto."
     },
     {
-      "age_seconds": 2886,
+      "age_seconds": 2978,
       "job_id": "SEM-REQUEST-116AD101BA0A740A698D73B0",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 14,
+      "age_seconds": 107,
       "job_id": "SEM-REQUEST-4F577FCC2619C552D66E70E4",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2912,
+      "age_seconds": 3005,
       "job_id": "SEM-REQUEST-640FE27D31ECE53CA6C4140E",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3512,
-      "job_id": "SEM-REQUEST-6C030A4ABAF7031679182972",
+      "age_seconds": 2517,
+      "job_id": "SEM-REQUEST-A204B349A9774F679DC5FED1",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2425,
-      "job_id": "SEM-REQUEST-A204B349A9774F679DC5FED1",
+      "age_seconds": 59,
+      "job_id": "SEM-REQUEST-D75E80917E4E0E3C310F1957",
       "reason": null,
       "state": "RESULT_READY"
     }
@@ -69,9 +69,9 @@
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-07T22:04:57Z",
-    "last_receive_utc": "2026-12-07T22:04:52Z",
-    "last_terminal_utc": "2026-12-07T22:04:54Z",
+    "last_cycle_utc": "2026-12-07T22:06:24Z",
+    "last_receive_utc": "2026-12-07T22:06:19Z",
+    "last_terminal_utc": "2026-12-07T22:05:41Z",
     "pid": "442937",
     "runtime_fingerprint": {
       "active_worker_code_tree_sha": "3bad1027a2f3afab8a033d53b9ff9e0dd00e6a6b",
