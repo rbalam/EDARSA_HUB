@@ -1565,17 +1565,15 @@ def list_knowledge_lessons(*, lessons_dir: Path | None = None) -> list[dict[str,
         str(item["lesson_id"]): dict(item) for item in CANONICAL_KNOWLEDGE_LESSONS
     }
     root = lessons_dir or DYNAMIC_LESSONS_DIR
-    if root.is_dir():
-        for path in sorted(root.glob("LESSON-*.json")):
-            payload = _load_json(path)
-            if not isinstance(payload, dict):
-                continue
+    from tools.mirror_sync.worker_maintenance_history_readonly import verified_knowledge_lessons
+
+    if root == root.parent.parent / "maintenance" / "knowledge_lessons" and not root.is_symlink() and not root.parent.is_symlink():
+        for payload in verified_knowledge_lessons(root.parent.parent):
             lid = str(payload.get("lesson_id") or "").strip().upper()
-            if not _SAFE_LESSON_ID_RE.fullmatch(lid):
+            if not _SAFE_LESSON_ID_RE.fullmatch(lid) or lid in merged:
                 continue
-            if payload.get("production_touched") is not False:
-                continue
-            if str(payload.get("certification") or "").strip().upper() != "CERTIFIED":
+            path = root / f"{lid}.json"
+            if path.is_symlink() or _load_json(path) != payload:
                 continue
             merged[lid] = dict(payload)
     return [merged[key] for key in sorted(merged)]
@@ -1635,8 +1633,27 @@ def record_dynamic_knowledge_lesson(
         "prevention_rule": pr[:400],
         "production_touched": False,
     }
+    from tools.mirror_sync.worker_maintenance_history_readonly import verified_knowledge_lessons
+    import tempfile
+
     root = lessons_dir or DYNAMIC_LESSONS_DIR
-    _atomic_write_json(root / f"{lid}.json", record)
+    if (root != root.parent.parent / "maintenance" / "knowledge_lessons"
+        or root.is_symlink() or root.parent.is_symlink()
+        or not verified_knowledge_lessons(root.parent.parent, proposed_lesson=record)):
+        raise ValueError("KNOWLEDGE_LESSON_PROVENANCE_REQUIRED")
+    if any(item["lesson_id"] == lid for item in CANONICAL_KNOWLEDGE_LESSONS):
+        raise ValueError("KNOWLEDGE_LESSON_IDEMPOTENCY_CONFLICT")
+    root.mkdir(parents=True, exist_ok=True)
+    target = root / f"{lid}.json"
+    # Publish a complete record without replacing a concurrent or historical one.
+    with tempfile.TemporaryDirectory(dir=root) as staging:
+        candidate = Path(staging) / "lesson.json"
+        _atomic_write_json(candidate, record)
+        try:
+            os.link(candidate, target)
+        except FileExistsError:
+            if target.is_symlink() or _load_json(target) != record:
+                raise ValueError("KNOWLEDGE_LESSON_IDEMPOTENCY_CONFLICT")
     return record
 
 

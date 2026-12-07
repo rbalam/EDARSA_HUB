@@ -370,25 +370,21 @@ def test_pillar_e_active_knowledge_loop_dynamic_lessons_fail_closed(tmp_path):
             lessons_dir=lessons_dir,
         )
 
-    # Certified dynamic lesson persists and is discoverable via lookup_canonical_lesson
-    saved = auto_loop.record_dynamic_knowledge_lesson(
-        lesson_id="LESSON-DYNAMIC-CERTIFIED-01",
-        failure_class="MCP_CONNECTOR_PROTOCOL_ERROR",
-        problem_signature="DYNAMIC_SIG_CERT_01",
-        root_cause="Handshake header mismatch",
-        source_job_id="JOB-SRC-01",
-        certified_repair_job_id="JOB-REP-01",
-        reusable_guardrail="gateway_router._build_upstream_headers",
-        prevention_rule="Validate handshake protocol version before forwarding",
-        certified_commit_sha="b" * 40,
-        lessons_dir=lessons_dir,
-    )
-    assert saved["production_touched"] is False
-    found = auto_loop.lookup_canonical_lesson(
-        problem_signature="DYNAMIC_SIG_CERT_01",
-        lessons_dir=lessons_dir,
-    )
-    assert found is not None and found["lesson_id"] == "LESSON-DYNAMIC-CERTIFIED-01"
+    # A caller claim without independent terminal provenance must not persist.
+    with pytest.raises(ValueError, match="KNOWLEDGE_LESSON_PROVENANCE_REQUIRED"):
+        auto_loop.record_dynamic_knowledge_lesson(
+            lesson_id="LESSON-DYNAMIC-CERTIFIED-01",
+            failure_class="MCP_CONNECTOR_PROTOCOL_ERROR",
+            problem_signature="DYNAMIC_SIG_CERT_01",
+            root_cause="Handshake header mismatch",
+            source_job_id="JOB-SRC-01",
+            certified_repair_job_id="JOB-REP-01",
+            reusable_guardrail="gateway_router._build_upstream_headers",
+            prevention_rule="Validate handshake protocol version before forwarding",
+            certified_commit_sha="b" * 40,
+            lessons_dir=tmp_path / "maintenance" / "knowledge_lessons",
+        )
+    assert auto_loop.lookup_canonical_lesson(problem_signature="DYNAMIC_SIG_CERT_01", lessons_dir=lessons_dir) is None
 
 
 def test_pillars_f_and_g_go_context_cache_invalidation_and_chain_isolation(tmp_path, monkeypatch):

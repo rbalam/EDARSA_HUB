@@ -177,7 +177,21 @@ def test_knowledge_lesson_count_requires_certified_incident_and_result(tmp_path:
                 "repair_commit_sha": commit, "repair_result_sha256": sha256(result_path.read_bytes()).hexdigest()}
     write("maintenance/incidents/INC-ONE.json", incident)
     assert count_verified_knowledge_lessons(tmp_path) == 1
+    from tools.mirror_sync import worker_repair_auto_loop as auto_loop
+    import pytest
+    lessons_dir = tmp_path / "maintenance" / "knowledge_lessons"
+    kwargs = dict(lesson_id="LESSON-VERIFIED", failure_class="TEST_FAILURE", problem_signature="SIG:TEST",
+                  root_cause="Regression", source_job_id=source, certified_repair_job_id=repair,
+                  reusable_guardrail="Existing test", prevention_rule="Keep regression test",
+                  certified_commit_sha=commit, lessons_dir=lessons_dir)
+    saved = auto_loop.record_dynamic_knowledge_lesson(**kwargs)
+    assert auto_loop.record_dynamic_knowledge_lesson(**kwargs) == saved
+    with pytest.raises(ValueError, match="KNOWLEDGE_LESSON_IDEMPOTENCY_CONFLICT"):
+        auto_loop.record_dynamic_knowledge_lesson(**{**kwargs, "root_cause": "Conflicting claim"})
+    assert auto_loop.lookup_canonical_lesson(problem_signature="SIG:TEST", lessons_dir=lessons_dir) == saved
+    assert count_verified_knowledge_lessons(tmp_path) == 1
     write("maintenance/knowledge_lessons/LESSON-DUPLICATE.json", lesson)
     assert count_verified_knowledge_lessons(tmp_path) == 1
     write("maintenance/incidents/INC-ONE.json", {**incident, "repair_result_sha256": "0" * 64})
     assert count_verified_knowledge_lessons(tmp_path) == 0
+    assert not any(row.get("certified_repair_job_id") == repair for row in auto_loop.list_knowledge_lessons(lessons_dir=lessons_dir))

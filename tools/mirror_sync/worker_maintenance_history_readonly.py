@@ -107,8 +107,8 @@ def _terminal_repair_certified(result: dict | None) -> bool:
     )
 
 
-def count_verified_knowledge_lessons(state_root: Path) -> int:
-    """Count unique, terminally verified repair links, not declarations."""
+def verified_knowledge_lessons(state_root: Path, *, proposed_lesson: dict | None = None) -> list[dict]:
+    """Return lessons backed by canonical terminal repair provenance."""
     from itertools import islice
 
     def records(directory: Path) -> list[dict]:
@@ -147,8 +147,9 @@ def count_verified_knowledge_lessons(state_root: Path) -> int:
         ):
             incidents.setdefault((source, repair, signature.upper()), []).append(row)
 
-    verified = set()
-    for lesson in records(state_root / "maintenance" / "knowledge_lessons"):
+    verified = []
+    candidates = [proposed_lesson] if proposed_lesson is not None else records(state_root / "maintenance" / "knowledge_lessons")
+    for lesson in candidates:
         if (
             lesson.get("schema") != "edarsahub.worker-knowledge-lesson.v1"
             or lesson.get("certification") != "CERTIFIED"
@@ -160,9 +161,8 @@ def count_verified_knowledge_lessons(state_root: Path) -> int:
         ))
         if not all(isinstance(v, str) and v for v in (source, repair, signature)):
             continue
-        key = (source, repair)
         rows = incidents.get((source, repair, signature.upper()), [])
-        if not rows or key in verified:
+        if not rows:
             continue
         source_read = result(source)
         repair_read = result(repair)
@@ -194,8 +194,13 @@ def count_verified_knowledge_lessons(state_root: Path) -> int:
             and row.get("repair_result_sha256") == repair_read.result_sha256
             for row in rows
         ):
-            verified.add(key)
-    return len(verified)
+            verified.append(lesson)
+    return verified
+
+
+def count_verified_knowledge_lessons(state_root: Path) -> int:
+    """Count unique, terminally verified repair links, not declarations."""
+    return len({(row["source_job_id"], row["certified_repair_job_id"]) for row in verified_knowledge_lessons(state_root)})
 
 
 def _superseded_linkage(reason: object) -> dict | None:
