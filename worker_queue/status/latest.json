@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "af46bb56367aa6e044019834f1832652e3460090",
-  "generated_at_utc": "2026-12-07T21:53:47Z",
+  "generated_at_utc": "2026-12-07T21:55:09Z",
   "history": {
     "done_total_local": 3244,
     "pending_total_local": 0,
@@ -16,7 +16,7 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 2319,
+      "age_seconds": 2401,
       "job_id": "SEM-REQUEST-D9F3C7878484AB0F983DA406",
       "reasons": [
         "REQUESTER_RBAC_DENIED:REQUESTER_RBAC_LOOKUP_FAILED"
@@ -25,31 +25,31 @@
       "summary_es": "El worker recibio la orden de ChatGPT, pero la rechazo porque el contrato determinista no es valido. Consulta 'reasons' para conocer el motivo exacto."
     },
     {
-      "age_seconds": 2204,
+      "age_seconds": 2286,
       "job_id": "SEM-REQUEST-116AD101BA0A740A698D73B0",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3176,
+      "age_seconds": 3258,
       "job_id": "SEM-REQUEST-345D5A46E488DBB505230094",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2231,
+      "age_seconds": 2313,
       "job_id": "SEM-REQUEST-640FE27D31ECE53CA6C4140E",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2831,
+      "age_seconds": 2913,
       "job_id": "SEM-REQUEST-6C030A4ABAF7031679182972",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1743,
+      "age_seconds": 1825,
       "job_id": "SEM-REQUEST-A204B349A9774F679DC5FED1",
       "reason": null,
       "state": "RESULT_READY"
@@ -69,8 +69,8 @@
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-07T21:53:39Z",
-    "last_receive_utc": "2026-12-07T21:53:34Z",
+    "last_cycle_utc": "2026-12-07T21:54:57Z",
+    "last_receive_utc": "2026-12-07T21:54:52Z",
     "last_terminal_utc": "2026-12-07T21:24:44Z",
     "pid": "442937",
     "runtime_fingerprint": {
