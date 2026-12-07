@@ -1,0 +1,123 @@
+{
+  "base_sha": "e0ec68850d61ed762d35b642c67903cbdcfd519d",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-07T23:10:10Z",
+  "execution_base_sha": "e0ec68850d61ed762d35b642c67903cbdcfd519d",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-F8E52D3DF364C587C1D225D9",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-07T23:18:38Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "tools",
+            "connections": [],
+            "file_sha256": "3f6995887fdd15ccb1b2817e59f8b0c02326018ddeccc52d05d46acbae22fae7",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "dataclasses",
+              "datetime",
+              "hashlib",
+              "json",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "chain_id"
+            ],
+            "path": "tools/mirror_sync/gate_chain_controller.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "3f6995887fdd15ccb1b2817e59f8b0c02326018ddeccc52d05d46acbae22fae7",
+            "size_bytes": 22907,
+            "symbols": [
+              "GateChainContractError",
+              "PolicyLimits",
+              "TransitionDecision",
+              "_decision_digest",
+              "_gate_map",
+              "_norm_set",
+              "_parse_utc",
+              "_result_ok",
+              "_text",
+              "classify_policy_tier",
+              "compute_chain_package_digest",
+              "decide_next",
+              "evaluate_autonomous_policy",
+              "evaluate_gate_authorization",
+              "has_sql_migration_authorization_markers",
+              "reject_wildcards",
+              "validate_chain",
+              "validated"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "tools",
+            "connections": [],
+            "file_sha256": "57c301bc24f651535657a914d8e508b9929ff2d5898be628a728a81750492cc2",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "argparse",
+              "json",
+              "pathlib",
+              "sys",
+              "tools.mirror_sync.gate_chain_controller",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "chain_id",
+              "enabled",
+              "gate_chains"
+            ],
+            "path": "tools/mirror_sync/gate_chain_reconciler.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "57c301bc24f651535657a914d8e508b9929ff2d5898be628a728a81750492cc2",
+            "size_bytes": 4048,
+            "symbols": [
+              "discover_state",
+              "effective_entry",
+              "load_json",
+              "main",
+              "reconcile_all",
+              "reconcile_chain"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "b8fe6b64a3e5ee849e3887f084fe3c51d39fa0fc",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 2,
+          "scanned_files": 2,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-07T23:10:10Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
