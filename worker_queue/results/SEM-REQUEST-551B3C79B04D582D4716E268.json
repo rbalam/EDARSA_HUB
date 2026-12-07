@@ -1,0 +1,128 @@
+{
+  "base_sha": "4278fa05bab5121f0c817a416017dacbfb9a86fd",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-07T23:13:22Z",
+  "execution_base_sha": "4278fa05bab5121f0c817a416017dacbfb9a86fd",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-551B3C79B04D582D4716E268",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-07T23:15:54Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "51c4de22636ba8d672d361b0d50738a3a67058d26720bcc0cda25338ca81262c",
+            "helpers": [],
+            "imports": [
+              "modules.api_connections.repository",
+              "modules.integrations_runtime.api_local_sync",
+              "pytest",
+              "sys",
+              "types"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "test_api_connection_health"
+            ],
+            "path": "backend/tests/test_api_connection_health_canonical_timeout.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "51c4de22636ba8d672d361b0d50738a3a67058d26720bcc0cda25338ca81262c",
+            "size_bytes": 1301,
+            "symbols": [
+              "fake_execute",
+              "fake_resolve",
+              "test_health_reuses_canonical_api_local_timeout"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "e8f27aad5a773bd85d583637b57b2a6c910648cfeeade2c27aefb066ea106141",
+            "helpers": [],
+            "imports": [
+              "modules.api_connections.repository",
+              "modules.integrations_runtime.api_local_sync",
+              "pytest",
+              "sys",
+              "types"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "test_api_connection_health"
+            ],
+            "path": "backend/tests/test_api_connection_health_internal_auth.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "e8f27aad5a773bd85d583637b57b2a6c910648cfeeade2c27aefb066ea106141",
+            "size_bytes": 2070,
+            "symbols": [
+              "fake_execute",
+              "fake_persist",
+              "fake_resolve",
+              "public_path_must_not_be_used",
+              "test_health_uses_canonical_api_local_transport"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "2b0c6cb05582112a5ef5ae5721f9069181fc5554c1750ca49509f9e65ed38d92",
+            "helpers": [],
+            "imports": [
+              "modules.worker_ingress"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "health_freshness"
+            ],
+            "path": "backend/tests/test_worker_servidores_health_freshness_profile.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "2b0c6cb05582112a5ef5ae5721f9069181fc5554c1750ca49509f9e65ed38d92",
+            "size_bytes": 1149,
+            "symbols": [
+              "test_profile_contains_only_sealed_schema_metadata",
+              "test_profile_registered_for_connections_and_worker_owner"
+            ],
+            "tables_referenced": [
+              "SERVIDORES_CONEXIONES"
+            ]
+          }
+        ],
+        "head_sha": "4278fa05bab5121f0c817a416017dacbfb9a86fd",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 3,
+          "scanned_files": 825,
+          "skipped_sensitive": 12
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-07T23:13:21Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
