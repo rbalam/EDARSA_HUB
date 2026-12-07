@@ -1,0 +1,45 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 1,
+        "paths": [
+          "backend/modules/worker_ingress/semantic_capabilities.py"
+        ],
+        "search_terms": [
+          "MASTER_DATA_SYSTEM_SCHEMA_METADATA",
+          "_MASTER_DATA_SYSTEM_METADATA_SCOPE_SQL",
+          "register_sql_readonly_profile",
+          "WORKER-M4-AUTONOMOUS-ENGINEERING-GOVERNANCE-R1"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-C0661191BA7A5B1351B2990B",
+  "mode": "READ_ONLY",
+  "objective": "Obtener hash vigente exclusivamente del archivo con drift del paquete G4A y verificar si el perfil ya está presente. No repetir auditorías de catálogos; recuperar ancla para revalidación PREPARE sin sobrescribir cambios concurrentes.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
