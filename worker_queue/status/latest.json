@@ -4,19 +4,19 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "af46bb56367aa6e044019834f1832652e3460090",
-  "generated_at_utc": "2026-12-07T22:11:00Z",
+  "generated_at_utc": "2026-12-07T22:12:27Z",
   "history": {
-    "done_total_local": 3246,
+    "done_total_local": 3247,
     "pending_total_local": 0,
     "processing_total_local": 0,
     "rejected_total_local": 1506,
-    "results_total_local": 1805
+    "results_total_local": 1806
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 3352,
+      "age_seconds": 3439,
       "job_id": "SEM-REQUEST-D9F3C7878484AB0F983DA406",
       "reasons": [
         "REQUESTER_RBAC_DENIED:REQUESTER_RBAC_LOOKUP_FAILED"
@@ -25,31 +25,37 @@
       "summary_es": "El worker recibio la orden de ChatGPT, pero la rechazo porque el contrato determinista no es valido. Consulta 'reasons' para conocer el motivo exacto."
     },
     {
-      "age_seconds": 3237,
+      "age_seconds": 3324,
       "job_id": "SEM-REQUEST-116AD101BA0A740A698D73B0",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 365,
+      "age_seconds": 18,
+      "job_id": "SEM-REQUEST-1E075F1994068E29E7EA88A5",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 453,
       "job_id": "SEM-REQUEST-4F577FCC2619C552D66E70E4",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3263,
+      "age_seconds": 3351,
       "job_id": "SEM-REQUEST-640FE27D31ECE53CA6C4140E",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2776,
+      "age_seconds": 2863,
       "job_id": "SEM-REQUEST-A204B349A9774F679DC5FED1",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 318,
+      "age_seconds": 405,
       "job_id": "SEM-REQUEST-D75E80917E4E0E3C310F1957",
       "reason": null,
       "state": "RESULT_READY"
@@ -63,15 +69,15 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 1,
-  "queue_result_ready_recent": 5,
+  "queue_result_ready_recent": 6,
   "queue_running": 0,
   "remote_development_sha": "af46bb56367aa6e044019834f1832652e3460090",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-07T22:10:42Z",
-    "last_receive_utc": "2026-12-07T22:10:37Z",
-    "last_terminal_utc": "2026-12-07T22:05:41Z",
+    "last_cycle_utc": "2026-12-07T22:12:16Z",
+    "last_receive_utc": "2026-12-07T22:12:11Z",
+    "last_terminal_utc": "2026-12-07T22:12:09Z",
     "pid": "442937",
     "runtime_fingerprint": {
       "active_worker_code_tree_sha": "3bad1027a2f3afab8a033d53b9ff9e0dd00e6a6b",
