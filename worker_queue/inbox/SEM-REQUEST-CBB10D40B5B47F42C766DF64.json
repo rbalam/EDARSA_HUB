@@ -1,0 +1,46 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "backend/modules/arbitroa/"
+        ],
+        "search_terms": [
+          "architecture",
+          "ownership",
+          "SPORTS",
+          "README",
+          "arquitectura"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-CBB10D40B5B47F42C766DF64",
+  "mode": "READ_ONLY",
+  "objective": "Identificar documentos de arquitectura y ownership existentes en ARBITROA para preparar S0B R2 sin duplicarlos; localizar referencias de ubicación documental, no repetir auditoría funcional A3/A4",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "EDARSA_SPORTS",
+    "conflict_domains": [
+      "EDARSA_SPORTS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
