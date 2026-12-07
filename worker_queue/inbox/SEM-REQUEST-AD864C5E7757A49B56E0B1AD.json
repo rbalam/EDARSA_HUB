@@ -1,0 +1,65 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    \"INVENTARIOS\": frozenset({\n        \"backend/database/migrations/20261205_001_inventarios_tablajeria_transformacion_tipos.sql\",\n        \"backend/database/migrations/20261205_001_inventarios_tablajeria_transformacion_tipos_rollback.sql\",\n    }),\n}",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "    \"INVENTARIOS\": frozenset({\n        \"backend/database/migrations/20261205_001_inventarios_tablajeria_transformacion_tipos.sql\",\n        \"backend/database/migrations/20261205_001_inventarios_tablajeria_transformacion_tipos_rollback.sql\",\n    }),\n    \"HOSPITALITY\": frozenset({\n        \"docs/hospitality/architecture/EHAB_00_INDICE_MAESTRO.md\",\n        \"docs/hospitality/BLUEPRINT_EDARSAHUB_HOSPITALITY_V1.md\",\n    }),\n}",
+      "source_sha256": "5e6f556fc8a65577fe05a689dcb337a54f085fe0dfed80dc0037a424a0483388",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    assert \"backend/core/scheduler/\" not in mutation[\"allowed_path_roots\"]\n",
+      "path": "backend/tests/test_worker_control_plane_context_ownership_gate_p0.py",
+      "replacement": "    assert \"backend/core/scheduler/\" not in mutation[\"allowed_path_roots\"]\n\ndef test_hospitality_owns_only_exact_existing_architecture_documents():\n    expected = (\n        \"docs/hospitality/BLUEPRINT_EDARSAHUB_HOSPITALITY_V1.md\",\n        \"docs/hospitality/architecture/EHAB_00_INDICE_MAESTRO.md\",\n    )\n    for path in expected:\n        assert caps._dev_validate_path(path, context=\"HOSPITALITY\") == path\n    catalog = {item[\"code\"]: item for item in caps.capability_catalog()}\n    ownership = catalog[\"DEVELOPMENT_MUTATION_BOUNDED\"][\"bounded_context_path_ownership\"]\n    assert ownership[\"HOSPITALITY\"] == sorted(expected)\n\n\ndef test_other_contexts_cannot_mutate_hospitality_architecture_documents():\n    for context in (\"WORKER_INGRESS\", \"PRIMARY\", \"FINANZAS\", \"CRM\", \"COMERCIAL\"):\n        for path in (\n            \"docs/hospitality/architecture/EHAB_00_INDICE_MAESTRO.md\",\n            \"docs/hospitality/BLUEPRINT_EDARSAHUB_HOSPITALITY_V1.md\",\n        ):\n            with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n                caps._dev_validate_path(path, context=context)\n\n\ndef test_hospitality_ownership_does_not_allow_other_docs_or_test_roots():\n    with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n        caps._dev_validate_path(\"docs/hospitality/other.md\", context=\"HOSPITALITY\")\n    with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n        caps._dev_validate_path(\n            \"docs/hospitality/architecture/EHAB_00_INDICE_MAESTRO.md\",\n            allowed_roots=caps._DEV_TEST_ROOTS,\n            context=\"HOSPITALITY\",\n        )\n",
+      "source_sha256": "6e83d23c7d388906edac3a0a0606e4e96f750bfd64d4e74d9ef2a48c124dd947",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-WORKER-INGRESS-HOSPITALITY-DOC-PATH-OWNERSHIP-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_worker_control_plane_context_ownership_gate_p0.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_control_plane_context_ownership_gate_p0.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-AD864C5E7757A49B56E0B1AD",
+  "mode": "MUTATION",
+  "objective": "Aplicar la corrección autorizada y acotada de ownership documental para HOSPITALITY en el Worker ingress, con pruebas positivas y negativas de rutas exactas. No modificar los documentos Hospitality aún.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_INGRESS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_INGRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
