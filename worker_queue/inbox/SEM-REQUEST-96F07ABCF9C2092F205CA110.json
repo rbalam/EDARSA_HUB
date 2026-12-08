@@ -1,0 +1,46 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "frontend/src/components/",
+          "frontend/src/pages/"
+        ],
+        "search_terms": [
+          "guardar",
+          "permisos",
+          "sucursales",
+          "almacenes"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-96F07ABCF9C2092F205CA110",
+  "mode": "READ_ONLY",
+  "objective": "Identificar específicamente el componente React que contiene el texto literal de error al guardar permisos de servidores, su modal y el formulario que perdió sucursales/almacenes. No repetir auditorías generales certificadas: búsqueda restringida a UI de usuarios/permisos para decidir si existe evidencia suficiente para reparación mínima en Desarrollo. Sin cambios ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
