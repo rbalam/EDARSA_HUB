@@ -90,6 +90,10 @@ class GestorSincronizacionRafagas:
                 headers,
             )
             respuesta = conexion.getresponse()
-            return respuesta.status in [200, 201, 202]
+            # El endpoint RRR solo responde a atribucion, no a persistencia POS.
+            # Ningun HTTP 2xx de RRR acredita que la comanda exista en SQL.
+            # Mantener PENDING_SYNC hasta recibir el acuse POS canonico.
+            respuesta.read()
+            return False
         except Exception:
             return False
