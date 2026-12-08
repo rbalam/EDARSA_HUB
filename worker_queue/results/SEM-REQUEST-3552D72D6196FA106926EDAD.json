@@ -1,0 +1,198 @@
+{
+  "base_sha": "1ebf553ab8b3873bb0cb8d01b0a3ff4073b476ce",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-08T04:55:30Z",
+  "execution_base_sha": "1ebf553ab8b3873bb0cb8d01b0a3ff4073b476ce",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-3552D72D6196FA106926EDAD",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-08T04:55:39Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "8be8956f99cfb85b3a7e687df987c2219d28de03f071fabdd33f7a5b8d502d63",
+            "helpers": [],
+            "imports": [
+              "core.object_storage",
+              "core.sql_first.db",
+              "datetime",
+              "decimal",
+              "fastapi",
+              "hashlib",
+              "logging",
+              "lxml",
+              "pathlib",
+              "re",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "complemento",
+              "financial_obligation_created",
+              "tipodecomprobante"
+            ],
+            "path": "backend/routes/portal_proveedores_repository_sql.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "8be8956f99cfb85b3a7e687df987c2219d28de03f071fabdd33f7a5b8d502d63",
+            "size_bytes": 47480,
+            "symbols": [
+              "_cursor_rows",
+              "_execute",
+              "_fetch_all",
+              "_fetch_one",
+              "_save_cfdi_evidence",
+              "_supplier_row_to_portal",
+              "_supplier_sql",
+              "_validate_existing_cfdi_conflict",
+              "_xml_decimal",
+              "get_supplier_balances",
+              "get_supplier_by_id",
+              "get_supplier_by_portal_user",
+              "get_supplier_by_rfc",
+              "get_supplier_invoice",
+              "list_supplier_invoice_contexts",
+              "list_supplier_invoices",
+              "list_suppliers",
+              "parse_cfdi_xml",
+              "resolve_cfdi_identity",
+              "update_supplier_password",
+              "update_supplier_portal_status",
+              "upload_cfdi_document"
+            ],
+            "tables_referenced": [
+              "Compras_DocumentosFiscales",
+              "Compras_DocumentosFiscalesEstatus",
+              "Compras_DocumentosFiscalesRelaciones",
+              "Compras_Ordenes",
+              "Compras_Recepciones",
+              "Finanzas_CxP_Sync",
+              "Proveedor_Bancos",
+              "Proveedor_Catalogo",
+              "Proveedor_Contactos",
+              "Proveedor_CuentasBancarias",
+              "Proveedor_Monedas",
+              "Proveedor_RolUsuarioPortal",
+              "Proveedor_UsuariosPortal",
+              "RH_Cat_SucursalesFiscal",
+              "Unidades_Negocio"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "bc2b16f6559c1659d889278776ac6f34308ae89a9fc1bb0190550f11f0c3b29b",
+            "helpers": [],
+            "imports": [
+              "asyncio",
+              "contextlib",
+              "core",
+              "core.sql_first",
+              "fastapi",
+              "importlib",
+              "pytest",
+              "routes"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "complemento",
+              "financial_obligation_created",
+              "ppd",
+              "tipodecomprobante"
+            ],
+            "path": "backend/tests/test_portal_cfdi_upload_transaction.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "bc2b16f6559c1659d889278776ac6f34308ae89a9fc1bb0190550f11f0c3b29b",
+            "size_bytes": 21738,
+            "symbols": [
+              "ConnectionHarness",
+              "FakeConnection",
+              "FakeCursor",
+              "FakeUpload",
+              "__init__",
+              "_install_connection",
+              "_set_rows",
+              "close",
+              "commit",
+              "committed",
+              "connection_context",
+              "cursor",
+              "execute",
+              "fake_fetch_all",
+              "fake_put",
+              "fake_save",
+              "fetchall",
+              "read",
+              "rollback",
+              "rolled_back",
+              "test_ambiguous_fiscal_identity_fails_closed_with_regimen_fiscal",
+              "test_contexts_route_awaits_async_repository_and_enforces_approved_status",
+              "test_existing_same_supplier_can_attach_pdf_when_hashpdf_was_null_and_rejects_mismatch",
+              "test_existing_same_supplier_same_hash_links_receipt_without_duplicate_document",
+              "test_existing_uuid_from_another_supplier_fails_before_storage",
+              "test_inactive_existing_uuid_fails_closed_before_storage",
+              "test_missing_or_dual_context_and_wrong_issuer_are_rejected_before_sql",
+              "test_non_approved_supplier_is_rejected_before_sql",
+              "test_object_storage_failure_is_fail_closed",
+              "test_orden_compra_context_links_with_orden_compra_tipo_contexto",
+              "test_parser_does_not_double_count_concept_and_root_taxes_and_handles_bom",
+              "test_parser_rejects_doctype_external_entity_and_unstamped_xml",
+              "test_parser_rejects_malformed_rfc_and_oversized_xml",
+              "test_relation_failure_rolls_back_document_insert",
+              "test_storage_key_is_tenant_scoped_and_content_addressed",
+              "test_upload_inserts_document_and_relation_in_one_serializable_transaction",
+              "writer_connection"
+            ],
+            "tables_referenced": [
+              "Compras_DocumentosFiscales",
+              "Compras_DocumentosFiscalesRelaciones",
+              "Compras_Ordenes",
+              "Compras_Recepciones",
+              "Proveedor_Monedas"
+            ]
+          }
+        ],
+        "head_sha": "1ebf553ab8b3873bb0cb8d01b0a3ff4073b476ce",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 2,
+          "scanned_files": 3,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-08T04:55:30Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
