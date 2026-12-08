@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/",
+          "backend/core/kpis_canonicos/",
+          "frontend/src/"
+        ],
+        "search_terms": [
+          "proyeccion",
+          "forecast",
+          "projection",
+          "estimador",
+          "weekday",
+          "dia_semana",
+          "confidence",
+          "ventas_proyectadas"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-7ADADDC037B7557E079266A6",
+  "mode": "READ_ONLY",
+  "objective": "Auditoría focalizada nueva de anomalía proyección domingo 6 diciembre 2026: localizar estimador existente y consumidores, recuperar fórmula, ponderaciones, histórico mismo día semana, corte operativo, frescura, curva horaria, confianza y fallback; contrastar diseño aprobado y detectar duplicación o extrapolación incorrecta. Identificar evidencia SQL necesaria para reproducir cifra por unidad, sin inventar valores ni ejecutar SQL arbitrario. Reutilizar gates certificados, no modificar código ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
