@@ -1,0 +1,62 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    \"SEC_RBAC\": frozenset({\n        \"backend/database/migrations/20261204_001_frente1_rbac_centro_control_superadmin_catalogos.sql\",\n        \"backend/database/migrations/20261204_001_frente1_rbac_centro_control_superadmin_catalogos_rollback.sql\",\n    }),",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "    \"SEC_RBAC\": frozenset({\n        \"backend/database/migrations/20261204_001_frente1_rbac_centro_control_superadmin_catalogos.sql\",\n        \"backend/database/migrations/20261204_001_frente1_rbac_centro_control_superadmin_catalogos_rollback.sql\",\n        \"backend/database/migrations/20261207_001_rh_asistencia_validar_rbac_g3a.sql\",\n        \"backend/database/migrations/20261207_001_rh_asistencia_validar_rbac_g3a_rollback.sql\",\n    }),",
+      "source_sha256": "554f59e163fdf14f55d7c8745a5f0366e41468a89b73c254c99dcc048c08a779",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"Exact two-path allowlist for RH Asistencia Gate3A migration staging.\"\"\"\nfrom modules.worker_ingress.semantic_capabilities import _DEV_CONTEXT_PATH_OWNERSHIP\n\ndef test_sec_rbac_rh_asistencia_sql_migration_paths_exactly_allowlisted():\n    paths = _DEV_CONTEXT_PATH_OWNERSHIP[\"SEC_RBAC\"]\n    assert \"backend/database/migrations/20261207_001_rh_asistencia_validar_rbac_g3a.sql\" in paths\n    assert \"backend/database/migrations/20261207_001_rh_asistencia_validar_rbac_g3a_rollback.sql\" in paths\n    assert len(paths) == 4\n    assert \"backend/database/migrations/\" not in paths\n",
+      "path": "backend/tests/test_worker_sec_rbac_rh_asistencia_sql_paths_gate3a.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-RH-ASISTENCIA-GATE3A-SEC-RBAC-SQL-PATHS-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_worker_sec_rbac_rh_asistencia_sql_paths_gate3a.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_sec_rbac_rh_asistencia_sql_paths_gate3a.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-490B7A71DBFB94CF5B79D4F8",
+  "mode": "MUTATION",
+  "objective": "SOLO PREPARE no ejecutable de la allowlist SEC_RBAC: dos rutas exactas (migración y reversa RH Asistencia G3A) en registro canónico, sin ampliar carpetas ni ejecutar SQL; prueba con import real _DEV_CONTEXT_PATH_OWNERSHIP. Desarrollo. No tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_INGRESS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_INGRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
