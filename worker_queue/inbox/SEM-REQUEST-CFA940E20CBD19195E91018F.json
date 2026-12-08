@@ -1,0 +1,68 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "def _sql_readonly_profile_audit_builder(request: Mapping[str, Any]) -> dict[str, Any]:",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "# Reuse the certified native SELECT profile without duplicating SQL.\nfrom tools.mirror_sync.readonly_audit_profiles import (\n    COMERCIAL_KPI_CATALOG_STATE_V1,\n    build_readonly_audit_checks,\n)\n\nregister_sql_readonly_profile(\n    SqlReadonlyProfile(\n        profile_code=COMERCIAL_KPI_CATALOG_STATE_V1.upper(),\n        description=\"Catalogo KPI completo, aliases, columnas, claves y huella Runtime; no acredita aislamiento del destino de escritura.\",\n        bounded_contexts=(\"COMERCIAL_ANALYTICS\",),\n        queries=tuple(build_readonly_audit_checks(COMERCIAL_KPI_CATALOG_STATE_V1)[0][\"queries\"]),\n    )\n)\n\n\ndef _sql_readonly_profile_audit_builder(request: Mapping[str, Any]) -> dict[str, Any]:",
+      "source_sha256": "3d91eecf58525eab278c6feb422b8de20530c492dcb16771c96059ab81bc64f8",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_unknown_profile_is_not_allowlisted():\n    assert not profiles.is_allowed_readonly_audit_profile(\"comercial_kpi_catalog_unknown\")",
+      "path": "backend/tests/test_comercial_kpi_catalog_native_audit_profile.py",
+      "replacement": "def test_unknown_profile_is_not_allowlisted():\n    assert not profiles.is_allowed_readonly_audit_profile(\"comercial_kpi_catalog_unknown\")\n\n\ndef test_semantic_profile_reuses_native_queries_and_enforces_domain():\n    from modules.worker_ingress import semantic_capabilities as caps\n\n    code = profiles.COMERCIAL_KPI_CATALOG_STATE_V1\n    check, = profiles.build_readonly_audit_checks(code)\n    profile = caps.sql_readonly_profiles()[code.upper()]\n    assert profile.source == \"EDARSAHUB\"\n    assert profile.login_policy == \"HRLectura\"\n    assert profile.read_only is True\n    assert profile.bounded_contexts == (\"COMERCIAL_ANALYTICS\",)\n    assert profile.queries == tuple(caps._validate_readonly_sql_query(q) for q in check[\"queries\"])\n    request = {\n        \"bounded_context\": \"COMERCIAL_ANALYTICS\",\n        \"constraints\": {\"profile_code\": code.upper()},\n    }\n    result = caps._sql_readonly_profile_audit_builder(request)\n    assert result[\"actions\"] == []\n    assert result[\"checks\"][0][\"queries\"] == list(profile.queries)\n    request[\"bounded_context\"] = \"FINANZAS_CXP\"\n    with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_SQL_PROFILE_DOMAIN_FORBIDDEN\"):\n        caps._sql_readonly_profile_audit_builder(request)\n    request[\"bounded_context\"] = \"COMERCIAL_ANALYTICS\"\n    request[\"constraints\"][\"sql\"] = \"SELECT 1\"\n    with pytest.raises(caps.SemanticCapabilityError):\n        caps._sql_readonly_profile_audit_builder(request)",
+      "source_sha256": "f5b9b1d70a59e7941a576427d7fd2b48b4459d9fa5b292c52fc4078893f8f86d",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-COMERCIAL-G2D-ADAPTER-R2",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_comercial_kpi_catalog_native_audit_profile.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_comercial_kpi_catalog_native_audit_profile.py",
+        "backend/tests/test_comercial_kpi_parity_profile_contract.py",
+        "backend/tests/test_worker_named_readonly_audit_profiles.py",
+        "backend/tests/test_worker_sql_migration_semantic_gate19.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-CFA940E20CBD19195E91018F",
+  "mode": "MUTATION",
+  "objective": "Renovar adaptador semantico G2D con mismos cambios y pruebas sobre HEAD actual, sin ejecutar SQL.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
