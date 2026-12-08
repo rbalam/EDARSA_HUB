@@ -5270,8 +5270,15 @@ def _verify_materialized_scoped_consent(
     doc: Mapping[str, Any], *, actor: Mapping[str, Any], domain: str, digest: str,
     authorization_class: str, scope_field: str, approved_scope: Mapping[str, Any],
     state_root: Path, granted: datetime, now: datetime, require_human_request: bool = False,
+    expected_package_digest: str | None = None,
 ) -> None:
     """Recheck canonical proof and consumption for scoped grants without another auth store."""
+    if expected_package_digest is not None:
+        if (not re.fullmatch(r"[0-9a-f]{64}", expected_package_digest)
+            or scope_field != "gate_package"
+            or doc.get("package_digest") != expected_package_digest):
+            raise GateAuthorizationError("PACKAGE_DIGEST_MISMATCH")
+        require_human_request = True
     consent = doc.get("consent_evidence")
     if (
         not isinstance(consent, Mapping) or consent.get("verified") is not True
@@ -5285,7 +5292,10 @@ def _verify_materialized_scoped_consent(
         or not isinstance(doc.get("consent_attestation"), Mapping)
         or doc["consent_attestation"].get("channel") != "OAUTH_VERIFIED_CONSENT_TOKEN"
     ):
-        raise GateAuthorizationError("SQL_MIGRATION_HUMAN_CONSENT_REQUEST_REQUIRED")
+        raise GateAuthorizationError(
+            "PACKAGE_HUMAN_CONSENT_REQUEST_REQUIRED" if expected_package_digest is not None
+            else "SQL_MIGRATION_HUMAN_CONSENT_REQUEST_REQUIRED"
+        )
     # A consent token is valid for issuance; the materialized authorization has
     # its own bounded expiry. Recheck its signature at that issuance timestamp.
     proof = verify_consent_attestation(
@@ -5293,6 +5303,7 @@ def _verify_materialized_scoped_consent(
         expected_email=actor["email"], expected_gate_id=doc["gate_id"],
         expected_domain=domain, expected_scope_digest=digest, state_root=state_root,
         now_utc=granted, allow_idempotent_active_gate=True,
+        expected_package_digest=expected_package_digest,
     )
     consumed = _load_consumed_consents(state_root)
     keys: list[str] = []
@@ -5308,6 +5319,7 @@ def _verify_materialized_scoped_consent(
             expected_gate_id=doc["gate_id"], expected_domain=domain,
             expected_scope_digest=digest, state_root=state_root, now_utc=now,
             allow_idempotent_active_gate=True,
+            expected_package_digest=expected_package_digest,
         )
         keys.append(f"approval:{approval_id}")
     if not keys:
@@ -5334,6 +5346,7 @@ def _verify_materialized_scoped_consent(
             or cdoc.get("requested_by_usuario_id") != actor["usuario_id"]
             or cdoc.get("requested_by_email") != actor["email"]
             or cdoc.get("approval_id") != approval_id
+            or (expected_package_digest is not None and cdoc.get("package_digest") != expected_package_digest)
         ):
             raise GateAuthorizationError("CONSENT_REQUEST_BINDING_MISMATCH")
     if require_human_request and (

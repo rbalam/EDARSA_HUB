@@ -1311,6 +1311,30 @@ def test_aap06c1_signed_package_e2e_html_review_persistence_recovery_and_materia
     assert saved_auth["consent_attestation"]["package_digest"] == expected_pkg_digest
     assert saved_auth["audit_trail"][0]["package_digest"] == expected_pkg_digest
 
+    # Recheck both canonical consent channels and consumption using the materialized digest.
+    # This primitive does not grant permission to execute a successor.
+    proof_actor = lr._validate_authorized_actor_identity(actor)
+    proof_granted = lr._parse_iso_utc_dt(saved_auth["granted_at_utc"])
+    proof_kwargs = dict(
+        actor=proof_actor, domain="COMERCIAL_POS", digest=scope_digest,
+        authorization_class=saved_auth["authorization_class"], scope_field="gate_package",
+        approved_scope=pkg, state_root=qroot, granted=proof_granted, now=proof_granted,
+        expected_package_digest=expected_pkg_digest,
+    )
+    lr._verify_materialized_scoped_consent(saved_auth, **proof_kwargs)
+    with pytest.raises(lr.GateAuthorizationError, match="PACKAGE_DIGEST_MISMATCH"):
+        lr._verify_materialized_scoped_consent(
+            saved_auth, **{**proof_kwargs, "expected_package_digest": "0" * 64}
+        )
+    with pytest.raises(lr.GateAuthorizationError, match="PACKAGE_HUMAN_CONSENT_REQUEST_REQUIRED"):
+        missing_request = {
+            **saved_auth,
+            "consent_evidence": {**saved_auth["consent_evidence"], "consent_request_id": None},
+        }
+        lr._verify_materialized_scoped_consent(missing_request, **proof_kwargs)
+    assert saved_auth["package_execution_enabled"] is False
+
+
     # 8. Inspection exposes bound package & digest
     inspected = lr.inspect_gate_authorization("AAP06C1-PKG-E2E", domain="COMERCIAL_POS", state_root=qroot)
     assert inspected["active"] is True
