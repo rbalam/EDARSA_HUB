@@ -1,0 +1,283 @@
+{
+  "base_sha": "4960d067ada91fc3557b466d773a061c0df72d4d",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_SQL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-08T22:27:48Z",
+  "execution_base_sha": "4960d067ada91fc3557b466d773a061c0df72d4d",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-SEC_RBAC-SQL_READONLY_PROFILE_AUDIT-782B3F3353EC2BB43999",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-08T22:28:04Z",
+  "quality_gate": "PASS",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "sql_readonly_evidence": {
+    "checks": [
+      {
+        "connection": "readonly_sql_connection:default",
+        "evidence": [
+          {
+            "columns": [
+              "CodigoModulo",
+              "ModuloActivo"
+            ],
+            "name": "remote_candidate_modules",
+            "row_count_returned": 1,
+            "rows": [
+              [
+                "servidores",
+                true
+              ]
+            ],
+            "truncated": false
+          },
+          {
+            "columns": [
+              "CodigoAccion",
+              "AccionActiva"
+            ],
+            "name": "remote_candidate_actions",
+            "row_count_returned": 26,
+            "rows": [
+              [
+                "ADMIN",
+                true
+              ],
+              [
+                "APLICAR",
+                true
+              ],
+              [
+                "APROBAR",
+                true
+              ],
+              [
+                "AUTORIZAR",
+                true
+              ],
+              [
+                "CALCULAR",
+                true
+              ],
+              [
+                "CANCELAR",
+                true
+              ],
+              [
+                "CONFIGURAR",
+                true
+              ],
+              [
+                "CREAR",
+                true
+              ],
+              [
+                "DISPUTAR",
+                true
+              ],
+              [
+                "EDITAR",
+                true
+              ],
+              [
+                "EJECUTAR",
+                true
+              ],
+              [
+                "ELIMINAR",
+                true
+              ],
+              [
+                "ENVIAR",
+                true
+              ],
+              [
+                "EXONERAR",
+                true
+              ],
+              [
+                "EXPORTAR",
+                true
+              ],
+              [
+                "GENERAR",
+                true
+              ],
+              [
+                "GESTIONAR",
+                true
+              ],
+              [
+                "IMPORTAR",
+                true
+              ],
+              [
+                "INACTIVAR",
+                true
+              ],
+              [
+                "PROGRAMAR",
+                true
+              ],
+              [
+                "PROPONER",
+                true
+              ],
+              [
+                "RECHAZAR",
+                true
+              ],
+              [
+                "REVERTIR",
+                true
+              ],
+              [
+                "VALIDAR",
+                true
+              ],
+              [
+                "VER",
+                true
+              ],
+              [
+                "VER_IA",
+                true
+              ]
+            ],
+            "truncated": false
+          },
+          {
+            "columns": [
+              "CodigoModulo",
+              "CodigoAccion",
+              "CodigoRol",
+              "ModuloActivo",
+              "AccionActiva",
+              "RolActivo",
+              "PermisoActivo",
+              "Permitido",
+              "RestriccionSucursal"
+            ],
+            "name": "remote_candidate_role_permissions",
+            "row_count_returned": 9,
+            "rows": [
+              [
+                "servidores",
+                "CREAR",
+                "ADMIN",
+                true,
+                true,
+                true,
+                true,
+                true,
+                false
+              ],
+              [
+                "servidores",
+                "CREAR",
+                "SUPERADMIN",
+                true,
+                true,
+                true,
+                true,
+                true,
+                false
+              ],
+              [
+                "servidores",
+                "EDITAR",
+                "ADMIN",
+                true,
+                true,
+                true,
+                true,
+                true,
+                false
+              ],
+              [
+                "servidores",
+                "EDITAR",
+                "SUPERADMIN",
+                true,
+                true,
+                true,
+                true,
+                true,
+                false
+              ],
+              [
+                "servidores",
+                "ELIMINAR",
+                "ADMIN",
+                true,
+                true,
+                true,
+                true,
+                true,
+                false
+              ],
+              [
+                "servidores",
+                "ELIMINAR",
+                "SUPERADMIN",
+                true,
+                true,
+                true,
+                true,
+                true,
+                false
+              ],
+              [
+                "servidores",
+                "VER",
+                "ADMIN",
+                true,
+                true,
+                true,
+                true,
+                true,
+                false
+              ],
+              [
+                "servidores",
+                "VER",
+                "PRUEBA_RBAC_SQL",
+                true,
+                true,
+                true,
+                false,
+                false,
+                false
+              ],
+              [
+                "servidores",
+                "VER",
+                "SUPERADMIN",
+                true,
+                true,
+                true,
+                true,
+                true,
+                false
+              ]
+            ],
+            "truncated": false
+          }
+        ],
+        "mode": "READ_ONLY_SQL",
+        "status": "PASS"
+      }
+    ]
+  },
+  "started_at_utc": "2026-12-08T22:27:46Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente auditorias SQL de solo lectura mediante la conexion canonica HRLectura, materializo todos los entregables requeridos y no modifico repositorio, base ni Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
