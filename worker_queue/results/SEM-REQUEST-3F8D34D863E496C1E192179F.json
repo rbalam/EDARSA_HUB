@@ -1,0 +1,193 @@
+{
+  "base_sha": "c336565f579a577a16abe8c26795d6012784689e",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-08T02:04:18Z",
+  "execution_base_sha": "c336565f579a577a16abe8c26795d6012784689e",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-3F8D34D863E496C1E192179F",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-08T02:05:16Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.compras",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "ae06f43b76c5184cc090d2de9895f2bc1846302459d9aa61bb077abf6159db5d",
+            "helpers": [
+              "get_sql_connection",
+              "resolver_canonico"
+            ],
+            "imports": [
+              "core.config.edarsahub_config",
+              "core.inventarios.resolver_canonico",
+              "core.inventarios.sync_movimientos_canonico",
+              "core.sql_first.db",
+              "core.system_type_utils",
+              "datetime",
+              "logging",
+              "os",
+              "pymssql",
+              "typing"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "compras_requisiciones_sync",
+              "rowcount",
+              "sync_requisiciones_from_server",
+              "unidad_negocio_id"
+            ],
+            "path": "backend/modules/compras/sync_service.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "ae06f43b76c5184cc090d2de9895f2bc1846302459d9aa61bb077abf6159db5d",
+            "size_bytes": 98532,
+            "symbols": [
+              "_as_float",
+              "_as_text",
+              "_bulk_insert_detail_values",
+              "_bulk_update_detail_values",
+              "_bulk_upsert_detail_values",
+              "_collapse_detail_values_by_key",
+              "_detail_insert_parts",
+              "_detail_insert_statement",
+              "_detail_update_statement",
+              "_detail_values",
+              "_fetch_existing_detail_keys",
+              "_fetch_table_columns",
+              "_filter_inventory_headers_with_detail",
+              "_folio_in_filter",
+              "_get_edarsahub_context",
+              "_insert_detail_row",
+              "_inventarios_fisicos_detalle_query",
+              "_inventory_detail_batch_size",
+              "_inventory_detail_key",
+              "_inventory_header_detail_key",
+              "_inventory_history_filter",
+              "_sql_identifier",
+              "_sql_literal",
+              "_sync_inventarios_fisicos_detalle",
+              "_unique_folio_batches",
+              "_update_detail_row",
+              "get_compras_adapter",
+              "get_edarsahub_connection",
+              "get_edarsahub_writer_connection",
+              "get_last_sync_info",
+              "log_sync_operation",
+              "map_tipo_movimiento_softrestaurant",
+              "obtener_inventarios_fisicos_sync",
+              "obtener_requisiciones_sync",
+              "registrar_concepto_movimiento_no_mapeado",
+              "resolver_proveedor_edarsahub",
+              "sync_almacenes_from_server",
+              "sync_existencias_from_server",
+              "sync_inventarios_fisicos_from_server",
+              "sync_movimientos_from_server",
+              "sync_ordenes_from_server",
+              "sync_pedidos_from_server",
+              "sync_recepciones_from_server",
+              "sync_requisiciones_from_server"
+            ],
+            "tables_referenced": [
+              "Compras_Inventarios_Fisicos_Detalle_Sync",
+              "Proveedor_Catalogo",
+              "Unidades_Negocio"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "get_sql_connection"
+            ],
+            "file_sha256": "b3ee3362e5b78ddf5762bab187280a51c4ddfa9a85081f3c9288b07f0138f470",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "modules.compras",
+              "modules.compras.sync_service",
+              "os"
+            ],
+            "integrations": [
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "compras_requisiciones_sync",
+              "duplicate_key",
+              "rowcount",
+              "sync_requisiciones_from_server",
+              "unidad_negocio_id"
+            ],
+            "path": "backend/tests/test_sync_inventarios_fisicos.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "b3ee3362e5b78ddf5762bab187280a51c4ddfa9a85081f3c9288b07f0138f470",
+            "size_bytes": 16246,
+            "symbols": [
+              "FakeConnection",
+              "FakeCursor",
+              "__init__",
+              "_server",
+              "_unidad",
+              "close",
+              "commit",
+              "cursor",
+              "execute",
+              "executemany",
+              "fail_write_connection",
+              "fake_execute",
+              "fake_get_sql_connection",
+              "fetchall",
+              "rollback",
+              "test_compras_writer_connection_uses_writer_profile",
+              "test_detail_sync_bulk_upserts_existing_keys",
+              "test_sync_headers_without_detail_is_error_before_writing",
+              "test_sync_inventarios_uses_writer_connection",
+              "test_sync_requisiciones_source_query_none_is_error_not_empty_success",
+              "test_sync_requisiciones_updates_duplicate_key",
+              "test_sync_skips_headers_without_matching_detail",
+              "test_sync_softrestaurant_query_uses_inventory_warehouse_id",
+              "test_sync_source_query_none_is_error_not_empty_success"
+            ],
+            "tables_referenced": [
+              "Compras_Inventarios_Fisicos_Detalle_Sync"
+            ]
+          }
+        ],
+        "head_sha": "c336565f579a577a16abe8c26795d6012784689e",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 2,
+          "scanned_files": 2,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-08T02:04:17Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
