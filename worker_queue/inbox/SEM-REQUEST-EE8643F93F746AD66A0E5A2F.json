@@ -1,0 +1,64 @@
+{
+  "actions": [
+    {
+      "content": "-- EDARSAHUB BOS - RH ASISTENCIA Gate3A RBAC - Development-only migration.\n-- REVIEWED ARTIFACT ONLY. Never run against a SQL DB used by Production.\n-- Requires dedicated Development SQL database, approved SQL migration scope,\n-- dedicated least-privileged writer and separate canonical rollback consent.\nSET NOCOUNT ON;\nSET XACT_ABORT ON;\n\nBEGIN TRY\n    BEGIN TRANSACTION;\n\n    DECLARE @ModuloID INT, @AccionID INT;\n    DECLARE @Objetivos TABLE (CodigoRol VARCHAR(64) NOT NULL PRIMARY KEY);\n\n    INSERT INTO @Objetivos (CodigoRol) VALUES ('SUPERADMIN'), ('DIRECCION');\n\n    IF (SELECT COUNT(*) FROM dbo.Usuario_Roles r\n        INNER JOIN @Objetivos o ON o.CodigoRol = r.CodigoRol\n        WHERE ISNULL(r.Activo, 0) = 1) <> 2\n        THROW 51001, 'Los dos roles objetivo deben existir y estar activos.', 1;\n\n    IF (SELECT COUNT(*) FROM dbo.Usuario_Modulos\n        WHERE LOWER(CodigoModulo) = 'recursos_humanos' AND Activo = 1) <> 1\n        THROW 51002, 'Modulo recursos_humanos activo inexistente o ambiguo.', 1;\n\n    IF (SELECT COUNT(*) FROM dbo.Usuario_Acciones\n        WHERE UPPER(CodigoAccion) = 'VALIDAR' AND Activo = 1) <> 1\n        THROW 51003, 'Accion VALIDAR activa inexistente o ambigua.', 1;\n\n    SELECT @ModuloID = ModuloID FROM dbo.Usuario_Modulos\n        WHERE LOWER(CodigoModulo) = 'recursos_humanos' AND Activo = 1;\n    SELECT @AccionID = AccionID FROM dbo.Usuario_Acciones\n        WHERE UPPER(CodigoAccion) = 'VALIDAR' AND Activo = 1;\n\n    -- Existing rows owned by anyone else remain untouched, including denies.\n    IF EXISTS (\n        SELECT 1\n        FROM dbo.Usuario_PermisosRolModulo p WITH (UPDLOCK, HOLDLOCK)\n        INNER JOIN dbo.Usuario_Roles r ON r.RolID = p.RolID\n        INNER JOIN @Objetivos o ON o.CodigoRol = r.CodigoRol\n        WHERE p.ModuloID = @ModuloID AND p.AccionID = @AccionID\n          AND (\n             ISNULL(p.CreatedBy, '') <> 'RH_ASISTENCIA_VALIDAR_G3A_R1'\n             OR ISNULL(p.Activo, 0) <> 1 OR ISNULL(p.Permitido, 0) <> 1\n             OR ISNULL(p.RestriccionSucursal, 0) <> 1\n             OR ISNULL(p.RestriccionPropietario, 0) <> 0\n             OR ISNULL(p.RequiereAutorizacion, 0) <> 0\n             OR p.NivelAutorizacionRequerido IS NOT NULL\n             OR p.ModifiedBy IS NOT NULL\n          )\n    )\n        THROW 51004, 'Colision con permiso preexistente o modificado; no sobrescribir.', 1;\n\n    INSERT INTO dbo.Usuario_PermisosRolModulo\n        (RolID, ModuloID, AccionID, Permitido, RestriccionPropietario,\n         RestriccionSucursal, RequiereAutorizacion, NivelAutorizacionRequerido,\n         Activo, FechaAlta, CreatedBy)\n    SELECT r.RolID, @ModuloID, @AccionID, 1, 0, 1, 0, NULL,\n           1, SYSUTCDATETIME(), 'RH_ASISTENCIA_VALIDAR_G3A_R1'\n    FROM dbo.Usuario_Roles r\n    INNER JOIN @Objetivos o ON o.CodigoRol = r.CodigoRol\n    WHERE r.Activo = 1\n      AND NOT EXISTS (\n          SELECT 1 FROM dbo.Usuario_PermisosRolModulo p WITH (UPDLOCK, HOLDLOCK)\n          WHERE p.RolID = r.RolID AND p.ModuloID = @ModuloID\n            AND p.AccionID = @AccionID\n      );\n\n    -- Strict postcondition, also rejects duplicate rows for either role.\n    IF (SELECT COUNT_BIG(*) FROM dbo.Usuario_PermisosRolModulo p\n        INNER JOIN dbo.Usuario_Roles r ON r.RolID = p.RolID\n        INNER JOIN @Objetivos o ON o.CodigoRol = r.CodigoRol\n        WHERE p.ModuloID = @ModuloID AND p.AccionID = @AccionID\n          AND p.CreatedBy = 'RH_ASISTENCIA_VALIDAR_G3A_R1' AND p.Permitido = 1\n          AND p.Activo = 1 AND p.RestriccionSucursal = 1) <> 2\n        THROW 51005, 'Postcondicion de dos permisos unicos incumplida.', 1;\n\n    COMMIT TRANSACTION;\nEND TRY\nBEGIN CATCH\n    IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;\n    THROW;\nEND CATCH;\n",
+      "path": "backend/database/migrations/20261207_001_rh_asistencia_validar_rbac_g3a.sql",
+      "type": "write_file"
+    },
+    {
+      "content": "-- EDARSAHUB BOS - RH ASISTENCIA Gate3A RBAC rollback.\n-- Separate explicit SQL rollback consent required; never execute in shared Production database.\nSET NOCOUNT ON;\nSET XACT_ABORT ON;\n\nBEGIN TRY\n    BEGIN TRANSACTION;\n\n    -- Detect any external updates, scope changes, or orphaned rows first.\n    IF EXISTS (\n        SELECT 1 FROM dbo.Usuario_PermisosRolModulo p WITH (UPDLOCK, HOLDLOCK)\n        LEFT JOIN dbo.Usuario_Roles r ON r.RolID = p.RolID\n        LEFT JOIN dbo.Usuario_Modulos m ON m.ModuloID = p.ModuloID\n        LEFT JOIN dbo.Usuario_Acciones a ON a.AccionID = p.AccionID\n        WHERE p.CreatedBy = 'RH_ASISTENCIA_VALIDAR_G3A_R1'\n          AND (\n              r.CodigoRol NOT IN ('SUPERADMIN','DIRECCION')\n              OR r.RolID IS NULL OR m.ModuloID IS NULL OR a.AccionID IS NULL\n              OR LOWER(m.CodigoModulo) <> 'recursos_humanos'\n              OR UPPER(a.CodigoAccion) <> 'VALIDAR'\n              OR ISNULL(p.Activo, 0) <> 1 OR ISNULL(p.Permitido, 0) <> 1\n              OR ISNULL(p.RestriccionSucursal, 0) <> 1\n              OR ISNULL(p.RestriccionPropietario, 0) <> 0\n              OR ISNULL(p.RequiereAutorizacion, 0) <> 0\n              OR p.NivelAutorizacionRequerido IS NOT NULL\n              OR p.ModifiedBy IS NOT NULL OR p.FechaModificacion IS NOT NULL\n          )\n    )\n        THROW 51006, 'Rollback bloqueado: registros del Gate modificados o fuera de alcance.', 1;\n\n    DELETE p\n    FROM dbo.Usuario_PermisosRolModulo p\n    INNER JOIN dbo.Usuario_Roles r ON r.RolID = p.RolID\n    INNER JOIN dbo.Usuario_Modulos m ON m.ModuloID = p.ModuloID\n    INNER JOIN dbo.Usuario_Acciones a ON a.AccionID = p.AccionID\n    WHERE p.CreatedBy = 'RH_ASISTENCIA_VALIDAR_G3A_R1'\n      AND r.CodigoRol IN ('SUPERADMIN','DIRECCION')\n      AND LOWER(m.CodigoModulo) = 'recursos_humanos'\n      AND UPPER(a.CodigoAccion) = 'VALIDAR'\n      AND p.Permitido = 1 AND p.Activo = 1\n      AND p.RestriccionSucursal = 1\n      AND p.ModifiedBy IS NULL AND p.FechaModificacion IS NULL;\n\n    COMMIT TRANSACTION;\nEND TRY\nBEGIN CATCH\n    IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;\n    THROW;\nEND CATCH;\n",
+      "path": "backend/database/migrations/20261207_001_rh_asistencia_validar_rbac_g3a_rollback.sql",
+      "type": "write_file"
+    },
+    {
+      "content": "\"\"\"RH Asistencia Gate 3A: static contract checks. Never execute SQL.\"\"\"\nfrom pathlib import Path\n\nROOT = Path(__file__).resolve().parents[1] / \"database\" / \"migrations\"\nFWD = ROOT / \"20261207_001_rh_asistencia_validar_rbac_g3a.sql\"\nRB = ROOT / \"20261207_001_rh_asistencia_validar_rbac_g3a_rollback.sql\"\nMARKER = \"RH_ASISTENCIA_VALIDAR_G3A_R1\"\n\ndef test_forward_migration_is_bounded_atomic_and_idempotent():\n    sql = FWD.read_text(encoding=\"utf-8\")\n    assert \"('SUPERADMIN'), ('DIRECCION')\" in sql\n    assert \"'GERENCIA'\" not in sql and \"'GERENTE_OPS'\" not in sql\n    assert \"'ADMIN'\" not in sql and \"'OPERADOR'\" not in sql\n    assert \"recursos_humanos\" in sql and \"'VALIDAR'\" in sql\n    assert \"dbo.Usuario_PermisosRolModulo\" in sql\n    assert \"WITH (UPDLOCK, HOLDLOCK)\" in sql and \"NOT EXISTS\" in sql\n    assert \"BEGIN TRANSACTION;\" in sql and \"ROLLBACK TRANSACTION;\" in sql\n    assert \"RestriccionSucursal\" in sql and \"THROW\" in sql\n    assert \"ISNULL(p.CreatedBy, '')\" in sql\n    assert MARKER in sql\n    assert \"CREATE TABLE\" not in sql and \"DROP TABLE\" not in sql\n    assert \"BEGIN TRY\" in sql and \"BEGIN CATCH\" in sql\n\ndef test_rollback_respects_original_owner_and_external_modifications():\n    sql = RB.read_text(encoding=\"utf-8\")\n    assert MARKER in sql and \"p.CreatedBy = \" in sql\n    assert \"p.ModifiedBy IS NULL\" in sql\n    assert \"p.FechaModificacion IS NULL\" in sql\n    assert \"r.CodigoRol IN ('SUPERADMIN','DIRECCION')\" in sql\n    assert \"LOWER(m.CodigoModulo) = 'recursos_humanos'\" in sql\n    assert \"UPPER(a.CodigoAccion) = 'VALIDAR'\" in sql\n    assert \"BEGIN TRANSACTION;\" in sql and \"ROLLBACK TRANSACTION;\" in sql\n    assert \"THROW\" in sql\n    assert \"TRUNCATE\" not in sql and \"DROP TABLE\" not in sql\n",
+      "path": "backend/tests/test_rh_asistencia_validar_sql_migration_g3a.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-RH-ASISTENCIA-G3A-SEC-RBAC-GRANTS-SQL-ARTIFACTS-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_rh_asistencia_validar_sql_migration_g3a.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_rh_asistencia_put_permission_gate3a.py",
+        "backend/tests/test_rh_asistencia_validar_sql_migration_g3a.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-EE8643F93F746AD66A0E5A2F",
+  "mode": "MUTATION",
+  "objective": "PREPARE ONLY no ejecutar SQL ni publicar cambios de privilegios. Crear únicamente 2 scripts SQL versionados (migración/reversa) y su test en la ruta exacta habilitada para SEC_RBAC. Matriz concedible mediante SQL_MIGRATION_DEVELOPMENT solo después de doble consentimiento: SUPERADMIN y DIRECCION exclusivamente, RH recursos_humanos.VALIDAR. Idempotencia, XACT_ABORT, rol activo, no sobrescribir permisos existentes, RestriccionSucursal=1, transacción y rollback gate-owned; prohibido crear tablas/acciones/roles; no ejecutar sobre DB compartida con Producción. Antes de cualquier ejecución confirmar BD Desarrollo aislada y writer dedicado, SQL migration scope y hash de forward/rollback.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
