@@ -1,0 +1,116 @@
+{
+  "base_sha": "8f66ed0ef7a592df7a3fb1e1c2f1be8fe2936c71",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-08T05:24:35Z",
+  "execution_base_sha": "8f66ed0ef7a592df7a3fb1e1c2f1be8fe2936c71",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-INVENTARIOS_FISICOS-WORKER_RESULT_DETAIL_READ-4C31BB521FA3F1196AB1",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-08T05:24:51Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [],
+        "certification": "CERTIFIED_READ_ONLY",
+        "evidence_availability": {
+          "autonomous_engineering_evidence": "NOT_APPLICABLE",
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "qa_stress_evidence": "COMPLETE",
+          "repository_contract_evidence": "NOT_APPLICABLE",
+          "sql_readonly_evidence": "NOT_APPLICABLE",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "COMPLETE",
+        "evidence_summary": {
+          "qa_stress_check_count": 1
+        },
+        "evidence_truncated": false,
+        "failed_checks": [],
+        "files_changed": [],
+        "percent_complete": 100,
+        "production_touched": false,
+        "qa_stress_evidence": {
+          "checks": [
+            {
+              "action": "VERIFY_ISOLATION",
+              "budgets": {
+                "max_duration_seconds": 30.0,
+                "max_error_rate": 0.05,
+                "max_memory_mb": 1024.0,
+                "max_p95_latency_ms": 250.0,
+                "operations_per_tier_cap": 2000,
+                "wave_concurrency": 16
+              },
+              "canonical_user_tiers": [
+                100,
+                1000,
+                10000,
+                50000,
+                100000,
+                250000,
+                500000,
+                1000000
+              ],
+              "certification_verdict": "CERTIFIED_ISOLATION_ONLY",
+              "completed_at_utc": "2026-12-08T04:16:43Z",
+              "emergency_stop_triggered": false,
+              "handoff_id": null,
+              "isolation_attestation": {
+                "attestation_sha256": "cb72cc89a771ed8142a905ce3e8149c20d972fb226e8e8496c7c0870cbbddb74",
+                "attested_at_utc": "2026-12-08T04:16:43Z",
+                "external_integrations_mode": "SYNTHETIC_MOCK_ONLY",
+                "git_branch": "Edarsahub_Desarrollo",
+                "isolated_verified": true,
+                "production_allowed": false,
+                "production_touched": false,
+                "schema": "edarsahub.qa-stress-isolation-attestation.v1",
+                "sql_database_name": "SYNTHETIC_LAB_MEMORY",
+                "sql_target_mode": "SYNTHETIC_IN_MEMORY",
+                "sql_writes_attempted": 0,
+                "synthetic_tenant_prefix": "SYNTH-CORP-",
+                "target_env": "SYNTHETIC_IN_MEMORY_LAB",
+                "violations": []
+              },
+              "production_allowed": false,
+              "production_touched": false,
+              "recovery_probe": null,
+              "requested_scenarios": [
+                100,
+                1000
+              ],
+              "saturation_diagnosis": null,
+              "schema": "edarsahub.qa-stress-isolated-load-result.v1",
+              "sql_writes_attempted": 0,
+              "started_at_utc": "2026-12-08T04:16:43Z",
+              "status": "ISOLATION_VERIFIED",
+              "synthetic_company_count": 100,
+              "tier_results": []
+            }
+          ]
+        },
+        "quality_gate": "PASS",
+        "result_status": "READ_ONLY_COMPLETE",
+        "source_completed_at_utc": "2026-12-08T04:16:43Z",
+        "source_job_id": "SEM-WORKER_CONTROL_PLANE-QA_STRESS_ISOLATED_LOAD_EXECUTE-FE66DA665946CC3F6ED4",
+        "source_terminal": true,
+        "tests": "PASS",
+        "work_completion": "COMPLETE"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-08T05:24:34Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
