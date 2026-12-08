@@ -1,0 +1,62 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    \"SEC_RBAC\": frozenset({\n",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "    \"SEC_RBAC\": frozenset({\n        \"backend/database/migrations/20261201_001_sec_rbac_remote_access_catalog.sql\",\n        \"backend/database/migrations/20261201_001_sec_rbac_remote_access_catalog_rollback.sql\",\n",
+      "source_sha256": "a12a0985bd6279ae4f8fee4208656e681a9b0354820fb91590d19df15d204272",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"Exact SEC_RBAC remote access migration ownership; no SQL execution.\"\"\"\nimport pytest\nfrom modules.worker_ingress import semantic_capabilities as caps\n\nFORWARD = \"backend/database/migrations/20261201_001_sec_rbac_remote_access_catalog.sql\"\nROLLBACK = \"backend/database/migrations/20261201_001_sec_rbac_remote_access_catalog_rollback.sql\"\nEXPECTED = frozenset((FORWARD, ROLLBACK))\nPREVIOUS = frozenset((\n    \"backend/database/migrations/20261204_001_frente1_rbac_centro_control_superadmin_catalogos.sql\",\n    \"backend/database/migrations/20261204_001_frente1_rbac_centro_control_superadmin_catalogos_rollback.sql\",\n    \"backend/database/migrations/20261207_001_rh_asistencia_validar_rbac_g3a.sql\",\n    \"backend/database/migrations/20261207_001_rh_asistencia_validar_rbac_g3a_rollback.sql\",\n))\n\ndef test_exact_paths_and_preserved_existing_ownership():\n    assert EXPECTED | PREVIOUS <= caps._DEV_CONTEXT_PATH_OWNERSHIP[\"SEC_RBAC\"]\n    for path in EXPECTED:\n        assert caps._dev_validate_path(path, context=\"SEC_RBAC\") == path\n        assert all(path not in paths for domain, paths in caps._DEV_CONTEXT_PATH_OWNERSHIP.items() if domain != \"SEC_RBAC\")\n\n@pytest.mark.parametrize(\"domain\", [\"RH\", \"COMERCIAL_POS\", \"WORKER_CONTROL_PLANE\", \"COMUNICACIONES_DNS_REMOTE\", \"BOS.V1.QUALITY\"])\ndef test_other_domains_denied(domain):\n    for path in EXPECTED:\n        with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n            caps._dev_validate_path(path, context=domain)\n\ndef test_no_global_root_or_arbitrary_migration():\n    catalog = {entry[\"code\"]: entry for entry in caps.capability_catalog()}\n    cap = catalog[\"DEVELOPMENT_MUTATION_BOUNDED\"]\n    assert \"backend/database/migrations/\" not in cap[\"allowed_path_roots\"]\n    assert EXPECTED <= set(cap[\"bounded_context_path_ownership\"][\"SEC_RBAC\"])\n    for path in (FORWARD + \".bak\", \"backend/database/migrations/20261201_002_sec_rbac_remote_other.sql\"):\n        with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n            caps._dev_validate_path(path, context=\"SEC_RBAC\")\n    for path in EXPECTED:\n        with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n            caps._dev_validate_path(path, allowed_roots=caps._DEV_TEST_ROOTS, context=\"SEC_RBAC\")\n\ndef test_no_sql_execution_operation_granted():\n    assert caps._DEV_ALLOWED_OPERATIONS == frozenset({\n        \"replace_text\", \"insert_before\", \"insert_after\", \"append_once\", \"write_file\"\n    })\n",
+      "path": "backend/tests/test_worker_sec_rbac_remote_access_path_ownership.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-EDARSA-CONNECT-G2B3B6-OWNERSHIP-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_worker_sec_rbac_remote_access_path_ownership.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_sec_rbac_remote_access_path_ownership.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-CD71B173EF9CFC88680AAC1C",
+  "mode": "MUTATION",
+  "objective": "Integrar únicamente ownership de dos migraciones SEC_RBAC ACCESO_REMOTO y prueba de aislamiento, conservar ownership previo, sin ejecutar SQL ni conceder permisos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
