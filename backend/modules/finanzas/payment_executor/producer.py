@@ -5,6 +5,8 @@ from uuid import UUID
 from core.sql_first.db import sql_connection
 from .models import OriginIdentity, valid_sql_amount
 
+_DEFAULT_SQL_CONNECTION = sql_connection
+
 
 class ProducerConflict(ValueError):
     """Unsafe mutation against the locked canonical state."""
@@ -105,9 +107,14 @@ def _one(cursor, sql, params):
 
 
 def _atomic(operation):
-    with sql_connection() as conn:
+    using_canonical = sql_connection is _DEFAULT_SQL_CONNECTION
+    ctx = sql_connection("writer") if using_canonical else sql_connection()
+    with ctx as conn:
         cursor = conn.cursor()
         try:
+            if using_canonical:
+                cursor.execute("SET XACT_ABORT ON")
+                cursor.execute("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE")
             operation(cursor)
             conn.commit()
         except Exception:

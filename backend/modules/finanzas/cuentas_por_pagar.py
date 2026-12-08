@@ -25,10 +25,20 @@ from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Dict, Any, List, Optional
 from urllib.parse import unquote
+from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from core.security import get_current_user
 from core.sql_first.db import fetch_all_dict, execute_sql
+
+_DEFAULT_EXECUTE_SQL = execute_sql
+
+
+def _execute_cxp_write(sql: str, params=None) -> int:
+    """Usa perfil writer canonico en runtime y preserva monkeypatches de 2 args en tests."""
+    if execute_sql is _DEFAULT_EXECUTE_SQL:
+        return execute_sql(sql, params, profile="writer")
+    return execute_sql(sql, params)
 from modules.finanzas.access import (
     FINANZAS_ADMINISTRAR,
     FINANZAS_EDITAR,
@@ -408,6 +418,7 @@ def _cxp_decision_row_for_hash(hash_origen: str) -> Dict[str, Any]:
             CONVERT(varchar(36), UnidadNegocioID) AS UnidadNegocioID,
             DecisionPago,
             ImporteAPagar,
+            UsuarioID,
             EstadoAutorizacion,
             Activo
         FROM dbo.Finanzas_CxP_DecisionesPago
@@ -460,6 +471,8 @@ def _cxp_get_canonical_authorization(
             A.ModoAutorizacion,
             A.NivelActual,
             A.NivelFinalRequerido,
+            A.UsuarioSolicitanteID,
+            A.Monto,
             A.FechaSolicitud,
             A.FechaResolucionFinal,
             A.UsuarioResolucionFinalID,
@@ -521,6 +534,9 @@ def _cxp_authorization_visibility(
         "nivel_autorizacion": None,
         "resultado_detalle": None,
         "es_autorizador_actual": False,
+        "es_solicitante_actual": False,
+        "bloqueo_segregacion_funciones": False,
+        "autorizacion_desactualizada_monto": False,
         "puede_resolver_autorizacion": False,
     }
 
@@ -583,8 +599,29 @@ def _cxp_authorization_visibility(
         else None
     )
 
+    solicitante_raw = authorization.get("UsuarioSolicitanteID")
+    if solicitante_raw is None:
+        solicitante_raw = decision.get("UsuarioID")
+    try:
+        solicitante_id = int(solicitante_raw) if solicitante_raw is not None else None
+    except (TypeError, ValueError):
+        solicitante_id = None
+
+    es_solicitante = bool(
+        usuario_id is not None
+        and solicitante_id is not None
+        and int(usuario_id) == int(solicitante_id)
+    )
+    bloqueo_sod = bool(user_row and es_solicitante)
+    monto_desactualizado = bool(
+        decision.get("ImporteAPagar") is not None
+        and not _cxp_amount_matches_authorization(decision, authorization)
+    )
+
     puede_resolver = bool(
         user_row
+        and not es_solicitante
+        and not monto_desactualizado
         and resultado == "PENDIENTE"
         and estado in ("PENDIENTE", "EN_PROCESO")
     )
@@ -611,8 +648,61 @@ def _cxp_authorization_visibility(
         ),
         "resultado_detalle": resultado,
         "es_autorizador_actual": bool(user_row),
+        "es_solicitante_actual": es_solicitante,
+        "bloqueo_segregacion_funciones": bloqueo_sod,
+        "autorizacion_desactualizada_monto": monto_desactualizado,
         "puede_resolver_autorizacion": puede_resolver,
     }
+
+
+def _cxp_amount_matches_authorization(
+    decision: Dict[str, Any],
+    authorization: Dict[str, Any],
+) -> bool:
+    auth_monto = authorization.get("Monto")
+    if auth_monto is None:
+        return False
+    try:
+        expected = Decimal(str(decision.get("ImporteAPagar") or "0")).quantize(Decimal("0.01"))
+        authorized = Decimal(str(auth_monto)).quantize(Decimal("0.01"))
+    except (InvalidOperation, ValueError):
+        return False
+    return expected > Decimal("0.00") and expected == authorized
+
+
+def _cxp_invalidate_canonical_authorization(
+    decision: Dict[str, Any],
+    motivo: str = "Invalidada por cambio material o cancelacion de decision CxP",
+) -> int:
+    """Invalida autorizaciones activas previas para impedir que cubran cambios materiales."""
+    entidad_id = _cxp_authorization_entity_id(decision)
+    existing = _cxp_get_canonical_authorization(decision)
+    if not existing:
+        return 0
+    autorizacion_id = int(existing["AutorizacionID"])
+    _execute_cxp_write(
+        """
+        UPDATE dbo.Usuario_AutorizacionesDetalle
+        SET Activo = 0,
+            FechaModificacion = SYSUTCDATETIME()
+        WHERE AutorizacionID = %s
+          AND Activo = 1;
+        """,
+        (autorizacion_id,),
+    )
+    return _execute_cxp_write(
+        """
+        UPDATE dbo.Usuario_Autorizaciones
+        SET EstatusAutorizacion = 'CANCELADA',
+            Activo = 0,
+            FechaModificacion = SYSUTCDATETIME()
+        WHERE AutorizacionID = %s
+          AND EntidadNombre = %s
+          AND EntidadID = %s
+          AND Activo = 1;
+        """,
+        (autorizacion_id, CXP_AUTHORIZATION_ENTITY_NAME, entidad_id),
+    )
 
 
 def _cxp_create_canonical_authorization(
@@ -623,7 +713,13 @@ def _cxp_create_canonical_authorization(
     existing = _cxp_get_canonical_authorization(decision)
 
     if existing:
-        return existing
+        existing_status = str(existing.get("EstatusAutorizacion") or "").strip().upper()
+        if existing_status in ("PENDIENTE", "EN_PROCESO") and _cxp_amount_matches_authorization(decision, existing):
+            return existing
+        _cxp_invalidate_canonical_authorization(
+            decision,
+            motivo="Invalidada por modificacion material de decision CxP",
+        )
 
     usuario_id = _get_cxp_usuario_id(current_user)
 
@@ -668,7 +764,7 @@ def _cxp_create_canonical_authorization(
     ).strip()[:50]
 
     folio_autorizacion = (
-        f"CXP-{decision_id}-{usuario_id}"
+        f"CXP-{decision_id}-{uuid4().hex[:8].upper()}"
     )[:30]
 
     justificacion = (
@@ -676,7 +772,7 @@ def _cxp_create_canonical_authorization(
         f"DecisionPagoID={decision_id}"
     )
 
-    execute_sql(
+    _execute_cxp_write(
         """
         DECLARE @AutorizacionID BIGINT;
         DECLARE @UnidadNegocioID UNIQUEIDENTIFIER;
@@ -744,6 +840,31 @@ def _cxp_resolve_canonical_authorization(
         )
 
     usuario_id = _get_cxp_usuario_id(current_user)
+    solicitante_raw = auth.get("UsuarioSolicitanteID")
+    if solicitante_raw is None:
+        solicitante_raw = decision.get("UsuarioID")
+    try:
+        solicitante_id = int(solicitante_raw) if solicitante_raw is not None else None
+    except (TypeError, ValueError):
+        solicitante_id = None
+
+    if usuario_id is not None and solicitante_id is not None and int(usuario_id) == int(solicitante_id):
+        raise HTTPException(
+            status_code=403,
+            detail=(
+                "Segregacion de funciones: el solicitante no puede "
+                "autoautorizar ni resolver su propia decision de pago."
+            ),
+        )
+
+    if not _cxp_amount_matches_authorization(decision, auth):
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "El importe de la decision cambio respecto a la autorizacion "
+                "canonica activa; requiere nueva autorizacion."
+            ),
+        )
 
     resultado = (
         "AUTORIZADA"
@@ -756,7 +877,7 @@ def _cxp_resolve_canonical_authorization(
         or None
     )
 
-    execute_sql(
+    _execute_cxp_write(
         """
         EXEC dbo.sp_Usuario_ResolverAutorizacion
             @AutorizacionID = %s,
@@ -812,7 +933,7 @@ def _cxp_project_authorization_state(
             ),
         )
 
-    execute_sql(
+    _execute_cxp_write(
         """
         UPDATE dbo.Finanzas_CxP_DecisionesPago
         SET
@@ -968,6 +1089,7 @@ def _cxp_factura_dict(r, current_user=None):
             _cxp_authorization_visibility(
                 {
                     "DecisionPagoID": r.get("DecisionPagoIDCanonica"),
+                    "ImporteAPagar": r.get("ImporteAPagarCanonico"),
                 },
                 current_user,
             )
@@ -983,6 +1105,9 @@ def _cxp_factura_dict(r, current_user=None):
                 "nivel_autorizacion": None,
                 "resultado_detalle": None,
                 "es_autorizador_actual": False,
+                "es_solicitante_actual": False,
+                "bloqueo_segregacion_funciones": False,
+                "autorizacion_desactualizada_monto": False,
                 "puede_resolver_autorizacion": False,
             }
         ),
@@ -2147,6 +2272,19 @@ async def actualizar_decision_pago(
             factura_id,
             unidades_permitidas,
         )
+    else:
+        refreshed_hash = str(
+            refreshed.get("HashOrigen") or ""
+        ).strip().lower()
+        if refreshed_hash and refreshed.get("DecisionPagoIDCanonica") is not None:
+            _cxp_invalidate_canonical_authorization(
+                {"DecisionPagoID": refreshed.get("DecisionPagoIDCanonica")},
+                motivo="Cancelacion de decision de pago CxP",
+            )
+            refreshed, _ = _cxp_row_for_ref(
+                factura_id,
+                unidades_permitidas,
+            )
 
     return {
         "success": True,
@@ -2236,6 +2374,12 @@ async def autorizar_decision_pago(
         refreshed_decision = _cxp_decision_row_for_hash(
             hash_origen
         )
+
+        if not _cxp_amount_matches_authorization(refreshed_decision, authorization):
+            raise HTTPException(
+                status_code=409,
+                detail="El importe de la decision cambio despues de autorizarse; no se programo el pago.",
+            )
 
         _cxp_enqueue_pago_origen(
             refreshed_decision,
@@ -2328,6 +2472,24 @@ async def actualizar_decision_pago_masivo(
             ActualizarDecisionPago(decision_pago=data.decision_pago),
             current_user,
         )
+        row_hash = str(row.get("HashOrigen") or "").strip().lower()
+        if row_hash:
+            refreshed_decision = _cxp_decision_row_for_hash(row_hash)
+            if data.decision_pago:
+                authorization = _cxp_create_canonical_authorization(
+                    row,
+                    refreshed_decision,
+                    current_user,
+                )
+                _cxp_project_authorization_state(
+                    refreshed_decision,
+                    authorization,
+                )
+            else:
+                _cxp_invalidate_canonical_authorization(
+                    refreshed_decision,
+                    motivo="Cancelacion masiva de decision de pago CxP",
+                )
         actualizadas += 1
         monto_total += importe
 

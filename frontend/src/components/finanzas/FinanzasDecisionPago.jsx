@@ -17,7 +17,8 @@ export default function FinanzasDecisionPago({
   onUnidadChange,
   onAbrirCxp,
   canApplyPeriodOverride = false,
-  formatCurrency
+  formatCurrency,
+  obligacionesSection = null,
 }) {
   const [decisionDashboard, setDecisionDashboard] = useState(null);
   const [decisionLoading, setDecisionLoading] = useState(false);
@@ -654,7 +655,19 @@ export default function FinanzasDecisionPago({
         </div>
       )}
 
-      {facturas.length === 0 && (
+      {obligacionesSection ? (
+        <div className="space-y-2" data-testid="decision-pago-obligaciones-section">
+          <div>
+            <h3 className="text-base font-semibold text-zinc-900">
+              Selección, pagos parciales y autorizaciones de CxP
+            </h3>
+            <p className="text-xs text-zinc-500">
+              Toda modificación de importe invalida autorizaciones previas y exige nueva aprobación bajo segregación de funciones.
+            </p>
+          </div>
+          {obligacionesSection}
+        </div>
+      ) : !decisionLoading && !decisionDashboard && !decisionError ? (
         <Card>
           <CardContent className="p-8">
             <div className="flex gap-3">
@@ -670,12 +683,12 @@ export default function FinanzasDecisionPago({
             </div>
           </CardContent>
         </Card>
-      )}
+      ) : null}
 
-      {metrics.autorizadas > 0 && (
+      {Number(decisionResumen?.autorizado || 0) > 0 && (
         <div className="flex items-center gap-2 text-xs text-zinc-500">
           <CheckCircle2 className="h-4 w-4" />
-          Las autorizaciones mostradas proceden del contrato CxP actual.
+          Las autorizaciones mostradas proceden del contrato canónico AUT_TES_PAGOS en SQL EDARSAHUB.
         </div>
       )}
     </div>

@@ -875,9 +875,9 @@ function FinanzasContent() {
     }
   };
   
-  // Los catalogos auxiliares de CxP se cargan solo cuando CxP esta abierto.
+  // Los catalogos auxiliares de CxP se cargan solo cuando CxP o Decision de Pago esta abierto.
   useEffect(() => {
-    if (activeTab === 'cxp') {
+    if (activeTab === 'cxp' || activeTab === 'decision-pago') {
       loadCategorias();
       loadCxpSucursales();
     }
@@ -889,7 +889,7 @@ function FinanzasContent() {
       loadDashboard();
     } else if (activeTab === 'presupuestos') {
       loadPresupuestos();
-    } else if (activeTab === 'cxp') {
+    } else if (activeTab === 'cxp' || activeTab === 'decision-pago') {
       loadCuentasPorPagar();
     } else if (activeTab === 'ingresos') {
       loadIngresos();
@@ -899,7 +899,7 @@ function FinanzasContent() {
   // FASE 1 CxP: Recargar CxP cuando cambie la unidad de negocio seleccionada
   useEffect(() => {
     if (
-      activeTab === 'cxp' &&
+      (activeTab === 'cxp' || activeTab === 'decision-pago') &&
       selectedUnidad !== undefined
     ) {
       logger.log(`[CxP] Unidad cambiada a: ${selectedUnidad || 'Todas'}, recargando...`);
@@ -1255,7 +1255,7 @@ function FinanzasContent() {
   };
   
   // Render Cuentas por Pagar - Delegado a componente externo
-  const renderCuentasPorPagar = () => {
+  const renderCuentasPorPagar = ({ consultationOnly = true } = {}) => {
     // Callbacks para el componente externo
     const handleFiltroProveedorSelect = (proveedorId, proveedorNombre) => {
       setCxpFiltroProveedor(proveedorId);
@@ -1311,8 +1311,8 @@ function FinanzasContent() {
         reagruparCxPPorProveedores={reagruparCxPPorProveedores}
         // FASE 1 CxP: Ocultar filtro Sucursal - CxP opera exclusivamente por Unidad de Negocio
         hideSucursalFilter={true}
-        consultationOnly={true}
-        onIrADecisionPago={() => setActiveTab('decision-pago')}
+        consultationOnly={consultationOnly}
+        onIrADecisionPago={consultationOnly ? () => setActiveTab('decision-pago') : null}
       />
     );
   };
@@ -1326,6 +1326,9 @@ function FinanzasContent() {
       onAbrirCxp={() => setActiveTab('cxp')}
       canApplyPeriodOverride={finanzasPermissions.canAdmin}
       formatCurrency={formatCurrency}
+      obligacionesSection={renderCuentasPorPagar({
+        consultationOnly: !(finanzasPermissions.canEdit || finanzasPermissions.canAdmin),
+      })}
     />
   );
 
