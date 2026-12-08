@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "backend/modules/integrations_runtime/"
+        ],
+        "search_terms": [
+          "ToastOrderIdentity",
+          "ToastOrderRevision",
+          "toast_order_identity",
+          "toast_order_revision",
+          "order_guid",
+          "restaurant_guid",
+          "sync_hash",
+          "compute_hash",
+          "payload_hash",
+          "last_modified",
+          "revision"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-AE98FD3C7E82A3F2DA11D0DB",
+  "mode": "READ_ONLY",
+  "objective": "Comprobar exclusivamente existencia de contrato puro de identidad/revision Toast antes de preparar Gate6B. No repetir auditorias de SQL, autenticacion, paginacion, homologacion o Comercial. Buscar implementaciones existentes reutilizables de identidad de orden, hash de payload y revision monotona dentro del runtime de integraciones. No modificar archivos ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INTEGRATIONS_TOAST",
+    "conflict_domains": [
+      "INTEGRATIONS_TOAST"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
