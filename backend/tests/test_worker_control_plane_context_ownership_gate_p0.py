@@ -170,3 +170,33 @@ def test_hospitality_ownership_does_not_allow_other_docs_or_test_roots():
             allowed_roots=caps._DEV_TEST_ROOTS,
             context="HOSPITALITY",
         )
+
+def test_inventarios_fisicos_owns_only_exact_legacy_scheduler_paths():
+    expected = (
+        "backend/core/inventory_analysis_core.py",
+        "backend/core/scheduler/jobs/inventarios_detector_job.py",
+    )
+    for path in expected:
+        assert caps._dev_validate_path(path, context="INVENTARIOS_FISICOS") == path
+    catalog = {item["code"]: item for item in caps.capability_catalog()}
+    ownership = catalog["DEVELOPMENT_MUTATION_BOUNDED"]["bounded_context_path_ownership"]
+    assert ownership["INVENTARIOS_FISICOS"] == sorted(expected)
+
+
+def test_other_contexts_cannot_mutate_inventarios_fisicos_scheduler_paths():
+    for context in ("WORKER_CONTROL_PLANE", "INVENTARIOS", "COMPRAS", "FINANZAS"):
+        for path in (
+            "backend/core/inventory_analysis_core.py",
+            "backend/core/scheduler/jobs/inventarios_detector_job.py",
+        ):
+            with pytest.raises(caps.SemanticCapabilityError, match="SEMANTIC_DEV_PATH_FORBIDDEN"):
+                caps._dev_validate_path(path, context=context)
+
+
+def test_inventarios_fisicos_ownership_does_not_expand_test_roots():
+    with pytest.raises(caps.SemanticCapabilityError, match="SEMANTIC_DEV_PATH_FORBIDDEN"):
+        caps._dev_validate_path(
+            "backend/core/inventory_analysis_core.py",
+            allowed_roots=caps._DEV_TEST_ROOTS,
+            context="INVENTARIOS_FISICOS",
+        )
