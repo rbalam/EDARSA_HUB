@@ -113,17 +113,6 @@ async def verificar_tareas_vencidas(
     """
     from ..db_utils import get_database
     db = get_database()
-    
-    if db is None:
-        logger.info("[NOTIF] verificar-vencidas: almacén operativo deprecado (NO-MONGO). Use el módulo SLA.")
-        return {
-            "tareas_verificadas": 0,
-            "notificaciones_enviadas": 0,
-            "errores": 0,
-            "detalles": [],
-            "mensaje": "Detección de vencidas migrada al módulo SLA (SQL-First)."
-        }
-    
     notification_service = get_notification_service(db)
     
     ahora = datetime.now(timezone.utc)
@@ -280,7 +269,7 @@ async def test_email(
             "message": "Servicio de email no configurado",
             "configured": False,
             "enabled": email_service.enabled,
-            "api_key_present": bool(email_service.api_key)
+            "smtp_configured": bool(email_service.smtp_host and email_service.smtp_user and email_service.smtp_password)
         }
     
     resultado = await email_service.enviar_email(

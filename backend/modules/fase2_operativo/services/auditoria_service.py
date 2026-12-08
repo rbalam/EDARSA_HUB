@@ -89,16 +89,26 @@ class AuditoriaService:
                 f"El workflow no está en auditoría. Estado actual: {workflow['estado_workflow']}"
             )
         
-        # Crear registro de decisión
+        accion_siguiente = {
+            DecisionAuditoria.APROBADO: "CERRAR",
+            DecisionAuditoria.RECHAZADO: "CERRAR_CON_CARGO",
+            DecisionAuditoria.DEVUELTO_PARA_CORRECCION: "REJUSTIFICAR",
+        }.get(decision, "SEGUIMIENTO")
+
         decision_data = {
             "workflow_id": workflow_id,
+            "tipo_decision": "AUDITORIA",
             "decision": decision.value,
             "comentarios_auditor": comentarios_auditor.strip(),
             "usuario_auditor_id": usuario_auditor_id,
+            "ciclo_auditoria": int(workflow.get("ciclo_actual") or 1),
+            "accion_siguiente": accion_siguiente,
             "fecha_decision": datetime.now(timezone.utc),
-            "requiere_accion_adicional": requiere_accion_adicional
+            "metadatos": {
+                "requiere_accion_adicional": bool(requiere_accion_adicional),
+            },
         }
-        
+
         decision_doc = await self.auditoria_repo.create(decision_data)
         
         # Actualizar estado del workflow según la decisión

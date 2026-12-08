@@ -240,7 +240,21 @@ class OperativoService:
             workflow_id=workflow_id,
             tipo_tarea=TipoTarea.AUDITAR
         )
-        
+
+        try:
+            from .notification_service import get_notification_service
+            notif_svc = get_notification_service(self.db)
+            await notif_svc.registrar_evento_workflow(
+                tipo_evento="JUSTIFICACION_ENVIADA_AUDITORIA",
+                workflow_id=workflow_id,
+                tarea_id=tarea_auditoria.get("id") or tarea_auditoria.get("_id"),
+                asunto="Aclaraciones completas enviadas a auditoría",
+                mensaje=f"Workflow {workflow_id} enviado a auditoría con {estado.get('justificadas', 0)} justificaciones.",
+                metadata={"tarea_origen_id": tarea_id, "justificadas": estado.get("justificadas", 0)},
+            )
+        except Exception:
+            pass
+
         return {
             "workflow": workflow,
             "tarea_auditoria": tarea_auditoria
@@ -317,7 +331,23 @@ class OperativoService:
                 workflow_id=workflow_id,
                 tipo_tarea=TipoTarea.JUSTIFICAR
             )
-        
+
+        try:
+            from .notification_service import get_notification_service
+            notif_svc = get_notification_service(self.db)
+            evento = "WORKFLOW_CERRADO" if decision in (DecisionAuditoria.APROBADO, DecisionAuditoria.RECHAZADO) else "AUDITORIA_DEVUELTA_CORRECCION"
+            await notif_svc.registrar_evento_workflow(
+                tipo_evento=evento,
+                workflow_id=workflow_id,
+                tarea_id=tarea_id,
+                asunto=f"Decisión de auditoría: {decision.value}",
+                mensaje=comentarios.strip()[:400],
+                destinatario=str(auditor_id),
+                metadata={"decision": decision.value, "requiere_accion": bool(requiere_accion)},
+            )
+        except Exception:
+            pass
+
         return resultado
     
     # === OPERACIONES DE ESCALAMIENTO ===

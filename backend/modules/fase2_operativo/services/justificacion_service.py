@@ -118,43 +118,60 @@ class JustificacionService:
         # Obtener umbral actual para snapshot
         umbral = await self.config_repo.get_umbral_justificacion()
         
+        diferencia = None
+        diferencias = await self.detalle_repo.get_by_workflow(workflow_id)
+        diferencia = next(
+            (
+                d for d in diferencias
+                if str(d.get("_id") or d.get("id") or d.get("detalle_id") or "") == str(diferencia_id)
+            ),
+            None,
+        )
+
         # Determinar tipo de justificación
         if forzar_tipo:
             tipo = forzar_tipo
+        elif diferencia:
+            valor_dif = diferencia.get("diferencia_valor", diferencia.get("diferencia_costo", 0))
+            tipo = await self.determinar_tipo_justificacion(float(valor_dif or 0))
         else:
-            # Intentar obtener el valor de la diferencia
-            diferencias = await self.detalle_repo.get_by_workflow(workflow_id)
-            diferencia = next(
-                (d for d in diferencias if d["_id"] == diferencia_id), 
-                None
-            )
-            if diferencia:
-                tipo = await self.determinar_tipo_justificacion(
-                    diferencia.get("diferencia_valor", 0)
-                )
-            else:
-                # Si no encontramos la diferencia, usar SIMPLE por defecto
-                tipo = TipoJustificacion.SIMPLE if not evidencia_documental else TipoJustificacion.COMPLETA
-        
+            tipo = TipoJustificacion.SIMPLE if not evidencia_documental else TipoJustificacion.COMPLETA
+
         # Validar evidencia si es COMPLETA
         if tipo == TipoJustificacion.COMPLETA and not evidencia_documental:
             raise EvidenciaRequeridaError(
                 "Se requiere evidencia documental para justificación COMPLETA"
             )
-        
-        # Crear justificación
+
+        evidencia_url = None
+        if isinstance(evidencia_documental, dict):
+            evidencia_url = (
+                evidencia_documental.get("url")
+                or evidencia_documental.get("ruta")
+                or evidencia_documental.get("archivo")
+            )
+        elif isinstance(evidencia_documental, str):
+            evidencia_url = evidencia_documental.strip() or None
+
         justificacion_data = {
             "workflow_id": workflow_id,
             "diferencia_id": diferencia_id,
+            "codigo_producto": (diferencia or {}).get("codigo_producto") or (diferencia or {}).get("producto_id"),
             "tipo_justificacion": tipo.value,
             "texto_justificacion": texto_justificacion.strip(),
-            "evidencia_documental": evidencia_documental,
+            "cantidad_justificada": (diferencia or {}).get("diferencia_cantidad"),
+            "valor_justificado": (diferencia or {}).get("diferencia_valor", (diferencia or {}).get("diferencia_costo")),
+            "evidencia_documental": evidencia_url if evidencia_url is not None else evidencia_documental,
             "umbral_aplicado": umbral,
             "usuario_justificador_id": usuario_justificador_id,
-            "fecha_justificacion": datetime.now(timezone.utc)
+            "estado": "PENDIENTE",
+            "fecha_justificacion": datetime.now(timezone.utc),
         }
-        
-        return await self.justificacion_repo.create(justificacion_data)
+
+        created = await self.justificacion_repo.create(justificacion_data)
+        if isinstance(created, dict):
+            created.setdefault("umbral_aplicado", umbral)
+        return created
     
     async def obtener_justificacion(self, justificacion_id: str) -> Optional[Dict]:
         """
@@ -226,11 +243,15 @@ class JustificacionService:
         diferencias = await self.detalle_repo.get_by_workflow(workflow_id)
         justificaciones = await self.justificacion_repo.get_by_workflow(workflow_id)
         
-        diferencias_justificadas = {j["diferencia_id"] for j in justificaciones}
-        
+        diferencias_justificadas = {
+            str(j.get("diferencia_id") or j.get("detalle_id") or "")
+            for j in justificaciones
+            if (j.get("diferencia_id") or j.get("detalle_id"))
+        }
+
         pendientes = [
-            d for d in diferencias 
-            if d["_id"] not in diferencias_justificadas
+            d for d in diferencias
+            if str(d.get("_id") or d.get("id") or d.get("detalle_id") or "") not in diferencias_justificadas
         ]
         
         return {
