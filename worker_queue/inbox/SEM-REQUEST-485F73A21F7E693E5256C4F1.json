@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 25,
+        "paths": [
+          "frontend/src/pages/ConfigAsignaciones.jsx",
+          "frontend/src/components/admin/",
+          "backend/modules/auth/routes.py",
+          "backend/modules/auth/service.py",
+          "backend/modules/auth/schemas.py",
+          "backend/modules/admin_sql/routes.py"
+        ],
+        "search_terms": [
+          "almacenes",
+          "sucursales",
+          "servidores",
+          "permisos",
+          "asignaciones"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-485F73A21F7E693E5256C4F1",
+  "mode": "READ_ONLY",
+  "objective": "Analisis diferencial focalizado READ_ONLY regresion de permisos de usuarios: la pantalla previamente mostraba sucursales y almacenes por servidor y ahora solo servidores, y falla Guardar Permisos. Inspeccionar exclusivamente componentes de configuracion/asignaciones y contratos auth para localizar identidades de control UI, endpoint exacto, arbol de selección y persistencia SQL; contrastar hash del frontend y auth, identificar cambio faltante o bloqueo, sin repetir auditoría certificada SEM-REQUEST-ECB47FFBF2EEA455A3A749FE. Entregar ruta probable, causa demostrada o evidencia faltante. No modificación ni SQL LIVE.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
