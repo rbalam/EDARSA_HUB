@@ -92,6 +92,46 @@ def _cxp_queue_schema_ready() -> bool:
     return bool(rows and rows[0].get("listo"))
 
 
+def _cxp_fiscal_schema_ready() -> bool:
+    rows = fetch_all_dict(
+        """
+        SELECT CASE WHEN
+            OBJECT_ID('dbo.Compras_DocumentosFiscalesRelaciones', 'U') IS NOT NULL
+            AND OBJECT_ID('dbo.Compras_DocumentosFiscales', 'U') IS NOT NULL
+        THEN 1 ELSE 0 END AS listo
+        """
+    )
+    return bool(rows and rows[0].get("listo"))
+
+
+def _cxp_fiscal_projection():
+    if not _cxp_fiscal_schema_ready():
+        return (
+            ", CAST(NULL AS bigint) AS DocumentoFiscalIDCanonico, "
+            "CAST(NULL AS varchar(36)) AS CFDIUUIDCanonico, "
+            "CAST(NULL AS varchar(100)) AS EstatusFiscalCanonico",
+            "",
+        )
+
+    return (
+        ", fis.DocumentoFiscalID AS DocumentoFiscalIDCanonico, "
+        "fis.UUID AS CFDIUUIDCanonico, "
+        "fis.EstatusFiscal AS EstatusFiscalCanonico",
+        "OUTER APPLY ("
+        "  SELECT TOP 1 df.DocumentoFiscalID, df.UUID, ef.Descripcion AS EstatusFiscal "
+        "  FROM dbo.Compras_DocumentosFiscalesRelaciones rel "
+        "  INNER JOIN dbo.Compras_DocumentosFiscales df "
+        "    ON df.DocumentoFiscalID = rel.DocumentoFiscalID AND ISNULL(df.Activo, 1) = 1 "
+        "  LEFT JOIN dbo.Compras_DocumentosFiscalesEstatus ef "
+        "    ON ef.EstatusDocumentoFiscalID = df.EstatusDocumentoFiscalID "
+        "  WHERE rel.TipoContexto = N'CXP' "
+        "    AND rel.EntidadID = CAST(c.CxpSyncID AS NVARCHAR(160)) "
+        "    AND ISNULL(rel.Activo, 1) = 1 "
+        "  ORDER BY rel.DocumentoFiscalRelacionID DESC"
+        ") fis",
+    )
+
+
 def _cxp_decision_projection():
     if not _cxp_decisiones_schema_ready():
         return (
@@ -232,15 +272,21 @@ def _cxp_rows_canonico(
         where.append("c.DiasVencido>0")
 
     decision_select, decision_join = _cxp_decision_projection()
+    fiscal_select, fiscal_join = _cxp_fiscal_projection()
     sql = (
         "SELECT c.*, CONVERT(varchar(36), u.id) AS UnidadNegocioIDCanonica, "
-        "u.codigo AS UnidadNegocioCodigoCanonico, u.nombre AS UnidadNegocioNombreCanonico "
-        f"{decision_select} "
+        "u.codigo AS UnidadNegocioCodigoCanonico, u.nombre AS UnidadNegocioNombreCanonico, "
+        "emp.EmpresaID AS EmpresaIDCanonica, emp.CodigoEmpresa AS EmpresaCodigoCanonico, "
+        "emp.NombreEmpresa AS EmpresaNombreCanonico "
+        f"{decision_select} {fiscal_select} "
         "FROM dbo.Finanzas_CxP_Sync c "
         "INNER JOIN dbo.Unidades_Negocio u "
         "  ON UPPER(LTRIM(RTRIM(c.UnidadNegocio))) = UPPER(LTRIM(RTRIM(u.codigo))) "
         " AND ISNULL(u.activo, 1) = 1 "
-        f"{decision_join} "
+        "LEFT JOIN dbo.Sistema_Empresas emp "
+        "  ON UPPER(LTRIM(RTRIM(emp.CodigoEmpresa))) = UPPER(LTRIM(RTRIM(u.codigo))) "
+        " AND ISNULL(emp.Activo, 1) = 1 "
+        f"{decision_join} {fiscal_join} "
         "WHERE " + " AND ".join(where) + " ORDER BY c.Saldo DESC"
     )
     return fetch_all_dict(sql, tuple(params))
@@ -859,7 +905,10 @@ def _cxp_enqueue_pago_origen(decision: Dict[str, Any], current_user: Dict[str, A
 def _cxp_factura_dict(r, current_user=None):
     dias = int(r.get('DiasVencido') or 0)
     saldo = float(r.get('Saldo') or 0)
+    monto_original = float(r.get('MontoOriginal') or 0)
+    monto_pagado = float(r.get('MontoPagado') or 0)
     fe, fv = r.get('FechaEntrada'), r.get('FechaVencimiento')
+    fecha_sync = r.get('FechaSync')
     decision = bool(r.get('DecisionPagoCanonica'))
     importe_decision = float(r.get('ImporteAPagarCanonico') or 0) if decision else 0.0
     hash_origen = str(r.get('HashOrigen') or '').strip()
@@ -867,6 +916,11 @@ def _cxp_factura_dict(r, current_user=None):
     estado_autorizacion = r.get('EstadoAutorizacionPago')
     if decision and not estado_autorizacion:
         estado_autorizacion = 'PENDIENTE_AUTORIZACION'
+    cfdi_uuid = str(r.get('CFDIUUIDCanonico') or '').strip() or None
+    estatus_fiscal_raw = str(r.get('EstatusFiscalCanonico') or '').strip()
+    estado_fiscal = estatus_fiscal_raw or ('CFDI_VINCULADO' if cfdi_uuid else 'SIN_CFDI_VINCULADO')
+    estado_financiero = 'VENCIDA' if dias > 0 else 'VIGENTE'
+    moneda = str(r.get('Moneda') or 'MXN').strip().upper() or 'MXN'
     return {
         "factura_id": f"CXP_{hash_origen or r.get('CxpSyncID')}",
         "factura_sync_id": r.get('CxpSyncID'),
@@ -875,6 +929,9 @@ def _cxp_factura_dict(r, current_user=None):
         "proveedor_rfc": r.get('ProveedorRFC') or '',
         "tipo_proveedor": r.get('TipoProveedor') or 'X',
         "tipo_proveedor_nombre": r.get('TipoProveedorNombre') or 'OTROS',
+        "empresa_id": r.get('EmpresaIDCanonica'),
+        "empresa_codigo": r.get('EmpresaCodigoCanonico') or r.get('UnidadNegocioCodigoCanonico') or r.get('UnidadNegocio'),
+        "empresa_nombre": r.get('EmpresaNombreCanonico') or r.get('UnidadNegocioNombreCanonico') or r.get('UnidadNegocioNombre'),
         "sucursal_id": r.get('UnidadNegocioCodigoCanonico') or r.get('UnidadNegocio'),
         "sucursal_nombre": r.get('UnidadNegocioNombreCanonico') or r.get('UnidadNegocioNombre'),
         "unidad_negocio_pk": r.get('UnidadNegocioIDCanonica'),
@@ -883,15 +940,24 @@ def _cxp_factura_dict(r, current_user=None):
         "folio_factura": r.get('FolioFactura') or '-',
         "fecha_entrada": str(fe)[:10] if fe else None,
         "fecha_vencimiento": str(fv)[:10] if fv else '-',
+        "fecha_sync": str(fecha_sync)[:19] if fecha_sync else None,
         "referencia": r.get('Referencia') or '-',
         "dias_vencida": dias,
-        "importe_original": float(r.get('MontoOriginal') or 0),
+        "moneda": moneda,
+        "importe_original": monto_original,
+        "monto_pagado": monto_pagado,
+        "tiene_pago_parcial": monto_pagado > 0 and saldo > 0,
         "saldo": saldo,
+        "saldo_insoluto": saldo,
         "por_vencer": saldo if dias <= 0 else 0,
         "venc_1_30": saldo if 1 <= dias <= 30 else 0,
         "venc_31_60": saldo if 31 <= dias <= 60 else 0,
         "venc_61_90": saldo if 61 <= dias <= 90 else 0,
         "venc_91_plus": saldo if dias > 90 else 0,
+        "estado_financiero": estado_financiero,
+        "estado_fiscal": estado_fiscal,
+        "documento_fiscal_id": r.get('DocumentoFiscalIDCanonico'),
+        "cfdi_uuid": cfdi_uuid,
         "decision_pago": decision,
         "importe_a_pagar": importe_decision,
         "estado_autorizacion_pago": estado_autorizacion or 'SIN_DECISION',
@@ -939,48 +1005,100 @@ def _cxp_listar_canonico(unidad_negocio_pk, tipo, solo_vencidas, solo_decision_p
         facturas = [f for f in facturas if f["decision_pago"]]
     nombres = {'A': 'ALIMENTOS', 'B': 'BEBIDAS', 'X': 'OTROS'}
     tipos = {}
+    unique_proveedores = set()
+    ultima_sync = None
     for f in facturas:
         t = f['tipo_proveedor']
         if t not in tipos:
             tipos[t] = {"proveedor_id": t, "proveedor_nombre": f"{t} - {nombres.get(t, 'OTROS')}",
                         "proveedor_rfc": "", "cantidad_facturas": 0, "subtotal_importe": 0.0,
-                        "subtotal_saldo": 0.0, "subtotal_a_pagar": 0.0,
+                        "subtotal_pagado": 0.0, "subtotal_saldo": 0.0, "subtotal_a_pagar": 0.0,
                         "cantidad_vencidas": 0, "facturas": []}
         g = tipos[t]
         g["facturas"].append(f); g["cantidad_facturas"] += 1
-        g["subtotal_importe"] += f["importe_original"]; g["subtotal_saldo"] += f["saldo"]
+        g["subtotal_importe"] += f["importe_original"]
+        g["subtotal_pagado"] += f["monto_pagado"]
+        g["subtotal_saldo"] += f["saldo"]
         if f["decision_pago"]:
             g["subtotal_a_pagar"] += f["importe_a_pagar"]
         if f["dias_vencida"] > 0:
             g["cantidad_vencidas"] += 1
+        prov_key = str(f.get("proveedor_id") or f.get("proveedor_nombre") or "").strip().lower()
+        if prov_key:
+            unique_proveedores.add(prov_key)
+        fsync = f.get("fecha_sync")
+        if fsync and (ultima_sync is None or fsync > ultima_sync):
+            ultima_sync = fsync
     provs = [tipos[t] for t in ['A', 'B', 'X'] if t in tipos]
     total_a_pagar = round(sum(p["subtotal_a_pagar"] for p in provs), 2)
+    cantidad_facturas = sum(p["cantidad_facturas"] for p in provs)
     totales = {
         "total_saldo": round(sum(p["subtotal_saldo"] for p in provs), 2),
         "total_importe": round(sum(p["subtotal_importe"] for p in provs), 2),
+        "total_pagado": round(sum(p["subtotal_pagado"] for p in provs), 2),
         "total_a_pagar": total_a_pagar,
         "total_decision_pago": total_a_pagar,
-        "total_proveedores": len(provs),
-        "cantidad_facturas": sum(p["cantidad_facturas"] for p in provs),
+        "total_proveedores": len(unique_proveedores),
+        "total_categorias": len(provs),
+        "total_facturas": cantidad_facturas,
+        "cantidad_facturas": cantidad_facturas,
         "cantidad_vencidas": sum(p["cantidad_vencidas"] for p in provs),
+        "facturas_con_pago_parcial": sum(1 for f in facturas if f["tiene_pago_parcial"]),
         "facturas_con_decision": sum(1 for f in facturas if f["decision_pago"]),
+        "ultima_sincronizacion": ultima_sync,
     }
     return {"fuente": "CANONICO_EDARSAHUB", "proveedores": provs,
+            "ultima_sincronizacion": ultima_sync,
             "total_facturas": totales["cantidad_facturas"], "totales": totales}
 
 
-def _cxp_resumen_canonico(unidad_negocio_pk, unidades_permitidas=None):
+def _cxp_resumen_canonico(
+    unidad_negocio_pk,
+    unidades_permitidas=None,
+    tipo=None,
+    solo_vencidas=False,
+    solo_decision_pago=False,
+    proveedor_id=None,
+    fecha_corte=None,
+):
     rows = _cxp_rows_canonico(
         unidad_negocio_pk,
+        tipo=tipo,
+        solo_vencidas=solo_vencidas,
+        proveedor_id=proveedor_id,
+        fecha_corte=fecha_corte,
         unidades_permitidas=unidades_permitidas,
     )
+    if solo_decision_pago:
+        rows = [r for r in rows if bool(r.get('DecisionPagoCanonica'))]
     b = {'c': [0, 0.0], 'v1': [0, 0.0], 'v2': [0, 0.0], 'v3': [0, 0.0], 'v4': [0, 0.0]}
-    total = 0.0; n = 0; total_decision = 0.0; n_decision = 0
+    total = 0.0
+    total_importe = 0.0
+    total_pagado = 0.0
+    n = 0
+    n_parcial = 0
+    total_decision = 0.0
+    n_decision = 0
+    unique_proveedores = set()
+    ultima_sync = None
     for r in rows:
         s = float(r.get('Saldo') or 0); d = int(r.get('DiasVencido') or 0)
         if s <= 0:
             continue
-        n += 1; total += s
+        mp = float(r.get('MontoPagado') or 0)
+        mo = float(r.get('MontoOriginal') or 0)
+        n += 1
+        total += s
+        total_importe += mo
+        total_pagado += mp
+        if mp > 0:
+            n_parcial += 1
+        prov_key = str(r.get('ProveedorID') or r.get('ProveedorNombre') or '').strip().lower()
+        if prov_key:
+            unique_proveedores.add(prov_key)
+        fsync = str(r.get('FechaSync'))[:19] if r.get('FechaSync') else None
+        if fsync and (ultima_sync is None or fsync > ultima_sync):
+            ultima_sync = fsync
         if bool(r.get('DecisionPagoCanonica')):
             total_decision += float(r.get('ImporteAPagarCanonico') or 0)
             n_decision += 1
@@ -988,9 +1106,15 @@ def _cxp_resumen_canonico(unidad_negocio_pk, unidades_permitidas=None):
         b[k][0] += 1; b[k][1] += s
     bk = lambda k: {"cantidad": b[k][0], "monto": round(b[k][1], 2)}
     return {"fuente": "CANONICO_EDARSAHUB",
-            "resumen": {"total_facturas": n, "total_saldo": round(total, 2),
+            "ultima_sincronizacion": ultima_sync,
+            "resumen": {"total_facturas": n, "total_proveedores": len(unique_proveedores),
+                        "total_importe": round(total_importe, 2),
+                        "total_pagado": round(total_pagado, 2),
+                        "total_saldo": round(total, 2),
+                        "facturas_con_pago_parcial": n_parcial,
                         "total_decision_pago": round(total_decision, 2),
-                        "facturas_con_decision": n_decision},
+                        "facturas_con_decision": n_decision,
+                        "ultima_sincronizacion": ultima_sync},
             "antiguedad": {"corriente": bk('c'), "vencidas_1_30": bk('v1'), "vencidas_31_60": bk('v2'),
                            "vencidas_61_90": bk('v3'), "vencidas_90_plus": bk('v4'),
                            "total_facturas": n, "total_saldo": round(total, 2)}}
@@ -1739,10 +1863,15 @@ async def listar_facturas_pendientes(
 async def get_resumen_cuentas_por_pagar(
     sucursal_id: Optional[str] = None,
     unidad_negocio_pk: Optional[str] = None,
+    proveedor_id: Optional[str] = None,
+    tipo_proveedor: Optional[str] = None,
+    fecha_corte: Optional[str] = None,
+    solo_vencidas: bool = False,
+    solo_decision_pago: bool = False,
     current_user: Dict = Depends(get_current_user)
 ):
     """
-    Resumen ejecutivo de cuentas por pagar.
+    Resumen ejecutivo de cuentas por pagar reconciliado con los filtros activos.
     
     Lee exclusivamente dbo.Finanzas_CxP_Sync y aplica RBAC por unidad_negocio_pk.
     """
@@ -1754,6 +1883,11 @@ async def get_resumen_cuentas_por_pagar(
     return _cxp_resumen_canonico(
         unidad_pk,
         unidades_permitidas,
+        tipo=tipo_proveedor,
+        solo_vencidas=solo_vencidas,
+        solo_decision_pago=solo_decision_pago,
+        proveedor_id=proveedor_id,
+        fecha_corte=fecha_corte,
     )
 
 @router.get("/decision-dashboard")

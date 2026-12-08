@@ -221,6 +221,7 @@ function FinanzasContent() {
           nombre: nombreCategoria,
           subtotal_saldo: 0,
           subtotal_importe: 0,
+          subtotal_pagado: 0,
           subtotal_a_pagar: 0,
           cantidad_facturas: 0,
           cantidad_vencidas: 0,
@@ -236,10 +237,13 @@ function FinanzasContent() {
           categorias[tipoCategoria].proveedores[provNombre] = {
             proveedor_id: factura.proveedor_id || provNombre,
             proveedor_nombre: provNombre,
+            proveedor_rfc: factura.proveedor_rfc || '',
             sucursal: factura.sucursal_nombre,
+            empresa: factura.empresa_nombre || factura.sucursal_nombre,
             facturas: [],
             subtotal_saldo: 0,
             subtotal_importe: 0,
+            subtotal_pagado: 0,
             subtotal_a_pagar: 0,
             cantidad_facturas: 0,
             cantidad_vencidas: 0
@@ -250,6 +254,7 @@ function FinanzasContent() {
         prov.facturas.push(factura);
         prov.subtotal_saldo += factura.saldo || 0;
         prov.subtotal_importe += factura.importe_original || factura.importe_total || 0;
+        prov.subtotal_pagado += factura.monto_pagado || 0;
         prov.subtotal_a_pagar += factura.decision_pago ? (factura.importe_a_pagar || factura.saldo || 0) : 0;
         prov.cantidad_facturas += 1;
         if (factura.dias_vencida > 0) prov.cantidad_vencidas += 1;
@@ -257,6 +262,7 @@ function FinanzasContent() {
         // Acumular en categoría
         categorias[tipoCategoria].subtotal_saldo += factura.saldo || 0;
         categorias[tipoCategoria].subtotal_importe += factura.importe_original || factura.importe_total || 0;
+        categorias[tipoCategoria].subtotal_pagado += factura.monto_pagado || 0;
         categorias[tipoCategoria].subtotal_a_pagar += factura.decision_pago ? (factura.importe_a_pagar || factura.saldo || 0) : 0;
         categorias[tipoCategoria].cantidad_facturas += 1;
         if (factura.dias_vencida > 0) categorias[tipoCategoria].cantidad_vencidas += 1;
@@ -732,29 +738,78 @@ function FinanzasContent() {
     }
   };
   
-  // Exportar CxP a CSV
+  // Exportar CxP a CSV (canónico, seguro contra inyección de fórmulas y reconciliado)
   const exportarCxPCSV = () => {
     if (!cxpData?.proveedores?.length) {
       toast.error('No hay datos para exportar');
       return;
     }
-    
-    let csv = 'Proveedor,RFC,Folio Entrada,Folio Factura,Fecha Entrada,Fecha Vencimiento,Días Vencida,Referencia,Importe Total,Saldo,Decisión Pago,Importe a Pagar\n';
-    
-    cxpData.proveedores.forEach(prov => {
-      prov.facturas.forEach(f => {
-        csv += `"${prov.proveedor_nombre}","${prov.proveedor_rfc}","${f.folio_entrada}","${f.folio_factura}",`;
-        csv += `"${f.fecha_entrada}","${f.fecha_vencimiento}",${f.dias_vencida},"${f.referencia}",`;
-        csv += `${f.importe_total},${f.saldo},${f.decision_pago ? 'Sí' : 'No'},${f.importe_a_pagar}\n`;
+
+    const escapeCsvCell = (value) => {
+      let text = String(value ?? '').replace(/\r?\n/g, ' ').trim();
+      if (/^[=+\-@\t\r]/.test(text)) {
+        text = `'${text}`;
+      }
+      return `"${text.replace(/"/g, '""')}"`;
+    };
+
+    const headers = [
+      'Empresa',
+      'Unidad de Negocio',
+      'Proveedor',
+      'RFC',
+      'Folio Entrada',
+      'Folio Factura',
+      'Fecha Entrada',
+      'Fecha Vencimiento',
+      'Días Vencida',
+      'Referencia',
+      'Moneda',
+      'Importe Original',
+      'Monto Pagado',
+      'Saldo Insoluto',
+      'Estado Financiero',
+      'Estado Autorización Pago',
+      'Estado Fiscal',
+      'UUID CFDI',
+    ];
+    let csv = `\uFEFF${headers.map(escapeCsvCell).join(',')}\n`;
+
+    cxpData.proveedores.forEach(grupo => {
+      (grupo.facturas || []).forEach(f => {
+        const importeOriginal = Number(f.importe_original ?? f.importe_total ?? 0);
+        const montoPagado = Number(f.monto_pagado ?? 0);
+        const saldo = Number(f.saldo ?? 0);
+        const row = [
+          f.empresa_nombre || f.sucursal_nombre || '',
+          f.sucursal_nombre || f.unidad_negocio_codigo || '',
+          f.proveedor_nombre || grupo.proveedor_nombre || '',
+          f.proveedor_rfc || grupo.proveedor_rfc || '',
+          f.folio_entrada || '',
+          f.folio_factura || '',
+          f.fecha_entrada || '',
+          f.fecha_vencimiento || '',
+          Number(f.dias_vencida || 0),
+          f.referencia || '',
+          f.moneda || 'MXN',
+          importeOriginal.toFixed(2),
+          montoPagado.toFixed(2),
+          saldo.toFixed(2),
+          f.estado_financiero || (Number(f.dias_vencida || 0) > 0 ? 'VENCIDA' : 'VIGENTE'),
+          f.estado_autorizacion_pago || (f.decision_pago ? 'PENDIENTE_AUTORIZACION' : 'SIN_DECISION'),
+          f.estado_fiscal || 'SIN_CFDI_VINCULADO',
+          f.cfdi_uuid || '',
+        ];
+        csv += `${row.map(escapeCsvCell).join(',')}\n`;
       });
     });
-    
+
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
     link.download = `cuentas_por_pagar_${cxpFechaCorte || new Date().toISOString().split('T')[0]}.csv`;
     link.click();
-    
+
     toast.success('Archivo CSV exportado');
   };
   
@@ -1100,13 +1155,12 @@ function FinanzasContent() {
           id: 'decision-pago',
           label: 'Decisión de Pago',
           icon: BarChart3
+        }, {
+          id: 'cxp',
+          label: 'Cuentas por Pagar',
+          icon: CreditCard
         }]
       : []),
-    {
-      id: 'cxp',
-      label: 'Cuentas por Pagar',
-      icon: CreditCard
-    },
   ];
 
   const isPaymentTabActive = paymentTabs.some(
@@ -1257,6 +1311,8 @@ function FinanzasContent() {
         reagruparCxPPorProveedores={reagruparCxPPorProveedores}
         // FASE 1 CxP: Ocultar filtro Sucursal - CxP opera exclusivamente por Unidad de Negocio
         hideSucursalFilter={true}
+        consultationOnly={true}
+        onIrADecisionPago={() => setActiveTab('decision-pago')}
       />
     );
   };
