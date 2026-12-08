@@ -1,0 +1,56 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/core/scheduler/jobs/inventarios_detector_job.py",
+          "backend/core/scheduler/scheduler_manager.py",
+          "backend/modules/fase2_operativo/services/orquestador_service.py",
+          "backend/modules/fase2_operativo/services/operativo_service.py",
+          "backend/modules/fase2_operativo/services/justificacion_service.py",
+          "backend/modules/fase2_operativo/routes/justificacion_routes.py",
+          "backend/modules/fase2_operativo/routes/auditoria_routes.py",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "SCHEDULER_INVENTARIOS_EMAIL_ENABLED",
+          "_enviar_reporte_analisis_email",
+          "actualizar_inventario_completado",
+          "send_critical_alert_email",
+          "crear_tarea",
+          "registrar_justificacion",
+          "completar_justificacion_y_enviar_auditoria",
+          "registrar_decision_auditor"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-9E2DB0614A846CD7D8FCDF53",
+  "mode": "READ_ONLY",
+  "objective": "Validacion diferencial READ_ONLY del ciclo automatico V1.0 a partir de hallazgos concretos del HEAD c336565f: Scheduler inventarios_detector, activacion SCHEDULER_INVENTARIOS_ENABLED, gate SCHEDULER_INVENTARIOS_EMAIL_ENABLED, envio usando send_critical_alert_email, excepciones de envio absorbidas, registro COMPLETADO despues del envio y reintentos/idempotencia de notificacion. Contrastar con la cadena canonica existente de analisis->workflow/tarea->justificacion->revision/auditoria. Determinar si hoy un envio fallido/deshabilitado puede terminar como folio COMPLETADO, si falta persistencia/destinatarios por almacén, y criterios de restauracion del comportamiento previo. No cambiar codigo, env, scheduler, datos ni Produccion; no repetir suites certificadas.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INVENTARIOS_FISICOS",
+    "conflict_domains": [
+      "INVENTARIOS_FISICOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
