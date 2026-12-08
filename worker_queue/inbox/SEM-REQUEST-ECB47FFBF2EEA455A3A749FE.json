@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "frontend/src/pages/AdminHub.js",
+          "frontend/src/pages/ConfigAsignaciones.jsx",
+          "frontend/src/components/admin/",
+          "backend/modules/",
+          "backend/core/"
+        ],
+        "search_terms": [
+          "almacenes",
+          "sucursales",
+          "server_permissions",
+          "servidores",
+          "permisos",
+          "asignaciones",
+          "unidades_negocio"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-ECB47FFBF2EEA455A3A749FE",
+  "mode": "READ_ONLY",
+  "objective": "REGRESION P1 de menu permisos servidores EDARSAHUB BOS: antes mostraba jerarquia Servidor > Sucursales > Almacenes y ahora solo servidores; ademas Error al guardar permisos. Investigar diferencia de contrato entre UI y backend para arbol canónico empresas/unidades/almacenes, identificar ruta componente, API y causa con evidencia. Reutilizar auditoria certificada SEM-REQUEST-6F757EE64864FD8009AE6953 sin repetirla; scope focalizado de regresión para restaurar comportamiento existente, sin modificaciones, SQL LIVE, ni produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
