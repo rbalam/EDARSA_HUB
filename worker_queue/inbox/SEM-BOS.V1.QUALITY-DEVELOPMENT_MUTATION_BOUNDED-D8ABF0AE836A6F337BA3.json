@@ -1,0 +1,89 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "# Referencia a la función del endpoint para uso externo\n# Esta variable se asigna después de definir el endpoint\n_inventory_analysis_endpoint_ref = None",
+      "path": "backend/server.py",
+      "replacement": "# Referencia a la función del endpoint para uso externo\n# Esta variable se asigna después de definir el endpoint\n_inventory_analysis_endpoint_ref = None\n_inventory_analysis_internal_ref = None",
+      "source_sha256": "ad80646d2b6bb8841a3210e6a5cc5068bb50b9424d17e163487798e2524d5522",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        access_context = await validate_server_access_unified(\n            current_user,\n            server_id,\n        )\n\n    normalized_request = build_normalized_inventory_request(",
+      "path": "backend/server.py",
+      "replacement": "        access_context = await validate_server_access_unified(\n            current_user,\n            server_id,\n        )\n\n    return await _execute_canonical_inventory_analysis_internal(\n        report_params,\n        server_id=server_id,\n        unidad_scope=unidad_scope,\n        access_context=access_context,\n    )\n\n\nasync def _execute_canonical_inventory_analysis_internal(\n    report_params: Dict,\n    *,\n    server_id: str,\n    unidad_scope: Any = None,\n    access_context: Any = None,\n):\n    \"\"\"Ejecuta el análisis canónico NO-LIVE tras resolución de alcance (sin ruta HTTP).\"\"\"\n    from core.server_registry import get_server_connection_info\n    from core.inventarios.contracts import build_normalized_inventory_request\n\n    server_id = str(server_id or '').strip()\n    if not server_id:\n        raise HTTPException(status_code=400, detail='unidad o server_id es requerido')\n\n    unidad_token = str(\n        report_params.get('unidad')\n        or report_params.get('unidad_id')\n        or (getattr(unidad_scope, 'unidad_codigo', '') if unidad_scope is not None else '')\n        or ''\n    ).strip()\n\n    normalized_request = build_normalized_inventory_request(",
+      "source_sha256": "a1c383d62899bc5a35e20a317deffb7290a913616fb59daa5b0aa38d13f7a5a2",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        selected_almacenes = _compras_almacenes_scope(access_context, server_id, selected_almacenes)",
+      "path": "backend/server.py",
+      "replacement": "        if access_context is not None:\n            selected_almacenes = _compras_almacenes_scope(access_context, server_id, selected_almacenes)",
+      "source_sha256": "09fd654c303412917d9b102112481544a1abe95b74b9fac25a300783a6d1a3a7",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "# CAB-003 Fase 1A: Asignar referencia para uso desde Core Service\n_inventory_analysis_endpoint_ref = generate_inventory_analysis",
+      "path": "backend/server.py",
+      "replacement": "# CAB-003 Fase 1A: Asignar referencia para uso desde Core Service\n_inventory_analysis_endpoint_ref = generate_inventory_analysis\n_inventory_analysis_internal_ref = _execute_canonical_inventory_analysis_internal",
+      "source_sha256": "630a02276deda01901fdeef64946eb8dd8401a9dc709341bb4ecafbcacb2cdd6",
+      "type": "replace_text"
+    },
+    {
+      "content": "import ast\nfrom pathlib import Path\n\n\nSERVER_PATH = Path(__file__).resolve().parents[1] / \"server.py\"\n\n\ndef _parse_server_functions():\n    tree = ast.parse(SERVER_PATH.read_text(encoding=\"utf-8\"))\n    funcs = {}\n    for node in tree.body:\n        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):\n            funcs[node.name] = node\n    return tree, funcs\n\n\ndef test_http_inventory_analysis_endpoint_keeps_rbac_and_delegates_to_internal():\n    _, funcs = _parse_server_functions()\n    assert \"generate_inventory_analysis\" in funcs\n    assert \"_execute_canonical_inventory_analysis_internal\" in funcs\n\n    endpoint_fn = funcs[\"generate_inventory_analysis\"]\n    src = ast.get_source_segment(SERVER_PATH.read_text(encoding=\"utf-8\"), endpoint_fn) or \"\"\n    assert \"Depends(get_current_user)\" in src\n    assert \"resolve_authorized_unidad_scope\" in src\n    assert \"validate_server_access_unified\" in src\n    assert \"_execute_canonical_inventory_analysis_internal\" in src\n\n\ndef test_internal_canonical_bridge_has_no_http_route_and_enforces_mpro_unit_scope():\n    text = SERVER_PATH.read_text(encoding=\"utf-8\")\n    _, funcs = _parse_server_functions()\n    internal_fn = funcs[\"_execute_canonical_inventory_analysis_internal\"]\n\n    assert not internal_fn.decorator_list\n\n    src = ast.get_source_segment(text, internal_fn) or \"\"\n    assert \"MPRO_CANONICAL_UNIT_REQUIRED\" in src\n    assert \"if access_context is not None:\" in src\n    assert \"_inventory_analysis_internal_ref = _execute_canonical_inventory_analysis_internal\" in text\n",
+      "path": "backend/tests/test_inventarios_internal_canonical_bridge.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-BOS-QUALITY-INVENTARIOS-CANONICAL-INTERNAL-BRIDGE-R1-20261208",
+  "checks": [
+    {
+      "paths": [
+        "backend/server.py",
+        "backend/tests/test_inventarios_internal_canonical_bridge.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_inventarios_internal_canonical_bridge.py",
+        "backend/tests/test_inventory_analysis_mpro_canonical.py",
+        "backend/tests/test_inventory_analysis_soft_canonical.py",
+        "backend/tests/test_inventarios_no_live_debug_endpoint.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-BOS.V1.QUALITY-DEVELOPMENT_MUTATION_BOUNDED-D8ABF0AE836A6F337BA3",
+  "mode": "MUTATION",
+  "objective": "Extraer puente interno no-HTTP _execute_canonical_inventory_analysis_internal en backend/server.py preservando intacto RBAC HTTP en POST /api/reports/inventory-analysis y validacion fail-closed de unidad canonica MPRO.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS.V1.QUALITY",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "BOS.V1.QUALITY"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
