@@ -1335,6 +1335,41 @@ def test_aap06c1_signed_package_e2e_html_review_persistence_recovery_and_materia
     assert saved_auth["package_execution_enabled"] is False
 
 
+    # P2B: read-only proof inspection, current identity and expiry remain mandatory.
+    def resolve_proof_identity(email):
+        assert email == actor["email"]
+        return actor
+
+    def inspect_proof(**overrides):
+        return lr.inspect_signed_gate_package_proof(
+            "GO-AAP06C1-PKG-E2E-20261127",
+            **{**dict(domain="COMERCIAL_POS", state_root=qroot,
+                      identity_resolver=resolve_proof_identity,
+                      now_utc=proof_granted), **overrides},
+        )
+
+    valid_proof = inspect_proof()
+    assert valid_proof["proof_verified"] is True
+    assert valid_proof["execution_allowed"] is False
+    assert valid_proof["package_digest"] == expected_pkg_digest
+    assert inspect_proof(domain="ANOTHER_DOMAIN")["proof_verified"] is False
+    inactive = inspect_proof(identity_resolver=lambda email: {**actor, "active": False})
+    assert inactive["proof_verified"] is False
+    assert inactive["execution_allowed"] is False
+    expired = inspect_proof(now_utc=lr._parse_iso_utc_dt(saved_auth["expires_at_utc"]))
+    assert expired["proof_verified"] is False
+    assert expired["execution_allowed"] is False
+    auth_path = qroot / "maintenance" / "authorizations" / "AAP06C1-PKG-E2E.json"
+    try:
+        lr._atomic_write_json(auth_path, {**saved_auth, "revoked": True})
+        assert inspect_proof()["proof_verified"] is False
+        lr._atomic_write_json(auth_path, {**saved_auth, "scope_digest": "0" * 64})
+        assert inspect_proof()["proof_verified"] is False
+        lr._atomic_write_json(auth_path, {**saved_auth, "package_digest": "0" * 64})
+        assert inspect_proof()["proof_verified"] is False
+    finally:
+        lr._atomic_write_json(auth_path, saved_auth)
+
     # 8. Inspection exposes bound package & digest
     inspected = lr.inspect_gate_authorization("AAP06C1-PKG-E2E", domain="COMERCIAL_POS", state_root=qroot)
     assert inspected["active"] is True

@@ -5365,6 +5365,95 @@ def _verify_materialized_scoped_consent(
         raise GateAuthorizationError("CONSENT_REQUEST_BINDING_MISMATCH")
 
 
+def inspect_signed_gate_package_proof(
+    authorization_ref: str, *, domain: str, state_root: Path | None = None,
+    identity_resolver: Any = None, now_utc: datetime | None = None,
+) -> dict[str, Any]:
+    """Revalidate persisted signed package proof only; never authorize dispatch."""
+    qroot = state_root or (Path(os.environ.get("EDARSAHUB_ROOT", "/app")) / ".git" / "universal-worker-queue")
+    try:
+        now = now_utc or datetime.now(timezone.utc)
+        if now.tzinfo is None:
+            now = now.replace(tzinfo=timezone.utc)
+        clean_domain = str(domain or "").strip().upper()
+        info = inspect_gate_authorization(authorization_ref, domain=clean_domain, state_root=qroot, now_utc=now)
+        if not info.get("active") or not info.get("authorization_path"):
+            raise GateAuthorizationError("PACKAGE_AUTHORIZATION_NOT_ACTIVE")
+        doc = _read_json_safe(Path(info["authorization_path"]))
+        if not isinstance(doc, dict) or doc.get("schema") != SCHEMA_GATE_AUTHORIZATION:
+            raise GateAuthorizationError("GATE_AUTHORIZATION_NOT_FOUND")
+        if str(authorization_ref or "").strip() not in {
+            doc.get("gate_id"), doc.get("authorization_id"), doc.get("authorization_ref"),
+        }:
+            raise GateAuthorizationError("AUTHORIZATION_REFERENCE_MISMATCH")
+        if (doc.get("authorization_class") != "DEVELOPMENT_MUTATION"
+            or doc.get("authorization_classes") != ["DEVELOPMENT_MUTATION"]
+            or doc.get("mutation_authorized") is not True
+            or doc.get("administrative_mutation_authorized") is not False
+            or has_sql_migration_authorization_markers(doc)):
+            raise GateAuthorizationError("PACKAGE_AUTHORIZATION_CLASS_INVALID")
+        if doc.get("production_allowed") is not False or doc.get("target_branch") != "Edarsahub_Desarrollo":
+            raise GateAuthorizationError("PRODUCTION_AUTHORIZATION_FORBIDDEN")
+        if doc.get("revoked") is not False or doc.get("package_execution_enabled") is not False:
+            raise GateAuthorizationError("PACKAGE_AUTHORIZATION_STATE_INVALID")
+        granted = _parse_iso_utc_dt(doc.get("granted_at_utc"))
+        expires = _parse_iso_utc_dt(doc.get("expires_at_utc"))
+        ttl = doc.get("ttl_hours")
+        if (type(ttl) is not int or not 1 <= ttl <= 168 or granted is None
+            or expires is None or granted > now or expires <= now
+            or not timedelta(0) < expires - granted <= timedelta(hours=ttl)):
+            raise GateAuthorizationError("PACKAGE_AUTHORIZATION_EXPIRED_OR_TTL_INVALID")
+        scope = doc.get("scope")
+        if not isinstance(scope, Mapping) or scope.get("domains") != [clean_domain]:
+            raise GateAuthorizationError("AUTHORIZATION_DOMAIN_MISMATCH")
+        identity = doc.get("authenticated_identity")
+        if not isinstance(identity, Mapping):
+            raise GateAuthorizationError("AUTHORIZATION_IDENTITY_MISMATCH")
+        # Resolve current authority from the canonical identity source, never from the grant's stored roles.
+        actor = _validate_authorized_actor_identity(
+            {"email": identity.get("email")}, identity_resolver=identity_resolver,
+        )
+        if (type(doc.get("sql_usuario_id")) is not int or doc["sql_usuario_id"] != actor["usuario_id"]
+            or str(identity.get("id") or "") != str(actor["id"])
+            or identity.get("email") != actor["email"] or doc.get("granted_by") != actor["email"]):
+            raise GateAuthorizationError("AUTHORIZATION_IDENTITY_MISMATCH")
+        stored_digest = doc.get("package_digest")
+        if not isinstance(stored_digest, str) or not re.fullmatch(r"[0-9a-f]{64}", stored_digest):
+            raise GateAuthorizationError("PACKAGE_DIGEST_INVALID")
+        if not re.fullmatch(r"[0-9a-f]{40}", str(doc.get("base_head_sha") or "")):
+            raise GateAuthorizationError("PACKAGE_BASE_HEAD_INVALID")
+        package, package_digest, summary = _validate_and_normalize_gate_package(
+            doc.get("gate_package"), supplied_package_digest=stored_digest,
+            domain=clean_domain, authorized_operations=doc["authorized_operations"],
+            allowed_paths=scope["allowed_paths"], source_sha256=doc["source_sha256"],
+            base_head_sha=doc["base_head_sha"], ttl_hours=ttl,
+            verification_tests=doc["verification_tests"], actor=actor,
+        )
+        if package is None or package_digest != stored_digest or summary != doc.get("package_summary"):
+            raise GateAuthorizationError("PACKAGE_DIGEST_MISMATCH")
+        digest = compute_authorization_scope_digest(
+            domain=clean_domain, gate_id=doc["gate_id"], objective=doc["objective"],
+            authorized_operations=doc["authorized_operations"], allowed_paths=scope["allowed_paths"],
+            source_sha256=doc["source_sha256"], base_head_sha=doc["base_head_sha"], ttl_hours=ttl,
+            verification_tests=doc["verification_tests"], rollback_plan=doc["rollback_plan"],
+            package_digest=stored_digest,
+        )
+        if not hmac.compare_digest(digest, str(doc.get("scope_digest") or "")):
+            raise GateAuthorizationError("CONSENT_SCOPE_MISMATCH")
+        _verify_materialized_scoped_consent(
+            doc, actor=actor, domain=clean_domain, digest=digest,
+            authorization_class="DEVELOPMENT_MUTATION", scope_field="gate_package",
+            approved_scope=package, state_root=qroot, granted=granted, now=now,
+            expected_package_digest=stored_digest,
+        )
+        return {"proof_verified": True, "execution_allowed": False,
+                "package_digest": stored_digest, "scope_digest": digest,
+                "gate_id": doc["gate_id"], "production_allowed": False}
+    except (GateAuthorizationError, TypeError, ValueError, KeyError, AttributeError) as exc:
+        return {"proof_verified": False, "execution_allowed": False,
+                "reason": str(exc), "production_allowed": False}
+
+
 def revalidate_gate_authorization_for_administration(
     authorization_ref: str,
     *,
