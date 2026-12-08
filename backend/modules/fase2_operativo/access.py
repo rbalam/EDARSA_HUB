@@ -366,3 +366,107 @@ async def get_cargos_query_scope(current_user, permission_code):
         if unique:
             allowed.append((server, unique))
     return allowed
+
+
+def get_authenticated_actor_id(current_user: Mapping[str, Any]) -> str:
+    """Deriva identidad real desde JWT/RBAC; falla cerrado si falta."""
+    actor_id = _normalize(
+        (current_user or {}).get("id")
+        or (current_user or {}).get("user_id")
+        or (current_user or {}).get("sub")
+        or (current_user or {}).get("email")
+    )
+    if not actor_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No fue posible resolver identidad RBAC del usuario autenticado.",
+        )
+    return actor_id
+
+
+def _workflow_matches_allowed_units(
+    workflow: Mapping[str, Any],
+    allowed_unit_pks: Sequence[str],
+    units: Sequence[Mapping[str, Any]],
+) -> bool:
+    """Verifica si un workflow pertenece a alguna unidad de negocio autorizada (desambiguando servidores compartidos)."""
+    if not workflow or not allowed_unit_pks:
+        return False
+    allowed_set = {_normalize_key(pk) for pk in allowed_unit_pks if _normalize(pk)}
+    wf_server = _normalize_key(workflow.get("server_id") or workflow.get("servidor_id"))
+    wf_branch = _normalize_key(workflow.get("sucursal_id") or workflow.get("sucursal_nombre"))
+    if not wf_server:
+        return False
+
+    server_units = [u for u in units if _normalize_key(u.get("server_id")) == wf_server]
+    if not server_units:
+        return False
+
+    if len(server_units) == 1:
+        pk = _normalize_key(server_units[0].get("unidad_negocio_pk") or server_units[0].get("id"))
+        return bool(pk and pk in allowed_set)
+
+    # Servidor compartido (ej. MPRO ORIGEN / 130QRO): exige coincidencia exacta por sucursal/unidad
+    if not wf_branch:
+        return False
+    matched = []
+    for unit in server_units:
+        labels = {
+            _normalize_key(unit.get(k))
+            for k in ("codigo", "nombre", "unidad_negocio_codigo", "unidad_negocio_nombre", "sucursal_origen_id")
+        }
+        labels.discard("")
+        if wf_branch in labels:
+            matched.append(_normalize_key(unit.get("unidad_negocio_pk") or unit.get("id")))
+    return len(matched) == 1 and bool(matched[0] and matched[0] in allowed_set)
+
+
+async def require_workflow_object_scope(
+    current_user: Mapping[str, Any],
+    permission_code: str,
+    workflow: Optional[Mapping[str, Any]],
+) -> Optional[List[str]]:
+    """Exige permiso y alcance por unidad sobre un workflow persistido (siempre fail-closed)."""
+    denied = HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="No tiene alcance para este workflow o registro operativo.",
+    )
+    allowed_units = get_allowed_unidad_pks(current_user, (permission_code,))
+    if not workflow:
+        raise denied
+    if allowed_units is None:
+        return None
+    if not allowed_units:
+        raise denied
+    units = UnidadesService.get_all()
+    if not _workflow_matches_allowed_units(workflow, allowed_units, units):
+        raise denied
+    return allowed_units
+
+
+def filter_records_by_workflow_scope(
+    current_user: Mapping[str, Any],
+    permission_code: str,
+    records: Sequence[Mapping[str, Any]],
+    *,
+    workflows_by_id: Optional[Mapping[str, Mapping[str, Any]]] = None,
+) -> List[dict]:
+    """Filtra listas por alcance de unidades permitidas; alcance vacio retorna [] (nunca global)."""
+    allowed_units = get_allowed_unidad_pks(current_user, (permission_code,))
+    if allowed_units is None:
+        return list(records or [])
+    if not allowed_units:
+        return []
+    units = UnidadesService.get_all()
+    wf_map = workflows_by_id or {}
+    filtered = []
+    for rec in records or []:
+        if not isinstance(rec, Mapping):
+            continue
+        target = rec
+        if not (rec.get("server_id") or rec.get("servidor_id")):
+            wid = str(rec.get("workflow_id") or "").strip()
+            target = wf_map.get(wid) if wid else None
+        if target and _workflow_matches_allowed_units(target, allowed_units, units):
+            filtered.append(dict(rec))
+    return filtered

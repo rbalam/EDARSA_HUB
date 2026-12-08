@@ -21,7 +21,9 @@ from ..services.document_data_service import (
 )
 
 # RBAC - Fase 3.1
-from core.security import get_current_user
+from core.rbac.middleware import require_explicit_permission
+from ..access import require_workflow_object_scope, filter_records_by_workflow_scope, get_authenticated_actor_id
+from ..services.workflow_service import WorkflowService
 
 logger = logging.getLogger(__name__)
 
@@ -31,7 +33,7 @@ router = APIRouter(prefix="/documentos", tags=["Documentos"])
 @router.get("/workflow/{workflow_id}/excel")
 async def descargar_excel_workflow(
     workflow_id: str,
-    current_user: Dict[str, Any] = Depends(get_current_user)
+    current_user: Dict[str, Any] = Depends(require_explicit_permission("REPORTES_VER"))
 ):
     """
     Genera y descarga el reporte Excel de un workflow.
@@ -54,6 +56,8 @@ async def descargar_excel_workflow(
     """
     try:
         db = get_database()
+        _wf_doc = await WorkflowService(db).obtener_workflow_completo(workflow_id)
+        await require_workflow_object_scope(current_user, "REPORTES_VER", _wf_doc)
         from ..services.excel_service import get_excel_service
         excel_service = get_excel_service(db)
         
@@ -107,6 +111,8 @@ async def descargar_excel_workflow(
             }
         )
         
+    except HTTPException:
+        raise
     except WorkflowNoEncontradoError as e:
         logger.warning(f"Workflow no encontrado: {workflow_id}")
         raise HTTPException(status_code=404, detail="Error interno del servidor")
@@ -122,7 +128,7 @@ async def descargar_excel_workflow(
 @router.get("/workflow/{workflow_id}/pdf")
 async def descargar_pdf_workflow(
     workflow_id: str,
-    current_user: Dict[str, Any] = Depends(get_current_user)
+    current_user: Dict[str, Any] = Depends(require_explicit_permission("REPORTES_VER"))
 ):
     """
     Genera y descarga el resumen ejecutivo en PDF de un workflow.
@@ -147,6 +153,8 @@ async def descargar_pdf_workflow(
     """
     try:
         db = get_database()
+        _wf_doc = await WorkflowService(db).obtener_workflow_completo(workflow_id)
+        await require_workflow_object_scope(current_user, "REPORTES_VER", _wf_doc)
         from ..services.pdf_service import get_pdf_service
         pdf_service = get_pdf_service(db)
         
@@ -200,6 +208,8 @@ async def descargar_pdf_workflow(
             }
         )
         
+    except HTTPException:
+        raise
     except WorkflowNoEncontradoError as e:
         logger.warning(f"Workflow no encontrado para PDF: {workflow_id}")
         raise HTTPException(status_code=404, detail="Error interno del servidor")
@@ -215,7 +225,7 @@ async def descargar_pdf_workflow(
 @router.get("/workflow/{workflow_id}/datos")
 async def obtener_datos_workflow(
     workflow_id: str,
-    current_user: Dict[str, Any] = Depends(get_current_user)
+    current_user: Dict[str, Any] = Depends(require_explicit_permission("REPORTES_VER"))
 ):
     """
     Obtiene los datos completos de un workflow para documentos.
@@ -233,6 +243,8 @@ async def obtener_datos_workflow(
     """
     try:
         db = get_database()
+        _wf_doc = await WorkflowService(db).obtener_workflow_completo(workflow_id)
+        await require_workflow_object_scope(current_user, "REPORTES_VER", _wf_doc)
         data_service = get_document_data_service(db)
         
         datos = await data_service.obtener_datos_completos_workflow(workflow_id)
@@ -242,6 +254,8 @@ async def obtener_datos_workflow(
             "data": datos
         }
         
+    except HTTPException:
+        raise
     except WorkflowNoEncontradoError as e:
         raise HTTPException(status_code=404, detail="Error interno del servidor")
     
@@ -256,7 +270,7 @@ async def obtener_datos_workflow(
 @router.get("/workflow/{workflow_id}/resumen")
 async def obtener_resumen_workflow(
     workflow_id: str,
-    current_user: Dict[str, Any] = Depends(get_current_user)
+    current_user: Dict[str, Any] = Depends(require_explicit_permission("REPORTES_VER"))
 ):
     """
     Obtiene un resumen rápido del workflow.
@@ -269,6 +283,8 @@ async def obtener_resumen_workflow(
     """
     try:
         db = get_database()
+        _wf_doc = await WorkflowService(db).obtener_workflow_completo(workflow_id)
+        await require_workflow_object_scope(current_user, "REPORTES_VER", _wf_doc)
         data_service = get_document_data_service(db)
         
         resumen = await data_service.obtener_resumen_rapido(workflow_id)
@@ -278,6 +294,8 @@ async def obtener_resumen_workflow(
             "data": resumen
         }
         
+    except HTTPException:
+        raise
     except WorkflowNoEncontradoError as e:
         raise HTTPException(status_code=404, detail="Error interno del servidor")
     
@@ -294,7 +312,7 @@ async def obtener_historial_documentos(
     workflow_id: str = None,
     tipo: str = None,
     limit: int = 50,
-    current_user: Dict[str, Any] = Depends(get_current_user)
+    current_user: Dict[str, Any] = Depends(require_explicit_permission("REPORTES_VER"))
 ):
     """
     Obtiene el historial de documentos generados.
@@ -314,6 +332,8 @@ async def obtener_historial_documentos(
         where = ["1=1"]
         params: list = []
         if workflow_id:
+            _wf_doc = await WorkflowService(get_database()).obtener_workflow_completo(workflow_id)
+            await require_workflow_object_scope(current_user, "REPORTES_VER", _wf_doc)
             where.append("WorkflowID = %s"); params.append(workflow_id)
         if tipo:
             where.append("TipoDocumento = %s"); params.append(tipo.upper())
@@ -340,12 +360,21 @@ async def obtener_historial_documentos(
 
         total, documentos = await asyncio.get_event_loop().run_in_executor(None, _run)
         
+        wf_svc = WorkflowService(get_database())
+        wf_map = {}
+        for d_row in documentos or []:
+            wid = str(d_row.get("workflow_id") or "").strip()
+            if wid and wid not in wf_map:
+                wf_map[wid] = await wf_svc.obtener_workflow_completo(wid)
+        scoped_docs = filter_records_by_workflow_scope(current_user, "REPORTES_VER", documentos, workflows_by_id=wf_map)
         return {
             "success": True,
-            "items": documentos,
-            "total": total
+            "items": scoped_docs,
+            "total": len(scoped_docs)
         }
         
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Error al obtener historial: {e}")
         return {"success": True, "items": [], "total": 0}

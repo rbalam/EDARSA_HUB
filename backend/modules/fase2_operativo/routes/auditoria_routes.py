@@ -3,24 +3,27 @@ from core.corporate_filters.service import CorporateFilterService
 """
 Endpoints de Auditoría
 CAB-003 | EDARSA HUB - Fase 2A
-PROTEGIDO CON RBAC (Fase 3.1)
-
-Expone la funcionalidad de auditoría vía HTTP.
+PROTEGIDO CON RBAC Y AISLAMIENTO FAIL-CLOSED (P0-RBAC-02)
 """
 from fastapi import APIRouter, HTTPException, Query, Depends
 from typing import Optional, Dict, Any
 from ..services.auditoria_service import (
     AuditoriaService,
     WorkflowNoEnAuditoriaError,
-    DecisionInvalidaError
+    DecisionInvalidaError,
 )
 from ..services.operativo_service import OperativoService
+from ..services.workflow_service import WorkflowService
 from ..api_schemas import DecisionAuditoriaRequest, OperacionResponse
 from ..schemas.enums import DecisionAuditoria
 from ..db_utils import get_database
+from ..access import (
+    require_workflow_object_scope,
+    filter_records_by_workflow_scope,
+    get_authenticated_actor_id,
+)
 
-# RBAC - Fase 3.1
-from core.security import get_current_user
+from core.rbac.middleware import require_explicit_permission
 
 router = APIRouter()
 
@@ -30,41 +33,50 @@ def get_db():
     return get_database()
 
 
+async def _require_workflow_scope(db, current_user: Dict[str, Any], permission: str, workflow_id: str):
+    wf = await WorkflowService(db).obtener_workflow_completo(workflow_id)
+    await require_workflow_object_scope(current_user, permission, wf)
+    return wf
+
+
+async def _filter_decisiones_by_scope(db, current_user: Dict[str, Any], permission: str, decisiones: list):
+    wf_svc = WorkflowService(db)
+    wf_map = {}
+    for dec in decisiones or []:
+        wid = str(dec.get("workflow_id") or "").strip()
+        if wid and wid not in wf_map:
+            wf_map[wid] = await wf_svc.obtener_workflow_completo(wid)
+    return filter_records_by_workflow_scope(current_user, permission, decisiones, workflows_by_id=wf_map)
+
+
 @router.post("/decisiones", response_model=OperacionResponse, status_code=201)
 async def registrar_decision(
     request: DecisionAuditoriaRequest,
-    current_user: Dict[str, Any] = Depends(get_current_user)
+    current_user: Dict[str, Any] = Depends(require_explicit_permission("AUDITORIAS_GESTIONAR")),
 ):
-    """
-    Registra una decisión de auditoría.
-    
-    Decisiones posibles:
-    - **APROBADO**: Cierra el workflow
-    - **RECHAZADO**: Cierra el workflow
-    - **DEVUELTO_PARA_CORRECCION**: Vuelve a PENDIENTE_JUSTIFICACION
-    """
+    """Registra una decisión de auditoría con permiso explícito, scope de unidad y actor autenticado."""
     try:
         db = get_db()
+        await _require_workflow_scope(db, current_user, "AUDITORIAS_GESTIONAR", request.workflow_id)
+        auditor_id = get_authenticated_actor_id(current_user)
         audit_svc = AuditoriaService(db)
-        
         decision = await audit_svc.registrar_decision(
             workflow_id=request.workflow_id,
             decision=request.decision,
             comentarios_auditor=request.comentarios_auditor,
-            usuario_auditor_id=request.usuario_auditor_id,
-            requiere_accion_adicional=request.requiere_accion_adicional
+            usuario_auditor_id=auditor_id,
+            requiere_accion_adicional=request.requiere_accion_adicional,
         )
-        
         return OperacionResponse(
             success=True,
             message=f"Decisión {request.decision.value} registrada exitosamente",
-            data=decision
+            data=decision,
         )
-    except WorkflowNoEnAuditoriaError as e:
+    except HTTPException:
+        raise
+    except (WorkflowNoEnAuditoriaError, DecisionInvalidaError):
         raise HTTPException(status_code=400, detail="Error interno del servidor")
-    except DecisionInvalidaError as e:
-        raise HTTPException(status_code=400, detail="Error interno del servidor")
-    except Exception as e:
+    except Exception:
         raise HTTPException(status_code=500, detail="Error interno del servidor")
 
 
@@ -72,142 +84,129 @@ async def registrar_decision(
 async def procesar_decision_completa(
     request: DecisionAuditoriaRequest,
     tarea_id: str = Query(..., description="ID de la tarea de auditoría a completar"),
-    current_user: Dict[str, Any] = Depends(get_current_user)
+    current_user: Dict[str, Any] = Depends(require_explicit_permission("AUDITORIAS_GESTIONAR")),
 ):
-    """
-    Procesa una decisión de auditoría y actualiza el workflow completo.
-    
-    Esta operación:
-    1. Registra la decisión
-    2. Completa la tarea de auditoría
-    3. Actualiza el estado del workflow
-    4. Si es DEVUELTO_PARA_CORRECCION, crea nueva tarea de justificación
-    """
+    """Procesa decisión de auditoría validando permiso, scope y actor autenticado."""
     try:
         db = get_db()
+        await _require_workflow_scope(db, current_user, "AUDITORIAS_GESTIONAR", request.workflow_id)
+        auditor_id = get_authenticated_actor_id(current_user)
         operativo_svc = OperativoService(db)
-        
         resultado = await operativo_svc.procesar_decision_auditoria(
             workflow_id=request.workflow_id,
             tarea_id=tarea_id,
             decision=request.decision,
             comentarios=request.comentarios_auditor,
-            auditor_id=request.usuario_auditor_id,
-            requiere_accion=request.requiere_accion_adicional
+            auditor_id=auditor_id,
+            requiere_accion=request.requiere_accion_adicional,
         )
-        
         return OperacionResponse(
             success=True,
             message=f"Decisión procesada: {request.decision.value}",
-            data=resultado
+            data=resultado,
         )
-    except WorkflowNoEnAuditoriaError as e:
+    except HTTPException:
+        raise
+    except (WorkflowNoEnAuditoriaError, DecisionInvalidaError):
         raise HTTPException(status_code=400, detail="Error interno del servidor")
-    except DecisionInvalidaError as e:
-        raise HTTPException(status_code=400, detail="Error interno del servidor")
-    except Exception as e:
+    except Exception:
         raise HTTPException(status_code=500, detail="Error interno del servidor")
 
 
 @router.get("/decisiones/{decision_id}")
 async def obtener_decision(
     decision_id: str,
-    current_user: Dict[str, Any] = Depends(get_current_user)
+    current_user: Dict[str, Any] = Depends(require_explicit_permission("AUDITORIAS_VER")),
 ):
-    """
-    Obtiene una decisión de auditoría por su ID.
-    """
+    """Obtiene una decisión de auditoría por su ID dentro del alcance autorizado."""
     try:
         db = get_db()
         audit_svc = AuditoriaService(db)
-        
         decision = await audit_svc.obtener_decision(decision_id)
         if not decision:
             raise HTTPException(status_code=404, detail=f"Decisión no encontrada: {decision_id}")
-        
+        await _require_workflow_scope(db, current_user, "AUDITORIAS_VER", str(decision.get("workflow_id") or ""))
         return decision
     except HTTPException:
         raise
-    except Exception as e:
+    except Exception:
         raise HTTPException(status_code=500, detail="Error interno del servidor")
 
 
 @router.get("/workflow/{workflow_id}/decisiones")
 async def obtener_decisiones_workflow(
     workflow_id: str,
-    current_user: Dict[str, Any] = Depends(get_current_user)
+    current_user: Dict[str, Any] = Depends(require_explicit_permission("AUDITORIAS_VER")),
 ):
-    """
-    Obtiene todas las decisiones de auditoría de un workflow.
-    """
+    """Obtiene decisiones de auditoría de un workflow tras validar permiso y scope."""
     try:
         db = get_db()
+        await _require_workflow_scope(db, current_user, "AUDITORIAS_VER", workflow_id)
         audit_svc = AuditoriaService(db)
-        
         decisiones = await audit_svc.obtener_decisiones_workflow(workflow_id)
         return {"items": decisiones, "total": len(decisiones)}
-    except Exception as e:
+    except HTTPException:
+        raise
+    except Exception:
         raise HTTPException(status_code=500, detail="Error interno del servidor")
 
 
 @router.get("/workflow/{workflow_id}/ultima-decision")
 async def obtener_ultima_decision(
     workflow_id: str,
-    current_user: Dict[str, Any] = Depends(get_current_user)
+    current_user: Dict[str, Any] = Depends(require_explicit_permission("AUDITORIAS_VER")),
 ):
-    """
-    Obtiene la última decisión de auditoría de un workflow.
-    """
+    """Obtiene la última decisión de auditoría de un workflow dentro del alcance autorizado."""
     try:
         db = get_db()
+        await _require_workflow_scope(db, current_user, "AUDITORIAS_VER", workflow_id)
         audit_svc = AuditoriaService(db)
-        
         decision = await audit_svc.obtener_ultima_decision(workflow_id)
         if not decision:
             return {"decision": None, "message": "No hay decisiones para este workflow"}
-        
         return decision
-    except Exception as e:
+    except HTTPException:
+        raise
+    except Exception:
         raise HTTPException(status_code=500, detail="Error interno del servidor")
 
 
 @router.get("/pendientes")
 async def obtener_pendientes_auditoria(
     limit: int = Query(50, ge=1, le=100),
-    current_user: Dict[str, Any] = Depends(get_current_user)
+    current_user: Dict[str, Any] = Depends(require_explicit_permission("AUDITORIAS_VER")),
 ):
-    """
-    Obtiene workflows que están pendientes de auditoría.
-    """
+    """Obtiene workflows pendientes de auditoría filtrados por alcance de unidad."""
     try:
         db = get_db()
         audit_svc = AuditoriaService(db)
-        
         workflows = await audit_svc.obtener_workflows_pendientes_auditoria(limit)
-        return {"items": workflows, "total": len(workflows)}
-    except Exception as e:
+        scoped = filter_records_by_workflow_scope(current_user, "AUDITORIAS_VER", workflows)
+        return {"items": scoped, "total": len(scoped)}
+    except HTTPException:
+        raise
+    except Exception:
         raise HTTPException(status_code=500, detail="Error interno del servidor")
 
 
 @router.get("/resumen")
 async def obtener_resumen_auditoria(
-    current_user: Dict[str, Any] = Depends(get_current_user)
+    current_user: Dict[str, Any] = Depends(require_explicit_permission("AUDITORIAS_VER")),
 ):
-    """
-    Obtiene resumen de decisiones de auditoría por tipo.
-    """
+    """Obtiene resumen de auditoría restringido por alcance de unidad."""
     try:
         db = get_db()
         audit_svc = AuditoriaService(db)
-        
-        resumen = await audit_svc.resumen_por_decision()
         pendientes = await audit_svc.obtener_workflows_pendientes_auditoria()
-        
+        scoped_pendientes = filter_records_by_workflow_scope(current_user, "AUDITORIAS_VER", pendientes)
+        resumen = await audit_svc.resumen_por_decision()
         return {
             "decisiones_por_tipo": resumen,
-            "workflows_pendientes_auditoria": len(pendientes)
+            "workflows_pendientes_auditoria": len(scoped_pendientes),
         }
-    except Exception as e:
+    except HTTPException:
+        raise
+    except Exception:
         raise HTTPException(status_code=500, detail="Error interno del servidor")
 
 
@@ -217,28 +216,26 @@ async def listar_decisiones(
     auditor_id: Optional[str] = Query(None, description="Filtrar por auditor"),
     decision: Optional[DecisionAuditoria] = Query(None, description="Filtrar por tipo de decisión"),
     limit: int = Query(50, ge=1, le=100),
-    current_user: Dict[str, Any] = Depends(get_current_user)
+    current_user: Dict[str, Any] = Depends(require_explicit_permission("AUDITORIAS_VER")),
 ):
-    """
-    Lista decisiones de auditoría con filtros opcionales.
-    """
+    """Lista decisiones de auditoría aplicando aislamiento de unidad."""
     try:
         db = get_db()
         audit_svc = AuditoriaService(db)
-        
         if workflow_id:
+            await _require_workflow_scope(db, current_user, "AUDITORIAS_VER", workflow_id)
             decisiones = await audit_svc.obtener_decisiones_workflow(workflow_id)
             return {"items": decisiones, "total": len(decisiones)}
-        
         if auditor_id:
             decisiones = await audit_svc.listar_por_auditor(auditor_id, limit)
-            return {"items": decisiones, "total": len(decisiones)}
-        
+            scoped = await _filter_decisiones_by_scope(db, current_user, "AUDITORIAS_VER", decisiones)
+            return {"items": scoped, "total": len(scoped)}
         if decision:
             decisiones = await audit_svc.listar_por_decision(decision, limit)
-            return {"items": decisiones, "total": len(decisiones)}
-        
+            scoped = await _filter_decisiones_by_scope(db, current_user, "AUDITORIAS_VER", decisiones)
+            return {"items": scoped, "total": len(scoped)}
         return {"items": [], "total": 0, "message": "Proporcione al menos un filtro"}
-        
-    except Exception as e:
+    except HTTPException:
+        raise
+    except Exception:
         raise HTTPException(status_code=500, detail="Error interno del servidor")

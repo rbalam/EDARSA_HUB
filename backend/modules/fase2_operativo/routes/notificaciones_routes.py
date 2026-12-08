@@ -15,7 +15,9 @@ from ..services.notification_service import get_notification_service
 from ..services.email_service import get_email_service
 
 # RBAC - Fase 3.1
-from core.security import get_current_user
+from core.rbac.middleware import require_explicit_permission
+from ..access import require_workflow_object_scope
+from ..services.workflow_service import WorkflowService
 
 logger = logging.getLogger(__name__)
 
@@ -24,7 +26,7 @@ router = APIRouter(prefix="/notificaciones", tags=["Notificaciones"])
 
 @router.get("/status")
 async def get_notification_status(
-    current_user: Dict[str, Any] = Depends(get_current_user)
+    current_user: Dict[str, Any] = Depends(require_explicit_permission("NOTIFICACIONES_VER"))
 ):
     """
     Obtiene el estado del servicio de notificaciones.
@@ -47,7 +49,7 @@ async def get_notification_log(
     workflow_id: Optional[str] = None,
     estado: Optional[str] = None,
     limit: int = Query(default=50, le=200),
-    current_user: Dict[str, Any] = Depends(get_current_user)
+    current_user: Dict[str, Any] = Depends(require_explicit_permission("NOTIFICACIONES_VER"))
 ):
     """
     Obtiene el log de notificaciones enviadas.
@@ -61,6 +63,9 @@ async def get_notification_log(
     if tipo_evento:
         where.append("TipoEvento = %s"); params.append(tipo_evento)
     if workflow_id:
+        from ..db_utils import get_database
+        _wf_not = await WorkflowService(get_database()).obtener_workflow_completo(workflow_id)
+        await require_workflow_object_scope(current_user, "NOTIFICACIONES_VER", _wf_not)
         where.append("WorkflowID = %s"); params.append(workflow_id)
     if estado:
         where.append("Estado = %s"); params.append(estado)
@@ -96,7 +101,7 @@ async def get_notification_log(
 
 @router.post("/verificar-vencidas")
 async def verificar_tareas_vencidas(
-    current_user: Dict[str, Any] = Depends(get_current_user)
+    current_user: Dict[str, Any] = Depends(require_explicit_permission("SEGURIDAD_CONFIGURAR"))
 ):
     """
     Verifica tareas vencidas y envía notificaciones.
@@ -262,7 +267,7 @@ async def verificar_tareas_vencidas(
 @router.post("/test-email")
 async def test_email(
     destinatario: str = Query(..., description="Email de destino para prueba"),
-    current_user: Dict[str, Any] = Depends(get_current_user)
+    current_user: Dict[str, Any] = Depends(require_explicit_permission("SEGURIDAD_CONFIGURAR"))
 ):
     """
     Envía un email de prueba para verificar la configuración.
