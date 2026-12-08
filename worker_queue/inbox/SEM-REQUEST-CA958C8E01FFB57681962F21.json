@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "SoftRestaurant",
+          "ManagementPro",
+          "softrestaurant",
+          "mpro",
+          "proveedores",
+          "clientes",
+          "comentarios",
+          "sync_recetas"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-CA958C8E01FFB57681962F21",
+  "mode": "READ_ONLY",
+  "objective": "Gate 0 Soft/MPro: inventario READ_ONLY de contratos de código existentes para las 21 operaciones previstas, identificar adaptadores, repositorios, transacciones, validaciones y pruebas; priorizar clientes proveedores comentarios. No ejecutar SQL, no modificar código ni Producción. Distinguir evidencia estática de certificación de laboratorio.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INTEGRACIONES",
+    "conflict_domains": [
+      "INTEGRACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
