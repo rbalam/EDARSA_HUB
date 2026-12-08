@@ -1,0 +1,59 @@
+{
+  "actions": [
+    {
+      "content": "\"\"\"G1A: pure contract for meeting commitments; no execution or authorization.\"\"\"\nfrom __future__ import annotations\n\nfrom dataclasses import dataclass\nfrom datetime import datetime\nfrom hashlib import sha256\nimport json\n\n\ndef _reference(value: str, name: str) -> None:\n    if not isinstance(value, str) or not value or value != value.strip():\n        raise ValueError(f\"{name}: canonical nonblank reference required\")\n\n\ndef _instant(value: datetime, name: str) -> None:\n    if not isinstance(value, datetime) or value.tzinfo is None or value.utcoffset() is None:\n        raise ValueError(f\"{name}: timezone-aware datetime required\")\n\n\ndef _revision(value: int) -> None:\n    if type(value) is not int or value < 1:\n        raise ValueError(\"positive revision required\")\n\n\n@dataclass(frozen=True)\nclass CommitmentIdentity:\n    company_ref: str\n    source_kind_ref: str\n    source_ref: str\n    commitment_ref: str\n\n    def __post_init__(self) -> None:\n        for name in (\"company_ref\", \"source_kind_ref\", \"source_ref\", \"commitment_ref\"):\n            _reference(getattr(self, name), name)\n\n    @property\n    def correlation_key(self) -> str:\n        \"\"\"Stable across revisions; identifiers must be resolved by the caller.\"\"\"\n        fields = [self.company_ref, self.source_kind_ref, self.source_ref, self.commitment_ref]\n        return sha256(json.dumps(fields, ensure_ascii=False, separators=(\",\", \":\")).encode(\"utf-8\")).hexdigest()\n\n\n@dataclass(frozen=True)\nclass CommitmentProposal:\n    identity: CommitmentIdentity\n    revision: int\n    evidence_ref: str\n    target_domain_ref: str\n    responsible_user_ref: str\n    description: str\n    due_at: datetime\n\n    def __post_init__(self) -> None:\n        if not isinstance(self.identity, CommitmentIdentity):\n            raise ValueError(\"commitment identity required\")\n        _revision(self.revision)\n        for name in (\"evidence_ref\", \"target_domain_ref\", \"responsible_user_ref\"):\n            _reference(getattr(self, name), name)\n        if not isinstance(self.description, str) or not self.description.strip():\n            raise ValueError(\"description required\")\n        _instant(self.due_at, \"due_at\")\n\n\n@dataclass(frozen=True)\nclass ConfirmationReference:\n    \"\"\"Reference only; never proof of permission or a grant to execute.\n\n    The caller must load the confirmation from the canonical store and verify\n    actor, tenant, scope, revision and permissions before any dispatch.\n    \"\"\"\n    correlation_key: str\n    revision: int\n    confirmation_ref: str\n    confirmed_by_ref: str\n    confirmed_at: datetime\n\n    def __post_init__(self) -> None:\n        if (not isinstance(self.correlation_key, str) or len(self.correlation_key) != 64\n                or any(ch not in \"0123456789abcdef\" for ch in self.correlation_key)):\n            raise ValueError(\"invalid correlation key\")\n        _revision(self.revision)\n        _reference(self.confirmation_ref, \"confirmation_ref\")\n        _reference(self.confirmed_by_ref, \"confirmed_by_ref\")\n        _instant(self.confirmed_at, \"confirmed_at\")\n\n    def references(self, proposal: CommitmentProposal) -> bool:\n        \"\"\"Structural match only; does not validate authority or permit action.\"\"\"\n        return (self.correlation_key == proposal.identity.correlation_key\n                and self.revision == proposal.revision)\n",
+      "path": "backend/modules/integrations_center/meeting_commitment_contract.py",
+      "type": "write_file"
+    },
+    {
+      "content": "\"\"\"G1A contract tests. No database, network, provider or task side effects.\"\"\"\nfrom dataclasses import replace\nfrom datetime import datetime, timezone\n\nimport pytest\n\nfrom modules.integrations_center.meeting_commitment_contract import (\n    CommitmentIdentity, CommitmentProposal, ConfirmationReference,\n)\n\n\ndef proposal():\n    return CommitmentProposal(\n        CommitmentIdentity(\"company-a\", \"meeting\", \"meeting-a\", \"commitment-a\"),\n        1, \"minutes-evidence-a\", \"finance\", \"user-a\", \"Follow up\",\n        datetime(2027, 1, 5, 15, tzinfo=timezone.utc),\n    )\n\n\ndef test_stable_correlation_and_company_isolation():\n    p = proposal()\n    assert replace(p, revision=2, description=\"Updated\").identity.correlation_key == p.identity.correlation_key\n    assert replace(p.identity, company_ref=\"company-b\").correlation_key != p.identity.correlation_key\n    assert replace(p.identity, source_ref=\"meeting-b\").correlation_key != p.identity.correlation_key\n    assert replace(p.identity, commitment_ref=\"commitment-b\").correlation_key != p.identity.correlation_key\n\n\ndef test_confirmation_matches_only_identity_and_revision():\n    p = proposal()\n    c = ConfirmationReference(p.identity.correlation_key, p.revision, \"record-a\", \"actor-a\", p.due_at)\n    assert c.references(p)\n    assert not c.references(replace(p, revision=2))\n    assert not c.references(replace(p, identity=replace(p.identity, company_ref=\"company-b\")))\n    assert not hasattr(c, \"authorized\")\n    assert not hasattr(p, \"execute\")\n\n\n@pytest.mark.parametrize(\"field,value\", [\n    (\"evidence_ref\", \"\"), (\"responsible_user_ref\", \" \"), (\"target_domain_ref\", None),\n    (\"revision\", 0), (\"revision\", True), (\"description\", \" \"),\n    (\"due_at\", datetime(2027, 1, 5, 15)),\n])\ndef test_invalid_proposal_rejected(field, value):\n    with pytest.raises(ValueError):\n        replace(proposal(), **{field: value})\n\n\ndef test_reject_noncanonical_references_and_invalid_confirmation():\n    with pytest.raises(ValueError):\n        CommitmentIdentity(\" company-a\", \"meeting\", \"a\", \"b\")\n    p = proposal()\n    with pytest.raises(ValueError):\n        ConfirmationReference(\"bad\", 1, \"record-a\", \"actor-a\", p.due_at)\n    with pytest.raises(ValueError):\n        ConfirmationReference(p.identity.correlation_key, 1, \"\", \"actor-a\", p.due_at)\n",
+      "path": "backend/tests/test_communications_g1a_commitment_contract.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-COMMUNICATIONS-G1A-COMMITMENT-CONTRACT-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/integrations_center/meeting_commitment_contract.py",
+        "backend/tests/test_communications_g1a_commitment_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_communications_g1a_commitment_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-AE74B56EB3FFA49516068971",
+  "mode": "MUTATION",
+  "objective": "COMMUNICATIONS G1A: preparar contrato puro de propuestas de compromisos y referencias de confirmacion con identidad estable por empresa y origen, revision, evidencia y vencimiento con zona horaria; no autoriza ni ejecuta acciones. Reutilizar bounded context integrations_center, sin SQL ni servicios externos. G1B validara persistencia, RBAC e idempotencia transaccional; G1C adaptadores.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMMUNICATIONS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "COMMUNICATIONS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
