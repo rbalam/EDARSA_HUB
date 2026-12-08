@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "9cd62755cfa2c87a4837f7bde69dc5ed7fb9b720",
-  "generated_at_utc": "2026-12-08T14:12:56Z",
+  "generated_at_utc": "2026-12-08T14:14:25Z",
   "history": {
     "done_total_local": 3390,
     "pending_total_local": 0,
@@ -16,25 +16,25 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 108,
+      "age_seconds": 197,
       "job_id": "SEM-REQUEST-0A96D314243D3AFBE55FD14C",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 610,
+      "age_seconds": 699,
       "job_id": "SEM-REQUEST-77F1241CA6F2CD67FEFD8746",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2950,
+      "age_seconds": 3039,
       "job_id": "SEM-REQUEST-FC72E21A735E653D2BFEC5E5",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 433,
+      "age_seconds": 522,
       "job_id": "SEM-WORKER_CONTROL_PLANE-DEVELOPMENT_MUTATION_BOUNDED-E826059A90B123FDE242",
       "reason": null,
       "state": "RESULT_READY"
@@ -54,8 +54,8 @@
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-08T14:12:49Z",
-    "last_receive_utc": "2026-12-08T14:12:44Z",
+    "last_cycle_utc": "2026-12-08T14:14:13Z",
+    "last_receive_utc": "2026-12-08T14:14:08Z",
     "last_terminal_utc": "2026-12-08T14:11:08Z",
     "pid": "136029",
     "runtime_fingerprint": {
