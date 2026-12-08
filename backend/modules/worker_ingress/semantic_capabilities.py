@@ -269,6 +269,7 @@ def _g3_result_builder(request):
             "type": "worker_result_semantic_extract",
             "request": {
                 "source_result": {
+                    "job_id": job_id,
                     "branch": "worker/results",
                     "path": (
                         "worker_queue/results/"

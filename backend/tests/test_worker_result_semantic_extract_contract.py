@@ -950,3 +950,29 @@ def test_r5d_reader_bridge_accepts_canonical_source_result_path_without_explicit
         })
         assert denied is None
         assert bad_meta["source_result_read_status"] == "RESULT_READ_FAILED"
+
+
+def test_g3_result_builder_binds_source_job_id_and_rejects_invalid_id():
+    import pytest
+    from modules.worker_ingress import semantic_capabilities as sem_caps
+
+    job_id = "SEM-REQUEST-G3-VALID001"
+    request = {
+        "bounded_context": "WORKER_INGRESS",
+        "constraints": {"source_job_id": job_id},
+    }
+    built = sem_caps._g3_result_builder(request)
+    assert built["actions"] == []
+    assert built["checks"] == [{
+        "type": "worker_result_semantic_extract",
+        "request": {"source_result": {
+            "job_id": job_id,
+            "branch": "worker/results",
+            "path": f"worker_queue/results/{job_id}.json",
+        }},
+    }]
+    with pytest.raises(sem_caps.SemanticCapabilityError, match="SEMANTIC_SOURCE_JOB_INVALID"):
+        sem_caps._g3_result_builder({
+            "bounded_context": "WORKER_INGRESS",
+            "constraints": {"source_job_id": "../private"},
+        })
