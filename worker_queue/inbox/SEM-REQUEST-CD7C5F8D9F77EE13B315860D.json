@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 80,
+        "paths": [
+          "backend/core/rbac_sql/",
+          "backend/core/connections/",
+          "backend/modules/fase2_operativo/"
+        ],
+        "search_terms": [
+          "cursor",
+          "has_cursor_param",
+          "transaction",
+          "authorization",
+          "scope",
+          "CARGOS_AUTORIZAR",
+          "CARGOS_APLICAR"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-CD7C5F8D9F77EE13B315860D",
+  "mode": "READ_ONLY",
+  "objective": "Auditoria diferencial READ_ONLY SEC_RBAC cursor transaccional para Inventarios: verificar APIs de service/runtime/repository, inyeccion de cursor/connection, revalidacion de permisos y scope dentro de transacciones patrimoniales, y si la brecha es bloqueo P0 de cargos/autorizaciones o evolucion P1. No cambiar codigo ni permisos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
