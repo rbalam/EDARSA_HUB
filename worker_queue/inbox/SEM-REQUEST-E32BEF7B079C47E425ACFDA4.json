@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-917328610323BCEA045DA161"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-E32BEF7B079C47E425ACFDA4",
+  "mode": "READ_ONLY",
+  "objective": "WK Worker 13.0 / WORKER_CONTROL_PLANE: leer exclusivamente el resultado YA EXISTENTE del job COMERCIAL_POS G4A2a SEM-REQUEST-917328610323BCEA045DA161 para identificar evidencia faltante y estado de certificacion postintegracion. Job original INTEGRATED 95%, tests PASS, quality PASS, commit 5b9b0d3550690e16d0711cc705bfc6716c73a983, PENDING_AUDIT_EVIDENCE. Reutilizar handoff HO-COMERCIALPOS-WORKERCONTROLP-FFBAC0DEE96B5CDD. No repetir auditoria ni implementacion, no publicar job ejecutable, no cambios Git/SQL/Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
