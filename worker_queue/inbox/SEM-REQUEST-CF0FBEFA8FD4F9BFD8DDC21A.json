@@ -1,0 +1,65 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "                \"source_result\": {\n                    \"branch\": \"worker/results\",",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "                \"source_result\": {\n                    \"job_id\": job_id,\n                    \"branch\": \"worker/results\",",
+      "source_sha256": "a12a0985bd6279ae4f8fee4208656e681a9b0354820fb91590d19df15d204272",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    assert bad_meta[\"source_result_read_status\"] == \"RESULT_READ_FAILED\"\n",
+      "path": "backend/tests/test_worker_result_semantic_extract_contract.py",
+      "replacement": "    assert bad_meta[\"source_result_read_status\"] == \"RESULT_READ_FAILED\"\n\n\ndef test_g3_result_builder_binds_source_job_id_and_rejects_invalid_id():\n    import pytest\n    from modules.worker_ingress import semantic_capabilities as sem_caps\n\n    job_id = \"SEM-REQUEST-G3-VALID001\"\n    request = {\n        \"bounded_context\": \"WORKER_INGRESS\",\n        \"constraints\": {\"source_job_id\": job_id},\n    }\n    built = sem_caps._g3_result_builder(request)\n    assert built[\"actions\"] == []\n    assert built[\"checks\"] == [{\n        \"type\": \"worker_result_semantic_extract\",\n        \"request\": {\"source_result\": {\n            \"job_id\": job_id,\n            \"branch\": \"worker/results\",\n            \"path\": f\"worker_queue/results/{job_id}.json\",\n        }},\n    }]\n    with pytest.raises(sem_caps.SemanticCapabilityError, match=\"SEMANTIC_SOURCE_JOB_INVALID\"):\n        sem_caps._g3_result_builder({\n            \"bounded_context\": \"WORKER_INGRESS\",\n            \"constraints\": {\"source_job_id\": \"../private\"},\n        })\n",
+      "source_sha256": "01828e4f71640ab17dc7ff664513b3b61093df1ce3873330b7459f5d77f5a104",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-WORKER-INGRESS-G3-SOURCE-RESULT-JOB-ID-CONTRACT-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_worker_result_semantic_extract_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_result_semantic_extract_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-CF0FBEFA8FD4F9BFD8DDC21A",
+  "mode": "MUTATION",
+  "objective": "Implementar exclusivamente Gate G3 autorizado en Desarrollo: fuente id canónica en _g3_result_builder y prueba de contrato positiva/negativa; verificar pytest y rollback. No modificar resultados ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_INGRESS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_INGRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
