@@ -1,0 +1,73 @@
+{
+  "base_sha": "6bf09b0175d8ecadc35141ed6c4f4835e546b248",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-08T07:10:19Z",
+  "execution_base_sha": "6bf09b0175d8ecadc35141ed6c4f4835e546b248",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-9C7D61D63AA9EFD4193221BC",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-08T07:10:58Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [
+          "check_failed:pytest"
+        ],
+        "certification": "NOT_CERTIFIED",
+        "evidence_availability": {
+          "autonomous_engineering_evidence": "NOT_APPLICABLE",
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "qa_stress_evidence": "NOT_APPLICABLE",
+          "repository_contract_evidence": "NOT_APPLICABLE",
+          "sql_readonly_evidence": "NOT_APPLICABLE",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "FAILED_RESULT_NO_STRUCTURED_EVIDENCE",
+        "evidence_truncated": false,
+        "failed_checks": [
+          {
+            "assertion_lines": [
+              "collected 0 items / 1 error",
+              "__ ERROR collecting tests/test_worker_ia_inference_schema_metadata_profile.py __",
+              "E   modules.worker_ingress.semantic_capabilities.SemanticCapabilityError: SQL_PROFILE_QUERY_TEXT_INVALID",
+              "ERROR tests/test_worker_ia_inference_schema_metadata_profile.py - modules.wor...",
+              "!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!",
+              "=============================== 1 error in 1.20s ==============================="
+            ],
+            "output": "============================= test session starts ==============================\nplatform linux -- Python 3.11.18, pytest-9.0.2, pluggy-1.6.0\nrootdir: /tmp/edarsahub-worker-jobs/SEM-REQUEST-2D7B0DEB4ABCC7372F7F2062/backend\nconfigfile: pytest.ini\nplugins: asyncio-1.4.0, anyio-4.12.1\nasyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function\ncollected 0 items / 1 error\n\n==================================== ERRORS ====================================\n__ ERROR collecting tests/test_worker_ia_inference_schema_metadata_profile.py __\ntests/test_worker_ia_inference_schema_metadata_profile.py:5: in <module>\n    from modules.worker_ingress import semantic_capabilities as sem\nmodules/worker_ingress/semantic_capabilities.py:3010: in <module>\n    register_sql_readonly_profile(\nmodules/worker_ingress/semantic_capabilities.py:2262: in register_sql_readonly_profile\n    normalized_queries = tuple(_validate_readonly_sql_query(q) for q in profile.queries)\n                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nmodules/worker_ingress/semantic_capabilities.py:2262: in <genexpr>\n    normalized_queries = tuple(_validate_readonly_sql_query(q) for q in profile.queries)\n                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nmodules/worker_ingress/semantic_capabilities.py:2225: in _validate_readonly_sql_query\n    raise SemanticCapabilityError(\"SQL_PROFILE_QUERY_TEXT_INVALID\")\nE   modules.worker_ingress.semantic_capabilities.SemanticCapabilityError: SQL_PROFILE_QUERY_TEXT_INVALID\n=========================== short test summary info ============================\nERROR tests/test_worker_ia_inference_schema_metadata_profile.py - modules.wor...\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n=============================== 1 error in 1.20s ===============================",
+            "returncode": 2,
+            "status": "FAIL",
+            "type": "pytest"
+          }
+        ],
+        "files_changed": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/tests/test_worker_ia_inference_schema_metadata_profile.py"
+        ],
+        "percent_complete": 80,
+        "production_touched": false,
+        "quality_gate": "FAIL",
+        "result_status": "GIT_TESTS_FAILED",
+        "source_completed_at_utc": "2026-12-08T04:20:10Z",
+        "source_job_id": "SEM-REQUEST-2D7B0DEB4ABCC7372F7F2062",
+        "source_terminal": true,
+        "tests": "FAIL"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-08T07:10:19Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
