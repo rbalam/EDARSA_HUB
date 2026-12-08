@@ -1,0 +1,39 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "isolation": "HERMETIC_READONLY",
+      "paths": [
+        "backend/tests/test_bos_v1_commercial_fallback_integrity.py",
+        "backend/tests/test_bos_v1_unit_guardrail.py",
+        "backend/tests/test_bos_v1_unit_guardrail_full.py"
+      ],
+      "type": "pytest"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-977D8E9503965E830324CB8C",
+  "mode": "READ_ONLY",
+  "objective": "Ejecutar suite fija hermética BOS.V1.QUALITY sobre la versión posterior a las integraciones certificadas de control LIVE y puente canónico Inventarios c42d838dac827d2bf855c90042c53c98ad3cbbdb. Medir regresión actual y persistencia de hallazgos del guardrail integral, sin modificar pruebas, sin SQL ni red, sin repetir auditoría histórica.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS.V1.QUALITY",
+    "conflict_domains": [
+      "BOS.V1.QUALITY"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
