@@ -1,0 +1,57 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_resync_manual_es_full_explicito():\n    source = (\n        BACKEND\n        / \"tools\"\n        / \"resync_inventarios_fisicos.py\"\n    ).read_text(encoding=\"utf-8\")\n\n    assert \"INVENTORY_SYNC_MODE_FULL\" in source\n    assert (\n        \"sync_mode=INVENTORY_SYNC_MODE_FULL\"\n        in source\n    )",
+      "path": "backend/tests/test_inventarios_fisicos_sync_window_contract.py",
+      "replacement": "def test_resync_manual_es_full_explicito():\n    source = (\n        BACKEND\n        / \"tools\"\n        / \"resync_inventarios_fisicos.py\"\n    ).read_text(encoding=\"utf-8\")\n\n    assert \"INVENTORY_SYNC_MODE_FULL\" in source\n    assert (\n        \"sync_mode=INVENTORY_SYNC_MODE_FULL\" in source\n        or (\n            \"else INVENTORY_SYNC_MODE_FULL\" in source\n            and \"sync_mode=sync_mode\" in source\n        )\n    )",
+      "source_sha256": "9bd4008bc0a6743623eea2985b05f32532da3d6c17ab2bba6bdbe13df7bafab1",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-INVENTARIOS-P1-CONTRACT-TEST-PARITY-R1-20261208",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_inventarios_fisicos_sync_window_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_inventarios_fisicos_sync_window_contract.py",
+        "backend/tests/test_resync_inventarios_fisicos_report_path.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-INVENTARIOS_FISICOS-DEVELOPMENT_MUTATION_BOUNDED-E1A5700D104BC34C102B",
+  "mode": "MUTATION",
+  "objective": "Corregir test_resync_manual_es_full_explicito en test_inventarios_fisicos_sync_window_contract.py para validar el default INVENTORY_SYNC_MODE_FULL con soporte --rolling-6m (sin romper el contrato de resync manual).",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INVENTARIOS_FISICOS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "INVENTARIOS_FISICOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
