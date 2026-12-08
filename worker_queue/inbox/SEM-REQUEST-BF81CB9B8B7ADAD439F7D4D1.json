@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "profile_code": "SCHEDULER_LOCK_PERMISSIONS_METADATA",
+      "queries": [
+        {
+          "name": "scheduler_lock_identity",
+          "sql": "SELECT DB_NAME() AS database_name, SUSER_SNAME() AS login_name, USER_NAME() AS database_user"
+        },
+        {
+          "name": "scheduler_lock_visibility",
+          "sql": "SELECT OBJECT_ID('dbo.Scheduler_DistributedLocks', 'U') AS object_id"
+        },
+        {
+          "name": "scheduler_lock_effective_permissions",
+          "sql": "SELECT permission_name, subentity_name FROM sys.fn_my_permissions('dbo.Scheduler_DistributedLocks', 'OBJECT') ORDER BY permission_name, subentity_name"
+        }
+      ],
+      "source": "EDARSAHUB",
+      "type": "sql_readonly_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-BF81CB9B8B7ADAD439F7D4D1",
+  "mode": "READ_ONLY_SQL",
+  "objective": "Ejecutar perfil SQL READ_ONLY sellado SCHEDULER_LOCK_PERMISSIONS_METADATA para reconciliacion E2E de Inventarios; no leer filas de negocio ni ejecutar DDL/DML.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SCHEDULER",
+    "conflict_domains": [
+      "SCHEDULER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
