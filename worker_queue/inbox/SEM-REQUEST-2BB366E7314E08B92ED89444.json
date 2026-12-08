@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "include_handoff_triage": true
+      },
+      "type": "autonomous_engineering_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-2BB366E7314E08B92ED89444",
+  "mode": "READ_ONLY",
+  "objective": "Triage de asignacion de los handoffs existentes HO-BOSARCHITECTUR-WORKERCONTROLP-B408E916821A5435 y HO-BOSARCHITECTUR-ARQUITECTURA-8C57B93B0C6FC130, posteriores a WK-MULTIDOMAIN-BACKLOG-RECOVERY-AUDIT-R1-20261207. Identificar ruta canonica, estado y bloqueo contractual de sucesor HANDOFF_SUCCESSOR_ID_FIELDS_INVALID; no crear handoffs, no modificar codigo ni Produccion, no certificar la matriz G3.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
