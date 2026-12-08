@@ -4,31 +4,37 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "8cd11b941eb714868ee54595032b082df4b042bb",
-  "generated_at_utc": "2026-12-08T01:33:27Z",
+  "generated_at_utc": "2026-12-08T01:34:54Z",
   "history": {
     "done_total_local": 3286,
     "pending_total_local": 0,
     "processing_total_local": 0,
-    "rejected_total_local": 1507,
-    "results_total_local": 1846
+    "rejected_total_local": 1508,
+    "results_total_local": 1847
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 1741,
+      "age_seconds": 23,
+      "job_id": "SEM-INVENTARIOS_FISICOS-DEVELOPMENT_MUTATION_BOUNDED-35A32869949117FFC6D8",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 1828,
       "job_id": "SEM-REQUEST-0DA432ADB254BA7278C7DBA7",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1149,
+      "age_seconds": 1235,
       "job_id": "SEM-REQUEST-13EDE060460917AE55340F15",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1215,
+      "age_seconds": 1302,
       "job_id": "SEM-REQUEST-36252D0E90F15958673E10FA",
       "reason": null,
       "state": "RESULT_READY"
@@ -42,15 +48,15 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 3,
+  "queue_result_ready_recent": 4,
   "queue_running": 0,
   "remote_development_sha": "8cd11b941eb714868ee54595032b082df4b042bb",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-08T01:33:04Z",
-    "last_receive_utc": "2026-12-08T01:33:26Z",
-    "last_terminal_utc": "2026-12-08T01:14:18Z",
+    "last_cycle_utc": "2026-12-08T01:34:32Z",
+    "last_receive_utc": "2026-12-08T01:34:54Z",
+    "last_terminal_utc": "2026-12-08T01:34:30Z",
     "pid": "718794",
     "runtime_fingerprint": {
       "active_worker_code_tree_sha": "4b5d6e93eb7b15825e47c853dd347271af93560b",
