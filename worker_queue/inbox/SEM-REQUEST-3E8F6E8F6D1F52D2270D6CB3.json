@@ -1,0 +1,59 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/modules/catalogos_workflow_sql/repository.py",
+          "backend/modules/catalogos_workflow_sql/routes.py",
+          "backend/modules/catalogos_workflow_compat/routes.py",
+          "backend/core/communications/notifications/repository.py",
+          "backend/core/auth/sql_user_identity.py",
+          "backend/core/corporate_filters/service.py",
+          "backend/tests/test_catalogos_workflow_privileged_routes_rbac.py"
+        ],
+        "search_terms": [
+          "Sistema_Tareas",
+          "ensure_sql_user_id",
+          "require_explicit_permission",
+          "EmpresaID",
+          "MetadataJSON",
+          "EntidadID",
+          "idempotency",
+          "dedup",
+          "UPDLOCK",
+          "HOLDLOCK",
+          "get_current_user",
+          "enqueue"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-3E8F6E8F6D1F52D2270D6CB3",
+  "mode": "READ_ONLY",
+  "objective": "COMMUNICATIONS G1B: verificar exclusivamente los contratos de persistencia y autorización transaccional aún no auditados para compromisos: repositorio genérico de Sistema_Tareas, identidad SQL, filtros de empresa, repositorio de notificaciones y guardas RBAC. Identificar claves, métodos, límites y hashes para diseñar persistencia sin duplicar tablas ni permisos. No repetir G1A ni la auditoría de seis adaptadores; sin modificaciones ni conexión SQL.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMMUNICATIONS",
+    "conflict_domains": [
+      "COMMUNICATIONS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
