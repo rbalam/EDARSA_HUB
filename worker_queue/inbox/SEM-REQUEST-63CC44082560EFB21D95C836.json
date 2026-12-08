@@ -1,0 +1,57 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/modules/hospitality/",
+          "backend/core/unidades_service.py",
+          "backend/core/corporate_filters/",
+          "backend/core/rbac_sql/",
+          "backend/core/access_context/",
+          "backend/modules/crm/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "Cliente_Catalogo",
+          "ClienteID",
+          "Gobierno_Persona",
+          "UnidadesService",
+          "unidad_negocio_pk",
+          "CorporateFilterService",
+          "RBACSQLService",
+          "get_user_access_context_sql",
+          "Usuario_PermisosRolModulo",
+          "hospitality"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-63CC44082560EFB21D95C836",
+  "mode": "READ_ONLY",
+  "objective": "Hospitality P0.1 — contract readiness audit acotada, no repetir G4 general. Verificar contratos reales reutilizables para identidad del huésped (Cliente_Catalogo/Gobierno_Persona), empresa/unidad/sucursal (UnidadesService, CorporateFilterService, RBACSQLService y sus tablas canónicas), patrón seguro de conexión SQL/migraciones e interfaces del módulo Hospitality actual. Identificar permisos RBAC existentes de Hospitality y los mínimos que faltan. Entregar rutas/símbolos y constraints concretos para diseñar la primera reserva. Sin filas de negocio, sin cambios de archivos, sin SQL writes ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "HOSPITALITY",
+    "conflict_domains": [
+      "HOSPITALITY"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
