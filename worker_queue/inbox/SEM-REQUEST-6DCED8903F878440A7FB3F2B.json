@@ -1,0 +1,45 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/tests/test_worker_mcp_dev_ingress_gate_b.py"
+        ],
+        "search_terms": [
+          "_DEV_CONTEXT_PATH_OWNERSHIP",
+          "_dev_validate_path",
+          "write_file"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-6DCED8903F878440A7FB3F2B",
+  "mode": "READ_ONLY",
+  "objective": "Calcular SHA-256 verificable del estado actual de Desarrollo para preparar, sin ejecutar, el paquete de ownership documental exacto de PRIMARY_INDUSTRIES. Inspeccionar únicamente semantic_capabilities.py y el test de gobernanza de rutas; no modificar archivos ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_INGRESS",
+    "conflict_domains": [
+      "WORKER_INGRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
