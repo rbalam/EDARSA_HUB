@@ -3138,25 +3138,49 @@ def process_one(path: Path, *, already_claimed: bool = False) -> int:
                 result["concurrency_replays"] += 1
 
             result["execution_base_sha"] = execution_base_sha
-            # P2A: Revalidate materialized Gate authorization fail-closed BEFORE executing actions
+            # P2A / AAP-06C2 P5: Revalidate materialized Gate or signed-package hop authorization fail-closed BEFORE executing actions
             job_auth_ref = str(job.get("authorization_ref") or "").strip()
-            if job_auth_ref:
+            pkg_binding = job.get("signed_package_binding") if isinstance(job.get("signed_package_binding"), dict) else None
+            if job_auth_ref or pkg_binding is not None:
                 try:
                     try:
-                        from tools.mirror_sync.worker_lifecycle_recovery import revalidate_gate_authorization_for_mutation
+                        from tools.mirror_sync.worker_lifecycle_recovery import (
+                            revalidate_gate_authorization_for_mutation,
+                            revalidate_signed_package_hop_authorization,
+                        )
                     except ModuleNotFoundError:
-                        from worker_lifecycle_recovery import revalidate_gate_authorization_for_mutation
+                        from worker_lifecycle_recovery import (
+                            revalidate_gate_authorization_for_mutation,
+                            revalidate_signed_package_hop_authorization,
+                        )
                     job_domain = str((job.get("scheduling") or {}).get("bounded_context") or "").strip().upper()
                     job_ops = [str(a.get("type") or "").strip() for a in (job.get("actions") or []) if isinstance(a, dict)]
-                    auth_exec_check = revalidate_gate_authorization_for_mutation(
-                        job_auth_ref,
-                        domain=job_domain,
-                        requested_paths=requested_paths,
-                        requested_operations=job_ops,
-                        expected_base_head_sha=execution_base_sha,
-                        state_root=STATE,
-                        repo_root=ROOT,
-                    )
+                    if pkg_binding is not None:
+                        if not job_auth_ref or str(pkg_binding.get("target_job_id") or "").strip() != job_id:
+                            auth_exec_check = {"authorized": False, "reason": "PACKAGE_BINDING_JOB_MISMATCH"}
+                        else:
+                            auth_exec_check = revalidate_signed_package_hop_authorization(
+                                job_auth_ref,
+                                domain=job_domain,
+                                successor_gate_id=str(pkg_binding.get("target_gate_id") or "").strip(),
+                                expected_package_digest=str(pkg_binding.get("package_digest") or "").strip(),
+                                expected_job_id=job_id,
+                                requested_paths=requested_paths,
+                                requested_operations=job_ops,
+                                target_sha=execution_base_sha,
+                                state_root=STATE,
+                                repo_root=ROOT,
+                            )
+                    else:
+                        auth_exec_check = revalidate_gate_authorization_for_mutation(
+                            job_auth_ref,
+                            domain=job_domain,
+                            requested_paths=requested_paths,
+                            requested_operations=job_ops,
+                            expected_base_head_sha=execution_base_sha,
+                            state_root=STATE,
+                            repo_root=ROOT,
+                        )
                 except Exception as exc:
                     auth_exec_check = {"authorized": False, "reason": f"AUTHORIZATION_REVALIDATION_ERROR:{type(exc).__name__}"}
                 if auth_exec_check.get("authorized") is not True:
@@ -3238,24 +3262,47 @@ def process_one(path: Path, *, already_claimed: bool = False) -> int:
             result["quality_gate"] = "PASS" if not result["blockers"] else "FAIL"
             if result["blockers"]:
                 break
-            # P2A: Revalidate materialized Gate authorization fail-closed right BEFORE integrating/pushing
-            if job_auth_ref:
+            # P2A / AAP-06C2 P5: Revalidate materialized Gate or signed-package hop authorization fail-closed right BEFORE integrating/pushing
+            if job_auth_ref or pkg_binding is not None:
                 try:
                     try:
-                        from tools.mirror_sync.worker_lifecycle_recovery import revalidate_gate_authorization_for_mutation
+                        from tools.mirror_sync.worker_lifecycle_recovery import (
+                            revalidate_gate_authorization_for_mutation,
+                            revalidate_signed_package_hop_authorization,
+                        )
                     except ModuleNotFoundError:
-                        from worker_lifecycle_recovery import revalidate_gate_authorization_for_mutation
+                        from worker_lifecycle_recovery import (
+                            revalidate_gate_authorization_for_mutation,
+                            revalidate_signed_package_hop_authorization,
+                        )
                     job_domain = str((job.get("scheduling") or {}).get("bounded_context") or "").strip().upper()
                     job_ops = [str(a.get("type") or "").strip() for a in (job.get("actions") or []) if isinstance(a, dict)]
-                    auth_int_check = revalidate_gate_authorization_for_mutation(
-                        job_auth_ref,
-                        domain=job_domain,
-                        requested_paths=sorted(allowed_files),
-                        requested_operations=job_ops,
-                        expected_base_head_sha=execution_base_sha,
-                        state_root=STATE,
-                        repo_root=ROOT,
-                    )
+                    if pkg_binding is not None:
+                        if not job_auth_ref or str(pkg_binding.get("target_job_id") or "").strip() != job_id:
+                            auth_int_check = {"authorized": False, "reason": "PACKAGE_BINDING_JOB_MISMATCH"}
+                        else:
+                            auth_int_check = revalidate_signed_package_hop_authorization(
+                                job_auth_ref,
+                                domain=job_domain,
+                                successor_gate_id=str(pkg_binding.get("target_gate_id") or "").strip(),
+                                expected_package_digest=str(pkg_binding.get("package_digest") or "").strip(),
+                                expected_job_id=job_id,
+                                requested_paths=sorted(allowed_files),
+                                requested_operations=job_ops,
+                                target_sha=execution_base_sha,
+                                state_root=STATE,
+                                repo_root=ROOT,
+                            )
+                    else:
+                        auth_int_check = revalidate_gate_authorization_for_mutation(
+                            job_auth_ref,
+                            domain=job_domain,
+                            requested_paths=sorted(allowed_files),
+                            requested_operations=job_ops,
+                            expected_base_head_sha=execution_base_sha,
+                            state_root=STATE,
+                            repo_root=ROOT,
+                        )
                 except Exception as exc:
                     auth_int_check = {"authorized": False, "reason": f"AUTHORIZATION_REVALIDATION_ERROR:{type(exc).__name__}"}
                 if auth_int_check.get("authorized") is not True:

@@ -853,9 +853,11 @@ def submit_objective(
             enforce_runtime_convergence=True,
         )
         if preflight.get("ok") is not True:
-            raise WorkerIngressError(
-                str(preflight.get("error_code") or "PREFLIGHT_REJECTED")
-            )
+            err_code = str(preflight.get("error_code") or "PREFLIGHT_REJECTED")
+            rej_field = str(preflight.get("rejected_field") or "").strip()
+            if err_code == "AUTHORIZATION_UNTRUSTED_PROMPT_BLOCKED" and rej_field and rej_field != "request":
+                raise WorkerIngressError(f"{err_code}:{rej_field}")
+            raise WorkerIngressError(err_code)
 
     if capability.submitter is not None:
         submit_payload = (
@@ -965,6 +967,14 @@ def submit_objective(
                 "invalidated",
                 "invalidated_reason",
                 "live_head_sha",
+                "package_digest",
+                "package_execution_enabled",
+                "action",
+                "next_gate_id",
+                "published",
+                "all_gates_certified",
+                "verified_commit_order",
+                "publish_result",
             ):
                 if extra_key in result:
                     out_auth[extra_key] = result.get(extra_key)
@@ -2723,6 +2733,9 @@ _SECURITY_ERROR_PREFIXES = (
     "SENSITIVE_FIELD_FORBIDDEN",
     "AUTHENTICATED_REQUESTER_EMAIL_REQUIRED",
     "PRODUCTION_FORBIDDEN",
+    "PRODUCTION_AUTHORIZATION_FORBIDDEN",
+    "AUTHORIZATION_UNTRUSTED_PROMPT_BLOCKED",
+    "PACKAGE_EXECUTION_DISABLED",
     "SEMANTIC_PATH_FORBIDDEN",
     "SEMANTIC_DEV_PATH_FORBIDDEN",
     "SEMANTIC_DEV_OPERATION_FORBIDDEN",
@@ -2745,6 +2758,32 @@ _SECURITY_ERROR_PREFIXES = (
 def _normalize_error_code(raw: str) -> str:
     head = str(raw or "").strip().split(":", 1)[0].strip().upper()
     return head or "VALIDATION_ERROR"
+
+
+_SAFE_PROMPT_FIELD_RE = re.compile(
+    r"^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*|\[\d{1,3}\]){0,12}$"
+)
+_PROMPT_ROOT_PREFIXES = (
+    "prepared_change.",
+    "authorization_request.",
+    "authorization.",
+    "file_reservation.",
+)
+
+
+def _sanitize_untrusted_prompt_field(raw: str) -> str:
+    """Extract only a validated logical request field path (never host paths or raw content)."""
+    parts = str(raw or "").strip().split(":", 1)
+    if len(parts) < 2:
+        return "request"
+    candidate = parts[1].strip()
+    if not candidate or not _SAFE_PROMPT_FIELD_RE.fullmatch(candidate):
+        return "request"
+    for prefix in _PROMPT_ROOT_PREFIXES:
+        if candidate.startswith(prefix):
+            stripped = candidate[len(prefix):]
+            return stripped if stripped else "request"
+    return candidate
 
 
 def build_semantic_diagnostic(
@@ -2996,6 +3035,14 @@ def build_semantic_diagnostic(
         rejected_field = "constraints.gate_id"
         http_status = 409
         allowed_correction = "Do not overwrite an active Gate authorization with a diverging scope; inspect or revoke the existing gate_id first."
+    elif code == "AUTHORIZATION_UNTRUSTED_PROMPT_BLOCKED":
+        rejected_field = _sanitize_untrusted_prompt_field(error_code)
+        http_status = 403
+        allowed_correction = (
+            "Untrusted prompt override, Production reference, or destructive Git pattern blocked fail-closed "
+            "in the reported request field. Preserve security filters intact and remove the matched pattern "
+            "from the payload before retrying; never weaken or disable security controls."
+        )
     elif code.startswith("AUTHORIZATION_") or code == "GATE_AUTHORIZATION_NOT_FOUND":
         rejected_field = "constraints.authorization_ref"
         http_status = 403
@@ -3345,6 +3392,12 @@ def preflight_semantic_objective(
                     "invalidated",
                     "invalidated_reason",
                     "live_head_sha",
+                    "package_digest",
+                    "package_execution_enabled",
+                    "next_gate_id",
+                    "published",
+                    "all_gates_certified",
+                    "verified_commit_order",
                 ):
                     if extra_key in pf_auth:
                         pf_out[extra_key] = pf_auth.get(extra_key)

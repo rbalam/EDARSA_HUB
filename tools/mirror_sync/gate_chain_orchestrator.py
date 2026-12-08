@@ -137,6 +137,38 @@ def run_cycle(config_dir:Path,state_root:Path,persist_root:Path,publish_enabled:
                 rows.append(err_row)
                 isolated_errors.append(path.stem)
     return {'schema':'edarsahub.gate-orchestrator-cycle.v1','generated_at_utc':now(),'publish_enabled':publish_enabled,'chain_isolation_active':True,'isolated_error_chains':isolated_errors,'chains':rows,'production_touched':False}
+
+
+def cycle_signed_package_chain(
+    authorization_ref: str,
+    *,
+    domain: str,
+    repo_root: Path | None = None,
+    state_root: Path | None = None,
+    persist_root: Path | None = None,
+    publish_enabled: bool = False,
+    cancel_requested: bool = False,
+    identity_resolver: Any = None,
+    now_utc: datetime | None = None,
+    publisher_fn: Any = None,
+) -> dict[str, Any]:
+    """Advance one declared transition of a signed AAP-06C2 Gate package via canonical publisher."""
+    try:
+        from tools.mirror_sync.worker_lifecycle_recovery import advance_signed_gate_package
+    except ModuleNotFoundError:
+        from worker_lifecycle_recovery import advance_signed_gate_package
+    return advance_signed_gate_package(
+        authorization_ref,
+        domain=domain,
+        repo_root=repo_root or ROOT,
+        state_root=state_root or (ROOT / '.git' / 'universal-worker-queue'),
+        persist_root=persist_root,
+        publish_enabled=publish_enabled,
+        cancel_requested=cancel_requested,
+        identity_resolver=identity_resolver,
+        now_utc=now_utc,
+        publisher_fn=publisher_fn,
+    )
 def main()->int:
     p=argparse.ArgumentParser(); p.add_argument('--config-dir',default=str(ROOT/'worker_queue'/'config'/'gate_chains')); p.add_argument('--state-root',default=str(ROOT/'.git'/'universal-worker-queue')); p.add_argument('--persist-root',default=str(ROOT/'.git'/'universal-worker-queue'/'orchestrator')); p.add_argument('--publish',action='store_true'); p.add_argument('--once',action='store_true'); p.add_argument('--interval',type=int,default=30); a=p.parse_args()
     if a.interval<10: raise SystemExit('INTERVAL_TOO_LOW')

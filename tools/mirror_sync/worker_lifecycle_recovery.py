@@ -2417,10 +2417,13 @@ def compute_authorization_scope_digest(
     authorization_class: str = "DEVELOPMENT_MUTATION",
     administrative_scope: Mapping[str, Any] | None = None,
     sql_migration_scope: Mapping[str, Any] | None = None,
+    enable_package_execution: bool = False,
 ) -> str:
     """Compute canonical SHA-256 scope digest binding verifiable consent to exact Gate scope."""
     if production_allowed is not False:
         raise GateAuthorizationError("PRODUCTION_AUTHORIZATION_FORBIDDEN")
+    if type(enable_package_execution) is not bool:
+        raise GateAuthorizationError("PACKAGE_EXECUTION_FLAG_INVALID")
     clean_class = _authorization_class(authorization_class)
     basis: dict[str, Any] = {
         "domain": str(domain or "").strip().upper(),
@@ -2471,6 +2474,12 @@ def compute_authorization_scope_digest(
         if not re.fullmatch(r"[0-9a-f]{64}", clean_pkg_digest):
             raise GateAuthorizationError("PACKAGE_DIGEST_INVALID")
         basis["package_digest"] = clean_pkg_digest
+        if enable_package_execution is True:
+            if clean_class != "DEVELOPMENT_MUTATION":
+                raise GateAuthorizationError("PACKAGE_EXECUTION_REQUIRES_SIGNED_PACKAGE")
+            basis["package_execution_enabled"] = True
+    elif enable_package_execution is True:
+        raise GateAuthorizationError("PACKAGE_EXECUTION_REQUIRES_SIGNED_PACKAGE")
     return hashlib.sha256(
         json.dumps(basis, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
     ).hexdigest()
@@ -3284,6 +3293,15 @@ def _validate_consent_bound_scope(
             verification_tests=clean_tests, actor=actor,
         )
 
+    raw_enable_pkg_exec = constraints.get(
+        "enable_package_execution",
+        constraints.get("package_execution_enabled", False),
+    )
+    if type(raw_enable_pkg_exec) is not bool:
+        raise GateAuthorizationError("PACKAGE_EXECUTION_FLAG_INVALID")
+    if raw_enable_pkg_exec is True and (is_administrative or is_sql_migration or package_digest is None):
+        raise GateAuthorizationError("PACKAGE_EXECUTION_REQUIRES_SIGNED_PACKAGE")
+
     scope_digest = compute_authorization_scope_digest(
         domain=domain,
         gate_id=gate_id,
@@ -3300,6 +3318,7 @@ def _validate_consent_bound_scope(
         authorization_class=authorization_class,
         administrative_scope=administrative_scope,
         sql_migration_scope=sql_migration_scope,
+        enable_package_execution=raw_enable_pkg_exec,
     )
 
     raw_handoff = str(constraints.get("handoff_id") or "").strip()
@@ -3330,6 +3349,7 @@ def _validate_consent_bound_scope(
         "gate_package": canonical_pkg,
         "package_digest": package_digest,
         "package_summary": package_summary,
+        "package_execution_enabled": raw_enable_pkg_exec,
         "actor": actor,
         "handoff_id": handoff_id,
     }
@@ -3714,6 +3734,7 @@ def create_human_consent_request(
                 doc["gate_package"] = pf["gate_package"]
                 doc["package_digest"] = pf["package_digest"]
                 doc["package_summary"] = pf["package_summary"]
+                doc["package_execution_enabled"] = bool(pf.get("package_execution_enabled", False))
             if pf["authorization_class"] == ADMINISTRATIVE_AUTHORIZATION_CLASS:
                 doc["administrative_scope"] = pf["administrative_scope"]
             if pf["authorization_class"] == SQL_MIGRATION_AUTHORIZATION_CLASS:
@@ -3733,6 +3754,7 @@ def create_human_consent_request(
                 "package_digest": doc.get("package_digest"),
                 "has_gate_package": bool(doc.get("package_digest")),
                 "package_summary": doc.get("package_summary"),
+                "package_execution_enabled": bool(doc.get("package_execution_enabled", False)),
                 "allowed_paths": list(doc["allowed_paths"]),
                 "approval_path": approval_path,
                 "approval_url": approval_url,
@@ -3809,6 +3831,9 @@ def load_human_consent_request_for_review(
             verification_tests=doc.get("verification_tests") or (),
             actor=actor,
         )
+    raw_review_pkg_exec = doc.get("package_execution_enabled", False)
+    if type(raw_review_pkg_exec) is not bool:
+        raise GateAuthorizationError("PACKAGE_EXECUTION_FLAG_INVALID")
     recomputed_review_scope = compute_authorization_scope_digest(
         domain=str(doc.get("domain") or ""),
         gate_id=str(doc.get("gate_id") or ""),
@@ -3825,6 +3850,7 @@ def load_human_consent_request_for_review(
         authorization_class=doc.get("authorization_class", "DEVELOPMENT_MUTATION"),
         administrative_scope=doc.get("administrative_scope"),
         sql_migration_scope=doc.get("sql_migration_scope"),
+        enable_package_execution=raw_review_pkg_exec,
     )
     if recomputed_review_scope != str(doc.get("scope_digest") or "").strip().lower():
         raise GateAuthorizationError("CONSENT_SCOPE_MISMATCH")
@@ -3874,6 +3900,7 @@ def load_human_consent_request_for_review(
         "package_digest": review_pkg_digest,
         "package_summary": review_pkg_summary,
         "has_gate_package": review_pkg_digest is not None,
+        "package_execution_enabled": raw_review_pkg_exec,
         "handoff_id": doc.get("handoff_id"),
         "created_at_utc": doc.get("created_at_utc"),
         "expires_at_utc": doc.get("expires_at_utc"),
@@ -4229,6 +4256,7 @@ def inspect_human_consent_request(
         "package_digest": doc.get("package_digest"),
         "has_gate_package": bool(doc.get("package_digest")),
         "package_summary": doc.get("package_summary"),
+        "package_execution_enabled": bool(doc.get("package_execution_enabled", False)),
         "gate_package": doc.get("gate_package"),
         "allowed_paths": list(doc.get("allowed_paths") or []),
         "approval_path": approval_path,
@@ -4701,8 +4729,44 @@ def preflight_gate_authorization_lifecycle(
         raise GateAuthorizationError("PRODUCTION_AUTHORIZATION_FORBIDDEN")
 
     action = str(constraints.get("action") or "PREFLIGHT").strip().upper()
-    if action not in {"PREFLIGHT", "INSPECT", "REQUEST_CONSENT", "CONSENT_STATUS", "INVALIDATE_STALE", "MATERIALIZE", "REVOKE"}:
+    if action not in {"PREFLIGHT", "INSPECT", "REQUEST_CONSENT", "CONSENT_STATUS", "INVALIDATE_STALE", "MATERIALIZE", "REVOKE", "ADVANCE_PACKAGE"}:
         raise GateAuthorizationError(f"AUTHORIZATION_ACTION_UNSUPPORTED:{action}")
+
+    if action == "ADVANCE_PACKAGE":
+        _validate_authorized_actor_identity(current_user, identity_resolver=identity_resolver)
+        auth_lookup = str(constraints.get("authorization_id") or constraints.get("gate_id") or "").strip()
+        if not auth_lookup:
+            raise GateAuthorizationError("GATE_AUTHORIZATION_ID_REQUIRED")
+        plan = advance_signed_gate_package(
+            auth_lookup,
+            domain=domain,
+            repo_root=rroot,
+            state_root=qroot,
+            publish_enabled=False,
+            identity_resolver=identity_resolver,
+            now_utc=now_utc,
+        )
+        if plan.get("action") == "STOP":
+            raise GateAuthorizationError(str(plan.get("reason") or "PACKAGE_ADVANCE_DENIED"))
+        return {
+            "schema": SCHEMA_AUTH_LIFECYCLE_PREFLIGHT,
+            "ok": True,
+            "status": str(plan.get("status") or plan.get("action") or "PREFLIGHT_READY"),
+            "action": "ADVANCE_PACKAGE",
+            "gate_id": plan.get("gate_id") or _safe_id(auth_lookup),
+            "authorization_id": plan.get("authorization_id"),
+            "scope_digest": plan.get("scope_digest"),
+            "package_digest": plan.get("package_digest"),
+            "package_execution_enabled": plan.get("package_execution_enabled"),
+            "next_gate_id": plan.get("next_gate_id"),
+            "job_id": plan.get("job_id"),
+            "published": False,
+            "all_gates_certified": bool(plan.get("all_gates_certified", False)),
+            "verified_commit_order": list(plan.get("verified_commit_order") or []),
+            "duplicate_detected": bool(plan.get("duplicate_prevented", False)),
+            "production_allowed": False,
+            "production_touched": False,
+        }
 
     if action == "INVALIDATE_STALE":
         cid_in = str(constraints.get("consent_request_id") or "").strip()
@@ -4825,6 +4889,7 @@ def preflight_gate_authorization_lifecycle(
         if "gate_package" in doc or "package_digest" in doc:
             recovered_fields["gate_package"] = doc.get("gate_package")
             recovered_fields["package_digest"] = doc.get("package_digest")
+            recovered_fields["enable_package_execution"] = bool(doc.get("package_execution_enabled", False))
         constraints = {**constraints, **recovered_fields}
         request = {**request, "objective": doc.get("objective"), "constraints": constraints}
         _assert_no_auth_prompt_injection(request, "authorization_request")
@@ -4921,6 +4986,7 @@ def preflight_gate_authorization_lifecycle(
         "package_digest": package_digest,
         "package_summary": package_summary,
         "has_gate_package": package_digest is not None,
+        "package_execution_enabled": bool(bound.get("package_execution_enabled", False)),
         "authorization_class": bound["authorization_class"],
         "administrative_scope": bound["administrative_scope"],
         "sql_migration_scope": bound["sql_migration_scope"],
@@ -5054,7 +5120,7 @@ def materialize_gate_authorization_authorized(
                 payload["gate_package"] = pf["gate_package"]
                 payload["package_digest"] = pf["package_digest"]
                 payload["package_summary"] = pf["package_summary"]
-                payload["package_execution_enabled"] = False
+                payload["package_execution_enabled"] = bool(pf.get("package_execution_enabled", False))
             _atomic_write_json(path, payload)
             cv = pf.get("consent_verified") if isinstance(pf.get("consent_verified"), Mapping) else {}
             consumed_keys: list[str] = []
@@ -5346,7 +5412,15 @@ def _verify_materialized_scoped_consent(
             or cdoc.get("requested_by_usuario_id") != actor["usuario_id"]
             or cdoc.get("requested_by_email") != actor["email"]
             or cdoc.get("approval_id") != approval_id
-            or (expected_package_digest is not None and cdoc.get("package_digest") != expected_package_digest)
+            or (
+                expected_package_digest is not None
+                and (
+                    cdoc.get("package_digest") != expected_package_digest
+                    or type(doc.get("package_execution_enabled", False)) is not bool
+                    or type(cdoc.get("package_execution_enabled", False)) is not bool
+                    or bool(cdoc.get("package_execution_enabled", False)) is not bool(doc.get("package_execution_enabled", False))
+                )
+            )
         ):
             raise GateAuthorizationError("CONSENT_REQUEST_BINDING_MISMATCH")
     if require_human_request and (
@@ -5394,7 +5468,7 @@ def inspect_signed_gate_package_proof(
             raise GateAuthorizationError("PACKAGE_AUTHORIZATION_CLASS_INVALID")
         if doc.get("production_allowed") is not False or doc.get("target_branch") != "Edarsahub_Desarrollo":
             raise GateAuthorizationError("PRODUCTION_AUTHORIZATION_FORBIDDEN")
-        if doc.get("revoked") is not False or doc.get("package_execution_enabled") is not False:
+        if doc.get("revoked") is not False or type(doc.get("package_execution_enabled")) is not bool:
             raise GateAuthorizationError("PACKAGE_AUTHORIZATION_STATE_INVALID")
         granted = _parse_iso_utc_dt(doc.get("granted_at_utc"))
         expires = _parse_iso_utc_dt(doc.get("expires_at_utc"))
@@ -5431,12 +5505,14 @@ def inspect_signed_gate_package_proof(
         )
         if package is None or package_digest != stored_digest or summary != doc.get("package_summary"):
             raise GateAuthorizationError("PACKAGE_DIGEST_MISMATCH")
+        pkg_exec_enabled = bool(doc["package_execution_enabled"])
         digest = compute_authorization_scope_digest(
             domain=clean_domain, gate_id=doc["gate_id"], objective=doc["objective"],
             authorized_operations=doc["authorized_operations"], allowed_paths=scope["allowed_paths"],
             source_sha256=doc["source_sha256"], base_head_sha=doc["base_head_sha"], ttl_hours=ttl,
             verification_tests=doc["verification_tests"], rollback_plan=doc["rollback_plan"],
             package_digest=stored_digest,
+            enable_package_execution=pkg_exec_enabled,
         )
         if not hmac.compare_digest(digest, str(doc.get("scope_digest") or "")):
             raise GateAuthorizationError("CONSENT_SCOPE_MISMATCH")
@@ -5465,8 +5541,14 @@ def inspect_signed_gate_package_proof(
             ],
         }
         return {"proof_verified": True, "execution_allowed": False,
+                "package_execution_enabled": pkg_exec_enabled,
                 "package_digest": stored_digest, "scope_digest": digest,
-                "gate_id": doc["gate_id"], "lineage_basis": lineage_basis,
+                "gate_id": doc["gate_id"], "authorization_id": doc["authorization_id"],
+                "expires_at_utc": doc["expires_at_utc"],
+                "actor_email": actor["email"], "sql_usuario_id": actor["usuario_id"],
+                "actor_roles": [actor["role_code"] or actor["role"]],
+                "actor_permissions": list(actor["effective_permissions"]),
+                "lineage_basis": lineage_basis,
                 "production_allowed": False}
     except (GateAuthorizationError, TypeError, ValueError, KeyError, AttributeError) as exc:
         return {"proof_verified": False, "execution_allowed": False,
@@ -5526,6 +5608,764 @@ def inspect_signed_package_successor_lineage(
                 "verified_commits": lineage["verified_commits"], "production_touched": False}
     except (OSError, ValueError, TypeError, KeyError, AttributeError, subprocess.SubprocessError):
         return deny("PACKAGE_LINEAGE_UNVERIFIABLE")
+
+
+def _is_canonical_certified_result(
+    state_root: Path,
+    job_id: str,
+    *,
+    require_code_sha: bool = False,
+) -> tuple[bool, dict[str, Any]]:
+    """Verify terminal certification exclusively via worker_result_reader (fail-closed)."""
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{2,120}", str(job_id or "")):
+        return False, {}
+    try:
+        from tools.mirror_sync.worker_result_reader import read_canonical_result
+    except ModuleNotFoundError:
+        from worker_result_reader import read_canonical_result
+    read = read_canonical_result(
+        state_root / "results" / f"{job_id}.json",
+        expected_job_id=job_id,
+    )
+    payload = read.payload if isinstance(read.payload, dict) else {}
+    status = str(payload.get("status") or "").strip().upper()
+    cert = str(payload.get("certification") or "").strip().upper()
+    sha = str(payload.get("certified_source_sha") or "").strip().lower()
+    ok = (
+        read.terminal_result_valid is True
+        and payload.get("published_certification_verified") is True
+        and status in policy_ctrl.TERMINAL_STATUSES
+        and cert in policy_ctrl.TERMINAL_CERTIFICATIONS
+        and str(payload.get("quality_gate") or "").strip().upper() == "PASS"
+        and str(payload.get("tests") or "").strip().upper() == "PASS"
+        and payload.get("production_touched") is False
+        and not (payload.get("blockers") or [])
+        and bool(re.fullmatch(r"[0-9a-f]{64}", str(payload.get("attestation_sha256") or "")))
+        and (not require_code_sha or bool(_SHA_RE.fullmatch(sha)))
+    )
+    return ok, payload
+
+
+def revalidate_signed_package_hop_authorization(
+    authorization_ref: str,
+    *,
+    domain: str,
+    successor_gate_id: str,
+    repo_root: Path,
+    state_root: Path,
+    expected_package_digest: str | None = None,
+    expected_job_id: str | None = None,
+    requested_paths: list[str] | tuple[str, ...] | set[str] = (),
+    requested_operations: list[str] | tuple[str, ...] | set[str] = (),
+    target_sha: str | None = None,
+    hop_count: int | None = None,
+    retry_count: int = 0,
+    consecutive_failures: int = 0,
+    identity_resolver: Any = None,
+    now_utc: datetime | None = None,
+) -> dict[str, Any]:
+    """AAP-06C2 P4: Fail-closed per-hop authorization, RBAC, policy & SHA lineage verifier.
+
+    Reuses certified P1 (persisted proof), P2A (dual-channel digest verification),
+    P2B (live SQL identity & scope inspection), P3A/P3B (ordered certified SHA lineage),
+    and gate_chain_controller.evaluate_autonomous_policy(). Never trusts stored roles or
+    caller-supplied digests and never grants execution to historical AAP-06C1 grants.
+    """
+    def deny(reason: str) -> dict[str, Any]:
+        return {
+            "authorized": False,
+            "reason": reason,
+            "production_allowed": False,
+            "production_touched": False,
+        }
+
+    ref = str(authorization_ref or "").strip()
+    clean_domain = str(domain or "").strip().upper()
+    clean_gate_id = str(successor_gate_id or "").strip()
+    if not ref:
+        return deny("AUTHORIZATION_REF_REQUIRED")
+    if not clean_domain or clean_domain == "*" or "PRODUCTION" in clean_domain or "PRODUCCION" in clean_domain:
+        return deny("AUTHORIZATION_DOMAIN_INVALID")
+    if not clean_gate_id:
+        return deny("PACKAGE_SUCCESSOR_NOT_SIGNED")
+
+    now = now_utc or datetime.now(timezone.utc)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=timezone.utc)
+
+    proof = inspect_signed_gate_package_proof(
+        ref,
+        domain=clean_domain,
+        state_root=state_root,
+        identity_resolver=identity_resolver,
+        now_utc=now,
+    )
+    if proof.get("proof_verified") is not True:
+        return deny(str(proof.get("reason") or "PACKAGE_PROOF_INVALID"))
+    if proof.get("package_execution_enabled") is not True:
+        return deny("PACKAGE_EXECUTION_DISABLED")
+    if expected_package_digest is not None:
+        exp_dig = str(expected_package_digest or "").strip().lower()
+        if not re.fullmatch(r"[0-9a-f]{64}", exp_dig) or not hmac.compare_digest(exp_dig, str(proof["package_digest"])):
+            return deny("PACKAGE_DIGEST_MISMATCH")
+
+    info = inspect_gate_authorization(ref, domain=clean_domain, state_root=state_root, now_utc=now)
+    if not info.get("active") or not info.get("authorization_path"):
+        return deny("PACKAGE_AUTHORIZATION_NOT_ACTIVE")
+    doc = _read_json_safe(Path(info["authorization_path"]))
+    if not isinstance(doc, dict) or not isinstance(doc.get("gate_package"), Mapping):
+        return deny("GATE_AUTHORIZATION_NOT_FOUND")
+    package = doc["gate_package"]
+    gates_by_id = {
+        str(g.get("gate_id") or "").strip(): g
+        for g in (package.get("gates") or ())
+        if isinstance(g, Mapping) and str(g.get("gate_id") or "").strip()
+    }
+
+    try:
+        basis = proof["lineage_basis"]
+        gates = basis["gates"]
+        gate_ids = [g["gate_id"] for g in gates]
+        if clean_gate_id not in gate_ids or clean_gate_id not in gates_by_id:
+            return deny("PACKAGE_SUCCESSOR_NOT_SIGNED")
+        for idx, g_meta in enumerate(gates):
+            if g_meta["next_gate_ids"] != gate_ids[idx + 1:idx + 2]:
+                return deny("PACKAGE_LINEAR_LINEAGE_REQUIRED")
+            raw_gate = gates_by_id[g_meta["gate_id"]]
+            prior_ids = set(gate_ids[:idx])
+            for dep in (raw_gate.get("depends_on") or ()):
+                if str(dep).strip() not in prior_ids:
+                    return deny("PACKAGE_DEPENDENCY_ORDER_INVALID")
+
+        target_idx = gate_ids.index(clean_gate_id)
+        target_gate = gates_by_id[clean_gate_id]
+        target_job_id = str(gates[target_idx]["job_id"]).strip()
+        if expected_job_id is not None and str(expected_job_id).strip() != target_job_id:
+            return deny("PACKAGE_JOB_ID_MISMATCH")
+
+        code_predecessors: dict[str, set[str]] = {}
+        all_predecessor_job_ids: list[str] = []
+        for pred in gates[:target_idx]:
+            pred_job_id = str(pred["job_id"]).strip()
+            pred_cls = str(pred["mutation_class"]).strip().upper()
+            all_predecessor_job_ids.append(pred_job_id)
+            if pred_cls == "CODE_MUTATION":
+                if not pred["action_paths"]:
+                    return deny("PACKAGE_PREDECESSOR_SCOPE_INVALID")
+                code_predecessors[pred_job_id] = set(pred["action_paths"])
+            elif pred_cls == "READ_ONLY":
+                ok_ro, _ = _is_canonical_certified_result(state_root, pred_job_id, require_code_sha=False)
+                if not ok_ro:
+                    return deny("PACKAGE_PREDECESSOR_NOT_CERTIFIED")
+            else:
+                return deny("PACKAGE_MUTATION_FORBIDDEN")
+
+        if target_sha is not None:
+            effective_target_sha = str(target_sha).strip().lower()
+            if not _SHA_RE.fullmatch(effective_target_sha):
+                return deny("PACKAGE_TARGET_SHA_INVALID")
+        else:
+            effective_target_sha = subprocess.check_output(
+                ["git", "-C", str(repo_root), "rev-parse", "HEAD"],
+                text=True,
+                timeout=10,
+            ).strip().lower()
+            if not _SHA_RE.fullmatch(effective_target_sha):
+                return deny("PACKAGE_LINEAGE_UNVERIFIABLE")
+
+        lineage = verify_certified_package_lineage(
+            repo_root=repo_root,
+            state_root=state_root,
+            base_sha=basis["base_sha"],
+            target_sha=effective_target_sha,
+            protected_paths=set(basis["protected_paths"]),
+            predecessor_paths=code_predecessors,
+        )
+        if lineage.get("verified") is not True:
+            return deny(str(lineage.get("reason") or "PACKAGE_LINEAGE_UNVERIFIABLE"))
+
+        template = target_gate.get("job_template")
+        if not isinstance(template, Mapping) or template.get("production_allowed") is not False:
+            return deny("PRODUCTION_AUTHORIZATION_FORBIDDEN")
+        if target_gate.get("production_allowed") is True:
+            return deny("PRODUCTION_AUTHORIZATION_FORBIDDEN")
+        tpl_branch = template.get("target_branch")
+        if tpl_branch is not None and str(tpl_branch).strip() != "Edarsahub_Desarrollo":
+            return deny("PACKAGE_TARGET_BRANCH_INVALID")
+
+        allowed_paths = {
+            str(p).strip().lstrip("./")
+            for p in ((doc.get("scope") or {}).get("allowed_paths") or ())
+            if str(p).strip()
+        }
+        allowed_ops = {str(op).strip() for op in (doc.get("authorized_operations") or ()) if str(op).strip()}
+        target_cls = str(target_gate.get("mutation_class") or "READ_ONLY").strip().upper()
+        tpl_actions = list(template.get("actions") or ())
+        tpl_paths = {
+            str(a.get("path") or "").strip().lstrip("./")
+            for a in tpl_actions
+            if isinstance(a, Mapping) and str(a.get("path") or "").strip()
+        }
+        tpl_ops = {
+            str(a.get("type") or "").strip()
+            for a in tpl_actions
+            if isinstance(a, Mapping) and str(a.get("type") or "").strip()
+        }
+        req_paths = {str(p).strip().lstrip("./") for p in requested_paths if str(p).strip()}
+        req_ops = {str(op).strip() for op in requested_operations if str(op).strip()}
+
+        if target_cls == "READ_ONLY":
+            if tpl_actions or req_paths or req_ops:
+                return deny("PACKAGE_READONLY_GATE_HAS_MUTATIONS")
+        elif target_cls == "CODE_MUTATION":
+            if not tpl_paths or not tpl_paths.issubset(allowed_paths):
+                return deny("PACKAGE_PATH_OUT_OF_SCOPE")
+            if not tpl_ops or not tpl_ops.issubset(allowed_ops):
+                return deny("PACKAGE_OPERATION_OUT_OF_SCOPE")
+            if req_paths and not req_paths.issubset(tpl_paths):
+                return deny("PACKAGE_HOP_PATH_OUT_OF_SCOPE")
+            if req_ops and not req_ops.issubset(tpl_ops):
+                return deny("PACKAGE_HOP_OPERATION_OUT_OF_SCOPE")
+        else:
+            return deny("PACKAGE_MUTATION_FORBIDDEN")
+
+        raw_limits = package.get("policy_limits") if isinstance(package.get("policy_limits"), Mapping) else {}
+        limits = policy_ctrl.PolicyLimits(
+            max_hops=int(raw_limits.get("max_hops", package.get("max_hops", 10))),
+            max_retries_per_gate=int(raw_limits.get("max_retries_per_gate", 2)),
+            max_parallelism=int(raw_limits.get("max_parallelism", 1)),
+            max_runtime_seconds=int(raw_limits.get("max_runtime_seconds", 600)),
+            max_actions_per_job=int(raw_limits.get("max_actions_per_job", 15)),
+            max_files_per_job=int(raw_limits.get("max_files_per_job", 15)),
+            circuit_breaker_threshold=int(raw_limits.get("circuit_breaker_threshold", 3)),
+        )
+        effective_hop_count = target_idx if hop_count is None else int(hop_count)
+        live_auth_ctx = {
+            "authorization_id": proof["authorization_id"],
+            "expires_at_utc": proof["expires_at_utc"],
+            "revoked": False,
+            "actor_roles": list(proof["actor_roles"]),
+            "actor_permissions": list(proof["actor_permissions"]),
+            "scope": {"domain": [clean_domain], "domains": [clean_domain]},
+        }
+        pkg_auth_classes = list(package.get("authorization_classes") or ("READ_ONLY", "DEVELOPMENT_MUTATION"))
+        policy_record = policy_ctrl.evaluate_autonomous_policy(
+            target_gate,
+            limits=limits,
+            hop_count=effective_hop_count,
+            retry_count=int(retry_count),
+            consecutive_failures=int(consecutive_failures),
+            authorization_classes=pkg_auth_classes,
+            authorization_context=live_auth_ctx,
+            now_utc=now,
+        )
+        if policy_record.get("allowed") is not True:
+            return deny(str(policy_record.get("reason") or "POLICY_DENIED"))
+
+        return {
+            "authorized": True,
+            "reason": "SIGNED_PACKAGE_HOP_AUTHORIZED",
+            "gate_id": proof["gate_id"],
+            "authorization_id": proof["authorization_id"],
+            "package_digest": proof["package_digest"],
+            "scope_digest": proof["scope_digest"],
+            "chain_id": str(package.get("chain_id") or "").strip(),
+            "base_head_sha": basis["base_sha"],
+            "target_gate_id": clean_gate_id,
+            "target_job_id": target_job_id,
+            "target_sha": effective_target_sha,
+            "predecessor_job_ids": all_predecessor_job_ids,
+            "verified_commits": list(lineage.get("verified_commits") or []),
+            "verified_commit_order": list(lineage.get("verified_commit_order") or []),
+            "actor_email": proof["actor_email"],
+            "sql_usuario_id": proof["sql_usuario_id"],
+            "policy_decision": policy_record,
+            "production_allowed": False,
+            "production_touched": False,
+        }
+    except (GateAuthorizationError, policy_ctrl.GateChainContractError, OSError, ValueError, TypeError, KeyError, AttributeError, subprocess.SubprocessError) as exc:
+        return deny(str(exc) or "PACKAGE_HOP_UNVERIFIABLE")
+
+
+def advance_signed_gate_package(
+    authorization_ref: str,
+    *,
+    domain: str,
+    repo_root: Path | None = None,
+    state_root: Path | None = None,
+    persist_root: Path | None = None,
+    publish_enabled: bool = False,
+    cancel_requested: bool = False,
+    identity_resolver: Any = None,
+    now_utc: datetime | None = None,
+    publisher_fn: Any = None,
+) -> dict[str, Any]:
+    """AAP-06C2 P5: Sequential, idempotent signed-package progression via gate_chain_publisher.submit().
+
+    Executes at most ONE declared gate transition per invocation under a per-package
+    concurrency lock, revalidating proof, live SQL RBAC, policy limits, and certified
+    predecessor SHA lineage at every hop. Dry-run by default (publish_enabled=False).
+    """
+    rroot = repo_root or Path(os.environ.get("EDARSAHUB_ROOT", "/app"))
+    qroot = state_root or (rroot / ".git" / "universal-worker-queue")
+    proot = persist_root or (qroot / "orchestrator")
+    now = now_utc or datetime.now(timezone.utc)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=timezone.utc)
+    now_str = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    ref = str(authorization_ref or "").strip()
+    clean_domain = str(domain or "").strip().upper()
+    if not ref:
+        return {"action": "STOP", "reason": "AUTHORIZATION_REF_REQUIRED", "published": False, "production_allowed": False, "production_touched": False}
+    if not clean_domain or clean_domain == "*" or "PRODUCTION" in clean_domain or "PRODUCCION" in clean_domain:
+        return {"action": "STOP", "reason": "AUTHORIZATION_DOMAIN_INVALID", "published": False, "production_allowed": False, "production_touched": False}
+
+    adir = _authorization_dir(qroot)
+    adir.mkdir(parents=True, exist_ok=True)
+    lock_path = adir / f".package_dispatch_{_safe_id(ref)}.lock"
+
+    with open(lock_path, "a+", encoding="utf-8") as lock_fh:
+        fcntl.flock(lock_fh.fileno(), fcntl.LOCK_EX)
+        try:
+            proof = inspect_signed_gate_package_proof(
+                ref,
+                domain=clean_domain,
+                state_root=qroot,
+                identity_resolver=identity_resolver,
+                now_utc=now,
+            )
+            if proof.get("proof_verified") is not True:
+                return {
+                    "action": "STOP",
+                    "reason": str(proof.get("reason") or "PACKAGE_PROOF_INVALID"),
+                    "published": False,
+                    "production_allowed": False,
+                    "production_touched": False,
+                }
+            if proof.get("package_execution_enabled") is not True:
+                return {
+                    "action": "STOP",
+                    "reason": "PACKAGE_EXECUTION_DISABLED",
+                    "gate_id": proof["gate_id"],
+                    "authorization_id": proof["authorization_id"],
+                    "package_digest": proof["package_digest"],
+                    "scope_digest": proof["scope_digest"],
+                    "package_execution_enabled": False,
+                    "published": False,
+                    "production_allowed": False,
+                    "production_touched": False,
+                }
+
+            info = inspect_gate_authorization(ref, domain=clean_domain, state_root=qroot, now_utc=now)
+            doc = _read_json_safe(Path(info["authorization_path"])) if info.get("authorization_path") else None
+            if not isinstance(doc, dict) or not isinstance(doc.get("gate_package"), Mapping):
+                return {"action": "STOP", "reason": "GATE_AUTHORIZATION_NOT_FOUND", "published": False, "production_allowed": False, "production_touched": False}
+
+            package = doc["gate_package"]
+            chain_id = str(package.get("chain_id") or "").strip()
+            state_path = proot / f"{_safe_id(chain_id)}.json"
+            prior = _read_json_safe(state_path) or {}
+
+            def _persist(action_name: str, *, last_gate: str | None, next_gate: str | None, last_job: str | None, hop_cnt: int, decision_rec: Any = None, cancelled: bool = False) -> dict[str, Any]:
+                persisted = {
+                    "schema": "edarsahub.gate-chain-runtime.v1",
+                    "policy_schema": policy_ctrl.AUTONOMOUS_POLICY_SCHEMA,
+                    "chain_id": chain_id,
+                    "authorization_id": proof["authorization_id"],
+                    "package_digest": proof["package_digest"],
+                    "last_cycle_utc": now_str,
+                    "hop_count": int(hop_cnt),
+                    "last_gate_id": last_gate,
+                    "next_gate_id": next_gate,
+                    "last_job_id": last_job,
+                    "last_action": action_name,
+                    "cancelled_safely": cancelled,
+                    "retry_counts": dict(prior.get("retry_counts") or {}),
+                    "consecutive_failures": int(prior.get("consecutive_failures") or 0),
+                    "last_decision_record": decision_rec or prior.get("last_decision_record"),
+                    "production_touched": False,
+                }
+                _atomic_write_json(state_path, persisted)
+                return persisted
+
+            if cancel_requested:
+                runtime_state = _persist(
+                    "CANCELLED_SAFELY",
+                    last_gate=prior.get("last_gate_id"),
+                    next_gate=prior.get("next_gate_id"),
+                    last_job=prior.get("last_job_id"),
+                    hop_cnt=int(prior.get("hop_count") or 0),
+                    cancelled=True,
+                )
+                return {
+                    "action": "CANCELLED_SAFELY",
+                    "status": "CANCELLED_SAFELY",
+                    "reason": "SAFE_CANCELLATION_REQUESTED",
+                    "chain_id": chain_id,
+                    "gate_id": proof["gate_id"],
+                    "authorization_id": proof["authorization_id"],
+                    "package_digest": proof["package_digest"],
+                    "scope_digest": proof["scope_digest"],
+                    "package_execution_enabled": True,
+                    "published": False,
+                    "runtime_state": runtime_state,
+                    "production_allowed": False,
+                    "production_touched": False,
+                }
+
+            try:
+                from tools.mirror_sync.gate_chain_reconciler import discover_state, effective_entry
+            except ModuleNotFoundError:
+                from gate_chain_reconciler import discover_state, effective_entry
+
+            discovered = discover_state(qroot)
+            gates_meta = proof["lineage_basis"]["gates"]
+            gates_by_id = {str(g["gate_id"]).strip(): g for g in (package.get("gates") or ())}
+            certified_gate_ids: list[str] = []
+            current_gate_id: str | None = None
+            next_gate_id: str | None = None
+            next_job_id: str | None = None
+
+            for g_meta in gates_meta:
+                gid = str(g_meta["gate_id"]).strip()
+                jid = str(g_meta["job_id"]).strip()
+                g_cls = str(g_meta["mutation_class"]).strip().upper()
+                entries = discovered.get(jid, [])
+                if entries:
+                    states = sorted({str(e.get("state") or "") for e in entries})
+                    if len(states) > 1:
+                        runtime_state = _persist(
+                            "STOP", last_gate=current_gate_id, next_gate=gid,
+                            last_job=jid, hop_cnt=len(certified_gate_ids),
+                        )
+                        return {
+                            "action": "STOP",
+                            "status": "STATE_CONFLICT",
+                            "reason": "STATE_CONFLICT",
+                            "chain_id": chain_id,
+                            "gate_id": proof["gate_id"],
+                            "authorization_id": proof["authorization_id"],
+                            "package_digest": proof["package_digest"],
+                            "next_gate_id": gid,
+                            "job_id": jid,
+                            "conflicts": [{"job_id": jid, "states": states}],
+                            "published": False,
+                            "runtime_state": runtime_state,
+                            "production_allowed": False,
+                            "production_touched": False,
+                        }
+                    chosen_state = str(effective_entry(entries).get("state") or "")
+                    if chosen_state == "RESULT":
+                        ok_cert, _ = _is_canonical_certified_result(
+                            qroot, jid, require_code_sha=(g_cls == "CODE_MUTATION"),
+                        )
+                        if ok_cert:
+                            certified_gate_ids.append(gid)
+                            current_gate_id = gid
+                            continue
+                        runtime_state = _persist(
+                            "STOP", last_gate=current_gate_id, next_gate=gid,
+                            last_job=jid, hop_cnt=len(certified_gate_ids),
+                        )
+                        return {
+                            "action": "STOP",
+                            "status": "PREDECESSOR_FAILED",
+                            "reason": "PACKAGE_GATE_FAILED_OR_REJECTED",
+                            "chain_id": chain_id,
+                            "gate_id": proof["gate_id"],
+                            "authorization_id": proof["authorization_id"],
+                            "package_digest": proof["package_digest"],
+                            "failed_gate_id": gid,
+                            "failed_job_id": jid,
+                            "published": False,
+                            "runtime_state": runtime_state,
+                            "production_allowed": False,
+                            "production_touched": False,
+                        }
+                    if chosen_state in {"PENDING", "PROCESSING", "DONE"}:
+                        runtime_state = _persist(
+                            "WAIT", last_gate=current_gate_id, next_gate=gid,
+                            last_job=jid, hop_cnt=len(certified_gate_ids),
+                        )
+                        return {
+                            "action": "WAIT",
+                            "status": "WAIT",
+                            "reason": "GATE_IN_FLIGHT_OR_PENDING_CERTIFICATION",
+                            "chain_id": chain_id,
+                            "gate_id": proof["gate_id"],
+                            "authorization_id": proof["authorization_id"],
+                            "package_digest": proof["package_digest"],
+                            "scope_digest": proof["scope_digest"],
+                            "package_execution_enabled": True,
+                            "current_gate_id": current_gate_id,
+                            "next_gate_id": gid,
+                            "job_id": jid,
+                            "existing_state": chosen_state,
+                            "duplicate_prevented": True,
+                            "published": False,
+                            "runtime_state": runtime_state,
+                            "production_allowed": False,
+                            "production_touched": False,
+                        }
+                    runtime_state = _persist(
+                        "STOP", last_gate=current_gate_id, next_gate=gid,
+                        last_job=jid, hop_cnt=len(certified_gate_ids),
+                    )
+                    return {
+                        "action": "STOP",
+                        "status": "REJECTED",
+                        "reason": "PACKAGE_GATE_FAILED_OR_REJECTED",
+                        "chain_id": chain_id,
+                        "gate_id": proof["gate_id"],
+                        "authorization_id": proof["authorization_id"],
+                        "package_digest": proof["package_digest"],
+                        "failed_gate_id": gid,
+                        "failed_job_id": jid,
+                        "published": False,
+                        "runtime_state": runtime_state,
+                        "production_allowed": False,
+                        "production_touched": False,
+                    }
+                next_gate_id = gid
+                next_job_id = jid
+                break
+
+            if next_gate_id is None:
+                runtime_state = _persist(
+                    "COMPLETE", last_gate=current_gate_id, next_gate=None,
+                    last_job=prior.get("last_job_id"), hop_cnt=len(certified_gate_ids),
+                )
+                return {
+                    "action": "COMPLETE",
+                    "status": "COMPLETE",
+                    "reason": "ALL_PACKAGE_GATES_CERTIFIED",
+                    "chain_id": chain_id,
+                    "gate_id": proof["gate_id"],
+                    "authorization_id": proof["authorization_id"],
+                    "package_digest": proof["package_digest"],
+                    "scope_digest": proof["scope_digest"],
+                    "package_execution_enabled": True,
+                    "current_gate_id": current_gate_id,
+                    "next_gate_id": None,
+                    "certified_gate_ids": certified_gate_ids,
+                    "all_gates_certified": True,
+                    "published": False,
+                    "runtime_state": runtime_state,
+                    "production_allowed": False,
+                    "production_touched": False,
+                }
+
+            retry_counts = dict(prior.get("retry_counts") or {})
+            hop = revalidate_signed_package_hop_authorization(
+                ref,
+                domain=clean_domain,
+                successor_gate_id=next_gate_id,
+                repo_root=rroot,
+                state_root=qroot,
+                expected_package_digest=proof["package_digest"],
+                expected_job_id=next_job_id,
+                hop_count=len(certified_gate_ids),
+                retry_count=int(retry_counts.get(next_gate_id, 0)),
+                consecutive_failures=int(prior.get("consecutive_failures") or 0),
+                identity_resolver=identity_resolver,
+                now_utc=now,
+            )
+            if hop.get("authorized") is not True:
+                runtime_state = _persist(
+                    "STOP", last_gate=current_gate_id, next_gate=next_gate_id,
+                    last_job=next_job_id, hop_cnt=len(certified_gate_ids),
+                )
+                return {
+                    "action": "STOP",
+                    "status": "DENIED",
+                    "reason": str(hop.get("reason") or "PACKAGE_HOP_DENIED"),
+                    "chain_id": chain_id,
+                    "gate_id": proof["gate_id"],
+                    "authorization_id": proof["authorization_id"],
+                    "package_digest": proof["package_digest"],
+                    "scope_digest": proof["scope_digest"],
+                    "package_execution_enabled": True,
+                    "current_gate_id": current_gate_id,
+                    "next_gate_id": next_gate_id,
+                    "job_id": next_job_id,
+                    "published": False,
+                    "runtime_state": runtime_state,
+                    "production_allowed": False,
+                    "production_touched": False,
+                }
+
+            target_gate = gates_by_id[next_gate_id]
+            job = json.loads(json.dumps(target_gate["job_template"], ensure_ascii=False))
+            job["schema"] = "edarsahub.worker-job.v2"
+            job["job_id"] = next_job_id
+            job["target_repo"] = "rbalam/EDARSA_HUB"
+            job["target_branch"] = "Edarsahub_Desarrollo"
+            job["production_allowed"] = False
+            job["human_summary_language"] = "es"
+            job["authorization_ref"] = hop["authorization_id"]
+            job["base_sha"] = hop["target_sha"]
+            job["requester"] = {
+                "email": hop["actor_email"],
+                "project": "EDARSAHUB",
+                "chat": "signed-package-orchestrator",
+                "source": "edarsahub-signed-package-aap06c2",
+            }
+            sched = dict(job.get("scheduling") or {}) if isinstance(job.get("scheduling"), Mapping) else {}
+            sched["project_id"] = "EDARSAHUB"
+            sched["bounded_context"] = clean_domain
+            c_doms = list(sched.get("conflict_domains") or ())
+            for req_cd in ("GLOBAL_GIT_WRITER", clean_domain):
+                if req_cd not in c_doms:
+                    c_doms.append(req_cd)
+            sched["conflict_domains"] = c_doms
+            job["scheduling"] = sched
+            job["signed_package_binding"] = {
+                "schema": "edarsahub.signed-package-binding.v1",
+                "authorization_id": hop["authorization_id"],
+                "gate_id": hop["gate_id"],
+                "package_digest": hop["package_digest"],
+                "scope_digest": hop["scope_digest"],
+                "chain_id": chain_id,
+                "target_gate_id": next_gate_id,
+                "target_job_id": next_job_id,
+                "base_head_sha": hop["base_head_sha"],
+                "verified_target_sha": hop["target_sha"],
+                "predecessor_job_ids": list(hop["predecessor_job_ids"]),
+                "verified_commit_order": list(hop["verified_commit_order"]),
+            }
+
+            try:
+                from tools.mirror_sync import gate_chain_publisher as gcp_mod
+                from tools.mirror_sync import universal_job_bridge as ujb_mod
+            except ModuleNotFoundError:
+                import gate_chain_publisher as gcp_mod
+                import universal_job_bridge as ujb_mod
+
+            try:
+                validated_job = gcp_mod.validate_template(job)
+            except Exception as exc:
+                runtime_state = _persist(
+                    "STOP", last_gate=current_gate_id, next_gate=next_gate_id,
+                    last_job=next_job_id, hop_cnt=len(certified_gate_ids),
+                    decision_rec=hop["policy_decision"],
+                )
+                return {
+                    "action": "STOP",
+                    "status": "INVALID_TEMPLATE",
+                    "reason": f"PACKAGE_JOB_TEMPLATE_INVALID:{exc}",
+                    "chain_id": chain_id,
+                    "gate_id": proof["gate_id"],
+                    "authorization_id": proof["authorization_id"],
+                    "package_digest": proof["package_digest"],
+                    "next_gate_id": next_gate_id,
+                    "job_id": next_job_id,
+                    "published": False,
+                    "runtime_state": runtime_state,
+                    "production_allowed": False,
+                    "production_touched": False,
+                }
+
+            prepub_errors = ujb_mod.validate_prepublish_contract(
+                validated_job,
+                repo_root=rroot,
+                base_ref=hop["target_sha"],
+            )
+            if prepub_errors:
+                runtime_state = _persist(
+                    "STOP", last_gate=current_gate_id, next_gate=next_gate_id,
+                    last_job=next_job_id, hop_cnt=len(certified_gate_ids),
+                    decision_rec=hop["policy_decision"],
+                )
+                return {
+                    "action": "STOP",
+                    "status": "PREPUBLISH_CONTRACT_INVALID",
+                    "reason": f"PREPUBLISH_CONTRACT_INVALID:{prepub_errors[0]}",
+                    "chain_id": chain_id,
+                    "gate_id": proof["gate_id"],
+                    "authorization_id": proof["authorization_id"],
+                    "package_digest": proof["package_digest"],
+                    "next_gate_id": next_gate_id,
+                    "job_id": next_job_id,
+                    "published": False,
+                    "runtime_state": runtime_state,
+                    "production_allowed": False,
+                    "production_touched": False,
+                }
+
+            if not publish_enabled:
+                runtime_state = _persist(
+                    "READY", last_gate=current_gate_id, next_gate=next_gate_id,
+                    last_job=next_job_id, hop_cnt=len(certified_gate_ids),
+                    decision_rec=hop["policy_decision"],
+                )
+                return {
+                    "action": "READY",
+                    "status": "PREFLIGHT_READY",
+                    "reason": "SIGNED_PACKAGE_HOP_READY",
+                    "chain_id": chain_id,
+                    "gate_id": proof["gate_id"],
+                    "authorization_id": proof["authorization_id"],
+                    "package_digest": proof["package_digest"],
+                    "scope_digest": proof["scope_digest"],
+                    "package_execution_enabled": True,
+                    "current_gate_id": current_gate_id,
+                    "next_gate_id": next_gate_id,
+                    "job_id": next_job_id,
+                    "verified_commit_order": list(hop["verified_commit_order"]),
+                    "certified_gate_ids": certified_gate_ids,
+                    "all_gates_certified": False,
+                    "published": False,
+                    "duplicate_prevented": False,
+                    "policy_decision": hop["policy_decision"],
+                    "runtime_state": runtime_state,
+                    "production_allowed": False,
+                    "production_touched": False,
+                }
+
+            submit_fn = publisher_fn if callable(publisher_fn) else gcp_mod.submit
+            pub_res = submit_fn(validated_job)
+            if not isinstance(pub_res, Mapping):
+                raise GateAuthorizationError("CANONICAL_PUBLISHER_INVALID_RESPONSE")
+            pub_status = str(pub_res.get("status") or "").strip().upper()
+            was_duplicate = pub_status == "EXISTS"
+            was_published = pub_status in {"PUBLISHED", "SUBMITTED"}
+            final_action = "WAIT" if was_duplicate else ("PUBLISHED" if was_published else "STOP")
+            runtime_state = _persist(
+                final_action,
+                last_gate=current_gate_id,
+                next_gate=next_gate_id,
+                last_job=str(pub_res.get("job_id") or next_job_id),
+                hop_cnt=len(certified_gate_ids),
+                decision_rec=hop["policy_decision"],
+            )
+            return {
+                "action": final_action,
+                "status": pub_status or final_action,
+                "reason": "NEXT_JOB_ALREADY_EXISTS" if was_duplicate else ("SIGNED_PACKAGE_HOP_PUBLISHED" if was_published else f"PUBLISHER_STATUS:{pub_status or 'UNKNOWN'}"),
+                "chain_id": chain_id,
+                "gate_id": proof["gate_id"],
+                "authorization_id": proof["authorization_id"],
+                "package_digest": proof["package_digest"],
+                "scope_digest": proof["scope_digest"],
+                "package_execution_enabled": True,
+                "current_gate_id": current_gate_id,
+                "next_gate_id": next_gate_id,
+                "job_id": str(pub_res.get("job_id") or next_job_id),
+                "verified_commit_order": list(hop["verified_commit_order"]),
+                "certified_gate_ids": certified_gate_ids,
+                "all_gates_certified": False,
+                "published": was_published,
+                "duplicate_prevented": was_duplicate,
+                "publication_channel": "gate_chain_publisher.submit",
+                "publish_result": {k: v for k, v in pub_res.items() if k != "template"},
+                "policy_decision": hop["policy_decision"],
+                "runtime_state": runtime_state,
+                "production_allowed": False,
+                "production_touched": False,
+            }
+        finally:
+            fcntl.flock(lock_fh.fileno(), fcntl.LOCK_UN)
 
 
 def revalidate_gate_authorization_for_administration(

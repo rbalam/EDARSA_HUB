@@ -1367,15 +1367,26 @@ def _render_gate_package_review_html(review: dict) -> str:
             f"<pre><code>{html.escape(tpl_json, quote=True)}</code></pre>"
             "</li>"
         )
+    pkg_exec_enabled = bool(review.get("package_execution_enabled", False))
+    pkg_heading = (
+        "<h3>Paquete firmado de Gates (ejecucion sucesiva AAP-06C2)</h3>"
+        if pkg_exec_enabled
+        else "<h3>Paquete firmado de Gates (contrato completo AAP-06C1)</h3>"
+    )
+    pkg_exec_label = (
+        "habilitada (AAP-06C2 ejecucion sucesiva controlada con revalidacion por Gate, linaje SHA certificado y produccion prohibida)"
+        if pkg_exec_enabled
+        else "deshabilitada (AAP-06C1 solo firma contrato)"
+    )
     return (
-        "<h3>Paquete firmado de Gates (contrato completo AAP-06C1)</h3>"
-        f"<p><strong>Chain ID:</strong> <code>{html.escape(str(pkg.get('chain_id') or ''), quote=True)}</code> | "
+        pkg_heading
+        + f"<p><strong>Chain ID:</strong> <code>{html.escape(str(pkg.get('chain_id') or ''), quote=True)}</code> | "
         f"<strong>Start Gate:</strong> <code>{html.escape(str(pkg.get('start_gate_id') or ''), quote=True)}</code> | "
         f"<strong>Max hops:</strong> <code>{int(pkg.get('max_hops') or 0)}</code></p>"
         f"<p><strong>Package digest (SHA-256):</strong> <code>{html.escape(pkg_digest, quote=True)}</code></p>"
         f"<p><strong>Orden de ejecucion:</strong> <code>{html.escape(order_text, quote=True)}</code></p>"
         f"<p><strong>Clases de autorizacion del paquete:</strong> <code>{html.escape(auth_classes, quote=True)}</code> | "
-        "<strong>Ejecucion sucesiva autonoma:</strong> <code>deshabilitada (AAP-06C1 solo firma contrato)</code></p>"
+        f"<strong>Ejecucion sucesiva autonoma:</strong> <code>{html.escape(pkg_exec_label, quote=True)}</code></p>"
         f"<ol>{''.join(gates_blocks)}</ol>"
     )
 

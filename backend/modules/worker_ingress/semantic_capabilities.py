@@ -1854,7 +1854,7 @@ def _capability_contract_details(code: str, meta: Mapping[str, Any]) -> dict[str
             "administrative_operations": ["CROSS_DOMAIN_HANDOFF_SUPERSEDE"],
             "sql_migration_operations": [_SQL_MIGRATION_CAPABILITY],
             "formats": {
-                "action": "PREFLIGHT|INSPECT|REQUEST_CONSENT|CONSENT_STATUS|INVALIDATE_STALE|MATERIALIZE|REVOKE",
+                "action": "PREFLIGHT|INSPECT|REQUEST_CONSENT|CONSENT_STATUS|INVALIDATE_STALE|MATERIALIZE|REVOKE|ADVANCE_PACKAGE",
                 "gate_id": _G3_JOB_ID.pattern,
                 "authorization_id": _DEV_AUTH_REF_RE.pattern,
                 "base_head_sha": r"^[0-9a-f]{40}$",
@@ -1871,6 +1871,7 @@ def _capability_contract_details(code: str, meta: Mapping[str, Any]) -> dict[str
                 "consent_ttl_minutes_range": [5, 120],
                 "verifiable_consent_required": True,
                 "interactive_human_consent_bridge": True,
+                "signed_package_sequential_execution": True,
                 "self_authorization_forbidden": True,
                 "wildcard_permissions_forbidden": True,
                 "production_allowed": False,
@@ -3260,6 +3261,7 @@ _GATE_AUTH_LIFECYCLE_ALLOWED_CONSTRAINTS: tuple[str, ...] = (
     "consent_evidence",
     "consent_request_id",
     "consent_ttl_minutes",
+    "enable_package_execution",
     "gate_id",
     "gate_package",
     "handoff_id",
@@ -3286,7 +3288,7 @@ def _gate_authorization_lifecycle_submitter(
     action = str(constraints.get("action") or "PREFLIGHT").strip().upper()
     requested_mode = str(clean_req.get("mode") or "READ_ONLY").strip().upper()
 
-    if action in {"MATERIALIZE", "REVOKE"} and requested_mode != "MUTATION":
+    if action in {"MATERIALIZE", "REVOKE", "ADVANCE_PACKAGE"} and requested_mode != "MUTATION":
         raise SemanticCapabilityError("SEMANTIC_CAPABILITY_MODE_MISMATCH")
     if action in {"PREFLIGHT", "INSPECT", "REQUEST_CONSENT", "CONSENT_STATUS", "INVALIDATE_STALE"} and requested_mode not in {"READ_ONLY", "MUTATION"}:
         raise SemanticCapabilityError("SEMANTIC_CAPABILITY_MODE_MISMATCH")
@@ -3349,6 +3351,21 @@ def _gate_authorization_lifecycle_submitter(
                 current_user=current_user,
                 state_root=ingress_service.STATE_ROOT,
             )
+        if action == "ADVANCE_PACKAGE":
+            lifecycle_mod._validate_authorized_actor_identity(current_user)
+            auth_lookup = str(constraints.get("authorization_id") or constraints.get("gate_id") or "").strip()
+            if not auth_lookup:
+                raise lifecycle_mod.GateAuthorizationError("GATE_AUTHORIZATION_ID_REQUIRED")
+            adv = lifecycle_mod.advance_signed_gate_package(
+                auth_lookup,
+                domain=str(clean_req.get("bounded_context") or ""),
+                repo_root=ingress_service.REPO_ROOT,
+                state_root=ingress_service.STATE_ROOT,
+                publish_enabled=True,
+            )
+            if adv.get("action") == "STOP":
+                raise lifecycle_mod.GateAuthorizationError(str(adv.get("reason") or "PACKAGE_ADVANCE_DENIED"))
+            return adv
         raise SemanticCapabilityError(f"AUTHORIZATION_ACTION_UNSUPPORTED:{action}")
     except lifecycle_mod.GateAuthorizationError as exc:
         raise SemanticCapabilityError(str(exc)) from exc
