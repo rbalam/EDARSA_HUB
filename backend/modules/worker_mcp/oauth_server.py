@@ -7,10 +7,11 @@ from __future__ import annotations
 
 import hashlib
 import html
+import re
 import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Any
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from urllib.parse import parse_qsl, unquote, urlencode, urlsplit, urlunsplit
 
 import jwt
 from fastapi import APIRouter, HTTPException, Request, status
@@ -28,6 +29,7 @@ from core.security import (
 from core.sql_first.db import get_sql_connection
 from modules.auth.repository import AuthRepository
 
+from .config import load_vscode_callback_origins
 from .oauth_discovery import (
     MCP_SCOPES,
     authorization_metadata,
@@ -53,6 +55,7 @@ from .public_origin import PublicOriginError, public_https_origin
 router = APIRouter(prefix="/api/mcp/oauth", tags=["worker-mcp-oauth"])
 
 CLIENT_TOKEN_TYPE = "mcp_oauth_client"
+TX_TOKEN_TYPE = "mcp_oauth_tx"
 CODE_SESSION_TYPE = "mcp_oauth_code"
 REFRESH_SESSION_TYPE = "mcp_oauth_refresh"
 ACCESS_SESSION_TYPE = "mcp_service"
@@ -65,10 +68,22 @@ _ALLOWED_SCOPES = SUPPORTED_SCOPES & frozenset(MCP_SCOPES)
 SUPERADMIN_ROLE_CODES = frozenset({"SUPERADMIN"})
 SUPERADMIN_ROLE_NAMES = frozenset({"SUPERADMINISTRADOR", "SUPER ADMINISTRADOR"})
 VSCODE_COPILOT_CLIENT_ID = "edarsahub-vscode-copilot-public"
+VSCODE_WEB_REDIRECT_URI = "https://vscode.dev/redirect"
 VSCODE_COPILOT_REDIRECT_URIS: tuple[str, ...] = (
     "http://127.0.0.1:33418",
-    "https://vscode.dev/redirect",
+    VSCODE_WEB_REDIRECT_URI,
 )
+_CODESERVER_CALLBACK_PATH_RE = re.compile(r"^/(?:stable|insider)-[0-9a-f]{40}/callback$")
+_CODESERVER_REQID_RE = re.compile(r"^[1-9][0-9]{0,9}$")
+_CODESERVER_NONCE_RE = re.compile(r"^[A-Za-z0-9._~-]{16,128}$")
+_CODESERVER_SCHEMES = frozenset({"code-oss", "vscode", "vscode-insiders"})
+_CODESERVER_REQUIRED_QUERY_KEYS = frozenset({
+    "vscode-reqid",
+    "vscode-scheme",
+    "vscode-authority",
+    "vscode-path",
+    "vscode-query",
+})
 _STATIC_PUBLIC_CLIENTS: dict[str, dict[str, Any]] = {
     VSCODE_COPILOT_CLIENT_ID: {
         "client_id": VSCODE_COPILOT_CLIENT_ID,
@@ -637,6 +652,200 @@ def _redirect_with_params(uri: str, params: dict[str, str]) -> str:
     ))
 
 
+def _unique_param_map(items: list[tuple[str, Any]]) -> dict[str, str]:
+    """Enforce RFC 6749 section 3.1: reject duplicate authorization parameters fail-closed."""
+    seen: set[str] = set()
+    values: dict[str, str] = {}
+    for key, raw_value in items:
+        if key in seen:
+            raise OAuthServerError("invalid_request")
+        seen.add(key)
+        values[key] = str(raw_value)
+    return values
+
+
+def _extract_codeserver_callback_binding(
+    *,
+    client_id: str,
+    redirect_uri: str,
+    state_value: str,
+    registered_resource: str,
+) -> dict[str, str] | None:
+    """Resolve a strictly validated code-server callback binding from canonical configured origins.
+
+    Never trusts state as destination authority: the destination origin MUST come from
+    EDARSAHUB_MCP_VSCODE_CALLBACK_ORIGINS (fail-closed when unset/empty/invalid).
+    """
+    if client_id != VSCODE_COPILOT_CLIENT_ID or redirect_uri != VSCODE_WEB_REDIRECT_URI:
+        return None
+    allowed_origins = load_vscode_callback_origins()
+    if not allowed_origins or not state_value:
+        return None
+    if len(state_value) > 2048 or state_value != state_value.strip():
+        return None
+    if any(ch in state_value for ch in ("\r", "\n", "\t", "\x00", "\\", "*")):
+        return None
+
+    parts = urlsplit(state_value)
+    if parts.scheme != "https" or not parts.hostname:
+        return None
+    if parts.username is not None or parts.password is not None:
+        return None
+    if "%" in parts.netloc:
+        raise OAuthServerError("invalid_request")
+
+    try:
+        port = parts.port
+    except ValueError:
+        return None
+    host = parts.hostname.lower()
+    netloc = f"{host}:{port}" if port is not None else host
+    candidate_origin = f"https://{netloc}"
+    canonical_origin = next((o for o in allowed_origins if o == candidate_origin), None)
+    if canonical_origin is None:
+        return None
+
+    # From this point the request targets an explicitly configured code-server origin:
+    # any structural anomaly, duplicate param, or multi-encoding MUST fail closed (400).
+    if parts.fragment or "%" in parts.path or not _CODESERVER_CALLBACK_PATH_RE.fullmatch(parts.path):
+        raise OAuthServerError("invalid_request")
+
+    raw_query = parts.query
+    if not raw_query:
+        raise OAuthServerError("invalid_request")
+    # VS Code URI.toString() percent-encodes '=' and '&' in uri.query once before URLSearchParams encoding.
+    if "=" not in raw_query and "&" not in raw_query and raw_query.startswith("vscode-reqid%3D"):
+        decoded_query = unquote(raw_query)
+    else:
+        decoded_query = raw_query
+
+    try:
+        pairs = parse_qsl(decoded_query, keep_blank_values=True, strict_parsing=True)
+    except ValueError as exc:
+        raise OAuthServerError("invalid_request") from exc
+
+    if len(pairs) != len(_CODESERVER_REQUIRED_QUERY_KEYS):
+        raise OAuthServerError("invalid_request")
+    qmap: dict[str, str] = {}
+    for key, val in pairs:
+        if key in qmap or key not in _CODESERVER_REQUIRED_QUERY_KEYS:
+            raise OAuthServerError("invalid_request")
+        if "%" in val or any(ch in val for ch in ("\r", "\n", "\t", "\x00", "\\")):
+            raise OAuthServerError("invalid_request")
+        qmap[key] = val
+
+    reqid = qmap["vscode-reqid"]
+    scheme = qmap["vscode-scheme"]
+    authority = qmap["vscode-authority"]
+    vscode_path = qmap["vscode-path"]
+    vscode_query = qmap["vscode-query"]
+
+    expected_host = str(urlsplit(registered_resource).hostname or "").lower()
+    expected_vscode_path = f"/{expected_host}/authorize"
+    if (
+        not _CODESERVER_REQID_RE.fullmatch(reqid)
+        or scheme not in _CODESERVER_SCHEMES
+        or authority != "dynamicauthprovider"
+        or not expected_host
+        or vscode_path != expected_vscode_path
+    ):
+        raise OAuthServerError("invalid_request")
+
+    try:
+        inner_pairs = parse_qsl(vscode_query, keep_blank_values=True, strict_parsing=True)
+    except ValueError as exc:
+        raise OAuthServerError("invalid_request") from exc
+    if len(inner_pairs) != 1 or inner_pairs[0][0] != "nonce":
+        raise OAuthServerError("invalid_request")
+    nonce = inner_pairs[0][1]
+    if not _CODESERVER_NONCE_RE.fullmatch(nonce) or "%" in nonce:
+        raise OAuthServerError("invalid_request")
+
+    return {
+        "origin": canonical_origin,
+        "path": parts.path,
+        "reqid": reqid,
+        "scheme": scheme,
+        "authority": authority,
+        "vscode_path": expected_vscode_path,
+        "nonce": nonce,
+    }
+
+
+def _sign_authorize_tx(
+    *,
+    user_id: int,
+    client_id: str,
+    validated: dict[str, Any],
+    cb_binding: dict[str, str] | None,
+) -> str:
+    return _sign(
+        TX_TOKEN_TYPE,
+        {
+            "uid": user_id,
+            "client_id_hash": _token_hash(client_id),
+            "redirect_uri": validated["redirect_uri"],
+            "code_challenge": validated["challenge"],
+            "scope": " ".join(sorted(validated["scopes"])),
+            "resource": validated["resource"],
+            "state_hash": _token_hash(validated["state"]),
+            "cb": cb_binding,
+            "jti": secrets.token_urlsafe(16),
+        },
+        CODE_TTL_SECONDS,
+    )
+
+
+def _verify_authorize_tx(
+    *,
+    tx_token: str,
+    user_id: int,
+    client_id: str,
+    validated: dict[str, Any],
+    cb_binding: dict[str, str] | None,
+) -> None:
+    if not tx_token:
+        raise OAuthServerError("invalid_grant")
+    claims = _decode(tx_token, TX_TOKEN_TYPE)
+    if (
+        int(claims.get("uid") or 0) != user_id
+        or claims.get("client_id_hash") != _token_hash(client_id)
+        or claims.get("redirect_uri") != validated["redirect_uri"]
+        or claims.get("code_challenge") != validated["challenge"]
+        or claims.get("scope") != " ".join(sorted(validated["scopes"]))
+        or claims.get("resource") != validated["resource"]
+        or claims.get("state_hash") != _token_hash(validated["state"])
+        or claims.get("cb") != cb_binding
+    ):
+        raise OAuthServerError("invalid_grant")
+    if cb_binding is not None:
+        allowed_origins = load_vscode_callback_origins()
+        if cb_binding.get("origin") not in allowed_origins:
+            raise OAuthServerError("invalid_grant")
+
+
+def _build_codeserver_callback_url(
+    binding: dict[str, str],
+    *,
+    code: str | None = None,
+    error: str | None = None,
+) -> str:
+    """Reconstruct code-server callback URL from canonical server-validated fields only."""
+    params: list[tuple[str, str]] = [
+        ("vscode-reqid", binding["reqid"]),
+        ("vscode-scheme", binding["scheme"]),
+        ("vscode-authority", binding["authority"]),
+        ("vscode-path", binding["vscode_path"]),
+        ("vscode-query", f"nonce={binding['nonce']}"),
+        ("nonce", binding["nonce"]),
+    ]
+    if code is not None:
+        params.append(("code", code))
+    if error is not None:
+        params.append(("error", error))
+    return f"{binding['origin']}{binding['path']}?{urlencode(params)}"
+
+
 def _hidden(name: str, value: str) -> str:
     return (
         '<input type="hidden" name="'
@@ -649,7 +858,14 @@ def _hidden(name: str, value: str) -> str:
 
 @router.get("/authorize", response_class=HTMLResponse)
 async def oauth_authorize(request: Request):
-    values = {key: value for key, value in request.query_params.items()}
+    try:
+        values = _unique_param_map(list(request.query_params.multi_items()))
+    except OAuthServerError as exc:
+        return HTMLResponse(
+            status_code=400,
+            content="<h2>Solicitud OAuth invalida</h2><p>" + html.escape(str(exc)) + "</p>",
+            headers={"Cache-Control": "no-store"},
+        )
     try:
         user = await get_current_user_dual(request)
     except HTTPException:
@@ -676,6 +892,18 @@ async def oauth_authorize(request: Request):
             user_id,
             user=user,
         )
+        cb_binding = _extract_codeserver_callback_binding(
+            client_id=values.get("client_id", ""),
+            redirect_uri=validated["redirect_uri"],
+            state_value=validated["state"],
+            registered_resource=validated["registered_resource"],
+        )
+        tx_token = _sign_authorize_tx(
+            user_id=user_id,
+            client_id=values.get("client_id", ""),
+            validated=validated,
+            cb_binding=cb_binding,
+        )
     except (OAuthServerError, OAuthValidationError) as exc:
         return HTMLResponse(
             status_code=400,
@@ -689,7 +917,7 @@ async def oauth_authorize(request: Request):
             "response_type", "client_id", "redirect_uri", "scope", "state",
             "code_challenge", "code_challenge_method", "resource",
         )
-    )
+    ) + _hidden("tx", tx_token)
     scope_text = html.escape(" ".join(sorted(validated["scopes"])))
     client_name = html.escape(validated["client"]["client_name"])
     email = html.escape(str(user.get("email") or ""))
@@ -715,8 +943,8 @@ async def oauth_authorize(request: Request):
 @router.post("/authorize")
 async def oauth_authorize_submit(request: Request):
     form = await request.form()
-    values = {key: str(value) for key, value in form.items()}
     try:
+        values = _unique_param_map(list(form.multi_items()))
         user = await get_current_user_dual(request)
         user_id = _sql_user_id(user)
         validated = _validated_authorization_request(
@@ -725,6 +953,21 @@ async def oauth_authorize_submit(request: Request):
             user_id,
             user=user,
         )
+        cb_binding = _extract_codeserver_callback_binding(
+            client_id=values.get("client_id", ""),
+            redirect_uri=validated["redirect_uri"],
+            state_value=validated["state"],
+            registered_resource=validated["registered_resource"],
+        )
+        tx_token = str(values.get("tx") or "")
+        if cb_binding is not None or tx_token:
+            _verify_authorize_tx(
+                tx_token=tx_token,
+                user_id=user_id,
+                client_id=values.get("client_id", ""),
+                validated=validated,
+                cb_binding=cb_binding,
+            )
     except HTTPException:
         return _oauth_error("login_required", status_code=401)
     except (OAuthServerError, OAuthValidationError) as exc:
@@ -734,6 +977,11 @@ async def oauth_authorize_submit(request: Request):
     redirect_uri = validated["redirect_uri"]
     state_value = validated["state"]
     if values.get("decision") != "approve":
+        if cb_binding is not None:
+            return RedirectResponse(
+                _build_codeserver_callback_url(cb_binding, error="access_denied"),
+                status_code=302,
+            )
         query = {"error": "access_denied"}
         if state_value:
             query["state"] = state_value
@@ -774,6 +1022,11 @@ async def oauth_authorize_submit(request: Request):
         user_agent=ua,
         ip_address=ip,
     )
+    if cb_binding is not None:
+        return RedirectResponse(
+            _build_codeserver_callback_url(cb_binding, code=code),
+            status_code=302,
+        )
     query = {"code": code}
     if state_value:
         query["state"] = state_value

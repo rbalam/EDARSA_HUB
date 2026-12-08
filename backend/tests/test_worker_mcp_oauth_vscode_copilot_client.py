@@ -5,7 +5,10 @@ import base64
 from datetime import datetime, timedelta, timezone
 import hashlib
 from typing import Any
-from urllib.parse import parse_qs, urlsplit
+import re
+from urllib.parse import parse_qs, parse_qsl, unquote, urlencode, urlsplit
+
+from modules.worker_mcp.config import load_vscode_callback_origins, parse_strict_https_origins
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -406,3 +409,398 @@ def test_dynamic_client_registration_accepts_vscode_exact_redirects_and_rejects_
         )
         assert bad.status_code == 400
         assert bad.json()["error"] == "invalid_redirect_uri"
+
+
+CODESERVER_ORIGIN = "https://vscode-example-preview.emergentagent.test"
+CODESERVER_COMMIT = "9cc1033c190703416bbd5ec95d8f7db9f3edb63d"
+CODESERVER_NONCE = "6b06129742a759ff8d99704f9bde5aa7"
+
+
+def _codeserver_state(*, origin: str = CODESERVER_ORIGIN, uri_encoded_query: bool = True) -> str:
+    base_query = (
+        f"vscode-reqid=1&vscode-scheme=code-oss&vscode-authority=dynamicauthprovider"
+        f"&vscode-path=%2Ferp-crm-enterprise-1.preview.emergentagent.com%2Fauthorize"
+        f"&vscode-query=nonce%3D{CODESERVER_NONCE}"
+    )
+    if uri_encoded_query:
+        encoded = (
+            f"vscode-reqid%3D1%26vscode-scheme%3Dcode-oss%26vscode-authority%3Ddynamicauthprovider"
+            f"%26vscode-path%3D%252Ferp-crm-enterprise-1.preview.emergentagent.com%252Fauthorize"
+            f"%26vscode-query%3Dnonce%253D{CODESERVER_NONCE}"
+        )
+        return f"{origin}/stable-{CODESERVER_COMMIT}/callback?{encoded}"
+    return f"{origin}/stable-{CODESERVER_COMMIT}/callback?{base_query}"
+
+
+def _extract_tx(html_body: str) -> str:
+    match = re.search(r'<input type="hidden" name="tx" value="([^"]+)">', html_body)
+    assert match is not None, "Expected signed tx hidden input in consent form"
+    return match.group(1)
+
+
+def _simulate_codeserver_callback_html(location: str) -> str:
+    """Mirror code-server callback.html + waitForAuthorizationCode regex /[?&]code=([^&]+)/."""
+    parts = urlsplit(location)
+    params = list(parse_qsl(parts.query, keep_blank_values=True))
+    param_map = dict(params)
+    vscode_query = param_map["vscode-query"]
+    kept = [
+        (k, v)
+        for k, v in params
+        if k not in {"vscode-reqid", "vscode-scheme", "vscode-authority", "vscode-path", "vscode-query", "vscode-fragment"}
+    ]
+    # JS URLSearchParams.set updates existing key in place (preserving order).
+    for ok_key, ok_val in parse_qsl(vscode_query, keep_blank_values=True):
+        replaced = False
+        for idx, (k, _v) in enumerate(kept):
+            if k == ok_key:
+                kept[idx] = (ok_key, ok_val)
+                replaced = True
+                break
+        if not replaced:
+            kept.append((ok_key, ok_val))
+    result_query = urlencode(kept)
+    match = re.search(r"[?&]code=([^&]+)", result_query)
+    assert match is not None, f"code-server regex failed on query: {result_query}"
+    return unquote(match.group(1))
+
+
+def test_codeserver_callback_origins_config_is_strict_and_fails_closed(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.delenv("EDARSAHUB_MCP_VSCODE_CALLBACK_ORIGINS", raising=False)
+    assert load_vscode_callback_origins() == ()
+
+    for bad_raw in [
+        "",
+        "   ",
+        "http://vscode-example.test",
+        "https://*.preview.emergentagent.com",
+        "https://vscode-example.test/callback",
+        "https://vscode-example.test?x=1",
+        "https://vscode-example.test#frag",
+        "https://user:pass@vscode-example.test",
+        "https://vscode-example.test/",
+        "https://vscode-example.test,https://*.evil.test",
+        "https://vscode-example.test,,https://other.test",
+        "https://vscode%2eexample.test",
+    ]:
+        monkeypatch.setenv("EDARSAHUB_MCP_VSCODE_CALLBACK_ORIGINS", bad_raw)
+        assert load_vscode_callback_origins() == (), f"Expected fail-closed for {bad_raw!r}"
+
+    monkeypatch.setenv("EDARSAHUB_MCP_VSCODE_CALLBACK_ORIGINS", CODESERVER_ORIGIN)
+    assert load_vscode_callback_origins() == (CODESERVER_ORIGIN,)
+    assert parse_strict_https_origins([CODESERVER_ORIGIN]) == (CODESERVER_ORIGIN,)
+
+
+@pytest.mark.parametrize("uri_encoded_query", [True, False])
+def test_codeserver_callback_e2e_tx_bound_pkce_nonce_and_code_replay_rejected(
+    monkeypatch: pytest.MonkeyPatch,
+    uri_encoded_query: bool,
+):
+    monkeypatch.setenv("EDARSAHUB_MCP_VSCODE_CALLBACK_ORIGINS", CODESERVER_ORIGIN)
+    client = _build_client(monkeypatch, user=_superadmin_user())
+    verifier, challenge = _pkce_pair()
+    state = _codeserver_state(uri_encoded_query=uri_encoded_query)
+
+    auth_get = client.get(
+        "/api/mcp/oauth/authorize",
+        params={
+            "response_type": "code",
+            "client_id": VSCODE_CLIENT_ID,
+            "redirect_uri": VSCODE_WEB_URI,
+            "scope": "worker:status worker:submit",
+            "state": state,
+            "code_challenge": challenge,
+            "code_challenge_method": "S256",
+            "resource": EMERGENT_RESOURCE,
+        },
+        headers=_headers(),
+    )
+    assert auth_get.status_code == 200
+    tx_token = _extract_tx(auth_get.text)
+
+    auth_post = client.post(
+        "/api/mcp/oauth/authorize",
+        data={
+            "response_type": "code",
+            "client_id": VSCODE_CLIENT_ID,
+            "redirect_uri": VSCODE_WEB_URI,
+            "scope": "worker:status worker:submit",
+            "state": state,
+            "code_challenge": challenge,
+            "code_challenge_method": "S256",
+            "resource": EMERGENT_RESOURCE,
+            "tx": tx_token,
+            "decision": "approve",
+        },
+        headers=_headers(),
+        follow_redirects=False,
+    )
+    assert auth_post.status_code == 302
+    location = auth_post.headers["location"]
+    loc_parts = urlsplit(location)
+    assert f"{loc_parts.scheme}://{loc_parts.netloc}" == CODESERVER_ORIGIN
+    assert loc_parts.path == f"/stable-{CODESERVER_COMMIT}/callback"
+    code = _simulate_codeserver_callback_html(location)
+
+    # Token exchange keeps exact registered redirect_uri contract (https://vscode.dev/redirect) + PKCE S256
+    token_resp = client.post(
+        "/api/mcp/oauth/token",
+        data={
+            "grant_type": "authorization_code",
+            "client_id": VSCODE_CLIENT_ID,
+            "code": code,
+            "redirect_uri": VSCODE_WEB_URI,
+            "code_verifier": verifier,
+            "resource": EMERGENT_RESOURCE,
+        },
+        headers=_headers(),
+    )
+    assert token_resp.status_code == 200
+    assert set(token_resp.json()["scope"].split()) == {"worker:status", "worker:submit"}
+
+    # Code replay / reuse MUST fail closed (single-use consumption in dbo.Sesiones)
+    replay_resp = client.post(
+        "/api/mcp/oauth/token",
+        data={
+            "grant_type": "authorization_code",
+            "client_id": VSCODE_CLIENT_ID,
+            "code": code,
+            "redirect_uri": VSCODE_WEB_URI,
+            "code_verifier": verifier,
+            "resource": EMERGENT_RESOURCE,
+        },
+        headers=_headers(),
+    )
+    assert replay_resp.status_code == 400
+    assert replay_resp.json()["error"] == "invalid_grant"
+
+
+def test_codeserver_callback_fails_closed_without_config_or_valid_tx(monkeypatch: pytest.MonkeyPatch):
+    verifier, challenge = _pkce_pair()
+    state = _codeserver_state()
+
+    # 1) Unconfigured origin -> fail closed (never redirects to code-server origin)
+    monkeypatch.delenv("EDARSAHUB_MCP_VSCODE_CALLBACK_ORIGINS", raising=False)
+    client = _build_client(monkeypatch, user=_superadmin_user())
+    auth_get = client.get(
+        "/api/mcp/oauth/authorize",
+        params={
+            "response_type": "code",
+            "client_id": VSCODE_CLIENT_ID,
+            "redirect_uri": VSCODE_WEB_URI,
+            "scope": "worker:status",
+            "state": state,
+            "code_challenge": challenge,
+            "code_challenge_method": "S256",
+            "resource": EMERGENT_RESOURCE,
+        },
+        headers=_headers(),
+    )
+    assert auth_get.status_code == 200
+    tx_unconfigured = _extract_tx(auth_get.text)
+    auth_post = client.post(
+        "/api/mcp/oauth/authorize",
+        data={
+            "response_type": "code",
+            "client_id": VSCODE_CLIENT_ID,
+            "redirect_uri": VSCODE_WEB_URI,
+            "scope": "worker:status",
+            "state": state,
+            "code_challenge": challenge,
+            "code_challenge_method": "S256",
+            "resource": EMERGENT_RESOURCE,
+            "tx": tx_unconfigured,
+            "decision": "approve",
+        },
+        headers=_headers(),
+        follow_redirects=False,
+    )
+    assert auth_post.status_code == 302
+    assert auth_post.headers["location"].startswith(VSCODE_WEB_URI + "?")
+
+    # 2) Configured origin but missing/tampered/mismatched tx -> 400 invalid_grant
+    monkeypatch.setenv("EDARSAHUB_MCP_VSCODE_CALLBACK_ORIGINS", CODESERVER_ORIGIN)
+    missing_tx = client.post(
+        "/api/mcp/oauth/authorize",
+        data={
+            "response_type": "code",
+            "client_id": VSCODE_CLIENT_ID,
+            "redirect_uri": VSCODE_WEB_URI,
+            "scope": "worker:status",
+            "state": state,
+            "code_challenge": challenge,
+            "code_challenge_method": "S256",
+            "resource": EMERGENT_RESOURCE,
+            "decision": "approve",
+        },
+        headers=_headers(),
+        follow_redirects=False,
+    )
+    assert missing_tx.status_code == 400
+    assert missing_tx.json()["error"] == "invalid_grant"
+
+    # Tampered state between GET and POST MUST fail closed
+    good_get = client.get(
+        "/api/mcp/oauth/authorize",
+        params={
+            "response_type": "code",
+            "client_id": VSCODE_CLIENT_ID,
+            "redirect_uri": VSCODE_WEB_URI,
+            "scope": "worker:status",
+            "state": state,
+            "code_challenge": challenge,
+            "code_challenge_method": "S256",
+            "resource": EMERGENT_RESOURCE,
+        },
+        headers=_headers(),
+    )
+    good_tx = _extract_tx(good_get.text)
+    other_state = state.replace(CODESERVER_NONCE, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+    tampered_state = client.post(
+        "/api/mcp/oauth/authorize",
+        data={
+            "response_type": "code",
+            "client_id": VSCODE_CLIENT_ID,
+            "redirect_uri": VSCODE_WEB_URI,
+            "scope": "worker:status",
+            "state": other_state,
+            "code_challenge": challenge,
+            "code_challenge_method": "S256",
+            "resource": EMERGENT_RESOURCE,
+            "tx": good_tx,
+            "decision": "approve",
+        },
+        headers=_headers(),
+        follow_redirects=False,
+    )
+    assert tampered_state.status_code == 400
+    assert tampered_state.json()["error"] == "invalid_grant"
+
+    # Verify unused verifier isn't flagged
+    assert len(verifier) >= 43
+
+
+def test_codeserver_callback_blocks_malicious_redirects_duplicates_and_multi_encoding(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    monkeypatch.setenv("EDARSAHUB_MCP_VSCODE_CALLBACK_ORIGINS", CODESERVER_ORIGIN)
+    client = _build_client(monkeypatch, user=_superadmin_user())
+    _verifier, challenge = _pkce_pair()
+
+    # 1) Malicious/spoofed domains NEVER receive a direct redirect
+    for evil_origin in [
+        "https://evil.example",
+        CODESERVER_ORIGIN + ".evil.example",
+        "http://vscode-example-preview.emergentagent.test",
+    ]:
+        evil_state = _codeserver_state(origin=evil_origin)
+        resp_get = client.get(
+            "/api/mcp/oauth/authorize",
+            params={
+                "response_type": "code",
+                "client_id": VSCODE_CLIENT_ID,
+                "redirect_uri": VSCODE_WEB_URI,
+                "scope": "worker:status",
+                "state": evil_state,
+                "code_challenge": challenge,
+                "code_challenge_method": "S256",
+                "resource": EMERGENT_RESOURCE,
+            },
+            headers=_headers(),
+        )
+        assert resp_get.status_code == 200
+        tx = _extract_tx(resp_get.text)
+        resp_post = client.post(
+            "/api/mcp/oauth/authorize",
+            data={
+                "response_type": "code",
+                "client_id": VSCODE_CLIENT_ID,
+                "redirect_uri": VSCODE_WEB_URI,
+                "scope": "worker:status",
+                "state": evil_state,
+                "code_challenge": challenge,
+                "code_challenge_method": "S256",
+                "resource": EMERGENT_RESOURCE,
+                "tx": tx,
+                "decision": "approve",
+            },
+            headers=_headers(),
+            follow_redirects=False,
+        )
+        assert resp_post.status_code == 302
+        assert resp_post.headers["location"].startswith(VSCODE_WEB_URI + "?")
+        assert not resp_post.headers["location"].startswith(evil_origin)
+
+    # 2) Tampered states targeting the configured origin MUST fail closed with 400
+    bad_states = [
+        # Wrong/traversal path
+        f"{CODESERVER_ORIGIN}/stable-{CODESERVER_COMMIT}/../callback?vscode-reqid=1",
+        f"{CODESERVER_ORIGIN}/evil/callback?vscode-reqid=1",
+        # Duplicate parameter inside state query
+        _codeserver_state(uri_encoded_query=False) + "&vscode-reqid=2",
+        # Extra injected code parameter
+        _codeserver_state(uri_encoded_query=False) + "&code=injected",
+        # Duplicate nonce inside vscode-query
+        (
+            f"{CODESERVER_ORIGIN}/stable-{CODESERVER_COMMIT}/callback"
+            f"?vscode-reqid=1&vscode-scheme=code-oss&vscode-authority=dynamicauthprovider"
+            f"&vscode-path=%2Ferp-crm-enterprise-1.preview.emergentagent.com%2Fauthorize"
+            f"&vscode-query=nonce%3D{CODESERVER_NONCE}%26nonce%3Dbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ),
+        # Double/multiple encoding in vscode-path
+        (
+            f"{CODESERVER_ORIGIN}/stable-{CODESERVER_COMMIT}/callback"
+            f"?vscode-reqid=1&vscode-scheme=code-oss&vscode-authority=dynamicauthprovider"
+            f"&vscode-path=%252Ferp-crm-enterprise-1.preview.emergentagent.com%252Fauthorize"
+            f"&vscode-query=nonce%3D{CODESERVER_NONCE}"
+        ),
+        # Triple encoding on URI.toString() form
+        (
+            f"{CODESERVER_ORIGIN}/stable-{CODESERVER_COMMIT}/callback"
+            f"?vscode-reqid%3D1%26vscode-scheme%3Dcode-oss%26vscode-authority%3Ddynamicauthprovider"
+            f"%26vscode-path%3D%25252Ferp-crm-enterprise-1.preview.emergentagent.com%25252Fauthorize"
+            f"%26vscode-query%3Dnonce%253D{CODESERVER_NONCE}"
+        ),
+        # Wrong authority / wrong server host in vscode-path
+        (
+            f"{CODESERVER_ORIGIN}/stable-{CODESERVER_COMMIT}/callback"
+            f"?vscode-reqid=1&vscode-scheme=code-oss&vscode-authority=evilprovider"
+            f"&vscode-path=%2Ferp-crm-enterprise-1.preview.emergentagent.com%2Fauthorize"
+            f"&vscode-query=nonce%3D{CODESERVER_NONCE}"
+        ),
+        (
+            f"{CODESERVER_ORIGIN}/stable-{CODESERVER_COMMIT}/callback"
+            f"?vscode-reqid=1&vscode-scheme=code-oss&vscode-authority=dynamicauthprovider"
+            f"&vscode-path=%2Fother-host.example%2Fauthorize"
+            f"&vscode-query=nonce%3D{CODESERVER_NONCE}"
+        ),
+        # Fragment present
+        _codeserver_state(uri_encoded_query=False) + "#frag",
+    ]
+    for bad_state in bad_states:
+        bad_get = client.get(
+            "/api/mcp/oauth/authorize",
+            params={
+                "response_type": "code",
+                "client_id": VSCODE_CLIENT_ID,
+                "redirect_uri": VSCODE_WEB_URI,
+                "scope": "worker:status",
+                "state": bad_state,
+                "code_challenge": challenge,
+                "code_challenge_method": "S256",
+                "resource": EMERGENT_RESOURCE,
+            },
+            headers=_headers(),
+        )
+        assert bad_get.status_code == 400, f"Expected 400 for tampered state: {bad_state}"
+
+    # 3) Duplicate top-level HTTP query parameters MUST fail closed with 400
+    dup_qs = (
+        f"response_type=code&client_id={VSCODE_CLIENT_ID}"
+        f"&redirect_uri={VSCODE_WEB_URI}&scope=worker:status"
+        f"&state=one&state=two"
+        f"&code_challenge={challenge}&code_challenge_method=S256"
+        f"&resource={EMERGENT_RESOURCE}"
+    )
+    dup_resp = client.get(f"/api/mcp/oauth/authorize?{dup_qs}", headers=_headers())
+    assert dup_resp.status_code == 400
