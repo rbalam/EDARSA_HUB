@@ -1,0 +1,758 @@
+{
+  "base_sha": "5f5c9c35b97cd7769359c28aff151ac2d30ee85c",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-08T02:32:51Z",
+  "execution_base_sha": "5f5c9c35b97cd7769359c28aff151ac2d30ee85c",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-566019E25DC9641B27351B03",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-08T02:39:06Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [],
+        "certification": "CERTIFIED_READ_ONLY",
+        "evidence_availability": {
+          "autonomous_engineering_evidence": "NOT_APPLICABLE",
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "qa_stress_evidence": "NOT_APPLICABLE",
+          "repository_contract_evidence": "NOT_APPLICABLE",
+          "sql_readonly_evidence": "COMPLETE",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "COMPLETE",
+        "evidence_summary": {
+          "sql_check_count": 1,
+          "sql_query_count": 7,
+          "sql_rows_returned": 52
+        },
+        "evidence_truncated": false,
+        "failed_checks": [],
+        "files_changed": [],
+        "percent_complete": 100,
+        "production_touched": false,
+        "quality_gate": "PASS",
+        "result_status": "READ_ONLY_COMPLETE",
+        "source_completed_at_utc": "2026-12-01T02:36:32Z",
+        "source_job_id": "SEM-REQUEST-7A6E5E131610A5B7A8AEC992",
+        "source_terminal": true,
+        "sql_readonly_evidence": {
+          "checks": [
+            {
+              "connection": "readonly_sql_connection:default",
+              "evidence": [
+                {
+                  "columns": [
+                    "database_name",
+                    "login_name",
+                    "database_user",
+                    "database_metadata_visibility"
+                  ],
+                  "name": "reservations_metadata_identity",
+                  "row_count_returned": 1,
+                  "rows": [
+                    [
+                      "EDARSAHUB",
+                      "HRLectura",
+                      "HRLectura",
+                      1
+                    ]
+                  ],
+                  "truncated": false
+                },
+                {
+                  "columns": [
+                    "schema_name",
+                    "object_name",
+                    "object_type",
+                    "total_rows"
+                  ],
+                  "name": "reservations_metadata_objects",
+                  "row_count_returned": 3,
+                  "rows": [
+                    [
+                      "dbo",
+                      "RH_Calendario_Laboral",
+                      "U ",
+                      "3"
+                    ],
+                    [
+                      "dbo",
+                      "Sistema_Capacidades",
+                      "U ",
+                      "3"
+                    ],
+                    [
+                      "dbo",
+                      "Sistema_Sync_Capacidades",
+                      "U ",
+                      "3"
+                    ]
+                  ],
+                  "truncated": false
+                },
+                {
+                  "columns": [
+                    "schema_name",
+                    "object_name",
+                    "column_id",
+                    "column_name",
+                    "type_name",
+                    "max_length",
+                    "precision",
+                    "scale",
+                    "is_nullable",
+                    "total_rows"
+                  ],
+                  "name": "reservations_metadata_columns",
+                  "row_count_returned": 24,
+                  "rows": [
+                    [
+                      "dbo",
+                      "RH_Calendario_Laboral",
+                      1,
+                      "CalendarioLaboralID",
+                      "int",
+                      4,
+                      10,
+                      0,
+                      false,
+                      "24"
+                    ],
+                    [
+                      "dbo",
+                      "RH_Calendario_Laboral",
+                      2,
+                      "SucursalID",
+                      "int",
+                      4,
+                      10,
+                      0,
+                      true,
+                      "24"
+                    ],
+                    [
+                      "dbo",
+                      "RH_Calendario_Laboral",
+                      3,
+                      "SucursalFiscalID",
+                      "int",
+                      4,
+                      10,
+                      0,
+                      true,
+                      "24"
+                    ],
+                    [
+                      "dbo",
+                      "RH_Calendario_Laboral",
+                      4,
+                      "Fecha",
+                      "date",
+                      3,
+                      10,
+                      0,
+                      false,
+                      "24"
+                    ],
+                    [
+                      "dbo",
+                      "RH_Calendario_Laboral",
+                      5,
+                      "EsDiaDescanso",
+                      "bit",
+                      1,
+                      1,
+                      0,
+                      false,
+                      "24"
+                    ],
+                    [
+                      "dbo",
+                      "RH_Calendario_Laboral",
+                      6,
+                      "EsFestivo",
+                      "bit",
+                      1,
+                      1,
+                      0,
+                      false,
+                      "24"
+                    ],
+                    [
+                      "dbo",
+                      "RH_Calendario_Laboral",
+                      7,
+                      "Descripcion",
+                      "varchar",
+                      150,
+                      0,
+                      0,
+                      true,
+                      "24"
+                    ],
+                    [
+                      "dbo",
+                      "Sistema_Capacidades",
+                      1,
+                      "SistemaCapacidadID",
+                      "int",
+                      4,
+                      10,
+                      0,
+                      false,
+                      "24"
+                    ],
+                    [
+                      "dbo",
+                      "Sistema_Capacidades",
+                      2,
+                      "SistemaTipoID",
+                      "int",
+                      4,
+                      10,
+                      0,
+                      false,
+                      "24"
+                    ],
+                    [
+                      "dbo",
+                      "Sistema_Capacidades",
+                      3,
+                      "CodigoCapacidad",
+                      "varchar",
+                      50,
+                      0,
+                      0,
+                      false,
+                      "24"
+                    ],
+                    [
+                      "dbo",
+                      "Sistema_Capacidades",
+                      4,
+                      "Descripcion",
+                      "nvarchar",
+                      400,
+                      0,
+                      0,
+                      true,
+                      "24"
+                    ],
+                    [
+                      "dbo",
+                      "Sistema_Capacidades",
+                      5,
+                      "RequiereApiLocal",
+                      "bit",
+                      1,
+                      1,
+                      0,
+                      true,
+                      "24"
+                    ],
+                    [
+                      "dbo",
+                      "Sistema_Capacidades",
+                      6,
+                      "RequiereSqlDirecto",
+                      "bit",
+                      1,
+                      1,
+                      0,
+                      true,
+                      "24"
+                    ],
+                    [
+                      "dbo",
+                      "Sistema_Capacidades",
+                      7,
+                      "ConfiguracionJSON",
+                      "nvarchar",
+                      -1,
+                      0,
+                      0,
+                      true,
+                      "24"
+                    ],
+                    [
+                      "dbo",
+                      "Sistema_Capacidades",
+                      8,
+                      "Activo",
+                      "bit",
+                      1,
+                      1,
+                      0,
+                      true,
+                      "24"
+                    ],
+                    [
+                      "dbo",
+                      "Sistema_Capacidades",
+                      9,
+                      "CreatedAt",
+                      "datetime",
+                      8,
+                      23,
+                      3,
+                      true,
+                      "24"
+                    ],
+                    [
+                      "dbo",
+                      "Sistema_Capacidades",
+                      10,
+                      "UpdatedAt",
+                      "datetime",
+                      8,
+                      23,
+                      3,
+                      true,
+                      "24"
+                    ],
+                    [
+                      "dbo",
+                      "Sistema_Sync_Capacidades",
+                      1,
+                      "SyncCapacidadID",
+                      "bigint",
+                      8,
+                      19,
+                      0,
+                      false,
+                      "24"
+                    ],
+                    [
+                      "dbo",
+                      "Sistema_Sync_Capacidades",
+                      2,
+                      "CodigoSync",
+                      "nvarchar",
+                      200,
+                      0,
+                      0,
+                      false,
+                      "24"
+                    ],
+                    [
+                      "dbo",
+                      "Sistema_Sync_Capacidades",
+                      3,
+                      "SistemaCapacidadID",
+                      "int",
+                      4,
+                      10,
+                      0,
+                      false,
+                      "24"
+                    ],
+                    [
+                      "dbo",
+                      "Sistema_Sync_Capacidades",
+                      4,
+                      "Obligatoria",
+                      "bit",
+                      1,
+                      1,
+                      0,
+                      false,
+                      "24"
+                    ],
+                    [
+                      "dbo",
+                      "Sistema_Sync_Capacidades",
+                      5,
+                      "Activo",
+                      "bit",
+                      1,
+                      1,
+                      0,
+                      false,
+                      "24"
+                    ],
+                    [
+                      "dbo",
+                      "Sistema_Sync_Capacidades",
+                      6,
+                      "FechaAlta",
+                      "datetime2",
+                      7,
+                      23,
+                      3,
+                      false,
+                      "24"
+                    ],
+                    [
+                      "dbo",
+                      "Sistema_Sync_Capacidades",
+                      7,
+                      "FechaModificacion",
+                      "datetime2",
+                      7,
+                      23,
+                      3,
+                      true,
+                      "24"
+                    ]
+                  ],
+                  "truncated": false
+                },
+                {
+                  "columns": [
+                    "schema_name",
+                    "object_name",
+                    "index_name",
+                    "is_unique",
+                    "is_primary_key",
+                    "is_unique_constraint",
+                    "is_disabled",
+                    "key_ordinal",
+                    "index_column_id",
+                    "is_included_column",
+                    "column_name",
+                    "total_rows"
+                  ],
+                  "name": "reservations_metadata_indexes",
+                  "row_count_returned": 9,
+                  "rows": [
+                    [
+                      "dbo",
+                      "RH_Calendario_Laboral",
+                      "PK__RH_Calen__5B92CA621659B2B6",
+                      true,
+                      true,
+                      false,
+                      false,
+                      1,
+                      1,
+                      false,
+                      "CalendarioLaboralID",
+                      "9"
+                    ],
+                    [
+                      "dbo",
+                      "Sistema_Capacidades",
+                      "PK__Sistema___8071A91C95093B9D",
+                      true,
+                      true,
+                      false,
+                      false,
+                      1,
+                      1,
+                      false,
+                      "SistemaCapacidadID",
+                      "9"
+                    ],
+                    [
+                      "dbo",
+                      "Sistema_Capacidades",
+                      "UQ_SistemaCapacidades_TipoCapacidad",
+                      true,
+                      false,
+                      true,
+                      false,
+                      1,
+                      1,
+                      false,
+                      "SistemaTipoID",
+                      "9"
+                    ],
+                    [
+                      "dbo",
+                      "Sistema_Capacidades",
+                      "UQ_SistemaCapacidades_TipoCapacidad",
+                      true,
+                      false,
+                      true,
+                      false,
+                      2,
+                      2,
+                      false,
+                      "CodigoCapacidad",
+                      "9"
+                    ],
+                    [
+                      "dbo",
+                      "Sistema_Capacidades",
+                      "IX_SistemaCapacidades_Codigo",
+                      false,
+                      false,
+                      false,
+                      false,
+                      1,
+                      1,
+                      false,
+                      "CodigoCapacidad",
+                      "9"
+                    ],
+                    [
+                      "dbo",
+                      "Sistema_Capacidades",
+                      "IX_SistemaCapacidades_SistemaTipo",
+                      false,
+                      false,
+                      false,
+                      false,
+                      1,
+                      1,
+                      false,
+                      "SistemaTipoID",
+                      "9"
+                    ],
+                    [
+                      "dbo",
+                      "Sistema_Sync_Capacidades",
+                      "PK_Sistema_Sync_Capacidades",
+                      true,
+                      true,
+                      false,
+                      false,
+                      1,
+                      1,
+                      false,
+                      "SyncCapacidadID",
+                      "9"
+                    ],
+                    [
+                      "dbo",
+                      "Sistema_Sync_Capacidades",
+                      "UQ_Sistema_Sync_Capacidades_SyncCapacidad",
+                      true,
+                      false,
+                      true,
+                      false,
+                      1,
+                      1,
+                      false,
+                      "CodigoSync",
+                      "9"
+                    ],
+                    [
+                      "dbo",
+                      "Sistema_Sync_Capacidades",
+                      "UQ_Sistema_Sync_Capacidades_SyncCapacidad",
+                      true,
+                      false,
+                      true,
+                      false,
+                      2,
+                      2,
+                      false,
+                      "SistemaCapacidadID",
+                      "9"
+                    ]
+                  ],
+                  "truncated": false
+                },
+                {
+                  "columns": [
+                    "schema_name",
+                    "object_name",
+                    "fk_name",
+                    "is_disabled",
+                    "is_not_trusted",
+                    "constraint_column_id",
+                    "column_name",
+                    "referenced_schema",
+                    "referenced_object",
+                    "referenced_column",
+                    "total_rows"
+                  ],
+                  "name": "reservations_metadata_relationships",
+                  "row_count_returned": 5,
+                  "rows": [
+                    [
+                      "dbo",
+                      "RH_Calendario_Laboral",
+                      "FK_RH_Calendario_Laboral_Sucursal",
+                      false,
+                      false,
+                      1,
+                      "SucursalID",
+                      "dbo",
+                      "RH_Cat_Sucursales",
+                      "SucursalID",
+                      "5"
+                    ],
+                    [
+                      "dbo",
+                      "RH_Calendario_Laboral",
+                      "FK_RH_Calendario_Laboral_SucursalFiscal",
+                      false,
+                      false,
+                      1,
+                      "SucursalFiscalID",
+                      "dbo",
+                      "RH_Cat_SucursalesFiscal",
+                      "SucursalFiscalID",
+                      "5"
+                    ],
+                    [
+                      "dbo",
+                      "Sistema_Capacidades",
+                      "FK_SistemaCapacidades_SistemaTipos",
+                      false,
+                      false,
+                      1,
+                      "SistemaTipoID",
+                      "dbo",
+                      "Sistema_Tipos",
+                      "SistemaTipoID",
+                      "5"
+                    ],
+                    [
+                      "dbo",
+                      "Sistema_Sync_Capacidades",
+                      "FK_Sistema_Sync_Capacidades_Capacidad",
+                      false,
+                      false,
+                      1,
+                      "SistemaCapacidadID",
+                      "dbo",
+                      "Sistema_Capacidades",
+                      "SistemaCapacidadID",
+                      "5"
+                    ],
+                    [
+                      "dbo",
+                      "Sistema_Sync_Capacidades",
+                      "FK_Sistema_Sync_Capacidades_Sync",
+                      false,
+                      false,
+                      1,
+                      "CodigoSync",
+                      "dbo",
+                      "Sistema_Sync_Catalogo",
+                      "Codigo",
+                      "5"
+                    ]
+                  ],
+                  "truncated": false
+                },
+                {
+                  "columns": [
+                    "schema_name",
+                    "object_name",
+                    "constraint_name",
+                    "is_disabled",
+                    "is_not_trusted",
+                    "parent_column_id",
+                    "total_rows"
+                  ],
+                  "name": "reservations_metadata_checks",
+                  "row_count_returned": 0,
+                  "rows": [],
+                  "truncated": false
+                },
+                {
+                  "columns": [
+                    "schema_name",
+                    "object_name",
+                    "constraint_name",
+                    "parent_column_id",
+                    "total_rows"
+                  ],
+                  "name": "reservations_metadata_defaults",
+                  "row_count_returned": 10,
+                  "rows": [
+                    [
+                      "dbo",
+                      "Sistema_Capacidades",
+                      "DF__Sistema_C__Activ__45000CF1",
+                      8,
+                      "10"
+                    ],
+                    [
+                      "dbo",
+                      "Sistema_Capacidades",
+                      "DF__Sistema_C__Creat__45F4312A",
+                      9,
+                      "10"
+                    ],
+                    [
+                      "dbo",
+                      "Sistema_Capacidades",
+                      "DF__Sistema_C__Requi__4317C47F",
+                      5,
+                      "10"
+                    ],
+                    [
+                      "dbo",
+                      "Sistema_Capacidades",
+                      "DF__Sistema_C__Requi__440BE8B8",
+                      6,
+                      "10"
+                    ],
+                    [
+                      "dbo",
+                      "Sistema_Capacidades",
+                      "DF__Sistema_C__Updat__46E85563",
+                      10,
+                      "10"
+                    ],
+                    [
+                      "dbo",
+                      "RH_Calendario_Laboral",
+                      "DF_RH_Calendario_Laboral_Descanso",
+                      5,
+                      "10"
+                    ],
+                    [
+                      "dbo",
+                      "RH_Calendario_Laboral",
+                      "DF_RH_Calendario_Laboral_Festivo",
+                      6,
+                      "10"
+                    ],
+                    [
+                      "dbo",
+                      "Sistema_Sync_Capacidades",
+                      "DF_Sistema_Sync_Capacidades_Activo",
+                      5,
+                      "10"
+                    ],
+                    [
+                      "dbo",
+                      "Sistema_Sync_Capacidades",
+                      "DF_Sistema_Sync_Capacidades_FechaAlta",
+                      6,
+                      "10"
+                    ],
+                    [
+                      "dbo",
+                      "Sistema_Sync_Capacidades",
+                      "DF_Sistema_Sync_Capacidades_Obligatoria",
+                      4,
+                      "10"
+                    ]
+                  ],
+                  "truncated": false
+                }
+              ],
+              "mode": "READ_ONLY_SQL",
+              "status": "PASS"
+            }
+          ]
+        },
+        "tests": "PASS",
+        "work_completion": "COMPLETE"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-08T02:32:51Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
