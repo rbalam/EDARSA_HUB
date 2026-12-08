@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-7A6E5E131610A5B7A8AEC992"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-566019E25DC9641B27351B03",
+  "mode": "READ_ONLY",
+  "objective": "Extraer el detalle semántico íntegro del resultado SQL READ_ONLY ya certificado para RESERVATIONS_SCHEMA_METADATA. Recuperar evidencia de objetos y columnas del perfil, sin volver a ejecutar la consulta ni crear otro trabajo.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "HOSPITALITY",
+    "conflict_domains": [
+      "HOSPITALITY"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
