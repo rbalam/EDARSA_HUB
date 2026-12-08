@@ -1,0 +1,65 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "        filtro_corte = runtime_dia_operativo_actual_predicate(\n            \"k\",\n            corte_dia_operativo,\n        )\n        filtro_corte_sql = f\"AND {filtro_corte}\" if filtro_corte else \"\"\n        sql = f\"\"\"\n            SELECT CONVERT(varchar(36), k.unidad_negocio_pk) AS unidad_pk,\n                   SUM(CAST(k.ventas_total AS float))       AS ventas,\n                   SUM(CAST(k.propinas_total AS float))     AS propinas,\n                   SUM(CAST(k.tickets_total AS float))      AS cheques,\n                   SUM(CAST(k.pax_total AS float))          AS pax,\n                   COUNT(DISTINCT k.fecha_operacion)        AS dias\n            FROM dbo.vw_Comercial_KPIs_Diarios_v2_Runtime AS k\n            WHERE 1=1\n              AND k.unidad_negocio_pk IS NOT NULL\n              AND k.fecha_operacion >= %s AND k.fecha_operacion < %s\n              {filtro_corte_sql}\n            GROUP BY CONVERT(varchar(36), k.unidad_negocio_pk)\n            HAVING SUM(CAST(k.tickets_total AS float)) > 0\n        \"\"\"\n        rows = execute_sql_query_params(*_conn(), sql, (desde, hasta))\n        pk_filter = {str(p) for p in unidad_pks} if unidad_pks else None\n        out = []\n        for r in rows:\n            if pk_filter and str(r[\"unidad_pk\"]) not in pk_filter:\n                continue\n",
+      "path": "backend/core/kpis_canonicos/service.py",
+      "replacement": "        pk_filter = None if unidad_pks is None else {str(p) for p in unidad_pks}\n        if pk_filter is not None and not pk_filter:\n            return []\n        filtro_corte = runtime_dia_operativo_actual_predicate(\n            \"k\",\n            corte_dia_operativo,\n        )\n        filtro_corte_sql = f\"AND {filtro_corte}\" if filtro_corte else \"\"\n        sql = f\"\"\"\n            SELECT CONVERT(varchar(36), k.unidad_negocio_pk) AS unidad_pk,\n                   SUM(CAST(k.ventas_total AS float))       AS ventas,\n                   SUM(CAST(k.propinas_total AS float))     AS propinas,\n                   SUM(CAST(k.tickets_total AS float))      AS cheques,\n                   SUM(CAST(k.pax_total AS float))          AS pax,\n                   COUNT(DISTINCT k.fecha_operacion)        AS dias\n            FROM dbo.vw_Comercial_KPIs_Diarios_v2_Runtime AS k\n            WHERE 1=1\n              AND k.unidad_negocio_pk IS NOT NULL\n              AND k.fecha_operacion >= %s AND k.fecha_operacion < %s\n              {filtro_corte_sql}\n            GROUP BY CONVERT(varchar(36), k.unidad_negocio_pk)\n            HAVING SUM(CAST(k.tickets_total AS float)) > 0\n        \"\"\"\n        rows = execute_sql_query_params(*_conn(), sql, (desde, hasta))\n        out = []\n        for r in rows:\n            if pk_filter is not None and str(r[\"unidad_pk\"]) not in pk_filter:\n                continue\n",
+      "source_sha256": "78ff42369ab87d70d5adb918ed3bae1fbbd523099db9576074156b23bc226640",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    execute.assert_not_called()",
+      "path": "backend/tests/test_kpis_canonicos_contract.py",
+      "replacement": "    execute.assert_not_called()\n\n\ndef test_agregados_scope_vacio_no_consulta(monkeypatch):\n    execute = Mock(side_effect=AssertionError(\"scope vacio no debe consultar\"))\n    conn = Mock(side_effect=AssertionError(\"scope vacio no debe conectar\"))\n    monkeypatch.setattr(service_module, \"execute_sql_query_params\", execute)\n    monkeypatch.setattr(service_module, \"_conn\", conn)\n    for scope in ([], (), iter(())):\n        assert service_module.KPIsCanonicosService.agregados_por_unidad(\n            \"2026-07-01\", \"2026-07-02\", scope\n        ) == []\n    execute.assert_not_called()\n    conn.assert_not_called()\n\n\ndef test_agregados_scope_none_y_explicito_preservan_semantica(monkeypatch):\n    rows = [\n        {\"unidad_pk\": \"u1\", \"ventas\": 100, \"cheques\": 1},\n        {\"unidad_pk\": \"u2\", \"ventas\": 200, \"cheques\": 1},\n    ]\n    monkeypatch.setattr(service_module, \"_conn\", lambda: ())\n    monkeypatch.setattr(service_module, \"execute_sql_query_params\", lambda *args: rows)\n    monkeypatch.setattr(\n        service_module.KPIsCanonicosService, \"_identidad\",\n        staticmethod(lambda pk: {\"unidad_pk\": pk}),\n    )\n    svc = service_module.KPIsCanonicosService\n    assert [r[\"unidad_pk\"] for r in svc.agregados_por_unidad(\"2026-07-01\", \"2026-07-02\")] == [\"u1\", \"u2\"]\n    assert [r[\"unidad_pk\"] for r in svc.agregados_por_unidad(\"2026-07-01\", \"2026-07-02\", iter([\"u2\"]))] == [\"u2\"]",
+      "source_sha256": "0c8fd18b35f1f7da022cfa7f32d04d968dd4650935e48936770b5be57bfd5fa9",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-COMERCIAL-G1-EMPTY-SCOPE-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/core/kpis_canonicos/service.py",
+        "backend/tests/test_kpis_canonicos_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_kpis_canonicos_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-DD90F0E435526E6B212FD439",
+  "mode": "MUTATION",
+  "objective": "Corregir fail-closed del scope vacio explicito en servicio canonico KPI. No modificar semantica de None, corte temporal, SQL ni Produccion. Pruebas hermeticas para lista, tupla, iterador y scope explicito.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
