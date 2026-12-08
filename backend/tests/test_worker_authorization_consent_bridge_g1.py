@@ -1430,6 +1430,67 @@ def test_aap06c1_signed_package_e2e_html_review_persistence_recovery_and_materia
     assert reval_bad_path["reason"].startswith("AUTHORIZATION_PATH_NOT_ALLOWED")
 
 
+def test_aap06c2_signed_lineage_commit_order_and_external_drift(tmp_path, monkeypatch):
+    """Exercise real Git history; stub the canonical result-reader boundary only."""
+    from types import SimpleNamespace
+    from tools.mirror_sync import worker_result_reader
+
+    repo, base_sha, _ = _init_git_repo(tmp_path)
+    qroot = _setup_queue(repo)
+    first_path = "backend/modules/demo_target.py"
+    second_path = "backend/modules/compras/demo_compras_sync.py"
+    test_path = "backend/tests/test_demo_target.py"
+    unrelated_path = "backend/modules/crm/demo_crm_target.py"
+
+    def commit(rel, content):
+        (repo / rel).write_text(content, encoding="utf-8")
+        subprocess.run(["git", "-C", str(repo), "add", rel], check=True)
+        subprocess.run(["git", "-C", str(repo), "commit", "-m", "lineage fixture"],
+                       check=True, capture_output=True)
+        return subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"],
+                                       text=True).strip()
+
+    first_sha = commit(first_path, "VALUE = 2\n")
+    commit(unrelated_path, "CRM_FLAG = True\n")
+    second_sha = commit(second_path, "SYNC_MODE = 'validated'\n")
+    commits = {"JOB-FIRST": first_sha, "JOB-SECOND": second_sha}
+
+    def read_result(path, *, expected_job_id):
+        sha = commits.get(expected_job_id)
+        assert path == qroot / "results" / f"{expected_job_id}.json"
+        return SimpleNamespace(terminal_result_valid=bool(sha), payload={
+            "certified_source_sha": sha, "published_certification_verified": True,
+            "status": "INTEGRATED", "certification": "CERTIFIED",
+            "quality_gate": "PASS", "tests": "PASS", "production_touched": False,
+            "blockers": [], "attestation_sha256": "a" * 64,
+        })
+
+    monkeypatch.setattr(worker_result_reader, "read_canonical_result", read_result)
+    ordered = {"JOB-FIRST": {first_path}, "JOB-SECOND": {second_path}}
+    protected = {first_path, second_path, test_path}
+
+    def inspect(paths, target):
+        return lr.verify_certified_package_lineage(
+            repo_root=repo, state_root=qroot, base_sha=base_sha,
+            target_sha=target, protected_paths=protected, predecessor_paths=paths,
+        )
+
+    good = inspect(ordered, second_sha)
+    assert good["verified"] is True
+    assert good["verified_commit_order"] == [first_sha, second_sha]
+    reversed_order = inspect(dict(reversed(list(ordered.items()))), second_sha)
+    assert reversed_order["verified"] is False
+    assert reversed_order["reason"] == "PACKAGE_PREDECESSOR_ORDER_MISMATCH"
+    wrong_scope = inspect({"JOB-FIRST": {second_path}, "JOB-SECOND": {first_path}}, second_sha)
+    assert wrong_scope["reason"] == "PACKAGE_CERTIFIED_SCOPE_MISMATCH"
+    missing = inspect(ordered, first_sha)
+    assert missing["reason"] == "PACKAGE_PREDECESSOR_NOT_IN_LINEAGE"
+    drift_sha = commit(test_path, "def test_ok():\n    assert False\n")
+    drift = inspect(ordered, drift_sha)
+    assert drift["verified"] is False
+    assert drift["reason"] == "PACKAGE_UNCERTIFIED_PROTECTED_CHANGE"
+
+
 def test_aap06c1_signed_package_negative_security_matrix(tmp_path, monkeypatch):
     """Fail-closed negative matrix for signed packages: tampering, escalation, wildcards, cycles, replay, prod, self-approval."""
     from copy import deepcopy

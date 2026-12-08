@@ -6450,6 +6450,7 @@ def verify_certified_package_lineage(
 
     Diagnostic foundation only. Caller must bind predecessor IDs and paths to
     the signed package before using this evidence for authorization.
+    Predecessor mapping insertion order must be the signed execution order.
     """
     def deny(reason: str) -> dict[str, Any]:
         return {"verified": False, "reason": reason, "production_touched": False}
@@ -6500,6 +6501,8 @@ def verify_certified_package_lineage(
         commits = git("rev-list", "--reverse", "--ancestry-path", f"{base_sha}..{target_sha}").decode("ascii").splitlines()
         previous = base_sha
         seen: set[str] = set()
+        expected_order = list(certified)
+        observed_order: list[str] = []
         for sha in commits:
             parents = git("rev-list", "--parents", "-n", "1", sha).decode("ascii").split()
             if parents != [sha, previous]:
@@ -6508,13 +6511,17 @@ def verify_certified_package_lineage(
             if sha in certified:
                 if not changed or not changed.issubset(certified[sha]):
                     return deny("PACKAGE_CERTIFIED_SCOPE_MISMATCH")
+                if sha != expected_order[len(observed_order)]:
+                    return deny("PACKAGE_PREDECESSOR_ORDER_MISMATCH")
+                observed_order.append(sha)
                 seen.add(sha)
             elif changed & protected_paths:
                 return deny("PACKAGE_UNCERTIFIED_PROTECTED_CHANGE")
             previous = sha
         if previous != target_sha or seen != set(certified):
             return deny("PACKAGE_PREDECESSOR_NOT_IN_LINEAGE")
-        return {"verified": True, "reason": "CERTIFIED_LINEAGE", "verified_commits": sorted(seen), "production_touched": False}
+        return {"verified": True, "reason": "CERTIFIED_LINEAGE", "verified_commits": sorted(seen),
+                "verified_commit_order": observed_order, "production_touched": False}
     except (OSError, ValueError, UnicodeError, subprocess.SubprocessError):
         return deny("PACKAGE_LINEAGE_UNVERIFIABLE")
 
