@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 50,
+        "paths": [
+          "frontend/src/pages/Servidores.js",
+          "backend/core/server_registry.py",
+          "backend/tests/test_frente1_servidores_mpro_api_local_contract.py"
+        ],
+        "search_terms": [
+          "toggleVisibilidadOperaciones",
+          "visible_en_operaciones",
+          "_get_server_by_id_from_sql",
+          "include_inactive",
+          "get_server_by_id",
+          "update_server",
+          "mongodb_id",
+          "HTTPException"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-E34C019C6C94CB4180B635BF",
+  "mode": "READ_ONLY",
+  "objective": "Auditoría focal de regresión nueva tras captura 2026-12-08 17:06 Preview: servidor no encontrado al activar/desactivar Visible en Operaciones pese job P0 anterior certificado SEM-REQUEST-ED15124F07D203EEC8AC3673. Inspeccionar interfaz, identificadores y SQL canónico; no repetir auditoría anterior ni modificar código o Producción. Distinguir deployment desactualizado de regresión real.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
