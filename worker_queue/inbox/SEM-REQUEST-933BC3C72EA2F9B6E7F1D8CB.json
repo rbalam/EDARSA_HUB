@@ -1,0 +1,56 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "action": "DRY_RUN_PLAN",
+        "budgets": {
+          "max_duration_seconds": 10,
+          "max_error_rate": 0,
+          "max_memory_mb": 512,
+          "max_p95_latency_ms": 500,
+          "operations_per_tier_cap": 200,
+          "wave_concurrency": 4
+        },
+        "external_integrations_mode": "SYNTHETIC_MOCK_ONLY",
+        "git_branch": "Edarsahub_Desarrollo",
+        "scenarios": [
+          100,
+          1000
+        ],
+        "sql_database_name": "SYNTHETIC_LAB_MEMORY",
+        "sql_target_mode": "SYNTHETIC_IN_MEMORY",
+        "synthetic_company_count": 2,
+        "synthetic_tenant_prefix": "SYNTH-CORP-",
+        "target_env": "SYNTHETIC_IN_MEMORY_LAB",
+        "units_per_company": 2
+      },
+      "type": "qa_stress_isolated_load"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-933BC3C72EA2F9B6E7F1D8CB",
+  "mode": "READ_ONLY",
+  "objective": "Planificar QA de carga sintética in-memory para el ejecutor M4; escenarios 100 y 1000 usuarios virtuales representados con cohortes limitadas, dos empresas sintéticas y dos unidades cada una. Solo RAM/CPU local del worker; SQL in-memory, integraciones mock. No HTTP Preview, no datos reales, no SQL Server, no correo, no Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
