@@ -5036,7 +5036,7 @@ def materialize_gate_authorization_authorized(
             if is_sql_migration:
                 payload["sql_migration_scope"] = pf["sql_migration_scope"]
                 payload["sql_migration_authorized"] = True
-            if is_administrative or is_sql_migration:
+            if is_administrative or is_sql_migration or pf.get("package_digest") is not None:
                 # Retain the original canonical proof so later use can recheck the
                 # signed digest, rather than trusting a mutable verified=True summary.
                 cv_admin = pf["consent_verified"]

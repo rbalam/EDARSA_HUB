@@ -698,14 +698,26 @@ def test_negative_invalid_signature_expiration_replay_scope_tampering_and_produc
             repo_root=repo,
         )
 
-    # Live file drift between REQUEST_CONSENT and approval -> fails closed with AUTHORIZATION_SOURCE_SHA256_STALE!
+    # Canonical source SHA mismatch and committed scope drift between request and approval fail closed.
     drift_req = _consent_request_payload(head_sha=head_sha, file_shas=shas, gate_id="DRIFT-TEST-G1")
     drift_created = lr.create_human_consent_request(drift_req, current_user=actor, state_root=qroot, repo_root=repo)
     drift_review = lr.load_human_consent_request_for_review(
         drift_created["consent_request_id"], human_user=actor, state_root=qroot, repo_root=repo
     )
-    (repo / "backend/modules/demo_target.py").write_text("VALUE = 999\n", encoding="utf-8")
+    target = "backend/modules/demo_target.py"
+    (repo / target).write_text("VALUE = 999\n", encoding="utf-8")
+    # A foreign uncommitted draft is not the approved Git source. The source
+    # hash must match the canonical blob; an arbitrary hash still fails closed.
+    args = dict(domain="COMERCIAL_POS", allowed_paths=[target],
+                verification_tests=["backend/tests/test_demo_target.py"],
+                base_head_sha=head_sha, repo_root=repo)
+    assert lr._validate_gate_paths_and_hashes(source_sha256=shas, **args)[1][target] == shas[target]
     with pytest.raises(lr.GateAuthorizationError, match="AUTHORIZATION_SOURCE_SHA256_STALE"):
+        lr._validate_gate_paths_and_hashes(source_sha256={target: "0" * 64}, **args)
+    # Once the protected source changes in Git, the prior consent cannot approve it.
+    subprocess.run(["git", "-C", str(repo), "add", target], check=True)
+    subprocess.run(["git", "-C", str(repo), "commit", "-m", "protected source drift"], check=True, capture_output=True)
+    with pytest.raises(lr.GateAuthorizationError, match="AUTHORIZATION_SCOPE_CHANGED_SINCE_APPROVAL"):
         lr.record_human_consent_decision(
             drift_created["consent_request_id"],
             decision="approve",
@@ -1295,6 +1307,8 @@ def test_aap06c1_signed_package_e2e_html_review_persistence_recovery_and_materia
     assert saved_auth["package_digest"] == expected_pkg_digest
     assert saved_auth["gate_package"] == pkg
     assert saved_auth["package_execution_enabled"] is False
+    assert saved_auth["consent_attestation"] == approved_doc["consent_attestation"]
+    assert saved_auth["consent_attestation"]["package_digest"] == expected_pkg_digest
     assert saved_auth["audit_trail"][0]["package_digest"] == expected_pkg_digest
 
     # 8. Inspection exposes bound package & digest
