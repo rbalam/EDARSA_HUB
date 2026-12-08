@@ -1,0 +1,247 @@
+{
+  "base_sha": "6bf09b0175d8ecadc35141ed6c4f4835e546b248",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-08T07:12:18Z",
+  "execution_base_sha": "6bf09b0175d8ecadc35141ed6c4f4835e546b248",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-SEC_RBAC-WORKER_RESULT_DETAIL_READ-666CD3B08702007C176A",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-08T07:12:36Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [],
+        "certification": "CERTIFIED_READ_ONLY",
+        "evidence_availability": {
+          "autonomous_engineering_evidence": "NOT_APPLICABLE",
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "qa_stress_evidence": "NOT_APPLICABLE",
+          "repository_contract_evidence": "COMPLETE",
+          "sql_readonly_evidence": "NOT_APPLICABLE",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "COMPLETE",
+        "evidence_summary": {
+          "check_count": 1,
+          "entries_returned": 3,
+          "matched_files": 3,
+          "scanned_files": 7,
+          "skipped_sensitive": 3
+        },
+        "evidence_truncated": false,
+        "failed_checks": [],
+        "files_changed": [],
+        "percent_complete": 100,
+        "production_touched": false,
+        "quality_gate": "PASS",
+        "repository_contract_evidence": {
+          "checks": [
+            {
+              "evidence": [
+                {
+                  "candidate_ownership": "backend.core.connections",
+                  "connections": [],
+                  "file_sha256": "2e452db4aeef9c7af2efd91de69abb790d4929e435ef1f3afc00ff7dd13ff7e2",
+                  "helpers": [],
+                  "imports": [
+                    "__future__",
+                    "collections.abc",
+                    "core.connections.edarsahub_readonly_repository",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "connection",
+                    "cursor"
+                  ],
+                  "path": "backend/core/connections/rbac_explicit_permission_repository.py",
+                  "rbac_contracts": [
+                    "Usuario_Roles"
+                  ],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "sha256": "2e452db4aeef9c7af2efd91de69abb790d4929e435ef1f3afc00ff7dd13ff7e2",
+                  "size_bytes": 4309,
+                  "symbols": [
+                    "AuthenticatedEmailRequired",
+                    "ExplicitPermissionRepositoryError",
+                    "InvalidPermissionConnectionFactory",
+                    "PermissionCodeRequired",
+                    "PermissionConnectionNotCreated",
+                    "_authenticated_email",
+                    "_permission_code",
+                    "has_explicit_permission_readonly"
+                  ],
+                  "tables_referenced": [
+                    "Usuario_Acciones",
+                    "Usuario_Catalogo",
+                    "Usuario_Modulos",
+                    "Usuario_PermisosRolModulo",
+                    "Usuario_Roles",
+                    "Usuario_RolesAsignacion"
+                  ]
+                },
+                {
+                  "candidate_ownership": "backend.modules.fase2_operativo",
+                  "connections": [],
+                  "file_sha256": "daa7d7e072934252ebfe09527318a3caf54d3a3658df104d0e9332450283121e",
+                  "helpers": [],
+                  "imports": [
+                    "core.corporate_filters.service",
+                    "core.unidades_service",
+                    "datetime",
+                    "decimal",
+                    "json",
+                    "logging",
+                    "sql_base_repository",
+                    "typing",
+                    "uuid"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "connection",
+                    "cursor"
+                  ],
+                  "path": "backend/modules/fase2_operativo/repositories/cargos_repository.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "sha256": "daa7d7e072934252ebfe09527318a3caf54d3a3658df104d0e9332450283121e",
+                  "size_bytes": 36121,
+                  "symbols": [
+                    "CargosEconomicosRepository",
+                    "CargosLogRepository",
+                    "__init__",
+                    "_cargo_scope_predicate",
+                    "_cerrar_workflow_por_aplicacion",
+                    "_ensure_indexes",
+                    "_insertar_log",
+                    "_row_to_cargo_dict",
+                    "_row_to_log_dict",
+                    "_select_cargo_con_historial",
+                    "_serialize_id",
+                    "actualizar_cargo",
+                    "contar_acciones_por_usuario",
+                    "contar_por_estatus",
+                    "crear_cargo",
+                    "crear_cargo_con_log",
+                    "get_by_cargo",
+                    "get_by_id",
+                    "get_by_responsabilidad",
+                    "get_cargo_activo_por_responsabilidad",
+                    "get_ultimos_logs",
+                    "listar_con_filtros",
+                    "obtener_metricas",
+                    "obtener_monto_autorizado_total",
+                    "registrar_log"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.modules.fase2_operativo",
+                  "connections": [],
+                  "file_sha256": "3836cc0679d193090a8d999729a55233f184217f1be320a68c075dba18606e35",
+                  "helpers": [],
+                  "imports": [
+                    "access",
+                    "api_schemas",
+                    "core.corporate_filters.service",
+                    "core.rbac.middleware",
+                    "core.rbac_helper_sql",
+                    "core.unidades_service",
+                    "db_utils",
+                    "fastapi",
+                    "schemas.responsabilidad_schemas",
+                    "services.responsabilidad_service",
+                    "typing"
+                  ],
+                  "integrations": [
+                    "sap"
+                  ],
+                  "matched_terms": [
+                    "require_permission"
+                  ],
+                  "path": "backend/modules/fase2_operativo/routes/responsabilidad_routes.py",
+                  "rbac_contracts": [],
+                  "routes": [
+                    "/calcular/{workflow_id}",
+                    "/configuracion",
+                    "/en-disputa",
+                    "/inicializar-configuracion",
+                    "/metricas",
+                    "/pendientes-aprobacion",
+                    "/workflow/{workflow_id}",
+                    "/{responsabilidad_id}/aprobar",
+                    "/{responsabilidad_id}/disputar",
+                    "/{responsabilidad_id}/exonerar",
+                    "/{responsabilidad_id}/historial",
+                    "/{responsabilidad_id}/proponer",
+                    "/{responsabilidad_id}/rechazar",
+                    "/{responsabilidad_id}/resolver-disputa"
+                  ],
+                  "scheduler_contracts": [],
+                  "sha256": "3836cc0679d193090a8d999729a55233f184217f1be320a68c075dba18606e35",
+                  "size_bytes": 25239,
+                  "symbols": [
+                    "_filter_resp_items_by_scope",
+                    "_get_authenticated_responsabilidad_actor",
+                    "_handle_aprobacion_error",
+                    "_require_resp_workflow_scope",
+                    "actualizar_configuracion",
+                    "aprobar",
+                    "calcular_responsabilidad",
+                    "disputar",
+                    "exonerar",
+                    "get_db",
+                    "inicializar_configuracion",
+                    "listar_en_disputa",
+                    "listar_pendientes_aprobacion",
+                    "listar_responsabilidades",
+                    "obtener_configuracion",
+                    "obtener_historial",
+                    "obtener_metricas",
+                    "obtener_por_workflow",
+                    "proponer",
+                    "rechazar",
+                    "resolver_disputa"
+                  ],
+                  "tables_referenced": []
+                }
+              ],
+              "head_sha": "8f66ed0ef7a592df7a3fb1e1c2f1be8fe2936c71",
+              "mode": "READ_ONLY_REPOSITORY",
+              "status": "PASS",
+              "summary": {
+                "matched_files": 3,
+                "scanned_files": 7,
+                "skipped_sensitive": 3
+              },
+              "truncated": false
+            }
+          ]
+        },
+        "result_status": "READ_ONLY_COMPLETE",
+        "source_completed_at_utc": "2026-12-08T05:38:11Z",
+        "source_job_id": "SEM-REQUEST-E958A72157D054E806BDE110",
+        "source_terminal": true,
+        "tests": "PASS",
+        "work_completion": "COMPLETE"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-08T07:12:17Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
