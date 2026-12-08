@@ -1,0 +1,65 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    \"INVENTARIOS\": frozenset({\n        \"backend/database/migrations/20261205_001_inventarios_tablajeria_transformacion_tipos.sql\",\n        \"backend/database/migrations/20261205_001_inventarios_tablajeria_transformacion_tipos_rollback.sql\",\n    }),\n    \"HOSPITALITY\": frozenset({",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "    \"INVENTARIOS\": frozenset({\n        \"backend/database/migrations/20261205_001_inventarios_tablajeria_transformacion_tipos.sql\",\n        \"backend/database/migrations/20261205_001_inventarios_tablajeria_transformacion_tipos_rollback.sql\",\n    }),\n    \"INVENTARIOS_FISICOS\": frozenset({\n        \"backend/core/scheduler/jobs/inventarios_detector_job.py\",\n        \"backend/core/inventory_analysis_core.py\",\n    }),\n    \"HOSPITALITY\": frozenset({",
+      "source_sha256": "94826923142bd90dea6b9b8dc1e9022ba7be2a1de75cbb91d2932a593590dcb1",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_hospitality_owns_only_exact_existing_architecture_documents():\n    expected = (\n        \"docs/hospitality/BLUEPRINT_EDARSAHUB_HOSPITALITY_V1.md\",\n        \"docs/hospitality/architecture/EHAB_00_INDICE_MAESTRO.md\",\n    )\n    for path in expected:\n        assert caps._dev_validate_path(path, context=\"HOSPITALITY\") == path\n    catalog = {item[\"code\"]: item for item in caps.capability_catalog()}\n    ownership = catalog[\"DEVELOPMENT_MUTATION_BOUNDED\"][\"bounded_context_path_ownership\"]\n    assert ownership[\"HOSPITALITY\"] == sorted(expected)\n\n\ndef test_other_contexts_cannot_mutate_hospitality_architecture_documents():\n    for context in (\"WORKER_INGRESS\", \"PRIMARY\", \"FINANZAS\", \"CRM\", \"COMERCIAL\"):\n        for path in (\n            \"docs/hospitality/architecture/EHAB_00_INDICE_MAESTRO.md\",\n            \"docs/hospitality/BLUEPRINT_EDARSAHUB_HOSPITALITY_V1.md\",\n        ):\n            with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n                caps._dev_validate_path(path, context=context)\n\n\ndef test_hospitality_ownership_does_not_allow_other_docs_or_test_roots():\n    with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n        caps._dev_validate_path(\"docs/hospitality/other.md\", context=\"HOSPITALITY\")\n    with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n        caps._dev_validate_path(\n            \"docs/hospitality/architecture/EHAB_00_INDICE_MAESTRO.md\",\n            allowed_roots=caps._DEV_TEST_ROOTS,\n            context=\"HOSPITALITY\",\n        )\n",
+      "path": "backend/tests/test_worker_control_plane_context_ownership_gate_p0.py",
+      "replacement": "def test_hospitality_owns_only_exact_existing_architecture_documents():\n    expected = (\n        \"docs/hospitality/BLUEPRINT_EDARSAHUB_HOSPITALITY_V1.md\",\n        \"docs/hospitality/architecture/EHAB_00_INDICE_MAESTRO.md\",\n    )\n    for path in expected:\n        assert caps._dev_validate_path(path, context=\"HOSPITALITY\") == path\n    catalog = {item[\"code\"]: item for item in caps.capability_catalog()}\n    ownership = catalog[\"DEVELOPMENT_MUTATION_BOUNDED\"][\"bounded_context_path_ownership\"]\n    assert ownership[\"HOSPITALITY\"] == sorted(expected)\n\n\ndef test_other_contexts_cannot_mutate_hospitality_architecture_documents():\n    for context in (\"WORKER_INGRESS\", \"PRIMARY\", \"FINANZAS\", \"CRM\", \"COMERCIAL\"):\n        for path in (\n            \"docs/hospitality/architecture/EHAB_00_INDICE_MAESTRO.md\",\n            \"docs/hospitality/BLUEPRINT_EDARSAHUB_HOSPITALITY_V1.md\",\n        ):\n            with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n                caps._dev_validate_path(path, context=context)\n\n\ndef test_hospitality_ownership_does_not_allow_other_docs_or_test_roots():\n    with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n        caps._dev_validate_path(\"docs/hospitality/other.md\", context=\"HOSPITALITY\")\n    with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n        caps._dev_validate_path(\n            \"docs/hospitality/architecture/EHAB_00_INDICE_MAESTRO.md\",\n            allowed_roots=caps._DEV_TEST_ROOTS,\n            context=\"HOSPITALITY\",\n        )\n\ndef test_inventarios_fisicos_owns_only_exact_legacy_scheduler_paths():\n    expected = (\n        \"backend/core/inventory_analysis_core.py\",\n        \"backend/core/scheduler/jobs/inventarios_detector_job.py\",\n    )\n    for path in expected:\n        assert caps._dev_validate_path(path, context=\"INVENTARIOS_FISICOS\") == path\n    catalog = {item[\"code\"]: item for item in caps.capability_catalog()}\n    ownership = catalog[\"DEVELOPMENT_MUTATION_BOUNDED\"][\"bounded_context_path_ownership\"]\n    assert ownership[\"INVENTARIOS_FISICOS\"] == sorted(expected)\n\n\ndef test_other_contexts_cannot_mutate_inventarios_fisicos_scheduler_paths():\n    for context in (\"WORKER_CONTROL_PLANE\", \"INVENTARIOS\", \"COMPRAS\", \"FINANZAS\"):\n        for path in (\n            \"backend/core/inventory_analysis_core.py\",\n            \"backend/core/scheduler/jobs/inventarios_detector_job.py\",\n        ):\n            with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n                caps._dev_validate_path(path, context=context)\n\n\ndef test_inventarios_fisicos_ownership_does_not_expand_test_roots():\n    with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n        caps._dev_validate_path(\n            \"backend/core/inventory_analysis_core.py\",\n            allowed_roots=caps._DEV_TEST_ROOTS,\n            context=\"INVENTARIOS_FISICOS\",\n        )\n",
+      "source_sha256": "e1e7e1a5e46a9b971f03d2b1b840fef9430452cac5bc3aef02764b298a3e6f68",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-WORKER-CONTROL-INVENTARIOS-AUTO-OWNERSHIP-R1-20261208-R2",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_worker_control_plane_context_ownership_gate_p0.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_control_plane_context_ownership_gate_p0.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-973D74731973172EAFC5854F",
+  "mode": "MUTATION",
+  "objective": "Gate 5 R2: registrar ownership exacto INVENTARIOS_FISICOS para los dos archivos Core heredados del detector automático. Aplicar únicamente el scope OAuth aprobado. No alterar implementación del detector ni otros archivos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
