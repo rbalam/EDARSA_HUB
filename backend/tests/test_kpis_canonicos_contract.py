@@ -161,3 +161,32 @@ def test_series_periodo_falla_cerrado_si_unidad_no_resuelve(monkeypatch):
         unidad_nombre="unidad inexistente",
     ) == []
     execute.assert_not_called()
+
+
+def test_agregados_scope_vacio_no_consulta(monkeypatch):
+    execute = Mock(side_effect=AssertionError("scope vacio no debe consultar"))
+    conn = Mock(side_effect=AssertionError("scope vacio no debe conectar"))
+    monkeypatch.setattr(service_module, "execute_sql_query_params", execute)
+    monkeypatch.setattr(service_module, "_conn", conn)
+    for scope in ([], (), iter(())):
+        assert service_module.KPIsCanonicosService.agregados_por_unidad(
+            "2026-07-01", "2026-07-02", scope
+        ) == []
+    execute.assert_not_called()
+    conn.assert_not_called()
+
+
+def test_agregados_scope_none_y_explicito_preservan_semantica(monkeypatch):
+    rows = [
+        {"unidad_pk": "u1", "ventas": 100, "cheques": 1},
+        {"unidad_pk": "u2", "ventas": 200, "cheques": 1},
+    ]
+    monkeypatch.setattr(service_module, "_conn", lambda: ())
+    monkeypatch.setattr(service_module, "execute_sql_query_params", lambda *args: rows)
+    monkeypatch.setattr(
+        service_module.KPIsCanonicosService, "_identidad",
+        staticmethod(lambda pk: {"unidad_pk": pk}),
+    )
+    svc = service_module.KPIsCanonicosService
+    assert [r["unidad_pk"] for r in svc.agregados_por_unidad("2026-07-01", "2026-07-02")] == ["u1", "u2"]
+    assert [r["unidad_pk"] for r in svc.agregados_por_unidad("2026-07-01", "2026-07-02", iter(["u2"]))] == ["u2"]
