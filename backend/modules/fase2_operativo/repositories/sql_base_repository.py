@@ -613,15 +613,19 @@ class SQLBaseRepository:
     
     async def update(self, id: str, data: Dict[str, Any]) -> Optional[Dict]:
         """
-        Actualiza un registro por su ID.
+        Actualiza un registro por su ID verificando alcance y rowcount antes de commit.
         """
-        # Agregar timestamp de actualización
-        data["fecha_ultima_actualizacion"] = self._get_timestamp()
-        
-        # Mapear campos
+        if not isinstance(id, str) or not id.strip():
+            raise ValueError("SQL_REPOSITORY_UPDATE_ID_REQUIRED")
+        if not isinstance(data, dict) or not data:
+            raise ValueError("SQL_REPOSITORY_UPDATE_DATA_REQUIRED")
+
+        payload = dict(data)
+        payload["fecha_ultima_actualizacion"] = self._get_timestamp()
+
         set_parts = []
         params = []
-        for key, value in data.items():
+        for key, value in payload.items():
             sql_field = self._map_field(key)
             if isinstance(value, dict) or isinstance(value, list):
                 set_parts.append(f"{sql_field}JSON = %s")
@@ -629,26 +633,36 @@ class SQLBaseRepository:
             else:
                 set_parts.append(f"{sql_field} = %s")
                 params.append(value)
-        
+
         id_field = self._get_id_field_name()
         params.append(id)
-        
         sql = f"UPDATE {self.table_name} SET {', '.join(set_parts)} WHERE {id_field} = %s"
-        
+
+        conn = self._get_connection()
+        cursor = None
         try:
-            conn = self._get_connection()
             cursor = conn.cursor(as_dict=True)
             cursor.execute(sql, params)
+            affected = cursor.rowcount
+            if affected == 0:
+                conn.rollback()
+                return None
+            if affected != 1:
+                raise RuntimeError("SQL_REPOSITORY_UPDATE_UNEXPECTED_ROWCOUNT")
+            cursor.execute(f"SELECT * FROM {self.table_name} WHERE {id_field} = %s", (id,))
+            row = cursor.fetchone()
             conn.commit()
-            cursor.close()
-            conn.close()
-            
-            # Retornar el registro actualizado
-            return await self.get_by_id(id)
-            
+            return self._row_to_dict(row)
         except Exception as e:
+            conn.rollback()
             logger.error(f"[SQL_REPO] Error UPDATE en {self.table_name}: {e}")
             raise
+        finally:
+            try:
+                if cursor is not None:
+                    cursor.close()
+            finally:
+                conn.close()
     
     async def delete(self, id: str) -> bool:
         """
@@ -885,23 +899,30 @@ class SQLBaseRepository:
                 set_parts.append(f"{sql_field} = %s")
                 set_params.append(value)
         
-        sql = f"UPDATE {self.table_name} SET {', '.join(set_parts)} WHERE {where_clause}"
+        if not set_parts:
+            raise ValueError("SQL_REPOSITORY_UPDATE_DATA_REQUIRED")
+        sql = f"UPDATE TOP (1) {self.table_name} SET {', '.join(set_parts)} WHERE {where_clause}"
         params = set_params + where_params
-        
+
+        conn = self._get_connection()
+        cursor = None
         try:
-            conn = self._get_connection()
             cursor = conn.cursor(as_dict=True)
             cursor.execute(sql, params)
             affected = cursor.rowcount
+            if affected not in (0, 1):
+                raise RuntimeError("SQL_REPOSITORY_UPDATE_ONE_UNEXPECTED_ROWCOUNT")
             conn.commit()
-            cursor.close()
-            conn.close()
-            
             return affected
-            
-        except Exception as e:
-            logger.error(f"[SQL_REPO] Error update_one en {self.table_name}: {e}")
+        except Exception:
+            conn.rollback()
             raise
+        finally:
+            try:
+                if cursor is not None:
+                    cursor.close()
+            finally:
+                conn.close()
     
     def count_documents(self, filters: Dict = None, limit: int = None) -> int:
         """
@@ -1006,35 +1027,39 @@ class SQLBaseRepository:
                 set_parts.append(f"{sql_field} = %s")
                 set_params.append(value)
         
-        sql_update = f"UPDATE {self.table_name} SET {', '.join(set_parts)}"
-        if where_clause:
-            sql_update += f" WHERE {where_clause}"
+        if not set_parts:
+            raise ValueError("SQL_REPOSITORY_UPDATE_DATA_REQUIRED")
+        sql_update = f"UPDATE TOP (1) {self.table_name} SET {', '.join(set_parts)} WHERE {where_clause}"
         params = set_params + where_params
-        
+
+        conn = self._get_connection()
+        cursor = None
         try:
-            conn = self._get_connection()
             cursor = conn.cursor(as_dict=True)
-            
-            # Ejecutar UPDATE
             cursor.execute(sql_update, params)
-            conn.commit()
-            
-            # Retornar documento actualizado
+            affected = cursor.rowcount
+            if affected == 0:
+                conn.rollback()
+                return None
+            if affected != 1:
+                raise RuntimeError("SQL_REPOSITORY_FIND_AND_UPDATE_UNEXPECTED_ROWCOUNT")
             if return_document:
                 cursor.execute(sql_select, where_params)
                 row = cursor.fetchone()
                 result = self._row_to_dict(row)
             else:
                 result = None
-            
-            cursor.close()
-            conn.close()
-            
+            conn.commit()
             return result
-            
-        except Exception as e:
-            logger.error(f"[SQL_REPO] Error find_one_and_update en {self.table_name}: {e}")
+        except Exception:
+            conn.rollback()
             raise
+        finally:
+            try:
+                if cursor is not None:
+                    cursor.close()
+            finally:
+                conn.close()
     
     def aggregate(self, pipeline: List[Dict]) -> List[Dict]:
         """

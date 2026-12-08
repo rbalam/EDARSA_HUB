@@ -80,20 +80,94 @@ class CargosEconomicosRepository(SQLBaseRepository):
         placeholders = ", ".join(["%s"] * len(sql_data))
         sql = f"INSERT INTO {self.table_name} ({columns}) VALUES ({placeholders})"
 
+        conn = self._get_connection()
+        cursor = None
         try:
-            conn = self._get_connection()
             cursor = conn.cursor()
             cursor.execute(sql, list(sql_data.values()))
+            if cursor.rowcount != 1:
+                raise RuntimeError("CARGO_CREATE_UNEXPECTED_ROWCOUNT")
             conn.commit()
-            cursor.close()
-            conn.close()
-
             logger.info(f"[CARGOS_REPO] Cargo creado: {cargo_id} para responsabilidad {datos.get('responsabilidad_id')}")
             return cargo_id
-
         except Exception as e:
+            conn.rollback()
             logger.error(f"[CARGOS_REPO] Error crear_cargo: {e}")
             raise
+        finally:
+            try:
+                if cursor is not None:
+                    cursor.close()
+            finally:
+                conn.close()
+
+    async def crear_cargo_con_log(self, datos: Dict, *, log_repo, log_datos: Dict) -> Dict[str, str]:
+        """Crea cargo y registra su bitacora inicial en una sola transaccion atomica."""
+        if not isinstance(datos, dict):
+            raise ValueError("CARGO_DATA_REQUIRED")
+        responsabilidad_id = str(datos.get("responsabilidad_id") or "").strip()
+        if not responsabilidad_id:
+            raise ValueError("CARGO_RESPONSABILIDAD_ID_REQUIRED")
+        if log_repo is None or not isinstance(log_datos, dict) or not log_datos.get("accion") or not log_datos.get("usuario_id"):
+            raise ValueError("CARGO_AUDIT_REQUIRED")
+
+        now = datetime.now(timezone.utc)
+        cargo_id = str(datos.get("id") or uuid.uuid4()).upper()
+        estatus_inicial = str(datos.get("estatus_cargo") or "PENDIENTE")
+        sql_data = {
+            "CargoID": cargo_id,
+            "ResponsabilidadID": responsabilidad_id,
+            "WorkflowID": datos.get("workflow_id", ""),
+            "SucursalID": datos.get("sucursal_id", ""),
+            "ResponsableID": datos.get("responsable_id", ""),
+            "ResponsableNombre": datos.get("responsable_nombre", ""),
+            "MontoPropuesto": datos.get("monto_responsabilidad", 0.0),
+            "MontoFinal": datos.get("monto_aplicado", 0.0),
+            "EstatusCargo": estatus_inicial,
+            "FechaPropuesta": datos.get("fecha_propuesta", now),
+            "FechaAprobacion": datos.get("fecha_autorizacion"),
+            "AprobadoPorID": datos.get("autorizado_por", ""),
+            "Comentarios": datos.get("comentarios", ""),
+        }
+        columns = ", ".join(sql_data.keys())
+        placeholders = ", ".join(["%s"] * len(sql_data))
+        insert_sql = f"INSERT INTO {self.table_name} ({columns}) VALUES ({placeholders})"
+        dup_sql = (
+            f"SELECT TOP 1 CargoID FROM {self.table_name} WITH (UPDLOCK, HOLDLOCK) "
+            "WHERE ResponsabilidadID = %s AND EstatusCargo IN ('PENDIENTE', 'AUTORIZADO', 'APLICADO')"
+        )
+
+        conn = self._get_connection()
+        cursor = None
+        try:
+            cursor = conn.cursor(as_dict=True)
+            cursor.execute(dup_sql, (responsabilidad_id,))
+            if cursor.fetchone() is not None:
+                raise ValueError("CARGO_ACTIVE_ALREADY_EXISTS")
+            cursor.execute(insert_sql, list(sql_data.values()))
+            if cursor.rowcount != 1:
+                raise RuntimeError("CARGO_CREATE_UNEXPECTED_ROWCOUNT")
+            log_id = log_repo._insertar_log(
+                cursor,
+                cargo_id=cargo_id,
+                estatus_anterior="N/A",
+                estatus_nuevo=estatus_inicial,
+                **log_datos,
+            )
+            if not log_id:
+                raise RuntimeError("CARGO_AUDIT_ID_MISSING")
+            conn.commit()
+            logger.info(f"[CARGOS_REPO] Cargo+Log creados atomicamente: {cargo_id} (log={log_id})")
+            return {"cargo_id": cargo_id, "log_id": log_id}
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            try:
+                if cursor is not None:
+                    cursor.close()
+            finally:
+                conn.close()
 
     def _select_cargo_con_historial(self, *, top_one: bool = False) -> str:
         """Proyecta cada evento desde la bitacora sin atribuir historia ambigua."""
@@ -713,19 +787,24 @@ class CargosLogRepository(SQLBaseRepository):
             ORDER BY Fecha DESC
         """
 
+        conn = None
+        cursor = None
         try:
             conn = self._get_connection()
-            cursor = conn.cursor()
+            cursor = conn.cursor(as_dict=True)
             cursor.execute(sql, (cargo_id,))
             rows = cursor.fetchall()
-            cursor.close()
-            conn.close()
-
             return [self._row_to_log_dict(row) for row in rows]
-
         except Exception as e:
             logger.error(f"[CARGOS_LOG_REPO] Error get_by_cargo: {e}")
             return []
+        finally:
+            try:
+                if cursor is not None:
+                    cursor.close()
+            finally:
+                if conn is not None:
+                    conn.close()
 
     async def get_ultimos_logs(self, limit: int = 50) -> List[Dict]:
         """Obtiene los últimos logs del sistema."""
@@ -734,19 +813,24 @@ class CargosLogRepository(SQLBaseRepository):
             ORDER BY Fecha DESC
         """
 
+        conn = None
+        cursor = None
         try:
             conn = self._get_connection()
-            cursor = conn.cursor()
+            cursor = conn.cursor(as_dict=True)
             cursor.execute(sql)
             rows = cursor.fetchall()
-            cursor.close()
-            conn.close()
-
             return [self._row_to_log_dict(row) for row in rows]
-
         except Exception as e:
             logger.error(f"[CARGOS_LOG_REPO] Error get_ultimos_logs: {e}")
             return []
+        finally:
+            try:
+                if cursor is not None:
+                    cursor.close()
+            finally:
+                if conn is not None:
+                    conn.close()
 
     async def contar_acciones_por_usuario(self, usuario_id: str) -> Dict[str, int]:
         """Cuenta las acciones realizadas por un usuario."""
@@ -757,19 +841,24 @@ class CargosLogRepository(SQLBaseRepository):
             GROUP BY Accion
         """
 
+        conn = None
+        cursor = None
         try:
             conn = self._get_connection()
-            cursor = conn.cursor()
+            cursor = conn.cursor(as_dict=True)
             cursor.execute(sql, (usuario_id,))
             rows = cursor.fetchall()
-            cursor.close()
-            conn.close()
-
-            return {row["Accion"]: row["count"] for row in rows if row["Accion"]}
-
+            return {row["Accion"]: row["count"] for row in rows if row.get("Accion")}
         except Exception as e:
             logger.error(f"[CARGOS_LOG_REPO] Error contar_acciones_por_usuario: {e}")
             return {}
+        finally:
+            try:
+                if cursor is not None:
+                    cursor.close()
+            finally:
+                if conn is not None:
+                    conn.close()
 
     def _row_to_log_dict(self, row: Dict) -> Optional[Dict]:
         """

@@ -294,19 +294,24 @@ class CargosService:
             "propuesto_por": usuario_id,
         }
 
-        await self.cargos_repo.crear_cargo(datos_cargo)
-
-        # Registrar en log
-        log_id = await self.log_repo.registrar_log(
-            cargo_id=cargo_id,
-            accion=AccionCargo.CREAR.value,
-            estatus_anterior="N/A",
-            estatus_nuevo=EstatusCargo.PENDIENTE.value,
-            usuario_id=usuario_id,
-            usuario_rol=usuario_rol,
-            comentario=comentario,
-            monto_al_momento=datos_cargo["monto_responsabilidad"]
-        )
+        try:
+            creado = await self.cargos_repo.crear_cargo_con_log(
+                datos_cargo,
+                log_repo=self.log_repo,
+                log_datos={
+                    "accion": AccionCargo.CREAR.value,
+                    "usuario_id": usuario_id,
+                    "usuario_rol": usuario_rol,
+                    "comentario": comentario,
+                    "monto_al_momento": datos_cargo["monto_responsabilidad"],
+                },
+            )
+        except ValueError as exc:
+            if str(exc) == "CARGO_ACTIVE_ALREADY_EXISTS":
+                raise CargoYaExisteError("Ya existe un cargo activo para esta responsabilidad.") from exc
+            raise
+        cargo_id = creado["cargo_id"]
+        log_id = creado["log_id"]
 
         logger.info(f"Propuesta de cargo creada: {cargo_id} por {usuario_id}")
 
