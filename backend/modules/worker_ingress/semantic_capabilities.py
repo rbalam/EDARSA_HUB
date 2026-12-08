@@ -837,6 +837,8 @@ _DEV_CONTEXT_PATH_OWNERSHIP: dict[str, frozenset[str]] = {
     "SEC_RBAC": frozenset({
         "backend/database/migrations/20261204_001_frente1_rbac_centro_control_superadmin_catalogos.sql",
         "backend/database/migrations/20261204_001_frente1_rbac_centro_control_superadmin_catalogos_rollback.sql",
+        "backend/database/migrations/20261207_001_rh_asistencia_validar_rbac_g3a.sql",
+        "backend/database/migrations/20261207_001_rh_asistencia_validar_rbac_g3a_rollback.sql",
     }),
     "FIN_DOCUMENT_EDITION": frozenset({
         "backend/database/migrations/20261204_002_fin_document_edition_g3b_persistence.sql",
