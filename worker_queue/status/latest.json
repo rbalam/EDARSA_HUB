@@ -4,31 +4,37 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "4960d067ada91fc3557b466d773a061c0df72d4d",
-  "generated_at_utc": "2026-12-08T22:31:04Z",
+  "generated_at_utc": "2026-12-08T22:32:41Z",
   "history": {
-    "done_total_local": 3397,
+    "done_total_local": 3398,
     "pending_total_local": 0,
     "processing_total_local": 0,
     "rejected_total_local": 1512,
-    "results_total_local": 1962
+    "results_total_local": 1963
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 39,
+      "age_seconds": 53,
+      "job_id": "SEM-REQUEST-3E527BFE723AA30429EDBDFE",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 136,
       "job_id": "SEM-REQUEST-3E8F6E8F6D1F52D2270D6CB3",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 63,
+      "age_seconds": 159,
       "job_id": "SEM-REQUEST-FB0588C595AB5361F36ACF90",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 195,
+      "age_seconds": 292,
       "job_id": "SEM-SEC_RBAC-SQL_READONLY_PROFILE_AUDIT-782B3F3353EC2BB43999",
       "reason": null,
       "state": "RESULT_READY"
@@ -42,15 +48,15 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 3,
+  "queue_result_ready_recent": 4,
   "queue_running": 0,
   "remote_development_sha": "4960d067ada91fc3557b466d773a061c0df72d4d",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-08T22:30:38Z",
-    "last_receive_utc": "2026-12-08T22:30:33Z",
-    "last_terminal_utc": "2026-12-08T22:30:25Z",
+    "last_cycle_utc": "2026-12-08T22:32:22Z",
+    "last_receive_utc": "2026-12-08T22:32:17Z",
+    "last_terminal_utc": "2026-12-08T22:31:47Z",
     "pid": "86",
     "runtime_fingerprint": {
       "active_worker_code_tree_sha": "83326fe0c7151844f6719b1f04c8ef5609451cca",
