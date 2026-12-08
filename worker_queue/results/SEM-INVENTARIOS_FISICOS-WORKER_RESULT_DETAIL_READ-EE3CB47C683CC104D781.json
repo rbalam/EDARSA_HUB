@@ -1,0 +1,216 @@
+{
+  "base_sha": "8f66ed0ef7a592df7a3fb1e1c2f1be8fe2936c71",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-08T05:38:37Z",
+  "execution_base_sha": "8f66ed0ef7a592df7a3fb1e1c2f1be8fe2936c71",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-INVENTARIOS_FISICOS-WORKER_RESULT_DETAIL_READ-EE3CB47C683CC104D781",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-08T05:39:06Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [],
+        "certification": "CERTIFIED_READ_ONLY",
+        "evidence_availability": {
+          "autonomous_engineering_evidence": "NOT_APPLICABLE",
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "qa_stress_evidence": "COMPLETE",
+          "repository_contract_evidence": "NOT_APPLICABLE",
+          "sql_readonly_evidence": "NOT_APPLICABLE",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "COMPLETE",
+        "evidence_summary": {
+          "qa_stress_check_count": 1
+        },
+        "evidence_truncated": false,
+        "failed_checks": [],
+        "files_changed": [],
+        "percent_complete": 100,
+        "production_touched": false,
+        "qa_stress_evidence": {
+          "checks": [
+            {
+              "action": "EXECUTE_SCENARIO",
+              "budgets": {
+                "max_duration_seconds": 10.0,
+                "max_error_rate": 0.01,
+                "max_memory_mb": 512.0,
+                "max_p95_latency_ms": 500.0,
+                "operations_per_tier_cap": 200,
+                "wave_concurrency": 4
+              },
+              "canonical_user_tiers": [
+                100,
+                1000,
+                10000,
+                50000,
+                100000,
+                250000,
+                500000,
+                1000000
+              ],
+              "certification_verdict": "CERTIFIED_ISOLATED_LOAD_PASS",
+              "completed_at_utc": "2026-12-08T05:35:12Z",
+              "emergency_stop_triggered": false,
+              "handoff_id": null,
+              "isolation_attestation": {
+                "attestation_sha256": "cb72cc89a771ed8142a905ce3e8149c20d972fb226e8e8496c7c0870cbbddb74",
+                "attested_at_utc": "2026-12-08T05:35:12Z",
+                "external_integrations_mode": "SYNTHETIC_MOCK_ONLY",
+                "git_branch": "Edarsahub_Desarrollo",
+                "isolated_verified": true,
+                "production_allowed": false,
+                "production_touched": false,
+                "schema": "edarsahub.qa-stress-isolation-attestation.v1",
+                "sql_database_name": "SYNTHETIC_LAB_MEMORY",
+                "sql_target_mode": "SYNTHETIC_IN_MEMORY",
+                "sql_writes_attempted": 0,
+                "synthetic_tenant_prefix": "SYNTH-CORP-",
+                "target_env": "SYNTHETIC_IN_MEMORY_LAB",
+                "violations": []
+              },
+              "production_allowed": false,
+              "production_touched": false,
+              "recovery_probe": {
+                "probe_errors": 0,
+                "probe_operations": 20,
+                "probe_p95_ms": 0.0061,
+                "recovery_verified": true,
+                "rss_mb_after_stop": 24.75
+              },
+              "requested_scenarios": [
+                100,
+                1000
+              ],
+              "saturation_diagnosis": null,
+              "schema": "edarsahub.qa-stress-isolated-load-result.v1",
+              "sql_writes_attempted": 0,
+              "started_at_utc": "2026-12-08T05:35:12Z",
+              "status": "PASS",
+              "summary_metrics": {
+                "breaking_point_tier": null,
+                "highest_tier_completed": 1000,
+                "max_sustainable_capacity": 1000,
+                "overall_elapsed_seconds": 0.0084,
+                "overall_error_rate": 0.0,
+                "peak_rss_mb": 24.75,
+                "tiers_executed": 2,
+                "total_confirmed_transactions": 300,
+                "total_e2e_processes": 300,
+                "total_failed_operations": 0,
+                "total_http_queries": 300,
+                "total_measured_operations": 300,
+                "total_network_bytes_simulated": 45020,
+                "total_sql_queries_real_db": 0,
+                "total_sql_queries_synthetic": 300
+              },
+              "synthetic_company_count": 2,
+              "tier_results": [
+                {
+                  "actual_measured_operations": 100,
+                  "cohort_scale_factor": 1.0,
+                  "elapsed_seconds": 0.0036,
+                  "error_rate": 0.0,
+                  "error_reasons": {},
+                  "failed_operations": 0,
+                  "latency_ms": {
+                    "max": 0.0456,
+                    "mean": 0.0077,
+                    "p50": 0.005,
+                    "p95": 0.025,
+                    "p99": 0.0355
+                  },
+                  "rss_mb": 24.75,
+                  "separated_metrics": {
+                    "attempted_transactions": 100,
+                    "authenticated_users": 100,
+                    "concurrent_users": 4,
+                    "confirmed_transactions": 100,
+                    "cpu_system_seconds": 0.001079,
+                    "cpu_user_seconds": 0.002148,
+                    "cpu_utilization_pct": 90.32,
+                    "e2e_processes": 100,
+                    "errors": 0,
+                    "http_queries": 100,
+                    "network_bytes_simulated": 14970,
+                    "ram_rss_mb": 24.75,
+                    "registered_users": 100,
+                    "sql_queries_real_db": 0,
+                    "sql_queries_synthetic": 100,
+                    "sql_saturation_pct": 0.0
+                  },
+                  "stop_reason": null,
+                  "stopped_early": false,
+                  "throughput_ops_per_sec": 27987.36,
+                  "virtual_users_target": 100
+                },
+                {
+                  "actual_measured_operations": 200,
+                  "cohort_scale_factor": 5.0,
+                  "elapsed_seconds": 0.0046,
+                  "error_rate": 0.0,
+                  "error_reasons": {},
+                  "failed_operations": 0,
+                  "latency_ms": {
+                    "max": 0.0284,
+                    "mean": 0.0063,
+                    "p50": 0.0047,
+                    "p95": 0.0165,
+                    "p99": 0.0272
+                  },
+                  "rss_mb": 24.75,
+                  "separated_metrics": {
+                    "attempted_transactions": 200,
+                    "authenticated_users": 200,
+                    "concurrent_users": 4,
+                    "confirmed_transactions": 200,
+                    "cpu_system_seconds": 0.000124,
+                    "cpu_user_seconds": 0.004484,
+                    "cpu_utilization_pct": 99.64,
+                    "e2e_processes": 200,
+                    "errors": 0,
+                    "http_queries": 200,
+                    "network_bytes_simulated": 30050,
+                    "ram_rss_mb": 24.75,
+                    "registered_users": 1000,
+                    "sql_queries_real_db": 0,
+                    "sql_queries_synthetic": 200,
+                    "sql_saturation_pct": 0.0
+                  },
+                  "stop_reason": null,
+                  "stopped_early": false,
+                  "throughput_ops_per_sec": 43244.53,
+                  "virtual_users_target": 1000
+                }
+              ]
+            }
+          ]
+        },
+        "quality_gate": "PASS",
+        "result_status": "READ_ONLY_COMPLETE",
+        "source_completed_at_utc": "2026-12-08T05:35:13Z",
+        "source_job_id": "SEM-REQUEST-43E2026C50D2C5D5EAAEC702",
+        "source_terminal": true,
+        "tests": "PASS",
+        "work_completion": "COMPLETE"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-08T05:38:36Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
