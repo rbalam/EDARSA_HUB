@@ -1,0 +1,63 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "backend/modules/comercial/adapters.py",
+          "backend/modules/comercial/queries/mpro.py",
+          "backend/modules/comercial/queries/softrestaurant.py",
+          "backend/modules/comercial/routes.py",
+          "backend/modules/comercial/service.py",
+          "backend/core/unidades_service.py",
+          "backend/core/empresa_resolver.py",
+          "backend/core/corporate_filters/",
+          "backend/tests/test_bos_v1_commercial_fallback_integrity.py",
+          "backend/tests/test_bos_v1_unit_guardrail.py"
+        ],
+        "search_terms": [
+          "UnidadesService",
+          "_resolver_empresa_id_desde_alias",
+          "_resolver_codigo_sucursal_mpro",
+          "_build_sucursal_filter_sr",
+          "_dashboard_unit_resolution_sucursal",
+          "_mapear_codigo_a_unidad_negocio_pk",
+          "resolve",
+          "fail_closed",
+          "empresa_id",
+          "unidad_negocio",
+          "fallback",
+          "allowed",
+          "rbac"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-B14BD4538937578192D6D0D8",
+  "mode": "READ_ONLY",
+  "objective": "Preparar evidencia técnica complementaria y acotada para HO-BOSV1QUALITY-COMERCIAL-2B875CF42F286ACD: identificar contratos de resolutores canónicos, filtros empresa/unidad, fallbacks y puntos de integración en los cinco archivos ya identificados y sus helpers y pruebas; no repetir búsqueda general de literales, no mutar, no LIVE. Entregar evidencia para diseño de cambios y pruebas negativas de aislamiento.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL",
+    "conflict_domains": [
+      "COMERCIAL"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
