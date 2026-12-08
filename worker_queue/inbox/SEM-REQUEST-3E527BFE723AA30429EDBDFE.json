@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/modules/",
+          "frontend/src/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "margen",
+          "margenes",
+          "configuracion",
+          "usuario",
+          "costos"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-3E527BFE723AA30429EDBDFE",
+  "mode": "READ_ONLY",
+  "objective": "Localizar y auditar contratos existentes del flujo de configuración de usuario del módulo Costos y Márgenes: rutas frontend/backend, servicios/repositorios y pruebas asociadas. Solo lectura; identificar archivos reales, ownership, validaciones RBAC y persistencia SQL existentes. No modificar ni ejecutar migraciones.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_MARGENES",
+    "conflict_domains": [
+      "FIN_MARGENES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
