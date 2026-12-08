@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "include_handoff_triage": true
+      },
+      "type": "autonomous_engineering_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F845AD2AC439255C0C7FEE78",
+  "mode": "READ_ONLY",
+  "objective": "Diagnosticar el handoff existente HO-BOSV1QUALITY-WORKERCONTROLP-0A9F0BC60FED4936 y determinar ruta canónica de resolución técnica para recuperar bloques fuente no sensibles bajo ownership COMERCIAL, reutilizando auditoría SEM-REQUEST-B14BD4538937578192D6D0D8. No repetir auditorías, no crear capacidades paralelas, no modificar código ni permisos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
