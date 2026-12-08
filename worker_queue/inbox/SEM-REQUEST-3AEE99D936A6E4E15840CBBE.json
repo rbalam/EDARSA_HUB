@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/modules/finanzas/tesoreria.py"
+        ],
+        "search_terms": [
+          "presupuesto",
+          "programacion",
+          "conciliacion",
+          "saldo",
+          "disponibilidad",
+          "ocr",
+          "simulado",
+          "TODO",
+          "banco",
+          "autorizacion"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-3AEE99D936A6E4E15840CBBE",
+  "mode": "READ_ONLY",
+  "objective": "Tras certificacion P0 y PPD, localizar contratos de tesoreria existentes para programacion, presupuesto, disponibilidad, conciliacion, confirmacion bancaria y OCR simulado reportado por AGY; identificar puntos de integracion P1 sin volver a auditar las implementaciones certificadas, sin escrituras SQL ni pagos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FINANZAS_CXP",
+    "conflict_domains": [
+      "FINANZAS_CXP"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
