@@ -1,0 +1,104 @@
+{
+  "base_sha": "e732b4e97704623de4bfacb22e3ad7b02dc190ce",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-08T03:09:28Z",
+  "execution_base_sha": "e732b4e97704623de4bfacb22e3ad7b02dc190ce",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-AE98FD3C7E82A3F2DA11D0DB",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-08T03:09:32Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.integrations_runtime",
+            "connections": [],
+            "file_sha256": "71140631cb17757b40ddb987e4e7e3ea03e7abc593f15912688c0bfb7414de50",
+            "helpers": [],
+            "imports": [
+              "datetime",
+              "json",
+              "re",
+              "rest_pagination",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "restaurant_guid"
+            ],
+            "path": "backend/modules/integrations_runtime/toast_orders.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "71140631cb17757b40ddb987e4e7e3ea03e7abc593f15912688c0bfb7414de50",
+            "size_bytes": 3917,
+            "symbols": [
+              "_invalid_constant",
+              "_restaurant_guid",
+              "_unique_object",
+              "_utc",
+              "_wire_date",
+              "collect_toast_orders",
+              "fetch_normalized"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.integrations_runtime",
+            "connections": [],
+            "file_sha256": "d0e0be05d1f163344bdce0259827827f68f3adbd7116bc9775c53c1321c77f31",
+            "helpers": [],
+            "imports": [
+              "re",
+              "rest_request_policy",
+              "toast_orders",
+              "urllib.parse"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "restaurant_guid"
+            ],
+            "path": "backend/modules/integrations_runtime/toast_orders_pagination.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "d0e0be05d1f163344bdce0259827827f68f3adbd7116bc9775c53c1321c77f31",
+            "size_bytes": 6325,
+            "symbols": [
+              "_target_page",
+              "collect_scoped_toast_orders",
+              "fetch",
+              "toast_has_next"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "e732b4e97704623de4bfacb22e3ad7b02dc190ce",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 2,
+          "scanned_files": 15,
+          "skipped_sensitive": 8
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-08T03:09:28Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
