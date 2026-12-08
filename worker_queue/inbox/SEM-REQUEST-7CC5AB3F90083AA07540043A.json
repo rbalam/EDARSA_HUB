@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/fase2_operativo/",
+          "backend/modules/inventarios/",
+          "backend/tests/",
+          "frontend/src/"
+        ],
+        "search_terms": [
+          "inventarios",
+          "provisionales",
+          "aclaraciones",
+          "envio_automatico",
+          "Scheduler_InventariosProcesados",
+          "resync_inventarios_fisicos",
+          "auditoria",
+          "notificaciones"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-7CC5AB3F90083AA07540043A",
+  "mode": "READ_ONLY",
+  "objective": "Auditoria diferencial READ_ONLY de regresion historica: envio automatico de inventarios y ciclo de aclaraciones en V1.0. Comparar implementacion historica y HEAD actual, ubicar scheduler/disparador/contratos/persistencia/destinatarios/estados/respuesta-seguimiento-cierre/notificaciones/RBAC/idempotencia y pruebas. No repetir suites certificadas, no modificar codigo ni datos ni scheduler y no tocar Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INVENTARIOS_FISICOS",
+    "conflict_domains": [
+      "INVENTARIOS_FISICOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
