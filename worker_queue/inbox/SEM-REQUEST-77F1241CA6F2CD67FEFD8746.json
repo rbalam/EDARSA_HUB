@@ -1,0 +1,65 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "        return {\"proof_verified\": True, \"execution_allowed\": False,\n                \"package_digest\": stored_digest, \"scope_digest\": digest,\n                \"gate_id\": doc[\"gate_id\"], \"production_allowed\": False}\n    except (GateAuthorizationError, TypeError, ValueError, KeyError, AttributeError) as exc:\n        return {\"proof_verified\": False, \"execution_allowed\": False,\n                \"reason\": str(exc), \"production_allowed\": False}",
+      "path": "tools/mirror_sync/worker_lifecycle_recovery.py",
+      "replacement": "        gates_by_id = {str(g[\"gate_id\"]).strip(): g for g in package[\"gates\"]}\n        lineage_basis = {\n            \"base_sha\": doc[\"base_head_sha\"],\n            \"protected_paths\": sorted(set(scope[\"allowed_paths\"]) | set(doc[\"verification_tests\"])),\n            \"gates\": [\n                {\n                    \"gate_id\": gid,\n                    \"job_id\": jid,\n                    \"mutation_class\": str(gates_by_id[gid].get(\"mutation_class\") or \"READ_ONLY\").strip().upper(),\n                    \"next_gate_ids\": list(gates_by_id[gid].get(\"next_gate_ids\") or []),\n                    \"action_paths\": sorted({\n                        str(a[\"path\"]).strip().lstrip(\"./\")\n                        for a in gates_by_id[gid][\"job_template\"].get(\"actions\", [])\n                    }),\n                }\n                for gid, jid in zip(summary[\"execution_order\"], summary[\"job_ids\"])\n            ],\n        }\n        return {\"proof_verified\": True, \"execution_allowed\": False,\n                \"package_digest\": stored_digest, \"scope_digest\": digest,\n                \"gate_id\": doc[\"gate_id\"], \"lineage_basis\": lineage_basis,\n                \"production_allowed\": False}\n    except (GateAuthorizationError, TypeError, ValueError, KeyError, AttributeError) as exc:\n        return {\"proof_verified\": False, \"execution_allowed\": False,\n                \"reason\": str(exc), \"production_allowed\": False}\n\n\ndef inspect_signed_package_successor_lineage(\n    authorization_ref: str, *, domain: str, successor_gate_id: str,\n    repo_root: Path, state_root: Path, identity_resolver: Any = None,\n    now_utc: datetime | None = None,\n) -> dict[str, Any]:\n    \"\"\"Compose proof and lineage diagnostics from the same verified package snapshot.\n\n    This phase handles only a linear prefix of code-mutation predecessors.\n    Other graph shapes and read-only predecessors require separate verification.\n    No result of this function is a dispatch grant.\n    \"\"\"\n    def deny(reason: str) -> dict[str, Any]:\n        return {\"lineage_verified\": False, \"execution_allowed\": False,\n                \"reason\": reason, \"production_touched\": False}\n\n    proof = inspect_signed_gate_package_proof(\n        authorization_ref, domain=domain, state_root=state_root,\n        identity_resolver=identity_resolver, now_utc=now_utc,\n    )\n    if proof.get(\"proof_verified\") is not True:\n        return deny(str(proof.get(\"reason\") or \"PACKAGE_PROOF_INVALID\"))\n    try:\n        basis = proof[\"lineage_basis\"]\n        gates = basis[\"gates\"]\n        gate_ids = [g[\"gate_id\"] for g in gates]\n        if successor_gate_id not in gate_ids:\n            return deny(\"PACKAGE_SUCCESSOR_NOT_SIGNED\")\n        for i, gate in enumerate(gates):\n            if gate[\"next_gate_ids\"] != gate_ids[i + 1:i + 2]:\n                return deny(\"PACKAGE_LINEAR_LINEAGE_REQUIRED\")\n        predecessors = {}\n        for gate in gates[:gate_ids.index(successor_gate_id)]:\n            if gate[\"mutation_class\"] != \"CODE_MUTATION\" or not gate[\"action_paths\"]:\n                return deny(\"PACKAGE_PREDECESSOR_EVIDENCE_TYPE_NOT_SUPPORTED\")\n            predecessors[gate[\"job_id\"]] = set(gate[\"action_paths\"])\n        target_sha = subprocess.check_output(\n            [\"git\", \"-C\", str(repo_root), \"rev-parse\", \"HEAD\"],\n            text=True, timeout=10,\n        ).strip()\n        lineage = verify_certified_package_lineage(\n            repo_root=repo_root, state_root=state_root,\n            base_sha=basis[\"base_sha\"], target_sha=target_sha,\n            protected_paths=set(basis[\"protected_paths\"]), predecessor_paths=predecessors,\n        )\n        if lineage.get(\"verified\") is not True:\n            return deny(str(lineage.get(\"reason\") or \"PACKAGE_LINEAGE_UNVERIFIABLE\"))\n        return {\"lineage_verified\": True, \"execution_allowed\": False,\n                \"package_digest\": proof[\"package_digest\"], \"target_sha\": target_sha,\n                \"successor_gate_id\": successor_gate_id,\n                \"predecessor_job_ids\": list(predecessors),\n                \"verified_commits\": lineage[\"verified_commits\"], \"production_touched\": False}\n    except (OSError, ValueError, TypeError, KeyError, AttributeError, subprocess.SubprocessError):\n        return deny(\"PACKAGE_LINEAGE_UNVERIFIABLE\")",
+      "source_sha256": "62e24173a1e237efac759a221354bd0af67a2b3f597a099c0afeb04fd8a3f589",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    # 8. Inspection exposes bound package & digest",
+      "path": "backend/tests/test_worker_authorization_consent_bridge_g1.py",
+      "replacement": "    # P3A: predecessor identifiers and protected paths are derived from the verified snapshot.\n    basis = valid_proof[\"lineage_basis\"]\n    assert basis[\"base_sha\"] == head_sha\n    assert basis[\"gates\"][0][\"job_id\"] == \"JOB-AAP06C1-G1\"\n    assert basis[\"gates\"][0][\"action_paths\"] == [\"backend/modules/demo_target.py\"]\n    assert \"backend/tests/test_demo_target.py\" in basis[\"protected_paths\"]\n\n    def inspect_lineage(gate_id):\n        return lr.inspect_signed_package_successor_lineage(\n            \"GO-AAP06C1-PKG-E2E-20261127\", domain=\"COMERCIAL_POS\",\n            successor_gate_id=gate_id, repo_root=repo, state_root=qroot,\n            identity_resolver=resolve_proof_identity, now_utc=proof_granted,\n        )\n\n    initial = inspect_lineage(\"AAP06C1-G1\")\n    assert initial[\"lineage_verified\"] is True\n    assert initial[\"execution_allowed\"] is False\n    assert initial[\"predecessor_job_ids\"] == []\n    assert initial[\"target_sha\"] == head_sha\n    missing = inspect_lineage(\"AAP06C1-G2\")\n    assert missing[\"lineage_verified\"] is False\n    assert missing[\"reason\"] == \"PACKAGE_PREDECESSOR_NOT_CERTIFIED\"\n    assert missing[\"execution_allowed\"] is False\n    unknown = inspect_lineage(\"UNKNOWN-GATE\")\n    assert unknown[\"lineage_verified\"] is False\n    assert unknown[\"reason\"] == \"PACKAGE_SUCCESSOR_NOT_SIGNED\"\n\n    # 8. Inspection exposes bound package & digest",
+      "source_sha256": "6a92b12e378e60765e32cd09549fbe343caceac93ba26599ddaeadedc1fa5f32",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-WK70-AAP-06C2-P3A-SIGNED-LINEAGE-BINDING-R1",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_lifecycle_recovery.py",
+        "backend/tests/test_worker_authorization_consent_bridge_g1.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_authorization_consent_bridge_g1.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-77F1241CA6F2CD67FEFD8746",
+  "mode": "MUTATION",
+  "objective": "AAP-06C2 P3A: preparar composición diagnóstica de prueba firmada y linaje canónico, derivando identificadores y rutas de predecesores del mismo paquete verificado. Acotar a prefijo lineal de mutaciones de código, proteger también archivos de pruebas, rechazar sucesor ajeno y evidencia terminal ausente. No autorizar despacho ni cerrar incidente SEC_RBAC.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_INGRESS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_INGRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
