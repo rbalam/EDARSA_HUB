@@ -1,0 +1,55 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/modules/finanzas/cuentas_por_pagar.py",
+          "backend/modules/finanzas/payment_executor/producer.py",
+          "frontend/src/components/finanzas/FinanzasCuentasPorPagar.jsx",
+          "frontend/src/pages/Finanzas.js",
+          "backend/tests/test_finanzas_cxp_consulta_m4.py"
+        ],
+        "search_terms": [
+          "decision",
+          "decisiones",
+          "complemento",
+          "saldo_insoluto",
+          "presupuesto",
+          "programacion",
+          "conciliacion",
+          "PPD",
+          "authorization",
+          "canView"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-CB701EF76E8DB3E88220155E",
+  "mode": "READ_ONLY",
+  "objective": "Verificar brechas de integracion Consulta CxP certificada con Decisiones de Pago: contratos de autorizacion, presupuesto, PPD, conciliacion, programacion, estados y tests. Reutilizar gates offline certificados; no repetir auditoria SQL ni ejecutar pagos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FINANZAS_CXP",
+    "conflict_domains": [
+      "FINANZAS_CXP"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
