@@ -236,15 +236,12 @@ class InventariosDetectorJob:
                     self.stats["errores_servidor"] = self.stats.get("errores_servidor", 0) + 1
             
             # 5. Determinar status final
-            # success: al menos 1 procesado exitosamente
-            # partial: hubo intentos pero todos fallaron
-            # error: fallo crítico (no llegó a procesar)
-            if self.stats["inventarios_procesados"] > 0:
-                final_status = "success"
-            elif self.stats["inventarios_detectados"] > 0:
+            # success: sin errores de análisis ni de servidor (incluso si solo hubo duplicados ya procesados)
+            # partial: hubo errores parciales
+            if self.stats["inventarios_error"] > 0 or self.stats.get("errores_servidor", 0) > 0:
                 final_status = "partial"
             else:
-                final_status = "success"  # No había nada que procesar
+                final_status = "success"
             
             # 6. Finalizar log (SIEMPRE se ejecuta)
             await self.job_logger.finish_execution(
@@ -543,6 +540,8 @@ class InventariosDetectorJob:
                         "system_type": label,
                         "source": "EDARSAHUB_SYNC",
                         "sucursal": final.get('sucursal', ''),
+                        "unidad_negocio_codigo": str(final.get('unidad_negocio_codigo') or '').strip(),
+                        "unidad_negocio_pk": str(final.get('unidad_negocio_pk') or '').strip(),
                         "comentario_inicial": inicial.get('comentario', ''),
                         "comentario_final": final.get('comentario', ''),
                         "folio_inicial": folio_inicial,
@@ -686,9 +685,15 @@ class InventariosDetectorJob:
             # Importar el core de análisis
             from core.inventory_analysis_core import InventoryAnalysisCore, InventoryAnalysisParams
             
-            # Preparar parámetros
+            # Preparar parámetros (con unidad canónica cuando está disponible)
+            meta = inv.metadata if isinstance(inv.metadata, dict) else {}
+            unidad_token = (
+                str(meta.get('unidad_negocio_codigo') or meta.get('unidad_negocio_pk') or '').strip()
+                or None
+            )
             params = InventoryAnalysisParams(
                 server_id=servidor['id'],
+                unidad=unidad_token,
                 sucursal=clave.sucursal_id or servidor.get('name', ''),
                 almacen=inv.almacen_nombre,
                 almacenes=[inv.almacen_nombre],
@@ -708,7 +713,8 @@ class InventariosDetectorJob:
             if resultado.get('error'):
                 raise Exception(resultado.get('message', 'Error en análisis'))
             
-            results = resultado.get('results', [])
+            raw_data = resultado.get('data')
+            results = raw_data if isinstance(raw_data, list) else (resultado.get('results') or [])
             productos_con_diferencia = [r for r in results if abs(float(r.get('Diferencia_Cantidad', 0) or 0)) > 0.001]
             
             logger.info(f"[INVENTARIOS_DETECTOR] Análisis completado: {len(productos_con_diferencia)} diferencias")
@@ -862,8 +868,42 @@ class InventariosDetectorJob:
                 "detalle": "\n".join(detalle_lineas)
             }
             
+            sent_keys = getattr(self, '_sent_email_keys', None)
+            if sent_keys is None:
+                sent_keys = set()
+                self._sent_email_keys = sent_keys
+            if alerta['id'] in sent_keys:
+                logger.info(f"[INVENTARIOS_DETECTOR] Email ya enviado en ejecución actual (idempotente): {alerta['id']}")
+                return
+
             result = await send_critical_alert_email(alerta, attachments=attachments)
+            if isinstance(result, dict) and result.get('success'):
+                sent_keys.add(alerta['id'])
             logger.info(f"[INVENTARIOS_DETECTOR] Email análisis inventario: {result}")
+
+            try:
+                from modules.fase2_operativo.services.notification_service import get_notification_service
+                notif_svc = get_notification_service(self.db)
+                recipients = result.get('recipients') if isinstance(result, dict) else None
+                dest_label = ','.join(recipients) if isinstance(recipients, list) and recipients else 'ALERT_EMAIL_TO'
+                await notif_svc.registrar_evento_workflow(
+                    tipo_evento='INVENTARIO_ANALISIS_AUTO_EMAIL',
+                    workflow_id=workflow_id or alerta['id'],
+                    tarea_id=None,
+                    asunto=alerta['titulo'],
+                    mensaje=f"Folio {inv.clave.folio_inventario}: {len(productos_diferencia)} diferencias ()",
+                    destinatario=dest_label,
+                    estado='enviado' if (isinstance(result, dict) and result.get('success')) else 'fallido',
+                    metadata={
+                        'alerta_id': alerta['id'],
+                        'folio_inventario': inv.clave.folio_inventario,
+                        'almacen': inv.almacen_nombre,
+                        'total_diferencias': len(productos_diferencia),
+                        'valor_total': valor_total,
+                    },
+                )
+            except Exception as log_err:
+                logger.warning(f"[INVENTARIOS_DETECTOR] No se pudo registrar bitácora de email: {log_err}")
             
         except Exception as e:
             logger.error(f"[INVENTARIOS_DETECTOR] Error enviando email de análisis: {e}")

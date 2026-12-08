@@ -44,6 +44,8 @@ class InventoryAnalysisParams(BaseModel):
     
     # Identificación
     server_id: str
+    unidad: Optional[str] = None
+    unidad_id: Optional[str] = None
     sucursal: Optional[str] = None
     almacen: Optional[str] = None
     almacenes: list = Field(default_factory=list)
@@ -78,7 +80,7 @@ class InventoryAnalysisParams(BaseModel):
     
     def to_report_params(self) -> Dict[str, Any]:
         """Convierte a formato Dict compatible con el endpoint."""
-        return {
+        payload = {
             'server_id': self.server_id,
             'sucursal': self.sucursal,
             'almacen': self.almacen,
@@ -96,6 +98,83 @@ class InventoryAnalysisParams(BaseModel):
             'subfamilias': self.subfamilias,
             'agrupar_insumos': self.agrupar_insumos,
         }
+        if self.unidad:
+            payload['unidad'] = self.unidad
+        if self.unidad_id:
+            payload['unidad_id'] = self.unidad_id
+        return payload
+
+
+def _resolve_canonical_unidad_scope(params: InventoryAnalysisParams):
+    """
+    Resuelve la unidad de negocio canónica desde dbo.Unidades_Negocio.
+    Fail-closed en servidores compartidos (MPRO) si la sucursal/unidad es ambigua.
+    """
+    from types import SimpleNamespace
+
+    def _norm(val: Any) -> str:
+        return str(val or '').strip().lower()
+
+    unidades = []
+    try:
+        unidades = UnidadesService.get_all(solo_activas=True) or []
+    except Exception as exc:
+        logging.warning(f"[Core Service] No se pudo consultar UnidadesService: {exc}")
+        unidades = []
+
+    token = _norm(params.unidad or params.unidad_id)
+    target_srv = _norm(params.server_id)
+    target_suc = _norm(params.sucursal)
+
+    def _to_scope(u: Dict[str, Any]):
+        return SimpleNamespace(
+            unidad_pk=str(u.get('id') or u.get('unidad_negocio_pk') or '').strip(),
+            unidad_codigo=str(u.get('codigo') or '').strip(),
+            server_id=str(u.get('server_id') or params.server_id or '').strip(),
+            sucursal_origen_id=(str(u.get('sucursal_origen_id') or '').strip() or None),
+            system_type=str(u.get('system_type') or '').strip(),
+            nombre=str(u.get('nombre') or '').strip(),
+        )
+
+    if token:
+        for u in unidades:
+            if token in {
+                _norm(u.get('id')),
+                _norm(u.get('unidad_negocio_pk')),
+                _norm(u.get('codigo')),
+                _norm(u.get('nombre')),
+            }:
+                return _to_scope(u)
+
+    by_server = [u for u in unidades if _norm(u.get('server_id')) == target_srv]
+    if len(by_server) == 1:
+        return _to_scope(by_server[0])
+
+    if len(by_server) > 1:
+        if target_suc:
+            matches = [
+                u for u in by_server
+                if target_suc in {
+                    _norm(u.get('sucursal_origen_id')),
+                    _norm(u.get('codigo')),
+                    _norm(u.get('nombre')),
+                }
+            ]
+            if len(matches) == 1:
+                return _to_scope(matches[0])
+        raise HTTPException(
+            status_code=400,
+            detail={
+                'code': 'MPRO_CANONICAL_UNIT_REQUIRED',
+                'message': (
+                    'Servidor compartido requiere unidad o sucursal canónica inequívoca '
+                    'desde dbo.Unidades_Negocio.'
+                ),
+                'source': 'EDARSAHUB_SQL_CANONICAL',
+            },
+        )
+
+    return None
 
 
 # =============================================================================
@@ -160,18 +239,38 @@ class InventoryAnalysisCore:
         # Importar la referencia al endpoint
         # NOTA: Import tardío para evitar circular imports
         try:
-            from server import _inventory_analysis_endpoint_ref
-            
-            if _inventory_analysis_endpoint_ref is None:
-                raise ImportError("Referencia al endpoint no inicializada")
-            
-            # Llamar al endpoint directamente (sin HTTP)
-            # El endpoint espera (report_params, current_user)
-            result = await _inventory_analysis_endpoint_ref(
-                report_params=report_params,
-                current_user=self._mock_user
-            )
-            
+            import server as _server_mod
+
+            unidad_scope = _resolve_canonical_unidad_scope(params)
+            resolved_server_id = str(
+                (unidad_scope.server_id if unidad_scope is not None else None)
+                or params.server_id
+                or ''
+            ).strip()
+            report_params['server_id'] = resolved_server_id
+            if unidad_scope is not None:
+                if unidad_scope.unidad_codigo:
+                    report_params['unidad'] = unidad_scope.unidad_codigo
+                if unidad_scope.sucursal_origen_id:
+                    report_params['sucursal_id'] = unidad_scope.sucursal_origen_id
+
+            internal_ref = getattr(_server_mod, '_inventory_analysis_internal_ref', None)
+            if internal_ref is not None:
+                result = await internal_ref(
+                    report_params=report_params,
+                    server_id=resolved_server_id,
+                    unidad_scope=unidad_scope,
+                    access_context=None,
+                )
+            else:
+                endpoint_ref = getattr(_server_mod, '_inventory_analysis_endpoint_ref', None)
+                if endpoint_ref is None:
+                    raise ImportError("Referencia al endpoint no inicializada")
+                result = await endpoint_ref(
+                    report_params=report_params,
+                    current_user=self._mock_user,
+                )
+
             logging.info(f"[Core Service] Análisis completado. Registros: {result.get('count', 0)}")
             return result
             
