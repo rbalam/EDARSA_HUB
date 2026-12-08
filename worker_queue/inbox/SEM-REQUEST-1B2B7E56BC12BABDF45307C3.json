@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-B83FD5F3ABE3CF80AE451ADD"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-1B2B7E56BC12BABDF45307C3",
+  "mode": "READ_ONLY",
+  "objective": "Recuperar evidencia terminal exacta de la remediación CxP Consulta R2.1 ya INTEGRATED, job SEM-REQUEST-B83FD5F3ABE3CF80AE451ADD, commit 1ebf553ab8b3873bb0cb8d01b0a3ff4073b476ce. Identificar pruebas ejecutadas y evidencia de certificación pendiente; no repetir pruebas ni modificación, no emitir certificación nueva sin atestación, preservar Decisión de Pago. Extraer solo evidencia existente para aceptación empresarial.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FINANZAS_CXP",
+    "conflict_domains": [
+      "FINANZAS_CXP"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
