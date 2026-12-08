@@ -4,83 +4,101 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "1f66bd733acefe68af3192751ec60cf6e737fa92",
-  "generated_at_utc": "2026-12-08T01:39:40Z",
+  "generated_at_utc": "2026-12-08T01:41:24Z",
   "history": {
-    "done_total_local": 3290,
-    "pending_total_local": 0,
-    "processing_total_local": 0,
+    "done_total_local": 3291,
+    "pending_total_local": 1,
+    "processing_total_local": 1,
     "rejected_total_local": 1508,
-    "results_total_local": 1851
+    "results_total_local": 1852
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 221,
+      "age_seconds": 13,
+      "job_id": "SEM-REQUEST-490B7A71DBFB94CF5B79D4F8",
+      "reason": null,
+      "state": "PENDING"
+    },
+    {
+      "age_seconds": 325,
       "job_id": "SEM-BOS.V1.QUALITY-DEVELOPMENT_MUTATION_BOUNDED-3954C2938652A4FD62E4",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 309,
+      "age_seconds": 413,
       "job_id": "SEM-INVENTARIOS_FISICOS-DEVELOPMENT_MUTATION_BOUNDED-35A32869949117FFC6D8",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 91,
+      "age_seconds": 195,
       "job_id": "SEM-INVENTARIOS_FISICOS-DEVELOPMENT_MUTATION_BOUNDED-A0725701E5F41D0BC6DA",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 209,
+      "age_seconds": 313,
       "job_id": "SEM-INVENTARIOS_FISICOS-DEVELOPMENT_MUTATION_BOUNDED-E1A5700D104BC34C102B",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2113,
+      "age_seconds": 2217,
       "job_id": "SEM-REQUEST-0DA432ADB254BA7278C7DBA7",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1521,
+      "age_seconds": 1625,
       "job_id": "SEM-REQUEST-13EDE060460917AE55340F15",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1587,
+      "age_seconds": 1691,
       "job_id": "SEM-REQUEST-36252D0E90F15958673E10FA",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 88,
+      "age_seconds": 192,
       "job_id": "SEM-REQUEST-73E82FEAF365C57A534B9900",
       "reason": null,
       "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 65,
+      "job_id": "SEM-REQUEST-A8A5175988B8EC066D7926AB",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 14,
+      "job_id": "SEM-INVENTARIOS_FISICOS-DEVELOPMENT_MUTATION_BOUNDED-EA473F9391F5017C0F36",
+      "reason": null,
+      "state": "RUNNING"
     }
   ],
   "local_development_sha": "1f66bd733acefe68af3192751ec60cf6e737fa92",
-  "oldest_pending_age_seconds": 0,
+  "oldest_pending_age_seconds": 13,
   "production_touched": false,
   "queue_blocked": 0,
-  "queue_depth": 0,
+  "queue_depth": 2,
   "queue_done_local_recent": 0,
-  "queue_pending": 0,
+  "queue_pending": 1,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 8,
-  "queue_running": 0,
+  "queue_result_ready_recent": 9,
+  "queue_running": 1,
   "remote_development_sha": "1f66bd733acefe68af3192751ec60cf6e737fa92",
   "runtime": {
-    "current_job_id": null,
+    "current_job_id": "SEM-INVENTARIOS_FISICOS-DEVELOPMENT_MUTATION_BOUNDED-EA473F9391F5017C0F36",
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-08T01:39:24Z",
-    "last_receive_utc": "2026-12-08T01:39:19Z",
-    "last_terminal_utc": "2026-12-08T01:38:11Z",
+    "last_cycle_utc": "2026-12-08T01:40:48Z",
+    "last_receive_utc": "2026-12-08T01:41:20Z",
+    "last_terminal_utc": "2026-12-08T01:40:18Z",
     "pid": "718794",
     "runtime_fingerprint": {
       "active_worker_code_tree_sha": "4b5d6e93eb7b15825e47c853dd347271af93560b",
