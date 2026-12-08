@@ -165,6 +165,10 @@ _G3_AUDIT_CONTEXT_PATHS: dict[str, frozenset[str]] = {
         "backend/routes/portal_proveedores.py",
         "backend/routes/portal_proveedores_repository_sql.py",
     }),
+    "CONEXIONES_COMUNICACIONES": frozenset({
+        "backend/core/server_registry.py",
+        "backend/server.py",
+    }),
 }
 _G3_DENIED = {
     ".git", ".env", ".venv", "venv",
@@ -828,8 +832,10 @@ _DEV_CONTEXT_PATH_OWNERSHIP: dict[str, frozenset[str]] = {
         "backend/database/migrations/20260930_001_logistica_multimodal_foundation_rollback.sql",
     }),
     "CONEXIONES_COMUNICACIONES": frozenset({
+        "backend/core/server_registry.py",
         "backend/database/migrations/20260909_002_communications_queue_rbac.sql",
         "backend/database/migrations/20260909_002_communications_queue_rbac_rollback.sql",
+        "backend/server.py",
     }),
     "RH": frozenset({
         "backend/database/migrations/20261128_002_rh_integridad_case_access.sql",
