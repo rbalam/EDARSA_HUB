@@ -182,6 +182,10 @@ async def _send_llm(
     texto: str,
     system_message: str = SYSTEM_PROMPT,
 ) -> str:
+    # P0: no authoritative classification, model scope or budget resolver yet.
+    # Do not access credentials, provider history or transport until certified.
+    raise LLMProviderError("IA_INFERENCE_ROUTE_REQUIRED")
+
     from emergentintegrations.llm.chat import (
         LlmChat,
         UserMessage,
