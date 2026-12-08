@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-2BB366E7314E08B92ED89444"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-A5E28D6EFAEBAAF30CE9E029",
+  "mode": "READ_ONLY",
+  "objective": "Recuperar exclusivamente evidencia detallada del resultado terminal ya certificado SEM-REQUEST-2BB366E7314E08B92ED89444, especialmente triage de asignacion y plan tecnico de los dos handoffs existentes; no repetir diagnostico ni modificar codigo o Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_ARCHITECTURE",
+    "conflict_domains": [
+      "BOS_ARCHITECTURE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
