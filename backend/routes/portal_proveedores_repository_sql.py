@@ -12,7 +12,16 @@ Usa tablas canónicas:
 """
 
 from typing import Optional, Dict, List, Any
+import hashlib
 import logging
+import re
+from datetime import datetime
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
+from uuid import UUID
+
+from fastapi import HTTPException, UploadFile
+from lxml import etree as ET
 
 logger = logging.getLogger(__name__)
 
@@ -306,6 +315,702 @@ async def list_supplier_invoices(supplier_id: str, status: Optional[str] = None,
 async def get_supplier_invoice(invoice_id: str, supplier_id: str) -> Optional[Dict[str, Any]]:
     rows = await list_supplier_invoices(str(supplier_id), limit=500)
     return next((i for i in rows if str(i.get("id")) == str(invoice_id)), None)
+
+
+def _xml_decimal(value: Optional[str], field: str) -> Decimal:
+    try:
+        result = Decimal(str(value or "0").strip())
+        if not result.is_finite():
+            raise InvalidOperation
+        return result
+    except (InvalidOperation, ValueError) as exc:
+        raise HTTPException(status_code=422, detail=f"CFDI {field} monetario inválido") from exc
+
+
+def parse_cfdi_xml(xml_bytes: bytes) -> Dict[str, Any]:
+    if not isinstance(xml_bytes, bytes) or not xml_bytes:
+        raise HTTPException(status_code=400, detail="XML vacío")
+    if len(xml_bytes) > 5 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="XML excede el límite permitido")
+
+    xml_payload = xml_bytes[3:] if xml_bytes.startswith(b"\xef\xbb\xbf") else xml_bytes
+    parser = ET.XMLParser(resolve_entities=False, no_network=True, load_dtd=False, recover=False, huge_tree=False)
+    try:
+        root = ET.fromstring(xml_payload, parser=parser)
+    except (ET.XMLSyntaxError, ValueError) as exc:
+        raise HTTPException(status_code=422, detail="XML CFDI inválido") from exc
+
+    tree = root.getroottree()
+    if tree.docinfo.doctype:
+        raise HTTPException(status_code=422, detail="CFDI no permite declaraciones DTD")
+    namespace = str(ET.QName(root).namespace or "")
+    if namespace not in {"http://www.sat.gob.mx/cfd/3", "http://www.sat.gob.mx/cfd/4"}:
+        raise HTTPException(status_code=422, detail="Versión o namespace CFDI no soportado")
+    expected_version = "3.3" if namespace.endswith("/cfd/3") else "4.0"
+    if str(root.get("Version") or "").strip() != expected_version:
+        raise HTTPException(status_code=422, detail="Versión CFDI no coincide con su namespace")
+
+    comprobante_type = str(root.get("TipoDeComprobante") or root.get("tipoDeComprobante") or "").upper()
+    if comprobante_type not in {"I", "E"}:
+        raise HTTPException(status_code=422, detail="Solo se aceptan CFDI de ingreso o egreso")
+
+    uuid_values = root.xpath("./*[local-name()='Complemento']//*[local-name()='TimbreFiscalDigital']/@UUID")
+    if len(uuid_values) != 1:
+        raise HTTPException(status_code=422, detail="CFDI requiere exactamente un TimbreFiscalDigital con UUID válido")
+    uuid_value = str(uuid_values[0] or "").strip().upper()
+    try:
+        UUID(uuid_value)
+    except (ValueError, AttributeError) as exc:
+        raise HTTPException(status_code=422, detail="UUID del CFDI inválido") from exc
+
+    raw_fecha = str(root.get("Fecha") or "").strip()
+    if not raw_fecha:
+        raise HTTPException(status_code=422, detail="CFDI requiere fecha de emisión")
+    try:
+        datetime.fromisoformat(raw_fecha.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail="Fecha de emisión CFDI inválida") from exc
+
+    issuer = root.xpath("./*[local-name()='Emisor']")
+    receiver = root.xpath("./*[local-name()='Receptor']")
+    if not issuer or not receiver:
+        raise HTTPException(status_code=422, detail="CFDI sin emisor o receptor")
+
+    rfc_emisor = str(issuer[0].get("Rfc") or issuer[0].get("RFC") or "").strip().upper()
+    rfc_receptor = str(receiver[0].get("Rfc") or receiver[0].get("RFC") or "").strip().upper()
+    rfc_pattern = re.compile(r"^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$")
+    if not rfc_pattern.fullmatch(rfc_emisor) or not rfc_pattern.fullmatch(rfc_receptor):
+        raise HTTPException(status_code=422, detail="RFC emisor o receptor inválido")
+
+    subtotal = _xml_decimal(root.get("SubTotal") or root.get("subtotal"), "subtotal")
+    discount = _xml_decimal(root.get("Descuento") or root.get("descuento"), "descuento")
+    total = _xml_decimal(root.get("Total") or root.get("total"), "total")
+    exchange = _xml_decimal(root.get("TipoCambio") or root.get("tipoCambio") or "1", "tipo de cambio")
+    if min(subtotal, discount, total) < 0 or exchange <= 0:
+        raise HTTPException(status_code=422, detail="CFDI contiene importes o tipo de cambio inválidos")
+    moneda = str(root.get("Moneda") or "").strip().upper()
+    if not moneda:
+        raise HTTPException(status_code=422, detail="CFDI requiere moneda explícita")
+
+    transferred = Decimal("0")
+    retained = Decimal("0")
+    root_taxes = root.xpath("./*[local-name()='Impuestos']")
+    if root_taxes:
+        tax_node = root_taxes[0]
+        total_tras = tax_node.get("TotalImpuestosTrasladados")
+        if total_tras is not None:
+            transferred = _xml_decimal(total_tras, "impuesto trasladado")
+        else:
+            for traslado in tax_node.xpath("./*[local-name()='Traslados']/*[local-name()='Traslado']"):
+                transferred += _xml_decimal(traslado.get("Importe"), "impuesto trasladado")
+        total_ret = tax_node.get("TotalImpuestosRetenidos")
+        if total_ret is not None:
+            retained = _xml_decimal(total_ret, "impuesto retenido")
+        else:
+            for retencion in tax_node.xpath("./*[local-name()='Retenciones']/*[local-name()='Retencion']"):
+                retained += _xml_decimal(retencion.get("Importe"), "impuesto retenido")
+    if transferred < 0 or retained < 0:
+        raise HTTPException(status_code=422, detail="CFDI contiene impuestos negativos")
+
+    return {
+        "uuid": uuid_value,
+        "tipo_comprobante": comprobante_type,
+        "serie": str(root.get("Serie") or "")[:25],
+        "folio": str(root.get("Folio") or "")[:40],
+        "fecha_emision": raw_fecha[:30],
+        "rfc_emisor": rfc_emisor,
+        "nombre_emisor": str(issuer[0].get("Nombre") or "")[:200],
+        "rfc_receptor": rfc_receptor,
+        "nombre_receptor": str(receiver[0].get("Nombre") or "")[:200],
+        "moneda": moneda[:10],
+        "tipo_cambio": str(exchange),
+        "subtotal": str(subtotal),
+        "descuento": str(discount),
+        "impuesto_trasladado": str(transferred),
+        "impuesto_retenido": str(retained),
+        "total": str(total),
+        "metodo_pago": str(root.get("MetodoPago") or "")[:10],
+        "forma_pago": str(root.get("FormaPago") or "")[:10],
+        "uso_cfdi": str(receiver[0].get("UsoCFDI") or "")[:10],
+        "version_cfdi": str(root.get("Version") or "")[:10],
+    }
+
+
+def _cursor_rows(cursor: Any) -> List[Dict[str, Any]]:
+    if not cursor.description:
+        return []
+    columns = [column[0] for column in cursor.description]
+    return [dict(zip(columns, row)) for row in cursor.fetchall()]
+
+
+async def list_supplier_invoice_contexts(supplier_id: str, limit: int = 200) -> List[Dict[str, Any]]:
+    recepciones = _fetch_all(
+        f"""
+        SELECT TOP {int(limit)}
+            N'RECEPCION' AS TipoContexto,
+            r.RecepcionCompraID,
+            r.FolioRecepcion,
+            r.CompraID,
+            r.OrdenCompraID,
+            CAST(NULL AS VARCHAR(40)) AS FolioOrden,
+            r.EmpresaID,
+            r.SucursalID,
+            r.AlmacenID,
+            r.FechaRecepcion AS FechaContexto,
+            r.FechaRecepcion,
+            CONVERT(VARCHAR(36), u.id) AS UnidadNegocioID,
+            u.codigo AS UnidadNegocioCodigo,
+            u.nombre AS UnidadNegocioNombre
+        FROM dbo.Compras_Recepciones r
+        INNER JOIN dbo.Unidades_Negocio u
+          ON CONVERT(VARCHAR(36), u.id) = CONVERT(VARCHAR(36), r.unidad_negocio_pk)
+         AND ISNULL(u.activo, 1) = 1
+        WHERE r.ProveedorID = %s
+          AND ISNULL(r.Activo, 1) = 1
+          AND r.EmpresaID IS NOT NULL
+          AND r.unidad_negocio_pk IS NOT NULL
+        ORDER BY r.FechaRecepcion DESC, r.RecepcionCompraID DESC
+        """,
+        (str(supplier_id),),
+    )
+    ordenes = _fetch_all(
+        f"""
+        SELECT TOP {int(limit)}
+            N'ORDEN_COMPRA' AS TipoContexto,
+            CAST(NULL AS BIGINT) AS RecepcionCompraID,
+            CAST(NULL AS VARCHAR(30)) AS FolioRecepcion,
+            CAST(NULL AS BIGINT) AS CompraID,
+            o.OrdenCompraID,
+            o.FolioOrden,
+            o.EmpresaID,
+            o.SucursalID,
+            o.AlmacenID,
+            o.FechaOrden AS FechaContexto,
+            CAST(NULL AS DATETIME2) AS FechaRecepcion,
+            CONVERT(VARCHAR(36), u.id) AS UnidadNegocioID,
+            u.codigo AS UnidadNegocioCodigo,
+            u.nombre AS UnidadNegocioNombre
+        FROM dbo.Compras_Ordenes o
+        INNER JOIN dbo.Unidades_Negocio u
+          ON CONVERT(VARCHAR(36), u.id) = CONVERT(VARCHAR(36), o.unidad_negocio_pk)
+         AND ISNULL(u.activo, 1) = 1
+        WHERE o.ProveedorID = %s
+          AND ISNULL(o.Activo, 1) = 1
+          AND o.EmpresaID IS NOT NULL
+          AND o.unidad_negocio_pk IS NOT NULL
+        ORDER BY o.FechaOrden DESC, o.OrdenCompraID DESC
+        """,
+        (str(supplier_id),),
+    )
+    results: List[Dict[str, Any]] = []
+    for row in recepciones:
+        item = dict(row)
+        item["TipoContexto"] = "RECEPCION"
+        item["SinOC"] = item.get("OrdenCompraID") is None
+        item["ContextoKey"] = f"RECEPCION:{item['RecepcionCompraID']}"
+        results.append(item)
+    for row in ordenes:
+        item = dict(row)
+        item["TipoContexto"] = "ORDEN_COMPRA"
+        item["SinOC"] = False
+        item["ContextoKey"] = f"ORDEN_COMPRA:{item['OrdenCompraID']}"
+        results.append(item)
+    return results
+
+
+def resolve_cfdi_identity(
+    cursor: Any,
+    rfc_receptor: str,
+    recepcion_compra_id: Optional[int],
+    proveedor_id: int,
+    sucursal_fiscal_id: Optional[int] = None,
+    *,
+    orden_compra_id: Optional[int] = None,
+    lock_rows: bool = True,
+) -> Dict[str, Any]:
+    normalized_rfc = str(rfc_receptor or "").strip().upper()
+    has_recepcion = recepcion_compra_id is not None and int(recepcion_compra_id) > 0
+    has_orden = orden_compra_id is not None and int(orden_compra_id) > 0
+    if not normalized_rfc or not proveedor_id or (has_recepcion == has_orden):
+        raise HTTPException(status_code=422, detail="Contexto fiscal canónico requerido")
+
+    table_lock = " WITH (UPDLOCK, HOLDLOCK)" if lock_rows else ""
+    ref_lock = " WITH (HOLDLOCK)" if lock_rows else ""
+
+    if has_recepcion:
+        clauses = [
+            "r.RecepcionCompraID = %s",
+            "r.ProveedorID = %s",
+            "r.EmpresaID = sf.EmpresaID",
+            "r.SucursalID = sf.SucursalID",
+            "UPPER(LTRIM(RTRIM(sf.RFC))) = %s",
+            "ISNULL(r.Activo, 1) = 1",
+            "ISNULL(sf.Activo, 1) = 1",
+            "ISNULL(u.activo, 1) = 1",
+            "r.EmpresaID IS NOT NULL",
+            "r.unidad_negocio_pk IS NOT NULL",
+        ]
+        params: List[Any] = [int(recepcion_compra_id), int(proveedor_id), normalized_rfc]
+        if sucursal_fiscal_id is not None:
+            clauses.append("sf.SucursalFiscalID = %s")
+            params.append(int(sucursal_fiscal_id))
+
+        cursor.execute(
+            f"""
+            SELECT
+                N'RECEPCION' AS TipoContexto,
+                r.RecepcionCompraID, r.FolioRecepcion, r.CompraID, r.OrdenCompraID,
+                r.ProveedorID, r.EmpresaID, r.SucursalID, r.AlmacenID,
+                CONVERT(VARCHAR(36), u.id) AS UnidadNegocioID,
+                sf.SucursalFiscalID, sf.RFC, sf.RazonSocial, sf.RegimenFiscal
+            FROM dbo.Compras_Recepciones r{table_lock}
+            INNER JOIN dbo.Unidades_Negocio u{ref_lock}
+              ON CONVERT(VARCHAR(36), u.id) = CONVERT(VARCHAR(36), r.unidad_negocio_pk)
+            INNER JOIN dbo.RH_Cat_SucursalesFiscal sf{table_lock}
+              ON sf.SucursalID = r.SucursalID
+             AND sf.EmpresaID = r.EmpresaID
+            WHERE {' AND '.join(clauses)}
+            ORDER BY sf.SucursalFiscalID
+            """,
+            tuple(params),
+        )
+    else:
+        clauses = [
+            "o.OrdenCompraID = %s",
+            "o.ProveedorID = %s",
+            "o.EmpresaID = sf.EmpresaID",
+            "o.SucursalID = sf.SucursalID",
+            "UPPER(LTRIM(RTRIM(sf.RFC))) = %s",
+            "ISNULL(o.Activo, 1) = 1",
+            "ISNULL(sf.Activo, 1) = 1",
+            "ISNULL(u.activo, 1) = 1",
+            "o.EmpresaID IS NOT NULL",
+            "o.unidad_negocio_pk IS NOT NULL",
+        ]
+        params = [int(orden_compra_id), int(proveedor_id), normalized_rfc]
+        if sucursal_fiscal_id is not None:
+            clauses.append("sf.SucursalFiscalID = %s")
+            params.append(int(sucursal_fiscal_id))
+
+        cursor.execute(
+            f"""
+            SELECT
+                N'ORDEN_COMPRA' AS TipoContexto,
+                CAST(NULL AS BIGINT) AS RecepcionCompraID,
+                CAST(NULL AS VARCHAR(30)) AS FolioRecepcion,
+                CAST(NULL AS BIGINT) AS CompraID,
+                o.OrdenCompraID,
+                o.ProveedorID, o.EmpresaID, o.SucursalID, o.AlmacenID,
+                CONVERT(VARCHAR(36), u.id) AS UnidadNegocioID,
+                sf.SucursalFiscalID, sf.RFC, sf.RazonSocial, sf.RegimenFiscal
+            FROM dbo.Compras_Ordenes o{table_lock}
+            INNER JOIN dbo.Unidades_Negocio u{ref_lock}
+              ON CONVERT(VARCHAR(36), u.id) = CONVERT(VARCHAR(36), o.unidad_negocio_pk)
+            INNER JOIN dbo.RH_Cat_SucursalesFiscal sf{table_lock}
+              ON sf.SucursalID = o.SucursalID
+             AND sf.EmpresaID = o.EmpresaID
+            WHERE {' AND '.join(clauses)}
+            ORDER BY sf.SucursalFiscalID
+            """,
+            tuple(params),
+        )
+    rows = _cursor_rows(cursor)
+
+    if not rows:
+        raise HTTPException(status_code=422, detail="RFC receptor sin sucursal fiscal canónica autorizada")
+    if len(rows) > 1:
+        raise HTTPException(status_code=409, detail={
+            "code": "FISCAL_IDENTITY_AMBIGUOUS",
+            "message": "El contexto seleccionado tiene varias identidades fiscales autorizadas; seleccione una.",
+            "options": [{
+                "SucursalFiscalID": r.get("SucursalFiscalID"),
+                "RazonSocial": r.get("RazonSocial"),
+                "RegimenFiscal": r.get("RegimenFiscal"),
+            } for r in rows],
+        })
+
+    return rows[0]
+
+
+def _validate_existing_cfdi_conflict(
+    existing: Dict[str, Any],
+    *,
+    supplier_id: int,
+    xml_hash: str,
+    pdf_hash: Optional[str],
+    recepcion_compra_id: Optional[int],
+) -> None:
+    if existing.get("Activo") is not None and not bool(existing.get("Activo")):
+        raise HTTPException(
+            status_code=409,
+            detail="UUID registrado en un documento fiscal inactivo; requiere revisión documental.",
+        )
+    if int(existing.get("ProveedorID") or 0) != supplier_id:
+        raise HTTPException(status_code=409, detail="CFDI no disponible para este proveedor")
+    existing_pdf_hash = str(existing.get("HashPDF") or "").strip().lower()
+    if (
+        str(existing.get("HashXML") or "").strip().lower() != xml_hash
+        or (pdf_hash and existing_pdf_hash and existing_pdf_hash != pdf_hash)
+        or (
+            recepcion_compra_id is not None
+            and existing.get("RecepcionCompraID") is not None
+            and int(existing.get("RecepcionCompraID")) != int(recepcion_compra_id)
+        )
+    ):
+        raise HTTPException(
+            status_code=409,
+            detail="UUID ya registrado con contenido o contexto distinto; requiere revisión documental.",
+        )
+
+
+def _save_cfdi_evidence(
+    proveedor_id: int,
+    uuid_value: str,
+    xml_bytes: bytes,
+    pdf_bytes: Optional[bytes],
+    xml_name: str,
+    pdf_name: Optional[str],
+) -> Dict[str, Optional[str]]:
+    """Store evidence under deterministic, tenant-scoped content-addressed keys."""
+    from core.object_storage import put_object
+
+    xml_hash = hashlib.sha256(xml_bytes).hexdigest()
+    object_prefix = f"cfdi/{int(proveedor_id)}/{UUID(uuid_value).hex}/{xml_hash}"
+    try:
+        xml_object = put_object(
+            f"{object_prefix}/documento.xml",
+            xml_bytes,
+            "application/xml",
+        )
+        pdf_object = None
+        if pdf_bytes:
+            pdf_hash = hashlib.sha256(pdf_bytes).hexdigest()
+            pdf_object = put_object(
+                f"{object_prefix}/{pdf_hash}.pdf",
+                pdf_bytes,
+                "application/pdf",
+            )
+    except Exception as exc:
+        logger.exception("[PORTAL_CFDI] No se pudo almacenar evidencia en Object Storage")
+        raise HTTPException(
+            status_code=503,
+            detail="No fue posible almacenar la evidencia documental; reintente la operación.",
+        ) from exc
+
+    xml_path = str((xml_object or {}).get("path") or "").strip()
+    pdf_path = str((pdf_object or {}).get("path") or "").strip() or None
+    if not xml_path or (pdf_bytes and not pdf_path):
+        raise HTTPException(
+            status_code=503,
+            detail="Object Storage no confirmó la persistencia documental.",
+        )
+
+    return {
+        "RutaXML": xml_path,
+        "RutaPDF": pdf_path,
+        "NombreArchivoXML": Path(str(xml_name or "documento.xml")).name[:255],
+        "NombreArchivoPDF": Path(str(pdf_name or "")).name[:255] if pdf_name else None,
+        "HashXML": xml_hash,
+        "HashPDF": hashlib.sha256(pdf_bytes).hexdigest() if pdf_bytes else None,
+    }
+
+
+async def upload_cfdi_document(
+    xml_file: UploadFile,
+    pdf_file: Optional[UploadFile],
+    current_supplier: Dict[str, Any],
+    recepcion_compra_id: Optional[int] = None,
+    sucursal_fiscal_id: Optional[int] = None,
+    orden_compra_id: Optional[int] = None,
+) -> Dict[str, Any]:
+    supplier_rfc = str(current_supplier.get("rfc") or "").strip().upper()
+    raw_supplier_id = current_supplier.get("proveedor_id") or current_supplier.get("id")
+    try:
+        supplier_id = int(raw_supplier_id)
+    except (TypeError, ValueError):
+        supplier_id = 0
+    if supplier_id <= 0 or not supplier_rfc:
+        raise HTTPException(status_code=403, detail="Proveedor sin RFC canónico")
+    if str(current_supplier.get("status") or "").strip().lower() != "approved":
+        raise HTTPException(status_code=403, detail="Proveedor sin autorización activa para cargar CFDI")
+
+    has_recepcion = recepcion_compra_id is not None and int(recepcion_compra_id) > 0
+    has_orden = orden_compra_id is not None and int(orden_compra_id) > 0
+    if has_recepcion == has_orden:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "CFDI_AUTHORIZED_CONTEXT_REQUIRED",
+                "message": "Seleccione exactamente un contexto autorizado del proveedor (recepción u orden de compra). Para otros orígenes sin recepción ni OC, solicite la resolución del contexto canónico.",
+            },
+        )
+    context_type = "RECEPCION" if has_recepcion else "ORDEN_COMPRA"
+    context_entity_id = str(int(recepcion_compra_id if has_recepcion else orden_compra_id))
+    normalized_recepcion_id = int(recepcion_compra_id) if has_recepcion else None
+    normalized_orden_id = int(orden_compra_id) if has_orden else None
+
+    xml_bytes = await xml_file.read(5 * 1024 * 1024 + 1)
+    parsed = parse_cfdi_xml(xml_bytes)
+    if parsed["rfc_emisor"] != supplier_rfc:
+        raise HTTPException(status_code=403, detail="El RFC emisor no corresponde al proveedor autenticado")
+
+    pdf_bytes = None
+    if pdf_file:
+        pdf_bytes = await pdf_file.read(10 * 1024 * 1024 + 1)
+        if not pdf_bytes:
+            raise HTTPException(status_code=422, detail="PDF vacío")
+        if len(pdf_bytes) > 10 * 1024 * 1024:
+            raise HTTPException(status_code=413, detail="PDF excede el límite permitido")
+        if not pdf_bytes.startswith(b"%PDF-"):
+            raise HTTPException(status_code=422, detail="PDF inválido")
+
+    from core.sql_first.db import sql_connection
+
+    xml_hash = hashlib.sha256(xml_bytes).hexdigest()
+    pdf_hash = hashlib.sha256(pdf_bytes).hexdigest() if pdf_bytes else None
+
+    # Fase 1: Pre-validación de solo lectura sin retener bloqueos SERIALIZABLE durante I/O HTTP.
+    with sql_connection("default") as ro_conn:
+        ro_cursor = ro_conn.cursor()
+        try:
+            ro_cursor.execute(
+                """
+                SELECT DocumentoFiscalID, ProveedorID, CompraID, RecepcionCompraID,
+                       HashXML, HashPDF, RutaXML, RutaPDF, Activo
+                FROM dbo.Compras_DocumentosFiscales
+                WHERE UPPER(UUID) = %s
+                """,
+                (parsed["uuid"],),
+            )
+            pre_existing_rows = _cursor_rows(ro_cursor)
+            resolve_cfdi_identity(
+                ro_cursor,
+                parsed["rfc_receptor"],
+                normalized_recepcion_id,
+                supplier_id,
+                sucursal_fiscal_id,
+                orden_compra_id=normalized_orden_id,
+                lock_rows=False,
+            )
+            if pre_existing_rows:
+                _validate_existing_cfdi_conflict(
+                    pre_existing_rows[0],
+                    supplier_id=supplier_id,
+                    xml_hash=xml_hash,
+                    pdf_hash=pdf_hash,
+                    recepcion_compra_id=normalized_recepcion_id,
+                )
+            else:
+                ro_cursor.execute(
+                    """
+                    SELECT TOP 1 MonedaID
+                    FROM dbo.Proveedor_Monedas
+                    WHERE UPPER(LTRIM(RTRIM(ClaveMoneda))) = %s
+                      AND ISNULL(Activo, 1) = 1
+                    """,
+                    (parsed["moneda"],),
+                )
+                if not _cursor_rows(ro_cursor):
+                    raise HTTPException(status_code=422, detail="Moneda CFDI no existe en el catálogo canónico activo")
+        finally:
+            ro_cursor.close()
+
+    # Fase 2: Persistencia en Object Storage canónico fuera de la transacción SQL.
+    evidence = _save_cfdi_evidence(
+        supplier_id,
+        parsed["uuid"],
+        xml_bytes,
+        pdf_bytes,
+        getattr(xml_file, "filename", "documento.xml"),
+        getattr(pdf_file, "filename", None) if pdf_file else None,
+    )
+
+    # Fase 3: Transacción única SERIALIZABLE sobre el perfil writer canónico (sin BEGIN TRANSACTION anidado).
+    estatus_doc_id = 3 if evidence["RutaPDF"] else 2
+    with sql_connection("writer") as conn:
+        cursor = conn.cursor()
+        try:
+            cursor.execute("SET XACT_ABORT ON")
+            cursor.execute("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE")
+
+            cursor.execute(
+                """
+                SELECT DocumentoFiscalID, ProveedorID, CompraID, RecepcionCompraID,
+                       HashXML, HashPDF, RutaXML, RutaPDF, Activo
+                FROM dbo.Compras_DocumentosFiscales WITH (UPDLOCK, HOLDLOCK)
+                WHERE UPPER(UUID) = %s
+                """,
+                (parsed["uuid"],),
+            )
+            existing_rows = _cursor_rows(cursor)
+            identity = resolve_cfdi_identity(
+                cursor,
+                parsed["rfc_receptor"],
+                normalized_recepcion_id,
+                supplier_id,
+                sucursal_fiscal_id,
+                orden_compra_id=normalized_orden_id,
+                lock_rows=True,
+            )
+            if existing_rows:
+                existing = existing_rows[0]
+                _validate_existing_cfdi_conflict(
+                    existing,
+                    supplier_id=supplier_id,
+                    xml_hash=xml_hash,
+                    pdf_hash=pdf_hash,
+                    recepcion_compra_id=normalized_recepcion_id,
+                )
+                cursor.execute(
+                    """
+                    UPDATE dbo.Compras_DocumentosFiscales
+                    SET CompraID = COALESCE(CompraID, %s),
+                        RecepcionCompraID = COALESCE(RecepcionCompraID, %s),
+                        RutaXML = COALESCE(NULLIF(RutaXML, ''), %s),
+                        RutaPDF = COALESCE(NULLIF(RutaPDF, ''), %s),
+                        NombreArchivoXML = COALESCE(NULLIF(NombreArchivoXML, ''), %s),
+                        NombreArchivoPDF = COALESCE(NULLIF(NombreArchivoPDF, ''), %s),
+                        HashPDF = COALESCE(NULLIF(HashPDF, ''), %s),
+                        EstatusDocumentoFiscalID = CASE
+                            WHEN COALESCE(NULLIF(RutaPDF, ''), %s) IS NOT NULL THEN 3
+                            ELSE EstatusDocumentoFiscalID
+                        END,
+                        ModifiedAt = SYSDATETIME()
+                    WHERE DocumentoFiscalID = %s
+                      AND ProveedorID = %s
+                      AND ISNULL(Activo, 1) = 1
+                      AND (%s IS NULL OR RecepcionCompraID IS NULL OR RecepcionCompraID = %s)
+                    """,
+                    (
+                        identity.get("CompraID"),
+                        normalized_recepcion_id,
+                        evidence["RutaXML"],
+                        evidence["RutaPDF"],
+                        evidence["NombreArchivoXML"],
+                        evidence["NombreArchivoPDF"],
+                        evidence["HashPDF"],
+                        evidence["RutaPDF"],
+                        existing["DocumentoFiscalID"],
+                        supplier_id,
+                        normalized_recepcion_id,
+                        normalized_recepcion_id,
+                    ),
+                )
+                if cursor.rowcount != 1:
+                    raise RuntimeError("CFDI_EXISTING_LINK_ROWCOUNT_INVALID")
+                cursor.execute(
+                    """
+                    SELECT DocumentoFiscalRelacionID
+                    FROM dbo.Compras_DocumentosFiscalesRelaciones WITH (UPDLOCK, HOLDLOCK)
+                    WHERE DocumentoFiscalID = %s
+                      AND TipoContexto = %s
+                      AND EntidadID = %s
+                      AND Activo = 1
+                    """,
+                    (existing["DocumentoFiscalID"], context_type, context_entity_id),
+                )
+                if not _cursor_rows(cursor):
+                    cursor.execute(
+                        """
+                        INSERT INTO dbo.Compras_DocumentosFiscalesRelaciones (
+                            DocumentoFiscalID, TipoContexto, EntidadID, UnidadNegocioID,
+                            ProveedorID, OrigenCarga, CreatedBy
+                        ) VALUES (%s, %s, %s, %s, %s, N'PORTAL_PROVEEDOR', %s)
+                        """,
+                        (
+                            existing["DocumentoFiscalID"],
+                            context_type,
+                            context_entity_id,
+                            identity["UnidadNegocioID"],
+                            supplier_id,
+                            f"PORTAL_PROVEEDOR:{supplier_id}",
+                        ),
+                    )
+                    if cursor.rowcount != 1:
+                        raise RuntimeError("CFDI_EXISTING_RELATION_ROWCOUNT_INVALID")
+                conn.commit()
+                return {
+                    "message": "CFDI existente vinculado al contexto autorizado sin duplicar la obligación.",
+                    "invoice": {**parsed, "documento_fiscal_id": existing["DocumentoFiscalID"]},
+                    "linked_existing": True,
+                    "financial_obligation_created": False,
+                }
+
+            cursor.execute(
+                """
+                SELECT TOP 1 MonedaID
+                FROM dbo.Proveedor_Monedas WITH (HOLDLOCK)
+                WHERE UPPER(LTRIM(RTRIM(ClaveMoneda))) = %s
+                  AND ISNULL(Activo, 1) = 1
+                """,
+                (parsed["moneda"],),
+            )
+            currency_row = _cursor_rows(cursor)
+            if not currency_row:
+                raise HTTPException(status_code=422, detail="Moneda CFDI no existe en el catálogo canónico activo")
+
+            columns = [
+                "SucursalFiscalID", "SucursalID", "ProveedorID",
+                "CompraID", "RecepcionCompraID", "EstatusDocumentoFiscalID",
+                "UUID", "TipoComprobante", "Serie", "Folio",
+                "FechaEmision", "RFCEmisor", "NombreEmisor", "RFCReceptor", "NombreReceptor",
+                "Moneda", "TipoCambio", "Subtotal", "Descuento", "ImpuestoTrasladado",
+                "ImpuestoRetenido", "Total", "MetodoPago", "FormaPago", "UsoCFDI", "VersionCFDI",
+                "RutaXML", "RutaPDF", "NombreArchivoXML", "NombreArchivoPDF", "HashXML", "HashPDF",
+                "OrigenDocumento",
+            ]
+            values = (
+                identity["SucursalFiscalID"], identity["SucursalID"], supplier_id,
+                identity.get("CompraID"), normalized_recepcion_id, estatus_doc_id,
+                parsed["uuid"], parsed["tipo_comprobante"],
+                parsed["serie"], parsed["folio"], parsed["fecha_emision"], parsed["rfc_emisor"],
+                parsed["nombre_emisor"], parsed["rfc_receptor"], parsed["nombre_receptor"], parsed["moneda"],
+                parsed["tipo_cambio"], parsed["subtotal"], parsed["descuento"], parsed["impuesto_trasladado"],
+                parsed["impuesto_retenido"], parsed["total"], parsed["metodo_pago"], parsed["forma_pago"],
+                parsed["uso_cfdi"], parsed["version_cfdi"], evidence["RutaXML"], evidence["RutaPDF"],
+                evidence["NombreArchivoXML"], evidence["NombreArchivoPDF"], xml_hash, pdf_hash, "PORTAL",
+            )
+            placeholders = ",".join("%s" for _ in values)
+            cursor.execute(
+                f"INSERT INTO dbo.Compras_DocumentosFiscales ({','.join(columns)}) OUTPUT INSERTED.DocumentoFiscalID VALUES ({placeholders})",
+                values,
+            )
+            inserted_rows = _cursor_rows(cursor)
+            if len(inserted_rows) != 1 or not inserted_rows[0].get("DocumentoFiscalID"):
+                raise RuntimeError("CFDI_DOCUMENT_INSERT_IDENTITY_INVALID")
+            documento_id = int(inserted_rows[0]["DocumentoFiscalID"])
+
+            cursor.execute(
+                """
+                INSERT INTO dbo.Compras_DocumentosFiscalesRelaciones (
+                    DocumentoFiscalID, TipoContexto, EntidadID, UnidadNegocioID,
+                    ProveedorID, OrigenCarga, CreatedBy
+                ) VALUES (%s, %s, %s, %s, %s, N'PORTAL_PROVEEDOR', %s)
+                """,
+                (
+                    documento_id,
+                    context_type,
+                    context_entity_id,
+                    identity["UnidadNegocioID"],
+                    supplier_id,
+                    f"PORTAL_PROVEEDOR:{supplier_id}",
+                ),
+            )
+            if cursor.rowcount != 1:
+                raise RuntimeError("CFDI_RELATION_INSERT_ROWCOUNT_INVALID")
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            cursor.close()
+
+    return {
+        "message": "CFDI recibido y vinculado al contexto autorizado; no se creó una obligación CxP.",
+        "invoice": {**parsed, "documento_fiscal_id": documento_id},
+        "linked_existing": False,
+        "financial_obligation_created": False,
+    }
 
 
 async def get_supplier_balances(

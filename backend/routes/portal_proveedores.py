@@ -333,20 +333,36 @@ async def get_supplier_invoices(
     return await portal_sql.list_supplier_invoices(current_supplier["id"], status=status, limit=500)
 
 
+@portal_router.get("/invoices/contexts")
+async def get_supplier_invoice_contexts(
+    current_supplier: dict = Depends(get_supplier_dual_dep),
+):
+    """Devuelve exclusivamente contextos canónicos (recepciones y órdenes de compra) ligados al proveedor autenticado."""
+    if str(current_supplier.get("status") or "").strip().lower() != "approved":
+        raise HTTPException(status_code=403, detail="Cuenta no aprobada")
+    return await portal_sql.list_supplier_invoice_contexts(current_supplier["id"])
+
+
 @portal_router.post("/invoices/upload")
 async def upload_invoice(
     xml_file: UploadFile = File(...),
     pdf_file: Optional[UploadFile] = File(None),
+    recepcion_compra_id: Optional[int] = Form(None),
+    orden_compra_id: Optional[int] = Form(None),
+    sucursal_fiscal_id: Optional[int] = Form(None),
     current_supplier: dict = Depends(get_supplier_dual_dep)
 ):
     """
-    SQL-only guardrail.
-    La recepción de CFDI debe implementarse contra Compras_DocumentosFiscales,
-    Compras_DocumentosFiscalesDetalle y storage canónico de archivos.
+    Recepción documental CFDI para el proveedor autenticado.
+    Vincula el documento existente por UUID o registra uno nuevo de forma idempotente.
     """
-    raise HTTPException(
-        status_code=501,
-        detail="Carga de facturas pendiente de implementación SQL canónica. Mongo/base64 deshabilitado."
+    return await portal_sql.upload_cfdi_document(
+        xml_file,
+        pdf_file,
+        current_supplier,
+        recepcion_compra_id=recepcion_compra_id,
+        orden_compra_id=orden_compra_id,
+        sucursal_fiscal_id=sucursal_fiscal_id,
     )
 
 

@@ -2,19 +2,44 @@
  * Portal Proveedores - Subir Factura
  * FASE AUTH-SECURITY-01: Usa credentials: 'include' para cookie httpOnly
  */
-import React, { useState, useRef } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { toast } from 'sonner';
 import { Upload, FileText, File, X, CheckCircle, AlertCircle } from 'lucide-react';
 
-const UPLOAD_DISABLED_MESSAGE = 'Carga CFDI pendiente de flujo SQL canónico autorizado.';
+const UPLOAD_DISABLED_MESSAGE = 'No fue posible registrar el CFDI.';
 
 export default function UploadInvoicePage({ supplier, onNavigate }) {
   const [xmlFile, setXmlFile] = useState(null);
   const [pdfFile, setPdfFile] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [uploadResult, setUploadResult] = useState(null);
+  const [contexts, setContexts] = useState([]);
+  const [contextsLoading, setContextsLoading] = useState(true);
+  const [selectedContext, setSelectedContext] = useState('');
+  const [fiscalOptions, setFiscalOptions] = useState([]);
+  const [selectedFiscalId, setSelectedFiscalId] = useState('');
   const xmlInputRef = useRef(null);
   const pdfInputRef = useRef(null);
+
+  useEffect(() => {
+    let active = true;
+    const loadContexts = async () => {
+      try {
+        const response = await fetch('/api/portal/invoices/contexts', {
+          credentials: 'include',
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || 'No se pudieron cargar los contextos autorizados.');
+        if (active) setContexts(Array.isArray(data) ? data : []);
+      } catch (error) {
+        if (active) toast.error(error.message || 'No se pudieron cargar los contextos autorizados.');
+      } finally {
+        if (active) setContextsLoading(false);
+      }
+    };
+    loadContexts();
+    return () => { active = false; };
+  }, []);
 
   const handleXmlSelect = (e) => {
     const file = e.target.files[0];
@@ -25,6 +50,8 @@ export default function UploadInvoicePage({ supplier, onNavigate }) {
       }
       setXmlFile(file);
       setUploadResult(null);
+      setFiscalOptions([]);
+      setSelectedFiscalId('');
     }
   };
 
@@ -44,13 +71,54 @@ export default function UploadInvoicePage({ supplier, onNavigate }) {
       toast.error('Selecciona un archivo XML');
       return;
     }
+    if (!selectedContext) {
+      toast.error('Selecciona una recepción autorizada para vincular el CFDI');
+      return;
+    }
 
-    setUploading(false);
-    setUploadResult({
-      success: false,
-      message: UPLOAD_DISABLED_MESSAGE
-    });
-    toast.error(UPLOAD_DISABLED_MESSAGE);
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append('xml_file', xmlFile);
+      if (pdfFile) formData.append('pdf_file', pdfFile);
+      if (String(selectedContext).startsWith('OC:')) {
+        formData.append('orden_compra_id', String(selectedContext).slice(3));
+      } else {
+        formData.append('recepcion_compra_id', selectedContext);
+      }
+      if (selectedFiscalId) formData.append('sucursal_fiscal_id', selectedFiscalId);
+
+      const response = await fetch('/api/portal/invoices/upload', {
+        method: 'POST',
+        credentials: 'include',
+        body: formData,
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        if (data.detail?.code === 'FISCAL_IDENTITY_AMBIGUOUS') {
+          setFiscalOptions(Array.isArray(data.detail.options) ? data.detail.options : []);
+        }
+        const detail = typeof data.detail === 'string' ? data.detail : data.detail?.message;
+        throw new Error(detail || UPLOAD_DISABLED_MESSAGE);
+      }
+
+      setFiscalOptions([]);
+      setSelectedFiscalId('');
+      setUploadResult({
+        success: true,
+        invoice: data.invoice,
+        message: data.message || 'CFDI registrado correctamente',
+      });
+      toast.success(data.message || 'CFDI registrado correctamente');
+    } catch (error) {
+      setUploadResult({
+        success: false,
+        message: error.message || UPLOAD_DISABLED_MESSAGE,
+      });
+      toast.error(error.message || UPLOAD_DISABLED_MESSAGE);
+    } finally {
+      setUploading(false);
+    }
   };
 
   const formatCurrency = (value) => {
@@ -65,8 +133,71 @@ export default function UploadInvoicePage({ supplier, onNavigate }) {
       {/* Header */}
       <div>
         <h2 className="text-2xl font-bold text-zinc-800">Subir Factura</h2>
-        <p className="text-zinc-500 mt-1">Recepción CFDI pendiente de flujo SQL canónico</p>
+        <p className="text-zinc-500 mt-1">Carga y validación documental CFDI contra contextos autorizados de EDARSAHUB</p>
       </div>
+
+        <div>
+          <label htmlFor="cfdi-recepcion-context" className="block text-sm font-medium text-zinc-700 mb-2">
+            Recepción u orden autorizada <span className="text-red-500">*</span>
+          </label>
+          <select
+            id="cfdi-recepcion-context"
+            aria-label="Recepción autorizada"
+            value={selectedContext}
+            onChange={(event) => {
+              setSelectedContext(event.target.value);
+              setSelectedFiscalId('');
+              setFiscalOptions([]);
+            }}
+            disabled={contextsLoading || uploading || contexts.length === 0}
+            className="w-full rounded-lg border border-zinc-300 px-3 py-2"
+          >
+            <option value="">{contextsLoading ? 'Cargando contextos...' : 'Selecciona una recepción u orden'}</option>
+            {contexts.map((context) => {
+              const isOc = context.TipoContexto === 'ORDEN_COMPRA';
+              const value = isOc ? `OC:${context.OrdenCompraID}` : String(context.RecepcionCompraID);
+              const label = isOc
+                ? `Orden de compra ${context.FolioOrden || context.OrdenCompraID}${context.UnidadNegocioNombre ? ` · ${context.UnidadNegocioNombre}` : ''}`
+                : `Recepción ${context.FolioRecepcion || context.RecepcionCompraID}${context.SinOC ? ' (Sin OC)' : ''}${context.UnidadNegocioNombre ? ` · ${context.UnidadNegocioNombre}` : ''}`;
+              return (
+                <option key={context.ContextoKey || value} value={value}>
+                  {label}
+                </option>
+              );
+            })}
+          </select>
+          {!contextsLoading && contexts.length === 0 && (
+            <p className="mt-2 text-sm text-amber-700">
+              No hay recepciones autorizadas disponibles. Solicita que Compras vincule el contexto de la obligación antes de cargar el CFDI.
+            </p>
+          )}
+        </div>
+
+        {fiscalOptions.length > 1 && (
+          <div>
+            <label htmlFor="cfdi-sucursal-fiscal" className="block text-sm font-medium text-zinc-700 mb-2">
+              Identidad fiscal autorizada <span className="text-red-500">*</span>
+            </label>
+            <select
+              id="cfdi-sucursal-fiscal"
+              aria-label="Identidad fiscal autorizada"
+              value={selectedFiscalId}
+              onChange={(event) => setSelectedFiscalId(event.target.value)}
+              className="w-full rounded-lg border border-zinc-300 px-3 py-2"
+              required
+            >
+              <option value="">Selecciona una identidad fiscal</option>
+              {fiscalOptions.map((option) => {
+                const fiscalLabel = `${option.RazonSocial} · ${option.RegimenFiscal || 'Régimen no indicado'}`;
+                return (
+                  <option key={option.SucursalFiscalID} value={option.SucursalFiscalID} label={fiscalLabel}>
+                    {fiscalLabel}
+                  </option>
+                );
+              })}
+            </select>
+          </div>
+        )}
 
       {/* Área de carga */}
       <div className="bg-white rounded-xl shadow-sm border p-6 space-y-6">
@@ -158,7 +289,7 @@ export default function UploadInvoicePage({ supplier, onNavigate }) {
         {/* Botón de subir */}
         <button
           onClick={handleUpload}
-          disabled={!xmlFile || uploading}
+          disabled={!xmlFile || !selectedContext || uploading || contextsLoading}
           className="w-full bg-blue-600 text-white py-3 rounded-xl font-semibold hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
         >
           {uploading ? (
@@ -194,7 +325,7 @@ export default function UploadInvoicePage({ supplier, onNavigate }) {
                   <p><strong>UUID:</strong> {uploadResult.invoice.uuid}</p>
                   <p><strong>Folio:</strong> {uploadResult.invoice.serie}{uploadResult.invoice.folio}</p>
                   <p><strong>Total:</strong> {formatCurrency(uploadResult.invoice.total)}</p>
-                  <p><strong>Receptor:</strong> {uploadResult.invoice.receptor_nombre}</p>
+                  <p><strong>Receptor:</strong> {uploadResult.invoice.nombre_receptor || uploadResult.invoice.receptor_nombre}</p>
                 </div>
               )}
             </div>
@@ -226,7 +357,7 @@ export default function UploadInvoicePage({ supplier, onNavigate }) {
           <li>• Solo se aceptan facturas CFDI 3.3 y 4.0</li>
           <li>• El RFC del emisor debe coincidir con tu RFC registrado</li>
           <li>• La recepción directa requiere storage canónico y validación SQL</li>
-          <li>• No se envían archivos a endpoints deshabilitados</li>
+          <li>• La carga vincula evidencia documental sin crear obligaciones CxP duplicadas</li>
         </ul>
       </div>
     </div>
