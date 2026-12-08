@@ -1,0 +1,41 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "isolation": "HERMETIC_READONLY",
+      "paths": [
+        "backend/tests/test_fin_margenes_rbac_gate3.py",
+        "backend/tests/test_costos_margenes_endpoint_config_usuario_rbac.py",
+        "backend/tests/test_p2_rbac_sql_y_tablero_fallback.py",
+        "backend/tests/test_costos_margenes_catalogo_server_scope.py",
+        "backend/tests/test_costos_margenes_configuracion_repository.py"
+      ],
+      "type": "pytest"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-CAB4868BD4ACBCDFF68C0C71",
+  "mode": "READ_ONLY",
+  "objective": "Certificar en modo READ_ONLY la suite fija existente de FIN_MARGENES_RBAC para comprobar el contrato de configuración de usuario y sus controles relacionados, sin alterar código, datos ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_MARGENES_RBAC",
+    "conflict_domains": [
+      "FIN_MARGENES_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
