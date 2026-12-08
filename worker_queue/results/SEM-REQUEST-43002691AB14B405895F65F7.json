@@ -1,0 +1,716 @@
+{
+  "base_sha": "8873fe6fb8544988832c0aa49c03f21ad9de82a3",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_SQL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-08T04:18:01Z",
+  "execution_base_sha": "8873fe6fb8544988832c0aa49c03f21ad9de82a3",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-43002691AB14B405895F65F7",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-08T04:18:07Z",
+  "quality_gate": "PASS",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "sql_readonly_evidence": {
+    "checks": [
+      {
+        "connection": "readonly_sql_connection:default",
+        "evidence": [
+          {
+            "columns": [
+              "database_name",
+              "login_name",
+              "database_user",
+              "can_view_database_metadata"
+            ],
+            "name": "comercial_catalog_identity",
+            "row_count_returned": 1,
+            "rows": [
+              [
+                "EDARSAHUB",
+                "HRLectura",
+                "HRLectura",
+                1
+              ]
+            ],
+            "truncated": false
+          },
+          {
+            "columns": [
+              "codigo",
+              "label",
+              "descripcion",
+              "formato",
+              "operacion",
+              "campo_base",
+              "numerador",
+              "denominador",
+              "excluye_propina",
+              "fuente_tabla",
+              "orden",
+              "version",
+              "activo",
+              "created_at",
+              "updated_at",
+              "total_rows"
+            ],
+            "name": "comercial_catalog_definitions",
+            "row_count_returned": 8,
+            "rows": [
+              [
+                "cheque_promedio",
+                "Cheque promedio (x cuenta)",
+                "Ventas (sin propina) / cheques.",
+                "moneda",
+                "ratio",
+                null,
+                "ventas_sin_propina",
+                "cheques",
+                true,
+                "dbo.Comercial_KPIs_Diarios_v2",
+                60,
+                1,
+                true,
+                "2026-06-09 05:29:21.1183293",
+                "2026-06-09 05:29:21.1183293",
+                8
+              ],
+              [
+                "cheques",
+                "Cheques",
+                "Número de cuentas/cheques (tickets/comandas).",
+                "entero",
+                "campo",
+                "cheques",
+                null,
+                null,
+                false,
+                "dbo.Comercial_KPIs_Diarios_v2",
+                40,
+                1,
+                true,
+                "2026-06-09 05:29:21.0401407",
+                "2026-06-09 05:29:21.0401407",
+                8
+              ],
+              [
+                "cheques_por_pax",
+                "Cheques por PAX",
+                "Cheques / PAX (rotación por comensal).",
+                "decimal",
+                "ratio",
+                null,
+                "cheques",
+                "pax",
+                false,
+                "dbo.Comercial_KPIs_Diarios_v2",
+                80,
+                1,
+                true,
+                "2026-06-09 05:29:21.1808358",
+                "2026-06-09 05:29:21.1808358",
+                8
+              ],
+              [
+                "pax",
+                "PAX (comensales)",
+                "Número de comensales.",
+                "entero",
+                "campo",
+                "pax",
+                null,
+                null,
+                false,
+                "dbo.Comercial_KPIs_Diarios_v2",
+                50,
+                1,
+                true,
+                "2026-06-09 05:29:21.0870464",
+                "2026-06-09 05:29:21.0870464",
+                8
+              ],
+              [
+                "propinas",
+                "Propinas",
+                "Total de propinas.",
+                "moneda",
+                "campo",
+                "propinas",
+                null,
+                null,
+                false,
+                "dbo.Comercial_KPIs_Diarios_v2",
+                30,
+                1,
+                true,
+                "2026-06-09 05:29:21.0121996",
+                "2026-06-09 05:29:21.0121996",
+                8
+              ],
+              [
+                "ticket_promedio",
+                "Ticket promedio (x comensal)",
+                "Ventas (sin propina) / PAX.",
+                "moneda",
+                "ratio",
+                null,
+                "ventas_sin_propina",
+                "pax",
+                true,
+                "dbo.Comercial_KPIs_Diarios_v2",
+                70,
+                1,
+                true,
+                "2026-06-09 05:29:21.1495824",
+                "2026-06-09 05:29:21.1495824",
+                8
+              ],
+              [
+                "ventas",
+                "Ventas (neto, sin propina)",
+                "Venta neta; la propina NO es venta.",
+                "moneda",
+                "campo",
+                "ventas_sin_propina",
+                null,
+                null,
+                true,
+                "dbo.Comercial_KPIs_Diarios_v2",
+                10,
+                1,
+                true,
+                "2026-06-09 05:29:20.9383154",
+                "2026-06-09 05:29:20.9383154",
+                8
+              ],
+              [
+                "ventas_brutas",
+                "Ventas brutas (con propina)",
+                "Venta incluyendo propina (referencia).",
+                "moneda",
+                "campo",
+                "ventas",
+                null,
+                null,
+                false,
+                "dbo.Comercial_KPIs_Diarios_v2",
+                20,
+                1,
+                true,
+                "2026-06-09 05:29:20.9798066",
+                "2026-06-09 05:29:20.9798066",
+                8
+              ]
+            ],
+            "truncated": false
+          },
+          {
+            "columns": [
+              "sinonimo",
+              "metrica_codigo",
+              "activo",
+              "total_rows"
+            ],
+            "name": "comercial_catalog_aliases",
+            "row_count_returned": 21,
+            "rows": [
+              [
+                "cheque_medio",
+                "cheque_promedio",
+                true,
+                21
+              ],
+              [
+                "comandas",
+                "cheques",
+                true,
+                21
+              ],
+              [
+                "comensales",
+                "pax",
+                true,
+                21
+              ],
+              [
+                "consumo_per_capita",
+                "ticket_promedio",
+                true,
+                21
+              ],
+              [
+                "consumo_promedio_pax",
+                "ticket_promedio",
+                true,
+                21
+              ],
+              [
+                "cuentas",
+                "cheques",
+                true,
+                21
+              ],
+              [
+                "pax_total",
+                "pax",
+                true,
+                21
+              ],
+              [
+                "propina",
+                "propinas",
+                true,
+                21
+              ],
+              [
+                "propinas_total",
+                "propinas",
+                true,
+                21
+              ],
+              [
+                "rotacion_por_comensal",
+                "cheques_por_pax",
+                true,
+                21
+              ],
+              [
+                "ticket_medio",
+                "ticket_promedio",
+                true,
+                21
+              ],
+              [
+                "tickets",
+                "cheques",
+                true,
+                21
+              ],
+              [
+                "tickets_total",
+                "cheques",
+                true,
+                21
+              ],
+              [
+                "venta_neta",
+                "ventas",
+                true,
+                21
+              ],
+              [
+                "venta_pax",
+                "ticket_promedio",
+                true,
+                21
+              ],
+              [
+                "venta_por_pax",
+                "ticket_promedio",
+                true,
+                21
+              ],
+              [
+                "venta_total",
+                "ventas_brutas",
+                true,
+                21
+              ],
+              [
+                "ventas_con_propina",
+                "ventas_brutas",
+                true,
+                21
+              ],
+              [
+                "ventas_netas",
+                "ventas",
+                true,
+                21
+              ],
+              [
+                "ventas_sin_propina",
+                "ventas",
+                true,
+                21
+              ],
+              [
+                "ventas_total",
+                "ventas_brutas",
+                true,
+                21
+              ]
+            ],
+            "truncated": false
+          },
+          {
+            "columns": [
+              "object_name",
+              "column_name",
+              "type_name",
+              "max_length",
+              "precision",
+              "scale",
+              "is_nullable",
+              "is_identity",
+              "total_rows"
+            ],
+            "name": "comercial_catalog_columns",
+            "row_count_returned": 22,
+            "rows": [
+              [
+                "Comercial_Metricas_Canonicas",
+                "id",
+                "uniqueidentifier",
+                16,
+                0,
+                0,
+                false,
+                false,
+                22
+              ],
+              [
+                "Comercial_Metricas_Canonicas",
+                "codigo",
+                "nvarchar",
+                120,
+                0,
+                0,
+                false,
+                false,
+                22
+              ],
+              [
+                "Comercial_Metricas_Canonicas",
+                "label",
+                "nvarchar",
+                240,
+                0,
+                0,
+                false,
+                false,
+                22
+              ],
+              [
+                "Comercial_Metricas_Canonicas",
+                "descripcion",
+                "nvarchar",
+                800,
+                0,
+                0,
+                true,
+                false,
+                22
+              ],
+              [
+                "Comercial_Metricas_Canonicas",
+                "formato",
+                "nvarchar",
+                40,
+                0,
+                0,
+                false,
+                false,
+                22
+              ],
+              [
+                "Comercial_Metricas_Canonicas",
+                "operacion",
+                "nvarchar",
+                40,
+                0,
+                0,
+                false,
+                false,
+                22
+              ],
+              [
+                "Comercial_Metricas_Canonicas",
+                "campo_base",
+                "nvarchar",
+                120,
+                0,
+                0,
+                true,
+                false,
+                22
+              ],
+              [
+                "Comercial_Metricas_Canonicas",
+                "numerador",
+                "nvarchar",
+                120,
+                0,
+                0,
+                true,
+                false,
+                22
+              ],
+              [
+                "Comercial_Metricas_Canonicas",
+                "denominador",
+                "nvarchar",
+                120,
+                0,
+                0,
+                true,
+                false,
+                22
+              ],
+              [
+                "Comercial_Metricas_Canonicas",
+                "excluye_propina",
+                "bit",
+                1,
+                1,
+                0,
+                false,
+                false,
+                22
+              ],
+              [
+                "Comercial_Metricas_Canonicas",
+                "fuente_tabla",
+                "nvarchar",
+                240,
+                0,
+                0,
+                false,
+                false,
+                22
+              ],
+              [
+                "Comercial_Metricas_Canonicas",
+                "orden",
+                "int",
+                4,
+                10,
+                0,
+                false,
+                false,
+                22
+              ],
+              [
+                "Comercial_Metricas_Canonicas",
+                "version",
+                "int",
+                4,
+                10,
+                0,
+                false,
+                false,
+                22
+              ],
+              [
+                "Comercial_Metricas_Canonicas",
+                "activo",
+                "bit",
+                1,
+                1,
+                0,
+                false,
+                false,
+                22
+              ],
+              [
+                "Comercial_Metricas_Canonicas",
+                "created_at",
+                "datetime2",
+                8,
+                27,
+                7,
+                false,
+                false,
+                22
+              ],
+              [
+                "Comercial_Metricas_Canonicas",
+                "updated_at",
+                "datetime2",
+                8,
+                27,
+                7,
+                false,
+                false,
+                22
+              ],
+              [
+                "Comercial_Metricas_Canonicas",
+                "created_by",
+                "nvarchar",
+                240,
+                0,
+                0,
+                true,
+                false,
+                22
+              ],
+              [
+                "Comercial_Metricas_Canonicas",
+                "modified_by",
+                "nvarchar",
+                240,
+                0,
+                0,
+                true,
+                false,
+                22
+              ],
+              [
+                "Comercial_Metricas_Sinonimos",
+                "id",
+                "uniqueidentifier",
+                16,
+                0,
+                0,
+                false,
+                false,
+                22
+              ],
+              [
+                "Comercial_Metricas_Sinonimos",
+                "metrica_codigo",
+                "nvarchar",
+                120,
+                0,
+                0,
+                false,
+                false,
+                22
+              ],
+              [
+                "Comercial_Metricas_Sinonimos",
+                "sinonimo",
+                "nvarchar",
+                120,
+                0,
+                0,
+                false,
+                false,
+                22
+              ],
+              [
+                "Comercial_Metricas_Sinonimos",
+                "activo",
+                "bit",
+                1,
+                1,
+                0,
+                false,
+                false,
+                22
+              ]
+            ],
+            "truncated": false
+          },
+          {
+            "columns": [
+              "object_name",
+              "index_name",
+              "is_unique",
+              "is_primary_key",
+              "is_disabled",
+              "has_filter",
+              "column_name",
+              "key_ordinal",
+              "total_rows"
+            ],
+            "name": "comercial_catalog_unique_keys",
+            "row_count_returned": 4,
+            "rows": [
+              [
+                "Comercial_Metricas_Canonicas",
+                "PK_Comercial_Metricas_Canonicas",
+                true,
+                true,
+                false,
+                false,
+                "id",
+                1,
+                4
+              ],
+              [
+                "Comercial_Metricas_Canonicas",
+                "UX_Comercial_Metricas_codigo",
+                true,
+                false,
+                false,
+                false,
+                "codigo",
+                1,
+                4
+              ],
+              [
+                "Comercial_Metricas_Sinonimos",
+                "PK_Comercial_Metricas_Sinonimos",
+                true,
+                true,
+                false,
+                false,
+                "id",
+                1,
+                4
+              ],
+              [
+                "Comercial_Metricas_Sinonimos",
+                "UX_Comercial_Metricas_sinonimo",
+                true,
+                false,
+                false,
+                false,
+                "sinonimo",
+                1,
+                4
+              ]
+            ],
+            "truncated": false
+          },
+          {
+            "columns": [
+              "object_name",
+              "type_desc",
+              "definition_sha256",
+              "total_rows"
+            ],
+            "name": "comercial_runtime_definition_fingerprint",
+            "row_count_returned": 3,
+            "rows": [
+              [
+                "Comercial_KPIs_Diarios_v2",
+                "USER_TABLE",
+                null,
+                3
+              ],
+              [
+                "Comercial_Ventas_Dia_Abiertas_v2",
+                "USER_TABLE",
+                null,
+                3
+              ],
+              [
+                "vw_Comercial_KPIs_Diarios_v2_Runtime",
+                "VIEW",
+                "1D61E1567B22E945E91CAD5B6B57F52423E9D5637A243ECED26AAFBE8682DB9D",
+                3
+              ]
+            ],
+            "truncated": false
+          }
+        ],
+        "mode": "READ_ONLY_SQL",
+        "status": "PASS"
+      }
+    ]
+  },
+  "started_at_utc": "2026-12-08T04:18:00Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente auditorias SQL de solo lectura mediante la conexion canonica HRLectura, materializo todos los entregables requeridos y no modifico repositorio, base ni Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
