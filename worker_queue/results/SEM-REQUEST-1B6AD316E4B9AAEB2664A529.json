@@ -1,0 +1,878 @@
+{
+  "autonomous_engineering_evidence": {
+    "checks": [
+      {
+        "audited_at_utc": "2026-12-08T02:07:16Z",
+        "autonomous_pillars": {
+          "APRENDIZAJE_CONTINUO": {
+            "components": [
+              "worker_repair_capability_registry",
+              "record_certified_knowledge_lesson"
+            ],
+            "knowledge_lessons_count": 0,
+            "learned_capabilities_count": 4,
+            "status": "PARTIAL",
+            "verification_scope": "CERTIFIED_REPAIR_PROVENANCE_ONLY"
+          },
+          "AUTOCERTIFICACION": {
+            "components": [
+              "universal_job_dispatcher",
+              "worker_result_integrity",
+              "autonomous_engineering"
+            ],
+            "status": "ACCREDITED"
+          },
+          "AUTODIAGNOSTICO": {
+            "components": [
+              "universal_job_dispatcher",
+              "worker_result_reader",
+              "autonomous_engineering"
+            ],
+            "status": "ACCREDITED"
+          },
+          "AUTOEVALUACION": {
+            "components": [
+              "worker_result_reader",
+              "isolated_load_executor",
+              "evaluate_change_independently"
+            ],
+            "status": "ACCREDITED"
+          },
+          "AUTOPROGRAMACION_GOBERNADA": {
+            "components": [
+              "worker_compiler",
+              "worker_lifecycle_recovery",
+              "worker_agent_ingress_client"
+            ],
+            "status": "ACCREDITED"
+          },
+          "AUTORREPARACION": {
+            "components": [
+              "worker_repair_planner",
+              "worker_repair_execution",
+              "worker_repair_auto_loop"
+            ],
+            "status": "ACCREDITED"
+          },
+          "PREVENCION_DE_INCIDENTES": {
+            "components": [
+              "sql_environment_isolation",
+              "git_divergence_guard",
+              "analyze_handoff_graph_and_root_causes"
+            ],
+            "status": "ACCREDITED"
+          },
+          "RECUPERACION_AUTONOMA": {
+            "components": [
+              "git_divergence_guard",
+              "worker_lifecycle_recovery",
+              "worker_control_plane"
+            ],
+            "status": "ACCREDITED"
+          }
+        },
+        "autonomy_level": {
+          "blocking_next_level": "GOVERNED_PROVIDER_RUNTIME_EVIDENCE_REQUIRED",
+          "current_level": "A2",
+          "gates": {
+            "A1_delegated_execution": true,
+            "A2_automated_governed_execution": true,
+            "A3_autonomous_orchestration_provider_agnostic": false,
+            "A4_self_diagnosis_repair_and_zero_stalled_handoffs": false,
+            "A5_sustained_governed_autonomous_evolution": false
+          },
+          "replaces_official_m4": false,
+          "target_level": "A5"
+        },
+        "canonical_components": {
+          "agent_harness_compiler": true,
+          "agent_ingress_client": true,
+          "ai_gateway": true,
+          "capability_registry": true,
+          "consent_bridge_and_prepared_lifecycle": true,
+          "git_divergence_guard": true,
+          "learned_capability_registry": true,
+          "qa_stress_isolated_load_executor": true,
+          "repair_auto_loop": true,
+          "repair_execution_bridge": true,
+          "repair_planner": true,
+          "result_reader": true,
+          "sql_dev_prod_isolation_guard": true,
+          "universal_worker_v4": true
+        },
+        "canonical_infrastructure_20": {
+          "components": [
+            {
+              "canonical_paths": [
+                "tools/mirror_sync/universal_job_worker.sh",
+                "tools/mirror_sync/universal_job_dispatcher.py",
+                "tools/mirror_sync/universal_job_bridge.py",
+                "tools/mirror_sync/gate_chain_publisher.py",
+                "tools/mirror_sync/worker_job_factory.py",
+                "tools/mirror_sync/worker_requester_rbac.py"
+              ],
+              "component": "Universal Worker V4",
+              "expected_count": 6,
+              "missing_paths": [],
+              "present_count": 6,
+              "status": "OPERATIONALLY_PROVEN"
+            },
+            {
+              "canonical_paths": [
+                "backend/modules/ia_assistant/service.py",
+                "backend/modules/ia_assistant/routes.py",
+                "backend/modules/ia_assistant/inference_policy.py"
+              ],
+              "component": "Universal AI Integration",
+              "expected_count": 3,
+              "missing_paths": [],
+              "present_count": 3,
+              "status": "CANONICAL"
+            },
+            {
+              "canonical_paths": [
+                "backend/core/ai_gateway_policy_adapter.py"
+              ],
+              "component": "AI Gateway",
+              "expected_count": 1,
+              "missing_paths": [],
+              "present_count": 1,
+              "status": "CERTIFIED"
+            },
+            {
+              "canonical_paths": [
+                "backend/modules/agent_harness/worker_compiler.py",
+                "backend/modules/agent_harness/planner.py",
+                "backend/modules/agent_harness/router.py",
+                "backend/modules/agent_harness/autonomous_engineering.py"
+              ],
+              "component": "Agent Harness",
+              "expected_count": 4,
+              "missing_paths": [],
+              "present_count": 4,
+              "status": "CERTIFIED"
+            },
+            {
+              "canonical_paths": [
+                "backend/modules/agent_harness/transversal_capability_registry.py",
+                "backend/modules/worker_ingress/semantic_capabilities.py"
+              ],
+              "component": "Capability Registry",
+              "expected_count": 2,
+              "missing_paths": [],
+              "present_count": 2,
+              "status": "OPERATIONALLY_PROVEN"
+            },
+            {
+              "canonical_paths": [
+                "tools/mirror_sync/worker_repair_planner.py"
+              ],
+              "component": "Repair Planner",
+              "expected_count": 1,
+              "missing_paths": [],
+              "present_count": 1,
+              "status": "PARTIAL"
+            },
+            {
+              "canonical_paths": [
+                "tools/mirror_sync/worker_repair_execution.py"
+              ],
+              "component": "Repair Execution Bridge",
+              "expected_count": 1,
+              "missing_paths": [],
+              "present_count": 1,
+              "status": "CANONICAL"
+            },
+            {
+              "canonical_paths": [
+                "tools/mirror_sync/worker_repair_capability_registry.py",
+                "backend/tests/test_worker_knowledge_loop_taxonomy_gate_d.py"
+              ],
+              "component": "Knowledge Loop",
+              "expected_count": 2,
+              "missing_paths": [],
+              "present_count": 2,
+              "status": "PARTIAL"
+            },
+            {
+              "canonical_paths": [
+                "tools/mirror_sync/worker_repair_auto_loop.py",
+                "tools/mirror_sync/worker_control_plane.py",
+                "tools/mirror_sync/worker_runtime_reconciler.py"
+              ],
+              "component": "Self-Healing",
+              "expected_count": 3,
+              "missing_paths": [],
+              "present_count": 3,
+              "status": "OPERATIONALLY_PROVEN"
+            },
+            {
+              "canonical_paths": [
+                "tools/mirror_sync/worker_result_reader.py",
+                "tools/mirror_sync/worker_result_integrity.py"
+              ],
+              "component": "Result Reader",
+              "expected_count": 2,
+              "missing_paths": [],
+              "present_count": 2,
+              "status": "CERTIFIED"
+            },
+            {
+              "canonical_paths": [
+                "tools/mirror_sync/worker_lifecycle_recovery.py",
+                "backend/modules/worker_mcp/oauth_server.py"
+              ],
+              "component": "Consent Bridge",
+              "expected_count": 2,
+              "missing_paths": [],
+              "present_count": 2,
+              "status": "OPERATIONALLY_PROVEN"
+            },
+            {
+              "canonical_paths": [
+                "backend/core/agent_capability_policy.py",
+                "backend/core/agent_procedure_policy.py"
+              ],
+              "component": "Autonomous Execution Policy",
+              "expected_count": 2,
+              "missing_paths": [],
+              "present_count": 2,
+              "status": "CERTIFIED"
+            },
+            {
+              "canonical_paths": [
+                "tools/mirror_sync/worker_cross_domain_handoff.py"
+              ],
+              "component": "Cross-Domain Handoffs",
+              "expected_count": 1,
+              "missing_paths": [],
+              "present_count": 1,
+              "status": "PARTIAL"
+            },
+            {
+              "canonical_paths": [
+                "tools/mirror_sync/worker_lifecycle_recovery.py",
+                "tools/mirror_sync/worker_agent_ingress_client.py"
+              ],
+              "component": "Prepared Change Lifecycle",
+              "expected_count": 2,
+              "missing_paths": [],
+              "present_count": 2,
+              "status": "OPERATIONALLY_PROVEN"
+            },
+            {
+              "canonical_paths": [
+                "tools/mirror_sync/git_divergence_guard.py"
+              ],
+              "component": "Git Divergence Guard",
+              "expected_count": 1,
+              "missing_paths": [],
+              "present_count": 1,
+              "status": "OPERATIONALLY_PROVEN"
+            },
+            {
+              "canonical_paths": [
+                "tools/mirror_sync/agent_guard_telemetry.py"
+              ],
+              "component": "Agent Guard",
+              "expected_count": 1,
+              "missing_paths": [],
+              "present_count": 1,
+              "status": "OPERATIONALLY_PROVEN"
+            },
+            {
+              "canonical_paths": [
+                "backend/core/scheduler/scheduler_manager.py",
+                "backend/scheduler_service.py"
+              ],
+              "component": "Scheduler",
+              "expected_count": 2,
+              "missing_paths": [],
+              "present_count": 2,
+              "status": "CANONICAL"
+            },
+            {
+              "canonical_paths": [
+                "backend/core/centro_control"
+              ],
+              "component": "Centro de Control",
+              "expected_count": 1,
+              "missing_paths": [],
+              "present_count": 1,
+              "status": "CANONICAL"
+            },
+            {
+              "canonical_paths": [
+                "backend/modules/worker_console"
+              ],
+              "component": "Worker Console",
+              "expected_count": 1,
+              "missing_paths": [],
+              "present_count": 1,
+              "status": "CANONICAL"
+            },
+            {
+              "canonical_paths": [
+                "backend/modules/ia_assistant/worker_routes.py",
+                "tools/mirror_sync/worker_agent_ingress_client.py"
+              ],
+              "component": "EDARSA Copilot Supervisor",
+              "expected_count": 2,
+              "missing_paths": [],
+              "present_count": 2,
+              "status": "CANONICAL"
+            }
+          ],
+          "queue_exists": true,
+          "status_summary": {
+            "CANONICAL": 6,
+            "CERTIFIED": 4,
+            "OPERATIONALLY_PROVEN": 7,
+            "PARTIAL": 3
+          },
+          "total_components": 20
+        },
+        "m4_non_compensatory_scorecard": {
+          "m4_effective": false,
+          "p0_criteria": {
+            "autonomous_engineering_governed_provider_agnostic": false,
+            "prepared_packages_e2e_execution": true,
+            "qa_stress_isolated_executor_enabled": true,
+            "sql_dev_prod_isolation_guard_enforced": true,
+            "unassigned_handoffs_zero_backlog": false,
+            "ux_usability_accessibility_certified": true
+          },
+          "p0_met": 4,
+          "p0_total": 6,
+          "p0_unmet": [
+            "autonomous_engineering_governed_provider_agnostic",
+            "unassigned_handoffs_zero_backlog"
+          ],
+          "real_maturity_percent": 66.7,
+          "verdict": "M4_PARTIAL_GAPS_REMAINING"
+        },
+        "master_plan_id": "BOS-UNIVERSAL-AUTONOMOUS-ENGINEERING-MASTER-PLAN-V1",
+        "p1_anchor_drift_status": {
+          "CANONICAL_INGRESS_IMPORT_ANCHOR_DRIFT": {
+            "classification": "LEGACY_RECIPE_ANCHOR_DRIFT_FEATURE_ALREADY_CONVERGED",
+            "legacy_recipe_anchor_drifted": true,
+            "target_feature_already_present": true
+          },
+          "PREVIEW_WATCHDOG_CONST_ANCHOR_DRIFT": {
+            "classification": "LEGACY_RECIPE_ANCHOR_DRIFT_FEATURE_ALREADY_CONVERGED",
+            "target_feature_already_present": true
+          }
+        },
+        "production_allowed": false,
+        "production_touched": false,
+        "provider_interchangeability": {
+          "failover_route_without_primary": {
+            "allowed": true,
+            "estimated_cost_usd": 0.0255,
+            "fallback_pool_size": 4,
+            "reasons": [],
+            "selected_model": "chatgpt-codex",
+            "selected_provider": "openai",
+            "vendor_lock_in": false
+          },
+          "primary_route": {
+            "allowed": true,
+            "estimated_cost_usd": 0.017,
+            "fallback_pool_size": 5,
+            "reasons": [],
+            "selected_model": "gemini-pro",
+            "selected_provider": "antigravity",
+            "vendor_lock_in": false
+          },
+          "runtime_execution_evidence": {
+            "status": "NOT_EVALUATED_BY_ROUTING_PROBE",
+            "verified": false
+          },
+          "supported_failover_modes": [
+            "PROVIDER_UNAVAILABLE",
+            "TIMEOUT",
+            "TOKEN_LIMIT_EXCEEDED",
+            "BUDGET_EXHAUSTED",
+            "INVALID_RESPONSE",
+            "INSECURE_CODE_REJECTED",
+            "SESSION_LOST",
+            "MID_FLIGHT_PROVIDER_SWITCH"
+          ],
+          "verification_scope": "POLICY_ROUTING_SIMULATION_ONLY",
+          "verified": true
+        },
+        "queue_telemetry": {
+          "active_prepared_packages": 13,
+          "expired_prepared_packages": 103,
+          "handoff_dependency_graph": {
+            "acknowledged_notices_count": 155,
+            "active_edge_count": 62,
+            "broken_cycle_edges_count": 0,
+            "by_lifecycle_state": {
+              "ACKNOWLEDGED_NON_BLOCKING": 155,
+              "ESCALATED_HUMAN_REQUIRED": 26,
+              "QUEUED_IN_TARGET_DOMAIN": 42,
+              "RETURNED_TO_SOURCE": 181,
+              "SUPERSEDED": 10
+            },
+            "cycle_count": 0,
+            "cycles_detected": [],
+            "root_cause_clusters": [
+              {
+                "handoff_count": 16,
+                "impacted_source_domains": [
+                  "ACCESO_WEB_PORTAL_PROVEEDORES",
+                  "AUTONOMOUS_EXECUTION_POLICY",
+                  "BOS_CERTIFICATION",
+                  "BOS_SALES",
+                  "BUSQUEDAS_FORMATEADAS",
+                  "CENTRO_CONTROL",
+                  "COMUNICACIONES_CFDI",
+                  "FINANZAS",
+                  "INVENTARIOS.CONSIGNACION",
+                  "LINE_CHECK"
+                ],
+                "impacted_source_domains_count": 15,
+                "requested_capability": "NONE",
+                "root_cause": "BOUNDED_CONTEXT_OWNER_REQUIRED:WORKER_CONTROL_PLANE",
+                "sample_handoff_ids": [
+                  "HO-ACCESOWEBPORTA-WORKERCONTROLP-6BC132BE1EDD4BB4",
+                  "HO-AUTONOMOUSEXEC-WORKERCONTROLP-A772E90827629B68",
+                  "HO-BOSCERTIFICATI-WORKERCONTROLP-D76C101A3792F892"
+                ],
+                "target_domain": "WORKER_CONTROL_PLANE"
+              },
+              {
+                "handoff_count": 4,
+                "impacted_source_domains": [
+                  "ARQ_COMMITS",
+                  "BOS_QA_STRESS",
+                  "FIN_DOCUMENT_EDITION",
+                  "RH_HCM"
+                ],
+                "impacted_source_domains_count": 4,
+                "requested_capability": "NONE",
+                "root_cause": "BOUNDED_CONTEXT_OWNER_REQUIRED:SQL_CONNECTIONS_8OF10",
+                "sample_handoff_ids": [
+                  "HO-ARQCOMMITS-SQLCONNECTIONS-4475B2AA8AC2B026",
+                  "HO-BOSQASTRESS-SQLCONNECTIONS-2F648375C82C7E39",
+                  "HO-FINDOCUMENTEDI-SQLCONNECTIONS-9D8F8BEC5813787D"
+                ],
+                "target_domain": "SQL_CONNECTIONS_8OF10"
+              },
+              {
+                "handoff_count": 4,
+                "impacted_source_domains": [
+                  "CATALOGO_AMPLIADO_NOTIFICATIONS",
+                  "COMERCIAL_ANALYTICS",
+                  "CONEXIONES_COMUNICACIONES",
+                  "FINANZAS_CXP"
+                ],
+                "impacted_source_domains_count": 4,
+                "requested_capability": "REPOSITORY_CONTRACT_AUDIT_BOUNDED",
+                "root_cause": "REUSABLE_CAPABILITY_MATCHED:REPOSITORY_CONTRACT_AUDIT_BOUNDED",
+                "sample_handoff_ids": [
+                  "HO-CATALOGOAMPLIA-WORKERCONTROLP-2C05BEDC875BEB92",
+                  "HO-COMERCIALANALY-WORKERCONTROLP-5784E2132EFBF872",
+                  "HO-CONEXIONESCOMU-WORKERCONTROLP-C06C00D19E938F3C"
+                ],
+                "target_domain": "WORKER_CONTROL_PLANE"
+              },
+              {
+                "handoff_count": 3,
+                "impacted_source_domains": [
+                  "BOS_ARCHITECTURE",
+                  "COMPRAS"
+                ],
+                "impacted_source_domains_count": 2,
+                "requested_capability": "NONE",
+                "root_cause": "BOUNDED_CONTEXT_OWNER_REQUIRED:ARQUITECTURA",
+                "sample_handoff_ids": [
+                  "HO-BOSARCHITECTUR-ARQUITECTURA-8C57B93B0C6FC130",
+                  "HO-COMPRAS-ARQUITECTURA-3EF73782FC7D370A",
+                  "HO-COMPRAS-ARQUITECTURA-C05C359074DF6D4A"
+                ],
+                "target_domain": "ARQUITECTURA"
+              },
+              {
+                "handoff_count": 3,
+                "impacted_source_domains": [
+                  "BOS_CERTIFICATION",
+                  "CATALOGO_AMPLIADO_NOTIFICATIONS",
+                  "MASTER_DATA"
+                ],
+                "impacted_source_domains_count": 3,
+                "requested_capability": "NONE",
+                "root_cause": "BOUNDED_CONTEXT_OWNER_REQUIRED:CONEXIONES_COMUNICACIONES",
+                "sample_handoff_ids": [
+                  "HO-BOSCERTIFICATI-CONEXIONESCOMU-AFD27E1EDC22438D",
+                  "HO-CATALOGOAMPLIA-CONEXIONESCOMU-B5F7FC27C0367C68",
+                  "HO-MASTERDATA-CONEXIONESCOMU-C1346CC01E3F5756"
+                ],
+                "target_domain": "CONEXIONES_COMUNICACIONES"
+              },
+              {
+                "handoff_count": 3,
+                "impacted_source_domains": [
+                  "CONEXIONES_COMUNICACIONES",
+                  "INTEGRATIONS_TOAST",
+                  "WORKER_INGRESS"
+                ],
+                "impacted_source_domains_count": 3,
+                "requested_capability": "REPOSITORY_CONTRACT_AUDIT_BOUNDED",
+                "root_cause": "REUSABLE_CAPABILITY_MATCHED:REPOSITORY_CONTRACT_AUDIT_BOUNDED",
+                "sample_handoff_ids": [
+                  "HO-CONEXIONESCOMU-SECRBAC-92A7F066EC367426",
+                  "HO-INTEGRATIONSTO-SECRBAC-846D67CA1C3B8F57",
+                  "HO-WORKERINGRESS-SECRBAC-8B0F85117E707098"
+                ],
+                "target_domain": "SEC_RBAC"
+              },
+              {
+                "handoff_count": 2,
+                "impacted_source_domains": [
+                  "BOS_QA_STRESS",
+                  "UNIVERSAL_AUTOMATION"
+                ],
+                "impacted_source_domains_count": 2,
+                "requested_capability": "NONE",
+                "root_cause": "BOUNDED_CONTEXT_OWNER_REQUIRED:INFRASTRUCTURE_DIAGNOSTICS",
+                "sample_handoff_ids": [
+                  "HO-BOSQASTRESS-INFRASTRUCTURE-7AEA2937FB78F3A7",
+                  "HO-UNIVERSALAUTOM-INFRASTRUCTURE-FF4D08A0AE79199A"
+                ],
+                "target_domain": "INFRASTRUCTURE_DIAGNOSTICS"
+              },
+              {
+                "handoff_count": 2,
+                "impacted_source_domains": [
+                  "CATALOGO_AMPLIADO_NOTIFICATIONS",
+                  "INVENTARIOS_FISICOS"
+                ],
+                "impacted_source_domains_count": 2,
+                "requested_capability": "NONE",
+                "root_cause": "BOUNDED_CONTEXT_OWNER_REQUIRED:SEC_RBAC",
+                "sample_handoff_ids": [
+                  "HO-CATALOGOAMPLIA-SECRBAC-16F6129003F45191",
+                  "HO-INVENTARIOSFIS-SECRBAC-197B30B799696967"
+                ],
+                "target_domain": "SEC_RBAC"
+              },
+              {
+                "handoff_count": 2,
+                "impacted_source_domains": [
+                  "COMPRAS",
+                  "TABLAJERIA_INVERSA"
+                ],
+                "impacted_source_domains_count": 2,
+                "requested_capability": "NONE",
+                "root_cause": "BOUNDED_CONTEXT_OWNER_REQUIRED:TABLAJERIA",
+                "sample_handoff_ids": [
+                  "HO-COMPRAS-TABLAJERIA-34B9E128B526AB35",
+                  "HO-TABLAJERIAINVE-TABLAJERIA-4EBA2E9C489F2BE5"
+                ],
+                "target_domain": "TABLAJERIA"
+              },
+              {
+                "handoff_count": 2,
+                "impacted_source_domains": [
+                  "INTEGRATIONS_TOAST"
+                ],
+                "impacted_source_domains_count": 1,
+                "requested_capability": "REPOSITORY_CONTRACT_AUDIT_BOUNDED",
+                "root_cause": "REUSABLE_CAPABILITY_MATCHED:REPOSITORY_CONTRACT_AUDIT_BOUNDED",
+                "sample_handoff_ids": [
+                  "HO-INTEGRATIONSTO-COMERCIALANALY-0D0DD7923B759809",
+                  "HO-INTEGRATIONSTO-COMERCIALANALY-C9C9B473B923E57C"
+                ],
+                "target_domain": "COMERCIAL_ANALYTICS"
+              },
+              {
+                "handoff_count": 2,
+                "impacted_source_domains": [
+                  "INTEGRATIONS_TOAST",
+                  "INVENTARIOS_FISICOS"
+                ],
+                "impacted_source_domains_count": 2,
+                "requested_capability": "REPOSITORY_CONTRACT_AUDIT_BOUNDED",
+                "root_cause": "REUSABLE_CAPABILITY_MATCHED:REPOSITORY_CONTRACT_AUDIT_BOUNDED",
+                "sample_handoff_ids": [
+                  "HO-INTEGRATIONSTO-CONEXIONESCOMU-41A5410D6486837F",
+                  "HO-INVENTARIOSFIS-CONEXIONESCOMU-DF83DDC69A09BB10"
+                ],
+                "target_domain": "CONEXIONES_COMUNICACIONES"
+              },
+              {
+                "handoff_count": 1,
+                "impacted_source_domains": [
+                  "BOS_CERTIFICATION"
+                ],
+                "impacted_source_domains_count": 1,
+                "requested_capability": "NONE",
+                "root_cause": "BOUNDED_CONTEXT_OWNER_REQUIRED:BOS_EXECUTIVE",
+                "sample_handoff_ids": [
+                  "HO-BOSCERTIFICATI-BOSEXECUTIVE-2629C03EDE04098F"
+                ],
+                "target_domain": "BOS_EXECUTIVE"
+              },
+              {
+                "handoff_count": 1,
+                "impacted_source_domains": [
+                  "BOS_CERTIFICATION"
+                ],
+                "impacted_source_domains_count": 1,
+                "requested_capability": "NONE",
+                "root_cause": "BOUNDED_CONTEXT_OWNER_REQUIRED:COMERCIAL_ANALYTICS",
+                "sample_handoff_ids": [
+                  "HO-BOSCERTIFICATI-COMERCIALANALY-F0FE7AD7E28E4C58"
+                ],
+                "target_domain": "COMERCIAL_ANALYTICS"
+              },
+              {
+                "handoff_count": 1,
+                "impacted_source_domains": [
+                  "BOS.V1.QUALITY"
+                ],
+                "impacted_source_domains_count": 1,
+                "requested_capability": "WORKER_RESULT_SEMANTIC_EXTRACT",
+                "root_cause": "REUSABLE_CAPABILITY_MATCHED:WORKER_RESULT_SEMANTIC_EXTRACT",
+                "sample_handoff_ids": [
+                  "HO-BOSV1QUALITY-COMERCIAL-2B875CF42F286ACD"
+                ],
+                "target_domain": "COMERCIAL"
+              },
+              {
+                "handoff_count": 1,
+                "impacted_source_domains": [
+                  "CAVAS_CORPORATIVAS"
+                ],
+                "impacted_source_domains_count": 1,
+                "requested_capability": "NONE",
+                "root_cause": "BOUNDED_CONTEXT_OWNER_REQUIRED:BOS_CERTIFICATION",
+                "sample_handoff_ids": [
+                  "HO-CAVASCORPORATI-BOSCERTIFICATI-7C31914DAF035AAA"
+                ],
+                "target_domain": "BOS_CERTIFICATION"
+              }
+            ],
+            "satisfied_count": 346,
+            "total_handoffs": 414,
+            "unsatisfied_count": 68
+          },
+          "handoff_triage": {
+            "acknowledged_notices_count": 155,
+            "assigned_governed_count": 53,
+            "awaiting_human_authorization_count": 4,
+            "by_target_domain": {
+              "ARQUITECTURA": 4,
+              "AUTH_RBAC": 1,
+              "BOS_CERTIFICATION": 1,
+              "BOS_EXECUTIVE": 1,
+              "CAVA_SOCIOS": 1,
+              "COMERCIAL": 1,
+              "COMERCIAL_ANALYTICS": 4,
+              "COMERCIAL_POS": 1,
+              "COMPRAS": 2,
+              "COMUNICACIONES_CFDI": 1,
+              "CONEXIONES_COMUNICACIONES": 5,
+              "HCM": 1,
+              "INFRASTRUCTURE_DIAGNOSTICS": 2,
+              "INTEGRACIONES_EXTERNAS": 1,
+              "INVENTARIOS_FISICOS": 1,
+              "PORTAL_PROVEEDORES": 1,
+              "PRIMARY": 1,
+              "SCHEDULER": 1,
+              "SEC_RBAC": 6,
+              "SQL_CONNECTIONS_8OF10": 6,
+              "TABLAJERIA": 2,
+              "UNIVERSAL_AI_INTEGRATION": 2,
+              "WORKER_CONTROL_PLANE": 22
+            },
+            "priority_unassigned_sample": [
+              {
+                "classification_reason": "BOUNDED_CONTEXT_OWNER_REQUIRED:ARQUITECTURA",
+                "executor_status": "UNASSIGNED_NO_EXECUTOR",
+                "handoff_id": "HO-BOSARCHITECTUR-ARQUITECTURA-8C57B93B0C6FC130",
+                "lifecycle_state": "QUEUED_IN_TARGET_DOMAIN",
+                "source_domain": "BOS_ARCHITECTURE",
+                "target_domain": "ARQUITECTURA"
+              },
+              {
+                "classification_reason": "BOUNDED_CONTEXT_OWNER_REQUIRED:WORKER_CONTROL_PLANE",
+                "executor_status": "UNASSIGNED_NO_EXECUTOR",
+                "handoff_id": "HO-BOSCERTIFICATI-WORKERCONTROLP-D76C101A3792F892",
+                "lifecycle_state": "QUEUED_IN_TARGET_DOMAIN",
+                "source_domain": "BOS_CERTIFICATION",
+                "target_domain": "WORKER_CONTROL_PLANE"
+              },
+              {
+                "classification_reason": "BOUNDED_CONTEXT_OWNER_REQUIRED:WORKER_CONTROL_PLANE",
+                "executor_status": "UNASSIGNED_NO_EXECUTOR",
+                "handoff_id": "HO-BOSSALES-WORKERCONTROLP-B180A0261F361846",
+                "lifecycle_state": "QUEUED_IN_TARGET_DOMAIN",
+                "source_domain": "BOS_SALES",
+                "target_domain": "WORKER_CONTROL_PLANE"
+              },
+              {
+                "classification_reason": "BOUNDED_CONTEXT_OWNER_REQUIRED:BOS_CERTIFICATION",
+                "executor_status": "UNASSIGNED_NO_EXECUTOR",
+                "handoff_id": "HO-CAVASCORPORATI-BOSCERTIFICATI-7C31914DAF035AAA",
+                "lifecycle_state": "ESCALATED_HUMAN_REQUIRED",
+                "source_domain": "CAVAS_CORPORATIVAS",
+                "target_domain": "BOS_CERTIFICATION"
+              },
+              {
+                "classification_reason": "BOUNDED_CONTEXT_OWNER_REQUIRED:WORKER_CONTROL_PLANE",
+                "executor_status": "UNASSIGNED_NO_EXECUTOR",
+                "handoff_id": "HO-LOGISTICAALMAC-WORKERCONTROLP-25DA9AB51D139BB7",
+                "lifecycle_state": "QUEUED_IN_TARGET_DOMAIN",
+                "source_domain": "LOGISTICA.ALMACENES",
+                "target_domain": "WORKER_CONTROL_PLANE"
+              }
+            ],
+            "satisfied_count": 346,
+            "total_handoffs": 414,
+            "unassigned_no_executor_count": 5,
+            "unsatisfied_count": 68
+          },
+          "knowledge_lessons_count": 0,
+          "learned_capabilities_count": 4
+        },
+        "repo_state": {
+          "branch": "Edarsahub_Desarrollo",
+          "head_sha": "c336565f579a577a16abe8c26795d6012784689e"
+        },
+        "risk_policy_r0_r5": {
+          "canonical_enum": "core.agent_capability_policy.RiskLevel",
+          "levels": {
+            "R0": {
+              "authorization_contract": "SQL_CANONICAL_RBAC_SCOPED_JWT (worker:status)",
+              "canonical_level": "R0",
+              "human_consent_required": false,
+              "production_allowed": false,
+              "scope": "Consultas READ_ONLY y recuperacion de contexto (get_go_context, verify-identity)."
+            },
+            "R1": {
+              "authorization_contract": "SQL_CANONICAL_RBAC_SCOPED_JWT (worker:status / worker:submit)",
+              "canonical_level": "R1",
+              "human_consent_required": false,
+              "production_allowed": false,
+              "scope": "Diagnostico, auditorias acotadas y pruebas hermeticas READ_ONLY."
+            },
+            "R2": {
+              "authorization_contract": "PREPARED_CHANGE_LIFECYCLE + independent_reviewer != generator",
+              "canonical_level": "R2",
+              "human_consent_required": false,
+              "production_allowed": false,
+              "scope": "Preparacion (PREPARE), revision independiente y reservas preventivas sin mutacion git."
+            },
+            "R3": {
+              "authorization_contract": "GATE_AUTHORIZATION_LIFECYCLE (Consent Bridge OAuth dual-channel + SHA256)",
+              "canonical_level": "R3",
+              "human_consent_required": true,
+              "production_allowed": false,
+              "scope": "Mutaciones acotadas en Edarsahub_Desarrollo via worktree aislado y gate_chain_publisher.submit."
+            },
+            "R4": {
+              "authorization_contract": "SQL_MIGRATION_DEVELOPMENT / QA_STRESS_ISOLATED_LOAD + explicit lab attestation",
+              "canonical_level": "R4",
+              "human_consent_required": true,
+              "production_allowed": false,
+              "scope": "Infraestructura transversal y SQL de laboratorio aislado (*_QA_LAB / migraciones DEV)."
+            },
+            "R5": {
+              "authorization_contract": "EXPLICIT_HUMAN_PROMOTION_ONLY (hard-blocked in Universal Worker V4)",
+              "canonical_level": "OUT_OF_AUTONOMOUS_BOUNDARY_R5_PRODUCTION",
+              "human_consent_required": true,
+              "production_allowed": false,
+              "scope": "Produccion (Edarsahub_Produccion) y operaciones irreversibles."
+            }
+          },
+          "parallel_rbac_created": false
+        },
+        "schema": "edarsahub.autonomous-engineering-audit.v1",
+        "sql_dev_prod_isolation": {
+          "allowed": true,
+          "database_redacted": "UNCONFIGURED",
+          "environment_class": "UNCONFIGURED",
+          "login_policy_ok": true,
+          "operation_mode": "READ_ONLY",
+          "production_touched": false,
+          "reasons": [],
+          "target_branch": "Edarsahub_Desarrollo"
+        },
+        "sustained_autonomy_window": {
+          "certified_domains": [
+            "ACCESO_WEB_PORTAL_PROVEEDORES",
+            "AGENT_HARNESS",
+            "AGENT_REACH_EXTERNAL_INTELLIGENCE",
+            "ARCHITECTURE",
+            "ARCHITECTURE_GOVERNANCE",
+            "ARQUITECTURA",
+            "ARQ_COMMITS",
+            "ASSETS",
+            "ATENCION_OMNICANAL",
+            "AUTH_RBAC",
+            "AUTONOMOUS_EXECUTION_POLICY_V1",
+            "BACKEND_SQL_GUARD",
+            "BITACORAS",
+            "BOS",
+            "BOS.V1.QUALITY"
+          ],
+          "certified_domains_count": 211,
+          "criteria": {
+            "knowledge_loop_lessons_min_5": false,
+            "multi_domain_certified_jobs_min_3": true,
+            "qa_stress_1m_and_emergency_stop_certified": false,
+            "ux_usability_accessibility_certified": true,
+            "zero_handoff_cycles_and_zero_unassigned_backlog": false,
+            "zero_production_touches": true
+          },
+          "production_touched": false,
+          "proven": false,
+          "unmet_criteria": [
+            "knowledge_loop_lessons_min_5",
+            "qa_stress_1m_and_emergency_stop_certified",
+            "zero_handoff_cycles_and_zero_unassigned_backlog"
+          ],
+          "verified_knowledge_lessons_count": 0
+        },
+        "ux_usability_accessibility": {
+          "a11y_error_count": 0,
+          "a11y_files_checked": 7,
+          "audited_at_utc": "2026-12-08T02:07:15Z",
+          "certified": true,
+          "frontend_build_certified": true,
+          "production_touched": false,
+          "schema": "edarsahub.ux-accessibility-certification.v1",
+          "static_ux_a11y_passed": true,
+          "status": "PASS",
+          "ux_pages_passed": 7
+        }
+      }
+    ]
+  },
+  "base_sha": "c336565f579a577a16abe8c26795d6012784689e",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_AUTONOMOUS_ENGINEERING_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-08T02:07:16Z",
+  "execution_base_sha": "c336565f579a577a16abe8c26795d6012784689e",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-1B6AD316E4B9AAEB2664A529",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-08T02:07:21Z",
+  "quality_gate": "PASS",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-08T02:07:13Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
