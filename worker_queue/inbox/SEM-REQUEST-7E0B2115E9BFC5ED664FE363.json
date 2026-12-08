@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/modules/qa_stress/isolated_load_executor.py",
+          "backend/tests/test_bos_qa_stress_g2_executor_enablement.py"
+        ],
+        "search_terms": [
+          "_dev_validate_path",
+          "_DEV_ALLOWED_ROOTS",
+          "_DEV_CONTEXT_PATH_OWNERSHIP",
+          "QA_STRESS_ISOLATED_LOAD_EXECUTE",
+          "_execute_synthetic_operation",
+          "ALLOWED_SQL_ISOLATION_MODES",
+          "_validate_budgets"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-7E0B2115E9BFC5ED664FE363",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-BOSQASTRESS-WORKERCONTROLP-CF2BF58CCBA53A03 BOS_QA_STRESS->WORKER_CONTROL_PLANE] BOS_QA_STRESS: solicitar a WORKER_CONTROL_PLANE resolver ownership y capacidad canónica para laboratorio SQL Server 2022 Developer temporal en GitHub Actions x64, exclusivamente Desarrollo. Mantener handoff SQL HO-BOSQASTRESS-SQLCONNECTIONS-2F648375C82C7E39; no repetir G0/G1/G2/G7 ni crear otro Worker. Evidencia del usuario: Mac M4 preparada, frontend build PASS, presupuesto Actions/Codespaces 0 USD y Usage blocked; crédito incluido mostrado 11.97 USD estimado con retraso. Revisar autorización específica de .github/workflows, reutilizar workflow y ejecutor existentes cuando sea seguro; preparar mecanismo de ejecución temporal sin conexiones externas a Producción, sin secretos de Producción, esquema canónico y datos sintéticos, timeout y cuota, teardown, métricas HTTP/SQL reales para primera etapa 100 concurrentes. Handoff de gobierno únicamente, no autoriza cambios de código, publicación workflow, gastos ni ejecución de carga. Devolver alcance exacto de autorización y evidencia a BOS_QA_STRESS y coordinar SQL_CONNECTIONS_8OF10.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
