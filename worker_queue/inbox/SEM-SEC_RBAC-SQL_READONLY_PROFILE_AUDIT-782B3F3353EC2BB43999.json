@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "profile_code": "SEC_RBAC_REMOTE_ACCESS_CATALOG",
+      "queries": [
+        {
+          "name": "remote_candidate_modules",
+          "sql": "SELECT m.CodigoModulo, m.Activo AS ModuloActivo FROM dbo.Usuario_Modulos AS m WHERE UPPER(m.CodigoModulo) LIKE '%REMOT%' OR UPPER(m.CodigoModulo) LIKE '%RDP%' OR UPPER(m.CodigoModulo) LIKE '%SERVIDOR%' OR UPPER(m.CodigoModulo) LIKE '%CONEX%' OR UPPER(m.CodigoModulo) LIKE '%CONNECT%' ORDER BY m.CodigoModulo"
+        },
+        {
+          "name": "remote_candidate_actions",
+          "sql": "SELECT a.CodigoAccion, a.Activo AS AccionActiva FROM dbo.Usuario_Acciones AS a ORDER BY a.CodigoAccion"
+        },
+        {
+          "name": "remote_candidate_role_permissions",
+          "sql": "SELECT m.CodigoModulo, a.CodigoAccion, r.CodigoRol, m.Activo AS ModuloActivo, a.Activo AS AccionActiva, r.Activo AS RolActivo, prm.Activo AS PermisoActivo, prm.Permitido, prm.RestriccionSucursal FROM dbo.Usuario_PermisosRolModulo AS prm JOIN dbo.Usuario_Modulos AS m ON m.ModuloID=prm.ModuloID JOIN dbo.Usuario_Acciones AS a ON a.AccionID=prm.AccionID JOIN dbo.Usuario_Roles AS r ON r.RolID=prm.RolID WHERE UPPER(m.CodigoModulo) LIKE '%REMOT%' OR UPPER(m.CodigoModulo) LIKE '%RDP%' OR UPPER(m.CodigoModulo) LIKE '%SERVIDOR%' OR UPPER(m.CodigoModulo) LIKE '%CONEX%' OR UPPER(m.CodigoModulo) LIKE '%CONNECT%' OR UPPER(a.CodigoAccion) LIKE '%REMOT%' OR UPPER(a.CodigoAccion) LIKE '%RDP%' ORDER BY m.CodigoModulo,a.CodigoAccion,r.CodigoRol"
+        }
+      ],
+      "source": "EDARSAHUB",
+      "type": "sql_readonly_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-SEC_RBAC-SQL_READONLY_PROFILE_AUDIT-782B3F3353EC2BB43999",
+  "mode": "READ_ONLY_SQL",
+  "objective": "Verificar perfil SQL sellado SEC_RBAC_REMOTE_ACCESS_CATALOG y metadatos pre/post de ACCESO_REMOTO solo lectura sin DML",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
