@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/",
+          "backend/core/",
+          "tools/mirror_sync/"
+        ],
+        "search_terms": [
+          "Inventario_Existencias",
+          "Inventario_Movimientos",
+          "CRM_Contratos",
+          "Gobierno_Documento",
+          "ActivoFijo_Activos",
+          "Finanzas_CuentasPorPagar",
+          "Usuario_Autorizaciones",
+          "Unidades_Negocio",
+          "idempotency",
+          "timezone"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-9F547E2257CB9151518E49A5",
+  "mode": "READ_ONLY",
+  "objective": "Construir evidencia complementaria para Gate 2 de PRIMARY_INDUSTRIES: mapear contratos existentes de integración con Inventarios, Finanzas, CRM/terceros, Documentos, Activos, Logistics y RBAC, incluyendo referencias canónicas, ownership, idempotencia y fechas operativas. Es una auditoría nueva y acotada; no repetir el inventario general Gate 1, no inspeccionar el archivo reservado semantic_capabilities.py, no modificar archivos/SQL ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "PRIMARY_INDUSTRIES",
+    "conflict_domains": [
+      "PRIMARY_INDUSTRIES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
