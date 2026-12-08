@@ -1,0 +1,55 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/auth/",
+          "backend/modules/admin_sql/",
+          "backend/modules/rbac_context_sql/",
+          "backend/core/rbac/",
+          "backend/core/rbac_sql/",
+          "backend/core/corporate_filters/",
+          "frontend/src/config/",
+          "frontend/src/services/"
+        ],
+        "search_terms": [
+          "Sistema_Modulos",
+          "Sistema_ModulosMenus",
+          "menu-permissions",
+          "corporate_filters",
+          "enterpriseNavigationRegistry",
+          "menuContext",
+          "get_current_user"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-13EDE060460917AE55340F15",
+  "mode": "READ_ONLY",
+  "objective": "G1 gobierno maestro: identificar dependencias técnicas de navegación empresarial y autorización, contratos de contexto corporativo y registros SQL de módulos/menús; distinguir componentes compartidos de dominio y candidatos a fuentes redundantes, sin modificar ni repetir G0. Entregar evidencia de imports, rutas, tablas y contratos para mapa de dependencias inicial.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_ARCHITECTURE",
+    "conflict_domains": [
+      "BOS_ARCHITECTURE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
