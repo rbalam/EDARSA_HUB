@@ -1,0 +1,100 @@
+{
+  "base_sha": "8f66ed0ef7a592df7a3fb1e1c2f1be8fe2936c71",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_QA_STRESS_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-08T05:25:39Z",
+  "execution_base_sha": "8f66ed0ef7a592df7a3fb1e1c2f1be8fe2936c71",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-933BC3C72EA2F9B6E7F1D8CB",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-08T05:26:17Z",
+  "qa_stress_evidence": {
+    "checks": [
+      {
+        "action": "DRY_RUN_PLAN",
+        "budgets": {
+          "max_duration_seconds": 10.0,
+          "max_error_rate": 0.0,
+          "max_memory_mb": 512.0,
+          "max_p95_latency_ms": 500.0,
+          "operations_per_tier_cap": 200,
+          "wave_concurrency": 4
+        },
+        "canonical_user_tiers": [
+          100,
+          1000,
+          10000,
+          50000,
+          100000,
+          250000,
+          500000,
+          1000000
+        ],
+        "certification_verdict": "CERTIFIED_PLAN_READY",
+        "completed_at_utc": "2026-12-08T05:25:39Z",
+        "emergency_stop_triggered": false,
+        "handoff_id": null,
+        "isolation_attestation": {
+          "attestation_sha256": "cb72cc89a771ed8142a905ce3e8149c20d972fb226e8e8496c7c0870cbbddb74",
+          "attested_at_utc": "2026-12-08T05:25:39Z",
+          "external_integrations_mode": "SYNTHETIC_MOCK_ONLY",
+          "git_branch": "Edarsahub_Desarrollo",
+          "isolated_verified": true,
+          "production_allowed": false,
+          "production_touched": false,
+          "schema": "edarsahub.qa-stress-isolation-attestation.v1",
+          "sql_database_name": "SYNTHETIC_LAB_MEMORY",
+          "sql_target_mode": "SYNTHETIC_IN_MEMORY",
+          "sql_writes_attempted": 0,
+          "synthetic_tenant_prefix": "SYNTH-CORP-",
+          "target_env": "SYNTHETIC_IN_MEMORY_LAB",
+          "violations": []
+        },
+        "planned_tiers": [
+          {
+            "cohort_scale_factor": 1.0,
+            "planned_measured_operations": 100,
+            "synthetic_tenants_assigned": 2,
+            "virtual_users_target": 100,
+            "wave_concurrency": 4
+          },
+          {
+            "cohort_scale_factor": 5.0,
+            "planned_measured_operations": 200,
+            "synthetic_tenants_assigned": 2,
+            "virtual_users_target": 1000,
+            "wave_concurrency": 4
+          }
+        ],
+        "production_allowed": false,
+        "production_touched": false,
+        "recovery_probe": null,
+        "requested_scenarios": [
+          100,
+          1000
+        ],
+        "saturation_diagnosis": null,
+        "schema": "edarsahub.qa-stress-isolated-load-result.v1",
+        "sql_writes_attempted": 0,
+        "started_at_utc": "2026-12-08T05:25:39Z",
+        "status": "DRY_RUN_PLAN_READY",
+        "synthetic_company_count": 2,
+        "tier_results": []
+      }
+    ]
+  },
+  "quality_gate": "PASS",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-08T05:25:38Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
