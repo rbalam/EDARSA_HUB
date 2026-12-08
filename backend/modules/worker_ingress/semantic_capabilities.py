@@ -3087,6 +3087,22 @@ register_sql_readonly_profile(
 )
 
 
+# Reuse the certified native SELECT profile without duplicating SQL.
+from tools.mirror_sync.readonly_audit_profiles import (
+    COMERCIAL_KPI_CATALOG_STATE_V1,
+    build_readonly_audit_checks,
+)
+
+register_sql_readonly_profile(
+    SqlReadonlyProfile(
+        profile_code=COMERCIAL_KPI_CATALOG_STATE_V1.upper(),
+        description="Catalogo KPI completo, aliases, columnas, claves y huella Runtime; no acredita aislamiento del destino de escritura.",
+        bounded_contexts=("COMERCIAL_ANALYTICS",),
+        queries=tuple(build_readonly_audit_checks(COMERCIAL_KPI_CATALOG_STATE_V1)[0]["queries"]),
+    )
+)
+
+
 def _sql_readonly_profile_audit_builder(request: Mapping[str, Any]) -> dict[str, Any]:
     context = _g3_context(request)
     c = _g3_constraints(request, {"profile_code"})

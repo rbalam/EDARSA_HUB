@@ -43,3 +43,30 @@ def test_definitions_include_inactive_records_and_runtime_fingerprint():
 
 def test_unknown_profile_is_not_allowlisted():
     assert not profiles.is_allowed_readonly_audit_profile("comercial_kpi_catalog_unknown")
+
+
+def test_semantic_profile_reuses_native_queries_and_enforces_domain():
+    from modules.worker_ingress import semantic_capabilities as caps
+
+    code = profiles.COMERCIAL_KPI_CATALOG_STATE_V1
+    check, = profiles.build_readonly_audit_checks(code)
+    profile = caps.sql_readonly_profiles()[code.upper()]
+    assert profile.source == "EDARSAHUB"
+    assert profile.login_policy == "HRLectura"
+    assert profile.read_only is True
+    assert profile.bounded_contexts == ("COMERCIAL_ANALYTICS",)
+    assert profile.queries == tuple(caps._validate_readonly_sql_query(q) for q in check["queries"])
+    request = {
+        "bounded_context": "COMERCIAL_ANALYTICS",
+        "constraints": {"profile_code": code.upper()},
+    }
+    result = caps._sql_readonly_profile_audit_builder(request)
+    assert result["actions"] == []
+    assert result["checks"][0]["queries"] == list(profile.queries)
+    request["bounded_context"] = "FINANZAS_CXP"
+    with pytest.raises(caps.SemanticCapabilityError, match="SEMANTIC_SQL_PROFILE_DOMAIN_FORBIDDEN"):
+        caps._sql_readonly_profile_audit_builder(request)
+    request["bounded_context"] = "COMERCIAL_ANALYTICS"
+    request["constraints"]["sql"] = "SELECT 1"
+    with pytest.raises(caps.SemanticCapabilityError):
+        caps._sql_readonly_profile_audit_builder(request)
