@@ -1,0 +1,75 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    \"COMUNICACIONES_CFDI\": frozenset({\n        \"backend/routes/portal_proveedores.py\",\n        \"backend/routes/portal_proveedores_repository_sql.py\",\n    }),\n}",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "    \"COMUNICACIONES_CFDI\": frozenset({\n        \"backend/routes/portal_proveedores.py\",\n        \"backend/routes/portal_proveedores_repository_sql.py\",\n    }),\n    \"CONEXIONES_COMUNICACIONES\": frozenset({\n        \"backend/core/server_registry.py\",\n        \"backend/server.py\",\n    }),\n}",
+      "source_sha256": "6c9a587aedd1589c2511809011e2b82fdc4c4aac9bcf62d5f1bd32552d839f05",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    \"CONEXIONES_COMUNICACIONES\": frozenset({\n        \"backend/database/migrations/20260909_002_communications_queue_rbac.sql\",\n        \"backend/database/migrations/20260909_002_communications_queue_rbac_rollback.sql\",\n    }),",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "    \"CONEXIONES_COMUNICACIONES\": frozenset({\n        \"backend/core/server_registry.py\",\n        \"backend/database/migrations/20260909_002_communications_queue_rbac.sql\",\n        \"backend/database/migrations/20260909_002_communications_queue_rbac_rollback.sql\",\n        \"backend/server.py\",\n    }),",
+      "source_sha256": "c17336fefefcdf981c821a6964fdd1475bf0582b08eac4f272d8450746044230",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "import pytest\nfrom modules.worker_ingress import semantic_capabilities as caps\n\nFORWARD = \"backend/database/migrations/20260909_002_communications_queue_rbac.sql\"\nROLLBACK = \"backend/database/migrations/20260909_002_communications_queue_rbac_rollback.sql\"\nEXPECTED = frozenset((FORWARD, ROLLBACK))\n\n\ndef test_gate5d_migration_ownership_is_exact_and_domain_bounded():\n    assert caps._dev_context_owned_paths(\"CONEXIONES_COMUNICACIONES\") == EXPECTED\n    for path in EXPECTED:\n        assert caps._dev_validate_path(path, context=\"CONEXIONES_COMUNICACIONES\") == path\n\n\ndef test_other_domains_cannot_mutate_gate5d_migration_paths():\n    for context in (\"CATALOGO_AMPLIADO_NOTIFICATIONS\", \"WORKER_CONTROL_PLANE\", \"SEC_RBAC\", \"RH\", \"LOGISTICS\"):\n        for path in EXPECTED:\n            with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n                caps._dev_validate_path(path, context=context)\n\n\ndef test_no_wildcard_or_neighboring_migration_path_is_owned():\n    assert caps._dev_context_owned_paths(\"CONEXIONES_COMUNICACIONES\") == EXPECTED\n    for path in (\n        \"backend/database/migrations/20260909_002_other.sql\",\n        \"backend/database/migrations/20260909_002_communications_queue_rbac_extra.sql\",\n        \"backend/database/migrations/20260930_001_logistica_multimodal_foundation.sql\",\n    ):\n        with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n            caps._dev_validate_path(path, context=\"CONEXIONES_COMUNICACIONES\")\n",
+      "path": "backend/tests/test_worker_communications_gate5d_migration_path_ownership.py",
+      "replacement": "import pytest\nfrom modules.worker_ingress import semantic_capabilities as caps\n\nFORWARD = \"backend/database/migrations/20260909_002_communications_queue_rbac.sql\"\nROLLBACK = \"backend/database/migrations/20260909_002_communications_queue_rbac_rollback.sql\"\nSERVER_REGISTRY = \"backend/core/server_registry.py\"\nSERVER_ENTRY = \"backend/server.py\"\nMIGRATION_EXPECTED = frozenset((FORWARD, ROLLBACK))\nSERVER_EXPECTED = frozenset((SERVER_REGISTRY, SERVER_ENTRY))\nEXPECTED = MIGRATION_EXPECTED | SERVER_EXPECTED\n\n\ndef test_gate5d_migration_ownership_is_exact_and_domain_bounded():\n    assert caps._dev_context_owned_paths(\"CONEXIONES_COMUNICACIONES\") == EXPECTED\n    assert caps._G3_AUDIT_CONTEXT_PATHS[\"CONEXIONES_COMUNICACIONES\"] == SERVER_EXPECTED\n    for path in EXPECTED:\n        assert caps._dev_validate_path(path, context=\"CONEXIONES_COMUNICACIONES\") == path\n    assert caps._dev_context_owned_paths(\"BOS.V1.QUALITY\") == frozenset((\n        \"backend/server.py\",\n        \"backend/tests_guardrails/test_no_hardcode_unidades.py\",\n    ))\n    assert caps._G3_AUDIT_CONTEXT_PATHS[\"BOS.V1.QUALITY\"] == frozenset((\n        \"backend/server.py\",\n        \"backend/tests_guardrails/test_no_hardcode_unidades.py\",\n    ))\n\n\ndef test_other_domains_cannot_mutate_gate5d_migration_paths():\n    for context in (\"CATALOGO_AMPLIADO_NOTIFICATIONS\", \"WORKER_CONTROL_PLANE\", \"SEC_RBAC\", \"RH\", \"LOGISTICS\"):\n        for path in EXPECTED:\n            with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n                caps._dev_validate_path(path, context=context)\n\n\ndef test_no_wildcard_or_neighboring_migration_path_is_owned():\n    assert caps._dev_context_owned_paths(\"CONEXIONES_COMUNICACIONES\") == EXPECTED\n    catalog = {entry[\"code\"]: entry for entry in caps.capability_catalog()}\n    dev_cap = catalog[\"DEVELOPMENT_MUTATION_BOUNDED\"]\n    assert \"backend/core/\" not in dev_cap[\"allowed_path_roots\"]\n    assert \"backend/database/migrations/\" not in dev_cap[\"allowed_path_roots\"]\n    assert set(dev_cap[\"bounded_context_path_ownership\"][\"CONEXIONES_COMUNICACIONES\"]) == EXPECTED\n    for path in (\n        \"backend/database/migrations/20260909_002_other.sql\",\n        \"backend/database/migrations/20260909_002_communications_queue_rbac_extra.sql\",\n        \"backend/database/migrations/20260930_001_logistica_multimodal_foundation.sql\",\n        \"backend/core/pool.py\",\n        \"backend/core/server_registry.py.bak\",\n        \"backend/server.py/extra.py\",\n    ):\n        with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n            caps._dev_validate_path(path, context=\"CONEXIONES_COMUNICACIONES\")\n    for path in EXPECTED:\n        with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n            caps._dev_validate_path(path, allowed_roots=caps._DEV_TEST_ROOTS, context=\"CONEXIONES_COMUNICACIONES\")\n\n\ndef test_conexiones_comunicaciones_audit_exact_readonly_scope():\n    builder = caps.resolve_capability(\"REPOSITORY_CONTRACT_AUDIT_BOUNDED\").builder\n    job = builder({\n        \"bounded_context\": \"CONEXIONES_COMUNICACIONES\",\n        \"constraints\": {\n            \"paths\": [SERVER_REGISTRY, SERVER_ENTRY],\n            \"search_terms\": [\"visible_en_operaciones\"],\n            \"max_results\": 10,\n        },\n    })\n    assert job[\"actions\"] == []\n    assert job[\"checks\"][0][\"type\"] == \"repository_contract_audit\"\n    assert job[\"checks\"][0][\"request\"][\"paths\"] == [SERVER_REGISTRY, SERVER_ENTRY]\n    with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_PATH_FORBIDDEN\"):\n        builder({\n            \"bounded_context\": \"CRM\",\n            \"constraints\": {\n                \"paths\": [SERVER_ENTRY],\n                \"search_terms\": [\"visible_en_operaciones\"],\n                \"max_results\": 10,\n            },\n        })\n",
+      "source_sha256": "20977d3052fb0f80204bfcf844742b1015a5a2959b53fefff36e40649fbb60e3",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-WORKER-CONTROL-CONEXIONES-SERVER-REGISTRY-OWNERSHIP-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_worker_communications_gate5d_migration_path_ownership.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_communications_gate5d_migration_path_ownership.py",
+        "backend/tests/test_worker_control_plane_context_ownership_gate_p0.py",
+        "backend/tests/test_worker_mcp_dev_ingress_gate_b.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-WORKER_CONTROL_PLANE-DEVELOPMENT_MUTATION_BOUNDED-E826059A90B123FDE242",
+  "mode": "MUTATION",
+  "objective": "Registrar ownership exacto y cerrado de backend/core/server_registry.py y backend/server.py bajo CONEXIONES_COMUNICACIONES en _DEV_CONTEXT_PATH_OWNERSHIP y _G3_AUDIT_CONTEXT_PATHS para resolver handoff HO-CONEXIONESCOMU-WORKERCONTROLP-C06C00D19E938F3C y habilitar el consentimiento posterior de CYC-SERVER-REGISTRY-PUT404-FIX-R1. Preserva BOS.V1.QUALITY, migraciones Gate5D existentes, RBAC fail-closed, sin abrir backend/core/ globalmente, sin cambios funcionales ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
