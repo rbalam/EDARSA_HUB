@@ -4575,6 +4575,7 @@ async def get_report_filters(server_id: str, current_user: Dict = Depends(get_cu
 # Referencia a la función del endpoint para uso externo
 # Esta variable se asigna después de definir el endpoint
 _inventory_analysis_endpoint_ref = None
+_inventory_analysis_internal_ref = None
 
 from core.inventarios.sql_error_policy import (
     classify_inventory_sql_error as _classify_inventory_sql_error,
@@ -4668,6 +4669,36 @@ async def generate_inventory_analysis(report_params: Dict, current_user: Dict = 
             current_user,
             server_id,
         )
+
+    return await _execute_canonical_inventory_analysis_internal(
+        report_params,
+        server_id=server_id,
+        unidad_scope=unidad_scope,
+        access_context=access_context,
+    )
+
+
+async def _execute_canonical_inventory_analysis_internal(
+    report_params: Dict,
+    *,
+    server_id: str,
+    unidad_scope: Any = None,
+    access_context: Any = None,
+):
+    """Ejecuta el análisis canónico NO-LIVE tras resolución de alcance (sin ruta HTTP)."""
+    from core.server_registry import get_server_connection_info
+    from core.inventarios.contracts import build_normalized_inventory_request
+
+    server_id = str(server_id or '').strip()
+    if not server_id:
+        raise HTTPException(status_code=400, detail='unidad o server_id es requerido')
+
+    unidad_token = str(
+        report_params.get('unidad')
+        or report_params.get('unidad_id')
+        or (getattr(unidad_scope, 'unidad_codigo', '') if unidad_scope is not None else '')
+        or ''
+    ).strip()
 
     normalized_request = build_normalized_inventory_request(
         report_params,
@@ -4792,7 +4823,8 @@ async def generate_inventory_analysis(report_params: Dict, current_user: Dict = 
         elif almacen:
             _append_almacen_candidate(almacen)
 
-        selected_almacenes = _compras_almacenes_scope(access_context, server_id, selected_almacenes)
+        if access_context is not None:
+            selected_almacenes = _compras_almacenes_scope(access_context, server_id, selected_almacenes)
         folios_all = list(dict.fromkeys([*lista_folios_ini, *lista_folios_fin]))
         folio_placeholders = ",".join(["%s"] * len(folios_all))
 
@@ -5924,6 +5956,7 @@ GROUP BY Codigo
 
 # CAB-003 Fase 1A: Asignar referencia para uso desde Core Service
 _inventory_analysis_endpoint_ref = generate_inventory_analysis
+_inventory_analysis_internal_ref = _execute_canonical_inventory_analysis_internal
 
 
 def _report_detalle_float(value) -> float:
