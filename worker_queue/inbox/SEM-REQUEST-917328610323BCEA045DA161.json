@@ -1,0 +1,62 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "            respuesta = conexion.getresponse()\n            return respuesta.status in [200, 201, 202]\n",
+      "path": "backend/modules/edge/gestor_sincronizacion_rafagas.py",
+      "replacement": "            respuesta = conexion.getresponse()\n            # El endpoint RRR solo responde a atribucion, no a persistencia POS.\n            # Ningun HTTP 2xx de RRR acredita que la comanda exista en SQL.\n            # Mantener PENDING_SYNC hasta recibir el acuse POS canonico.\n            respuesta.read()\n            return False\n",
+      "source_sha256": "74daeea7ea63ca753aa23015f78c4e6397feae66a17a826b70f21c9b9444ffd9",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"G4A.2: RRR HTTP status is not an authoritative POS comanda persistence ACK.\"\"\"\nimport json\nimport sqlite3\nimport uuid\n\nimport pytest\n\nfrom modules.edge.comandero_local_core import ComanderoLocalCore\nfrom modules.edge import gestor_sincronizacion_rafagas as sync_module\n\n\ndef _pending_ticket(db_path):\n    core = ComanderoLocalCore(db_path=str(db_path))\n    tx_uuid = str(uuid.uuid4())\n    core.registrar_comanda_offline(\n        mesa_id=\"MESA-TEST\",\n        empleado_id=\"EMP-TEST\",\n        tipo_comensal=\"PUBLICO\",\n        items=[{\"id_producto\": \"SKU-TEST\", \"cantidad\": 1}],\n        totales={\"gran_total\": 1},\n        contabilidad={},\n        rrr_attribution={\n            \"source_system\": \"COMANDERO\",\n            \"server_id\": \"DEV-SERVER\",\n        },\n        transaction_uuid=tx_uuid,\n    )\n    return tx_uuid\n\n\ndef _queue_status(db_path, tx_uuid):\n    with sqlite3.connect(db_path) as conn:\n        return conn.execute(\n            \"SELECT estado FROM cola_sincronizacion_offline WHERE uuid_transaccion = ?\",\n            (tx_uuid,),\n        ).fetchone()[0]\n\n\n@pytest.mark.parametrize(\"http_status\", [200, 201, 202])\ndef test_rrr_http_success_does_not_acknowledge_comanda(monkeypatch, tmp_path, http_status):\n    db_path = tmp_path / \"edge.db\"\n    tx_uuid = _pending_ticket(db_path)\n    sent = []\n\n    class FakeResponse:\n        status = http_status\n\n        def read(self):\n            return json.dumps({\"status\": \"ATTRIBUTED\", \"source_key\": tx_uuid}).encode(\"utf-8\")\n\n    class FakeConnection:\n        def request(self, method, path, body=None, headers=None):\n            sent.append((method, path, json.loads(body), headers))\n\n        def getresponse(self):\n            return FakeResponse()\n\n    monkeypatch.setattr(\n        sync_module.http.client,\n        \"HTTPConnection\",\n        lambda *args, **kwargs: FakeConnection(),\n    )\n    monkeypatch.setattr(\n        sync_module.GestorSincronizacionRafagas,\n        \"verificar_enlace_rafaga_internet\",\n        lambda self: True,\n    )\n\n    sender = sync_module.GestorSincronizacionRafagas(\n        db_path=str(db_path),\n        hub_host=\"fixture.invalid\",\n        sync_agent_token=\"fixture-token\",\n    )\n    sender.procesar_rafaga_sincronizacion()\n\n    assert len(sent) == 1\n    assert sent[0][0:2] == (\"POST\", \"/api/rrr/attribution/transactions\")\n    assert sent[0][2][\"source_transaction_uuid\"] == tx_uuid\n    assert _queue_status(db_path, tx_uuid) == \"PENDING_SYNC\"\n\n\ndef test_missing_attribution_does_not_acknowledge_comanda(monkeypatch, tmp_path):\n    db_path = tmp_path / \"edge.db\"\n    core = ComanderoLocalCore(db_path=str(db_path))\n    tx_uuid = core.registrar_comanda_offline(\n        mesa_id=\"MESA-TEST\",\n        empleado_id=\"EMP-TEST\",\n        tipo_comensal=\"PUBLICO\",\n        items=[{\"id_producto\": \"SKU-TEST\", \"cantidad\": 1}],\n        totales={\"gran_total\": 1},\n        contabilidad={},\n    )\n    monkeypatch.setattr(\n        sync_module.GestorSincronizacionRafagas,\n        \"verificar_enlace_rafaga_internet\",\n        lambda self: True,\n    )\n    sender = sync_module.GestorSincronizacionRafagas(\n        db_path=str(db_path),\n        hub_host=\"fixture.invalid\",\n        sync_agent_token=\"fixture-token\",\n    )\n    sender.procesar_rafaga_sincronizacion()\n    assert _queue_status(db_path, tx_uuid) == \"PENDING_SYNC\"\n",
+      "path": "backend/tests/test_pos_g4a2_rrr_ack_boundary.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-POS3-G4A2-RRR-ACK-BOUNDARY-R2-20261207",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/edge/gestor_sincronizacion_rafagas.py",
+        "backend/tests/test_pos_g4a2_rrr_ack_boundary.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_pos_g4a2_rrr_ack_boundary.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-917328610323BCEA045DA161",
+  "mode": "MUTATION",
+  "objective": "POS3 G4A.2a R2 (successor of PREP-COMERCIAL_POS-F6830C9FC911): same exact P0 RRR acknowledgement guard package, only update base_head_sha after unrelated repo convergence drift. PREPARE only; no code, no SQL Server, no production, no duplicate executable job. Old consent EXPIRED, new consent required.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_POS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "COMERCIAL_POS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
