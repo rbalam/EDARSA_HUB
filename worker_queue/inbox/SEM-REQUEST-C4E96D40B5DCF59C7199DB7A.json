@@ -1,0 +1,57 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "frontend/src/config/enterpriseNavigationRegistry.json",
+          "frontend/src/pages/CatalogoAmpliadoDashboard.js",
+          "frontend/src/pages/CatalogoAmpliadoDashboard.jsx",
+          "backend/modules/catalogo_ampliado/routes.py",
+          "backend/modules/catalogo_ampliado/repository.py",
+          "backend/modules/catalogo_ampliado/canary_delivery.py",
+          "backend/core/communications/notifications/schemas.py",
+          "backend/core/communications/notifications/repository_sql.py",
+          "backend/core/scheduler/jobs/notifications_job.py"
+        ],
+        "search_terms": [
+          "CatalogoAmpliadoDashboard",
+          "catalogo_ampliado",
+          "catalogo-ampliado",
+          "Gobierno",
+          "documento_vencimiento",
+          "Operativo_Notificaciones_Queue",
+          "enterpriseNavigationRegistry",
+          "notifications_canary"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-C4E96D40B5DCF59C7199DB7A",
+  "mode": "READ_ONLY",
+  "objective": "Recuperar evidencia del registro canónico de navegación y de los componentes/endpoints existentes de Catálogo Ampliado para distinguir opciones planeadas de implementadas y determinar el menú aprobado recuperable. Solo lectura; no modificar archivos ni SQL.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CATALOGO_AMPLIADO_NOTIFICATIONS",
+    "conflict_domains": [
+      "CATALOGO_AMPLIADO_NOTIFICATIONS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
