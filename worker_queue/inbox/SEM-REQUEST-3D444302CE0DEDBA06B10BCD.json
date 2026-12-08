@@ -1,0 +1,65 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "def revalidate_gate_authorization_for_administration(",
+      "path": "tools/mirror_sync/worker_lifecycle_recovery.py",
+      "replacement": "def inspect_signed_gate_package_proof(\n    authorization_ref: str, *, domain: str, state_root: Path | None = None,\n    identity_resolver: Any = None, now_utc: datetime | None = None,\n) -> dict[str, Any]:\n    \"\"\"Revalidate persisted signed package proof only; never authorize dispatch.\"\"\"\n    qroot = state_root or (Path(os.environ.get(\"EDARSAHUB_ROOT\", \"/app\")) / \".git\" / \"universal-worker-queue\")\n    try:\n        now = now_utc or datetime.now(timezone.utc)\n        if now.tzinfo is None:\n            now = now.replace(tzinfo=timezone.utc)\n        clean_domain = str(domain or \"\").strip().upper()\n        info = inspect_gate_authorization(authorization_ref, domain=clean_domain, state_root=qroot, now_utc=now)\n        if not info.get(\"active\") or not info.get(\"authorization_path\"):\n            raise GateAuthorizationError(\"PACKAGE_AUTHORIZATION_NOT_ACTIVE\")\n        doc = _read_json_safe(Path(info[\"authorization_path\"]))\n        if not isinstance(doc, dict) or doc.get(\"schema\") != SCHEMA_GATE_AUTHORIZATION:\n            raise GateAuthorizationError(\"GATE_AUTHORIZATION_NOT_FOUND\")\n        if str(authorization_ref or \"\").strip() not in {\n            doc.get(\"gate_id\"), doc.get(\"authorization_id\"), doc.get(\"authorization_ref\"),\n        }:\n            raise GateAuthorizationError(\"AUTHORIZATION_REFERENCE_MISMATCH\")\n        if (doc.get(\"authorization_class\") != \"DEVELOPMENT_MUTATION\"\n            or doc.get(\"authorization_classes\") != [\"DEVELOPMENT_MUTATION\"]\n            or doc.get(\"mutation_authorized\") is not True\n            or doc.get(\"administrative_mutation_authorized\") is not False\n            or has_sql_migration_authorization_markers(doc)):\n            raise GateAuthorizationError(\"PACKAGE_AUTHORIZATION_CLASS_INVALID\")\n        if doc.get(\"production_allowed\") is not False or doc.get(\"target_branch\") != \"Edarsahub_Desarrollo\":\n            raise GateAuthorizationError(\"PRODUCTION_AUTHORIZATION_FORBIDDEN\")\n        if doc.get(\"revoked\") is not False or doc.get(\"package_execution_enabled\") is not False:\n            raise GateAuthorizationError(\"PACKAGE_AUTHORIZATION_STATE_INVALID\")\n        granted = _parse_iso_utc_dt(doc.get(\"granted_at_utc\"))\n        expires = _parse_iso_utc_dt(doc.get(\"expires_at_utc\"))\n        ttl = doc.get(\"ttl_hours\")\n        if (type(ttl) is not int or not 1 <= ttl <= 168 or granted is None\n            or expires is None or granted > now or expires <= now\n            or not timedelta(0) < expires - granted <= timedelta(hours=ttl)):\n            raise GateAuthorizationError(\"PACKAGE_AUTHORIZATION_EXPIRED_OR_TTL_INVALID\")\n        scope = doc.get(\"scope\")\n        if not isinstance(scope, Mapping) or scope.get(\"domains\") != [clean_domain]:\n            raise GateAuthorizationError(\"AUTHORIZATION_DOMAIN_MISMATCH\")\n        identity = doc.get(\"authenticated_identity\")\n        if not isinstance(identity, Mapping):\n            raise GateAuthorizationError(\"AUTHORIZATION_IDENTITY_MISMATCH\")\n        # Resolve current authority from the canonical identity source, never from the grant's stored roles.\n        actor = _validate_authorized_actor_identity(\n            {\"email\": identity.get(\"email\")}, identity_resolver=identity_resolver,\n        )\n        if (type(doc.get(\"sql_usuario_id\")) is not int or doc[\"sql_usuario_id\"] != actor[\"usuario_id\"]\n            or str(identity.get(\"id\") or \"\") != str(actor[\"id\"])\n            or identity.get(\"email\") != actor[\"email\"] or doc.get(\"granted_by\") != actor[\"email\"]):\n            raise GateAuthorizationError(\"AUTHORIZATION_IDENTITY_MISMATCH\")\n        stored_digest = doc.get(\"package_digest\")\n        if not isinstance(stored_digest, str) or not re.fullmatch(r\"[0-9a-f]{64}\", stored_digest):\n            raise GateAuthorizationError(\"PACKAGE_DIGEST_INVALID\")\n        if not re.fullmatch(r\"[0-9a-f]{40}\", str(doc.get(\"base_head_sha\") or \"\")):\n            raise GateAuthorizationError(\"PACKAGE_BASE_HEAD_INVALID\")\n        package, package_digest, summary = _validate_and_normalize_gate_package(\n            doc.get(\"gate_package\"), supplied_package_digest=stored_digest,\n            domain=clean_domain, authorized_operations=doc[\"authorized_operations\"],\n            allowed_paths=scope[\"allowed_paths\"], source_sha256=doc[\"source_sha256\"],\n            base_head_sha=doc[\"base_head_sha\"], ttl_hours=ttl,\n            verification_tests=doc[\"verification_tests\"], actor=actor,\n        )\n        if package is None or package_digest != stored_digest or summary != doc.get(\"package_summary\"):\n            raise GateAuthorizationError(\"PACKAGE_DIGEST_MISMATCH\")\n        digest = compute_authorization_scope_digest(\n            domain=clean_domain, gate_id=doc[\"gate_id\"], objective=doc[\"objective\"],\n            authorized_operations=doc[\"authorized_operations\"], allowed_paths=scope[\"allowed_paths\"],\n            source_sha256=doc[\"source_sha256\"], base_head_sha=doc[\"base_head_sha\"], ttl_hours=ttl,\n            verification_tests=doc[\"verification_tests\"], rollback_plan=doc[\"rollback_plan\"],\n            package_digest=stored_digest,\n        )\n        if not hmac.compare_digest(digest, str(doc.get(\"scope_digest\") or \"\")):\n            raise GateAuthorizationError(\"CONSENT_SCOPE_MISMATCH\")\n        _verify_materialized_scoped_consent(\n            doc, actor=actor, domain=clean_domain, digest=digest,\n            authorization_class=\"DEVELOPMENT_MUTATION\", scope_field=\"gate_package\",\n            approved_scope=package, state_root=qroot, granted=granted, now=now,\n            expected_package_digest=stored_digest,\n        )\n        return {\"proof_verified\": True, \"execution_allowed\": False,\n                \"package_digest\": stored_digest, \"scope_digest\": digest,\n                \"gate_id\": doc[\"gate_id\"], \"production_allowed\": False}\n    except (GateAuthorizationError, TypeError, ValueError, KeyError, AttributeError) as exc:\n        return {\"proof_verified\": False, \"execution_allowed\": False,\n                \"reason\": str(exc), \"production_allowed\": False}\n\n\ndef revalidate_gate_authorization_for_administration(",
+      "source_sha256": "8b78276bc0665c177ba2775588d4fa259c528273dd72b23903914a18582bbd1c",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    # 8. Inspection exposes bound package & digest",
+      "path": "backend/tests/test_worker_authorization_consent_bridge_g1.py",
+      "replacement": "    # P2B: read-only proof inspection, current identity and expiry remain mandatory.\n    def resolve_proof_identity(email):\n        assert email == actor[\"email\"]\n        return actor\n\n    def inspect_proof(**overrides):\n        return lr.inspect_signed_gate_package_proof(\n            \"GO-AAP06C1-PKG-E2E-20261127\",\n            **{**dict(domain=\"COMERCIAL_POS\", state_root=qroot,\n                      identity_resolver=resolve_proof_identity,\n                      now_utc=proof_granted), **overrides},\n        )\n\n    valid_proof = inspect_proof()\n    assert valid_proof[\"proof_verified\"] is True\n    assert valid_proof[\"execution_allowed\"] is False\n    assert valid_proof[\"package_digest\"] == expected_pkg_digest\n    assert inspect_proof(domain=\"ANOTHER_DOMAIN\")[\"proof_verified\"] is False\n    inactive = inspect_proof(identity_resolver=lambda email: {**actor, \"active\": False})\n    assert inactive[\"proof_verified\"] is False\n    assert inactive[\"execution_allowed\"] is False\n    expired = inspect_proof(now_utc=lr._parse_iso_utc_dt(saved_auth[\"expires_at_utc\"]))\n    assert expired[\"proof_verified\"] is False\n    assert expired[\"execution_allowed\"] is False\n    auth_path = qroot / \"maintenance\" / \"authorizations\" / \"AAP06C1-PKG-E2E.json\"\n    try:\n        lr._atomic_write_json(auth_path, {**saved_auth, \"revoked\": True})\n        assert inspect_proof()[\"proof_verified\"] is False\n        lr._atomic_write_json(auth_path, {**saved_auth, \"scope_digest\": \"0\" * 64})\n        assert inspect_proof()[\"proof_verified\"] is False\n        lr._atomic_write_json(auth_path, {**saved_auth, \"package_digest\": \"0\" * 64})\n        assert inspect_proof()[\"proof_verified\"] is False\n    finally:\n        lr._atomic_write_json(auth_path, saved_auth)\n\n    # 8. Inspection exposes bound package & digest",
+      "source_sha256": "1b0b09022d22dd8f65ca57961496a8cbacdb2e0eba7c80345fa29d693aedeb4b",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-WK70-AAP-06C2-P2B-LIVE-PROOF-INSPECTION-R1",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_lifecycle_recovery.py",
+        "backend/tests/test_worker_authorization_consent_bridge_g1.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_authorization_consent_bridge_g1.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-3D444302CE0DEDBA06B10BCD",
+  "mode": "MUTATION",
+  "objective": "AAP-06C2 P2B: preparar inspector de prueba firmada persistida sin permiso de despacho, reutilizando P2A y normalización canónica. Validar identidad SQL vigente, integridad del alcance y digest, expiración, revocación y ausencia de autorización de sucesor. Conservar controles de seguridad existentes y mantener abierto incidente SEC_RBAC.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_INGRESS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_INGRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
