@@ -1,0 +1,55 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 80,
+        "paths": [
+          "backend/modules/tablajeria/",
+          "backend/modules/compras/",
+          "backend/tests/test_tablajeria_fase6_service_unit.py"
+        ],
+        "search_terms": [
+          "Tablajeria_LonjasDisponibles",
+          "Tablajeria_LotesProveedorRendimiento",
+          "Tablajeria_NotificacionesLote",
+          "Tablajeria_ReclamosProveedor",
+          "Tablajeria_ReportesLote",
+          "lote_proveedor",
+          "pieza",
+          "genealogia",
+          "peso_kg",
+          "cantidad_piezas",
+          "kg_pz",
+          "recepcion"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-FB0588C595AB5361F36ACF90",
+  "mode": "READ_ONLY",
+  "objective": "P0 diferencial acotado Tablajeria: examinar referencias en contratos existentes a cinco objetos SQL NOT_VISIBLE_OR_ABSENT y campos de pieza lote KG/PZ genealogia, sin repetir perfil SQL HRLectura ni inferir que los objetos faltan. Identificar referencias concretas para orientar DBA y E2E; NO alterar codigo, SQL ni Produccion. Handoff HO-COMPRAS-TABLAJERIA-34B9E128B526AB35.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "TABLAJERIA",
+    "conflict_domains": [
+      "TABLAJERIA"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
