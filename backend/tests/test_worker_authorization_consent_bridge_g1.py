@@ -1370,6 +1370,33 @@ def test_aap06c1_signed_package_e2e_html_review_persistence_recovery_and_materia
     finally:
         lr._atomic_write_json(auth_path, saved_auth)
 
+    # P3A: predecessor identifiers and protected paths are derived from the verified snapshot.
+    basis = valid_proof["lineage_basis"]
+    assert basis["base_sha"] == head_sha
+    assert basis["gates"][0]["job_id"] == "JOB-AAP06C1-G1"
+    assert basis["gates"][0]["action_paths"] == ["backend/modules/demo_target.py"]
+    assert "backend/tests/test_demo_target.py" in basis["protected_paths"]
+
+    def inspect_lineage(gate_id):
+        return lr.inspect_signed_package_successor_lineage(
+            "GO-AAP06C1-PKG-E2E-20261127", domain="COMERCIAL_POS",
+            successor_gate_id=gate_id, repo_root=repo, state_root=qroot,
+            identity_resolver=resolve_proof_identity, now_utc=proof_granted,
+        )
+
+    initial = inspect_lineage("AAP06C1-G1")
+    assert initial["lineage_verified"] is True
+    assert initial["execution_allowed"] is False
+    assert initial["predecessor_job_ids"] == []
+    assert initial["target_sha"] == head_sha
+    missing = inspect_lineage("AAP06C1-G2")
+    assert missing["lineage_verified"] is False
+    assert missing["reason"] == "PACKAGE_PREDECESSOR_NOT_CERTIFIED"
+    assert missing["execution_allowed"] is False
+    unknown = inspect_lineage("UNKNOWN-GATE")
+    assert unknown["lineage_verified"] is False
+    assert unknown["reason"] == "PACKAGE_SUCCESSOR_NOT_SIGNED"
+
     # 8. Inspection exposes bound package & digest
     inspected = lr.inspect_gate_authorization("AAP06C1-PKG-E2E", domain="COMERCIAL_POS", state_root=qroot)
     assert inspected["active"] is True

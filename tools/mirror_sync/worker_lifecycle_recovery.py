@@ -5446,12 +5446,86 @@ def inspect_signed_gate_package_proof(
             approved_scope=package, state_root=qroot, granted=granted, now=now,
             expected_package_digest=stored_digest,
         )
+        gates_by_id = {str(g["gate_id"]).strip(): g for g in package["gates"]}
+        lineage_basis = {
+            "base_sha": doc["base_head_sha"],
+            "protected_paths": sorted(set(scope["allowed_paths"]) | set(doc["verification_tests"])),
+            "gates": [
+                {
+                    "gate_id": gid,
+                    "job_id": jid,
+                    "mutation_class": str(gates_by_id[gid].get("mutation_class") or "READ_ONLY").strip().upper(),
+                    "next_gate_ids": list(gates_by_id[gid].get("next_gate_ids") or []),
+                    "action_paths": sorted({
+                        str(a["path"]).strip().lstrip("./")
+                        for a in gates_by_id[gid]["job_template"].get("actions", [])
+                    }),
+                }
+                for gid, jid in zip(summary["execution_order"], summary["job_ids"])
+            ],
+        }
         return {"proof_verified": True, "execution_allowed": False,
                 "package_digest": stored_digest, "scope_digest": digest,
-                "gate_id": doc["gate_id"], "production_allowed": False}
+                "gate_id": doc["gate_id"], "lineage_basis": lineage_basis,
+                "production_allowed": False}
     except (GateAuthorizationError, TypeError, ValueError, KeyError, AttributeError) as exc:
         return {"proof_verified": False, "execution_allowed": False,
                 "reason": str(exc), "production_allowed": False}
+
+
+def inspect_signed_package_successor_lineage(
+    authorization_ref: str, *, domain: str, successor_gate_id: str,
+    repo_root: Path, state_root: Path, identity_resolver: Any = None,
+    now_utc: datetime | None = None,
+) -> dict[str, Any]:
+    """Compose proof and lineage diagnostics from the same verified package snapshot.
+
+    This phase handles only a linear prefix of code-mutation predecessors.
+    Other graph shapes and read-only predecessors require separate verification.
+    No result of this function is a dispatch grant.
+    """
+    def deny(reason: str) -> dict[str, Any]:
+        return {"lineage_verified": False, "execution_allowed": False,
+                "reason": reason, "production_touched": False}
+
+    proof = inspect_signed_gate_package_proof(
+        authorization_ref, domain=domain, state_root=state_root,
+        identity_resolver=identity_resolver, now_utc=now_utc,
+    )
+    if proof.get("proof_verified") is not True:
+        return deny(str(proof.get("reason") or "PACKAGE_PROOF_INVALID"))
+    try:
+        basis = proof["lineage_basis"]
+        gates = basis["gates"]
+        gate_ids = [g["gate_id"] for g in gates]
+        if successor_gate_id not in gate_ids:
+            return deny("PACKAGE_SUCCESSOR_NOT_SIGNED")
+        for i, gate in enumerate(gates):
+            if gate["next_gate_ids"] != gate_ids[i + 1:i + 2]:
+                return deny("PACKAGE_LINEAR_LINEAGE_REQUIRED")
+        predecessors = {}
+        for gate in gates[:gate_ids.index(successor_gate_id)]:
+            if gate["mutation_class"] != "CODE_MUTATION" or not gate["action_paths"]:
+                return deny("PACKAGE_PREDECESSOR_EVIDENCE_TYPE_NOT_SUPPORTED")
+            predecessors[gate["job_id"]] = set(gate["action_paths"])
+        target_sha = subprocess.check_output(
+            ["git", "-C", str(repo_root), "rev-parse", "HEAD"],
+            text=True, timeout=10,
+        ).strip()
+        lineage = verify_certified_package_lineage(
+            repo_root=repo_root, state_root=state_root,
+            base_sha=basis["base_sha"], target_sha=target_sha,
+            protected_paths=set(basis["protected_paths"]), predecessor_paths=predecessors,
+        )
+        if lineage.get("verified") is not True:
+            return deny(str(lineage.get("reason") or "PACKAGE_LINEAGE_UNVERIFIABLE"))
+        return {"lineage_verified": True, "execution_allowed": False,
+                "package_digest": proof["package_digest"], "target_sha": target_sha,
+                "successor_gate_id": successor_gate_id,
+                "predecessor_job_ids": list(predecessors),
+                "verified_commits": lineage["verified_commits"], "production_touched": False}
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, subprocess.SubprocessError):
+        return deny("PACKAGE_LINEAGE_UNVERIFIABLE")
 
 
 def revalidate_gate_authorization_for_administration(
