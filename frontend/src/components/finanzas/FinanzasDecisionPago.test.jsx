@@ -106,3 +106,39 @@ test('renders interactive obligacionesSection and triggers navigation back to Co
   await act(async () => abrirBtn.click());
   expect(props.onAbrirCxp).toHaveBeenCalledTimes(1);
 });
+
+test('renders P1 presupuesto y fondos availability blocks and triggers Tesoreria CxP navigation', async () => {
+  const onAbrirTesoreriaCxp = jest.fn();
+  mockGet.mockResolvedValueOnce({
+    data: {
+      ...dashboardPayload,
+      disponibilidad_presupuestal: {
+        estado: 'DISPONIBLE',
+        resumen: { presupuestado: 200000, disponible: 155000 },
+      },
+      disponibilidad_fondos: {
+        estado: 'SUFICIENTE',
+        resumen: { saldo_bancario_vigente: 300000, fondos_disponibles_netos: 280000 },
+      },
+    },
+  });
+
+  await act(async () => {
+    root.render(
+      <FinanzasDecisionPago {...makeProps({ onAbrirTesoreriaCxp })} />
+    );
+  });
+
+  expect(host.querySelector('[data-testid="decision-pago-disponibilidad-p1"]')).not.toBeNull();
+  expect(host.textContent).toContain('Disponibilidad Presupuestal (DISPONIBLE)');
+  expect(host.textContent).toContain('MXN 155000.00');
+  expect(host.textContent).toContain('Disponibilidad de Fondos (SUFICIENTE)');
+  expect(host.textContent).toContain('MXN 280000.00');
+
+  const tesBtn = Array.from(host.querySelectorAll('button')).find((btn) =>
+    btn.textContent.includes('Tesorería CxP')
+  );
+  expect(tesBtn).not.toBeNull();
+  await act(async () => tesBtn.click());
+  expect(onAbrirTesoreriaCxp).toHaveBeenCalledTimes(1);
+});

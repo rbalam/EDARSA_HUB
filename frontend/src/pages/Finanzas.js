@@ -24,7 +24,7 @@ import PropinasTPV from '../components/PropinasTPV';
 // MIGRACIÓN SQL-FIRST: Removido fetchUnidadesNegocio, ahora usa Corporate Filters
 import { CorporateFiltersProvider } from '../filters/CorporateFiltersProvider';
 import { useFinanzasCorporateFilters } from '../filters';
-import { FinanzasComprobaciones, FinanzasCuentasPorPagar, FinanzasControlIngresos, FinanzasDashboard, FinanzasDecisionPago, FinanzasPresupuestos } from '../components/finanzas';
+import { FinanzasComprobaciones, FinanzasCuentasPorPagar, FinanzasControlIngresos, FinanzasDashboard, FinanzasDecisionPago, FinanzasPresupuestos, FinanzasTesoreriaCxP } from '../components/finanzas';
 import { CuentasBancariasPage } from '../components/finanzas/cuentas-bancarias';
 import { Landmark } from 'lucide-react';
 
@@ -1136,7 +1136,7 @@ function FinanzasContent() {
       ? [{ id: 'comprobaciones', label: 'Comprobaciones', icon: FileCheck2 }]
       : []),
     { id: 'propinas', label: 'Propinas TPV', icon: DollarSign },
-    { id: 'tesoreria', label: 'Tesorería', icon: Banknote },
+    { id: 'tesoreria', label: 'Tesorería Ingresos (Cuadres Z)', icon: Banknote },
     { id: 'cuentas-bancarias', label: 'Cuentas Bancarias', icon: Landmark },
     ...(finanzasPermissions.canView
       ? [{ id: 'presupuestos', label: 'Presupuestos', icon: DollarSign }]
@@ -1159,6 +1159,10 @@ function FinanzasContent() {
           id: 'cxp',
           label: 'Cuentas por Pagar',
           icon: CreditCard
+        }, {
+          id: 'tesoreria-cxp',
+          label: 'Tesorería CxP',
+          icon: Landmark
         }]
       : []),
   ];
@@ -1324,11 +1328,24 @@ function FinanzasContent() {
       loadingUnidades={loadingUnidades}
       onUnidadChange={setSelectedUnidad}
       onAbrirCxp={() => setActiveTab('cxp')}
+      onAbrirTesoreriaCxp={() => setActiveTab('tesoreria-cxp')}
       canApplyPeriodOverride={finanzasPermissions.canAdmin}
       formatCurrency={formatCurrency}
       obligacionesSection={renderCuentasPorPagar({
         consultationOnly: !(finanzasPermissions.canEdit || finanzasPermissions.canAdmin),
       })}
+    />
+  );
+
+  const renderTesoreriaCxp = () => (
+    <FinanzasTesoreriaCxP
+      unidadesNegocio={unidadesNegocio}
+      selectedUnidad={selectedUnidad}
+      loadingUnidades={loadingUnidades}
+      onUnidadChange={setSelectedUnidad}
+      canEdit={finanzasPermissions.canEdit}
+      canAdmin={finanzasPermissions.canAdmin}
+      formatCurrency={formatCurrency}
     />
   );
 
@@ -1598,6 +1615,9 @@ function FinanzasContent() {
           {activeTab === 'decision-pago' &&
             finanzasPermissions.canView &&
             renderDecisionPago()}
+          {activeTab === 'tesoreria-cxp' &&
+            finanzasPermissions.canView &&
+            renderTesoreriaCxp()}
           {activeTab === 'comprobaciones' && finanzasPermissions.canView && renderComprobaciones()}
           {activeTab === 'propinas' && <PropinasTPV />}
           {activeTab === 'tesoreria' &&

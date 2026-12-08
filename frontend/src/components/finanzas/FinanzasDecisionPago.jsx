@@ -16,6 +16,7 @@ export default function FinanzasDecisionPago({
   loadingUnidades,
   onUnidadChange,
   onAbrirCxp,
+  onAbrirTesoreriaCxp = null,
   canApplyPeriodOverride = false,
   formatCurrency,
   obligacionesSection = null,
@@ -349,6 +350,12 @@ export default function FinanzasDecisionPago({
             <CreditCard className="mr-2 h-4 w-4" />
             Ver Cuentas por Pagar
           </Button>
+
+          {onAbrirTesoreriaCxp && (
+            <Button variant="outline" onClick={onAbrirTesoreriaCxp}>
+              Tesorería CxP
+            </Button>
+          )}
         </div>
       </div>
 
@@ -493,6 +500,41 @@ export default function FinanzasDecisionPago({
               )}
             </CardContent>
           </Card>
+        </div>
+      )}
+
+      {decisionDashboard && (decisionDashboard.disponibilidad_presupuestal || decisionDashboard.disponibilidad_fondos) && (
+        <div className="grid gap-4 md:grid-cols-2" data-testid="decision-pago-disponibilidad-p1">
+          {decisionDashboard.disponibilidad_presupuestal && (
+            <Card>
+              <CardContent className="p-4">
+                <div className="text-xs font-medium uppercase text-zinc-500">
+                  Disponibilidad Presupuestal ({decisionDashboard.disponibilidad_presupuestal.estado || 'N/D'})
+                </div>
+                <div className="mt-1 text-lg font-semibold">
+                  {formatCurrency(decisionDashboard.disponibilidad_presupuestal.resumen?.disponible)}
+                </div>
+                <div className="mt-1 text-xs text-zinc-500">
+                  Presupuestado: {formatCurrency(decisionDashboard.disponibilidad_presupuestal.resumen?.presupuestado)}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+          {decisionDashboard.disponibilidad_fondos && (
+            <Card>
+              <CardContent className="p-4">
+                <div className="text-xs font-medium uppercase text-zinc-500">
+                  Disponibilidad de Fondos ({decisionDashboard.disponibilidad_fondos.estado || 'N/D'})
+                </div>
+                <div className="mt-1 text-lg font-semibold">
+                  {formatCurrency(decisionDashboard.disponibilidad_fondos.resumen?.fondos_disponibles_netos)}
+                </div>
+                <div className="mt-1 text-xs text-zinc-500">
+                  Saldo bancario vigente: {formatCurrency(decisionDashboard.disponibilidad_fondos.resumen?.saldo_bancario_vigente)}
+                </div>
+              </CardContent>
+            </Card>
+          )}
         </div>
       )}
 

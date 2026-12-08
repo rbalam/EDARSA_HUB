@@ -166,7 +166,7 @@ def save_decision(*, hash_origen, unidad, sync_id, expected_decision_id,
     _atomic(operation)
 
 
-def enqueue_decision(*, decision, actor_id):
+def enqueue_decision(*, decision, actor_id, fecha_programada=None):
     origin = _origin(decision["HashOrigen"], decision["UnidadNegocioID"])
     amount = decision["ImporteAPagar"]
     _require(valid_sql_amount(amount), "Importe de pago invalido.")
@@ -183,20 +183,53 @@ def enqueue_decision(*, decision, actor_id):
         sync_id = locked["CxpSyncID"]
         _lock_balance(cursor, origin, sync_id, amount)
         if pending:
-            _one(cursor, """
-                UPDATE dbo.Finanzas_CxP_PagosOrigenQueue
-                SET CxpSyncID=%s, ImporteAPagar=%s, UsuarioAutorizacionID=%s,
-                    UltimoError=NULL, FechaProgramada=SYSUTCDATETIME(),
-                    FechaModificacion=SYSUTCDATETIME()
-                WHERE PagoOrigenQueueID=%s AND Activo=1 AND EstadoEnvio='PENDIENTE' AND Intentos=0
-                """, (sync_id, amount, actor_id, pending["PagoOrigenQueueID"]))
+            if fecha_programada is not None:
+                _one(cursor, """
+                    UPDATE dbo.Finanzas_CxP_PagosOrigenQueue
+                    SET CxpSyncID=%s, ImporteAPagar=%s, UsuarioAutorizacionID=%s,
+                        UltimoError=NULL, FechaProgramada=%s,
+                        FechaModificacion=SYSUTCDATETIME()
+                    WHERE PagoOrigenQueueID=%s AND Activo=1 AND EstadoEnvio='PENDIENTE' AND Intentos=0
+                    """, (sync_id, amount, actor_id, fecha_programada, pending["PagoOrigenQueueID"]))
+            else:
+                _one(cursor, """
+                    UPDATE dbo.Finanzas_CxP_PagosOrigenQueue
+                    SET CxpSyncID=%s, ImporteAPagar=%s, UsuarioAutorizacionID=%s,
+                        UltimoError=NULL, FechaProgramada=SYSUTCDATETIME(),
+                        FechaModificacion=SYSUTCDATETIME()
+                    WHERE PagoOrigenQueueID=%s AND Activo=1 AND EstadoEnvio='PENDIENTE' AND Intentos=0
+                    """, (sync_id, amount, actor_id, pending["PagoOrigenQueueID"]))
         else:
-            _one(cursor, """
-                INSERT INTO dbo.Finanzas_CxP_PagosOrigenQueue
-                (DecisionPagoID,HashOrigen,UnidadNegocioID,CxpSyncID,ImporteAPagar,
-                 EstadoEnvio,Intentos,FechaProgramada,UsuarioAutorizacionID,Activo,FechaAlta)
-                VALUES (%s,%s,CONVERT(uniqueidentifier,%s),%s,%s,
-                        'PENDIENTE',0,SYSUTCDATETIME(),%s,1,SYSUTCDATETIME())
-                """, (locked["DecisionPagoID"], origin.hash_origen,
-                      str(origin.unidad_negocio_id), sync_id, amount, actor_id))
+            if fecha_programada is not None:
+                _one(cursor, """
+                    INSERT INTO dbo.Finanzas_CxP_PagosOrigenQueue
+                    (DecisionPagoID,HashOrigen,UnidadNegocioID,CxpSyncID,ImporteAPagar,
+                     EstadoEnvio,Intentos,FechaProgramada,UsuarioAutorizacionID,Activo,FechaAlta)
+                    VALUES (%s,%s,CONVERT(uniqueidentifier,%s),%s,%s,
+                            'PENDIENTE',0,%s,%s,1,SYSUTCDATETIME())
+                    """, (locked["DecisionPagoID"], origin.hash_origen,
+                          str(origin.unidad_negocio_id), sync_id, amount,
+                          fecha_programada, actor_id))
+            else:
+                _one(cursor, """
+                    INSERT INTO dbo.Finanzas_CxP_PagosOrigenQueue
+                    (DecisionPagoID,HashOrigen,UnidadNegocioID,CxpSyncID,ImporteAPagar,
+                     EstadoEnvio,Intentos,FechaProgramada,UsuarioAutorizacionID,Activo,FechaAlta)
+                    VALUES (%s,%s,CONVERT(uniqueidentifier,%s),%s,%s,
+                            'PENDIENTE',0,SYSUTCDATETIME(),%s,1,SYSUTCDATETIME())
+                    """, (locked["DecisionPagoID"], origin.hash_origen,
+                          str(origin.unidad_negocio_id), sync_id, amount, actor_id))
     _atomic(operation)
+
+
+def schedule_queued_payment(*, decision, actor_id, fecha_programada):
+    """Programa o reprograma de forma atomica una decision autorizada en la cola canonica.
+
+    Nunca ejecuta pagos reales ni modifica ordenes con intentos previos (Intentos > 0).
+    """
+    _require(fecha_programada is not None, "Fecha programada requerida.")
+    enqueue_decision(
+        decision=decision,
+        actor_id=actor_id,
+        fecha_programada=fecha_programada,
+    )

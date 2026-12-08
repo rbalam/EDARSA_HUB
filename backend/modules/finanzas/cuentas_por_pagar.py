@@ -1013,12 +1013,23 @@ def _cxp_update_autorizacion(
     )
 
 
-def _cxp_enqueue_pago_origen(decision: Dict[str, Any], current_user: Dict[str, Any]) -> None:
+def _cxp_enqueue_pago_origen(
+    decision: Dict[str, Any],
+    current_user: Dict[str, Any],
+    fecha_programada: Optional[Any] = None,
+) -> None:
     from modules.finanzas.payment_executor.producer import ProducerConflict, enqueue_decision
 
     _cxp_require_queue_schema()
     try:
-        enqueue_decision(decision=decision, actor_id=_get_cxp_usuario_id(current_user))
+        if fecha_programada is not None:
+            enqueue_decision(
+                decision=decision,
+                actor_id=_get_cxp_usuario_id(current_user),
+                fecha_programada=fecha_programada,
+            )
+        else:
+            enqueue_decision(decision=decision, actor_id=_get_cxp_usuario_id(current_user))
     except ProducerConflict as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
@@ -1577,6 +1588,52 @@ def _decision_dashboard_canonico(
         else None
     )
 
+    from modules.finanzas.cxp_tesoreria_p1 import (
+        get_disponibilidad_fondos,
+        get_disponibilidad_presupuestal,
+    )
+
+    try:
+        disponibilidad_presupuestal = get_disponibilidad_presupuestal(
+            unidad_negocio_pk=unidad_negocio_pk,
+            unidades_permitidas=unidades_permitidas,
+        )
+    except Exception:
+        disponibilidad_presupuestal = {
+            "fuente": "dbo.Finanzas_Presupuestos",
+            "estado": "NO_VERIFICADO",
+            "tiene_presupuesto_configurado": False,
+            "resumen": {
+                "presupuestado": 0.0,
+                "ejecutado": 0.0,
+                "comprometido_cxp": round(comprometido, 2),
+                "disponible": 0.0,
+                "porcentaje_uso": None,
+                "excede_presupuesto": comprometido > 0,
+            },
+            "unidades": [],
+        }
+
+    try:
+        disponibilidad_fondos = get_disponibilidad_fondos(
+            unidad_negocio_pk=unidad_negocio_pk,
+            unidades_permitidas=unidades_permitidas,
+        )
+    except Exception:
+        disponibilidad_fondos = {
+            "fuente": "dbo.Finanzas_Cat_CuentasBancarias + dbo.Finanzas_SaldosBancarios",
+            "estado": "NO_VERIFICADO",
+            "resumen": {
+                "cuentas_activas": 0,
+                "cuentas_con_saldo": 0,
+                "saldo_bancario_vigente": 0.0,
+                "programado_cola_cxp": 0.0,
+                "fondos_disponibles_netos": 0.0,
+                "fondos_suficientes": False,
+            },
+            "cuentas": [],
+        }
+
     return {
         "fuente": "CANONICO_EDARSAHUB",
         "fuente_compras": "dbo.Compras_Recepciones",
@@ -1626,6 +1683,8 @@ def _decision_dashboard_canonico(
                 else comprometido > 0
             ),
         },
+        "disponibilidad_presupuestal": disponibilidad_presupuestal,
+        "disponibilidad_fondos": disponibilidad_fondos,
         "unidades": unidades,
         "contrato": {
             "comprometido": (
@@ -1944,6 +2003,7 @@ class AutorizarDecisionPago(BaseModel):
     autorizar: bool = True
     comentario: Optional[str] = None
     programar_envio_origen: bool = True
+    fecha_programada: Optional[str] = None
 
 # ============================================================================
 # ENDPOINTS
@@ -2381,9 +2441,27 @@ async def autorizar_decision_pago(
                 detail="El importe de la decision cambio despues de autorizarse; no se programo el pago.",
             )
 
+        fecha_prog_param = None
+        if data.fecha_programada:
+            try:
+                parsed_fp = date.fromisoformat(str(data.fecha_programada)[:10])
+            except ValueError as exc:
+                raise HTTPException(
+                    status_code=400,
+                    detail="fecha_programada debe usar formato YYYY-MM-DD.",
+                ) from exc
+            if parsed_fp < date.today():
+                raise HTTPException(
+                    status_code=400,
+                    detail="fecha_programada no puede ser anterior a hoy.",
+                )
+            from datetime import datetime as _dt
+            fecha_prog_param = _dt(parsed_fp.year, parsed_fp.month, parsed_fp.day, 12, 0, 0)
+
         _cxp_enqueue_pago_origen(
             refreshed_decision,
             current_user,
+            fecha_programada=fecha_prog_param,
         )
 
     from core.auditoria_helpers import registrar_auditoria_cxp
@@ -2514,6 +2592,12 @@ async def actualizar_decision_pago_masivo(
         "total_solicitadas": len(data.facturas_ids),
         "monto_total": float(monto_total),
     }
+
+
+from modules.finanzas.cxp_tesoreria_p1 import router as _cxp_tesoreria_p1_router
+
+# IMPORTANTE: incluir subrouter /tesoreria ANTES del comodin /{factura_id}
+router.include_router(_cxp_tesoreria_p1_router)
 
 
 @router.get("/{factura_id}")
