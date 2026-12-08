@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/modules/compras/sync_service.py",
+          "backend/tests/test_sync_inventarios_fisicos.py"
+        ],
+        "search_terms": [
+          "duplicate_key",
+          "Compras_Requisiciones_Sync",
+          "sync_requisiciones_from_server",
+          "unidad_negocio_id",
+          "rowcount"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-3F8D34D863E496C1E192179F",
+  "mode": "READ_ONLY",
+  "objective": "Auditoria READ_ONLY del fallo test_sync_requisiciones_updates_duplicate_key. Determinar si el test o la implementacion COMPRAS falla, recuperar evidencia de la excepcion NoneType, revisar la rama INSERT duplicate key -> UPDATE y valorar impacto en Inventarios E2E. No modificar codigo, datos, resultados ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMPRAS",
+    "conflict_domains": [
+      "COMPRAS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
