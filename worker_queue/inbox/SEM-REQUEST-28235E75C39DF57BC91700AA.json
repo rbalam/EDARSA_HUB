@@ -1,0 +1,46 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/tests/test_worker_control_plane_context_ownership_gate_p0.py"
+        ],
+        "search_terms": [
+          "_DEV_CONTEXT_PATH_OWNERSHIP",
+          "INVENTARIOS_FISICOS",
+          "FINANZAS_CXP",
+          "test_capability_catalog_exposes_reviewed_context_ownership"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-28235E75C39DF57BC91700AA",
+  "mode": "READ_ONLY",
+  "objective": "Obtener hashes SHA-256 fuente exactos del HEAD vigente para renovar Gate 5 ownership del detector automático de Inventarios. Inspeccionar únicamente semantic_capabilities.py y el test de ownership de contextos; confirmar si INVENTARIOS_FISICOS ya está registrado y extraer anchors exactos para incorporar ambos paths permitidos. Solo lectura, no modificar archivos, no repetir gates certificados.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
