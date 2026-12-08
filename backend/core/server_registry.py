@@ -327,42 +327,64 @@ def _get_servers_from_sql(
         return []
 
 
-def _get_server_by_id_from_sql(server_id: str, include_inactive: bool = False) -> Optional[Dict]:
+class ServerRegistrySQLError(RuntimeError):
+    """Error operativo al consultar el registro canónico de servidores en EDARSAHUB SQL."""
+
+
+def _get_server_by_id_from_sql(
+    server_id: str,
+    include_inactive: bool = False,
+    raise_on_error: bool = False,
+) -> Optional[Dict]:
     """
     Obtiene un servidor específico por ID desde EDARSAHUB SQL.
-    Busca tanto por id como por mongodb_id para compatibilidad.
+    Resuelve primero por id canónico SQL y conserva compatibilidad con
+    identificadores legados en la columna mongodb_id (solo dentro de SQL,
+    sin consultar MongoDB).
     """
+    normalized_id = str(server_id or "").strip()
+    if not normalized_id:
+        return None
+
     try:
-        from core.db import execute_sql_query
-        
-        # Escapar el ID para prevenir SQL injection básico
-        safe_id = server_id.replace("'", "''")
+        from core.db import execute_sql_query_params
+
         active_clause = "" if include_inactive else "AND activo = 1"
-        
+
         query = f"""
-        SELECT * FROM Servidores_Conexiones
-        WHERE (CAST(id AS VARCHAR(50)) = '{safe_id}' OR mongodb_id = '{safe_id}')
+        SELECT TOP 1 * FROM Servidores_Conexiones
+        WHERE (
+            LOWER(CAST(id AS VARCHAR(50))) = LOWER(%s)
+            OR LOWER(mongodb_id) = LOWER(%s)
+        )
           {active_clause}
+        ORDER BY CASE WHEN LOWER(CAST(id AS VARCHAR(50))) = LOWER(%s) THEN 0 ELSE 1 END
         """
-        
-        results = execute_sql_query(
+
+        results = execute_sql_query_params(
             EDARSAHUB_CONFIG['host'],
             EDARSAHUB_CONFIG['port'],
             EDARSAHUB_CONFIG['database'],
             EDARSAHUB_CONFIG['username'],
             EDARSAHUB_CONFIG['password'],
-            query
+            query,
+            (normalized_id, normalized_id, normalized_id),
+            raise_on_error=True,
         )
-        
+
         if results:
-            logger.info(f"[SERVER_REGISTRY][SQL_HIT] Servidor {server_id} obtenido desde SQL")
+            logger.info(f"[SERVER_REGISTRY][SQL_HIT] Servidor {normalized_id} obtenido desde SQL")
             return _sql_row_to_server_dict(results[0])
-        
-        logger.debug(f"[SERVER_REGISTRY][SQL_MISS] Servidor {server_id} no encontrado en SQL")
+
+        logger.debug(f"[SERVER_REGISTRY][SQL_MISS] Servidor {normalized_id} no encontrado en SQL")
         return None
-        
+
     except Exception as e:
-        logger.warning(f"[SERVER_REGISTRY][SQL_ERROR] Error buscando servidor {server_id}: {e}")
+        logger.warning(f"[SERVER_REGISTRY][SQL_ERROR] Error buscando servidor {normalized_id}: {e}")
+        if raise_on_error:
+            raise ServerRegistrySQLError(
+                f"Error SQL buscando servidor {normalized_id}: {e}"
+            ) from e
         return None
 
 
@@ -375,7 +397,9 @@ async def get_server_by_id(
     db=None,
     prefer_sql: bool = True,
     allow_mongo_fallback: bool = False,
-    mask_secrets: bool = True
+    mask_secrets: bool = True,
+    include_inactive: bool = False,
+    raise_on_error: bool = False,
 ) -> Optional[Dict]:
     """
     Obtiene un servidor por ID usando el registry central.
@@ -385,11 +409,13 @@ async def get_server_by_id(
     2. Sin fallback MongoDB operativo
     
     Args:
-        server_id: ID del servidor (UUID)
+        server_id: ID del servidor (UUID canónico o ID legado registrado en SQL)
         db: Ignorado; compatibilidad de firma
         prefer_sql: Consultar SQL primero
         allow_mongo_fallback: Ignorado; MongoDB deshabilitado
         mask_secrets: Enmascarar passwords y api_keys
+        include_inactive: Incluir registros inactivos (activo = 0)
+        raise_on_error: Propagar ServerRegistrySQLError en lugar de devolver None
     
     Returns:
         Dict con datos del servidor o None si no se encuentra
@@ -398,7 +424,19 @@ async def get_server_by_id(
     
     # Intentar SQL primero
     if prefer_sql and USE_SQL_FOR_SERVERS:
-        server = _get_server_by_id_from_sql(server_id)
+        if raise_on_error:
+            server = _get_server_by_id_from_sql(
+                server_id,
+                include_inactive=include_inactive,
+                raise_on_error=True,
+            )
+        elif include_inactive:
+            server = _get_server_by_id_from_sql(
+                server_id,
+                include_inactive=True,
+            )
+        else:
+            server = _get_server_by_id_from_sql(server_id)
     
     # MongoDB fallback deshabilitado por política SQL-only.
     allow_mongo_fallback = False
@@ -1080,8 +1118,28 @@ async def update_server(
         }
     
     # Verificar que existe en SQL, incluyendo registros inactivos para permitir
-    # su corrección/configuración sin activarlos implícitamente.
-    existing = _get_server_by_id_from_sql(server_id, include_inactive=True)
+    # su corrección/configuración sin activarlos implícitamente, sin ocultar errores SQL.
+    try:
+        try:
+            existing = _get_server_by_id_from_sql(
+                server_id,
+                include_inactive=True,
+                raise_on_error=True,
+            )
+        except TypeError as type_err:
+            if "raise_on_error" not in str(type_err):
+                raise
+            existing = _get_server_by_id_from_sql(server_id, include_inactive=True)
+    except Exception as exc:
+        logger.error(
+            f"[SERVER_REGISTRY][UPDATE_SQL_LOOKUP_ERROR] Error consultando servidor {server_id}: {exc}"
+        )
+        return {
+            'success': False,
+            'error': 'Error al consultar servidor en base de datos principal',
+            'sync_status': 'SQL_ERROR'
+        }
+
     if not existing:
         return {
             'success': False,
@@ -1089,13 +1147,15 @@ async def update_server(
             'sync_status': 'NOT_FOUND'
         }
     
-    # Protección CORE
-    if existing.get('tipo_conexion') == 'CORE':
+    # Protección CORE / no editable en UI
+    if existing.get('tipo_conexion') == 'CORE' or existing.get('es_editable_ui') is False:
         return {
             'success': False,
             'error': 'No se puede modificar conexión tipo CORE desde API estándar',
             'sync_status': 'PROTECTED'
         }
+
+    resolved_server_id = str(existing.get('id') or server_id).strip()
     
     # Preparar campos a actualizar
     now = datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S')
@@ -1182,7 +1242,7 @@ async def update_server(
     if requested_operational_visibility is True:
         from core.connections.operational_scope import require_operational_mapping
         try:
-            require_operational_mapping(server_id, True)
+            require_operational_mapping(resolved_server_id, True)
         except ValueError as exc:
             return {
                 'success': False,
@@ -1201,14 +1261,14 @@ async def update_server(
             'sync_status': 'NO_CHANGES'
         }
     
-    # Construir y ejecutar query
-    update_values.append(server_id)  # Para WHERE
-    update_values.append(server_id)  # Para mongodb_id fallback
+    # Construir y ejecutar query usando identificador canónico SQL (con compatibilidad legacy)
+    update_values.append(resolved_server_id)  # Para WHERE id canónico
+    update_values.append(resolved_server_id)  # Para mongodb_id compatibilidad legacy
     
     query = f"""
     UPDATE Servidores_Conexiones
     SET {', '.join(update_fields)}
-    WHERE CAST(id AS VARCHAR(50)) = %s OR mongodb_id = %s
+    WHERE LOWER(CAST(id AS VARCHAR(50))) = LOWER(%s) OR LOWER(mongodb_id) = LOWER(%s)
     """
     
     sql_success = _execute_sql_write(query, tuple(update_values))
@@ -1221,14 +1281,14 @@ async def update_server(
             'sync_status': 'SQL_ERROR'
         }
     
-    logger.info(f"[SERVER_REGISTRY][UPDATE_SQL_SUCCESS] Servidor actualizado en SQL: {server_id}")
+    logger.info(f"[SERVER_REGISTRY][UPDATE_SQL_SUCCESS] Servidor actualizado en SQL: {resolved_server_id}")
     sync_status = 'SQL_ONLY'
     sync_warnings = []
     sync_mongo = False
 
     return {
         'success': True,
-        'id': server_id,
+        'id': resolved_server_id,
         'config_origin': 'EDARSAHUB_SQL',
         'sync_status': sync_status,
         'warnings': payload.get('_validation_warnings', []) + sync_warnings,
@@ -2024,6 +2084,7 @@ def get_server_connection_info_with_secrets(server_id: str, include_inactive: bo
 
 __all__ = [
     # Lectura
+    'ServerRegistrySQLError',
     'get_server_by_id',
     'list_servers',
     'get_server_sucursales',

@@ -2044,10 +2044,42 @@ async def update_server(server_id: str, server_data: Dict, current_user: Dict = 
     """
     # FASE 3B.2: Validación RBAC corregida - permitir SuperAdministrador y Administrador
 
-    from core.server_registry import update_server as registry_update_server, get_server_by_id
+    from core.server_registry import (
+        ServerRegistrySQLError,
+        get_server_by_id,
+        update_server as registry_update_server,
+    )
 
-    # Verificar que el servidor existe (también verifica protección CORE via registry)
-    existing = await get_server_by_id(server_id, db=db, mask_secrets=False)
+    # Lectura previa canónica en SQL (incluyendo inactivos).
+    # Nunca convertir errores SQL en None ni en falsos HTTP 404.
+    try:
+        existing = await get_server_by_id(
+            server_id,
+            db=db,
+            mask_secrets=False,
+            include_inactive=True,
+            raise_on_error=True,
+        )
+    except ServerRegistrySQLError as exc:
+        logger.error(
+            "[SERVER_REGISTRY][UPDATE_PRE_READ_SQL_ERROR] server_id=%s error=%s",
+            server_id,
+            exc,
+        )
+        raise HTTPException(
+            status_code=503,
+            detail="Error al consultar el servidor en la base de datos principal",
+        )
+
+    canonical_server_id = (
+        str(existing.get("id") or server_id).strip()
+        if existing
+        else str(server_id or "").strip()
+    )
+
+    # Validar alcance RBAC fail-closed (empresa/unidad/sucursal/servidor) sobre el ID canónico
+    await validate_server_access_unified(current_user, canonical_server_id)
+
     if not existing:
         raise HTTPException(status_code=404, detail="Servidor no encontrado")
 
@@ -2059,7 +2091,7 @@ async def update_server(server_id: str, server_data: Dict, current_user: Dict = 
         )
 
     # Prevenir que desde UI se cambie a tipo CORE
-    if server_data.get("tipo_conexion") == "CORE":
+    if str(server_data.get("tipo_conexion") or "").strip().upper() == "CORE":
         raise HTTPException(status_code=403, detail="No se puede cambiar el tipo de conexión a CORE desde UI")
 
     # La selección configurada por el usuario es autoridad para MPRO y SR.
@@ -2071,9 +2103,9 @@ async def update_server(server_id: str, server_data: Dict, current_user: Dict = 
             server_data.get("tipos_movimiento") or []
         )
 
-    # Actualizar usando registry (SQL-first)
+    # Actualizar usando registry (SQL-first) con el identificador canónico resuelto
     result = await registry_update_server(
-        server_id=server_id,
+        server_id=canonical_server_id,
         payload=server_data,
         db=db,
         user=current_user,
@@ -2081,7 +2113,15 @@ async def update_server(server_id: str, server_data: Dict, current_user: Dict = 
     )
 
     if not result.get('success'):
-        status_code = 404 if result.get('sync_status') == 'NOT_FOUND' else 400
+        sync_status = result.get('sync_status')
+        if sync_status == 'NOT_FOUND':
+            status_code = 404
+        elif sync_status == 'PROTECTED':
+            status_code = 403
+        elif sync_status == 'SQL_ERROR':
+            status_code = 503
+        else:
+            status_code = 400
         raise HTTPException(
             status_code=status_code,
             detail=result.get('error', 'Error al actualizar servidor')
