@@ -1,0 +1,198 @@
+{
+  "base_sha": "1ebf553ab8b3873bb0cb8d01b0a3ff4073b476ce",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-08T04:40:10Z",
+  "execution_base_sha": "1ebf553ab8b3873bb0cb8d01b0a3ff4073b476ce",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-18798A56683B79F25E515E3E",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-08T04:40:42Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [],
+        "certification": "CERTIFIED_READ_ONLY",
+        "evidence_availability": {
+          "autonomous_engineering_evidence": "NOT_APPLICABLE",
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "qa_stress_evidence": "NOT_APPLICABLE",
+          "repository_contract_evidence": "COMPLETE",
+          "sql_readonly_evidence": "NOT_APPLICABLE",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "COMPLETE",
+        "evidence_summary": {
+          "check_count": 1,
+          "entries_returned": 3,
+          "matched_files": 3,
+          "scanned_files": 3,
+          "skipped_sensitive": 0
+        },
+        "evidence_truncated": false,
+        "failed_checks": [],
+        "files_changed": [],
+        "percent_complete": 100,
+        "production_touched": false,
+        "quality_gate": "PASS",
+        "repository_contract_evidence": {
+          "checks": [
+            {
+              "evidence": [
+                {
+                  "candidate_ownership": "frontend",
+                  "connections": [],
+                  "file_sha256": "93bb195764d32cd1bb8eac6aecdde9bb574252697f646307cec37f34d8d18cdb",
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [
+                    "sap"
+                  ],
+                  "matched_terms": [
+                    "alertas",
+                    "catalogoampliadodashboard",
+                    "documentos",
+                    "personas",
+                    "vencimientos"
+                  ],
+                  "path": "frontend/src/pages/catalogo-ampliado/CatalogoAmpliadoDashboard.jsx",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "sha256": "93bb195764d32cd1bb8eac6aecdde9bb574252697f646307cec37f34d8d18cdb",
+                  "size_bytes": 16279,
+                  "symbols": [],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "frontend",
+                  "connections": [],
+                  "file_sha256": "99e10737f6b14a201752e73bf7ad0db98503460de4ec8ac836b5f39e95236f41",
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [],
+                  "matched_terms": [
+                    "alertas",
+                    "documentos",
+                    "empresa_id",
+                    "personas",
+                    "roles",
+                    "vencimientos"
+                  ],
+                  "path": "frontend/src/services/catalogoAmpliadoApi.js",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "sha256": "99e10737f6b14a201752e73bf7ad0db98503460de4ec8ac836b5f39e95236f41",
+                  "size_bytes": 1870,
+                  "symbols": [],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.modules.catalogo_ampliado",
+                  "connections": [],
+                  "file_sha256": "c23be215dc77c5359427b7efbc84240a81117beadf816a77d3c862aeca95d14e",
+                  "helpers": [],
+                  "imports": [
+                    "canary_delivery",
+                    "core.rbac_helper_sql",
+                    "core.security",
+                    "fastapi",
+                    "pydantic",
+                    "schemas"
+                  ],
+                  "integrations": [
+                    "sap"
+                  ],
+                  "matched_terms": [
+                    "alertas",
+                    "documentos",
+                    "empresa_id",
+                    "personas",
+                    "roles",
+                    "vencimientos"
+                  ],
+                  "path": "backend/modules/catalogo_ampliado/routes.py",
+                  "rbac_contracts": [
+                    "get_current_user"
+                  ],
+                  "routes": [
+                    "/documentos/{documento_id}/kardex",
+                    "/documentos/{documento_id}/versiones",
+                    "/empresas/{empresa_id}/alertas/eventos",
+                    "/empresas/{empresa_id}/alertas/reglas",
+                    "/empresas/{empresa_id}/configuracion",
+                    "/empresas/{empresa_id}/documentos",
+                    "/empresas/{empresa_id}/roles",
+                    "/empresas/{empresa_id}/vencimientos",
+                    "/notifications/canary",
+                    "/personas",
+                    "/personas/{persona_id}/vinculos",
+                    "/roles-corporativos",
+                    "/tipos-documento"
+                  ],
+                  "scheduler_contracts": [],
+                  "sha256": "c23be215dc77c5359427b7efbc84240a81117beadf816a77d3c862aeca95d14e",
+                  "size_bytes": 7729,
+                  "symbols": [
+                    "NotificationCanaryRequest",
+                    "_assert_empresa",
+                    "_gobierno_admin",
+                    "_usuario_id",
+                    "actualizar_configuracion",
+                    "asignar_rol",
+                    "crear_documento",
+                    "crear_persona",
+                    "crear_regla_alerta",
+                    "crear_version",
+                    "crear_vinculo",
+                    "documentos",
+                    "empresa_configuracion",
+                    "eventos_alerta",
+                    "kardex",
+                    "notifications_canary",
+                    "personas",
+                    "reglas_alerta",
+                    "roles",
+                    "tipos_documento",
+                    "vencimientos"
+                  ],
+                  "tables_referenced": []
+                }
+              ],
+              "head_sha": "8873fe6fb8544988832c0aa49c03f21ad9de82a3",
+              "mode": "READ_ONLY_REPOSITORY",
+              "status": "PASS",
+              "summary": {
+                "matched_files": 3,
+                "scanned_files": 3,
+                "skipped_sensitive": 0
+              },
+              "truncated": false
+            }
+          ]
+        },
+        "result_status": "READ_ONLY_COMPLETE",
+        "source_completed_at_utc": "2026-12-08T04:06:31Z",
+        "source_job_id": "SEM-REQUEST-E2443715B60AE5173908201D",
+        "source_terminal": true,
+        "tests": "PASS",
+        "work_completion": "COMPLETE"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-08T04:40:10Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
