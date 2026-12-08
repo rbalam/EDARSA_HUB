@@ -1,0 +1,34 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {},
+      "type": "autonomous_engineering_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-883E40E57C3DA980527B7C71",
+  "mode": "READ_ONLY",
+  "objective": "Resolver dependencia existente HO-SECRBAC-WORKERCONTROLP-40C0B0AD10B546A8 para SEC_RBAC Usuarios.js: determinar por qué DEVELOPMENT_MUTATION_BOUNDED rechaza frontend/src/pages/Usuarios.js con SEMANTIC_DEV_PATH_FORBIDDEN. Consultar ownership del Capability Registry actual y mecanismo canónico de autorización exacta para archivo frontend. READ_ONLY. Reusar diagnosis previa y no alterar RBAC, rutas whitelist, Git, SQL o Producción. Entregar bloqueo exacto y remediación autorizable.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
