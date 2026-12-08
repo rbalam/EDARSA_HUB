@@ -43,14 +43,66 @@ def verify_pkce(verifier: str, challenge: str) -> bool:
     return hmac.compare_digest(actual, challenge)
 
 
-def validate_redirect_uri(uri: str, registered_uris: tuple[str, ...]) -> str:
-    """Exact redirect URI matching; never allow wildcards or partial prefixes."""
-    if not isinstance(uri, str) or not uri or uri not in registered_uris:
-        raise OAuthValidationError("REDIRECT_URI_NOT_REGISTERED")
+def _parse_loopback_redirect(uri: str) -> tuple[str, int, str] | None:
+    """Parse strict RFC 8252 section 7.3 IPv4 loopback URI http://127.0.0.1:<port>[path]."""
+    if not isinstance(uri, str) or not uri or uri != uri.strip() or "*" in uri:
+        return None
     parts = urlsplit(uri)
-    if parts.scheme != "https" or not parts.hostname or parts.username or parts.password or parts.fragment:
-        raise OAuthValidationError("REDIRECT_URI_INVALID")
-    return uri
+    if (
+        parts.scheme != "http"
+        or parts.hostname != "127.0.0.1"
+        or parts.username
+        or parts.password
+        or parts.query
+        or parts.fragment
+    ):
+        return None
+    try:
+        port = parts.port
+    except ValueError:
+        return None
+    if port is None or port < 1 or port > 65535:
+        return None
+    if parts.netloc != f"127.0.0.1:{port}":
+        return None
+    return (parts.hostname, port, parts.path)
+
+
+def is_allowed_redirect_uri(uri: str) -> bool:
+    """Allow https URIs or strict RFC 8252 http://127.0.0.1:<port> loopback URIs; never wildcards."""
+    if not isinstance(uri, str) or not uri or uri != uri.strip() or "*" in uri:
+        return False
+    if _parse_loopback_redirect(uri) is not None:
+        return True
+    parts = urlsplit(uri)
+    return bool(
+        parts.scheme == "https"
+        and parts.hostname
+        and not parts.username
+        and not parts.password
+        and not parts.fragment
+    )
+
+
+def validate_redirect_uri(uri: str, registered_uris: tuple[str, ...]) -> str:
+    """Exact redirect URI matching, with RFC 8252 section 7.3 ephemeral port matching for registered 127.0.0.1 loopbacks."""
+    if not isinstance(uri, str) or not uri or uri != uri.strip() or "*" in uri:
+        raise OAuthValidationError("REDIRECT_URI_NOT_REGISTERED")
+    if uri in registered_uris:
+        if not is_allowed_redirect_uri(uri):
+            raise OAuthValidationError("REDIRECT_URI_INVALID")
+        return uri
+    loopback = _parse_loopback_redirect(uri)
+    if loopback is not None:
+        for registered in registered_uris:
+            reg_loopback = _parse_loopback_redirect(registered)
+            if (
+                reg_loopback is not None
+                and reg_loopback[0] == loopback[0]
+                and reg_loopback[2] == loopback[2]
+            ):
+                return uri
+    raise OAuthValidationError("REDIRECT_URI_NOT_REGISTERED")
 
 
 def validate_scopes(raw: str, allowed_for_identity: frozenset[str]) -> frozenset[str]:

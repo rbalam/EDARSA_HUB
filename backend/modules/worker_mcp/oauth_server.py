@@ -35,6 +35,7 @@ from .oauth_discovery import (
 )
 from .oauth_pkce import (
     OAuthValidationError,
+    is_allowed_redirect_uri,
     validate_pkce_challenge,
     validate_redirect_uri,
     validate_scopes,
@@ -63,6 +64,19 @@ CLIENT_TTL_SECONDS = 365 * 24 * 60 * 60
 _ALLOWED_SCOPES = SUPPORTED_SCOPES & frozenset(MCP_SCOPES)
 SUPERADMIN_ROLE_CODES = frozenset({"SUPERADMIN"})
 SUPERADMIN_ROLE_NAMES = frozenset({"SUPERADMINISTRADOR", "SUPER ADMINISTRADOR"})
+VSCODE_COPILOT_CLIENT_ID = "edarsahub-vscode-copilot-public"
+VSCODE_COPILOT_REDIRECT_URIS: tuple[str, ...] = (
+    "http://127.0.0.1:33418",
+    "https://vscode.dev/redirect",
+)
+_STATIC_PUBLIC_CLIENTS: dict[str, dict[str, Any]] = {
+    VSCODE_COPILOT_CLIENT_ID: {
+        "client_id": VSCODE_COPILOT_CLIENT_ID,
+        "client_name": "VS Code Copilot MCP",
+        "redirect_uris": VSCODE_COPILOT_REDIRECT_URIS,
+        "token_endpoint_auth_method": "none",
+    },
+}
 
 
 class OAuthServerError(ValueError):
@@ -121,14 +135,7 @@ def _decode(token: str, expected_type: str) -> dict[str, Any]:
 
 def _validate_https_redirect(uri: str) -> str:
     value = str(uri or "").strip()
-    parts = urlsplit(value)
-    if (
-        parts.scheme != "https"
-        or not parts.hostname
-        or parts.username
-        or parts.password
-        or parts.fragment
-    ):
+    if not is_allowed_redirect_uri(value):
         raise OAuthServerError("invalid_redirect_uri")
     return value
 
@@ -150,6 +157,17 @@ def _register_client_id(
 
 
 def _client_registration(client_id: str) -> dict[str, Any]:
+    static_client = _STATIC_PUBLIC_CLIENTS.get(str(client_id or "").strip())
+    if static_client is not None:
+        redirects = tuple(static_client["redirect_uris"])
+        for uri in redirects:
+            _validate_https_redirect(uri)
+        return {
+            "client_id": static_client["client_id"],
+            "redirect_uris": redirects,
+            "client_name": static_client["client_name"],
+            "token_endpoint_auth_method": static_client["token_endpoint_auth_method"],
+        }
     payload = _decode(client_id, CLIENT_TOKEN_TYPE)
     redirects = tuple(
         str(item).strip()
@@ -640,7 +658,7 @@ async def oauth_authorize(request: Request):
             status_code=200,
             content=(
                 "<!doctype html><html><body>"
-                "<h2>EDARSAHUB - Autorizar ChatGPT</h2>"
+                "<h2>EDARSAHUB - Autorizar Cliente MCP</h2>"
                 "<p>Inicia sesion en EDARSAHUB y despues vuelve a esta ventana.</p>"
                 f'<p><a href="{html.escape(login_url, quote=True)}" target="_blank">'
                 "Abrir inicio de sesion</a></p>"
