@@ -1,0 +1,51 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    } catch (error) {\n      toast.error('Error al guardar permisos');\n    }\n  };\n\n  const toggleServer",
+      "path": "frontend/src/pages/Usuarios.js",
+      "replacement": "    } catch (error) {\n      const status = error?.response?.status;\n      const message = status === 403\n        ? 'No tiene autorización para modificar estos permisos'\n        : status === 404\n          ? 'El usuario o recurso ya no existe. Actualice la pantalla'\n          : status === 400 || status === 422\n            ? 'Los permisos enviados no son válidos. Revise la selección'\n            : 'No se pudieron guardar los permisos. Intente nuevamente';\n      toast.error(message);\n    }\n  };\n\n  const toggleServer",
+      "source_sha256": "67a83c81f58711da975b6549d4c146aeea7cb435c9b9b2d0bb24c6aa3193dff1",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-SEC-RBAC-USUARIOS-FRONTEND-P0-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_sucursales_permissions.py",
+        "backend/tests/test_permissions_v5.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-3807F42C574BD79D92533D17",
+  "mode": "MUTATION",
+  "objective": "Reparación P0 mínima en Desarrollo de Seguridad Usuarios: mostrar errores HTTP seguros al guardar alcance operativo en frontend/src/pages/Usuarios.js; no modificar datos ni RBAC. Gate de consentimiento materializado GO-SEC-RBAC-USUARIOS-FRONTEND-P0-R1. Ejecutar solo si política de ownership y preflight permiten, con tests.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
