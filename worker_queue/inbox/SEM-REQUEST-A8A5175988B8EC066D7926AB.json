@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/",
+          "backend/tests/",
+          "tools/mirror_sync/"
+        ],
+        "search_terms": [
+          "enterprise_maturity",
+          "CERTIFIED_M4",
+          "BOS_CERTIFICATION",
+          "M4_EFFECTIVE",
+          "certification_manifest",
+          "bos_evidence_collector"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-A8A5175988B8EC066D7926AB",
+  "mode": "READ_ONLY",
+  "objective": "G3 localizar exclusivamente manifiestos existentes de madurez empresarial y colectores de evidencia por módulo, criterios M4 y fuentes del inventario de 33 módulos; no repetir auditorías G0-G2 ni certificar módulos. Recuperar rutas y contratos para clasificar sin inventar estados.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_ARCHITECTURE",
+    "conflict_domains": [
+      "BOS_ARCHITECTURE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
