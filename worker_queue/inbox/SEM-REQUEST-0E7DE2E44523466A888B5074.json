@@ -1,0 +1,63 @@
+{
+  "actions": [
+    {
+      "anchor": "    from emergentintegrations.llm.chat import (\n",
+      "path": "backend/modules/ia_assistant/service.py",
+      "replacement": "    # P0: no authoritative classification, model scope or budget resolver yet.\n    # Do not access credentials, provider history or transport until certified.\n    raise LLMProviderError(\"IA_INFERENCE_ROUTE_REQUIRED\")\n\n",
+      "source_sha256": "5ab8e560cabf74a6aea10d4e6492d612ebe7d6a3b1462e29842bbe9c59fe5379",
+      "type": "insert_before"
+    },
+    {
+      "content": "\"\"\"Regression tests for the temporary fail-closed inference boundary.\"\"\"\nimport asyncio\nimport builtins\n\nimport pytest\n\nfrom modules.ia_assistant import service\n\n\n@pytest.fixture\ndef no_transport(monkeypatch):\n    original_import = builtins.__import__\n\n    def guarded_import(name, *args, **kwargs):\n        if name.startswith(\"emergentintegrations\"):\n            pytest.fail(\"Provider SDK reached before authorization\")\n        return original_import(name, *args, **kwargs)\n\n    monkeypatch.setattr(builtins, \"__import__\", guarded_import)\n    monkeypatch.setattr(service, \"_api_key\", lambda: pytest.fail(\"Credential accessed\"))\n\n\n@pytest.mark.parametrize(\"text\", [\"hello\", \"private payroll\", \"unknown classification\"])\ndef test_unclassified_payload_cannot_reach_transport(no_transport, text):\n    with pytest.raises(service.LLMProviderError, match=\"IA_INFERENCE_ROUTE_REQUIRED\"):\n        asyncio.run(service._send_llm(\"test-session\", text))\n\n\ndef test_business_context_cannot_reach_transport_or_save(no_transport, monkeypatch):\n    monkeypatch.setattr(service.repository, \"session_exists_for_user\", lambda *args, **kwargs: True)\n    monkeypatch.setattr(service.repository, \"save_exchange\", lambda **kwargs: pytest.fail(\"Exchange persisted\"))\n    with pytest.raises(service.LLMProviderError, match=\"IA_INFERENCE_ROUTE_REQUIRED\"):\n        asyncio.run(service.enviar_mensaje(\n            \"test-session\", \"test@example.invalid\", \"sales\",\n            system_context=[{\"ok\": True, \"data\": [{\"amount\": 123}]}],\n            access_context={\"authorized\": True, \"usuario_id\": \"1\"},\n        ))\n\n\ndef test_system_planner_cannot_reach_transport(no_transport):\n    with pytest.raises(service.LLMProviderError, match=\"IA_INFERENCE_ROUTE_REQUIRED\"):\n        asyncio.run(service.plan_system_queries(\n            \"test-session\", \"sales\", [{\"operation_id\": \"test\"}],\n            access_context={\"authorized\": True},\n        ))\n\n\ndef test_contextual_planner_fails_closed(no_transport, monkeypatch):\n    monkeypatch.setattr(service.contextual, \"action_prompt\", lambda *args, **kwargs: \"private context\")\n    assert asyncio.run(service.plan_contextual_actions(\n        \"test-session\", \"sales\", \"answer\", {\"module\": \"sales\"},\n    )) == []\n",
+      "path": "backend/tests/test_ia_assistant_egress_boundary.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-JARVIS-IMP01C-P0-EGRESS-FAIL-CLOSED",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/ia_assistant/service.py",
+        "backend/tests/test_ia_assistant_egress_boundary.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_ia_assistant_egress_boundary.py",
+        "backend/tests/test_ia_assistant_inference_policy.py",
+        "backend/tests/test_ia_assistant_security.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-0E7DE2E44523466A888B5074",
+  "mode": "MUTATION",
+  "objective": "JARVIS IMP-01C-P0: proteger exclusivamente en Desarrollo la frontera común _send_llm de IA Assistant. Mientras no exista fuente canónica acreditada de clasificación integral del payload, historial del proveedor, scopes provider/model y presupuesto, denegar antes de importar SDK, obtener credencial o iniciar transporte. No inferir PUBLIC por ausencia de contexto ni aceptar clasificación del cliente. No activar red ni modificar SQL, sesiones persistidas, proveedor, credenciales, Core o Producción. Pruebas herméticas que demuestren rechazo de mensajes públicos no acreditados, privados, contexto SQL/RBAC y llamadas de ambos planners, sin invocar SDK. La inferencia legacy en Desarrollo quedará temporalmente no disponible hasta certificar ruta; conservar contratos de error y sesiones. Gate posterior separado para integración del resolver.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "IA_ASSISTANT",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "IA_ASSISTANT"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
