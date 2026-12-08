@@ -1,0 +1,45 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "backend/modules/compras/sync_service.py",
+          "backend/tests/test_sync_inventarios_fisicos.py"
+        ],
+        "search_terms": [
+          "get_edarsahub_writer_connection",
+          "test_sync_requisiciones_updates_duplicate_key",
+          "Compras_Requisiciones_Sync"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-DF05ED811BC7F51D948B2F5A",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-INVENTARIOS-COMPRAS-3190FDDB776A3557 INVENTARIOS->COMPRAS] Delegar al propietario COMPRAS el analisis focalizado del fallo de prueba test_sync_requisiciones_updates_duplicate_key detectado durante cierre E2E Inventarios. Evidencia fuente: SEM-REQUEST-3F8D34D863E496C1E192179F; archivos backend/modules/compras/sync_service.py y backend/tests/test_sync_inventarios_fisicos.py en HEAD c336565f579a577a16abe8c26795d6012784689e. Revisar discrepancia entre helper mockeado get_edarsahub_connection y helper usado get_edarsahub_writer_connection, reproducir solo con test aislado READ_ONLY disponible, diferenciar fallo de harness frente a defecto de sincronizacion, definir impacto sobre E2E Inventarios. No mutar antes de consentimiento especifico, no repetir suite completa, no tocar Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMPRAS",
+    "conflict_domains": [
+      "COMPRAS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "P1",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
