@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/routes/portal_proveedores.py",
+          "backend/routes/portal_proveedores_repository_sql.py",
+          "backend/tests/test_portal_cfdi_upload_transaction.py"
+        ],
+        "search_terms": [
+          "PPD",
+          "NumParcialidad",
+          "ImpSaldoAnt",
+          "ImpPagado",
+          "ImpSaldoInsoluto",
+          "DoctoRelacionado",
+          "TipoDeComprobante",
+          "complemento",
+          "saldo_insoluto",
+          "financial_obligation_created"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-3552D72D6196FA106926EDAD",
+  "mode": "READ_ONLY",
+  "objective": "Verificar exclusivamente contrato PPD y complemento de pago en Portal posterior al commit certificado 8873fe6fb8544988832c0aa49c03f21ad9de82a3, para avanzar handoff existente HO-FINANZASCXP-COMUNICACIONES-BFEED39DD7B5D36B. Identificar parcialidad, saldo anterior/pagado/insoluto, UUID de documento relacionado y tipo de comprobante; no repetir auditoria SQL ni modificar codigo, pagos o Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMUNICACIONES_CFDI",
+    "conflict_domains": [
+      "COMUNICACIONES_CFDI"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
