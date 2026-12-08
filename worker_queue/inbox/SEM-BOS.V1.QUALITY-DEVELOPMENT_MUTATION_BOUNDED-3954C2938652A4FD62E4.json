@@ -1,0 +1,63 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "# ============= ENDPOINT TEMPORAL: Diagnóstico tipos_movimiento =============\n# FASE T3.4-B4 DIAGNÓSTICO - Este endpoint es TEMPORAL y debe eliminarse después\n@api_router.get(\"/debug/tipos-movimiento-live/{server_id}\")\nasync def debug_tipos_movimiento_live(server_id: str, current_user: Dict = Depends(get_current_user)):\n    \"\"\"\n    TEMPORAL: Obtiene tipos de movimiento con descripción desde BD viva.\n    Para diagnóstico de enriquecimiento de datos en EDARSAHUB.\n    \"\"\"\n    from core.server_registry import get_server_connection_info\n\n    server = await get_server_connection_info(server_id, db=db)\n\n    if not server:\n        raise HTTPException(status_code=404, detail=\"Servidor no encontrado\")\n\n    try:\n        if is_mpro_system(server.get('system_type')):\n            query = \"\"\"\n                SELECT\n                    Tm_Cve_Tipo_Movimiento as codigo,\n                    Tm_Descripcion as descripcion,\n                    Tm_Tipo as tipo\n                FROM Tipo_Movimiento\n                WHERE Es_Cve_Estado <> 'BA'\n                ORDER BY Tm_Cve_Tipo_Movimiento\n            \"\"\"\n        elif is_softrestaurant_system(server.get('system_type')):\n            query = \"\"\"\n                SELECT\n                    idconcepto as codigo,\n                    descripcion,\n                    CASE WHEN tipo = 1 THEN 'EN' ELSE 'SA' END as tipo\n                FROM conceptos\n                ORDER BY idconcepto\n            \"\"\"\n        else:\n            return {\"error\": \"Sistema no soportado\", \"system_type\": server.get('system_type')}\n\n        results = execute_sql_query(\n            server['host'],\n            server['port'],\n            server['database'],\n            server['username'],\n            server['password'],\n            query\n        )\n\n        return {\n            \"server_name\": server.get('name'),\n            \"system_type\": server.get('system_type'),\n            \"source\": \"BD_VIVA\",\n            \"total\": len(results),\n            \"tipos\": results\n        }\n    except Exception as e:\n        return {\n            \"server_name\": server.get('name'),\n            \"error\": str(e)[:500],\n            \"source\": \"BD_VIVA_ERROR\"\n        }",
+      "path": "backend/server.py",
+      "replacement": "# ============= ENDPOINT TEMPORAL DESHABILITADO (POLITICA NO-LIVE / RBAC P0) =============\n@api_router.get(\"/debug/tipos-movimiento-live/{server_id}\")\nasync def debug_tipos_movimiento_live(\n    server_id: str,\n    current_user: Dict = Depends(require_explicit_permission(\"RBAC_ADMIN\")),\n):\n    \"\"\"Endpoint temporal LIVE deshabilitado permanentemente (fail-closed, NO-LIVE).\"\"\"\n    raise HTTPException(\n        status_code=410,\n        detail=\"Endpoint temporal LIVE deshabilitado por politica NO-LIVE. Use dbo.Inventario_TipoMovimiento en EDARSAHUB.\",\n    )",
+      "source_sha256": "2cc1ca78087e6fe33926eeaade0ba0a70bab7e5288bd8cae74255e217966c561",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"Regression tests for P0-LIVE-01: debug_tipos_movimiento_live disabled fail-closed with RBAC_ADMIN.\"\"\"\nimport ast\nimport asyncio\nfrom pathlib import Path\n\nimport pytest\nfrom fastapi import HTTPException\n\n\n_SERVER_PY = Path(__file__).resolve().parents[1] / \"server.py\"\n\n\ndef _get_debug_fn_node() -> ast.AsyncFunctionDef:\n    tree = ast.parse(_SERVER_PY.read_text(encoding=\"utf-8\"))\n    for node in ast.walk(tree):\n        if isinstance(node, ast.AsyncFunctionDef) and node.name == \"debug_tipos_movimiento_live\":\n            return node\n    raise AssertionError(\"debug_tipos_movimiento_live not found in server.py\")\n\n\ndef test_debug_tipos_movimiento_live_requires_rbac_admin_and_no_live_query():\n    fn = _get_debug_fn_node()\n    src = ast.unparse(fn)\n    assert 'require_explicit_permission' in src\n    assert 'RBAC_ADMIN' in src\n    assert 'execute_sql_query' not in src\n    assert 'get_server_connection_info' not in src\n    assert 'BD_VIVA' not in src\n\n\ndef test_debug_tipos_movimiento_live_returns_410_fail_closed():\n    fn = _get_debug_fn_node()\n    ns = {\"Dict\": dict, \"Depends\": lambda x: x, \"require_explicit_permission\": lambda p: p, \"HTTPException\": HTTPException}\n    # Strip decorator so we can invoke the function directly\n    fn_plain = ast.AsyncFunctionDef(\n        name=fn.name, args=fn.args, body=fn.body, decorator_list=[], returns=fn.returns, type_comment=fn.type_comment\n    )\n    ast.fix_missing_locations(fn_plain)\n    exec(compile(ast.Module(body=[fn_plain], type_ignores=[]), str(_SERVER_PY), \"exec\"), ns)\n    with pytest.raises(HTTPException) as exc_info:\n        asyncio.run(ns[\"debug_tipos_movimiento_live\"](\"srv-1\", {\"email\": \"admin@edarsa.local\"}))\n    assert exc_info.value.status_code == 410\n    assert \"NO-LIVE\" in str(exc_info.value.detail)\n",
+      "path": "backend/tests/test_inventarios_no_live_debug_endpoint.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-BOS-QUALITY-P0-REMOVE-LIVE-DEBUG-ENDPOINT-R1-20261208",
+  "checks": [
+    {
+      "paths": [
+        "backend/server.py",
+        "backend/tests/test_inventarios_no_live_debug_endpoint.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_inventarios_no_live_debug_endpoint.py",
+        "backend/tests/test_bos_v1_unit_guardrail.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-BOS.V1.QUALITY-DEVELOPMENT_MUTATION_BOUNDED-3954C2938652A4FD62E4",
+  "mode": "MUTATION",
+  "objective": "Deshabilitar o proteger fail-closed (RBAC_ADMIN + server access + feature flag) el endpoint temporal LIVE GET /api/debug/tipos-movimiento-live/{server_id} en backend/server.py L6916 para cumplir politica NO-LIVE y RBAC.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS.V1.QUALITY",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "BOS.V1.QUALITY"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
