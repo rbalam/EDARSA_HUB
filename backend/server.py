@@ -6911,66 +6911,17 @@ async def debug_test_connection(params: Dict, current_user: Dict = Depends(get_c
         }
 
 
-# ============= ENDPOINT TEMPORAL: Diagnóstico tipos_movimiento =============
-# FASE T3.4-B4 DIAGNÓSTICO - Este endpoint es TEMPORAL y debe eliminarse después
+# ============= ENDPOINT TEMPORAL DESHABILITADO (POLITICA NO-LIVE / RBAC P0) =============
 @api_router.get("/debug/tipos-movimiento-live/{server_id}")
-async def debug_tipos_movimiento_live(server_id: str, current_user: Dict = Depends(get_current_user)):
-    """
-    TEMPORAL: Obtiene tipos de movimiento con descripción desde BD viva.
-    Para diagnóstico de enriquecimiento de datos en EDARSAHUB.
-    """
-    from core.server_registry import get_server_connection_info
-
-    server = await get_server_connection_info(server_id, db=db)
-
-    if not server:
-        raise HTTPException(status_code=404, detail="Servidor no encontrado")
-
-    try:
-        if is_mpro_system(server.get('system_type')):
-            query = """
-                SELECT
-                    Tm_Cve_Tipo_Movimiento as codigo,
-                    Tm_Descripcion as descripcion,
-                    Tm_Tipo as tipo
-                FROM Tipo_Movimiento
-                WHERE Es_Cve_Estado <> 'BA'
-                ORDER BY Tm_Cve_Tipo_Movimiento
-            """
-        elif is_softrestaurant_system(server.get('system_type')):
-            query = """
-                SELECT
-                    idconcepto as codigo,
-                    descripcion,
-                    CASE WHEN tipo = 1 THEN 'EN' ELSE 'SA' END as tipo
-                FROM conceptos
-                ORDER BY idconcepto
-            """
-        else:
-            return {"error": "Sistema no soportado", "system_type": server.get('system_type')}
-
-        results = execute_sql_query(
-            server['host'],
-            server['port'],
-            server['database'],
-            server['username'],
-            server['password'],
-            query
-        )
-
-        return {
-            "server_name": server.get('name'),
-            "system_type": server.get('system_type'),
-            "source": "BD_VIVA",
-            "total": len(results),
-            "tipos": results
-        }
-    except Exception as e:
-        return {
-            "server_name": server.get('name'),
-            "error": str(e)[:500],
-            "source": "BD_VIVA_ERROR"
-        }
+async def debug_tipos_movimiento_live(
+    server_id: str,
+    current_user: Dict = Depends(require_explicit_permission("RBAC_ADMIN")),
+):
+    """Endpoint temporal LIVE deshabilitado permanentemente (fail-closed, NO-LIVE)."""
+    raise HTTPException(
+        status_code=410,
+        detail="Endpoint temporal LIVE deshabilitado por politica NO-LIVE. Use dbo.Inventario_TipoMovimiento en EDARSAHUB.",
+    )
 
 @api_router.post("/debug/test-queries")
 async def debug_test_queries(params: Dict, current_user: Dict = Depends(get_current_user)):
