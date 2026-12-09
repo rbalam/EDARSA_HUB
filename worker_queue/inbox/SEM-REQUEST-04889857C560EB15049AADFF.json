@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "frontend/src/pages/Compras.js",
+          "frontend/src/config/enterpriseTabRegistry.json",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "operacion-nativa",
+          "enterpriseTabRegistry",
+          "validate_enterprise_navigation",
+          "data-enterprise-tab-id"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-04889857C560EB15049AADFF",
+  "mode": "READ_ONLY",
+  "objective": "Recuperar exclusivamente SHA256 LIVE y presencia de operacion-nativa, registro empresarial y pruebas existentes para corregir HO-FINANZASCXP-COMPRAS-DCEC1BD0CC14FFD2; no repetir R3 ni auditar otros dominios.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMPRAS",
+    "conflict_domains": [
+      "COMPRAS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
