@@ -1,0 +1,42 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 5,
+        "paths": [
+          "backend/modules/auth/context_service.py"
+        ],
+        "search_terms": [
+          "get_user_context"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-DBD5B9003DFD7AAC9FD8A4AE",
+  "mode": "READ_ONLY",
+  "objective": "Completar exclusivamente huella faltante de backend/modules/auth/context_service.py para reconciliación PKG5 en HEAD vigente, reutilizando auditoría certificada SEM-REQUEST-D31F3078CAF6950D7D64D074 y sin repetir sus cinco resultados",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_QA_STRESS",
+    "conflict_domains": [
+      "BOS_QA_STRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
