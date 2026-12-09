@@ -1,0 +1,59 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/core/connection_resolver.py",
+          "backend/core/sql_first/connection_factory.py",
+          "backend/core/sql_first/db.py",
+          "backend/core/scheduler/sql_repository.py",
+          "tools/mirror_sync/sql_migration_development.py",
+          "tools/mirror_sync/worker_lifecycle_recovery.py",
+          "backend/modules/worker_ingress/semantic_capabilities.py"
+        ],
+        "search_terms": [
+          "EDARSAHUB_QA",
+          "SQL_QA",
+          "QA_SQL",
+          "TEST_SQL",
+          "DATABASE_URL",
+          "EDARSAHUB_MIGRATION",
+          "SQL_CONNECTIONS",
+          "environment_class",
+          "target_env",
+          "DB_NAME",
+          "connection_factory",
+          "readonly_sql_connection"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-36E6C53C64CED2CE5E397244",
+  "mode": "READ_ONLY",
+  "objective": "Auditoria READ_ONLY focalizada para reutilizar la BD de pruebas existente que el propietario identifica como EDARSAHUB_QA. Localizar contratos de conexión/configuración, nombres de variables sin valores, selección de ambiente, guardas fail-closed y evidencia del destino. Determinar si hay un connection profile autorizado hacia EDARSAHUB_QA o si Worker solo dispone de HRLectura en EDARSAHUB. No mostrar secretos ni abrir conexiones no autorizadas. No SQL, DDL, DML ni modificaciones.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SQL_CONNECTIONS_8OF10",
+    "conflict_domains": [
+      "SQL_CONNECTIONS_8OF10"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
