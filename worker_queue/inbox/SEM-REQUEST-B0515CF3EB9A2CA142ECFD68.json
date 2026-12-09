@@ -1,0 +1,60 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "frontend/src/config/enterpriseMenuConfig.js",
+          "frontend/src/components/navigation/EnterpriseNavigationMenu.jsx",
+          "frontend/src/components/fase2_operativo/OperativoDashboard.jsx",
+          "frontend/src/components/fase2_operativo/TareaList.jsx",
+          "frontend/src/pages/Reportes.js",
+          "frontend/src/services/operativoApi.js",
+          "backend/modules/fase2_operativo/routes/documentos_routes.py",
+          "backend/modules/fase2_operativo/routes/justificacion_routes.py",
+          "backend/modules/fase2_operativo/routes/workflow_routes.py",
+          "backend/modules/fase2_operativo/services/document_data_service.py"
+        ],
+        "search_terms": [
+          "OperativoDashboard",
+          "Reportes",
+          "descargar_excel_workflow",
+          "descargar_pdf_workflow",
+          "listar_justificaciones",
+          "registrar_justificacion",
+          "obtener_justificaciones_workflow",
+          "workflow",
+          "justificacion",
+          "inventarios"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-B0515CF3EB9A2CA142ECFD68",
+  "mode": "READ_ONLY",
+  "objective": "Verificación READ_ONLY de integración de menú y endpoints del proceso INVENTARIOS_FISICOS. Inspeccionar únicamente: frontend/src/config/enterpriseMenuConfig.js, frontend/src/components/navigation/EnterpriseNavigationMenu.jsx, frontend/src/components/fase2_operativo/OperativoDashboard.jsx, frontend/src/components/fase2_operativo/TareaList.jsx, frontend/src/pages/Reportes.js, frontend/src/services/operativoApi.js, backend/modules/fase2_operativo/routes/documentos_routes.py, backend/modules/fase2_operativo/routes/justificacion_routes.py, backend/modules/fase2_operativo/routes/workflow_routes.py y backend/modules/fase2_operativo/services/document_data_service.py. Determinar el path/entry del menú, llamadas reales a endpoints, respuestas, exportaciones PDF/Excel, consulta y registro de justificaciones, filtros por workflow/alcance y dependencias de permisos. Clasificar faltantes de integración de pantalla y envío de reportes. No volver a auditar todo el repositorio; no cambiar archivos, SQL, RBAC, Scheduler ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INVENTARIOS_FISICOS",
+    "conflict_domains": [
+      "INVENTARIOS_FISICOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
