@@ -1,0 +1,140 @@
+{
+  "base_sha": "23c5a3a42bb77e4d5b2286efa4d123addade5432",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-09T01:10:51Z",
+  "execution_base_sha": "23c5a3a42bb77e4d5b2286efa4d123addade5432",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-552BA05AD622981C8CA3C814",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-09T01:10:58Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.qa_stress",
+            "connections": [],
+            "file_sha256": "a0e2036150e4c3e639ce3251127bed08272d6fb2f42c69edd985291252daa69d",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "argparse",
+              "concurrent.futures",
+              "datetime",
+              "hashlib",
+              "json",
+              "math",
+              "os",
+              "re",
+              "resource",
+              "statistics",
+              "sys",
+              "time",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "130mid",
+              "130qro",
+              "_execute_synthetic_operation",
+              "cienfuegos",
+              "estelar",
+              "generate_synthetic_tenants",
+              "origen",
+              "verify_production_isolation"
+            ],
+            "path": "backend/modules/qa_stress/isolated_load_executor.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a0e2036150e4c3e639ce3251127bed08272d6fb2f42c69edd985291252daa69d",
+            "size_bytes": 28082,
+            "symbols": [
+              "IsolatedLoadError",
+              "_contains_prod_token",
+              "_execute_synthetic_operation",
+              "_percentile",
+              "_rss_mb",
+              "_run_recovery_probe",
+              "_utc_now",
+              "_validate_budgets",
+              "_validate_scenarios",
+              "execute_isolated_load_scenario",
+              "generate_synthetic_tenants",
+              "main",
+              "verify_production_isolation"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "e0254a37ac873dd26929fd8ccacb0bbf4ef01f7acad3e5818548dce051f2cfa8",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "json",
+              "modules.agent_harness",
+              "modules.qa_stress",
+              "modules.worker_ingress",
+              "pathlib",
+              "pytest",
+              "sys",
+              "tools.mirror_sync"
+            ],
+            "integrations": [
+              "netpay",
+              "twilio"
+            ],
+            "matched_terms": [
+              "130mid",
+              "cienfuegos",
+              "generate_synthetic_tenants",
+              "verify_production_isolation"
+            ],
+            "path": "backend/tests/test_bos_qa_stress_g2_executor_enablement.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "e0254a37ac873dd26929fd8ccacb0bbf4ef01f7acad3e5818548dce051f2cfa8",
+            "size_bytes": 13498,
+            "symbols": [
+              "test_automatic_emergency_stop_saturation_diagnosis_and_recovery",
+              "test_g7_separated_telemetry_and_integrity_or_telemetry_loss_emergency_stops",
+              "test_production_and_sql_isolation_fails_closed",
+              "test_real_measured_execution_and_recovery_probe",
+              "test_runtime_production_env_blocks_load_fail_closed",
+              "test_synthetic_tenant_generator_and_all_eight_progressive_tiers_plan",
+              "test_universal_worker_v4_governance_ingress_and_dispatcher_contract"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "23c5a3a42bb77e4d5b2286efa4d123addade5432",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 2,
+          "scanned_files": 2,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-09T01:10:51Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
