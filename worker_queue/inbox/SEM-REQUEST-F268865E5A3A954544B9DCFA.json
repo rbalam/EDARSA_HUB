@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 10,
+        "paths": [
+          "tools/mirror_sync/sql_migration_development.py"
+        ],
+        "search_terms": [
+          "EDARSAHUB_MIGRATION_USER",
+          "EDARSAHUB_MIGRATION_PASSWORD",
+          "EDARSAHUB_MIGRATION_EXPECTED_USER",
+          "EDARSAHUB_PRODUCTION_SQL_HOST",
+          "EDARSAHUB_PRODUCTION_SQL_DATABASE",
+          "EDARSAHUB_MIGRATION_ISOLATION_EVIDENCE_REF"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F268865E5A3A954544B9DCFA",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-LOGISTICS-DBAINFRA-A595B60692E48163 LOGISTICS->DBA_INFRA] Escalar a DBA_INFRA el desbloqueo P0-B previo a LOGISTICS Gate 4B. Verificar en el entorno de Desarrollo del Universal Worker el provisionamiento seguro de las seis variables requeridas por tools/mirror_sync/sql_migration_development.py: EDARSAHUB_MIGRATION_USER, EDARSAHUB_MIGRATION_PASSWORD, EDARSAHUB_MIGRATION_EXPECTED_USER, EDARSAHUB_PRODUCTION_SQL_HOST, EDARSAHUB_PRODUCTION_SQL_DATABASE y EDARSAHUB_MIGRATION_ISOLATION_EVIDENCE_REF. No mostrar, copiar ni devolver valores secretos por chat, logs o resultados; usar solo el mecanismo seguro de secretos existente y devolver presencia/validación booleana, identidad esperada y evidencia de aislamiento. Confirmar que el target es exclusivamente el entorno de Desarrollo y que cualquier migración requerirá autorización SQL_MIGRATION_DEVELOPMENT separada, consentida y materializada con hashes forward/rollback. No ejecutar DDL, no escribir en Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "DBA_INFRA",
+    "conflict_domains": [
+      "DBA_INFRA"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
