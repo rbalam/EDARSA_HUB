@@ -22,6 +22,7 @@ except ModuleNotFoundError:
 
 import fcntl
 import hashlib
+import hmac
 import json
 import os
 import re
@@ -1351,6 +1352,66 @@ def _compute_matching_target_dirty_paths(
     return matched
 
 
+def _revalidate_signed_package_hop_for_dispatcher(
+    job: dict[str, Any],
+    *,
+    job_id: str,
+    mode: str,
+    requested_paths: list[str],
+    target_sha: str,
+) -> dict[str, Any]:
+    """Fail-closed revalidation of signed AAP-06C2 package hop including exact actions, checks, and mode."""
+    job_auth_ref = str(job.get("authorization_ref") or "").strip()
+    pkg_binding = job.get("signed_package_binding") if isinstance(job.get("signed_package_binding"), dict) else None
+    if pkg_binding is None:
+        return {"authorized": False, "reason": "PACKAGE_BINDING_MISSING"}
+    if not job_auth_ref or str(pkg_binding.get("target_job_id") or "").strip() != job_id:
+        return {"authorized": False, "reason": "PACKAGE_BINDING_JOB_MISMATCH"}
+    bound_auth_id = str(pkg_binding.get("authorization_id") or "").strip()
+    if bound_auth_id and bound_auth_id != job_auth_ref:
+        return {"authorized": False, "reason": "PACKAGE_BINDING_AUTH_MISMATCH"}
+    try:
+        from tools.mirror_sync.worker_lifecycle_recovery import revalidate_signed_package_hop_authorization
+    except ModuleNotFoundError:
+        from worker_lifecycle_recovery import revalidate_signed_package_hop_authorization
+    job_domain = str((job.get("scheduling") or {}).get("bounded_context") or "").strip().upper()
+    raw_actions = job.get("actions")
+    raw_checks = job.get("checks")
+    job_ops = [str(a.get("type") or "").strip() for a in (raw_actions or []) if isinstance(a, dict)]
+    check = revalidate_signed_package_hop_authorization(
+        job_auth_ref,
+        domain=job_domain,
+        successor_gate_id=str(pkg_binding.get("target_gate_id") or "").strip(),
+        expected_package_digest=str(pkg_binding.get("package_digest") or "").strip(),
+        expected_job_id=job_id,
+        requested_paths=requested_paths,
+        requested_operations=job_ops,
+        requested_actions=list(raw_actions) if isinstance(raw_actions, list) else [],
+        requested_checks=list(raw_checks) if isinstance(raw_checks, list) else [],
+        requested_mode=mode,
+        target_sha=target_sha,
+        state_root=STATE,
+        repo_root=ROOT,
+    )
+    if check.get("authorized") is not True:
+        return check
+    bound_actions_sha = str(pkg_binding.get("actions_sha256") or "").strip().lower()
+    signed_actions_sha = str(check.get("signed_actions_sha256") or "").strip().lower()
+    if bound_actions_sha and (
+        not re.fullmatch(r"[0-9a-f]{64}", bound_actions_sha)
+        or not hmac.compare_digest(bound_actions_sha, signed_actions_sha)
+    ):
+        return {"authorized": False, "reason": "PACKAGE_BINDING_ACTIONS_DIGEST_MISMATCH"}
+    bound_checks_sha = str(pkg_binding.get("checks_sha256") or "").strip().lower()
+    signed_checks_sha = str(check.get("signed_checks_sha256") or "").strip().lower()
+    if bound_checks_sha and (
+        not re.fullmatch(r"[0-9a-f]{64}", bound_checks_sha)
+        or not hmac.compare_digest(bound_checks_sha, signed_checks_sha)
+    ):
+        return {"authorized": False, "reason": "PACKAGE_BINDING_CHECKS_DIGEST_MISMATCH"}
+    return check
+
+
 def process_one(path: Path, *, already_claimed: bool = False) -> int:
     envelope = load_envelope(path)
     job = envelope["job"]
@@ -1488,6 +1549,25 @@ def process_one(path: Path, *, already_claimed: bool = False) -> int:
         result["concurrency"] = {"pickup": pickup_policy, "integration": []}
 
         if mode == READ_ONLY_MODE:
+            if isinstance(job.get("signed_package_binding"), dict):
+                try:
+                    auth_ro_check = _revalidate_signed_package_hop_for_dispatcher(
+                        job,
+                        job_id=job_id,
+                        mode=mode,
+                        requested_paths=requested_paths,
+                        target_sha=base_sha,
+                    )
+                except Exception as exc:
+                    auth_ro_check = {"authorized": False, "reason": f"AUTHORIZATION_REVALIDATION_ERROR:{type(exc).__name__}"}
+                if auth_ro_check.get("authorized") is not True:
+                    result["status"] = "AUTHORIZATION_REVOKED_OR_INVALID"
+                    result["blockers"].append(f"pre_execute_authorization_denied:{auth_ro_check.get('reason')}")
+                    result["quality_gate"] = "FAIL"
+                    result["tests"] = "NOT_RUN"
+                    result["percent_complete"] = 0
+                    result["certification"] = "NOT_CERTIFIED"
+                    return 0
             if job.get("actions") != []:
                 raise RuntimeError("READ_ONLY_ACTIONS_MUST_BE_EMPTY_LIST")
             checks = job.get("checks") or []
@@ -3143,35 +3223,21 @@ def process_one(path: Path, *, already_claimed: bool = False) -> int:
             pkg_binding = job.get("signed_package_binding") if isinstance(job.get("signed_package_binding"), dict) else None
             if job_auth_ref or pkg_binding is not None:
                 try:
-                    try:
-                        from tools.mirror_sync.worker_lifecycle_recovery import (
-                            revalidate_gate_authorization_for_mutation,
-                            revalidate_signed_package_hop_authorization,
-                        )
-                    except ModuleNotFoundError:
-                        from worker_lifecycle_recovery import (
-                            revalidate_gate_authorization_for_mutation,
-                            revalidate_signed_package_hop_authorization,
-                        )
-                    job_domain = str((job.get("scheduling") or {}).get("bounded_context") or "").strip().upper()
-                    job_ops = [str(a.get("type") or "").strip() for a in (job.get("actions") or []) if isinstance(a, dict)]
                     if pkg_binding is not None:
-                        if not job_auth_ref or str(pkg_binding.get("target_job_id") or "").strip() != job_id:
-                            auth_exec_check = {"authorized": False, "reason": "PACKAGE_BINDING_JOB_MISMATCH"}
-                        else:
-                            auth_exec_check = revalidate_signed_package_hop_authorization(
-                                job_auth_ref,
-                                domain=job_domain,
-                                successor_gate_id=str(pkg_binding.get("target_gate_id") or "").strip(),
-                                expected_package_digest=str(pkg_binding.get("package_digest") or "").strip(),
-                                expected_job_id=job_id,
-                                requested_paths=requested_paths,
-                                requested_operations=job_ops,
-                                target_sha=execution_base_sha,
-                                state_root=STATE,
-                                repo_root=ROOT,
-                            )
+                        auth_exec_check = _revalidate_signed_package_hop_for_dispatcher(
+                            job,
+                            job_id=job_id,
+                            mode=mode,
+                            requested_paths=requested_paths,
+                            target_sha=execution_base_sha,
+                        )
                     else:
+                        try:
+                            from tools.mirror_sync.worker_lifecycle_recovery import revalidate_gate_authorization_for_mutation
+                        except ModuleNotFoundError:
+                            from worker_lifecycle_recovery import revalidate_gate_authorization_for_mutation
+                        job_domain = str((job.get("scheduling") or {}).get("bounded_context") or "").strip().upper()
+                        job_ops = [str(a.get("type") or "").strip() for a in (job.get("actions") or []) if isinstance(a, dict)]
                         auth_exec_check = revalidate_gate_authorization_for_mutation(
                             job_auth_ref,
                             domain=job_domain,
@@ -3265,35 +3331,21 @@ def process_one(path: Path, *, already_claimed: bool = False) -> int:
             # P2A / AAP-06C2 P5: Revalidate materialized Gate or signed-package hop authorization fail-closed right BEFORE integrating/pushing
             if job_auth_ref or pkg_binding is not None:
                 try:
-                    try:
-                        from tools.mirror_sync.worker_lifecycle_recovery import (
-                            revalidate_gate_authorization_for_mutation,
-                            revalidate_signed_package_hop_authorization,
-                        )
-                    except ModuleNotFoundError:
-                        from worker_lifecycle_recovery import (
-                            revalidate_gate_authorization_for_mutation,
-                            revalidate_signed_package_hop_authorization,
-                        )
-                    job_domain = str((job.get("scheduling") or {}).get("bounded_context") or "").strip().upper()
-                    job_ops = [str(a.get("type") or "").strip() for a in (job.get("actions") or []) if isinstance(a, dict)]
                     if pkg_binding is not None:
-                        if not job_auth_ref or str(pkg_binding.get("target_job_id") or "").strip() != job_id:
-                            auth_int_check = {"authorized": False, "reason": "PACKAGE_BINDING_JOB_MISMATCH"}
-                        else:
-                            auth_int_check = revalidate_signed_package_hop_authorization(
-                                job_auth_ref,
-                                domain=job_domain,
-                                successor_gate_id=str(pkg_binding.get("target_gate_id") or "").strip(),
-                                expected_package_digest=str(pkg_binding.get("package_digest") or "").strip(),
-                                expected_job_id=job_id,
-                                requested_paths=sorted(allowed_files),
-                                requested_operations=job_ops,
-                                target_sha=execution_base_sha,
-                                state_root=STATE,
-                                repo_root=ROOT,
-                            )
+                        auth_int_check = _revalidate_signed_package_hop_for_dispatcher(
+                            job,
+                            job_id=job_id,
+                            mode=mode,
+                            requested_paths=sorted(allowed_files),
+                            target_sha=execution_base_sha,
+                        )
                     else:
+                        try:
+                            from tools.mirror_sync.worker_lifecycle_recovery import revalidate_gate_authorization_for_mutation
+                        except ModuleNotFoundError:
+                            from worker_lifecycle_recovery import revalidate_gate_authorization_for_mutation
+                        job_domain = str((job.get("scheduling") or {}).get("bounded_context") or "").strip().upper()
+                        job_ops = [str(a.get("type") or "").strip() for a in (job.get("actions") or []) if isinstance(a, dict)]
                         auth_int_check = revalidate_gate_authorization_for_mutation(
                             job_auth_ref,
                             domain=job_domain,

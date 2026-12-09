@@ -5610,6 +5610,12 @@ def inspect_signed_package_successor_lineage(
         return deny("PACKAGE_LINEAGE_UNVERIFIABLE")
 
 
+def _canonical_signed_payload_digest(items: Any) -> str:
+    """Compute canonical SHA-256 digest of signed action/check lists for exact content verification."""
+    raw = json.dumps(items, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()
+
+
 def _is_canonical_certified_result(
     state_root: Path,
     job_id: str,
@@ -5631,18 +5637,36 @@ def _is_canonical_certified_result(
     status = str(payload.get("status") or "").strip().upper()
     cert = str(payload.get("certification") or "").strip().upper()
     sha = str(payload.get("certified_source_sha") or "").strip().lower()
-    ok = (
+    base_ok = (
         read.terminal_result_valid is True
-        and payload.get("published_certification_verified") is True
         and status in policy_ctrl.TERMINAL_STATUSES
         and cert in policy_ctrl.TERMINAL_CERTIFICATIONS
         and str(payload.get("quality_gate") or "").strip().upper() == "PASS"
         and str(payload.get("tests") or "").strip().upper() == "PASS"
         and payload.get("production_touched") is False
         and not (payload.get("blockers") or [])
-        and bool(re.fullmatch(r"[0-9a-f]{64}", str(payload.get("attestation_sha256") or "")))
-        and (not require_code_sha or bool(_SHA_RE.fullmatch(sha)))
     )
+    if require_code_sha:
+        ok = (
+            base_ok
+            and status == "INTEGRATED"
+            and cert == "CERTIFIED"
+            and payload.get("published_certification_verified") is True
+            and bool(re.fullmatch(r"[0-9a-f]{64}", str(payload.get("attestation_sha256") or "")))
+            and bool(_SHA_RE.fullmatch(sha))
+        )
+    else:
+        reconcil = str(payload.get("reconciliation_status") or "").strip().upper()
+        ok = (
+            base_ok
+            and status == "READ_ONLY_COMPLETE"
+            and cert == "CERTIFIED_READ_ONLY"
+            and (payload.get("files_changed") or []) == []
+            and (
+                payload.get("published_certification_verified") is True
+                or reconcil == "CERTIFIED_DIRECT"
+            )
+        )
     return ok, payload
 
 
@@ -5657,6 +5681,9 @@ def revalidate_signed_package_hop_authorization(
     expected_job_id: str | None = None,
     requested_paths: list[str] | tuple[str, ...] | set[str] = (),
     requested_operations: list[str] | tuple[str, ...] | set[str] = (),
+    requested_actions: list[Mapping[str, Any]] | tuple[Mapping[str, Any], ...] | None = None,
+    requested_checks: list[Mapping[str, Any]] | tuple[Mapping[str, Any], ...] | None = None,
+    requested_mode: str | None = None,
     target_sha: str | None = None,
     hop_count: int | None = None,
     retry_count: int = 0,
@@ -5765,11 +5792,21 @@ def revalidate_signed_package_hop_authorization(
             if not _SHA_RE.fullmatch(effective_target_sha):
                 return deny("PACKAGE_TARGET_SHA_INVALID")
         else:
-            effective_target_sha = subprocess.check_output(
-                ["git", "-C", str(repo_root), "rev-parse", "HEAD"],
+            ref_probe = subprocess.run(
+                ["git", "-C", str(repo_root), "rev-parse", "--verify", "--quiet", "refs/remotes/origin/Edarsahub_Desarrollo"],
+                capture_output=True,
                 text=True,
+                check=False,
                 timeout=10,
-            ).strip().lower()
+            )
+            if ref_probe.returncode == 0 and _SHA_RE.fullmatch(ref_probe.stdout.strip().lower()):
+                effective_target_sha = ref_probe.stdout.strip().lower()
+            else:
+                effective_target_sha = subprocess.check_output(
+                    ["git", "-C", str(repo_root), "rev-parse", "HEAD"],
+                    text=True,
+                    timeout=10,
+                ).strip().lower()
             if not _SHA_RE.fullmatch(effective_target_sha):
                 return deny("PACKAGE_LINEAGE_UNVERIFIABLE")
 
@@ -5801,6 +5838,14 @@ def revalidate_signed_package_hop_authorization(
         allowed_ops = {str(op).strip() for op in (doc.get("authorized_operations") or ()) if str(op).strip()}
         target_cls = str(target_gate.get("mutation_class") or "READ_ONLY").strip().upper()
         tpl_actions = list(template.get("actions") or ())
+        tpl_checks = list(template.get("checks") or ())
+        signed_actions_sha256 = _canonical_signed_payload_digest(tpl_actions)
+        signed_checks_sha256 = _canonical_signed_payload_digest(tpl_checks)
+        expected_mode = (
+            "READ_ONLY"
+            if target_cls == "READ_ONLY"
+            else str(template.get("mode") or "MUTATION").strip().upper()
+        )
         tpl_paths = {
             str(a.get("path") or "").strip().lstrip("./")
             for a in tpl_actions
@@ -5813,6 +5858,10 @@ def revalidate_signed_package_hop_authorization(
         }
         req_paths = {str(p).strip().lstrip("./") for p in requested_paths if str(p).strip()}
         req_ops = {str(op).strip() for op in requested_operations if str(op).strip()}
+
+        if requested_mode is not None:
+            if str(requested_mode or "").strip().upper() != expected_mode:
+                return deny("PACKAGE_HOP_MODE_MISMATCH")
 
         if target_cls == "READ_ONLY":
             if tpl_actions or req_paths or req_ops:
@@ -5828,6 +5877,40 @@ def revalidate_signed_package_hop_authorization(
                 return deny("PACKAGE_HOP_OPERATION_OUT_OF_SCOPE")
         else:
             return deny("PACKAGE_MUTATION_FORBIDDEN")
+
+        if requested_actions is not None:
+            if not isinstance(requested_actions, (list, tuple)) or any(
+                not isinstance(a, Mapping) for a in requested_actions
+            ):
+                return deny("PACKAGE_HOP_ACTIONS_INVALID")
+            req_actions_list = [dict(a) for a in requested_actions]
+            if target_cls == "READ_ONLY" and req_actions_list:
+                return deny("PACKAGE_READONLY_GATE_HAS_MUTATIONS")
+            if target_cls == "CODE_MUTATION" and not req_actions_list:
+                return deny("PACKAGE_HOP_ACTIONS_MISMATCH")
+            if (
+                not hmac.compare_digest(
+                    _canonical_signed_payload_digest(req_actions_list),
+                    signed_actions_sha256,
+                )
+                or req_actions_list != tpl_actions
+            ):
+                return deny("PACKAGE_HOP_ACTIONS_MISMATCH")
+
+        if requested_checks is not None:
+            if not isinstance(requested_checks, (list, tuple)) or any(
+                not isinstance(c, Mapping) for c in requested_checks
+            ):
+                return deny("PACKAGE_HOP_CHECKS_INVALID")
+            req_checks_list = [dict(c) for c in requested_checks]
+            if (
+                not hmac.compare_digest(
+                    _canonical_signed_payload_digest(req_checks_list),
+                    signed_checks_sha256,
+                )
+                or req_checks_list != tpl_checks
+            ):
+                return deny("PACKAGE_HOP_CHECKS_MISMATCH")
 
         raw_limits = package.get("policy_limits") if isinstance(package.get("policy_limits"), Mapping) else {}
         limits = policy_ctrl.PolicyLimits(
@@ -5879,6 +5962,8 @@ def revalidate_signed_package_hop_authorization(
             "verified_commit_order": list(lineage.get("verified_commit_order") or []),
             "actor_email": proof["actor_email"],
             "sql_usuario_id": proof["sql_usuario_id"],
+            "signed_actions_sha256": signed_actions_sha256,
+            "signed_checks_sha256": signed_checks_sha256,
             "policy_decision": policy_record,
             "production_allowed": False,
             "production_touched": False,
@@ -6034,7 +6119,12 @@ def advance_signed_gate_package(
                 entries = discovered.get(jid, [])
                 if entries:
                     states = sorted({str(e.get("state") or "") for e in entries})
-                    if len(states) > 1:
+                    states_set = set(states)
+                    canonical_terminal_pair = states_set in (
+                        {"DONE", "RESULT"},
+                        {"REJECTED", "RESULT"},
+                    )
+                    if len(states) > 1 and not canonical_terminal_pair:
                         runtime_state = _persist(
                             "STOP", last_gate=current_gate_id, next_gate=gid,
                             last_job=jid, hop_cnt=len(certified_gate_ids),
@@ -6057,13 +6147,46 @@ def advance_signed_gate_package(
                         }
                     chosen_state = str(effective_entry(entries).get("state") or "")
                     if chosen_state == "RESULT":
-                        ok_cert, _ = _is_canonical_certified_result(
+                        ok_cert, res_payload = _is_canonical_certified_result(
                             qroot, jid, require_code_sha=(g_cls == "CODE_MUTATION"),
                         )
                         if ok_cert:
                             certified_gate_ids.append(gid)
                             current_gate_id = gid
                             continue
+                        if (
+                            g_cls == "CODE_MUTATION"
+                            and str(res_payload.get("status") or "").strip().upper() == "INTEGRATED"
+                            and str(res_payload.get("certification") or "").strip().upper() == "PENDING_AUDIT_EVIDENCE"
+                            and str(res_payload.get("quality_gate") or "").strip().upper() == "PASS"
+                            and str(res_payload.get("tests") or "").strip().upper() == "PASS"
+                            and res_payload.get("production_touched") is False
+                            and not (res_payload.get("blockers") or [])
+                        ):
+                            runtime_state = _persist(
+                                "WAIT", last_gate=current_gate_id, next_gate=gid,
+                                last_job=jid, hop_cnt=len(certified_gate_ids),
+                            )
+                            return {
+                                "action": "WAIT",
+                                "status": "WAIT",
+                                "reason": "GATE_IN_FLIGHT_OR_PENDING_CERTIFICATION",
+                                "chain_id": chain_id,
+                                "gate_id": proof["gate_id"],
+                                "authorization_id": proof["authorization_id"],
+                                "package_digest": proof["package_digest"],
+                                "scope_digest": proof["scope_digest"],
+                                "package_execution_enabled": True,
+                                "current_gate_id": current_gate_id,
+                                "next_gate_id": gid,
+                                "job_id": jid,
+                                "existing_state": "PENDING_AUDIT_EVIDENCE",
+                                "duplicate_prevented": True,
+                                "published": False,
+                                "runtime_state": runtime_state,
+                                "production_allowed": False,
+                                "production_touched": False,
+                            }
                         runtime_state = _persist(
                             "STOP", last_gate=current_gate_id, next_gate=gid,
                             last_job=jid, hop_cnt=len(certified_gate_ids),
@@ -6229,6 +6352,8 @@ def advance_signed_gate_package(
                 "chain_id": chain_id,
                 "target_gate_id": next_gate_id,
                 "target_job_id": next_job_id,
+                "actions_sha256": hop["signed_actions_sha256"],
+                "checks_sha256": hop["signed_checks_sha256"],
                 "base_head_sha": hop["base_head_sha"],
                 "verified_target_sha": hop["target_sha"],
                 "predecessor_job_ids": list(hop["predecessor_job_ids"]),

@@ -2270,3 +2270,502 @@ def test_sec_rbac_untrusted_prompt_filter_intact_and_exact_sanitized_diagnostic(
         "preflight_objective",
         "get_runtime_convergence",
     }
+
+
+def _bootstrap_real_worker_env(tmp_path: Path, monkeypatch):
+    """Create an isolated real Git repo + bare origin remote + real Agent Guard + real worker modules."""
+    import json
+    import shutil
+    from modules.auth.repository import AuthRepository
+    from tools.mirror_sync import gate_chain_publisher as gcp
+    from tools.mirror_sync import universal_job_bridge as ujb
+    from tools.mirror_sync import universal_job_dispatcher as ujd
+    from tools.mirror_sync import universal_job_result_publisher as urp
+    from tools.mirror_sync import worker_cross_domain_handoff as handoff_mod
+    from tools.mirror_sync import worker_slot_runtime as wsr
+
+    repo = tmp_path / "repo"
+    bare = tmp_path / "origin.git"
+    repo.mkdir()
+    subprocess.run(["git", "init", "--bare", str(bare)], check=True, capture_output=True)
+    subprocess.run(["git", "-C", str(repo), "init", "-b", "Edarsahub_Desarrollo"], check=True, capture_output=True)
+    subprocess.run(["git", "-C", str(repo), "config", "user.name", "EDARSAHUB Test"], check=True)
+    subprocess.run(["git", "-C", str(repo), "config", "user.email", "test@edarsa.com.mx"], check=True)
+    subprocess.run(["git", "-C", str(repo), "config", "--local", "credential.helper", "cache"], check=True)
+    subprocess.run(["git", "-C", str(repo), "remote", "add", "origin", str(bare)], check=True)
+
+    files = {
+        ".gitignore": "__pycache__/\n.pytest_cache/\n*.pyc\n",
+        "backend/modules/demo_target.py": "VALUE = 1\n",
+        "backend/modules/compras/demo_compras_sync.py": "SYNC_MODE = 'strict'\n",
+        "backend/tests/test_demo_target.py": (
+            "from pathlib import Path\n\n"
+            "def test_ok():\n"
+            "    root = Path(__file__).resolve().parents[2]\n"
+            "    assert (root / 'backend/modules/demo_target.py').is_file()\n"
+            "    assert (root / 'backend/modules/compras/demo_compras_sync.py').is_file()\n"
+        ),
+        "backend/tests/test_chain_post_state.py": (
+            "from pathlib import Path\n\n"
+            "def test_both_gates_applied():\n"
+            "    root = Path(__file__).resolve().parents[2]\n"
+            "    assert 'VALUE = 2' in (root / 'backend/modules/demo_target.py').read_text(encoding='utf-8')\n"
+            "    assert \"SYNC_MODE = 'validated'\" in (root / 'backend/modules/compras/demo_compras_sync.py').read_text(encoding='utf-8')\n"
+        ),
+    }
+    for rel, content in files.items():
+        fp = repo / rel
+        fp.parent.mkdir(parents=True, exist_ok=True)
+        fp.write_text(content, encoding="utf-8")
+
+    subprocess.run(["git", "-C", str(repo), "add", "."], check=True)
+    subprocess.run(["git", "-C", str(repo), "commit", "-m", "init"], check=True, capture_output=True)
+    base_sha = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"], text=True).strip()
+    shas = {rel: hashlib.sha256((repo / rel).read_bytes()).hexdigest() for rel in files}
+
+    # Push Edarsahub_Desarrollo and mirror/emergent-live to bare origin
+    subprocess.run(["git", "-C", str(repo), "push", "-u", "origin", "Edarsahub_Desarrollo"], check=True, capture_output=True)
+    subprocess.run(["git", "-C", str(repo), "push", "origin", f"{base_sha}:refs/heads/mirror/emergent-live"], check=True, capture_output=True)
+
+    # Seed worker/requests and worker/results branches on bare origin
+    seed = tmp_path / "seed"
+    subprocess.run(["git", "clone", str(bare), str(seed)], check=True, capture_output=True)
+    subprocess.run(["git", "-C", str(seed), "config", "user.name", "EDARSAHUB Seed"], check=True)
+    subprocess.run(["git", "-C", str(seed), "config", "user.email", "seed@edarsa.com.mx"], check=True)
+    for branch_name, keep_rel in (
+        ("worker/requests", "worker_queue/inbox/.gitkeep"),
+        ("worker/results", "worker_queue/results/.gitkeep"),
+    ):
+        subprocess.run(["git", "-C", str(seed), "checkout", "--orphan", branch_name], check=True, capture_output=True)
+        subprocess.run(["git", "-C", str(seed), "rm", "-rf", "--ignore-unmatch", "."], check=True, capture_output=True)
+        kp = seed / keep_rel
+        kp.parent.mkdir(parents=True, exist_ok=True)
+        kp.write_text("", encoding="utf-8")
+        subprocess.run(["git", "-C", str(seed), "add", keep_rel], check=True)
+        subprocess.run(["git", "-C", str(seed), "commit", "-m", f"seed {branch_name}"], check=True, capture_output=True)
+        subprocess.run(["git", "-C", str(seed), "push", "origin", branch_name], check=True, capture_output=True)
+    subprocess.run(["git", "-C", str(repo), "fetch", "origin"], check=True, capture_output=True)
+
+    # Install real Agent Guard binary into isolated repo and register integrator role
+    # Resolve git common dir so this works both in the main checkout and inside isolated git worktrees.
+    guard_dst = repo / ".git" / "agent-guard" / "bin" / "agent_guard.py"
+    guard_dst.parent.mkdir(parents=True, exist_ok=True)
+    common_git_dir = Path(
+        subprocess.check_output(
+            ["git", "-C", str(REPO_ROOT), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+            text=True,
+        ).strip()
+    )
+    shutil.copy2(common_git_dir / "agent-guard" / "bin" / "agent_guard.py", guard_dst)
+    guard_dst.chmod(0o700)
+    (repo / ".git" / "agent-guard" / "state" / "claims").mkdir(parents=True, exist_ok=True)
+    subprocess.run(
+        [sys.executable, str(guard_dst), "register", "--role", "integrator", "--agent-id", "test-integrator"],
+        cwd=str(repo),
+        check=True,
+        capture_output=True,
+    )
+
+    qroot = _setup_queue(repo)
+    report_dir = repo / ".git" / "mirror-sync" / "reporting"
+    att_dir = report_dir / "test_attestations"
+    att_dir.mkdir(parents=True, exist_ok=True)
+    job_wts = tmp_path / "job_worktrees"
+    pub_wts = tmp_path / "pub_worktrees"
+    job_wts.mkdir(parents=True, exist_ok=True)
+    pub_wts.mkdir(parents=True, exist_ok=True)
+
+    actor = _human_actor()
+    monkeypatch.setenv("EDARSAHUB_ROOT", str(repo))
+    monkeypatch.setenv("EDARSAHUB_CONSENT_SIGNING_SECRET", "edarsahub-test-consent-secret-0123456789")
+    monkeypatch.setenv("EDARSA_AGENT_SCRATCH_ROOT", str(tmp_path / "agent_scratch"))
+    monkeypatch.setattr(wis, "REPO_ROOT", repo)
+    monkeypatch.setattr(wis, "STATE_ROOT", qroot)
+    monkeypatch.setattr(wis, "_require_mutation_runtime_convergence", lambda: {"overall_converged": True})
+
+    # Canonical SQL identity lookup fixture (unit test has no live SQL Server)
+    monkeypatch.setattr(
+        handoff_mod,
+        "_resolve_canonical_sql_service_identity",
+        lambda email: dict(actor) if str(email or "").strip().lower() == actor["email"] else None,
+    )
+    monkeypatch.setattr(
+        AuthRepository,
+        "get_user_by_email",
+        classmethod(lambda cls, email: dict(actor) if str(email or "").strip().lower() == actor["email"] else None),
+    )
+
+    # Bind canonical publisher, bridge, slot runtime, dispatcher, and result publisher to isolated repo
+    monkeypatch.setattr(ujb, "ROOT", repo)
+    monkeypatch.setattr(gcp, "ROOT", repo)
+    monkeypatch.setattr(gcp, "AGENT_GUARD", guard_dst)
+    monkeypatch.setattr(gcp, "AGENT_WORKTREES", repo / ".git" / "agent-worktrees")
+    monkeypatch.setattr(gcp, "PYTHON_BIN", sys.executable)
+    monkeypatch.setattr(gcp, "STATE", qroot)
+    monkeypatch.setattr(gcp, "DRAFTS", qroot / "drafts")
+    monkeypatch.setattr(gcp, "PENDING", qroot / "pending")
+    monkeypatch.setattr(gcp, "PROCESSING", qroot / "processing")
+    monkeypatch.setattr(gcp, "RESULTS", qroot / "results")
+    monkeypatch.setattr(gcp, "DONE", qroot / "done")
+    monkeypatch.setattr(gcp, "REJECTED", qroot / "rejected")
+
+    for slot_mod in {wsr, sys.modules.get("worker_slot_runtime")}:
+        if slot_mod is not None:
+            monkeypatch.setattr(slot_mod, "ROOT", repo)
+            monkeypatch.setattr(slot_mod, "STATE", qroot)
+            monkeypatch.setattr(slot_mod, "RUNTIME", qroot / "runtime")
+
+    monkeypatch.setattr(ujd, "ROOT", repo)
+    monkeypatch.setattr(ujd, "STATE", qroot)
+    monkeypatch.setattr(ujd, "PENDING", qroot / "pending")
+    monkeypatch.setattr(ujd, "PROCESSING", qroot / "processing")
+    monkeypatch.setattr(ujd, "DONE", qroot / "done")
+    monkeypatch.setattr(ujd, "REJECTED", qroot / "rejected")
+    monkeypatch.setattr(ujd, "RESULTS", qroot / "results")
+    monkeypatch.setattr(ujd, "RUNTIME", qroot / "runtime")
+    monkeypatch.setattr(ujd, "LOCK_FILE", qroot / "dispatcher.lock")
+    monkeypatch.setattr(ujd, "PREFERRED_JOB_PATH", qroot / "runtime" / "preferred_job.json")
+    monkeypatch.setattr(ujd, "WORKTREES", job_wts)
+    monkeypatch.setattr(ujd, "PYTHON_BIN", sys.executable)
+    monkeypatch.setattr(ujd, "load_backend_runtime_env", lambda: {})
+
+    monkeypatch.setattr(urp, "ROOT", repo)
+    monkeypatch.setattr(urp, "STATE", qroot)
+    monkeypatch.setattr(urp, "RESULTS", qroot / "results")
+    monkeypatch.setattr(urp, "REJECTED", qroot / "rejected")
+    monkeypatch.setattr(urp, "PUBLISHED", qroot / "published")
+    monkeypatch.setattr(urp, "REPORT_DIR", report_dir)
+    monkeypatch.setattr(urp, "ATTESTATIONS", att_dir)
+    monkeypatch.setattr(urp, "PUBLISH_LOCK", qroot / "result_publisher.lock")
+    monkeypatch.setattr(urp, "WORKTREE_PARENT", pub_wts)
+
+    def _materialize_signed_pkg(gate_id: str, pkg: dict) -> tuple[str, str]:
+        from tools.mirror_sync.gate_chain_controller import compute_chain_package_digest
+
+        pkg_digest = compute_chain_package_digest(pkg)
+        req = _consent_request_payload(head_sha=base_sha, file_shas=shas, gate_id=gate_id)
+        req["constraints"]["allowed_paths"] = [
+            "backend/modules/demo_target.py",
+            "backend/modules/compras/demo_compras_sync.py",
+        ]
+        req["constraints"]["source_sha256"] = {
+            "backend/modules/demo_target.py": shas["backend/modules/demo_target.py"],
+            "backend/modules/compras/demo_compras_sync.py": shas["backend/modules/compras/demo_compras_sync.py"],
+        }
+        req["constraints"]["verification_tests"] = [
+            "backend/tests/test_demo_target.py",
+            "backend/tests/test_chain_post_state.py",
+        ]
+        req["constraints"]["gate_package"] = pkg
+        req["constraints"]["enable_package_execution"] = True
+        created = lr.create_human_consent_request(req, current_user=actor, state_root=qroot, repo_root=repo)
+        review = lr.load_human_consent_request_for_review(
+            created["consent_request_id"], human_user=actor, state_root=qroot, repo_root=repo,
+        )
+        lr.record_human_consent_decision(
+            created["consent_request_id"], decision="approve", human_user=actor,
+            confirm_scope_digest=created["scope_digest"], confirm_package_digest=pkg_digest,
+            challenge_token=review["challenge_token"], state_root=qroot, repo_root=repo,
+        )
+        mat = lr.materialize_gate_authorization_authorized(
+            {"bounded_context": "COMERCIAL_POS", "mode": "MUTATION", "constraints": {
+                "action": "MATERIALIZE", "gate_id": gate_id,
+                "consent_request_id": created["consent_request_id"],
+            }},
+            current_user=actor, state_root=qroot, repo_root=repo,
+        )
+        assert mat["status"] == "MATERIALIZED"
+        assert mat["package_execution_enabled"] is True
+        return mat["authorization_id"], pkg_digest
+
+    def _enqueue_from_remote_inbox(job_id: str) -> Path:
+        subprocess.run(["git", "-C", str(repo), "fetch", "origin", "worker/requests"], check=True, capture_output=True)
+        raw = subprocess.check_output(
+            ["git", "-C", str(repo), "cat-file", "-p", f"origin/worker/requests:worker_queue/inbox/{job_id}.json"],
+            text=True,
+        )
+        job_doc = json.loads(raw)
+        pending_path = qroot / "pending" / f"{job_id}.json"
+        lr._atomic_write_json(pending_path, {"job": job_doc})
+        return pending_path
+
+    def _sync_mirror_and_certify_result(job_id: str) -> dict:
+        from tools.mirror_sync.worker_result_reader import read_canonical_result
+
+        # Fast-forward local Edarsahub_Desarrollo and mirror/emergent-live to match origin/Edarsahub_Desarrollo (canonical control plane ff_sync)
+        subprocess.run(["git", "-C", str(repo), "fetch", "origin", "Edarsahub_Desarrollo"], check=True, capture_output=True)
+        subprocess.run(["git", "-C", str(repo), "merge", "--ff-only", "origin/Edarsahub_Desarrollo"], check=True, capture_output=True)
+        dev_head = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "origin/Edarsahub_Desarrollo"], text=True).strip()
+        subprocess.run(["git", "-C", str(repo), "push", "origin", f"{dev_head}:refs/heads/mirror/emergent-live"], check=True, capture_output=True)
+        subprocess.run(["git", "-C", str(repo), "fetch", "origin", "mirror/emergent-live"], check=True, capture_output=True)
+
+        # Canonical two-pass result publication (pass 1 creates SHA attestation, pass 2 publishes CERTIFIED)
+        res_path = qroot / "results" / f"{job_id}.json"
+        urp.publish_one(res_path)
+        urp.publish_one(res_path)
+        subprocess.run(["git", "-C", str(repo), "fetch", "origin", "worker/results"], check=True, capture_output=True)
+
+        # Real canonical result reader (ZERO monkeypatching)
+        canonical = read_canonical_result(res_path, expected_job_id=job_id)
+        assert canonical.terminal_result_valid is True, canonical
+        assert isinstance(canonical.payload, dict)
+        return canonical.payload
+
+    return {
+        "repo": repo,
+        "bare": bare,
+        "qroot": qroot,
+        "base_sha": base_sha,
+        "shas": shas,
+        "actor": actor,
+        "ujd": ujd,
+        "gcp": gcp,
+        "urp": urp,
+        "materialize_signed_pkg": _materialize_signed_pkg,
+        "enqueue_from_remote_inbox": _enqueue_from_remote_inbox,
+        "sync_mirror_and_certify_result": _sync_mirror_and_certify_result,
+    }
+
+
+def test_aap06c2_dispatcher_exact_signed_action_content_positive_and_negative(tmp_path, monkeypatch):
+    """AAP-06C2 closure: dispatcher must enforce exact signed action content, checks, and mode (not only paths/ops)."""
+    import copy
+    import json
+    from tools.mirror_sync import gate_chain_orchestrator as gco
+
+    env = _bootstrap_real_worker_env(tmp_path, monkeypatch)
+    repo, qroot, base_sha, shas, actor = env["repo"], env["qroot"], env["base_sha"], env["shas"], env["actor"]
+    ujd = env["ujd"]
+
+    pkg = _sample_aap06c2_3gate_package(head_sha=base_sha, file_shas=shas)
+    auth_ref, pkg_digest = env["materialize_signed_pkg"]("AAP06C2-EXACT", pkg)
+
+    # Publish G1 through the real canonical publisher
+    pub1 = gco.cycle_signed_package_chain(
+        auth_ref, domain="COMERCIAL_POS", repo_root=repo, state_root=qroot,
+        persist_root=qroot / "orchestrator", publish_enabled=True,
+    )
+    assert pub1["action"] == "PUBLISHED", pub1
+    pending_g1 = env["enqueue_from_remote_inbox"]("JOB-AAP06C2-G1")
+    legit_envelope = json.loads(pending_g1.read_text(encoding="utf-8"))
+    legit_job = legit_envelope["job"]
+    assert legit_job["signed_package_binding"]["package_digest"] == pkg_digest
+    assert len(legit_job["signed_package_binding"]["actions_sha256"]) == 64
+    assert len(legit_job["signed_package_binding"]["checks_sha256"]) == 64
+    pending_g1.unlink()
+
+    def _run_tampered(case_name: str, mutated_job: dict) -> dict:
+        p = qroot / "pending" / f"{mutated_job['job_id']}.json"
+        for sub in ("results", "done", "rejected", "processing"):
+            f = qroot / sub / f"{mutated_job['job_id']}.json"
+            if f.exists():
+                f.unlink()
+        lr._atomic_write_json(p, {"job": mutated_job})
+        ujd.process_one(p)
+        res = json.loads((qroot / "results" / f"{mutated_job['job_id']}.json").read_text(encoding="utf-8"))
+        assert res["status"] == "AUTHORIZATION_REVOKED_OR_INVALID", f"{case_name}: {res}"
+        assert res["quality_gate"] == "FAIL", case_name
+        assert res["tests"] == "NOT_RUN", case_name
+        assert res["certification"] == "NOT_CERTIFIED", case_name
+        assert res["production_touched"] is False, case_name
+        # Confirm zero Git mutation occurred on origin/Edarsahub_Desarrollo
+        remote_head = subprocess.check_output(
+            ["git", "-C", str(repo), "rev-parse", "origin/Edarsahub_Desarrollo"], text=True,
+        ).strip()
+        assert remote_head == base_sha, f"{case_name}: remote head moved unexpectedly"
+        return res
+
+    # Negative 1: Same authorized path and operation (replace_text), tampered replacement content
+    j_repl = copy.deepcopy(legit_job)
+    j_repl["actions"][0]["replacement"] = "VALUE = 999\n"
+    r_repl = _run_tampered("tampered_replacement", j_repl)
+    assert any("PACKAGE_HOP_ACTIONS_MISMATCH" in b for b in r_repl["blockers"]), r_repl["blockers"]
+
+    # Negative 2: Same path/op, tampered old_text
+    j_old = copy.deepcopy(legit_job)
+    j_old["actions"][0]["old_text"] = "VALUE = 0\n"
+    r_old = _run_tampered("tampered_old_text", j_old)
+    assert any("PACKAGE_HOP_ACTIONS_MISMATCH" in b for b in r_old["blockers"]), r_old["blockers"]
+
+    # Negative 3: Same path/op, extra action appended on same authorized path/op
+    j_extra = copy.deepcopy(legit_job)
+    j_extra["actions"].append(copy.deepcopy(legit_job["actions"][0]))
+    r_extra = _run_tampered("extra_duplicate_action", j_extra)
+    assert any("PACKAGE_HOP_ACTIONS_MISMATCH" in b for b in r_extra["blockers"]), r_extra["blockers"]
+
+    # Negative 4: Same path/op/actions, tampered checks (weakened verification)
+    j_chk = copy.deepcopy(legit_job)
+    j_chk["checks"] = [{"type": "git_diff_check"}]
+    r_chk = _run_tampered("tampered_checks", j_chk)
+    assert any("PACKAGE_HOP_CHECKS_MISMATCH" in b for b in r_chk["blockers"]), r_chk["blockers"]
+
+    # Negative 5: Forged signed_package_binding.actions_sha256
+    j_dig = copy.deepcopy(legit_job)
+    j_dig["signed_package_binding"]["actions_sha256"] = "0" * 64
+    r_dig = _run_tampered("tampered_binding_actions_sha", j_dig)
+    assert any("PACKAGE_BINDING_ACTIONS_DIGEST_MISMATCH" in b for b in r_dig["blockers"]), r_dig["blockers"]
+
+    # Positive: Exact signed job executes cleanly through real dispatcher and writes exact content
+    for sub in ("results", "done", "rejected", "processing"):
+        f = qroot / sub / "JOB-AAP06C2-G1.json"
+        if f.exists():
+            f.unlink()
+    lr._atomic_write_json(qroot / "pending" / "JOB-AAP06C2-G1.json", {"job": legit_job})
+    ujd.process_one(qroot / "pending" / "JOB-AAP06C2-G1.json")
+    pos_res = json.loads((qroot / "results" / "JOB-AAP06C2-G1.json").read_text(encoding="utf-8"))
+    assert pos_res["status"] == "INTEGRATED", pos_res
+    assert pos_res["tests"] == "PASS", pos_res
+    assert pos_res["quality_gate"] == "PASS", pos_res
+    assert pos_res["production_touched"] is False
+    committed_content = subprocess.check_output(
+        ["git", "-C", str(repo), "show", f"{pos_res['development_sha']}:backend/modules/demo_target.py"],
+        text=True,
+    )
+    assert committed_content == "VALUE = 2\n"
+
+
+def test_aap06c2_real_3gate_chain_publisher_dispatcher_result_reader_e2e(tmp_path, monkeypatch):
+    """AAP-06C2 closure: real 3-gate chain via canonical publisher, dispatcher, result publisher & result reader (zero mocks)."""
+    import copy
+    import json
+    from tools.mirror_sync import gate_chain_orchestrator as gco
+
+    env = _bootstrap_real_worker_env(tmp_path, monkeypatch)
+    repo, qroot, base_sha, shas, actor = env["repo"], env["qroot"], env["base_sha"], env["shas"], env["actor"]
+    ujd = env["ujd"]
+    persist_root = qroot / "orchestrator"
+
+    pkg = _sample_aap06c2_3gate_package(head_sha=base_sha, file_shas=shas)
+    # Gate 3 READ_ONLY runs real pytest asserting BOTH G1 and G2 mutations exist in the integrated revision
+    pkg["gates"][2]["job_template"]["checks"] = [
+        {"type": "pytest", "paths": ["backend/tests/test_chain_post_state.py"]}
+    ]
+    auth_ref, pkg_digest = env["materialize_signed_pkg"]("AAP06C2-REAL3G", pkg)
+
+    # ---- GATE 1 (CODE_MUTATION) ----
+    dry1 = gco.cycle_signed_package_chain(
+        auth_ref, domain="COMERCIAL_POS", repo_root=repo, state_root=qroot,
+        persist_root=persist_root, publish_enabled=False,
+    )
+    assert dry1["action"] == "READY" and dry1["next_gate_id"] == "AAP06C2-G1" and dry1["published"] is False
+
+    pub1 = gco.cycle_signed_package_chain(
+        auth_ref, domain="COMERCIAL_POS", repo_root=repo, state_root=qroot,
+        persist_root=persist_root, publish_enabled=True,
+    )
+    assert pub1["action"] == "PUBLISHED", pub1
+    assert pub1["published"] is True
+    assert pub1["job_id"] == "JOB-AAP06C2-G1"
+    assert pub1["publish_result"]["status"] == "SUBMITTED"
+
+    pending_g1 = env["enqueue_from_remote_inbox"]("JOB-AAP06C2-G1")
+    ujd.process_one(pending_g1)
+    assert (qroot / "done" / "JOB-AAP06C2-G1.json").is_file()
+    assert (qroot / "results" / "JOB-AAP06C2-G1.json").is_file()
+
+    # While G1 is INTEGRATED + PENDING_AUDIT_EVIDENCE (not yet certified), chain MUST WAIT (never STATE_CONFLICT or advance early)
+    wait_g1 = gco.cycle_signed_package_chain(
+        auth_ref, domain="COMERCIAL_POS", repo_root=repo, state_root=qroot,
+        persist_root=persist_root, publish_enabled=True,
+    )
+    assert wait_g1["action"] == "WAIT", wait_g1
+    assert wait_g1["existing_state"] == "PENDING_AUDIT_EVIDENCE"
+    assert wait_g1["published"] is False
+
+    # Real canonical certification + real worker_result_reader verification
+    cert1 = env["sync_mirror_and_certify_result"]("JOB-AAP06C2-G1")
+    assert cert1["status"] == "INTEGRATED"
+    assert cert1["certification"] == "CERTIFIED"
+    assert cert1["published_certification_verified"] is True
+    g1_sha = cert1["certified_source_sha"]
+    assert len(g1_sha) == 40 and len(cert1["attestation_sha256"]) == 64
+
+    # ---- GATE 2 (CODE_MUTATION) ----
+    pub2 = gco.cycle_signed_package_chain(
+        auth_ref, domain="COMERCIAL_POS", repo_root=repo, state_root=qroot,
+        persist_root=persist_root, publish_enabled=True,
+    )
+    assert pub2["action"] == "PUBLISHED", pub2
+    assert pub2["next_gate_id"] == "AAP06C2-G2"
+    assert pub2["job_id"] == "JOB-AAP06C2-G2"
+    assert pub2["verified_commit_order"] == [g1_sha]
+
+    pending_g2 = env["enqueue_from_remote_inbox"]("JOB-AAP06C2-G2")
+    ujd.process_one(pending_g2)
+    cert2 = env["sync_mirror_and_certify_result"]("JOB-AAP06C2-G2")
+    assert cert2["status"] == "INTEGRATED"
+    assert cert2["certification"] == "CERTIFIED"
+    assert cert2["published_certification_verified"] is True
+    g2_sha = cert2["certified_source_sha"]
+    assert len(g2_sha) == 40 and g2_sha != g1_sha
+
+    # ---- GATE 3 (READ_ONLY) ----
+    pub3 = gco.cycle_signed_package_chain(
+        auth_ref, domain="COMERCIAL_POS", repo_root=repo, state_root=qroot,
+        persist_root=persist_root, publish_enabled=True,
+    )
+    assert pub3["action"] == "PUBLISHED", pub3
+    assert pub3["next_gate_id"] == "AAP06C2-G3"
+    assert pub3["job_id"] == "JOB-AAP06C2-G3"
+    assert pub3["verified_commit_order"] == [g1_sha, g2_sha]
+
+    pending_g3 = env["enqueue_from_remote_inbox"]("JOB-AAP06C2-G3")
+    g3_envelope = json.loads(pending_g3.read_text(encoding="utf-8"))
+
+    # Negative check on REAL READ_ONLY signed-package hop: tampered checks rejected by dispatcher fail-closed
+    bad_g3 = copy.deepcopy(g3_envelope["job"])
+    bad_g3["checks"] = [{"type": "git_diff_check"}]
+    lr._atomic_write_json(pending_g3, {"job": bad_g3})
+    ujd.process_one(pending_g3)
+    bad_g3_res = json.loads((qroot / "results" / "JOB-AAP06C2-G3.json").read_text(encoding="utf-8"))
+    assert bad_g3_res["status"] == "AUTHORIZATION_REVOKED_OR_INVALID", bad_g3_res
+    assert any("PACKAGE_HOP_CHECKS_MISMATCH" in b for b in bad_g3_res["blockers"]), bad_g3_res["blockers"]
+
+    # Clean rejected attempt and dispatch the exact signed Gate 3 job
+    for sub in ("results", "done", "rejected", "processing"):
+        f = qroot / sub / "JOB-AAP06C2-G3.json"
+        if f.exists():
+            f.unlink()
+    lr._atomic_write_json(pending_g3, g3_envelope)
+    ujd.process_one(pending_g3)
+    cert3 = env["sync_mirror_and_certify_result"]("JOB-AAP06C2-G3")
+    assert cert3["status"] == "READ_ONLY_COMPLETE", cert3
+    assert cert3["certification"] == "CERTIFIED_READ_ONLY", cert3
+    assert cert3["tests"] == "PASS"
+    assert cert3["quality_gate"] == "PASS"
+    assert cert3["files_changed"] == []
+    assert cert3["production_touched"] is False
+
+    # ---- TERMINAL COMPLETION (Cycle 4) ----
+    done = gco.cycle_signed_package_chain(
+        auth_ref, domain="COMERCIAL_POS", repo_root=repo, state_root=qroot,
+        persist_root=persist_root, publish_enabled=True,
+    )
+    assert done["action"] == "COMPLETE", done
+    assert done["all_gates_certified"] is True
+    assert done["certified_gate_ids"] == ["AAP06C2-G1", "AAP06C2-G2", "AAP06C2-G3"]
+    assert done["published"] is False
+    assert done["production_touched"] is False
+
+    # Verify exact real Git commit chain on origin/Edarsahub_Desarrollo and zero Production branches
+    commit_chain = subprocess.check_output(
+        ["git", "-C", str(repo), "rev-list", "--reverse", f"{base_sha}..origin/Edarsahub_Desarrollo"],
+        text=True,
+    ).splitlines()
+    assert commit_chain == [g1_sha, g2_sha]
+    branches = subprocess.check_output(["git", "-C", str(repo), "branch", "-a"], text=True)
+    assert "Produccion" not in branches and "Production" not in branches
+
+    # Revocation after completion immediately blocks any further signed-package evaluation
+    lr.revoke_gate_authorization(
+        "AAP06C2-REAL3G", domain="COMERCIAL_POS",
+        revocation_reason="Revocacion post-validacion AAP-06C2",
+        current_user=actor, state_root=qroot,
+    )
+    revoked = gco.cycle_signed_package_chain(
+        auth_ref, domain="COMERCIAL_POS", repo_root=repo, state_root=qroot,
+        persist_root=persist_root, publish_enabled=True,
+    )
+    assert revoked["action"] == "STOP"
+    assert revoked["published"] is False
+    assert pkg_digest == done["package_digest"]
