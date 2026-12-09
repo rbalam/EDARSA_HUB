@@ -1,0 +1,56 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/modules/catalogo/",
+          "backend/modules/comercial/crm_router.py",
+          "backend/modules/compras/sql_first_repository.py",
+          "backend/modules/compras/service.py",
+          "backend/modules/catalogos_workflow_sql/repository.py"
+        ],
+        "search_terms": [
+          "crear_cliente",
+          "crear_proveedor",
+          "alta_cliente",
+          "alta_proveedor",
+          "cliente_id",
+          "proveedor_id",
+          "idempotencia",
+          "idempotency",
+          "deduplicacion",
+          "rfc",
+          "reconciliacion"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-79823D7134E669F13EB8B034",
+  "mode": "READ_ONLY",
+  "objective": "Preparar criterios de reutilización de los pilotos alta de clientes y proveedores sin adelantar Gate de ejecución. Reutilizar Gate0 SEM-REQUEST-CA958C8E01FFB57681962F21 y evidencia documental ya certificada. Recuperar únicamente contratos específicos de alta e identidad canónica, validación fiscal, deduplicación e idempotencia en módulos propietarios; el resultado previo está truncado y no acredita estas funciones. No inspeccionar perfiles SQL, no consultar bases externas, no modificar código ni archivos reservados, no ejecutar escrituras. Devolver rutas y símbolos existentes y carencias como evidencia READ_ONLY para posterior preparación.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INTEGRACIONES",
+    "conflict_domains": [
+      "INTEGRACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
