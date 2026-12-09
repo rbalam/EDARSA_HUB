@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/fase2_operativo/repositories/base_repository.py",
+          "backend/core/mongo_stub.py",
+          "backend/tests/test_inventarios_aclaraciones_y_notificaciones_restore.py"
+        ],
+        "search_terms": [
+          "SQLBaseRepository",
+          "MongoClient",
+          "mongo_stub",
+          "pymongo",
+          "sql_first",
+          "fallback",
+          "use_sql",
+          "pytest"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-1FE3E654CB0371FEB5616FD8",
+  "mode": "READ_ONLY",
+  "objective": "Resolver el selector de persistencia del bounded context fase2_operativo. Inspeccionar exclusivamente backend/modules/fase2_operativo/repositories/base_repository.py, backend/core/mongo_stub.py y backend/tests/test_inventarios_aclaraciones_y_notificaciones_restore.py. Determinar qué clase concreta usa por defecto WorkflowRepository y TareaRepository, en qué condición selecciona SQLBaseRepository versus Mongo/pymongo/mongo_stub, si existe fallback operativo silencioso, qué tests garantizan SQL canónico, y si el flujo de justificaciones/tareas/workflow puede persistir en Mongo. Diferenciar import heredado, stub de compatibilidad y conexión real. No modificar nada, no eliminar dependencias, no ejecutar pruebas ni tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INVENTARIOS_FISICOS",
+    "conflict_domains": [
+      "INVENTARIOS_FISICOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
