@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-06ED2DC0CF2237D2AD97AA31"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-D9F3F8B06D34659910BD9C29",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-COMPRAS-BOSCERTIFICATI-5A50A3967BAFCA91 COMPRAS->BOS_CERTIFICATION] Notificación BOS_CERTIFICATION: entrega de evidencia terminal consolidada COMPRAS P0 R3 (reutilizando HO-BOSCERTIFICATI-COMPRAS-99B58AEBC5F1AA96 y HO-COMPRAS-BOSCERTIFICATI-54B4522A9EA7FFD6). Reconciliacion segura de backend/modules/compras/policy_rules.py con FRENTE3 R2 (SHA 8eb2f4d6, borrador previo e1a848a3 respaldado). Integracion ejecutada via Universal Worker V4 reutilizando PREP-COMPRAS-D56EEAF70788: SEM-REQUEST-06ED2DC0CF2237D2AD97AA31 INTEGRATED y CERTIFIED en Edarsahub_Desarrollo (commit 834cf0206057c184b645ccc1cecc78f46b2603b9, 12 archivos, 9 correcciones R3; EDARSAHUB_AUDIT_EVIDENCE commit 792675e3a15790a0c9fc96df652fe2077fd96ac3; R1 y R2 sin integrar; rama productiva intacta en e1daa7fdc). Verificaciones independientes sobre 834cf0206: py_compile PASS, 51/51 pytest PASS (6 suites canonicas), parse JSX PASS en Compras.js y ComprasNativoE2ETab.jsx, validate_repository_artifacts PASS. Estado separado: integracion de codigo certificada; certificacion funcional E2E UX M4 con SQL aislado y navegador real pendiente por bloqueos abiertos HO-BOSQASTRESS-SQLCONNECTIONS-2F648375C82C7E39, HO-BOSQASTRESS-WORKERCONTROLP-CF2BF58CCBA53A03 y dependencia KG/PZ HO-COMPRAS-TABLAJERIA-34B9E128B526AB35. Sin autodeclaracion funcional M4 ni escrituras en SQL compartido.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_CERTIFICATION",
+    "conflict_domains": [
+      "BOS_CERTIFICATION"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
