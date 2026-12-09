@@ -1,0 +1,40 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "source_result": {
+          "branch": "worker/results",
+          "job_id": "SEM-REQUEST-C05083AC6702DA9FDB461C55",
+          "path": "worker_queue/results/SEM-REQUEST-C05083AC6702DA9FDB461C55.json"
+        }
+      },
+      "type": "worker_result_semantic_extract"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-015C64EDA93A4E1508AB54C3",
+  "mode": "READ_ONLY",
+  "objective": "Extraer del resultado certificado SEM-REQUEST-C05083AC6702DA9FDB461C55 solamente evidencia directamente atribuible al ciclo LOGISTICS: archivos, rutas, símbolos y tests que referencien explícitamente Logistica_Ordenes, Logistica_Viajes, Logistica_ViajeLegs, logística/logistics, estados de viaje/legs o eventos logísticos. Separar en tres clases: (A) código propiedad LOGISTICS, (B) infraestructura transversal reutilizable (Scheduler, Operativo_Notificaciones_Queue, dispatcher, auditoría), (C) coincidencias de otros dominios que deben excluirse. Declarar el truncamiento de la auditoría y no inferir implementación ausente fuera de los 100 hallazgos recibidos. No repetir auditoría ni modificar nada.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "LOGISTICS",
+    "conflict_domains": [
+      "LOGISTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
