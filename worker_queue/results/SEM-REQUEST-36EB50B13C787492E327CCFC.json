@@ -1,0 +1,425 @@
+{
+  "base_sha": "455de23d96ff956bf126453933d0e13a36521835",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-09T07:53:27Z",
+  "execution_base_sha": "455de23d96ff956bf126453933d0e13a36521835",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-36EB50B13C787492E327CCFC",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-09T07:53:49Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.cavas_corporativas",
+            "connections": [],
+            "file_sha256": "b697088c7e488b661a7f006e052ca909f604185ff1a8c47e635d2c28ffde4e27",
+            "helpers": [],
+            "imports": [
+              "domain"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "cavas_corporativas"
+            ],
+            "path": "backend/modules/cavas_corporativas/__init__.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "b697088c7e488b661a7f006e052ca909f604185ff1a8c47e635d2c28ffde4e27",
+            "size_bytes": 418,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.cavas_corporativas",
+            "connections": [],
+            "file_sha256": "f08ccc69a057343cb61d47142cc6a269f102c03ae02fc3e5c45945fc41bdff35",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "dataclasses",
+              "datetime",
+              "enum",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "cavas_corporativas"
+            ],
+            "path": "backend/modules/cavas_corporativas/domain.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "f08ccc69a057343cb61d47142cc6a269f102c03ae02fc3e5c45945fc41bdff35",
+            "size_bytes": 4743,
+            "symbols": [
+              "BenefitKind",
+              "BenefitRule",
+              "BenefitScope",
+              "EvaluationContext",
+              "EvaluationDecision",
+              "PolicyRestrictions",
+              "ScopeKind",
+              "_scope_matches",
+              "_within_time_window",
+              "evaluate_benefit"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.cavas_corporativas",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "5b20c12dfc3e34077a3ada47d885f0ed1d55cc141b8a9d78c6e9d64be057fd7d",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.sql_first.connection_factory",
+              "dataclasses",
+              "datetime",
+              "decimal",
+              "domain",
+              "json",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "cavas_corporativas",
+              "cavascorporativas_aplicacionesbeneficio"
+            ],
+            "path": "backend/modules/cavas_corporativas/repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "5b20c12dfc3e34077a3ada47d885f0ed1d55cc141b8a9d78c6e9d64be057fd7d",
+            "size_bytes": 10249,
+            "symbols": [
+              "ApplicationRecord",
+              "AuthorizedReference",
+              "CavasCorporativasRepository",
+              "__init__",
+              "_default_connection_factory",
+              "_parse_time",
+              "_policy_from_json",
+              "application_exists",
+              "find_active_authorized",
+              "load_benefit_rules",
+              "record_application"
+            ],
+            "tables_referenced": [
+              "CavasCorporativas_",
+              "CavasCorporativas_AplicacionesBeneficio",
+              "CavasCorporativas_Autorizados",
+              "CavasCorporativas_BeneficioAlcances",
+              "CavasCorporativas_Beneficios",
+              "CavasCorporativas_Convenios",
+              "CavasCorporativas_Politicas"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.cavas_corporativas",
+            "connections": [],
+            "file_sha256": "b5e426f9959543d561fab04a91a9acafbab4c690d3610a1b5a733cd44d5216b8",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.rbac.middleware",
+              "datetime",
+              "decimal",
+              "domain",
+              "fastapi",
+              "pydantic",
+              "service",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "cavas_corporativas",
+              "cavascorporativasservice",
+              "evaluate_for_identity",
+              "record_applied_benefit"
+            ],
+            "path": "backend/modules/cavas_corporativas/routes.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/aplicar",
+              "/evaluar"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "b5e426f9959543d561fab04a91a9acafbab4c690d3610a1b5a733cd44d5216b8",
+            "size_bytes": 4776,
+            "symbols": [
+              "ApplyRequest",
+              "EvaluateRequest",
+              "_context",
+              "_serialize_evaluation",
+              "apply_corporate_benefit",
+              "evaluate_corporate_benefits",
+              "get_cavas_corporativas_service"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.cavas_corporativas",
+            "connections": [],
+            "file_sha256": "502dcdcb156b9ccd48718571cc25b601cdb997e5dcb9a6e470a156756ba2ec3d",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "dataclasses",
+              "decimal",
+              "domain",
+              "repository",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "cavas_corporativas",
+              "cavascorporativasservice",
+              "evaluate_for_identity",
+              "record_applied_benefit"
+            ],
+            "path": "backend/modules/cavas_corporativas/service.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "502dcdcb156b9ccd48718571cc25b601cdb997e5dcb9a6e470a156756ba2ec3d",
+            "size_bytes": 3476,
+            "symbols": [
+              "BenefitEvaluation",
+              "CavasCorporativasService",
+              "__init__",
+              "applicable",
+              "evaluate_for_identity",
+              "record_applied_benefit"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.worker_ingress",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "f5bd35e356fbf26a03ca56cc505b3af5d917daaadf8744567435664b84101344",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "__future__",
+              "dataclasses",
+              "hashlib",
+              "modules.agent_harness.sql_lab_metadata_policy",
+              "modules.qa_stress.isolated_load_executor",
+              "modules.worker_console",
+              "pathlib",
+              "re",
+              "subprocess",
+              "tools.mirror_sync",
+              "tools.mirror_sync.readonly_audit_profiles",
+              "tools.mirror_sync.worker_requester_rbac",
+              "typing"
+            ],
+            "integrations": [
+              "sap",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "cavas_corporativas"
+            ],
+            "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+            "rbac_contracts": [
+              "Usuario_Roles"
+            ],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "f5bd35e356fbf26a03ca56cc505b3af5d917daaadf8744567435664b84101344",
+            "size_bytes": 234628,
+            "symbols": [
+              "PytestCertificationSuite",
+              "SemanticCapability",
+              "SemanticCapabilityError",
+              "SqlLabMetadataProfile",
+              "SqlReadonlyProfile",
+              "_autonomous_engineering_self_diagnose_builder",
+              "_capability_contract_details",
+              "_coa_gate6f_status_seed_builder",
+              "_cross_domain_handoff_register_submitter",
+              "_dev_apply_virtual_change",
+              "_dev_context_owned_paths",
+              "_dev_read_git_head_blob",
+              "_dev_validate_path",
+              "_development_mutation_bounded_builder",
+              "_g3_constraints",
+              "_g3_context",
+              "_g3_repository_builder",
+              "_g3_result_builder",
+              "_g3_scheduling",
+              "_gate_authorization_lifecycle_submitter",
+              "_handoff_supersede_submitter",
+              "_maintenance_history_readonly_builder",
+              "_prepared_change_lifecycle_submitter",
+              "_qa_stress_isolated_load_builder",
+              "_read_only_canary_builder",
+              "_repository_contract_audit_builder",
+              "_sec_rbac_gate1b_sql_builder",
+              "_sql_connections_bootstrap_readonly_builder",
+              "_sql_lab_metadata_profile_audit_builder",
+              "_sql_migration_development_builder",
+              "_sql_readonly_profile_audit_builder",
+              "_validate_lab_metadata_only_query",
+              "_validate_pytest_suite_path",
+              "_validate_readonly_sql_query",
+              "_worker_incident_provenance_readonly_submitter",
+              "_worker_pytest_certification_readonly_builder",
+              "_worker_repair_bounded_submitter",
+              "_worker_result_detail_builder",
+              "capability_catalog",
+              "pytest_certification_suites",
+              "register_capability",
+              "register_pytest_certification_suite",
+              "register_sql_lab_metadata_profile",
+              "register_sql_readonly_profile",
+              "registered_capabilities",
+              "resolve_capability",
+              "sql_lab_metadata_profiles",
+              "sql_readonly_profiles"
+            ],
+            "tables_referenced": [
+              "Alertas_Sistema",
+              "Comercial_KPIs_Diarios_v2",
+              "Comercial_Metricas_Canonicas",
+              "Comercial_Metricas_Sinonimos",
+              "Comercial_Ventas_Dia_Abiertas_v2",
+              "Fiscal_DocumentosEmitidos",
+              "Fiscal_DocumentosEmitidosEstatus",
+              "RH_WhatsApp_OTP_Challenges",
+              "Scheduler_DistributedLocks",
+              "Sesiones",
+              "Sistema_Modulos",
+              "Sistema_ModulosMenus",
+              "Sys_Worker_Capabilities",
+              "Sys_Worker_Incidents",
+              "Sys_Worker_Jobs",
+              "Unidades_Negocio",
+              "Usuario_Acciones",
+              "Usuario_Catalogo",
+              "Usuario_Modulos",
+              "Usuario_PermisosRolModulo",
+              "Usuario_Roles",
+              "Usuario_RolesAsignacion",
+              "vw_Comercial_KPIs_Diarios_v2_Runtime"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.worker_mcp",
+            "connections": [],
+            "file_sha256": "38eaefa154ad75477c3fdbf880f7827a3b2b6fd3dcf7a21e5fdc017832ffe6d2",
+            "helpers": [],
+            "imports": [
+              "auth",
+              "client",
+              "config",
+              "contextvars",
+              "datetime",
+              "json",
+              "logging",
+              "mcp.server",
+              "mcp.server.auth.middleware.auth_context",
+              "mcp.server.auth.middleware.bearer_auth",
+              "mcp.server.auth.provider",
+              "mcp.server.auth.settings",
+              "mcp.server.fastmcp",
+              "mcp.server.fastmcp.exceptions",
+              "mcp.server.mcpserver.exceptions",
+              "mcp.server.transport_security",
+              "mcp.types",
+              "oauth_discovery",
+              "oauth_pkce",
+              "oauth_security",
+              "os",
+              "pathlib",
+              "pydantic",
+              "re",
+              "starlette.routing",
+              "time",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "cavas_corporativas"
+            ],
+            "path": "backend/modules/worker_mcp/server.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "38eaefa154ad75477c3fdbf880f7827a3b2b6fd3dcf7a21e5fdc017832ffe6d2",
+            "size_bytes": 44896,
+            "symbols": [
+              "McpOAuthBoundaryEndpoint",
+              "ToolError",
+              "__call__",
+              "__init__",
+              "_attach_oauth_stepup_boundary",
+              "_authorized_bearer_token",
+              "_backend_url",
+              "_bearer_token",
+              "_extract_tool_scope_checks",
+              "_intercept_send",
+              "_log_mcp_tool_error",
+              "_raise_mapped_upstream_error",
+              "_replay_receive",
+              "_safe_capability_name",
+              "_safe_correlation_id",
+              "_send_forbidden",
+              "_send_insufficient_scope",
+              "_send_json",
+              "_send_unauthorized",
+              "_step_up_scope_string",
+              "_wrapped_streamable_http_app",
+              "build_mcp_server",
+              "build_transport_security",
+              "build_www_authenticate_header",
+              "get_go_context_tool",
+              "get_job_status_tool",
+              "get_runtime_convergence_tool",
+              "list_capabilities_tool",
+              "preflight_objective_tool",
+              "submit_objective_tool"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "455de23d96ff956bf126453933d0e13a36521835",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 7,
+          "scanned_files": 1013,
+          "skipped_sensitive": 445
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-09T07:53:26Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
