@@ -1,0 +1,766 @@
+{
+  "base_sha": "ffbc968e9d87c8f017a573d5685f15659214a7e6",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-09T23:47:30Z",
+  "execution_base_sha": "ffbc968e9d87c8f017a573d5685f15659214a7e6",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-E93722245AD7EA9F690349E6",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-09T23:47:58Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.core.scheduler",
+            "connections": [],
+            "file_sha256": "65df95eb812921e032c0d70c9f08a7c6e348bde70ca30ccf867308b66dd847d1",
+            "helpers": [],
+            "imports": [
+              "os",
+              "pydantic",
+              "typing"
+            ],
+            "integrations": [
+              "mpro",
+              "netpay",
+              "sap",
+              "softrestaurant",
+              "twilio",
+              "vtiger"
+            ],
+            "matched_terms": [
+              "netpay_sync"
+            ],
+            "path": "backend/core/scheduler/config.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "65df95eb812921e032c0d70c9f08a7c6e348bde70ca30ccf867308b66dd847d1",
+            "size_bytes": 22454,
+            "symbols": [
+              "Config",
+              "JobConfig",
+              "SchedulerConfig",
+              "from_env",
+              "get_scheduler_config",
+              "reload_scheduler_config"
+            ],
+            "tables_referenced": [
+              "Finanzas_CxP_Sync"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.core.scheduler",
+            "connections": [],
+            "file_sha256": "6dc00d4f916fe6798368e10c4772fad7dec2dcb297d96a865d90eef4848bc179",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "asyncio",
+              "datetime",
+              "os",
+              "pathlib",
+              "shlex",
+              "sys",
+              "typing"
+            ],
+            "integrations": [
+              "netpay"
+            ],
+            "matched_terms": [
+              "netpay_sync"
+            ],
+            "path": "backend/core/scheduler/jobs/netpay_sync_job.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "6dc00d4f916fe6798368e10c4772fad7dec2dcb297d96a865d90eef4848bc179",
+            "size_bytes": 4921,
+            "symbols": [
+              "_build_robot_env",
+              "_default_date_range",
+              "_read_env_file",
+              "_run_cli",
+              "_validate_range",
+              "execute_netpay_sync_diario"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.core.scheduler",
+            "connections": [],
+            "file_sha256": "bb362f9e9d5ec5f1a24de540849ecda06e72082f4eb7ab5c0563ffbf4de5634c",
+            "helpers": [],
+            "imports": [
+              "config",
+              "core.centro_control.routes",
+              "core.rbac.middleware",
+              "datetime",
+              "fastapi",
+              "job_logger",
+              "jobs.netpay_sync_job",
+              "locks",
+              "logging",
+              "pydantic",
+              "scheduler_manager",
+              "typing"
+            ],
+            "integrations": [
+              "netpay"
+            ],
+            "matched_terms": [
+              "netpay_sync"
+            ],
+            "path": "backend/core/scheduler/routes.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/config",
+              "/inventarios/retry-error/{record_id}",
+              "/jobs/{job_id}",
+              "/jobs/{job_id}/pause",
+              "/jobs/{job_id}/resume",
+              "/jobs/{job_id}/run",
+              "/locks",
+              "/locks/{job_name}",
+              "/logs",
+              "/logs/stats",
+              "/netpay/run",
+              "/status"
+            ],
+            "scheduler_contracts": [
+              "scheduler",
+              "scheduler_manager"
+            ],
+            "sha256": "bb362f9e9d5ec5f1a24de540849ecda06e72082f4eb7ab5c0563ffbf4de5634c",
+            "size_bytes": 13046,
+            "symbols": [
+              "NetPayManualRunRequest",
+              "_run_netpay_manual_background",
+              "force_release_lock",
+              "get_active_locks",
+              "get_db",
+              "get_job_info",
+              "get_job_logs",
+              "get_job_stats",
+              "get_scheduler_config",
+              "get_scheduler_status",
+              "init_scheduler_routes",
+              "is_mongo_available",
+              "pause_job",
+              "resume_job",
+              "retry_inventario_error",
+              "run_job_now",
+              "run_netpay_manual"
+            ],
+            "tables_referenced": [
+              "Sys_Scheduler_JobConfig"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.core.scheduler",
+            "connections": [],
+            "file_sha256": "5b712924e37e73ecff2d69752769c7c5de4c01235e6f83facc3d6bea13017e8c",
+            "helpers": [],
+            "imports": [
+              "apscheduler.events",
+              "apscheduler.schedulers.asyncio",
+              "apscheduler.triggers.cron",
+              "apscheduler.triggers.interval",
+              "asyncio",
+              "config",
+              "core.mongo_stub",
+              "datetime",
+              "job_logger",
+              "jobs.alertas_excepciones_job",
+              "jobs.auditorias_job",
+              "jobs.bos_direction_status_job",
+              "jobs.catalogo_ampliado_alertas_job",
+              "jobs.cava_socios_monthly_job",
+              "jobs.crm_sync_job",
+              "jobs.cxp_sync_job",
+              "jobs.inteligencia_comercial_sync_job",
+              "jobs.inventarios_detector_job",
+              "jobs.netpay_sync_job",
+              "jobs.notifications_job",
+              "jobs.pedidos_detector_job",
+              "jobs.resumen_diario_excepciones_job",
+              "jobs.sla_job",
+              "jobs.sync_comercial_abiertas_v2_job",
+              "jobs.sync_comercial_v2_job",
+              "jobs.sync_compras_job",
+              "jobs.sync_ingresos_job",
+              "jobs.sync_nightly_comercial_job",
+              "jobs.sync_propinas_tpv_job",
+              "jobs.sync_short_comercial_job",
+              "jobs.vtiger_sync_job",
+              "locks",
+              "logging",
+              "modules.economia.service",
+              "os",
+              "persistent_state_repository",
+              "typing"
+            ],
+            "integrations": [
+              "mpro",
+              "netpay",
+              "sap",
+              "softrestaurant",
+              "twilio",
+              "vtiger"
+            ],
+            "matched_terms": [
+              "netpay_sync"
+            ],
+            "path": "backend/core/scheduler/scheduler_manager.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "APScheduler",
+              "AsyncIOScheduler",
+              "scheduler",
+              "scheduler_manager"
+            ],
+            "sha256": "5b712924e37e73ecff2d69752769c7c5de4c01235e6f83facc3d6bea13017e8c",
+            "size_bytes": 94627,
+            "symbols": [
+              "SchedulerManager",
+              "__init__",
+              "__new__",
+              "_create_scheduler",
+              "_normalize_comercial_sync_status",
+              "_on_job_error",
+              "_on_job_executed",
+              "_on_job_missed",
+              "_run_alertas_excepciones_notifier_job",
+              "_run_auditorias_job",
+              "_run_bos_direction_status_job",
+              "_run_catalogo_ampliado_alertas_job",
+              "_run_cava_socios_monthly_job",
+              "_run_crm_actividades_vencidas_job",
+              "_run_crm_sla_check_job",
+              "_run_crm_sync_job",
+              "_run_economia_sync_job",
+              "_run_inteligencia_comercial_sync_job",
+              "_run_inventarios_detector_job",
+              "_run_netpay_sync_diario_job",
+              "_run_notifications_job",
+              "_run_pedidos_detector_job",
+              "_run_resumen_diario_excepciones_job",
+              "_run_sla_job",
+              "_run_sync_comercial_abiertas_v2_job",
+              "_run_sync_comercial_v2_job",
+              "_run_sync_compras_job",
+              "_run_sync_cxp_facturas_job",
+              "_run_sync_ingresos_incremental_job",
+              "_run_sync_nightly_comercial_job",
+              "_run_sync_propinas_tpv_incremental_job",
+              "_run_sync_short_comercial_job",
+              "_run_vtiger_sync_job",
+              "get_job_info",
+              "get_scheduler_manager",
+              "get_status",
+              "pause_job",
+              "register_jobs",
+              "reset_scheduler_manager",
+              "resume_job",
+              "retry_inventario_error_by_id",
+              "run_job_now",
+              "start",
+              "start_scheduler",
+              "stop",
+              "stop_scheduler"
+            ],
+            "tables_referenced": [
+              "Finanzas_CxP_Sync"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "06e616028c9a5b153570aa03791c0d4908e54c71801c8c2ced0c39113f4d6ac8",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "backend.modules.agent_harness",
+              "json",
+              "pathlib",
+              "pytest",
+              "sys",
+              "tools.mirror_sync",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "toast"
+            ],
+            "path": "backend/tests/test_bos_auton_eng_g2_handoff_cycles_unblock.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "06e616028c9a5b153570aa03791c0d4908e54c71801c8c2ced0c39113f4d6ac8",
+            "size_bytes": 14319,
+            "symbols": [
+              "_base_handoff",
+              "_write_handoff",
+              "test_cycle_prevention_blocks_reverse_edge_when_prior_handoff_is_escalated",
+              "test_periodic_reconcile_preserves_governed_assignments_and_unblocks_go_context",
+              "test_proven_duplicate_consolidation_never_merges_distinct_objectives",
+              "test_reconcile_breaks_broadcast_and_bilateral_cycles_and_preserves_history",
+              "test_transient_sql_recovery_and_strict_mutation_human_gate"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "91f34008d78e2d3d7ae3910d7e0471095581e2c2f2f52c6c1dc4af996bfd2ba2",
+            "helpers": [],
+            "imports": [
+              "modules.integrations_runtime",
+              "pytest",
+              "socket",
+              "ssl",
+              "unittest.mock"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "toast"
+            ],
+            "path": "backend/tests/test_integrations_rest_transport.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "91f34008d78e2d3d7ae3910d7e0471095581e2c2f2f52c6c1dc4af996bfd2ba2",
+            "size_bytes": 10102,
+            "symbols": [
+              "_get",
+              "_get_response",
+              "_mock_transport",
+              "_records",
+              "forbidden",
+              "no_network",
+              "test_bounded_response",
+              "test_get_uses_one_resolution_and_pinned_address",
+              "test_http_failure_preserves_status_only",
+              "test_invalid_inputs_fail_before_dns",
+              "test_invalid_link_limit_before_network",
+              "test_invalid_retry_after_fails_closed",
+              "test_link_metadata_fails_closed",
+              "test_never_follows_redirect",
+              "test_no_link_metadata_returns_empty_tuple",
+              "test_original_bytes_interface_ignores_link_metadata",
+              "test_pinned_connection_preserves_tls_hostname",
+              "test_reject_compressed_body",
+              "test_reject_mixed_public_and_nonpublic_dns",
+              "test_reject_nonpublic_ipv6",
+              "test_retry_after_seconds_or_http_date",
+              "test_sanitized_connection_error",
+              "test_scope_rejects_overrides_before_network",
+              "test_scoped_response_exposes_only_link_metadata",
+              "test_tls_failure_closes_socket"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "d491534f05b0e55bfe7dac7df32e474ce706bb15c030a8f7283f0ec7cbd2d785",
+            "helpers": [],
+            "imports": [
+              "json",
+              "modules.integrations_runtime.toast_auth",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "toast",
+              "toast_auth"
+            ],
+            "path": "backend/tests/test_integrations_toast_auth.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "d491534f05b0e55bfe7dac7df32e474ce706bb15c030a8f7283f0ec7cbd2d785",
+            "size_bytes": 7004,
+            "symbols": [
+              "_body",
+              "_identity",
+              "_lease",
+              "_login",
+              "_parse",
+              "test_conservative_cutoff_and_clock_high_water_mark",
+              "test_exact_login_contract",
+              "test_identity_change_invalidates_lease",
+              "test_invalid_clock_samples_fail_closed",
+              "test_invalid_identity",
+              "test_invalid_lease_inputs_fail_closed",
+              "test_invalid_login_fails_closed",
+              "test_invalid_token_response",
+              "test_malformed_response_never_exposes_provider_content",
+              "test_response_limits_and_policy_types",
+              "test_sensitive_values_absent_from_repr",
+              "test_token_contract_and_safe_repr"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "fa2293b0cfef1dcb185f37059cd59174ec7d748bdcc1e3a708421f34d68709da",
+            "helpers": [],
+            "imports": [
+              "json",
+              "modules.integrations_runtime",
+              "modules.integrations_runtime.toast_auth",
+              "pytest",
+              "socket",
+              "unittest.mock"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "toast",
+              "toast_auth"
+            ],
+            "path": "backend/tests/test_integrations_toast_auth_transport.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "fa2293b0cfef1dcb185f37059cd59174ec7d748bdcc1e3a708421f34d68709da",
+            "size_bytes": 5576,
+            "symbols": [
+              "_login",
+              "_mock",
+              "forbidden",
+              "no_network",
+              "test_ambiguous_transport_failure_not_retried",
+              "test_invalid_policy_before_network",
+              "test_invalid_response_sanitized_and_connection_closed",
+              "test_login_one_pinned_post_and_no_scope_header",
+              "test_no_redirect_or_retry_on_login_failure",
+              "test_private_exchange_rejects_arbitrary_post",
+              "test_reject_private_dns_before_credentials_sent",
+              "test_response_resource_limits"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "17a55034726a7d0232634af268217cbe73e43116e1d13df1e24fd1cc78c23e2c",
+            "helpers": [],
+            "imports": [
+              "datetime",
+              "modules.integrations_runtime.toast_orders",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "collect_toast_orders",
+              "restaurant_guid",
+              "toast",
+              "toast_orders"
+            ],
+            "path": "backend/tests/test_integrations_toast_orders.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "17a55034726a7d0232634af268217cbe73e43116e1d13df1e24fd1cc78c23e2c",
+            "size_bytes": 2694,
+            "symbols": [
+              "_run",
+              "fetch",
+              "test_empty_final_page",
+              "test_invalid_request_never_fetches",
+              "test_invalid_response_fails_closed",
+              "test_page_limit_fails_without_partial_result",
+              "test_request_scope_and_pagination"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "39f7ca6a6fcac93329cd719b307dce27c6f3767e74f8c63257425d11fba49249",
+            "helpers": [],
+            "imports": [
+              "datetime",
+              "modules.integrations_runtime.toast_orders_pagination",
+              "pytest",
+              "urllib.parse"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "collect_scoped_toast_orders",
+              "restaurant_guid",
+              "toast",
+              "toast_orders"
+            ],
+            "path": "backend/tests/test_integrations_toast_orders_pagination.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "39f7ca6a6fcac93329cd719b307dce27c6f3767e74f8c63257425d11fba49249",
+            "size_bytes": 4326,
+            "symbols": [
+              "_collect",
+              "_link",
+              "_next",
+              "get_response",
+              "test_ambiguous_or_inconsistent_links_fail_closed",
+              "test_invalid_links_fail_closed",
+              "test_link_limit",
+              "test_malicious_link_never_causes_second_request",
+              "test_missing_credential_fails_before_transport",
+              "test_transport_is_injected_and_requests_rebuilt",
+              "test_valid_next_links_and_final_page"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "da038f7407dbd08f8fff1fe224c48fe2c64ae7e643181b96aee81b8733bbd905",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [
+              "netpay"
+            ],
+            "matched_terms": [
+              "netpay_sync"
+            ],
+            "path": "backend/tests/test_iscam_detail_only_manual_resync_r37.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "da038f7407dbd08f8fff1fe224c48fe2c64ae7e643181b96aee81b8733bbd905",
+            "size_bytes": 1584,
+            "symbols": [
+              "test_detail_only_bypasses_header_connectivity_and_uses_canonical_backfill",
+              "test_frontend_surfaces_backend_error_instead_of_generic_dry_run_message",
+              "test_frontend_uses_detail_only_only_when_header_is_current",
+              "test_resync_request_exposes_explicit_detail_only_flag"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "573c58043b881851e101ca64b616d9c5e1b9648eb79c02b69d878e7278f18478",
+            "helpers": [],
+            "imports": [
+              "modules.worker_ingress"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "toast"
+            ],
+            "path": "backend/tests/test_worker_toast_sales_schema_metadata_profile.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "573c58043b881851e101ca64b616d9c5e1b9648eb79c02b69d878e7278f18478",
+            "size_bytes": 1644,
+            "symbols": [
+              "test_toast_sales_profile_has_fixed_metadata_only_queries",
+              "test_toast_sales_profile_is_scoped_and_readonly"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.integrations_runtime",
+            "connections": [],
+            "file_sha256": "314666d18ad6de37b892d679810d4adc64b2af43eb1de446f24e5c048119827d",
+            "helpers": [],
+            "imports": [
+              "datetime",
+              "email.utils",
+              "http.client",
+              "ipaddress",
+              "math",
+              "re",
+              "rest_request_policy",
+              "socket",
+              "ssl",
+              "time",
+              "toast_auth",
+              "urllib.parse",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "toast",
+              "toast_auth"
+            ],
+            "path": "backend/modules/integrations_runtime/rest_transport.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "314666d18ad6de37b892d679810d4adc64b2af43eb1de446f24e5c048119827d",
+            "size_bytes": 11887,
+            "symbols": [
+              "RestHTTPError",
+              "RestTransportError",
+              "_PinnedHTTPSConnection",
+              "__init__",
+              "_bounded_link_headers",
+              "_exchange",
+              "_get_rest",
+              "_public_address",
+              "_retry_after_seconds",
+              "_scope_headers",
+              "authenticate_toast",
+              "connect",
+              "get_rest_bytes",
+              "get_rest_response"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.integrations_runtime",
+            "connections": [],
+            "file_sha256": "11524d7078448e07a2780bc7a6068ea21ee04ed9c72986dab92de790986dd954",
+            "helpers": [],
+            "imports": [
+              "dataclasses",
+              "json",
+              "math",
+              "re",
+              "rest_request_policy"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "toast",
+              "toast_auth"
+            ],
+            "path": "backend/modules/integrations_runtime/toast_auth.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "11524d7078448e07a2780bc7a6068ea21ee04ed9c72986dab92de790986dd954",
+            "size_bytes": 9036,
+            "symbols": [
+              "ToastAuthentication",
+              "ToastCredentialIdentity",
+              "ToastTokenLease",
+              "__post_init__",
+              "_credential",
+              "_monotonic_sample",
+              "_positive_limit",
+              "_reject_constant",
+              "_unique_object",
+              "build_toast_login",
+              "create_toast_lease",
+              "evaluate_toast_lease",
+              "parse_toast_authentication"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.integrations_runtime",
+            "connections": [],
+            "file_sha256": "71140631cb17757b40ddb987e4e7e3ea03e7abc593f15912688c0bfb7414de50",
+            "helpers": [],
+            "imports": [
+              "datetime",
+              "json",
+              "re",
+              "rest_pagination",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "collect_toast_orders",
+              "restaurant_guid",
+              "toast",
+              "toast_orders"
+            ],
+            "path": "backend/modules/integrations_runtime/toast_orders.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "71140631cb17757b40ddb987e4e7e3ea03e7abc593f15912688c0bfb7414de50",
+            "size_bytes": 3917,
+            "symbols": [
+              "_invalid_constant",
+              "_restaurant_guid",
+              "_unique_object",
+              "_utc",
+              "_wire_date",
+              "collect_toast_orders",
+              "fetch_normalized"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.integrations_runtime",
+            "connections": [],
+            "file_sha256": "d0e0be05d1f163344bdce0259827827f68f3adbd7116bc9775c53c1321c77f31",
+            "helpers": [],
+            "imports": [
+              "re",
+              "rest_request_policy",
+              "toast_orders",
+              "urllib.parse"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "collect_scoped_toast_orders",
+              "collect_toast_orders",
+              "restaurant_guid",
+              "toast",
+              "toast_orders"
+            ],
+            "path": "backend/modules/integrations_runtime/toast_orders_pagination.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "d0e0be05d1f163344bdce0259827827f68f3adbd7116bc9775c53c1321c77f31",
+            "size_bytes": 6325,
+            "symbols": [
+              "_target_page",
+              "collect_scoped_toast_orders",
+              "fetch",
+              "toast_has_next"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "ffbc968e9d87c8f017a573d5685f15659214a7e6",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 16,
+          "scanned_files": 920,
+          "skipped_sensitive": 108
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-09T23:47:29Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
