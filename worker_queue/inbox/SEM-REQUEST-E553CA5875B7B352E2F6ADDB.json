@@ -1,0 +1,42 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 1,
+        "paths": [
+          "frontend/src/pages/Usuarios.js"
+        ],
+        "search_terms": [
+          "savePermissions"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-E553CA5875B7B352E2F6ADDB",
+  "mode": "READ_ONLY",
+  "objective": "ONLY refresh exact live SHA256 for frontend/src/pages/Usuarios.js at current converged HEAD, to resolve SEMANTIC_SOURCE_SHA256_MISMATCH on materialized R3 Gate; do not alter or re-run older audits.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
