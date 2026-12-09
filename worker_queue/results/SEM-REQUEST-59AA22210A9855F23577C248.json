@@ -1,0 +1,72 @@
+{
+  "base_sha": "23c5a3a42bb77e4d5b2286efa4d123addade5432",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-09T01:12:52Z",
+  "execution_base_sha": "23c5a3a42bb77e4d5b2286efa4d123addade5432",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-59AA22210A9855F23577C248",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-09T01:13:31Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [
+          "check_failed:pytest"
+        ],
+        "certification": "NOT_CERTIFIED",
+        "evidence_availability": {
+          "autonomous_engineering_evidence": "NOT_APPLICABLE",
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "qa_stress_evidence": "NOT_APPLICABLE",
+          "repository_contract_evidence": "NOT_APPLICABLE",
+          "sql_readonly_evidence": "NOT_APPLICABLE",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "FAILED_RESULT_NO_STRUCTURED_EVIDENCE",
+        "evidence_truncated": false,
+        "failed_checks": [
+          {
+            "assertion_lines": [
+              "____________ ERROR collecting tests/test_sucursales_permissions.py _____________",
+              "E   ModuleNotFoundError: No module named 'conftest'",
+              "________________ ERROR collecting tests/test_permissions_v5.py _________________",
+              "E   ModuleNotFoundError: No module named 'conftest'",
+              "ERROR tests/test_sucursales_permissions.py",
+              "ERROR tests/test_permissions_v5.py"
+            ],
+            "output": "============================= test session starts ==============================\nplatform linux -- Python 3.11.18, pytest-9.0.2, pluggy-1.6.0\nrootdir: /tmp/edarsahub-worker-jobs/SEM-REQUEST-3807F42C574BD79D92533D17/backend\nconfigfile: pytest.ini\nplugins: asyncio-1.4.0, anyio-4.12.1\nasyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function\ncollected 0 items / 2 errors\n\n==================================== ERRORS ====================================\n____________ ERROR collecting tests/test_sucursales_permissions.py _____________\nImportError while importing test module '/tmp/edarsahub-worker-jobs/SEM-REQUEST-3807F42C574BD79D92533D17/backend/tests/test_sucursales_permissions.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.11/importlib/__init__.py:126: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_sucursales_permissions.py:14: in <module>\n    from conftest import TEST_ADMIN_EMAIL, TEST_ADMIN_PASSWORD, TEST_USER_EMAIL, TEST_USER_PASSWORD\nE   ModuleNotFoundError: No module named 'conftest'\n________________ ERROR collecting tests/test_permissions_v5.py _________________\nImportError while importing test module '/tmp/edarsahub-worker-jobs/SEM-REQUEST-3807F42C574BD79D92533D17/backend/tests/test_permissions_v5.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.11/importlib/__init__.py:126: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_permissions_v5.py:10: in <module>\n    from conftest import TEST_ADMIN_EMAIL, TEST_ADMIN_PASSWORD, TEST_USER_PASSWORD\nE   ModuleNotFoundError: No module named 'conftest'\n=========================== short test summary info ============================\nERROR tests/test_sucursales_permissions.py\nERROR tests/test_permissions_v5.py\n!!!!!!!!!!!!!!!!!!! Interrupted: 2 errors during collection !!!!!!!!!!!!!!!!!!!!\n============================== 2 errors in 0.39s ===============================",
+            "returncode": 2,
+            "status": "FAIL",
+            "type": "pytest"
+          }
+        ],
+        "files_changed": [
+          "frontend/src/pages/Usuarios.js"
+        ],
+        "percent_complete": 80,
+        "production_touched": false,
+        "quality_gate": "FAIL",
+        "result_status": "GIT_TESTS_FAILED",
+        "source_completed_at_utc": "2026-12-08T23:09:08Z",
+        "source_job_id": "SEM-REQUEST-3807F42C574BD79D92533D17",
+        "source_terminal": true,
+        "tests": "FAIL"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-09T01:12:52Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
