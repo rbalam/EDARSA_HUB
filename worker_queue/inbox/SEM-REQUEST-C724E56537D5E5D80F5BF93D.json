@@ -1,0 +1,55 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "frontend/src/",
+          "backend/modules/fase2_operativo/",
+          "backend/modules/inventarios/",
+          "backend/core/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "inventarios",
+          "inventory_analysis",
+          "reportes",
+          "justificacion",
+          "aclaracion",
+          "diferencias",
+          "Workflow_Inventarios",
+          "Tareas_Inventario",
+          "OPERACIONES_VER",
+          "almacenes"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-C724E56537D5E5D80F5BF93D",
+  "mode": "READ_ONLY",
+  "objective": "Auditoría READ_ONLY acotada al dominio INVENTARIOS_FISICOS: identificar estado real del menú, análisis, reportes, envío de reportes y justificaciones/aclaraciones. Revisar páginas/rutas y navegación de Inventarios, endpoints, servicios, repositorios SQL, permisos y pruebas. Reutilizar como evidencia certificada SEM-REQUEST-FD65F6931A288E270032C0CA (INTEGRATED/CERTIFIED), SEM-REQUEST-FA7D7CBA4C8BBC751276AB91 (metadatos SQL) y SEM-REQUEST-770BF7D3E5E53E3541D664B7 (RBAC); no repetir su cobertura. Distinguir captura/conteo, análisis, reporte, distribución, justificación, workflow y tareas. Incluir almacenes/movimientos solo cuando afecten el inventario físico. No trabajar Logística multimodal. No modificar código, SQL, permisos, Scheduler ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INVENTARIOS_FISICOS",
+    "conflict_domains": [
+      "INVENTARIOS_FISICOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
