@@ -1,0 +1,91 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "from modules.finanzas.cxp_tesoreria_p1 import router as _cxp_tesoreria_p1_router\n\n# IMPORTANTE: incluir subrouter /tesoreria ANTES del comodin /{factura_id}\nrouter.include_router(_cxp_tesoreria_p1_router)",
+      "path": "backend/modules/finanzas/cuentas_por_pagar.py",
+      "replacement": "from modules.finanzas.cxp_tesoreria_p1 import router as _cxp_tesoreria_p1_router\nfrom modules.finanzas.cxp_pagos_ciclo_p2 import router as _cxp_pagos_ciclo_p2_router\nfrom modules.finanzas.cxp_conciliacion_integral import router as _cxp_conciliacion_integral_router\n\n\ndef _include_prefixed_subrouter(\n    target_router: APIRouter,\n    source_router: APIRouter,\n) -> None:\n    \"\"\"Incluye un subrouter P2 sin duplicar el prefijo base del router padre.\"\"\"\n    base_prefix = target_router.prefix.rstrip(\"/\")\n    relative_router = APIRouter(tags=list(getattr(source_router, \"tags\", []) or []))\n    for route in source_router.routes:\n        rel_path = route.path\n        if base_prefix and rel_path.startswith(base_prefix):\n            rel_path = rel_path[len(base_prefix):] or \"/\"\n        kwargs = {\n            \"methods\": list(route.methods or []),\n            \"response_model\": getattr(route, \"response_model\", None),\n            \"status_code\": getattr(route, \"status_code\", None),\n            \"tags\": list(getattr(route, \"tags\", []) or []),\n            \"dependencies\": list(getattr(route, \"dependencies\", []) or []),\n            \"summary\": getattr(route, \"summary\", None),\n            \"description\": getattr(route, \"description\", None),\n            \"name\": getattr(route, \"name\", None),\n            \"include_in_schema\": getattr(route, \"include_in_schema\", True),\n        }\n        response_class = getattr(route, \"response_class\", None)\n        if response_class is not None:\n            kwargs[\"response_class\"] = response_class\n        relative_router.add_api_route(rel_path, route.endpoint, **kwargs)\n    target_router.include_router(relative_router)\n\n\n# IMPORTANTE: incluir subrouters /tesoreria, /ciclo y /conciliacion-integral ANTES del comodin /{factura_id}\nrouter.include_router(_cxp_tesoreria_p1_router)\n_include_prefixed_subrouter(router, _cxp_pagos_ciclo_p2_router)\n_include_prefixed_subrouter(router, _cxp_conciliacion_integral_router)",
+      "source_sha256": "9a1afb100d2a62d492268defac22a1916015571332f0a905eabf904db9990056",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "  Landmark,\n  RefreshCw,\n  Scale,\n  Search,\n  ShieldAlert,\n} from 'lucide-react';\nimport { Card, CardContent, CardHeader, CardTitle } from '../ui/card';\nimport { Button } from '../ui/button';\nimport { Input } from '../ui/input';\nimport { Label } from '../ui/label';\nimport api from '../../lib/api';",
+      "path": "frontend/src/components/finanzas/FinanzasTesoreriaCxP.jsx",
+      "replacement": "  Landmark,\n  Layers,\n  RefreshCw,\n  Scale,\n  Search,\n  ShieldAlert,\n} from 'lucide-react';\nimport { Card, CardContent, CardHeader, CardTitle } from '../ui/card';\nimport { Button } from '../ui/button';\nimport { Input } from '../ui/input';\nimport { Label } from '../ui/label';\nimport api from '../../lib/api';\nimport FinanzasCicloPagosConciliacion from './FinanzasCicloPagosConciliacion';",
+      "source_sha256": "f61f2bfae10cd38cabcef573c63f96cc4521ca5ed8f8e7705ea4d25f94e02766",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "  { id: 'conciliacion', label: 'Conciliación 3 Vías', icon: Scale },\n  { id: 'excepciones', label: 'Excepciones y Trazabilidad', icon: ShieldAlert },\n];",
+      "path": "frontend/src/components/finanzas/FinanzasTesoreriaCxP.jsx",
+      "replacement": "  { id: 'conciliacion', label: 'Conciliación 3 Vías', icon: Scale },\n  { id: 'excepciones', label: 'Excepciones y Trazabilidad', icon: ShieldAlert },\n  { id: 'ciclo_integral', label: 'Ciclo de Pagos y Conciliación 11 Dominios', icon: Layers },\n];",
+      "source_sha256": "29bf66b73e77e4299cba863e21befa6387e4a63b81fed20675982a08c30a68f9",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "              )}\n            </CardContent>\n          </Card>\n        </div>\n      )}\n    </div>\n  );\n}",
+      "path": "frontend/src/components/finanzas/FinanzasTesoreriaCxP.jsx",
+      "replacement": "              )}\n            </CardContent>\n          </Card>\n        </div>\n      )}\n\n      {/* TAB 6: CICLO COMPLETO DE PAGOS (11 ETAPAS) Y CONCILIACIÓN INTEGRAL (11 DOMINIOS) P2/P3 */}\n      {subTab === 'ciclo_integral' && (\n        <FinanzasCicloPagosConciliacion\n          unidadesNegocio={unidadesNegocio}\n          selectedUnidad={selectedUnidad}\n          onUnidadChange={onUnidadChange}\n          canEdit={canEdit}\n          canAdmin={canAdmin}\n          formatCurrency={formatCurrency}\n        />\n      )}\n    </div>\n  );\n}",
+      "source_sha256": "b74d3341ad1ae90f5ebe1111e4b4c2b01be535d832a8c31777d1fd6b20472087",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "export { default as FinanzasTesoreriaCxP } from './FinanzasTesoreriaCxP';",
+      "path": "frontend/src/components/finanzas/index.js",
+      "replacement": "export { default as FinanzasTesoreriaCxP } from './FinanzasTesoreriaCxP';\nexport { default as FinanzasCicloPagosConciliacion } from './FinanzasCicloPagosConciliacion';",
+      "source_sha256": "6ef5ffc0ecb53437111592fa527af29220484c5afc5091ce7a38a65d9691269c",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-CXP-CIERRE-P3-M4-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/finanzas/cuentas_por_pagar.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_finanzas_cxp_certificacion_e2e_30_m4.py",
+        "backend/tests/test_finanzas_cxp_conciliacion_integral_m4.py",
+        "backend/tests/test_finanzas_cxp_pagos_ciclo_p2_m4.py",
+        "backend/tests/test_finanzas_cxp_tesoreria_p1_m4.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-AF5B14530864E34DE72E1D85",
+  "mode": "MUTATION",
+  "objective": "FINANZAS_CXP Cierre P3: incluir subrouters P2 de ciclo de pagos y conciliacion integral en backend/modules/finanzas/cuentas_por_pagar.py sin duplicar prefijo antes de /{factura_id}, integrar FinanzasCicloPagosConciliacion en FinanzasTesoreriaCxP.jsx y exportar en frontend/src/components/finanzas/index.js.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FINANZAS_CXP",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "FINANZAS_CXP"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
