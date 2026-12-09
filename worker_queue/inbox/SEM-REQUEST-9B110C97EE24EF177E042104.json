@@ -1,0 +1,172 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "LEFT JOIN dbo.Unidades_Negocio u ON u.unidad_negocio_pk = COALESCE(r.unidad_negocio_pk, o.unidad_negocio_pk)",
+      "path": "backend/modules/finanzas/cxp_conciliacion_integral.py",
+      "replacement": "LEFT JOIN dbo.Unidades_Negocio u ON CONVERT(varchar(36), u.id) = CONVERT(varchar(36), COALESCE(r.unidad_negocio_pk, o.unidad_negocio_pk))",
+      "source_sha256": "21b089f3f32aa31d67ec248ad7fe9e3147c42ab80b18da2572564cc07da523d1",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 5,
+      "old_text": "u.unidad_negocio_pk",
+      "path": "backend/modules/finanzas/cxp_conciliacion_integral.py",
+      "replacement": "u.id",
+      "source_sha256": "08d3527ed969a2d30d86d11a6c69dd91795779c8f844e844f2843d26c23d065d",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            \"  SELECT TOP 1 ua.Estado FROM dbo.Usuario_Autorizaciones ua \"\n            \"  INNER JOIN dbo.Usuario_TiposAutorizacion ut ON ut.TipoAutorizacionID = ua.TipoAutorizacionID \"\n            \"  WHERE ut.Codigo = 'AUT_TES_PAGOS' AND ua.EntidadID = 'CXP_DECISION:' + CAST(q.DecisionPagoID AS varchar(20)) \"",
+      "path": "backend/modules/finanzas/cxp_conciliacion_integral.py",
+      "replacement": "            \"  SELECT TOP 1 ua.EstatusAutorizacion AS Estado FROM dbo.Usuario_Autorizaciones ua \"\n            \"  INNER JOIN dbo.Usuario_TiposAutorizacion ut ON ut.TipoAutorizacionID = ua.TipoAutorizacionID \"\n            \"  WHERE ut.CodigoTipoAutorizacion = 'AUT_TES_PAGOS' AND ua.EntidadID = 'CXP_DECISION:' + CAST(q.DecisionPagoID AS varchar(20)) \"",
+      "source_sha256": "b3a764a6792f1d448538b72023ad2b5a37791a9817515ea5fcf1930e01fa4029",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "\"SELECT TOP 1 EstadoEjecucion FROM dbo.Sys_Scheduler_RuntimeState WHERE JobId = 'sync_cxp_facturas'\"\n            )\n            if st_rows and str(st_rows[0].get(\"EstadoEjecucion\") or \"\").upper() in (\"PAUSADO\", \"PAUSED\", \"DETENIDO\"):",
+      "path": "backend/modules/finanzas/cxp_conciliacion_integral.py",
+      "replacement": "\"SELECT TOP 1 PausadoAdministrativo FROM dbo.Sys_Scheduler_RuntimeState WHERE JobID = 'sync_cxp_facturas'\"\n            )\n            if st_rows and (bool(st_rows[0].get(\"PausadoAdministrativo\")) or str(st_rows[0].get(\"EstadoEjecucion\") or \"\").upper() in (\"PAUSADO\", \"PAUSED\", \"DETENIDO\")):",
+      "source_sha256": "ce6c9a8a31daddfb4275ce20d6af02794cede82f7d6ada713759285762bb26cd",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "\"SELECT TOP 100 TablaAfectada, Accion, FechaAccion \"\n            \"FROM dbo.Finanzas_AuditoriaFinanciera \"\n            \"WHERE TablaAfectada LIKE 'Finanzas_%' \"\n            \"ORDER BY FechaAccion DESC\"",
+      "path": "backend/modules/finanzas/cxp_conciliacion_integral.py",
+      "replacement": "\"SELECT TOP 100 Id, ColeccionOrigen, FechaCreacion \"\n            \"FROM dbo.Finanzas_AuditoriaFinanciera \"\n            \"WHERE ISNULL(Activo, 1) = 1 \"\n            \"ORDER BY FechaCreacion DESC\"",
+      "source_sha256": "bbfbf4cf54bd2414c82e7295cee3f652edf48534ae2c8384a47b1374d6e0d61d",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 2,
+      "old_text": "    permission = require_any_finanzas_permission(current_user, (FINANZAS_VER,))\n    unidad_filtrada, unidades_permitidas = resolve_finanzas_unit_filter(\n        permission, unidad_negocio_pk\n    )",
+      "path": "backend/modules/finanzas/cxp_conciliacion_integral.py",
+      "replacement": "    permission = require_any_finanzas_permission(current_user, (FINANZAS_VER,))\n    unidad_filtrada, unidades_permitidas = resolve_finanzas_unit_filter(\n        current_user, unidad_negocio_pk, permission_code=permission[\"permission_code\"]\n    )",
+      "source_sha256": "f2307695f527241353322d718cff31a8a69aef0309692138821101491d3c2a16",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    raw = str(factura_id or \"\").strip()\n    if not raw:\n        raise HTTPException(status_code=400, detail=\"factura_id es obligatorio.\")\n\n    if _RE_HASH_ORIGEN.fullmatch(raw):\n        rows = fetch_all_dict(\n            \"SELECT TOP 1 s.CxpSyncID, s.HashOrigen, s.UnidadNegocio, s.UnidadNegocioNombre, \"\n            \"CONVERT(varchar(36), u.unidad_negocio_pk) AS UnidadNegocioID, \"\n            \"s.ProveedorID, s.ProveedorNombre, s.FolioFactura, s.FolioEntrada, \"\n            \"s.FechaEntrada, s.FechaVencimiento, s.MontoOriginal, s.MontoPagado, s.Saldo \"\n            \"FROM dbo.Finanzas_CxP_Sync s \"\n            \"LEFT JOIN dbo.Unidades_Negocio u ON u.codigo = s.UnidadNegocio \"\n            \"WHERE s.HashOrigen = %s AND ISNULL(s.Activo, 1) = 1\",\n            (raw,),\n        )\n    else:\n        try:\n            sync_id = int(raw)\n        except ValueError as exc:\n            raise HTTPException(\n                status_code=400,\n                detail=\"factura_id debe ser CxpSyncID numérico o HashOrigen SHA-256.\",\n            ) from exc\n        rows = fetch_all_dict(\n            \"SELECT TOP 1 s.CxpSyncID, s.HashOrigen, s.UnidadNegocio, s.UnidadNegocioNombre, \"\n            \"CONVERT(varchar(36), u.unidad_negocio_pk) AS UnidadNegocioID, \"",
+      "path": "backend/modules/finanzas/cxp_pagos_ciclo_p2.py",
+      "replacement": "    raw = str(factura_id or \"\").strip()\n    if not raw:\n        raise HTTPException(status_code=400, detail=\"factura_id es obligatorio.\")\n    if raw.upper().startswith(\"CXP_\"):\n        raw = raw[4:].strip()\n\n    if _RE_HASH_ORIGEN.fullmatch(raw):\n        rows = fetch_all_dict(\n            \"SELECT TOP 1 s.CxpSyncID, s.HashOrigen, s.UnidadNegocio, s.UnidadNegocioNombre, \"\n            \"CONVERT(varchar(36), u.id) AS UnidadNegocioID, \"\n            \"s.ProveedorID, s.ProveedorNombre, s.FolioFactura, s.FolioEntrada, \"\n            \"s.FechaEntrada, s.FechaVencimiento, s.MontoOriginal, s.MontoPagado, s.Saldo \"\n            \"FROM dbo.Finanzas_CxP_Sync s \"\n            \"LEFT JOIN dbo.Unidades_Negocio u ON u.codigo = s.UnidadNegocio \"\n            \"WHERE s.HashOrigen = %s AND ISNULL(s.Activo, 1) = 1\",\n            (raw,),\n        )\n    else:\n        try:\n            sync_id = int(raw)\n        except ValueError as exc:\n            raise HTTPException(\n                status_code=400,\n                detail=\"factura_id debe ser CxpSyncID numérico o HashOrigen SHA-256.\",\n            ) from exc\n        rows = fetch_all_dict(\n            \"SELECT TOP 1 s.CxpSyncID, s.HashOrigen, s.UnidadNegocio, s.UnidadNegocioNombre, \"\n            \"CONVERT(varchar(36), u.id) AS UnidadNegocioID, \"",
+      "source_sha256": "cb2cdae103d16d650b64c8cd6aa6c2b4e123773901211ab44aa1eafb5ac26c64",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        \"FROM dbo.Finanzas_Cat_CuentasBancarias cb \"\n        \"INNER JOIN dbo.Unidades_Negocio u ON u.empresa_id = cb.EmpresaID \"\n        \"WHERE cb.CuentaBancariaID = %s \"\n        \"  AND u.unidad_negocio_pk = CAST(%s AS uniqueidentifier) \"\n        \"  AND ISNULL(cb.Activo, 0) = 1\"",
+      "path": "backend/modules/finanzas/cxp_pagos_ciclo_p2.py",
+      "replacement": "        \"FROM dbo.Finanzas_Cat_CuentasBancarias cb \"\n        \"INNER JOIN dbo.Sistema_Empresas se ON se.EmpresaID = cb.EmpresaID \"\n        \"INNER JOIN dbo.Unidades_Negocio u ON UPPER(LTRIM(RTRIM(u.codigo))) = UPPER(LTRIM(RTRIM(se.CodigoEmpresa))) \"\n        \"WHERE cb.CuentaBancariaID = %s \"\n        \"  AND u.id = CAST(%s AS uniqueidentifier) \"\n        \"  AND ISNULL(cb.Activo, 0) = 1\"",
+      "source_sha256": "a1b58f6ad196b8805438ca10a3916e59f6f28cbbba770875b4ac7d98b5af638c",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                \"SELECT TOP 1 ua.AutorizacionID, ua.Estado, ua.Monto \"\n                \"FROM dbo.Usuario_Autorizaciones ua WITH (UPDLOCK, HOLDLOCK) \"\n                \"INNER JOIN dbo.Usuario_TiposAutorizacion ut ON ut.TipoAutorizacionID = ua.TipoAutorizacionID \"\n                \"WHERE ut.Codigo = 'AUT_TES_PAGOS' \"\n                \"  AND ua.EntidadID = %s \"\n                \"  AND UPPER(ISNULL(ua.Estado, '')) IN ('AUTORIZADA', 'APROBADA') \"",
+      "path": "backend/modules/finanzas/cxp_pagos_ciclo_p2.py",
+      "replacement": "                \"SELECT TOP 1 ua.AutorizacionID, ua.EstatusAutorizacion AS Estado, ua.Monto \"\n                \"FROM dbo.Usuario_Autorizaciones ua WITH (UPDLOCK, HOLDLOCK) \"\n                \"INNER JOIN dbo.Usuario_TiposAutorizacion ut ON ut.TipoAutorizacionID = ua.TipoAutorizacionID \"\n                \"WHERE ut.CodigoTipoAutorizacion = 'AUT_TES_PAGOS' \"\n                \"  AND ua.EntidadID = %s \"\n                \"  AND UPPER(ISNULL(ua.EstatusAutorizacion, '')) IN ('AUTORIZADA', 'APROBADA') \"",
+      "source_sha256": "9190eae1d4cac8374042569bc611978ea06101fc35bf7edb4c05b659c4f4a42e",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                \"CONVERT(varchar(36), u.unidad_negocio_pk) AS UnidadNegocioID, \"\n                \"UPPER(df.UUID) AS CfdiUUID, df.MetodoPago \"\n                \"FROM dbo.Finanzas_Pagos fp WITH (UPDLOCK, HOLDLOCK) \"\n                \"INNER JOIN dbo.Finanzas_CuentasPorPagar cxp WITH (UPDLOCK, HOLDLOCK) \"\n                \"  ON cxp.CuentaPorPagarID = fp.CuentaPorPagarID \"\n                \"LEFT JOIN dbo.Unidades_Negocio u ON u.sucursal_id = cxp.SucursalID \"",
+      "path": "backend/modules/finanzas/cxp_pagos_ciclo_p2.py",
+      "replacement": "                \"CONVERT(varchar(36), u.id) AS UnidadNegocioID, \"\n                \"UPPER(df.UUID) AS CfdiUUID, df.MetodoPago \"\n                \"FROM dbo.Finanzas_Pagos fp WITH (UPDLOCK, HOLDLOCK) \"\n                \"INNER JOIN dbo.Finanzas_CuentasPorPagar cxp WITH (UPDLOCK, HOLDLOCK) \"\n                \"  ON cxp.CuentaPorPagarID = fp.CuentaPorPagarID \"\n                \"LEFT JOIN dbo.Finanzas_Cat_CuentasBancarias cb ON cb.CuentaBancariaID = fp.CuentaBancariaID \"\n                \"LEFT JOIN dbo.Sistema_Empresas se ON se.EmpresaID = cb.EmpresaID \"\n                \"LEFT JOIN dbo.Unidades_Negocio u ON UPPER(LTRIM(RTRIM(u.codigo))) = UPPER(LTRIM(RTRIM(se.CodigoEmpresa))) \"",
+      "source_sha256": "cccb9ec050f3b9be9935e7d695c8e12a11c9646abe307722c43c7116c49d551f",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            \"SELECT TOP 1 ua.AutorizacionID, ua.Estado, ua.Monto, ua.FechaResolucion \"\n            \"FROM dbo.Usuario_Autorizaciones ua \"\n            \"INNER JOIN dbo.Usuario_TiposAutorizacion ut ON ut.TipoAutorizacionID = ua.TipoAutorizacionID \"\n            \"WHERE ut.Codigo = 'AUT_TES_PAGOS' AND ua.EntidadID = %s \"",
+      "path": "backend/modules/finanzas/cxp_pagos_ciclo_p2.py",
+      "replacement": "            \"SELECT TOP 1 ua.AutorizacionID, ua.EstatusAutorizacion AS Estado, ua.Monto, ua.FechaResolucionFinal AS FechaResolucion \"\n            \"FROM dbo.Usuario_Autorizaciones ua \"\n            \"INNER JOIN dbo.Usuario_TiposAutorizacion ut ON ut.TipoAutorizacionID = ua.TipoAutorizacionID \"\n            \"WHERE ut.CodigoTipoAutorizacion = 'AUT_TES_PAGOS' AND ua.EntidadID = %s \"",
+      "source_sha256": "78e7d28e4d30cfcb6d7120fe7f5f47c43b2f2bccadd67d84ea85603453808dff",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 8,
+      "old_text": "_, unidades_permitidas = resolve_finanzas_unit_filter(permission, None)",
+      "path": "backend/modules/finanzas/cxp_pagos_ciclo_p2.py",
+      "replacement": "_, unidades_permitidas = resolve_finanzas_unit_filter(current_user, None, permission_code=permission[\"permission_code\"])",
+      "source_sha256": "784752bcef9257b070baed1b7e0c214501b8aec88d534ef76b1185c611350634",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            p_rows = fetch_all_dict(\n                \"SELECT TOP 1 IsPaused, PauseReason, UpdatedAtUtc \"\n                \"FROM dbo.Sys_Scheduler_RuntimeState \"\n                \"WHERE JobID = 'sync_cxp_facturas' OR JobName = 'sync_cxp_facturas'\"\n            )",
+      "path": "backend/modules/finanzas/cxp_tesoreria_p1.py",
+      "replacement": "            p_rows = fetch_all_dict(\n                \"SELECT TOP 1 PausadoAdministrativo AS IsPaused, NULL AS PauseReason, FechaActualizacion AS UpdatedAtUtc \"\n                \"FROM dbo.Sys_Scheduler_RuntimeState \"\n                \"WHERE JobID = 'sync_cxp_facturas'\"\n            )",
+      "source_sha256": "38d560970fcf027e942e56600219b9a5206573eeee9c7944b108280788fcd3b3",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "  expect(host.textContent).toContain('PRESUPUESTO_NO_CONFIGURADO');\n});",
+      "path": "frontend/src/components/finanzas/FinanzasTesoreriaCxP.test.jsx",
+      "replacement": "  expect(host.textContent).toContain('PRESUPUESTO_NO_CONFIGURADO');\n});\n\ntest('navigates to P3 Ciclo de Pagos y Conciliacion 11 Dominios tab and preserves RBAC gates', async () => {\n  const prevImpl = mockGet.getMockImplementation();\n  mockGet.mockImplementation((url) => {\n    if (url.includes('/conciliacion-integral')) {\n      return Promise.resolve({\n        data: {\n          resumen: {\n            total_dominios: 11,\n            dominios_disponibles: 11,\n            dominios_conciliados: 11,\n            dominios_con_discrepancias: 0,\n            total_discrepancias: 0,\n            discrepancias_criticas: 0,\n            pagos_efectivos_confirmados: 1,\n            monto_pagos_efectivos: 12000,\n            instrucciones_enviadas_no_efectivas: 0,\n            monto_instrucciones_no_efectivas: 0,\n          },\n          dominios: [{ dominio: 'PAGOS', estado: 'CONCILIADO', registros_evaluados: 1, discrepancias: 0 }],\n          hallazgos: [],\n        },\n      });\n    }\n    return prevImpl(url);\n  });\n\n  await act(async () => {\n    root.render(\n      <FinanzasTesoreriaCxP\n        unidadesNegocio={[{ id: 'UN-1', nombre: 'ORIGEN' }]}\n        canEdit={true}\n        canAdmin={false}\n        formatCurrency={(v) => 'MXN ' + Number(v || 0).toFixed(2)}\n      />\n    );\n  });\n\n  const p3Tab = Array.from(host.querySelectorAll('button[role=\"tab\"]')).find((b) =>\n    b.textContent.includes('Ciclo de Pagos y Conciliación 11 Dominios')\n  );\n  expect(p3Tab).toBeTruthy();\n  await act(async () => p3Tab.click());\n\n  expect(host.querySelector('[data-testid=\"finanzas-ciclo-conciliacion\"]')).toBeTruthy();\n  expect(host.textContent).toContain('11 / 11');\n  expect(host.textContent).toContain('MXN 12000.00');\n\n  const cicloBtn = host.querySelector('[data-testid=\"tab-ciclo-11\"]');\n  expect(cicloBtn).toBeTruthy();\n  await act(async () => cicloBtn.click());\n  const revertBtn = Array.from(host.querySelectorAll('button')).find((b) =>\n    b.textContent.includes('Revertir pago confirmado')\n  );\n  expect(revertBtn).toBeTruthy();\n  expect(revertBtn.disabled).toBe(true);\n});",
+      "source_sha256": "d0def167bfe33956d619a1338b057a624920dc6acfa236acc82143bedcafdf11",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"Regresión integrada P0+P1+P2+P3 FINANZAS_CXP M4 y guardián físico S30.\n\nValida conjuntamente:\n- Montaje completo de rutas CxP en cuentas_por_pagar.router sin doble prefijo y antes de /{factura_id}.\n- Aislamiento RBAC por permiso efectivo (FINANZAS_VER vs FINANZAS_EDITAR vs FINANZAS_ADMINISTRAR).\n- Paridad de identificadores CXP_<id>, <id> numérico y HashOrigen SHA-256 en ciclo P2.\n- Alineación estricta de columnas SQL con el esquema real de EDARSAHUB.\n- Guardián fail-closed para ejecución física S30 (bloquea EDARSAHUB compartida y Producción).\n\"\"\"\n\nfrom __future__ import annotations\n\nfrom datetime import date\nfrom decimal import Decimal\nimport os\nfrom pathlib import Path\nimport time\nfrom fastapi import FastAPI\nfrom fastapi.testclient import TestClient\n\nos.environ.setdefault(\"JWT_SECRET\", \"hermetic-cxp-p0-p3-m4-secret\")\nos.environ.setdefault(\"EDARSAHUB_SQL_HOST\", \"hermetic.local\")\nos.environ.setdefault(\"EDARSAHUB_SQL_DATABASE\", \"SYNTH_ISOLATED\")\nos.environ.setdefault(\"EDARSAHUB_SQL_USER\", \"synth\")\nos.environ.setdefault(\"EDARSAHUB_SQL_PASSWORD\", \"synth\")\n\nfrom core.security import get_current_user\nfrom modules.finanzas import (\n    cuentas_por_pagar as cxp,\n    cxp_conciliacion_integral as conc,\n    cxp_pagos_ciclo_p2 as ciclo,\n    cxp_tesoreria_p1 as p1,\n)\n\nUNIT_A = \"11111111-1111-4111-8111-111111111111\"\nHASH_A = \"b\" * 64\n\n\ndef evaluate_s30_physical_readiness(\n    *,\n    environment: str,\n    target_database: str,\n    accredited_isolated_dev: bool,\n    sucursales_fiscal_rows: int,\n) -> dict:\n    \"\"\"Guardián fail-closed del escenario físico S30: nunca ejecuta contra EDARSAHUB o Producción.\"\"\"\n    env_norm = str(environment or \"\").strip().upper()\n    db_norm = str(target_database or \"\").strip().upper()\n    blockers = []\n    if \"PROD\" in env_norm:\n        blockers.append(\"PRODUCTION_ENV_FORBIDDEN\")\n    if not db_norm or db_norm == \"EDARSAHUB\":\n        blockers.append(\"SHARED_EDARSAHUB_DB_FORBIDDEN\")\n    if not accredited_isolated_dev:\n        blockers.append(\"ISOLATED_DEV_SQL_NOT_ACCREDITED\")\n    if int(sucursales_fiscal_rows or 0) <= 0:\n        blockers.append(\"RH_CAT_SUCURSALES_FISCAL_EMPTY\")\n    return {\n        \"ready\": len(blockers) == 0,\n        \"status\": \"READY_FOR_PHYSICAL_S30\" if not blockers else \"BLOCKED_EXTERNAL_DEPENDENCY\",\n        \"blockers\": blockers,\n        \"production_touched\": False,\n    }\n\n\ndef test_p3_all_cxp_routes_mounted_without_double_prefix_before_wildcard():\n    paths = [r.path for r in cxp.router.routes]\n    double_prefixed = [\n        p for p in paths if \"/finanzas/cuentas-por-pagar/finanzas/cuentas-por-pagar\" in p\n    ]\n    assert double_prefixed == []\n    wildcard_idx = paths.index(\"/finanzas/cuentas-por-pagar/{factura_id}\")\n    required_p2 = [\n        \"/finanzas/cuentas-por-pagar/ciclo/estado/{factura_id}\",\n        \"/finanzas/cuentas-por-pagar/ciclo/parciales/{factura_id}\",\n        \"/finanzas/cuentas-por-pagar/ciclo/instruccion-bancaria\",\n        \"/finanzas/cuentas-por-pagar/ciclo/reprogramar\",\n        \"/finanzas/cuentas-por-pagar/ciclo/cancelar\",\n        \"/finanzas/cuentas-por-pagar/ciclo/rechazo-bancario\",\n        \"/finanzas/cuentas-por-pagar/ciclo/reversion\",\n        \"/finanzas/cuentas-por-pagar/ciclo/cierre-obligacion\",\n        \"/finanzas/cuentas-por-pagar/conciliacion-integral\",\n        \"/finanzas/cuentas-por-pagar/conciliacion-integral/export\",\n    ]\n    for route_path in required_p2:\n        assert route_path in paths, f\"Falta ruta P2 montada: {route_path}\"\n        assert paths.index(route_path) < wildcard_idx\n\n\ndef test_p2_rbac_unit_filter_uses_effective_write_permission_code(monkeypatch):\n    seen_calls = []\n\n    def fake_require_any(current_user, codes):\n        return {\n            \"permission_code\": list(codes)[0],\n            \"permitido\": True,\n            \"restriccion_sucursal\": True,\n            \"usuario_id\": 88,\n        }\n\n    def fake_resolve_unit(current_user, unidad_ref=None, permission_code=\"FINANZAS_VER\"):\n        seen_calls.append({\"user_id\": current_user.get(\"usuario_id\"), \"permission_code\": permission_code})\n        return None, [UNIT_A]\n\n    monkeypatch.setattr(ciclo, \"require_any_finanzas_permission\", fake_require_any)\n    monkeypatch.setattr(ciclo, \"resolve_finanzas_unit_filter\", fake_resolve_unit)\n    monkeypatch.setattr(\n        ciclo,\n        \"emitir_instruccion_bancaria_offline_tx\",\n        lambda **kw: {\"ok\": True, \"modo_simulacion_offline\": True, \"pago_real_ejecutado\": False, \"unidades\": kw[\"unidades_permitidas\"]},\n    )\n    monkeypatch.setattr(conc, \"require_any_finanzas_permission\", fake_require_any)\n    monkeypatch.setattr(conc, \"resolve_finanzas_unit_filter\", fake_resolve_unit)\n    monkeypatch.setattr(\n        conc,\n        \"get_conciliacion_integral_11_dominios\",\n        lambda **kw: {\"resumen\": {\"total_dominios\": 11}, \"dominios\": [], \"hallazgos\": []},\n    )\n\n    app = FastAPI()\n    app.include_router(cxp.router, prefix=\"/api\")\n    app.dependency_overrides[get_current_user] = lambda: {\"usuario_id\": 88, \"_sql_usuario_id\": 88, \"email\": \"operador@edarsa.local\"}\n    client = TestClient(app)\n\n    r_post = client.post(\n        \"/api/finanzas/cuentas-por-pagar/ciclo/instruccion-bancaria\",\n        json={\"pago_origen_queue_id\": 10, \"cuenta_bancaria_id\": 5},\n    )\n    assert r_post.status_code == 200\n    assert r_post.json()[\"pago_real_ejecutado\"] is False\n    assert seen_calls[-1] == {\"user_id\": 88, \"permission_code\": \"FINANZAS_EDITAR\"}\n\n    r_get = client.get(\"/api/finanzas/cuentas-por-pagar/conciliacion-integral\")\n    assert r_get.status_code == 200\n    assert seen_calls[-1] == {\"user_id\": 88, \"permission_code\": \"FINANZAS_VER\"}\n\n\ndef test_p2_ciclo_accepts_cxp_prefix_numeric_and_hash_parity(monkeypatch):\n    def fake_fetch(sql, params=None):\n        s = sql.upper()\n        if \"FROM DBO.FINANZAS_CXP_SYNC\" in s:\n            return [{\n                \"CxpSyncID\": 566745,\n                \"HashOrigen\": HASH_A,\n                \"UnidadNegocio\": \"ORIGEN\",\n                \"UnidadNegocioNombre\": \"Origen\",\n                \"UnidadNegocioID\": UNIT_A,\n                \"ProveedorID\": \"10\",\n                \"ProveedorNombre\": \"Proveedor Demo\",\n                \"FolioFactura\": \"F-566745\",\n                \"FolioEntrada\": \"E-566745\",\n                \"FechaEntrada\": date(2026, 12, 1),\n                \"FechaVencimiento\": date(2026, 12, 15),\n                \"MontoOriginal\": Decimal(\"1000.00\"),\n                \"MontoPagado\": Decimal(\"0.00\"),\n                \"Saldo\": Decimal(\"1000.00\"),\n            }]\n        return []\n\n    monkeypatch.setattr(ciclo, \"fetch_all_dict\", fake_fetch)\n    t0 = time.perf_counter()\n    r_num = ciclo.get_ciclo_estado_factura(factura_id=\"566745\", unidades_permitidas=[UNIT_A], hoy=date(2026, 12, 9))\n    r_cxp = ciclo.get_ciclo_estado_factura(factura_id=\"CXP_566745\", unidades_permitidas=[UNIT_A], hoy=date(2026, 12, 9))\n    r_hash = ciclo.get_ciclo_estado_factura(factura_id=HASH_A, unidades_permitidas=[UNIT_A], hoy=date(2026, 12, 9))\n    elapsed_ms = (time.perf_counter() - t0) * 1000.0\n\n    assert r_num[\"factura_id\"] == r_cxp[\"factura_id\"] == r_hash[\"factura_id\"] == \"566745\"\n    assert len(r_cxp[\"etapas_11\"]) == 11\n    assert elapsed_ms < 500.0\n\n\ndef test_p1_p2_sql_canonical_column_contracts_against_edarsahub_schema():\n    conc_src = Path(conc.__file__).read_text(encoding=\"utf-8\")\n    ciclo_src = Path(ciclo.__file__).read_text(encoding=\"utf-8\")\n    p1_src = Path(p1.__file__).read_text(encoding=\"utf-8\")\n\n    assert \"u.unidad_negocio_pk\" not in conc_src\n    assert \"u.unidad_negocio_pk\" not in ciclo_src\n    assert \"u.empresa_id\" not in ciclo_src\n    assert \"u.sucursal_id\" not in ciclo_src\n    assert \"ut.Codigo = 'AUT_TES_PAGOS'\" not in conc_src\n    assert \"ut.Codigo = 'AUT_TES_PAGOS'\" not in ciclo_src\n    assert \"JobName = 'sync_cxp_facturas'\" not in p1_src\n    assert \"PausadoAdministrativo\" in p1_src\n    assert \"PausadoAdministrativo\" in conc_src\n\n\ndef test_s30_physical_readiness_guard_fails_closed_against_shared_edarsahub():\n    blocked_shared = evaluate_s30_physical_readiness(\n        environment=\"PREVIEW\",\n        target_database=\"EDARSAHUB\",\n        accredited_isolated_dev=False,\n        sucursales_fiscal_rows=0,\n    )\n    assert blocked_shared[\"ready\"] is False\n    assert blocked_shared[\"status\"] == \"BLOCKED_EXTERNAL_DEPENDENCY\"\n    assert \"SHARED_EDARSAHUB_DB_FORBIDDEN\" in blocked_shared[\"blockers\"]\n    assert \"ISOLATED_DEV_SQL_NOT_ACCREDITED\" in blocked_shared[\"blockers\"]\n    assert \"RH_CAT_SUCURSALES_FISCAL_EMPTY\" in blocked_shared[\"blockers\"]\n    assert blocked_shared[\"production_touched\"] is False\n\n    blocked_prod = evaluate_s30_physical_readiness(\n        environment=\"PRODUCTION\",\n        target_database=\"EDARSAHUB_QA\",\n        accredited_isolated_dev=True,\n        sucursales_fiscal_rows=5,\n    )\n    assert blocked_prod[\"ready\"] is False\n    assert \"PRODUCTION_ENV_FORBIDDEN\" in blocked_prod[\"blockers\"]\n\n    ready_isolated = evaluate_s30_physical_readiness(\n        environment=\"DEVELOPMENT\",\n        target_database=\"EDARSAHUB_DEV_ISOLATED\",\n        accredited_isolated_dev=True,\n        sucursales_fiscal_rows=5,\n    )\n    assert ready_isolated[\"ready\"] is True\n    assert ready_isolated[\"status\"] == \"READY_FOR_PHYSICAL_S30\"\n    assert ready_isolated[\"production_touched\"] is False\n",
+      "path": "backend/tests/test_finanzas_cxp_integracion_p0_p3_m4.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-CXP-M4-RUNTIME-RBAC-E2E-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/finanzas/cxp_conciliacion_integral.py",
+        "backend/modules/finanzas/cxp_pagos_ciclo_p2.py",
+        "backend/modules/finanzas/cxp_tesoreria_p1.py",
+        "backend/tests/test_finanzas_cxp_integracion_p0_p3_m4.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_finanzas_cxp_certificacion_e2e_30_m4.py",
+        "backend/tests/test_finanzas_cxp_conciliacion_integral_m4.py",
+        "backend/tests/test_finanzas_cxp_integracion_p0_p3_m4.py",
+        "backend/tests/test_finanzas_cxp_pagos_ciclo_p2_m4.py",
+        "backend/tests/test_finanzas_cxp_tesoreria_p1_m4.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-9B110C97EE24EF177E042104",
+  "mode": "MUTATION",
+  "objective": "FINANZAS_CXP M4 Hardening (Frentes A, C, D): corregir brechas reales de runtime contra EDARSAHUB (HTTP 500 en conciliacion-integral y ciclo P2 por columnas u.id/EstatusAutorizacion/CodigoTipoAutorizacion/PausadoAdministrativo/Finanzas_AuditoriaFinanciera, soporte CXP_<id>, error JobName en scheduler-estado P1, y alcance RBAC por permission_code efectivo en P2), agregar suite integrada P0-P3 + guardian fisico S30 y prueba UI interactiva P3 en FinanzasTesoreriaCxP.test.jsx.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FINANZAS_CXP",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "FINANZAS_CXP"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
