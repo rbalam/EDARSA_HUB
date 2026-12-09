@@ -1,0 +1,40 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "source_result": {
+          "branch": "worker/results",
+          "job_id": "SEM-REQUEST-34B7876834767C12EDCBDAD7",
+          "path": "worker_queue/results/SEM-REQUEST-34B7876834767C12EDCBDAD7.json"
+        }
+      },
+      "type": "worker_result_semantic_extract"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-0DA7290B30798EA23D994A19",
+  "mode": "READ_ONLY",
+  "objective": "Extraer hallazgos de alta precisión de la auditoría LOGISTICS focalizada certificada: archivos realmente atribuibles al bounded context LOGISTICS, evidencia directa de transporte/logística multimodal/almacenes, contratos y pruebas. Excluir coincidencias textuales genéricas en Auth, Compras, CRM, Catálogos y otros dominios salvo que exista handoff/ownership explícito. Identificar límites por truncamiento y próximos verificadores específicos. No repetir auditoría ni modificar nada.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "LOGISTICS",
+    "conflict_domains": [
+      "LOGISTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
