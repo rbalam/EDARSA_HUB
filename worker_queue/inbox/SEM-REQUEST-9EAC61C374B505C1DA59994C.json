@@ -1,0 +1,54 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 10,
+        "paths": [
+          "backend/modules/compras/policy_rules.py",
+          "backend/modules/compras/schemas.py",
+          "backend/modules/fase2_operativo/services/automatizacion_compras_service.py",
+          "backend/tests/test_compras_nativo_e2e_p0.py",
+          "backend/tests/test_operativo_compras_scope.py"
+        ],
+        "search_terms": [
+          "evaluar_politica_compra",
+          "_auditar_producto",
+          "_recalcular_producto",
+          "consumo_diario_receta_venta",
+          "en_transito",
+          "dias_transito_proveedor",
+          "costo_total_aterrizado_mxn",
+          "pedido_optimo",
+          "presupuesto"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-9EAC61C374B505C1DA59994C",
+  "mode": "READ_ONLY",
+  "objective": "Certificar brecha diferencial nueva del handoff HO-LOGISTICAALMAC-COMPRAS-B855FD6728CA0D53 en HEAD 16d6415e: cotejar exclusivamente motor policy_rules.py R3 con AutomatizacionComprasService, ParametrosCompra y pruebas existentes. Evidencia requerida de fórmula de cobertura, tránsito, costo aterrizado, validación presupuesto, datos incompletos y ajuste de consumo. Identificar SHA y símbolos para consolidar contrato único sin implementar otro motor ni repetir auditoría previa de logística. Sin SQL ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMPRAS",
+    "conflict_domains": [
+      "COMPRAS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
