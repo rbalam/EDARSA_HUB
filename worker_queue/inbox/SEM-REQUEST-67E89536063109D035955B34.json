@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "include_handoff_triage": true
+      },
+      "type": "autonomous_engineering_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-67E89536063109D035955B34",
+  "mode": "READ_ONLY",
+  "objective": "Diagnosticar continuidad exacta P0 Servidores Universales tras auditoría de regresión certificada SEM-REQUEST-E34C019C6C94CB4180B635BF y fix integrado SEM-REQUEST-ED15124F07D203EEC8AC3673: Preview muestra 'Servidor no encontrado' pese cambios certificados; determinar si bloqueo es despliegue Preview desactualizado, identificación del servidor o falso 404, y asignar la próxima acción sobre handoff existente HO-CONEXIONESCOMU-WORKERCONTROLP-C06C00D19E938F3C sin duplicar ni modificar código/Producción. No repetir auditoría.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
