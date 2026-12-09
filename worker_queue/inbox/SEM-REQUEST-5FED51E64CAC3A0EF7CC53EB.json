@@ -1,0 +1,57 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 75,
+        "paths": [
+          "backend/modules/integrations_center/",
+          "backend/modules/api_connections/",
+          "backend/tests/test_integrations_center_gate5b.py",
+          "backend/core/connections/",
+          "frontend/src/pages/Servidores.js"
+        ],
+        "search_terms": [
+          "health",
+          "freshness",
+          "last_sync",
+          "last_checked",
+          "retry",
+          "heartbeat",
+          "status",
+          "sucursal",
+          "unidad",
+          "connection",
+          "test_connection",
+          "ultimo"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-5FED51E64CAC3A0EF7CC53EB",
+  "mode": "READ_ONLY",
+  "objective": "Nuevo frente paralelo Servidores Universales — Gate HEALTH-UX-OPERATIONAL-CONTRACT R1. Diagnosticar contrato y cobertura READ_ONLY del centro de integraciones y servicios de conexiones API_LOCAL y SQL, health/freshness/última sincronización/reintentos, no duplicar monitoreo, no usar Mongo operativo ni tocar visibilidad P0. Levantar brechas verificables de backend/frontend/pytest para siguiente Gate; solo esquema actual y evidencias, sin modificar código ni datos SQL ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
