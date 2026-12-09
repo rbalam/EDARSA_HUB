@@ -1,0 +1,40 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "source_result": {
+          "branch": "worker/results",
+          "job_id": "SEM-REQUEST-A6283F76369D0EDC4EB57A4C",
+          "path": "worker_queue/results/SEM-REQUEST-A6283F76369D0EDC4EB57A4C.json"
+        }
+      },
+      "type": "worker_result_semantic_extract"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-65942C7BE6BA4EFBA25CA1CD",
+  "mode": "READ_ONLY",
+  "objective": "Ejecutar la capacidad READ_ONLY ya asignada al handoff COMERCIAL HO-BOSV1QUALITY-COMERCIAL-2B875CF42F286ACD, recuperar evidencia semántica del resultado terminal existente SEM-REQUEST-A6283F76369D0EDC4EB57A4C y precisar qué criterios están respaldados y cuáles requieren fuente autorizada. No repetir auditoría, no mutar código, no acceder a secretos, no Producción; no declarar cierre funcional sin evidencia.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL",
+    "conflict_domains": [
+      "COMERCIAL"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
