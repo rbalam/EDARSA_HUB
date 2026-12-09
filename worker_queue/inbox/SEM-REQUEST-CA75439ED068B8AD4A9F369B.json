@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 7,
+        "paths": [
+          "backend/modules/compras/policy_rules.py",
+          "backend/modules/compras/native_e2e_contracts.py",
+          "backend/modules/compras/native_e2e_repository.py",
+          "backend/modules/compras/native_e2e_service.py",
+          "backend/modules/compras/native_routes.py",
+          "frontend/src/components/compras/ComprasNativoE2ETab.jsx",
+          "backend/tests/test_compras_nativo_e2e_p0.py"
+        ],
+        "search_terms": [
+          "import",
+          "class",
+          "def",
+          "function"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-CA75439ED068B8AD4A9F369B",
+  "mode": "READ_ONLY",
+  "objective": "Identificar exclusivamente qué rutas declaradas nuevas en el preparado PREP-COMPRAS-D56EEAF70788 existen en workspace de auditoría y sus SHA256 tras SEMANTIC_DEV_FILE_ALREADY_EXISTS. No cambiar ni borrar archivos, no reauditar reglas funcionales, no Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMPRAS",
+    "conflict_domains": [
+      "COMPRAS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
