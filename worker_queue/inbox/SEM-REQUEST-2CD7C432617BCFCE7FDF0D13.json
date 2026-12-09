@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-9DA0F37C2225672B46B6399B"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-2CD7C432617BCFCE7FDF0D13",
+  "mode": "READ_ONLY",
+  "objective": "Recuperar evidencia terminal existente del paquete PPD Portal M4 para el handoff HO-FINANZASCXP-COMUNICACIONES-BFEED39DD7B5D36B, sin repetir auditoria ni pruebas. Precisar evidencia disponible sobre UUID, parcialidades, saldos, RBAC y separacion fiscal/financiera; no inferir criterios ausentes.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMUNICACIONES_CFDI",
+    "conflict_domains": [
+      "COMUNICACIONES_CFDI"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
