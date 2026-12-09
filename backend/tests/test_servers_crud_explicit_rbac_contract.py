@@ -129,3 +129,21 @@ def test_server_access_accepts_exact_branch_scope_without_global_bypass():
     assert "if branch_scope:" in fragment
     assert "context.tiene_acceso_global = True" not in fragment
 
+
+def test_api_connection_test_error_redaction_keeps_rbac_before_secret_lookup():
+    src = (Path(__file__).resolve().parents[1] / "modules" / "api_connections" / "universal_test_routes.py").read_text(encoding="utf-8")
+    tree = ast.parse(src)
+    expected = {"execute_api_connection_test", "test_api_connection_secure", "test_api_connectivity_simple"}
+    seen = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.AsyncFunctionDef) and node.name in expected:
+            seen.add(node.name)
+            code = ast.get_source_segment(src, node)
+            assert '"error_message": str(e)' not in code
+            assert '"sql_error": str(e)' not in code
+            assert "response.text[:200]" not in code
+            if "get_api_connection_with_secret(" in code:
+                assert code.index("get_api_connection_access_result(") < code.index("get_api_connection_with_secret(")
+    assert seen == expected
+    assert 'Error obteniendo conexión con secreto: {e}' not in src
+    assert 'Error obteniendo conexión RAW: {e}' not in src

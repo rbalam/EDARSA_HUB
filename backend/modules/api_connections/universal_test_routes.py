@@ -167,7 +167,7 @@ def get_api_connection_raw_for_auth(connection_id: str) -> Optional[Dict]:
         
         return row
     except Exception as e:
-        logger.error(f"[API-UQT] Error obteniendo conexión RAW: {e}")
+        logger.error("[API-UQT] Error obteniendo conexión RAW; detalles restringidos")
         return None
 
 
@@ -225,7 +225,7 @@ def get_api_connection_with_secret(connection_id: str) -> Optional[Dict]:
             'EmpresaID': row.get('EmpresaID')
         }
     except Exception as e:
-        logger.error(f"[API-UQT] Error obteniendo conexión con secreto: {e}")
+        logger.error("[API-UQT] Error obteniendo conexión con secreto; detalles restringidos")
         return None
 
 # ============================================================================
@@ -724,14 +724,14 @@ async def execute_api_connection_test(
         }
     
     except Exception as e:
-        logger.error(f"[API-UQT] Error ejecutando test: {e}")
+        logger.error("[API-UQT] Error ejecutando test; detalles restringidos")
         return {
             **response_base,
             "success": False,
             "execution": {
                 "status": "error",
                 "response_time_ms": int((time.time() - start_time) * 1000),
-                "error_message": str(e),
+                "error_message": "Error interno de prueba; detalles restringidos",
                 "error_code": "EXECUTION_ERROR"
             },
             "preview": None,
@@ -895,7 +895,7 @@ async def test_api_connection_secure(
                 }
             else:
                 # Error HTTP pero la API respondió
-                error_text = response.text[:200] if response.text else "Sin detalles"
+                error_text = "Detalle de error externo restringido"
                 
                 logger.warning(f"[API-SEC1] Test fallido para {connection_id}. HTTP {response.status_code}")
                 
@@ -947,14 +947,14 @@ async def test_api_connection_secure(
     
     except Exception as e:
         response_time_ms = int((time.time() - start_time) * 1000)
-        logger.error(f"[API-SEC1] Error inesperado para {connection_id}: {e}")
+        logger.error("[API-SEC1] Error inesperado para conexión %s; detalles restringidos", connection_id)
         return {
             **response_base,
             "success": False,
             "execution": {
                 "status": "error",
                 "response_time_ms": response_time_ms,
-                "error_message": str(e)[:200],
+                "error_message": "Error interno de conectividad; detalles restringidos",
                 "error_code": "EXECUTION_ERROR"
             },
             "preview": None,
@@ -1072,7 +1072,7 @@ async def test_api_connectivity_simple(
                     "message": "Conexión exitosa. API y SQL Server operativos."
                 }
             else:
-                error_text = response.text[:200] if response.text else "Sin detalles"
+                error_text = "Detalle de error externo restringido"
                 logger.warning(f"[API-SEC1-SIMPLE] Error HTTP {response.status_code} para {connection_id}")
                 return {
                     **response_base,
@@ -1111,12 +1111,12 @@ async def test_api_connectivity_simple(
     
     except Exception as e:
         response_time_ms = int((time.time() - start_time) * 1000)
-        logger.error(f"[API-SEC1-SIMPLE] Error inesperado para {connection_id}: {e}")
+        logger.error("[API-SEC1-SIMPLE] Error inesperado para conexión %s; detalles restringidos", connection_id)
         return {
             **response_base,
             "success": False,
             "sql_connected": False,
-            "sql_error": str(e)[:200],
+            "sql_error": "Error interno de conectividad; detalles restringidos",
             "execution": {"status": "error", "response_time_ms": response_time_ms, "error_code": "EXECUTION_ERROR"},
             "message": "Error de ejecución"
         }
