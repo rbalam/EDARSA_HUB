@@ -3496,6 +3496,73 @@ _CAPABILITY_METADATA["PREPARED_CHANGE_LIFECYCLE"] = {
 }
 
 
+
+# Comandero POS3 G4A.2b - sealed physical metadata discovery only.
+# No operational business rows; SQL read-only under the existing HRLectura profile runner.
+_POS_COMANDA_METADATA_NAMES = (
+    "t.name LIKE '%Comand%' OR t.name LIKE '%Pedid%' OR "
+    "t.name LIKE '%Orden%' OR t.name LIKE '%Mesa%' OR "
+    "t.name LIKE '%Ticket%' OR t.name LIKE '%POS%' OR t.name LIKE '%Venta%'"
+)
+
+register_sql_readonly_profile(
+    SqlReadonlyProfile(
+        profile_code="COMERCIAL_POS_COMANDA_SCHEMA_METADATA",
+        description="Metadatos fisicos de candidatos de comandas POS en EDARSAHUB, sin filas de negocio ni escritura.",
+        bounded_contexts=("COMERCIAL_POS", "WORKER_CONTROL_PLANE"),
+        queries=(
+            {
+                "name": "pos_comanda_identity",
+                "sql": "SELECT DB_NAME() AS database_name, SUSER_SNAME() AS login_name, "
+                       "USER_NAME() AS database_user, "
+                       "HAS_PERMS_BY_NAME(DB_NAME(), 'DATABASE', 'VIEW DEFINITION') AS can_view_metadata",
+            },
+            {
+                "name": "pos_comanda_tables",
+                "sql": "SELECT TOP (150) s.name AS schema_name, t.name AS table_name, t.object_id "
+                       "FROM sys.tables t JOIN sys.schemas s ON s.schema_id=t.schema_id "
+                       "WHERE s.name='dbo' AND (" + _POS_COMANDA_METADATA_NAMES + ") ORDER BY t.name",
+            },
+            {
+                "name": "pos_comanda_columns",
+                "sql": "SELECT TOP (500) t.name AS table_name, c.column_id, c.name AS column_name, "
+                       "ty.name AS type_name, c.max_length, c.is_nullable, c.is_identity "
+                       "FROM sys.tables t JOIN sys.schemas s ON s.schema_id=t.schema_id "
+                       "JOIN sys.columns c ON c.object_id=t.object_id "
+                       "JOIN sys.types ty ON ty.user_type_id=c.user_type_id "
+                       "WHERE s.name='dbo' AND (" + _POS_COMANDA_METADATA_NAMES + ") "
+                       "ORDER BY t.name, c.column_id",
+            },
+            {
+                "name": "pos_comanda_indexes",
+                "sql": "SELECT TOP (500) t.name AS table_name, i.name AS index_name, "
+                       "i.is_unique, i.is_primary_key, ic.key_ordinal, c.name AS column_name "
+                       "FROM sys.tables t JOIN sys.schemas s ON s.schema_id=t.schema_id "
+                       "JOIN sys.indexes i ON i.object_id=t.object_id "
+                       "JOIN sys.index_columns ic ON ic.object_id=i.object_id AND ic.index_id=i.index_id "
+                       "JOIN sys.columns c ON c.object_id=t.object_id AND c.column_id=ic.column_id "
+                       "WHERE s.name='dbo' AND (" + _POS_COMANDA_METADATA_NAMES + ") "
+                       "ORDER BY t.name, i.index_id, ic.key_ordinal",
+            },
+            {
+                "name": "pos_comanda_foreign_keys",
+                "sql": "SELECT TOP (350) t.name AS table_name, fk.name AS foreign_key_name, "
+                       "c.name AS column_name, rt.name AS referenced_table, "
+                       "rc.name AS referenced_column, fk.is_disabled "
+                       "FROM sys.tables t JOIN sys.schemas s ON s.schema_id=t.schema_id "
+                       "JOIN sys.foreign_keys fk ON fk.parent_object_id=t.object_id "
+                       "JOIN sys.foreign_key_columns fc ON fc.constraint_object_id=fk.object_id "
+                       "JOIN sys.columns c ON c.object_id=t.object_id AND c.column_id=fc.parent_column_id "
+                       "JOIN sys.tables rt ON rt.object_id=fc.referenced_object_id "
+                       "JOIN sys.columns rc ON rc.object_id=rt.object_id AND rc.column_id=fc.referenced_column_id "
+                       "WHERE s.name='dbo' AND (" + _POS_COMANDA_METADATA_NAMES + ") "
+                       "ORDER BY t.name, fk.name, fc.constraint_column_id",
+            },
+        ),
+    )
+)
+
+
 # Gate7C: globally scoped provenance aggregates require an authenticated SQL
 # SUPERADMIN. An explicit console-view permission alone is insufficient until
 # tenant/domain scope can be carried through the canonical semantic boundary.
