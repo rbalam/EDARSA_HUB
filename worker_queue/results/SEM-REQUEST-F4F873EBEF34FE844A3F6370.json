@@ -1,0 +1,225 @@
+{
+  "base_sha": "547efdefccc6a93fbc03538499827cd3af3df3f2",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-09T06:02:06Z",
+  "execution_base_sha": "547efdefccc6a93fbc03538499827cd3af3df3f2",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-F4F873EBEF34FE844A3F6370",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-09T06:02:15Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "159922da787e5603d76b3d1258bf7b8099886fd6214faefeb9fe31963af636e2",
+            "helpers": [],
+            "imports": [
+              "core.security",
+              "fastapi",
+              "fastapi.testclient",
+              "modules.rh",
+              "os",
+              "pathlib",
+              "pytest",
+              "types",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "asistencia",
+              "empresa",
+              "sucursal",
+              "validar"
+            ],
+            "path": "backend/tests/test_rh_asistencia_v1_e2e_contract.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "159922da787e5603d76b3d1258bf7b8099886fd6214faefeb9fe31963af636e2",
+            "size_bytes": 9118,
+            "symbols": [
+              "_async_return",
+              "_fake_query",
+              "_fake_rbac",
+              "_fake_register",
+              "_fake_resolve_context",
+              "_fake_user",
+              "_fake_validate",
+              "_make_client",
+              "test_frontend_asistencia_contract_and_navigation_parity",
+              "test_get_asistencia_empty_scope_fails_closed",
+              "test_get_asistencia_multiempresa_multisucursal_isolation",
+              "test_post_asistencia_validation_and_branch_scope",
+              "test_put_validar_asistencia_positive_and_negative_rbac"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "ab1452bf06eb5c679a5f07d4c1a7a4153f87ddb43afdb4dd85cab79b5160b053",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "asyncio",
+              "fastapi",
+              "pathlib",
+              "pytest",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "asistencia",
+              "sucursal",
+              "validar"
+            ],
+            "path": "backend/tests/test_rh_asistencia_put_permission_gate3a.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "ab1452bf06eb5c679a5f07d4c1a7a4153f87ddb43afdb4dd85cab79b5160b053",
+            "size_bytes": 3908,
+            "symbols": [
+              "_node",
+              "_repository",
+              "execute",
+              "fake_query",
+              "fake_server",
+              "test_put_denies_empty_or_invalid_scope_without_database_access",
+              "test_put_missing_record_never_returns_success",
+              "test_put_rejects_nonpositive_identifier_without_database_access",
+              "test_put_route_requires_explicit_sql_permission_and_scope",
+              "test_put_service_denies_missing_scope_before_sql",
+              "test_put_service_forwards_effective_scope",
+              "test_put_updates_only_authorized_sucursal_in_same_sql_statement"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "a9f5d0306fc31c1f20bdc5130efb8ea74dc657b4aa3c3358be8af483f0570f49",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "asistencia",
+              "idempot",
+              "sucursal",
+              "validar"
+            ],
+            "path": "backend/tests/test_rh_asistencia_validar_sql_migration_g3a.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a9f5d0306fc31c1f20bdc5130efb8ea74dc657b4aa3c3358be8af483f0570f49",
+            "size_bytes": 1722,
+            "symbols": [
+              "test_forward_migration_is_bounded_atomic_and_idempotent",
+              "test_rollback_respects_original_owner_and_external_modifications"
+            ],
+            "tables_referenced": [
+              "Usuario_PermisosRolModulo"
+            ]
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "3abee190eb3114cf7c0f3a36cf9bf35ce874a72a5c61f5535f2dc563d5407f6e",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "asistencia",
+              "sucursal",
+              "validar"
+            ],
+            "path": "frontend/src/components/recursos-humanos/RhAsistencia.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "3abee190eb3114cf7c0f3a36cf9bf35ce874a72a5c61f5535f2dc563d5407f6e",
+            "size_bytes": 41787,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "46954ab956636befe97dffe37e3d401aa191664b1e08c87c8e534343a305e981",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "asistencia",
+              "sucursal",
+              "validar"
+            ],
+            "path": "frontend/src/components/recursos-humanos/RhAsistencia.test.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "46954ab956636befe97dffe37e3d401aa191664b1e08c87c8e534343a305e981",
+            "size_bytes": 10858,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "8fee41296f6ccc8ec8ffe10b38f338bcc2517ba6c3f162081ff9f26ccf369d84",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "asistencia",
+              "sucursal",
+              "turno"
+            ],
+            "path": "frontend/src/pages/RecursosHumanos.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "8fee41296f6ccc8ec8ffe10b38f338bcc2517ba6c3f162081ff9f26ccf369d84",
+            "size_bytes": 113122,
+            "symbols": [],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "547efdefccc6a93fbc03538499827cd3af3df3f2",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 6,
+          "scanned_files": 6,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-09T06:02:06Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
