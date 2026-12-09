@@ -1,0 +1,56 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 45,
+        "paths": [
+          "backend/modules/integrations_runtime/health.py",
+          "backend/modules/integrations_center/repository.py",
+          "backend/modules/integrations_center/service.py",
+          "backend/modules/integrations_runtime/sync_ledger.py",
+          "frontend/src/pages/Servidores.js"
+        ],
+        "search_terms": [
+          "UltimaPruebaUTC",
+          "UltimoExitoUTC",
+          "UltimoErrorUTC",
+          "LatenciaMs",
+          "UltimoSyncUTC",
+          "ResponseTimeMs",
+          "last_sync",
+          "latency",
+          "health",
+          "source_status",
+          "fecha_ultima_sincronizacion"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-423071F4074CFFD55B0DB0DB",
+  "mode": "READ_ONLY",
+  "objective": "BLOQUE C - SERVIDORES UNIVERSALES HEALTH-UX R2 CONFIABILIDAD: auditar DIFERENCIA específica de contrato entre las marcas reales de estado Servidores_ConexionEstado (UltimaPruebaUTC, UltimoExitoUTC, UltimoErrorUTC, LatenciaMs, UltimoSyncUTC), la proyección de GET Integrations Center, sincronización canónica y frontend; determinar mapeos faltantes/ausentes o errores/staleness y si se confunde activo con saludable. Sirve como criterio de acceptance para Gate HEALTH-UX R2 autorizado, NO repetir auditoría general previa ni tocar sistema/Producción. READ_ONLY.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
