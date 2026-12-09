@@ -1,0 +1,61 @@
+{
+  "actions": [
+    {
+      "anchor": "# Gate7C: globally scoped provenance aggregates require an authenticated SQL",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "\n# Comandero POS3 G4A.2b - sealed physical metadata discovery only.\n# No operational business rows; SQL read-only under the existing HRLectura profile runner.\n_POS_COMANDA_METADATA_NAMES = (\n    \"t.name LIKE '%Comand%' OR t.name LIKE '%Pedid%' OR \"\n    \"t.name LIKE '%Orden%' OR t.name LIKE '%Mesa%' OR \"\n    \"t.name LIKE '%Ticket%' OR t.name LIKE '%POS%' OR t.name LIKE '%Venta%'\"\n)\n\nregister_sql_readonly_profile(\n    SqlReadonlyProfile(\n        profile_code=\"COMERCIAL_POS_COMANDA_SCHEMA_METADATA\",\n        description=\"Metadatos fisicos de candidatos de comandas POS en EDARSAHUB, sin filas de negocio ni escritura.\",\n        bounded_contexts=(\"COMERCIAL_POS\", \"WORKER_CONTROL_PLANE\"),\n        queries=(\n            {\n                \"name\": \"pos_comanda_identity\",\n                \"sql\": \"SELECT DB_NAME() AS database_name, SUSER_SNAME() AS login_name, \"\n                       \"USER_NAME() AS database_user, \"\n                       \"HAS_PERMS_BY_NAME(DB_NAME(), 'DATABASE', 'VIEW DEFINITION') AS can_view_metadata\",\n            },\n            {\n                \"name\": \"pos_comanda_tables\",\n                \"sql\": \"SELECT TOP (150) s.name AS schema_name, t.name AS table_name, t.object_id \"\n                       \"FROM sys.tables t JOIN sys.schemas s ON s.schema_id=t.schema_id \"\n                       \"WHERE s.name='dbo' AND (\" + _POS_COMANDA_METADATA_NAMES + \") ORDER BY t.name\",\n            },\n            {\n                \"name\": \"pos_comanda_columns\",\n                \"sql\": \"SELECT TOP (500) t.name AS table_name, c.column_id, c.name AS column_name, \"\n                       \"ty.name AS type_name, c.max_length, c.is_nullable, c.is_identity \"\n                       \"FROM sys.tables t JOIN sys.schemas s ON s.schema_id=t.schema_id \"\n                       \"JOIN sys.columns c ON c.object_id=t.object_id \"\n                       \"JOIN sys.types ty ON ty.user_type_id=c.user_type_id \"\n                       \"WHERE s.name='dbo' AND (\" + _POS_COMANDA_METADATA_NAMES + \") \"\n                       \"ORDER BY t.name, c.column_id\",\n            },\n            {\n                \"name\": \"pos_comanda_indexes\",\n                \"sql\": \"SELECT TOP (500) t.name AS table_name, i.name AS index_name, \"\n                       \"i.is_unique, i.is_primary_key, ic.key_ordinal, c.name AS column_name \"\n                       \"FROM sys.tables t JOIN sys.schemas s ON s.schema_id=t.schema_id \"\n                       \"JOIN sys.indexes i ON i.object_id=t.object_id \"\n                       \"JOIN sys.index_columns ic ON ic.object_id=i.object_id AND ic.index_id=i.index_id \"\n                       \"JOIN sys.columns c ON c.object_id=t.object_id AND c.column_id=ic.column_id \"\n                       \"WHERE s.name='dbo' AND (\" + _POS_COMANDA_METADATA_NAMES + \") \"\n                       \"ORDER BY t.name, i.index_id, ic.key_ordinal\",\n            },\n            {\n                \"name\": \"pos_comanda_foreign_keys\",\n                \"sql\": \"SELECT TOP (350) t.name AS table_name, fk.name AS foreign_key_name, \"\n                       \"c.name AS column_name, rt.name AS referenced_table, \"\n                       \"rc.name AS referenced_column, fk.is_disabled \"\n                       \"FROM sys.tables t JOIN sys.schemas s ON s.schema_id=t.schema_id \"\n                       \"JOIN sys.foreign_keys fk ON fk.parent_object_id=t.object_id \"\n                       \"JOIN sys.foreign_key_columns fc ON fc.constraint_object_id=fk.object_id \"\n                       \"JOIN sys.columns c ON c.object_id=t.object_id AND c.column_id=fc.parent_column_id \"\n                       \"JOIN sys.tables rt ON rt.object_id=fc.referenced_object_id \"\n                       \"JOIN sys.columns rc ON rc.object_id=rt.object_id AND rc.column_id=fc.referenced_column_id \"\n                       \"WHERE s.name='dbo' AND (\" + _POS_COMANDA_METADATA_NAMES + \") \"\n                       \"ORDER BY t.name, fk.name, fc.constraint_column_id\",\n            },\n        ),\n    )\n)\n\n\n",
+      "source_sha256": "17a1c877d67ff9d6676691395e44eff6912802b0905b7633385b7ea466c02534",
+      "type": "insert_before"
+    },
+    {
+      "content": "\"\"\"Guardrails de perfil SQL canonico POS3 G4A.2b, solo metadatos.\"\"\"\nimport pytest\n\nfrom modules.worker_ingress import semantic_capabilities as sem\n\n\nPROFILE = \"COMERCIAL_POS_COMANDA_SCHEMA_METADATA\"\n\n\ndef test_profile_registered_as_readonly_sql_under_existing_runner():\n    profile = sem.sql_readonly_profiles()[PROFILE]\n    assert set(profile.bounded_contexts) == {\"COMERCIAL_POS\", \"WORKER_CONTROL_PLANE\"}\n    assert profile.source == \"EDARSAHUB\"\n    assert profile.login_policy == \"HRLectura\"\n    assert profile.read_only is True\n    assert len(profile.queries) == 5\n    assert len({q[\"name\"] for q in profile.queries}) == len(profile.queries)\n\n\ndef test_profile_does_not_read_business_rows_or_execute_dml():\n    profile = sem.sql_readonly_profiles()[PROFILE]\n    for query in profile.queries:\n        sql = query[\"sql\"].upper()\n        assert sql.startswith(\"SELECT \")\n        assert \"FROM DBO.\" not in sql\n        assert \"FROM SYS.\" in sql or query[\"name\"] == \"pos_comanda_identity\"\n        for forbidden in (\"INSERT INTO\", \"UPDATE \", \"DELETE FROM\", \"DROP TABLE\", \"ALTER TABLE\", \"EXEC(\", \"NOLOCK\"):\n            assert forbidden not in sql\n    assert any(\"SYS.INDEXES\" in q[\"sql\"].upper() for q in profile.queries)\n    assert any(\"SYS.FOREIGN_KEYS\" in q[\"sql\"].upper() for q in profile.queries)\n\n\n@pytest.mark.parametrize(\"domain\", [\"COMERCIAL_POS\", \"WORKER_CONTROL_PLANE\"])\ndef test_capability_uses_canonical_empty_actions(domain):\n    plan = sem._sql_readonly_profile_audit_builder({\n        \"bounded_context\": domain,\n        \"constraints\": {\"profile_code\": PROFILE},\n    })\n    assert plan[\"actions\"] == []\n    assert plan[\"checks\"][0][\"type\"] == \"sql_readonly_audit\"\n    assert plan[\"checks\"][0][\"source\"] == \"EDARSAHUB\"\n    assert plan[\"checks\"][0][\"profile_code\"] == PROFILE\n\n\ndef test_profile_fail_closed_for_foreign_domain_and_arbitrary_sql():\n    with pytest.raises(sem.SemanticCapabilityError):\n        sem._sql_readonly_profile_audit_builder({\n            \"bounded_context\": \"RH\",\n            \"constraints\": {\"profile_code\": PROFILE},\n        })\n    with pytest.raises(sem.SemanticCapabilityError):\n        sem._sql_readonly_profile_audit_builder({\n            \"bounded_context\": \"COMERCIAL_POS\",\n            \"constraints\": {\"profile_code\": PROFILE, \"sql\": \"SELECT * FROM dbo.Sensitive\"},\n        })\n",
+      "path": "backend/tests/test_worker_pos_comanda_schema_metadata_profile.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-WK13-POS3-G4A2B-COMANDA-SCHEMA-METADATA-R5-20261208",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_worker_pos_comanda_schema_metadata_profile.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_pos_comanda_schema_metadata_profile.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-AB028DC21324D637A9B424D9",
+  "mode": "MUTATION",
+  "objective": "G4A2b Comandero POS3 R5: preparar exclusivamente perfil sellado SQL de metadatos físicos COMERCIAL_POS_COMANDA_SCHEMA_METADATA, reutilizando exactamente change_spec de R4, actualizando HEAD y SHA de archivo del Capability Registry ante cambios ajenos. Dos archivos con tests, READ_ONLY_SQL bajo HRLectura solo después del Gate. Ninguna consulta, escritura o nueva cola; no Produccion. Handoff existente HO-COMERCIALPOS-WORKERCONTROLP-A8AD634A523C9702; consentimiento R4 vencido. No repetir Gates G4A1 y G4A2a certificados.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
