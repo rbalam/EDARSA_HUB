@@ -2595,9 +2595,43 @@ async def actualizar_decision_pago_masivo(
 
 
 from modules.finanzas.cxp_tesoreria_p1 import router as _cxp_tesoreria_p1_router
+from modules.finanzas.cxp_pagos_ciclo_p2 import router as _cxp_pagos_ciclo_p2_router
+from modules.finanzas.cxp_conciliacion_integral import router as _cxp_conciliacion_integral_router
 
-# IMPORTANTE: incluir subrouter /tesoreria ANTES del comodin /{factura_id}
+
+def _include_prefixed_subrouter(
+    target_router: APIRouter,
+    source_router: APIRouter,
+) -> None:
+    """Incluye un subrouter P2 sin duplicar el prefijo base del router padre."""
+    base_prefix = target_router.prefix.rstrip("/")
+    relative_router = APIRouter(tags=list(getattr(source_router, "tags", []) or []))
+    for route in source_router.routes:
+        rel_path = route.path
+        if base_prefix and rel_path.startswith(base_prefix):
+            rel_path = rel_path[len(base_prefix):] or "/"
+        kwargs = {
+            "methods": list(route.methods or []),
+            "response_model": getattr(route, "response_model", None),
+            "status_code": getattr(route, "status_code", None),
+            "tags": list(getattr(route, "tags", []) or []),
+            "dependencies": list(getattr(route, "dependencies", []) or []),
+            "summary": getattr(route, "summary", None),
+            "description": getattr(route, "description", None),
+            "name": getattr(route, "name", None),
+            "include_in_schema": getattr(route, "include_in_schema", True),
+        }
+        response_class = getattr(route, "response_class", None)
+        if response_class is not None:
+            kwargs["response_class"] = response_class
+        relative_router.add_api_route(rel_path, route.endpoint, **kwargs)
+    target_router.include_router(relative_router)
+
+
+# IMPORTANTE: incluir subrouters /tesoreria, /ciclo y /conciliacion-integral ANTES del comodin /{factura_id}
 router.include_router(_cxp_tesoreria_p1_router)
+_include_prefixed_subrouter(router, _cxp_pagos_ciclo_p2_router)
+_include_prefixed_subrouter(router, _cxp_conciliacion_integral_router)
 
 
 @router.get("/{factura_id}")

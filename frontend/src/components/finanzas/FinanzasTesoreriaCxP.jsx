@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Clock,
   Landmark,
+  Layers,
   RefreshCw,
   Scale,
   Search,
@@ -15,6 +16,7 @@ import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import api from '../../lib/api';
+import FinanzasCicloPagosConciliacion from './FinanzasCicloPagosConciliacion';
 
 const PRIORITY_STYLES = {
   CRITICA: 'bg-red-100 text-red-800 border-red-200',
@@ -29,6 +31,7 @@ const SUBTABS = [
   { id: 'confirmacion', label: 'Confirmación de Pagos', icon: CheckCircle2 },
   { id: 'conciliacion', label: 'Conciliación 3 Vías', icon: Scale },
   { id: 'excepciones', label: 'Excepciones y Trazabilidad', icon: ShieldAlert },
+  { id: 'ciclo_integral', label: 'Ciclo de Pagos y Conciliación 11 Dominios', icon: Layers },
 ];
 
 export default function FinanzasTesoreriaCxP({
@@ -911,6 +914,18 @@ export default function FinanzasTesoreriaCxP({
             </CardContent>
           </Card>
         </div>
+      )}
+
+      {/* TAB 6: CICLO COMPLETO DE PAGOS (11 ETAPAS) Y CONCILIACIÓN INTEGRAL (11 DOMINIOS) P2/P3 */}
+      {subTab === 'ciclo_integral' && (
+        <FinanzasCicloPagosConciliacion
+          unidadesNegocio={unidadesNegocio}
+          selectedUnidad={selectedUnidad}
+          onUnidadChange={onUnidadChange}
+          canEdit={canEdit}
+          canAdmin={canAdmin}
+          formatCurrency={formatCurrency}
+        />
       )}
     </div>
   );
