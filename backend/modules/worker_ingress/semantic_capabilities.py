@@ -996,6 +996,7 @@ def _development_mutation_bounded_builder(request: Mapping[str, Any]) -> dict[st
 
     # Track virtual file state to support chained deterministic edits to the same file
     virtual_files: dict[str, str] = {}
+    staged_reconciled_disk_bytes: dict[str, bytes] = {}
     built_actions: list[dict[str, Any]] = []
     touched_py_paths: list[str] = []
 
@@ -1083,10 +1084,10 @@ def _development_mutation_bounded_builder(request: Mapping[str, Any]) -> dict[st
                 actual_sha = _gate_b_hashlib.sha256(live_bytes).hexdigest()
                 if supplied_low != actual_sha:
                     # Fail-closed staged-target reconciliation: allow ONLY when committed HEAD:<rel>
-                    # STILL matches supplied source_sha256 AND local disk ALREADY holds the exact
-                    # target bytes being written (content_bytes). Unrelated dirty edits fail closed.
+                    # STILL matches supplied source_sha256 AND the final virtual state after all
+                    # chained operations on rel_path matches local disk bytes exactly.
                     reconciled_head_bytes: bytes | None = None
-                    if from_disk_unvirtualized and disk_bytes is not None and disk_bytes == content_bytes:
+                    if from_disk_unvirtualized and disk_bytes is not None:
                         in_head, head_bytes = _dev_read_git_head_blob(rel_path)
                         if (
                             in_head
@@ -1099,6 +1100,7 @@ def _development_mutation_bounded_builder(request: Mapping[str, Any]) -> dict[st
                     live_bytes = reconciled_head_bytes
                     live_text = reconciled_head_bytes.decode("utf-8")
                     actual_sha = supplied_low
+                    staged_reconciled_disk_bytes[rel_path] = disk_bytes
                 if len(live_bytes) >= 4096 and new_size < int(len(live_bytes) * 0.75):
                     raise SemanticCapabilityError("SEMANTIC_DEV_WRITE_LARGE_SHRINK_BLOCKED")
             action: dict[str, Any] = {
@@ -1129,6 +1131,7 @@ def _development_mutation_bounded_builder(request: Mapping[str, Any]) -> dict[st
                         live_text = head_bytes.decode("utf-8")
                         actual_sha = supplied_low
                         staged_target_reconciled = True
+                        staged_reconciled_disk_bytes[rel_path] = disk_bytes
                 if not staged_target_reconciled:
                     raise SemanticCapabilityError("SEMANTIC_SOURCE_SHA256_MISMATCH")
 
@@ -1169,13 +1172,18 @@ def _development_mutation_bounded_builder(request: Mapping[str, Any]) -> dict[st
                 action["expected_occurrences"] = 1
 
             after_text = _dev_apply_virtual_change(live_text, action)
-            if staged_target_reconciled and disk_bytes is not None and after_text.encode("utf-8") != disk_bytes:
-                raise SemanticCapabilityError("SEMANTIC_SOURCE_SHA256_MISMATCH")
             virtual_files[rel_path] = after_text
 
         built_actions.append(action)
         if rel_path.endswith(".py") and rel_path not in touched_py_paths:
             touched_py_paths.append(rel_path)
+
+    # Fail-closed final target verification for staged shared-checkout reconciliation
+    # across both single-op and chained multi-op edits on the same file.
+    for rel_path, expected_disk_bytes in staged_reconciled_disk_bytes.items():
+        final_text = virtual_files.get(rel_path)
+        if final_text is None or final_text.encode("utf-8") != expected_disk_bytes:
+            raise SemanticCapabilityError("SEMANTIC_SOURCE_SHA256_MISMATCH")
 
     checks: list[dict[str, Any]] = []
     if touched_py_paths:

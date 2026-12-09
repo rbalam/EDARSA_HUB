@@ -604,3 +604,196 @@ def test_integrate_releases_own_agent_guard_claim_before_push_and_client_preflig
     )
     assert res["ok"] is True
     assert captured_urls == ["POST http://127.0.0.1:8001/api/internal/worker/objectives/preflight"]
+
+
+def test_prepared_submit_multiop_same_file_staged_reconciliation_parity(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Parity between PREPARED GET (live_sha_intact=True) and SUBMIT for chained multi-op
+    replace_text edits on a single file whose shared checkout already holds the final staged bytes.
+    """
+    from modules.worker_ingress import semantic_capabilities as sc
+    from modules.worker_ingress import service as wis
+    from tools.mirror_sync import worker_agent_ingress_client as agy_client
+    from tools.mirror_sync import worker_lifecycle_recovery as lr
+
+    repo = tmp_path / "repo"
+    qroot = repo / ".git" / "universal-worker-queue"
+    target_rel = "backend/modules/catalogos/multiop_reconcile_sample.py"
+    test_rel = "backend/tests/test_worker_m4_interoperability_agent_ingress.py"
+
+    (repo / "backend/modules/catalogos").mkdir(parents=True)
+    (repo / "backend/tests").mkdir(parents=True)
+    initial_text = (
+        '"""Multi-op staged reconciliation sample."""\n'
+        "STEP_ONE = 1\n"
+        "STEP_TWO = 2\n"
+        "STEP_THREE = 3\n"
+    )
+    (repo / target_rel).write_text(initial_text, encoding="utf-8")
+    (repo / test_rel).write_text("def test_placeholder():\n    assert True\n", encoding="utf-8")
+
+    subprocess.run(["git", "init", "-b", "Edarsahub_Desarrollo", str(repo)], check=True, capture_output=True)
+    subprocess.run(["git", "-C", str(repo), "config", "user.email", "test@edarsa.com.mx"], check=True)
+    subprocess.run(["git", "-C", str(repo), "config", "user.name", "Test"], check=True)
+    subprocess.run(["git", "-C", str(repo), "add", target_rel, test_rel], check=True)
+    subprocess.run(["git", "-C", str(repo), "commit", "-m", "base"], check=True, capture_output=True)
+    head_sha = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"], text=True).strip()
+
+    # Build 3 chained replace_text ops on the SAME file with exact sequential source_sha256
+    step1_text = initial_text.replace("STEP_ONE = 1", "STEP_ONE = 10", 1)
+    step2_text = step1_text.replace("STEP_TWO = 2", "STEP_TWO = 20", 1)
+    final_text = step2_text.replace("STEP_THREE = 3", "STEP_THREE = 30", 1)
+
+    sha0 = hashlib.sha256(initial_text.encode("utf-8")).hexdigest()
+    sha1 = hashlib.sha256(step1_text.encode("utf-8")).hexdigest()
+    sha2 = hashlib.sha256(step2_text.encode("utf-8")).hexdigest()
+    sha_final = hashlib.sha256(final_text.encode("utf-8")).hexdigest()
+
+    change_spec = [
+        {
+            "operation": "replace_text",
+            "path": target_rel,
+            "source_sha256": sha0,
+            "old_text": "STEP_ONE = 1",
+            "replacement": "STEP_ONE = 10",
+            "expected_occurrences": 1,
+        },
+        {
+            "operation": "replace_text",
+            "path": target_rel,
+            "source_sha256": sha1,
+            "old_text": "STEP_TWO = 2",
+            "replacement": "STEP_TWO = 20",
+            "expected_occurrences": 1,
+        },
+        {
+            "operation": "replace_text",
+            "path": target_rel,
+            "source_sha256": sha2,
+            "old_text": "STEP_THREE = 3",
+            "replacement": "STEP_THREE = 30",
+            "expected_occurrences": 1,
+        },
+    ]
+
+    # Stage exact final target bytes in the shared checkout (HEAD still holds initial_text)
+    (repo / target_rel).write_text(final_text, encoding="utf-8")
+
+    monkeypatch.setattr(sc, "_DEV_REPO_ROOT", repo)
+    monkeypatch.setattr(wis, "REPO_ROOT", repo)
+    monkeypatch.setattr(wis, "STATE_ROOT", qroot)
+
+    actor = {
+        "usuario_id": 8,
+        "email": "ricardo@edarsa.com.mx",
+        "role_code": "SUPERADMIN",
+        "permissions": ["RBAC_ADMIN", "WORKER_ADMIN"],
+        "scopes": ["worker:status", "worker:submit"],
+    }
+    monkeypatch.setattr(lr, "_validate_authorized_actor_identity", lambda _u, identity_resolver=None: dict(actor))
+    monkeypatch.setattr(wis, "_assert_mutation_rbac", lambda _u: None)
+
+    prep_req = {
+        "objective": "Multi-op staged reconciliation parity test",
+        "bounded_context": "MASTER_DATA",
+        "mode": "MUTATION",
+        "capability": "PREPARED_CHANGE_LIFECYCLE",
+        "constraints": {
+            "action": "PREPARE",
+            "request_key": "MULTIOP-RECONCILE-PARITY-V1",
+            "base_head_sha": head_sha,
+            "ttl_minutes": 120,
+            "rollback_plan": "Revert single commit on Edarsahub_Desarrollo; never touch Production.",
+            "verification_tests": [test_rel],
+            "change_spec": change_spec,
+        },
+    }
+    prep = lr.register_prepared_change_package(
+        prep_req,
+        current_user=actor,
+        state_root=qroot,
+        repo_root=repo,
+    )
+    assert prep["after_sha256"][target_rel] == sha_final
+
+    fetched = lr.get_prepared_change_package(
+        prep["prepared_id"],
+        current_user=actor,
+        domain="MASTER_DATA",
+        state_root=qroot,
+        repo_root=repo,
+    )
+    assert fetched["live_sha_intact"] is True
+
+    # Materialize exact gate authorization bound to HEAD source_sha256
+    auth_ref = "GO-MULTIOP-RECONCILE-R1"
+    mat = lr.materialize_gate_authorization(
+        gate_id="MULTIOP-RECONCILE-R1",
+        authorization_id=auth_ref,
+        granted_by=actor["email"],
+        domains=["MASTER_DATA"],
+        allowed_paths=[target_rel],
+        authorization_classes=["DEVELOPMENT_MUTATION"],
+        base_head_sha=head_sha,
+        state_root=qroot,
+        production_allowed=False,
+    )
+    auth_path = Path(mat["authorization_path"])
+    auth_doc = json.loads(auth_path.read_text(encoding="utf-8"))
+    auth_doc["authorized_operations"] = ["replace_text"]
+    auth_doc["source_sha256"] = {target_rel: sha0}
+    auth_path.write_text(json.dumps(auth_doc, indent=2), encoding="utf-8")
+
+    # 1. Positive: SUBMIT preflight + build_semantic_job succeed on 3-op chained edits
+    submit_payload = agy_client.build_prepared_submit_payload(
+        domain="MASTER_DATA",
+        prepared_id=prep["prepared_id"],
+        package_sha256=prep["package_sha256"],
+        authorization_ref=auth_ref,
+    )
+    pf_ok = wis.preflight_semantic_objective(
+        submit_payload,
+        current_user=actor,
+        enforce_runtime_convergence=False,
+    )
+    assert pf_ok["ok"] is True, pf_ok
+
+    expanded = {
+        "objective": "Multi-op staged reconciliation parity test",
+        "bounded_context": "MASTER_DATA",
+        "mode": "MUTATION",
+        "capability": "DEVELOPMENT_MUTATION_BOUNDED",
+        "constraints": {
+            "authorization_ref": auth_ref,
+            "change_spec": change_spec,
+            "verification_tests": [test_rel],
+        },
+    }
+    built = wis.build_semantic_job(expanded, current_user=actor)
+    assert len(built["actions"]) == 3
+    assert [a["source_sha256"] for a in built["actions"]] == [sha0, sha1, sha2]
+
+    # 2. Negative: partial staged disk (after op 1 only, not final op 3) fails closed
+    (repo / target_rel).write_text(step1_text, encoding="utf-8")
+    with pytest.raises(wis.WorkerIngressError, match="SEMANTIC_SOURCE_SHA256_MISMATCH"):
+        wis.build_semantic_job(expanded, current_user=actor)
+
+    # 3. Negative: unrelated dirty drift on disk fails closed
+    (repo / target_rel).write_text(final_text + "# UNRELATED_DRIFT\n", encoding="utf-8")
+    with pytest.raises(wis.WorkerIngressError, match="SEMANTIC_SOURCE_SHA256_MISMATCH"):
+        wis.build_semantic_job(expanded, current_user=actor)
+
+    # 4. Negative: tampered intermediate source_sha256 on op 2 fails closed even with exact final disk
+    (repo / target_rel).write_text(final_text, encoding="utf-8")
+    bad_chain = [dict(c) for c in change_spec]
+    bad_chain[1]["source_sha256"] = "0" * 64
+    bad_expanded = {
+        **expanded,
+        "constraints": {
+            **expanded["constraints"],
+            "change_spec": bad_chain,
+        },
+    }
+    with pytest.raises(wis.WorkerIngressError, match="SEMANTIC_SOURCE_SHA256_MISMATCH"):
+        wis.build_semantic_job(bad_expanded, current_user=actor)

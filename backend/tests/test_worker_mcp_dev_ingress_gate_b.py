@@ -47,21 +47,58 @@ def test_development_mutation_builds_valid_v2_job_and_publishes_once(tmp_path, m
     original = "def hello():\n    return 'v1'\n"
     target.write_text(original, encoding="utf-8")
 
-    # Prepublish validates the real Git base, so the isolated fixture needs a commit.
+    # Use a real, isolated Git and runtime fingerprint fixture. The test
+    # exercises the convergence gate independently of the executor's worktree.
     import subprocess
-    subprocess.run(["git", "-C", str(repo), "init", "-q"], check=True)
-    subprocess.run(["git", "-C", str(repo), "add", "backend/modules/demo/sample.py"], check=True)
+    from tools.mirror_sync import worker_runtime_fingerprint as fingerprint
+
+    worker_script = repo / "tools" / "mirror_sync" / "universal_job_worker.sh"
+    worker_script.parent.mkdir(parents=True)
+    generation = "gate-b-fixture-v1"
+    worker_script.write_text(f'RUNTIME_GENERATION="{generation}"\n', encoding="utf-8")
+    subprocess.run(["git", "-C", str(repo), "init", "-q", "-b", fingerprint.DEV_BRANCH], check=True)
+    subprocess.run([
+        "git", "-C", str(repo), "add",
+        "backend/modules/demo/sample.py", "tools/mirror_sync/universal_job_worker.sh",
+    ], check=True)
     subprocess.run([
         "git", "-C", str(repo), "-c", "user.name=Worker Test",
         "-c", "user.email=worker-test@example.invalid", "-c", "commit.gpgsign=false",
         "commit", "-qm", "Isolated prepublish fixture",
     ], check=True)
+    head = subprocess.check_output(
+        ["git", "-C", str(repo), "rev-parse", "HEAD"], text=True,
+    ).strip()
+    tree = subprocess.check_output(
+        ["git", "-C", str(repo), "rev-parse", fingerprint.WORKER_TREE_SPEC], text=True,
+    ).strip()
+    subprocess.run([
+        "git", "-C", str(repo), "update-ref",
+        f"refs/remotes/origin/{fingerprint.DEV_BRANCH}", head,
+    ], check=True)
     monkeypatch.setattr(service, "REPO_ROOT", repo)
 
     state_root = tmp_path / ".git" / "universal-worker-queue"
     (state_root / "results").mkdir(parents=True)
+    runtime_root = state_root / "runtime"
+    runtime_root.mkdir()
+    active_tree = runtime_root / "active_worker_code_tree_sha"
+    generation_file = runtime_root / "generation"
+    active_tree.write_text(tree + "\n", encoding="utf-8")
+    generation_file.write_text("fixture-stale\n", encoding="utf-8")
+    monkeypatch.setattr(fingerprint, "ROOT", repo)
+    monkeypatch.setattr(fingerprint, "RUNTIME", runtime_root)
+    monkeypatch.setattr(fingerprint, "WORKER_SCRIPT", worker_script)
+    monkeypatch.setattr(fingerprint, "ACTIVE_WORKER_TREE", active_tree)
+    monkeypatch.setattr(fingerprint, "GENERATION_FILE", generation_file)
     monkeypatch.setattr(sem_caps, "_DEV_REPO_ROOT", repo)
     monkeypatch.setattr(service, "STATE_ROOT", state_root)
+
+    # The real gate must reject a stale generation before the positive case.
+    with pytest.raises(service.WorkerIngressError, match="RUNTIME_NOT_CONVERGED"):
+        service._require_mutation_runtime_convergence()
+    generation_file.write_text(generation + "\n", encoding="utf-8")
+    assert service._require_mutation_runtime_convergence()["overall_converged"] is True
 
     captured = {}
 
