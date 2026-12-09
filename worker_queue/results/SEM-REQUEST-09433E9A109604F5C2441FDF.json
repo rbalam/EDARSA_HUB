@@ -1,0 +1,1309 @@
+{
+  "base_sha": "bbe843e5efbe3bcdd686ab68ffd0c0f0c5560870",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-09T01:24:46Z",
+  "execution_base_sha": "bbe843e5efbe3bcdd686ab68ffd0c0f0c5560870",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-09433E9A109604F5C2441FDF",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-09T01:24:57Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.costos_margenes",
+            "connections": [],
+            "file_sha256": "77b97a583aa564e4d3af105c9a0392d358432eba8384ff1ab0f4adbacbc3d28f",
+            "helpers": [],
+            "imports": [
+              "modules.costos_margenes.routes"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "costos_margenes"
+            ],
+            "path": "backend/modules/costos_margenes/__init__.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "77b97a583aa564e4d3af105c9a0392d358432eba8384ff1ab0f4adbacbc3d28f",
+            "size_bytes": 597,
+            "symbols": [
+              "__getattr__"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.costos_margenes",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "49280b266b68ab48123c6bddf7cedc2b730638b003d22dd4d135b09c58946d73",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "core.connections.edarsahub_writer_connection",
+              "core.sql_first.db",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "configuracion_repository",
+              "configuracion_usuario",
+              "costos_margenes"
+            ],
+            "path": "backend/modules/costos_margenes/configuracion_repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "49280b266b68ab48123c6bddf7cedc2b730638b003d22dd4d135b09c58946d73",
+            "size_bytes": 9236,
+            "symbols": [
+              "_fetchone",
+              "_leer_config_empresa",
+              "_leer_config_unidad",
+              "_leer_config_usuario",
+              "guardar_configuracion_usuario",
+              "resolver_configuracion_efectiva",
+              "resolver_empresa_id_desde_unidad"
+            ],
+            "tables_referenced": [
+              "Comercial_CostosMargenesConfiguracion",
+              "Comercial_CostosMargenesConfiguracionUsuario",
+              "Sistema_Empresas",
+              "Unidades_Negocio"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.costos_margenes",
+            "connections": [],
+            "file_sha256": "339cb3411bfee9150f019cab31bd6841ddeebe55607b2b71ac3f85bbc0be2e8f",
+            "helpers": [],
+            "imports": [
+              "decimal",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "costos_margenes"
+            ],
+            "path": "backend/modules/costos_margenes/redondeo.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "339cb3411bfee9150f019cab31bd6841ddeebe55607b2b71ac3f85bbc0be2e8f",
+            "size_bytes": 2631,
+            "symbols": [
+              "_decimal",
+              "redondear_a_multiplo"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.costos_margenes",
+            "connections": [],
+            "file_sha256": "ba47a073afac0bbd4ff66d71f5d4b2d3297383274151a338ed92f80cecc5da74",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.db",
+              "core.server_registry",
+              "core.unidades_service",
+              "datetime",
+              "decimal",
+              "logging",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "costos_margenes"
+            ],
+            "path": "backend/modules/costos_margenes/reglas_margen_repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "ba47a073afac0bbd4ff66d71f5d4b2d3297383274151a338ed92f80cecc5da74",
+            "size_bytes": 32920,
+            "symbols": [
+              "_get_conn",
+              "_safe_decimal",
+              "_safe_isoformat",
+              "actualizar_regla",
+              "cargar_reglas_margen_vigentes",
+              "crear_regla",
+              "desactivar_regla",
+              "determinar_severidad",
+              "listar_reglas",
+              "obtener_estadisticas_reglas",
+              "obtener_regla_por_id",
+              "obtener_umbrales_severidad",
+              "resolver_regla_aplicable",
+              "verificar_duplicado_regla"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.costos_margenes",
+            "connections": [],
+            "file_sha256": "5d6a8972f31ae072d7da609de5bd7910ad15ec288410849ba16c166104e18761",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.db",
+              "core.server_registry",
+              "core.unidades_service",
+              "datetime",
+              "decimal",
+              "logging",
+              "modules.costos_margenes.configuracion_repository",
+              "modules.costos_margenes.reglas_margen_repository",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "configuracion_repository",
+              "costos_margenes",
+              "margen_usuario"
+            ],
+            "path": "backend/modules/costos_margenes/reglas_margen_service.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "5d6a8972f31ae072d7da609de5bd7910ad15ec288410849ba16c166104e18761",
+            "size_bytes": 32696,
+            "symbols": [
+              "AlertasMargenError",
+              "__init__",
+              "_get_conn",
+              "_safe_decimal",
+              "_seleccionar_regla_margen_desde_contexto",
+              "_validar_nivel_aplicacion",
+              "_validar_porcentaje",
+              "_validar_severidad",
+              "_validar_vigencia",
+              "actualizar_regla_margen",
+              "crear_regla_margen",
+              "desactivar_regla_margen",
+              "evaluar_margen_producto",
+              "listar_reglas_margen",
+              "obtener_estadisticas",
+              "obtener_regla",
+              "obtener_umbrales",
+              "resolver_margen_esperado",
+              "resolver_margenes_esperados_batch",
+              "scope_rank"
+            ],
+            "tables_referenced": [
+              "Producto_Catalogo"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.costos_margenes",
+            "connections": [],
+            "file_sha256": "829ef3eff4a204dc25af3a9b95b30d95a022c1a360349520664e714d152145ae",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.db",
+              "core.server_registry",
+              "core.unidades_service",
+              "datetime",
+              "decimal",
+              "typing"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "costos_margenes"
+            ],
+            "path": "backend/modules/costos_margenes/repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "829ef3eff4a204dc25af3a9b95b30d95a022c1a360349520664e714d152145ae",
+            "size_bytes": 41424,
+            "symbols": [
+              "_get_edarsahub_connection",
+              "_mpro_comercial_where",
+              "_mpro_menu_pos_where",
+              "_safe_decimal",
+              "get_familias_productos",
+              "get_insumos_producto",
+              "get_producto_by_id",
+              "get_productos_con_costos",
+              "get_receta_elaborado",
+              "get_receta_producto",
+              "get_resumen_costos_margenes",
+              "get_subfamilias_productos",
+              "get_sync_status",
+              "get_unidades_negocio"
+            ],
+            "tables_referenced": [
+              "Comercial_ClasificacionesProducto",
+              "Comercial_MPRO_MenuPOS_Sync",
+              "Producto_MapeoOrigen"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.costos_margenes",
+            "connections": [],
+            "file_sha256": "515170cf702d1614bf6d1005e6acc6c048fd075ecd94b077d12dc716e72712c9",
+            "helpers": [],
+            "imports": [
+              "core.db",
+              "core.server_registry",
+              "datetime",
+              "decimal",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "costos_margenes"
+            ],
+            "path": "backend/modules/costos_margenes/repository_precios.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "515170cf702d1614bf6d1005e6acc6c048fd075ecd94b077d12dc716e72712c9",
+            "size_bytes": 26553,
+            "symbols": [
+              "_generar_folio",
+              "_get_edarsahub_connection",
+              "_mapear_solicitud",
+              "_registrar_historial",
+              "_safe_decimal",
+              "calcular_simulacion",
+              "cambiar_estatus_solicitud",
+              "crear_solicitud_cambio_precio",
+              "guardar_simulacion",
+              "listar_solicitudes",
+              "obtener_datos_producto_para_simulacion",
+              "obtener_historial_solicitud",
+              "obtener_solicitud"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.costos_margenes",
+            "connections": [],
+            "file_sha256": "d407d01dff1c1f222b55a7c0af393b901285c1be6d181a9ad2b3e320479e808f",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.request_resolver",
+              "core.rbac_helper_sql",
+              "core.rbac_sql.service",
+              "core.security",
+              "csv",
+              "datetime",
+              "fastapi",
+              "fastapi.responses",
+              "io",
+              "logging",
+              "math",
+              "modules.costos_margenes.configuracion_repository",
+              "modules.costos_margenes.reglas_margen_service",
+              "modules.costos_margenes.repository",
+              "modules.costos_margenes.schemas",
+              "typing"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "configuracion_repository",
+              "configuracion_usuario",
+              "costos_margenes"
+            ],
+            "path": "backend/modules/costos_margenes/routes.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [
+              "/configuracion/usuario",
+              "/exportar",
+              "/familias",
+              "/productos",
+              "/productos/{producto_id}/insumos",
+              "/productos/{producto_id}/receta",
+              "/resumen",
+              "/subfamilias",
+              "/sync-status",
+              "/unidades-negocio"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "d407d01dff1c1f222b55a7c0af393b901285c1be6d181a9ad2b3e320479e808f",
+            "size_bytes": 45509,
+            "symbols": [
+              "_check_admin_or_comercial",
+              "_contar_productos_margen_bajo_canonico",
+              "_fetch_productos",
+              "_get_sql_usuario_id",
+              "_normalize_unit_selector",
+              "_resolve_configuracion_efectiva",
+              "_resolve_receta_servidor_filtro",
+              "_resolve_servidor_filtro",
+              "_resolver_margen_efectivo_productos",
+              "_verify_costos_margenes_access",
+              "actualizar_configuracion_personal",
+              "exportar_productos_csv",
+              "listar_familias",
+              "listar_productos",
+              "listar_subfamilias",
+              "listar_unidades_negocio",
+              "obtener_insumos_producto",
+              "obtener_receta_producto",
+              "obtener_resumen",
+              "obtener_sync_status"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.costos_margenes",
+            "connections": [],
+            "file_sha256": "75ac830b51913c6254692be5b8b1c8e74e6ba84fce77222bc9d0754ecc5e9023",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.rbac_helper_sql",
+              "core.security",
+              "core.unidades_service",
+              "fastapi",
+              "math",
+              "modules.costos_margenes.repository_precios",
+              "modules.costos_margenes.routes",
+              "modules.costos_margenes.schemas_precios",
+              "typing"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "costos_margenes"
+            ],
+            "path": "backend/modules/costos_margenes/routes_precios.py",
+            "rbac_contracts": [
+              "Usuario_Roles",
+              "get_current_user"
+            ],
+            "routes": [
+              "/simulacion",
+              "/solicitudes-precio",
+              "/solicitudes-precio/{solicitud_id}",
+              "/solicitudes-precio/{solicitud_id}/aplicar",
+              "/solicitudes-precio/{solicitud_id}/aprobar",
+              "/solicitudes-precio/{solicitud_id}/cancelar",
+              "/solicitudes-precio/{solicitud_id}/enviar",
+              "/solicitudes-precio/{solicitud_id}/historial",
+              "/solicitudes-precio/{solicitud_id}/rechazar"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "75ac830b51913c6254692be5b8b1c8e74e6ba84fce77222bc9d0754ecc5e9023",
+            "size_bytes": 31103,
+            "symbols": [
+              "_assert_solicitud_scope",
+              "_get_acciones_disponibles",
+              "_get_user_permissions",
+              "_require_permission",
+              "_resolve_precio_scope",
+              "aplicar_solicitud",
+              "aprobar_solicitud",
+              "cancelar_solicitud",
+              "crear_solicitud",
+              "enviar_solicitud",
+              "listar_solicitudes_precio",
+              "obtener_historial",
+              "obtener_solicitud_precio",
+              "rechazar_solicitud",
+              "simular_precio"
+            ],
+            "tables_referenced": [
+              "Usuario_Roles"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.costos_margenes",
+            "connections": [],
+            "file_sha256": "8ff16c1154f5c88502c87e44a40d4890d5596a766b7533a6c119962b7f4a6edd",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "datetime",
+              "decimal",
+              "enum",
+              "pydantic",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "costos_margenes"
+            ],
+            "path": "backend/modules/costos_margenes/schemas.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "8ff16c1154f5c88502c87e44a40d4890d5596a766b7533a6c119962b7f4a6edd",
+            "size_bytes": 7627,
+            "symbols": [
+              "ComponenteReceta",
+              "Config",
+              "ConfiguracionCostosMargenesUsuarioPatch",
+              "ConteoPorServidor",
+              "ConteoPorSistema",
+              "ConteoTabla",
+              "CostosMargenesResumen",
+              "EstadoImpuesto",
+              "InsumoConsolidado",
+              "InsumosProductoResponse",
+              "ProductoCostoMargen",
+              "ProductosListResponse",
+              "RecetaExpandida",
+              "SourceType",
+              "SyncStatusResponse",
+              "TipoComponente"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.costos_margenes",
+            "connections": [],
+            "file_sha256": "4ae3bcb2afdc3082546b30d2c92f56f013a6f70a517fd07ddf5e2a05338f97a9",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "datetime",
+              "decimal",
+              "enum",
+              "pydantic",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "costos_margenes"
+            ],
+            "path": "backend/modules/costos_margenes/schemas_precios.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "4ae3bcb2afdc3082546b30d2c92f56f013a6f70a517fd07ddf5e2a05338f97a9",
+            "size_bytes": 7907,
+            "symbols": [
+              "AccionSolicitud",
+              "AccionSolicitudRequest",
+              "AccionSolicitudResponse",
+              "EstatusSolicitud",
+              "HistorialSolicitudItem",
+              "HistorialSolicitudResponse",
+              "RecomendacionPrecio",
+              "SimulacionPrecioRequest",
+              "SimulacionPrecioResponse",
+              "SolicitudCambioPrecioCreate",
+              "SolicitudCambioPrecioListItem",
+              "SolicitudCambioPrecioResponse",
+              "SolicitudCambioPrecioUpdate",
+              "SolicitudesListResponse"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "b676b92f310bbdcd26aa7eb728f14be8aef259e8e2b88b1c69552bef4d3c405b",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "costos_margenes"
+            ],
+            "path": "frontend/src/pages/comercial/CostosMargenes.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "b676b92f310bbdcd26aa7eb728f14be8aef259e8e2b88b1c69552bef4d3c405b",
+            "size_bytes": 172900,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "cf754d3a8026e1752ca19d050a85dc4f0494b152de3657d5532cac96af84660a",
+            "helpers": [],
+            "imports": [
+              "json",
+              "os",
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "costos_margenes"
+            ],
+            "path": "backend/tests/test_bos_v1_gate_c_functional_coverage_certification.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "cf754d3a8026e1752ca19d050a85dc4f0494b152de3657d5532cac96af84660a",
+            "size_bytes": 3898,
+            "symbols": [
+              "build_matrix",
+              "certified_results",
+              "repository_corpus",
+              "test_gate_c_existing_coverage_is_complete"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "pymongo"
+            ],
+            "file_sha256": "b4e10f69dab4fc630787115c198adcc6fc9796b0a17858bd65e93eee5d3af114",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "costos_margenes"
+            ],
+            "path": "backend/tests/test_catalogos_matriz_autorizacion_admin_contract.py",
+            "rbac_contracts": [
+              "Usuario_Roles",
+              "Usuario_RolesContexto"
+            ],
+            "routes": [
+              "/autorizaciones/catalogos",
+              "/autorizaciones/matriz/{matriz_autorizacion_id}",
+              "/autorizaciones/tipos/{tipo_autorizacion_id}/matriz"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "b4e10f69dab4fc630787115c198adcc6fc9796b0a17858bd65e93eee5d3af114",
+            "size_bytes": 5487,
+            "symbols": [
+              "_routes",
+              "_schemas",
+              "test_matrix_admin_does_not_use_legacy_admin_bypass",
+              "test_matrix_admin_permission_is_not_unrelated_domain_permission",
+              "test_matrix_admin_requires_explicit_seguridad_configurar",
+              "test_matrix_queries_are_parameterized_for_ids",
+              "test_matrix_read_endpoint_exists",
+              "test_matrix_read_endpoints_remain_read_only",
+              "test_matrix_selector_catalog_endpoint_exists",
+              "test_matrix_selector_endpoint_remains_read_only",
+              "test_matrix_write_does_not_use_mongodb",
+              "test_matrix_write_endpoints_exist",
+              "test_matrix_write_endpoints_require_explicit_permission",
+              "test_matrix_write_is_transactional",
+              "test_matrix_write_uses_parameterized_sql",
+              "test_matrix_write_validates_range_overlap",
+              "test_matrix_write_validates_user_role_compatibility",
+              "test_no_new_authorization_source_of_truth_created",
+              "test_routes_compile_as_python",
+              "test_tipo_autorizacion_schema_does_not_expose_legacy_columns",
+              "test_tipo_autorizacion_schema_uses_current_canonical_columns"
+            ],
+            "tables_referenced": [
+              "Usuario_Acciones",
+              "Usuario_Catalogo",
+              "Usuario_MatrizAutorizacion",
+              "Usuario_Modulos",
+              "Usuario_Roles",
+              "Usuario_RolesContexto"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "24e80a15c604b2aedf5809c38cafa03eb116dd9f24e404a1f3780813e1707cb2",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "costos_margenes"
+            ],
+            "path": "backend/tests/test_comercial_pricing_guardrails.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "24e80a15c604b2aedf5809c38cafa03eb116dd9f24e404a1f3780813e1707cb2",
+            "size_bytes": 3823,
+            "symbols": [
+              "_source",
+              "test_comercial_ui_no_pinta_ticket_como_pax_promedio",
+              "test_costos_margenes_configuracion_personal_ui_usa_contratos_canonicos",
+              "test_costos_margenes_ui_uses_effective_margin_and_has_no_fixed_margin_thresholds",
+              "test_dashboard_ejecutivo_ui_usa_consumo_pax_y_ventas_totales",
+              "test_precios_sugeridos_routes_exigen_usuario_y_permiso_rbac",
+              "test_precios_sugeridos_service_parametriza_inputs_y_no_regresa_bug_orden"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "3a41fee5f854c938bd78516e4ee7d95e441d4e13f604758f76f7a775889ef224",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "modules.costos_margenes.routes",
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "costos_margenes"
+            ],
+            "path": "backend/tests/test_costos_margenes_catalogo_server_scope.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "3a41fee5f854c938bd78516e4ee7d95e441d4e13f604758f76f7a775889ef224",
+            "size_bytes": 3456,
+            "symbols": [
+              "_get_fn",
+              "test_catalogo_conserva_server_scope",
+              "test_catalogo_no_filtra_empresa_legacy",
+              "test_catalogo_no_filtra_unidad_legacy",
+              "test_contexto_unidad_sigue_en_firma",
+              "test_familias_y_subfamilias_no_filtran_unidad_legacy_y_exigen_activo",
+              "test_resumen_corporativo_filtra_insumos_y_recetas_activos",
+              "test_route_resuelve_server_desde_unidad",
+              "test_todas_las_unidades_sentinels_no_disparan_409"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "34960573b16a5219a798cc0b7ce94dfdad08502ec531105e38ede02817430265",
+            "helpers": [],
+            "imports": [
+              "modules.costos_margenes"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "configuracion_repository",
+              "costos_margenes"
+            ],
+            "path": "backend/tests/test_costos_margenes_configuracion_repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "34960573b16a5219a798cc0b7ce94dfdad08502ec531105e38ede02817430265",
+            "size_bytes": 3087,
+            "symbols": [
+              "test_empresa_no_resuelta_falla_cerrado",
+              "test_null_no_inventa_default",
+              "test_precedencia_usuario_unidad_empresa",
+              "test_unidad_es_obligatoria"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "696ce7c75e39b020906056ac1173dd9a574fcab4e04487268d7b67ce531dba18",
+            "helpers": [],
+            "imports": [
+              "modules.costos_margenes"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "configuracion_repository",
+              "configuracion_usuario",
+              "costos_margenes"
+            ],
+            "path": "backend/tests/test_costos_margenes_configuracion_usuario_write.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "696ce7c75e39b020906056ac1173dd9a574fcab4e04487268d7b67ce531dba18",
+            "size_bytes": 7266,
+            "symbols": [
+              "ErrorCursor",
+              "FakeConnection",
+              "FakeCursor",
+              "__init__",
+              "close",
+              "commit",
+              "cursor",
+              "execute",
+              "fetchone",
+              "rollback",
+              "test_insert_nuevo_usuario",
+              "test_null_explicito_elimina_override",
+              "test_patch_omitido_conserva_estado_leido_en_misma_transaccion",
+              "test_writer_rechaza_campos_no_permitidos",
+              "test_writer_rechaza_usuario_bool",
+              "test_writer_rollback_ante_error"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "1252d00c10a29da61a90a0e4792dcccea2240deb2a503e43ebcf474c8ca23061",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "importlib",
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "configuracion_repository",
+              "costos_margenes"
+            ],
+            "path": "backend/tests/test_costos_margenes_domain_ownership.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "1252d00c10a29da61a90a0e4792dcccea2240deb2a503e43ebcf474c8ca23061",
+            "size_bytes": 3807,
+            "symbols": [
+              "_imports",
+              "test_comercial_repository_es_solo_adaptador",
+              "test_comercial_service_es_solo_adaptador",
+              "test_costos_no_depende_de_comercial",
+              "test_import_canonical_service",
+              "test_lazy_router_compatibility",
+              "test_legacy_service_path_sigue_funcionando",
+              "test_repository_canonico_esta_en_costos",
+              "test_service_canonico_esta_en_costos"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "1fbfd46d72f933f4d2b6116ee0c3f154f4ef9ffa46b48abba9d5710e7edc8a1b",
+            "helpers": [],
+            "imports": [
+              "fastapi",
+              "modules.costos_margenes",
+              "modules.costos_margenes.schemas",
+              "pytest",
+              "types"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "configuracion_usuario",
+              "costos_margenes"
+            ],
+            "path": "backend/tests/test_costos_margenes_endpoint_config_usuario_rbac.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "1fbfd46d72f933f4d2b6116ee0c3f154f4ef9ffa46b48abba9d5710e7edc8a1b",
+            "size_bytes": 10046,
+            "symbols": [
+              "_allowed_scope",
+              "_user",
+              "denied_scope",
+              "deny",
+              "fake_resolver",
+              "fake_scope",
+              "fake_verify",
+              "fake_writer",
+              "test_autorizado_llega_writer_y_resolver",
+              "test_endpoint_registrado_exactamente_una_vez",
+              "test_fuera_alcance_no_llega_writer",
+              "test_null_explicito_llega_writer",
+              "test_payload_vacio_no_llega_writer",
+              "test_schema_no_admite_identidad_ni_scope",
+              "test_sin_configurar_no_llega_writer",
+              "test_sin_identidad_sql_no_llega_writer"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "8db5ed2dbff6ea0ba2730ea9fc7b97fb48996d385d225ed886e8839e9490562c",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "costos_margenes"
+            ],
+            "path": "backend/tests/test_costos_margenes_formula_canonica.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "8db5ed2dbff6ea0ba2730ea9fc7b97fb48996d385d225ed886e8839e9490562c",
+            "size_bytes": 1432,
+            "symbols": [
+              "_source",
+              "test_costo_receta_suma_solo_componentes_activos",
+              "test_margen_runtime_usa_precio_sin_impuestos",
+              "test_numero_insumos_cuenta_solo_componentes_activos",
+              "test_precio_base_no_positivo_no_genera_margen",
+              "test_receta_real_exige_componente_activo",
+              "test_repository_no_aplica_umbral_paralelo_margen_bajo"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "2cba57b657944f2e30a7e2702bc70bdb8f604179d01472ad667e3d6d7aba8eb3",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "costos_margenes"
+            ],
+            "path": "backend/tests/test_costos_margenes_listado_margen_atomico.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "2cba57b657944f2e30a7e2702bc70bdb8f604179d01472ad667e3d6d7aba8eb3",
+            "size_bytes": 2757,
+            "symbols": [
+              "_fn",
+              "test_contexto_clasificacion",
+              "test_schema_atomico",
+              "test_umbral_20_fuera_del_listado",
+              "test_umbral_fuera_repository_listado",
+              "test_usuario_canonico_en_listado"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "a18cc2f99c497f680ed550d93e2e96222abb5125085ef9cf3e7ccd5e7afc44ba",
+            "helpers": [],
+            "imports": [
+              "decimal",
+              "modules.costos_margenes.redondeo",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "costos_margenes"
+            ],
+            "path": "backend/tests/test_costos_margenes_redondeo.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a18cc2f99c497f680ed550d93e2e96222abb5125085ef9cf3e7ccd5e7afc44ba",
+            "size_bytes": 2459,
+            "symbols": [
+              "test_hacia_abajo",
+              "test_hacia_arriba",
+              "test_mas_cercano_usa_half_up",
+              "test_preserva_decimal_sin_float_binario",
+              "test_rechaza_metodo_desconocido",
+              "test_rechaza_multiplo_no_positivo",
+              "test_rechaza_valores_invalidos"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "d036083382d0303894191178e87cee1b9fccd05c4d8b1bc2e478bb77d282d474",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "pathlib"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "costos_margenes"
+            ],
+            "path": "backend/tests/test_costos_margenes_resumen_canonico.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "d036083382d0303894191178e87cee1b9fccd05c4d8b1bc2e478bb77d282d474",
+            "size_bytes": 1937,
+            "symbols": [
+              "_summary_source",
+              "test_summary_cost_is_active_recipe_sum",
+              "test_summary_margin_uses_price_without_tax",
+              "test_summary_nonpositive_base_is_not_margin_calculable",
+              "test_summary_only_active_products",
+              "test_summary_recipe_is_active_detail",
+              "test_summary_uses_same_mpro_commercial_filters"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "a1f584510cda0d9759da07e2c751c8435a3ca7eddfdbff21e8fb85f59902dccd",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "costos_margenes"
+            ],
+            "path": "backend/tests/test_costos_margenes_resumen_margen_bajo_canonico.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a1f584510cda0d9759da07e2c751c8435a3ca7eddfdbff21e8fb85f59902dccd",
+            "size_bytes": 2449,
+            "symbols": [
+              "_function",
+              "test_contador_compara_real_con_efectivo",
+              "test_contador_pagina",
+              "test_helper_delega_al_resolver_batch",
+              "test_no_existe_umbral_legacy_20",
+              "test_productos_y_resumen_comparten_helper",
+              "test_sin_categorias_comerciales_hardcodeadas"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "7da47b7ce395fe45044a025d9c98bd706416a514d6aa749fe65a1cbe9a04fe2e",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "configuracion_repository",
+              "costos_margenes"
+            ],
+            "path": "backend/tests/test_costos_margenes_routes_config_efectiva.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "7da47b7ce395fe45044a025d9c98bd706416a514d6aa749fe65a1cbe9a04fe2e",
+            "size_bytes": 1867,
+            "symbols": [
+              "_function",
+              "_source",
+              "_tree",
+              "test_helper_usa_usuario_sql_y_unidad_canonica",
+              "test_importa_resolver_configuracion_efectiva",
+              "test_listar_productos_conserva_unidad_pk",
+              "test_routes_no_descarta_unidad_pk"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "0acae6509c90503851601325381125f4b33f2237579cf355cf2511749bd2ca3f",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "configuracion_usuario",
+              "costos_margenes"
+            ],
+            "path": "backend/tests/test_costos_margenes_routes_configuracion_usuario_write.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/configuracion/usuario"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "0acae6509c90503851601325381125f4b33f2237579cf355cf2511749bd2ca3f",
+            "size_bytes": 2490,
+            "symbols": [
+              "_function",
+              "_source",
+              "test_endpoint_exige_configurar",
+              "test_endpoint_scope_usa_mismo_permiso_configurar",
+              "test_endpoint_write_existe",
+              "test_patch_distingue_omitido_de_null",
+              "test_respuesta_usa_resolver_autoritativo",
+              "test_usuario_no_viene_del_payload"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "3213f573abbc8ca017b8e150e5d11f5ee5daeaddff697a4ff27673a5815e5497",
+            "helpers": [],
+            "imports": [
+              "fastapi",
+              "modules.costos_margenes",
+              "modules.costos_margenes.schemas_precios",
+              "pytest",
+              "types"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "costos_margenes"
+            ],
+            "path": "backend/tests/test_fin_margenes_rbac_gate3.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "3213f573abbc8ca017b8e150e5d11f5ee5daeaddff697a4ff27673a5815e5497",
+            "size_bytes": 3204,
+            "symbols": [
+              "forbidden_repository_call",
+              "forbidden_writer",
+              "resolve_different_authorized_server",
+              "test_price_mutation_endpoints_deny_sales_role_before_repository_access",
+              "test_price_request_scope_mismatch_denied_before_status_writer"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "51c570882dabbbcd83e9274578f4a4bf82f698d919c09ff89fe908e5657199e7",
+            "helpers": [],
+            "imports": [
+              "core.rbac_helper_sql",
+              "dotenv",
+              "modules.costos_margenes.routes",
+              "modules.costos_margenes.routes_precios",
+              "os",
+              "re"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "costos_margenes"
+            ],
+            "path": "backend/tests/test_p2_rbac_sql_y_tablero_fallback.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "51c570882dabbbcd83e9274578f4a4bf82f698d919c09ff89fe908e5657199e7",
+            "size_bytes": 4660,
+            "symbols": [
+              "test_costos_margenes_check_admin_or_comercial",
+              "test_costos_margenes_lectura_comercial_canonica",
+              "test_costos_margenes_precios_admin_todos_permisos",
+              "test_costos_margenes_precios_tiers_canonicos",
+              "test_es_admin_admite_admin_y_superadmin",
+              "test_es_superadmin_nombre_y_codigo",
+              "test_tablero_fallback_sin_cifras_hardcodeadas"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "4f8bf906c505225316465a2ecb6eccab06fc91a6397c3d946ede37f859eae97c",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "pathlib",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "costos_margenes"
+            ],
+            "path": "backend/tests/test_precios_sugeridos_redondeo_canonico.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "4f8bf906c505225316465a2ecb6eccab06fc91a6397c3d946ede37f859eae97c",
+            "size_bytes": 2845,
+            "symbols": [
+              "_function_source",
+              "_source",
+              "test_no_default_redondeo_en_signature",
+              "test_no_quedan_round5_en_motor",
+              "test_redondeo_no_reintroduce_margen_legacy",
+              "test_router_resuelve_configuracion_efectiva",
+              "test_service_recibe_redondeo_resuelto",
+              "test_service_usa_primitiva_canonica",
+              "test_vinos_rangos_permanece"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "c79ba514aa3d24cfd7a41cd2205b2d15d5f6f07e8e0c6a5b906a136d4ce07019",
+            "helpers": [],
+            "imports": [
+              "datetime",
+              "modules.costos_margenes",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "costos_margenes"
+            ],
+            "path": "backend/tests/test_reglas_margen_creacion_productoid_canonico.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "c79ba514aa3d24cfd7a41cd2205b2d15d5f6f07e8e0c6a5b906a136d4ce07019",
+            "size_bytes": 12723,
+            "symbols": [
+              "_base_kwargs",
+              "fake_create",
+              "fake_duplicate",
+              "fake_execute",
+              "fake_query",
+              "must_not_create",
+              "no_sql",
+              "test_listar_reglas_expone_productoid_canonico",
+              "test_niveles_no_producto_conservan_entidad_codigo",
+              "test_obtener_regla_expone_productoid_canonico",
+              "test_producto_duplicado_se_evalua_por_productoid",
+              "test_producto_id_inexistente_falla_cerrado",
+              "test_producto_id_valido_se_propaga_a_repository",
+              "test_producto_nuevo_sin_productoid_falla_cerrado",
+              "test_repository_duplicado_producto_usa_productoid",
+              "test_repository_fecha_inicio_explicita_es_parametro",
+              "test_repository_fecha_inicio_omitida_usa_getdate_sql",
+              "test_repository_insert_producto_usa_columna_productoid"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "08b46b01a02cf350c5220b904953429a3ca671ce3025f51587bb600d3e914367",
+            "helpers": [],
+            "imports": [
+              "modules.costos_margenes"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "costos_margenes"
+            ],
+            "path": "backend/tests/test_resolver_margen_batch_canonico_atomico.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "08b46b01a02cf350c5220b904953429a3ca671ce3025f51587bb600d3e914367",
+            "size_bytes": 9517,
+            "symbols": [
+              "_regla_producto",
+              "fake_config",
+              "fake_rules",
+              "test_batch_precarga_reglas_una_vez",
+              "test_batch_vacio_no_consulta",
+              "test_cascada_producto_familia_grupo",
+              "test_clave_legacy_no_contradice_producto_id_poblado",
+              "test_clave_legacy_solo_aplica_sin_producto_id",
+              "test_producto_id_canonico_tiene_prioridad_sobre_clave_legacy",
+              "test_usuario_override_evitar_reglas"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "ca0ac982375c7f89c28bd62940c07074012ec10ded7247ab10e91dd05cd1df65",
+            "helpers": [],
+            "imports": [
+              "modules.costos_margenes"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "costos_margenes"
+            ],
+            "path": "backend/tests/test_resolver_margen_canonico_atomico.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "ca0ac982375c7f89c28bd62940c07074012ec10ded7247ab10e91dd05cd1df65",
+            "size_bytes": 3149,
+            "symbols": [
+              "_sin_regla",
+              "config",
+              "test_empresa_es_ultimo_fallback",
+              "test_producto_corta_cascada",
+              "test_sin_regla_y_sin_config_no_inventa",
+              "test_unidad_es_fallback"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "ea60e72c90f768042dbf522586808a97d05b0bb8e123b4b1d4c10805042237c4",
+            "helpers": [],
+            "imports": [
+              "modules.costos_margenes"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "costos_margenes",
+              "margen_usuario"
+            ],
+            "path": "backend/tests/test_resolver_margen_usuario_canonico_atomico.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "ea60e72c90f768042dbf522586808a97d05b0bb8e123b4b1d4c10805042237c4",
+            "size_bytes": 5614,
+            "symbols": [
+              "regla",
+              "test_empresa_fallback_sin_override_usuario",
+              "test_producto_gana_si_usuario_no_override",
+              "test_sin_usuario_conserva_cascada_negocio",
+              "test_unidad_fallback_sin_override_usuario",
+              "test_usuario_gana_sobre_producto",
+              "test_usuario_sin_unidad_no_se_inventa"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "bbe843e5efbe3bcdd686ab68ffd0c0f0c5560870",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 34,
+          "scanned_files": 1204,
+          "skipped_sensitive": 25
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-09T01:24:46Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
