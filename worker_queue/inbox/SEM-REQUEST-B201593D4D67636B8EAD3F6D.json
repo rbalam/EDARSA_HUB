@@ -1,0 +1,56 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/tests/",
+          "backend/modules/tablajeria/ordenes_service.py",
+          "backend/modules/tablajeria/fase6_service.py",
+          "backend/modules/tablajeria/lote_proveedor_service.py"
+        ],
+        "search_terms": [
+          "test_tablajeria",
+          "genealogia",
+          "lote_proveedor",
+          "peso_kg",
+          "pieza",
+          "cantidad_piezas",
+          "reversa",
+          "rollback",
+          "procesar_cierre_completo",
+          "recepcion",
+          "merma",
+          "trazabilidad"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-B201593D4D67636B8EAD3F6D",
+  "mode": "READ_ONLY",
+  "objective": "BLOQUE P0 integral de aceptacion Compras a Tablajeria: inspeccionar SOLO tests y contratos de captura pieza-lote KG/PZ, rendimientos, genealogia, balances fisicos, reversas, RBAC y cierre costeo/inventario/poliza E2E. Cruzar evidencia existente G1 G2A G2C y SQL audit de cinco objetos, identificar brechas concretas con rutas/casos existentes, no repetir auditorias previas de scripts ni mutar. Entregar matriz de pruebas faltantes por criterio funcional.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "TABLAJERIA",
+    "conflict_domains": [
+      "TABLAJERIA"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
