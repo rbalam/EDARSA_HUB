@@ -1,0 +1,208 @@
+{
+  "base_sha": "a1be2c977e7b20c8ad18e7a2c6e395a629f77207",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-09T06:05:16Z",
+  "execution_base_sha": "a1be2c977e7b20c8ad18e7a2c6e395a629f77207",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-5A887F98C09F9D6D0B96E262",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-09T06:21:47Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "031325236d9745cb0ff735b748ef49aceae2bebaf706c35dc43d6c7f86a978c5",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "copy",
+              "datetime",
+              "fastapi",
+              "fastapi.testclient",
+              "hashlib",
+              "importlib.util",
+              "json",
+              "modules.auth.repository",
+              "modules.worker_ingress",
+              "modules.worker_mcp",
+              "pathlib",
+              "pytest",
+              "shutil",
+              "subprocess",
+              "sys",
+              "threading",
+              "tools.mirror_sync",
+              "tools.mirror_sync.gate_chain_controller",
+              "tools.mirror_sync.worker_result_reader",
+              "types"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "logistica",
+              "logistics",
+              "multimodal"
+            ],
+            "path": "backend/tests/test_worker_authorization_consent_bridge_g1.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "031325236d9745cb0ff735b748ef49aceae2bebaf706c35dc43d6c7f86a978c5",
+            "size_bytes": 138073,
+            "symbols": [
+              "_bootstrap_real_worker_env",
+              "_commit_file",
+              "_consent_request_payload",
+              "_enqueue_from_remote_inbox",
+              "_fake_dual_non_super",
+              "_fake_dual_ricardo",
+              "_fake_human_dual",
+              "_human_actor",
+              "_init_git_repo",
+              "_make_req",
+              "_materialize_signed_pkg",
+              "_mount_oauth_client",
+              "_run_approve",
+              "_run_create",
+              "_run_mat",
+              "_run_tampered",
+              "_sample_aap06c2_3gate_package",
+              "_sample_signed_gate_package",
+              "_setup_queue",
+              "_sync_mirror_and_certify_result",
+              "commit",
+              "commit_change",
+              "fake_submit",
+              "inspect",
+              "inspect_lineage",
+              "inspect_proof",
+              "read_result",
+              "resolve_proof_identity",
+              "revalidate_at",
+              "test_aap06c1_individual_consent_digest_compatibility_and_deterministic_package_digest",
+              "test_aap06c1_signed_package_e2e_html_review_persistence_recovery_and_materialization",
+              "test_aap06c1_signed_package_negative_security_matrix",
+              "test_aap06c2_dispatcher_exact_signed_action_content_positive_and_negative",
+              "test_aap06c2_p4_p5_p6_sequential_signed_package_e2e_and_negative_matrix",
+              "test_aap06c2_real_3gate_chain_publisher_dispatcher_result_reader_e2e",
+              "test_aap06c2_signed_lineage_commit_order_and_external_drift",
+              "test_auth_rbac_p0_b_exact_context_ownership",
+              "test_concurrency_and_idempotency_across_request_approval_and_materialization",
+              "test_crm_g1_and_compras_sync_consent_bridge_validation_without_business_changes",
+              "test_legitimate_e2e_consent_bridge_oauth_mcp_and_6_tools_preserved",
+              "test_logistics_gate4b_exact_context_ownership",
+              "test_negative_impersonation_self_authorization_and_insufficient_rbac",
+              "test_negative_invalid_signature_expiration_replay_scope_tampering_and_production",
+              "test_scope_aware_head_drift_preserves_exact_scope",
+              "test_sec_rbac_untrusted_prompt_filter_intact_and_exact_sanitized_diagnostic",
+              "test_sql_connections_8of10_exact_context_ownership"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "1f9ae86d22aafaaf59485b1c0be46c77841976df550968ffd3142acf19cece3b",
+            "helpers": [],
+            "imports": [
+              "modules.worker_ingress",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "logistica",
+              "logistics",
+              "multimodal"
+            ],
+            "path": "backend/tests/test_worker_communications_gate5d_migration_path_ownership.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "1f9ae86d22aafaaf59485b1c0be46c77841976df550968ffd3142acf19cece3b",
+            "size_bytes": 3811,
+            "symbols": [
+              "test_conexiones_comunicaciones_audit_exact_readonly_scope",
+              "test_gate5d_migration_ownership_is_exact_and_domain_bounded",
+              "test_no_wildcard_or_neighboring_migration_path_is_owned",
+              "test_other_domains_cannot_mutate_gate5d_migration_paths"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "readonly_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "ef9ef1930be9292eebbf0225642712f04c590329a6c5ea81af5fbd5194b6e33d",
+            "helpers": [
+              "readonly_sql_connection"
+            ],
+            "imports": [
+              "__future__",
+              "importlib.util",
+              "pathlib",
+              "tools.mirror_sync"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "logistics"
+            ],
+            "path": "backend/tests/test_worker_repository_contract_audit.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/fleet",
+              "/route/{i:03d}"
+            ],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "ef9ef1930be9292eebbf0225642712f04c590329a6c5ea81af5fbd5194b6e33d",
+            "size_bytes": 5612,
+            "symbols": [
+              "_load",
+              "test_bridge_accepts_repository_audit_only_inside_read_only",
+              "test_large_repository_entry_respects_canonical_evidence_limit",
+              "test_publisher_certifies_repository_evidence",
+              "test_repository_audit_is_deterministic_and_structured",
+              "test_repository_audit_rejects_path_escape"
+            ],
+            "tables_referenced": [
+              "Inventario_Almacenes"
+            ]
+          }
+        ],
+        "head_sha": "a1be2c977e7b20c8ad18e7a2c6e395a629f77207",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 3,
+          "scanned_files": 834,
+          "skipped_sensitive": 47
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-09T06:05:15Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
