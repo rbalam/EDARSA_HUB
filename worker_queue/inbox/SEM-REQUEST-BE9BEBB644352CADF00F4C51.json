@@ -1,0 +1,56 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "backend/modules/api_connections/universal_test_routes.py",
+          "backend/modules/api_connections/routes.py",
+          "backend/core/connections/rbac_explicit_permission_repository.py",
+          "backend/core/connections/operational_scope.py",
+          "backend/tests/test_servers_crud_explicit_rbac_contract.py"
+        ],
+        "search_terms": [
+          "SERVIDORES",
+          "EJECUTAR",
+          "RBAC",
+          "permission",
+          "validate_server_access_unified",
+          "test_connection",
+          "empresa_id",
+          "sucursal",
+          "fail_closed",
+          "CORE",
+          "HTTPException"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-BE9BEBB644352CADF00F4C51",
+  "mode": "READ_ONLY",
+  "objective": "BLOQUE B2 - SERVIDORES UNIVERSALES - VERIFICACION NO REPETIDA DEL CIERRE SEC_RBAC API_LOCAL: inspeccionar rutas reales de prueba conectividad, ejecución y sincronización, empresa/sucursal, permisos explícitos de SERVIDORES, RLS/CORE, política no-LIVE, fuga de secretos y respuesta 403 fail-closed; vincular conclusiones al handoff existente HO-CONEXIONESCOMU-SECRBAC-92A7F066EC367426 sin rehacer los Gates anteriores de salud/UX. READ_ONLY sin probar conexiones ni DML SQL.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
