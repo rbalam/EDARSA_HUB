@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/modules/",
+          "frontend/src/"
+        ],
+        "search_terms": [
+          "cavas_corporativas",
+          "CavasCorporativasService",
+          "evaluate_for_identity",
+          "record_applied_benefit",
+          "CavasCorporativas_AplicacionesBeneficio"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-36EB50B13C787492E327CCFC",
+  "mode": "READ_ONLY",
+  "objective": "Identificar contratos de integración existentes entre Cavas Corporativas y dominios POS/CRM/reservas; localizar consumidores del motor B2B y referencias canónicas, sin modificar código ni repetir auditoría interna Gate 9/10A.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CAVAS_CORPORATIVAS",
+    "conflict_domains": [
+      "CAVAS_CORPORATIVAS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
