@@ -1,0 +1,241 @@
+{
+  "base_sha": "23c5a3a42bb77e4d5b2286efa4d123addade5432",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-09T01:12:03Z",
+  "execution_base_sha": "23c5a3a42bb77e4d5b2286efa4d123addade5432",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-5B8ADD8821077FD4955B3DDA",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-09T01:12:08Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.tablajeria",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "1e2c44c15ae605370557ad46435f447ad4eedc8152df775e80c2607fa4abbfe6",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "core.config.edarsahub_config",
+              "core.corporate_filters.service",
+              "core.sql_first.db",
+              "core.unidades_service",
+              "dataclasses",
+              "datetime",
+              "decimal",
+              "enum",
+              "json",
+              "logging",
+              "os",
+              "pymssql",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "empresa_id",
+              "origen",
+              "resolve",
+              "unidadesservice"
+            ],
+            "path": "backend/modules/tablajeria/fase6_service.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "1e2c44c15ae605370557ad46435f447ad4eedc8152df775e80c2607fa4abbfe6",
+            "size_bytes": 51397,
+            "symbols": [
+              "ConfigContable",
+              "EstatusPoliza",
+              "TablajeriaFase6Service",
+              "TipoMovimiento",
+              "TipoPoliza",
+              "__init__",
+              "_asignar_costos_mixtos",
+              "_decimal_money",
+              "_fetch_existing_costeo",
+              "_fetch_existing_inventory_movements",
+              "_fetch_existing_poliza",
+              "_fetch_poliza_asientos",
+              "_get_connection",
+              "_now_utc",
+              "_validar_balance_asientos",
+              "afectar_inventario_orden",
+              "calcular_costeo_orden",
+              "generar_poliza_produccion",
+              "get_tablajeria_fase6_service",
+              "guardar_config_contable",
+              "movement_type",
+              "obtener_config_contable",
+              "post_movement",
+              "procesar_cierre_completo",
+              "resolve_product"
+            ],
+            "tables_referenced": [
+              "Inventario_Almacenes",
+              "Inventario_Existencias",
+              "Inventario_Movimientos",
+              "Inventario_MovimientosDetalle",
+              "Inventario_TipoMovimiento",
+              "Operaciones_Tablaje_Ordenes",
+              "Producto_Catalogo",
+              "Producto_MapeoOrigen",
+              "Sistema_Empresas",
+              "Tablajeria_CosteoDetalle",
+              "Tablajeria_CosteoProduccion",
+              "Unidades_Negocio"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.tablajeria",
+            "connections": [],
+            "file_sha256": "d0d29c63d5b2ddf7f9ecd04ad7409152ddd723314f35ea921343019bbf523976",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "datetime",
+              "decimal",
+              "enum",
+              "pydantic",
+              "typing"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "cienfuegos",
+              "empresa_id",
+              "origen",
+              "unidad_negocio",
+              "unidadesservice"
+            ],
+            "path": "backend/modules/tablajeria/schemas.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "d0d29c63d5b2ddf7f9ecd04ad7409152ddd723314f35ea921343019bbf523976",
+            "size_bytes": 10849,
+            "symbols": [
+              "Config",
+              "EstatusOrden",
+              "EstatusPlantilla",
+              "LonjaDisponible",
+              "MPROReceta",
+              "MPROSubgrupoInsumo",
+              "MPROSucursal",
+              "Orden",
+              "OrdenCapturaDirectaCreate",
+              "OrdenCreate",
+              "OrdenDetalle",
+              "OrdenDetalleBase",
+              "OrdenDetalleCreate",
+              "OrdenUpdate",
+              "OrigenPlantilla",
+              "Plantilla",
+              "PlantillaBase",
+              "PlantillaCreate",
+              "PlantillaDetalle",
+              "PlantillaDetalleBase",
+              "PlantillaDetalleCreate",
+              "PlantillaDuplicateRequest",
+              "PlantillaUpdate",
+              "ReglaCosteo",
+              "SyncRequest",
+              "SyncResult",
+              "TipoDerivado",
+              "TipoMerma"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.tablajeria",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "f50000cc73a91b015d292dbec1464c90d917cde9b1cc359a760aef9f0e736c86",
+            "helpers": [],
+            "imports": [
+              "core.config.edarsahub_config",
+              "core.sql_first.connection_factory",
+              "datetime",
+              "decimal",
+              "hashlib",
+              "json",
+              "logging",
+              "os",
+              "schemas",
+              "typing",
+              "uuid",
+              "zoneinfo"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "cienfuegos",
+              "empresa_id",
+              "origen"
+            ],
+            "path": "backend/modules/tablajeria/sync_service.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "f50000cc73a91b015d292dbec1464c90d917cde9b1cc359a760aef9f0e736c86",
+            "size_bytes": 24847,
+            "symbols": [
+              "TablajeriaSyncService",
+              "__init__",
+              "_actualizar_plantilla_mpro",
+              "_generate_hash",
+              "_get_hub_connection",
+              "_get_servidor_config",
+              "_insertar_plantilla_mpro",
+              "_mapear_empresa_mpro",
+              "_now_utc",
+              "_procesar_plantilla_mpro",
+              "_registrar_sync_log",
+              "_sync_cienfuegos",
+              "_sync_mpro",
+              "_sync_mpro_plantillas",
+              "_today_mexico",
+              "sync_servidor"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "23c5a3a42bb77e4d5b2286efa4d123addade5432",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 3,
+          "scanned_files": 3,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-09T01:12:03Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
