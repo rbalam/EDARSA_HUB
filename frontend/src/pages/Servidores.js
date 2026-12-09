@@ -2424,6 +2424,20 @@ const Servidores = () => {
                       </span>
                     </div>
                     
+                    {/* Salud historica desde la misma fachada canonica SQL; no ejecuta pruebas. */}
+                    <div className="pt-2 border-t border-zinc-100 text-xs text-zinc-600" data-testid="api-connection-health-evidence">
+                      <p>Salud registrada: {apiConn.health?.has_evidence === true ? (apiConn.health.status || 'Desconocida') : 'Sin evidencia'}</p>
+                      {apiConn.health?.has_evidence === true && (
+                        <div className="space-y-1 mt-1">
+                          <p>Última prueba: {apiConn.health.last_test_utc || apiConn.health.last_check || 'Sin registro'}</p>
+                          <p>Latencia: {apiConn.health.latency_ms == null ? 'Sin registro' : String(apiConn.health.latency_ms) + ' ms'}</p>
+                          <p>Último sync: {apiConn.health.last_sync_utc || 'Sin registro'}</p>
+                          <p>Último sync exitoso: {apiConn.health.last_successful_sync_utc || 'Sin registro'}</p>
+                          {apiConn.health.last_error_code && <p>Código error: {String(apiConn.health.last_error_code)}</p>}
+                        </div>
+                      )}
+                      <p className="text-zinc-400">Evidencia histórica; no es prueba en vivo.</p>
+                    </div>
                     <div className="pt-2 border-t border-zinc-100">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs text-zinc-500">Homologación:</span>
