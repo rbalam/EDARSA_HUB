@@ -1,0 +1,384 @@
+{
+  "base_sha": "16d6415e4ce659637f4b744a960489c9f7d01201",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-09T23:24:24Z",
+  "execution_base_sha": "16d6415e4ce659637f4b744a960489c9f7d01201",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-B0515CF3EB9A2CA142ECFD68",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-09T23:24:48Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "62e91098ee1847e5006f4e67b9cbb7af0bc801caa3e89b2343c743abfd3508fe",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "netpay"
+            ],
+            "matched_terms": [
+              "inventarios",
+              "reportes",
+              "workflow"
+            ],
+            "path": "frontend/src/config/enterpriseMenuConfig.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "62e91098ee1847e5006f4e67b9cbb7af0bc801caa3e89b2343c743abfd3508fe",
+            "size_bytes": 14425,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "de7c66fde9439c93f52b8c4371565de776b095f267e868fef2720ee60932c4c6",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "inventarios"
+            ],
+            "path": "frontend/src/components/navigation/EnterpriseNavigationMenu.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "de7c66fde9439c93f52b8c4371565de776b095f267e868fef2720ee60932c4c6",
+            "size_bytes": 23710,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "a047c3e55431943a0a40579435b650628d0b19cda1425cb10348bc55f5148bc2",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "inventarios",
+              "operativodashboard",
+              "workflow"
+            ],
+            "path": "frontend/src/components/fase2_operativo/OperativoDashboard.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a047c3e55431943a0a40579435b650628d0b19cda1425cb10348bc55f5148bc2",
+            "size_bytes": 14776,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "99eec43d9d31ccd9df2ae2005cfa5d36f205d64afb2f1d0cfc217633128f75a0",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "justificacion"
+            ],
+            "path": "frontend/src/components/fase2_operativo/TareaList.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "99eec43d9d31ccd9df2ae2005cfa5d36f205d64afb2f1d0cfc217633128f75a0",
+            "size_bytes": 8808,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "4e097b9e4441da9db41e146f996aeb4ef8a703f95fc3c48c1e919b6782f84b52",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "inventarios",
+              "operativodashboard",
+              "reportes"
+            ],
+            "path": "frontend/src/pages/Reportes.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "4e097b9e4441da9db41e146f996aeb4ef8a703f95fc3c48c1e919b6782f84b52",
+            "size_bytes": 207214,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "700829bea43164ff0bacba8578c3901d751a3877ca2a9f8c52f972ea6797059c",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "justificacion",
+              "workflow"
+            ],
+            "path": "frontend/src/services/operativoApi.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "700829bea43164ff0bacba8578c3901d751a3877ca2a9f8c52f972ea6797059c",
+            "size_bytes": 12443,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "379936d93f899d6eee1b7cc7740d1b061a977066dfd2b17993485ef240b32a1b",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "access",
+              "asyncio",
+              "core.corporate_filters.service",
+              "core.rbac.middleware",
+              "core.sql_first.db",
+              "core.unidades_service",
+              "datetime",
+              "db_utils",
+              "fastapi",
+              "fastapi.responses",
+              "logging",
+              "modules.compras.sync_service",
+              "services.document_data_service",
+              "services.excel_service",
+              "services.pdf_service",
+              "services.workflow_service",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "descargar_excel_workflow",
+              "descargar_pdf_workflow",
+              "justificacion",
+              "reportes",
+              "workflow"
+            ],
+            "path": "backend/modules/fase2_operativo/routes/documentos_routes.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/historial",
+              "/workflow/{workflow_id}/datos",
+              "/workflow/{workflow_id}/excel",
+              "/workflow/{workflow_id}/pdf",
+              "/workflow/{workflow_id}/resumen"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "379936d93f899d6eee1b7cc7740d1b061a977066dfd2b17993485ef240b32a1b",
+            "size_bytes": 13368,
+            "symbols": [
+              "_run",
+              "descargar_excel_workflow",
+              "descargar_pdf_workflow",
+              "obtener_datos_workflow",
+              "obtener_historial_documentos",
+              "obtener_resumen_workflow"
+            ],
+            "tables_referenced": [
+              "Operativo_DocumentosGenerados"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [],
+            "file_sha256": "c7c20269c44e20d5080457f54f5a7707e2d6fd1550ee597abbbb2bf1a2cc84ff",
+            "helpers": [],
+            "imports": [
+              "access",
+              "api_schemas",
+              "core.corporate_filters.service",
+              "core.rbac.middleware",
+              "core.unidades_service",
+              "db_utils",
+              "fastapi",
+              "schemas.enums",
+              "services.justificacion_service",
+              "services.operativo_service",
+              "services.workflow_service",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "justificacion",
+              "listar_justificaciones",
+              "obtener_justificaciones_workflow",
+              "registrar_justificacion",
+              "workflow"
+            ],
+            "path": "backend/modules/fase2_operativo/routes/justificacion_routes.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/determinar-tipo",
+              "/umbral",
+              "/workflow/{workflow_id}",
+              "/workflow/{workflow_id}/verificar",
+              "/{justificacion_id}"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "c7c20269c44e20d5080457f54f5a7707e2d6fd1550ee597abbbb2bf1a2cc84ff",
+            "size_bytes": 8941,
+            "symbols": [
+              "_filter_by_wf_scope",
+              "_require_wf_scope",
+              "determinar_tipo_justificacion",
+              "get_db",
+              "listar_justificaciones",
+              "obtener_justificacion",
+              "obtener_justificaciones_workflow",
+              "obtener_umbral_justificacion",
+              "registrar_justificacion",
+              "verificar_justificaciones_workflow"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [],
+            "file_sha256": "2f964c366d00d6c17c798d0be217e66dde9db55631b2cad8606ac11839048972",
+            "helpers": [],
+            "imports": [
+              "access",
+              "api_schemas",
+              "core.corporate_filters.request_resolver",
+              "core.corporate_filters.service",
+              "core.rbac.middleware",
+              "core.security",
+              "core.unidades_service",
+              "db_utils",
+              "fastapi",
+              "schemas.enums",
+              "services.justificacion_service",
+              "services.operativo_service",
+              "services.workflow_service",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "justificacion",
+              "workflow"
+            ],
+            "path": "backend/modules/fase2_operativo/routes/workflow_routes.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/{workflow_id}",
+              "/{workflow_id}/escalar",
+              "/{workflow_id}/estado",
+              "/{workflow_id}/resumen"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "2f964c366d00d6c17c798d0be217e66dde9db55631b2cad8606ac11839048972",
+            "size_bytes": 10102,
+            "symbols": [
+              "_get_authenticated_workflow_actor",
+              "_match",
+              "cambiar_estado_workflow",
+              "crear_workflow",
+              "escalar_workflow",
+              "get_db",
+              "get_user_server_ids",
+              "listar_workflows",
+              "obtener_resumen_workflow",
+              "obtener_workflow"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [],
+            "file_sha256": "a2bcc0b0ac63c32cfd61bb05367988e3d88bbf571d6c606b6515a78a3db82854",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.mongo_stub",
+              "core.unidades_service",
+              "datetime",
+              "logging",
+              "repositories.auditoria_repository",
+              "repositories.detalle_diferencias_repository",
+              "repositories.justificacion_repository",
+              "repositories.sql_base_repository",
+              "repositories.tarea_repository",
+              "repositories.workflow_repository",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "inventarios",
+              "justificacion",
+              "workflow"
+            ],
+            "path": "backend/modules/fase2_operativo/services/document_data_service.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a2bcc0b0ac63c32cfd61bb05367988e3d88bbf571d6c606b6515a78a3db82854",
+            "size_bytes": 12028,
+            "symbols": [
+              "DocumentDataService",
+              "DocumentDataServiceError",
+              "WorkflowNoEncontradoError",
+              "__init__",
+              "_check_is_stub",
+              "_construir_resumen",
+              "_enriquecer_diferencias",
+              "_obtener_workflow_por_uuid",
+              "get_document_data_service",
+              "obtener_datos_completos_workflow",
+              "obtener_resumen_rapido"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "16d6415e4ce659637f4b744a960489c9f7d01201",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 10,
+          "scanned_files": 10,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-09T23:24:23Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
