@@ -1,0 +1,2875 @@
+{
+  "base_sha": "16d6415e4ce659637f4b744a960489c9f7d01201",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-09T23:23:02Z",
+  "execution_base_sha": "16d6415e4ce659637f4b744a960489c9f7d01201",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-C724E56537D5E5D80F5BF93D",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-09T23:23:05Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "ce118192f44fbf295e1b664ba6d8e19d59ae87c5d8d55a35bf9c173c9daf6685",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "inventarios",
+              "reportes"
+            ],
+            "path": "frontend/src/App.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "ce118192f44fbf295e1b664ba6d8e19d59ae87c5d8d55a35bf9c173c9daf6685",
+            "size_bytes": 14635,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "2e41868bca4d611e56cc18376fc786b98368b51fea49efe58c142d1588b6b88a",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "inventarios"
+            ],
+            "path": "frontend/src/components/QueryConfigWizard.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "2e41868bca4d611e56cc18376fc786b98368b51fea49efe58c142d1588b6b88a",
+            "size_bytes": 21750,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "5a4091e4ac26e98ee0984b115c2317c7987c80ca5a536c4302d45010587d4fc1",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "inventarios"
+            ],
+            "path": "frontend/src/components/UniversalQueryTester.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "5a4091e4ac26e98ee0984b115c2317c7987c80ca5a536c4302d45010587d4fc1",
+            "size_bytes": 42680,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "090985805d97b56c46eb2aca7cce03b44b9a45745a87bfc83063174072b0f9f2",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "netpay"
+            ],
+            "matched_terms": [
+              "reportes"
+            ],
+            "path": "frontend/src/components/admin/ResyncPanel.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "090985805d97b56c46eb2aca7cce03b44b9a45745a87bfc83063174072b0f9f2",
+            "size_bytes": 35395,
+            "symbols": [],
+            "tables_referenced": [
+              "Sistema_Sync_Catalogo"
+            ]
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "29e3129a423197a98616d02fbdf9fa74728e81c41bd3edab6072d58f93d70f8a",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "inventarios"
+            ],
+            "path": "frontend/src/components/catalogo-consultas/ConsultasComponents.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "29e3129a423197a98616d02fbdf9fa74728e81c41bd3edab6072d58f93d70f8a",
+            "size_bytes": 6165,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "dc7b72a37a9b5f501585d5c7a754067978b79e05f8ec8ef239358fffc415f18f",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "almacenes"
+            ],
+            "path": "frontend/src/components/compras/AutorizacionComprasComponents.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "dc7b72a37a9b5f501585d5c7a754067978b79e05f8ec8ef239358fffc415f18f",
+            "size_bytes": 6565,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "2481ede05c18dfa50b02aaaea21f5fcc3ded5e1a80fbc50aeee2cf4ea6a57416",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "almacenes"
+            ],
+            "path": "frontend/src/components/compras/ComprasNativoE2ETab.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "2481ede05c18dfa50b02aaaea21f5fcc3ded5e1a80fbc50aeee2cf4ea6a57416",
+            "size_bytes": 35370,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "c293e2974637413df8724540240522f29df790ef9cd00bc101ab78b96125d1ef",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "reportes"
+            ],
+            "path": "frontend/src/components/compras/DetalleProductoModal.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "c293e2974637413df8724540240522f29df790ef9cd00bc101ab78b96125d1ef",
+            "size_bytes": 6363,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "a1bd9b6cf3e5cb83e398b04269e44634df61d8bf2dce0951c1b472d98ecd2284",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "almacenes"
+            ],
+            "path": "frontend/src/components/compras/index.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a1bd9b6cf3e5cb83e398b04269e44634df61d8bf2dce0951c1b472d98ecd2284",
+            "size_bytes": 280,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "dd6c23c12d88d87a8df5baa185262d134b670516c94f5ab2bd1b77f36a079b23",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "almacenes",
+              "inventarios"
+            ],
+            "path": "frontend/src/components/compras/useAutorizacionComprasData.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "dd6c23c12d88d87a8df5baa185262d134b670516c94f5ab2bd1b77f36a079b23",
+            "size_bytes": 5683,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "a047c3e55431943a0a40579435b650628d0b19cda1425cb10348bc55f5148bc2",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "inventarios"
+            ],
+            "path": "frontend/src/components/fase2_operativo/OperativoDashboard.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a047c3e55431943a0a40579435b650628d0b19cda1425cb10348bc55f5148bc2",
+            "size_bytes": 14776,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "99eec43d9d31ccd9df2ae2005cfa5d36f205d64afb2f1d0cfc217633128f75a0",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "justificacion"
+            ],
+            "path": "frontend/src/components/fase2_operativo/TareaList.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "99eec43d9d31ccd9df2ae2005cfa5d36f205d64afb2f1d0cfc217633128f75a0",
+            "size_bytes": 8808,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "045d8672af7da8ca2046618ed60233a11980a92af684322324aad9270bd73c2a",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "diferencias"
+            ],
+            "path": "frontend/src/components/finanzas/FinanzasCicloPagosConciliacion.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "045d8672af7da8ca2046618ed60233a11980a92af684322324aad9270bd73c2a",
+            "size_bytes": 39304,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "dbbd24fc06ea85e31d44b5ed851a5c720054f43e03ae6c7cfa2c15670df375e0",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "diferencias"
+            ],
+            "path": "frontend/src/components/finanzas/FinanzasCuentasPorPagar.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "dbbd24fc06ea85e31d44b5ed851a5c720054f43e03ae6c7cfa2c15670df375e0",
+            "size_bytes": 61788,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "b7135ee40e61eb12cf49e98d45c0b3e4fe744a38e7eb09984e84b435fdaa143b",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "justificacion"
+            ],
+            "path": "frontend/src/components/finanzas/FinanzasTesoreriaCxP.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "b7135ee40e61eb12cf49e98d45c0b3e4fe744a38e7eb09984e84b435fdaa143b",
+            "size_bytes": 41224,
+            "symbols": [],
+            "tables_referenced": [
+              "Proveedor_CuentasBancarias"
+            ]
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "0322c5897006839651bc692f1c2371ad522440d4e5ee81b1e0fbf6dd7c2e3d11",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "inventarios"
+            ],
+            "path": "frontend/src/components/ia/IACapabilityCatalog.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "0322c5897006839651bc692f1c2371ad522440d4e5ee81b1e0fbf6dd7c2e3d11",
+            "size_bytes": 4285,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "de7c66fde9439c93f52b8c4371565de776b095f267e868fef2720ee60932c4c6",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "inventarios"
+            ],
+            "path": "frontend/src/components/navigation/EnterpriseNavigationMenu.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "de7c66fde9439c93f52b8c4371565de776b095f267e868fef2720ee60932c4c6",
+            "size_bytes": 23710,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "ca4a3ff0f34b38baac2c67fd449ccf355a2887a1d4b2ec7d6566977219b1949b",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "inventarios",
+              "reportes"
+            ],
+            "path": "frontend/src/components/navigation/EnterpriseSidebarMenu.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "ca4a3ff0f34b38baac2c67fd449ccf355a2887a1d4b2ec7d6566977219b1949b",
+            "size_bytes": 14463,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "62e91098ee1847e5006f4e67b9cbb7af0bc801caa3e89b2343c743abfd3508fe",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "netpay"
+            ],
+            "matched_terms": [
+              "diferencias",
+              "inventarios",
+              "reportes"
+            ],
+            "path": "frontend/src/config/enterpriseMenuConfig.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "62e91098ee1847e5006f4e67b9cbb7af0bc801caa3e89b2343c743abfd3508fe",
+            "size_bytes": 14425,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "d8fd1789e10e22b2499a97243c42bd02291af45f645acaebfde2bd04e2fd4f4e",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "almacenes",
+              "inventarios"
+            ],
+            "path": "frontend/src/config/enterpriseNavigationRegistry.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "d8fd1789e10e22b2499a97243c42bd02291af45f645acaebfde2bd04e2fd4f4e",
+            "size_bytes": 8876,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "d496413d5d54bbdb7ec60a1b8162c029cc489ae98f7ee0013e646bdbf48a98fb",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "almacenes",
+              "diferencias",
+              "inventarios",
+              "reportes"
+            ],
+            "path": "frontend/src/config/enterpriseNavigationRegistry.json",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "d496413d5d54bbdb7ec60a1b8162c029cc489ae98f7ee0013e646bdbf48a98fb",
+            "size_bytes": 42308,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "b895e52fcd5a9043e540e9b6d021bb91c09ebe3c3abc62df60a23ff0bfa02e76",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "inventarios",
+              "reportes"
+            ],
+            "path": "frontend/src/config/enterpriseRouteBaseline.json",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "b895e52fcd5a9043e540e9b6d021bb91c09ebe3c3abc62df60a23ff0bfa02e76",
+            "size_bytes": 2266,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "8ca224f938d1a054e8e08ee0b76c46421c04e89c7bb3007d78f1b3e27368cf55",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "vtiger"
+            ],
+            "matched_terms": [
+              "reportes"
+            ],
+            "path": "frontend/src/config/enterpriseTabBaseline.json",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "8ca224f938d1a054e8e08ee0b76c46421c04e89c7bb3007d78f1b3e27368cf55",
+            "size_bytes": 2780,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "da7d404829c4d1a4a65088fd9f55fd06b96e5a7815ef2b66e6f70644e0ef25e2",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "almacenes",
+              "reportes"
+            ],
+            "path": "frontend/src/hooks/useDetalleProducto.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "da7d404829c4d1a4a65088fd9f55fd06b96e5a7815ef2b66e6f70644e0ef25e2",
+            "size_bytes": 3528,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "66cb516ca26a5fae87f051456f96f61e9a8ebace677a5499d2094cc56dcb2711",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "inventarios",
+              "reportes"
+            ],
+            "path": "frontend/src/lib/inventarioSelectorUtils.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "66cb516ca26a5fae87f051456f96f61e9a8ebace677a5499d2094cc56dcb2711",
+            "size_bytes": 3013,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "fbe3ad737f27ef7619018a41096031ec78a4f37e6ad2a0c85bddfaa4d7315002",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "inventarios"
+            ],
+            "path": "frontend/src/modules/hospitality/pages/HospitalityDashboard.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "fbe3ad737f27ef7619018a41096031ec78a4f37e6ad2a0c85bddfaa4d7315002",
+            "size_bytes": 1172,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "0972914c8bb3d20bac4e8cee81c3a9873de4c34221501c974cf4cf3aa35e5411",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "inventarios"
+            ],
+            "path": "frontend/src/pages/AdminHub.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "0972914c8bb3d20bac4e8cee81c3a9873de4c34221501c974cf4cf3aa35e5411",
+            "size_bytes": 2795,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "e64187d0035382ea6c2adf4e4f95bd85525cab4d9e1040b68724b8a05637b9f7",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "diferencias"
+            ],
+            "path": "frontend/src/pages/Alertas.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "e64187d0035382ea6c2adf4e4f95bd85525cab4d9e1040b68724b8a05637b9f7",
+            "size_bytes": 11363,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "5e4702d72cac905a4e8f87595d5a4e4560668c3b770637a5c23b20b52187278f",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "almacenes",
+              "inventarios"
+            ],
+            "path": "frontend/src/pages/AutorizacionCompras.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "5e4702d72cac905a4e8f87595d5a4e4560668c3b770637a5c23b20b52187278f",
+            "size_bytes": 32359,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "6b9900b54031b3056b2f0bb298d630879ea12cd2d7f44b938af156ba61737282",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro",
+              "sap",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "inventarios"
+            ],
+            "path": "frontend/src/pages/CatalogoConsultas.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "6b9900b54031b3056b2f0bb298d630879ea12cd2d7f44b938af156ba61737282",
+            "size_bytes": 30421,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "ff2584f85ee35b37be78104627638512886b4127216310e7157dd1dfb79301b7",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "inventarios"
+            ],
+            "path": "frontend/src/pages/Catalogos.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "ff2584f85ee35b37be78104627638512886b4127216310e7157dd1dfb79301b7",
+            "size_bytes": 32190,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "4a81ff1497fe4ffde1ad8b713efface08185bc8971149e620d371917d73d1144",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "inventarios"
+            ],
+            "path": "frontend/src/pages/CentroExcepciones.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "4a81ff1497fe4ffde1ad8b713efface08185bc8971149e620d371917d73d1144",
+            "size_bytes": 7372,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "d3f833708bbe19bdada0eefe394047248d0e7a4f3248fa075e584617ec6c4ec9",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro",
+              "sap",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "almacenes",
+              "diferencias",
+              "inventarios",
+              "reportes"
+            ],
+            "path": "frontend/src/pages/Compras.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "d3f833708bbe19bdada0eefe394047248d0e7a4f3248fa075e584617ec6c4ec9",
+            "size_bytes": 177464,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "19f96f81e9d88e9f0e5a2fc625e954df61a3dd41df2ed6ea1e160f8c48cc095b",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "almacenes",
+              "diferencias",
+              "inventarios"
+            ],
+            "path": "frontend/src/pages/ConfigAsignaciones.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "19f96f81e9d88e9f0e5a2fc625e954df61a3dd41df2ed6ea1e160f8c48cc095b",
+            "size_bytes": 55925,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "82e81bda2d770a72a2a552bdda10c1cd2eabae2ce2ecd58c3d346268418ef3a5",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "almacenes",
+              "diferencias",
+              "inventarios"
+            ],
+            "path": "frontend/src/pages/Dashboard.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "82e81bda2d770a72a2a552bdda10c1cd2eabae2ce2ecd58c3d346268418ef3a5",
+            "size_bytes": 34187,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "ad2cf7720c4d9bfbbef477be97854fc1d7a60fdf81f3131904f4bd2288d164ac",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "reportes"
+            ],
+            "path": "frontend/src/pages/ExploradorBD.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "ad2cf7720c4d9bfbbef477be97854fc1d7a60fdf81f3131904f4bd2288d164ac",
+            "size_bytes": 63474,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "122ea962519550f6c1ac91862ad8ad9fecb5654e0e52a2c3e73ddbe755895ab0",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro",
+              "netpay"
+            ],
+            "matched_terms": [
+              "reportes"
+            ],
+            "path": "frontend/src/pages/Finanzas.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "122ea962519550f6c1ac91862ad8ad9fecb5654e0e52a2c3e73ddbe755895ab0",
+            "size_bytes": 69103,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "7308a7705b3d5458880a9bfa80e9f47226984f538d98ae6d72a0053111f73af1",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "reportes"
+            ],
+            "path": "frontend/src/pages/Layout.js",
+            "rbac_contracts": [
+              "menu-permissions"
+            ],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "7308a7705b3d5458880a9bfa80e9f47226984f538d98ae6d72a0053111f73af1",
+            "size_bytes": 39993,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "4e097b9e4441da9db41e146f996aeb4ef8a703f95fc3c48c1e919b6782f84b52",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "almacenes",
+              "diferencias",
+              "inventarios",
+              "reportes"
+            ],
+            "path": "frontend/src/pages/Reportes.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "4e097b9e4441da9db41e146f996aeb4ef8a703f95fc3c48c1e919b6782f84b52",
+            "size_bytes": 207214,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "55d5e0b21b26f9a9346209c1f84d9348ca75a32fdf8addda221492c37456eba6",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "reportes"
+            ],
+            "path": "frontend/src/pages/ReportesBI.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "55d5e0b21b26f9a9346209c1f84d9348ca75a32fdf8addda221492c37456eba6",
+            "size_bytes": 2659,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "201be463f0e59781f2d88e18081816792508f4871800f0b003409e32ebee179f",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "inventarios"
+            ],
+            "path": "frontend/src/pages/Scheduler.jsx",
+            "rbac_contracts": [
+              "menu-permissions"
+            ],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "201be463f0e59781f2d88e18081816792508f4871800f0b003409e32ebee179f",
+            "size_bytes": 33235,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "8f6a61db1d1b9a89358da40318a722eb8f5fb384ea54cb2e84a528e912f5ddd4",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro",
+              "sap",
+              "softrestaurant",
+              "vtiger"
+            ],
+            "matched_terms": [
+              "inventarios",
+              "reportes"
+            ],
+            "path": "frontend/src/pages/Servidores.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "8f6a61db1d1b9a89358da40318a722eb8f5fb384ea54cb2e84a528e912f5ddd4",
+            "size_bytes": 189115,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "67a83c81f58711da975b6549d4c146aeea7cb435c9b9b2d0bb24c6aa3193dff1",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "almacenes"
+            ],
+            "path": "frontend/src/pages/Usuarios.js",
+            "rbac_contracts": [
+              "Sistema_RBAC"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "67a83c81f58711da975b6549d4c146aeea7cb435c9b9b2d0bb24c6aa3193dff1",
+            "size_bytes": 92638,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "63dcb4c30d958f09708391c274e7dce66eae51546bbb9ec4d72e83c2865182d4",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "diferencias"
+            ],
+            "path": "frontend/src/pages/cava-socios/BlindAuditCava.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "63dcb4c30d958f09708391c274e7dce66eae51546bbb9ec4d72e83c2865182d4",
+            "size_bytes": 13435,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "31bce5bd48e6baa04ddce93885acd7cc194903ff4c3b527ca74cbf8eca8ed2b0",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "diferencias"
+            ],
+            "path": "frontend/src/pages/cava-socios/InventarioCava.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "31bce5bd48e6baa04ddce93885acd7cc194903ff4c3b527ca74cbf8eca8ed2b0",
+            "size_bytes": 61855,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "b7594bf0f42b1366a543ba51c2965f672b2ec038095039844f5781d50619baea",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "reportes"
+            ],
+            "path": "frontend/src/pages/cava-socios/SocioDetail.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "b7594bf0f42b1366a543ba51c2965f672b2ec038095039844f5781d50619baea",
+            "size_bytes": 36781,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "b676b92f310bbdcd26aa7eb728f14be8aef259e8e2b88b1c69552bef4d3c405b",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "justificacion"
+            ],
+            "path": "frontend/src/pages/comercial/CostosMargenes.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "b676b92f310bbdcd26aa7eb728f14be8aef259e8e2b88b1c69552bef4d3c405b",
+            "size_bytes": 172900,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "90979801a3269ba5442394e0f830ed941767b75ce529aa9e7b717b3e4f7e7b2f",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "justificacion"
+            ],
+            "path": "frontend/src/pages/comercial/PricingIA.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "90979801a3269ba5442394e0f830ed941767b75ce529aa9e7b717b3e4f7e7b2f",
+            "size_bytes": 104519,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "3357bd75752b25e37d92e03d825c419e51ca551450d93e82713c86c473364faf",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro",
+              "sap"
+            ],
+            "matched_terms": [
+              "diferencias"
+            ],
+            "path": "frontend/src/pages/satelites/COAHome.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "3357bd75752b25e37d92e03d825c419e51ca551450d93e82713c86c473364faf",
+            "size_bytes": 2009,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "e3183370911bab523abf885cd5a02899a9e342a1410e01e0f82c9905fdba1a67",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "almacenes"
+            ],
+            "path": "frontend/src/pages/tablajeria/OrdenesPage.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "e3183370911bab523abf885cd5a02899a9e342a1410e01e0f82c9905fdba1a67",
+            "size_bytes": 28138,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "8aa3b959e54f393f5986986be276e18e2e0ab33a35606dcf44cad9abb92910ac",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "reportes"
+            ],
+            "path": "frontend/src/pages/tablajeria/TablajeriaDashboard.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "8aa3b959e54f393f5986986be276e18e2e0ab33a35606dcf44cad9abb92910ac",
+            "size_bytes": 17403,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "450ba8dc108dd3b934091a2dc6676df255c1c67e0ce96ece64e6aba0ac6de3df",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "reportes"
+            ],
+            "path": "frontend/src/portal-inteligencia/App.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "450ba8dc108dd3b934091a2dc6676df255c1c67e0ce96ece64e6aba0ac6de3df",
+            "size_bytes": 13678,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "5e0f5665d661832f970779561c06b0c262c08f52a21e02072f10a3ca462ccc85",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "diferencias",
+              "reportes"
+            ],
+            "path": "frontend/src/portal-inteligencia/pages/ReportesISCAMPage.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "5e0f5665d661832f970779561c06b0c262c08f52a21e02072f10a3ca462ccc85",
+            "size_bytes": 50344,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "c9467c920a9ef2f24029ba8285bfb1a58415f73d32af67972a5a2f8848e4b5c0",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "inventarios"
+            ],
+            "path": "frontend/src/services/localDB.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "c9467c920a9ef2f24029ba8285bfb1a58415f73d32af67972a5a2f8848e4b5c0",
+            "size_bytes": 8665,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "700829bea43164ff0bacba8578c3901d751a3877ca2a9f8c52f972ea6797059c",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "justificacion"
+            ],
+            "path": "frontend/src/services/operativoApi.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "700829bea43164ff0bacba8578c3901d751a3877ca2a9f8c52f972ea6797059c",
+            "size_bytes": 12443,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "e67cd3274e93a7b781ad960d7b72ad73649a393002f133eafce1f590b1ec40f8",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "reportes"
+            ],
+            "path": "frontend/src/services/serversService.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "e67cd3274e93a7b781ad960d7b72ad73649a393002f133eafce1f590b1ec40f8",
+            "size_bytes": 2288,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "2771d08f985a201582e89952363c0001eaaf7506d5b1762bf0baed6722c51141",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "inventarios"
+            ],
+            "path": "frontend/src/services/syncManager.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "2771d08f985a201582e89952363c0001eaaf7506d5b1762bf0baed6722c51141",
+            "size_bytes": 7972,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "107fb4ad3abf575d54212714752bbd9fa399e235d876e3586ae05849ea54f0ea",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "almacenes"
+            ],
+            "path": "frontend/src/utils/styleHelpers.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "107fb4ad3abf575d54212714752bbd9fa399e235d876e3586ae05849ea54f0ea",
+            "size_bytes": 6413,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [],
+            "file_sha256": "6c9dd0f5ec06ccb3a6bd10ccc439b0ea1245781a3f717266d75da5fa6de26517",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.unidades_service"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "diferencias",
+              "inventarios",
+              "justificacion"
+            ],
+            "path": "backend/modules/fase2_operativo/__init__.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "6c9dd0f5ec06ccb3a6bd10ccc439b0ea1245781a3f717266d75da5fa6de26517",
+            "size_bytes": 464,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [],
+            "file_sha256": "8733036a4b4ff3805f71501e8dc5048415af826a71a7d61a5baabfee0f0abbca",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "datetime",
+              "pydantic",
+              "schemas.enums",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "diferencias",
+              "justificacion"
+            ],
+            "path": "backend/modules/fase2_operativo/api_schemas.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "8733036a4b4ff3805f71501e8dc5048415af826a71a7d61a5baabfee0f0abbca",
+            "size_bytes": 4597,
+            "symbols": [
+              "AlertaResponse",
+              "ConfiguracionUpdateRequest",
+              "DashboardResumenResponse",
+              "DecisionAuditoriaRequest",
+              "ErrorResponse",
+              "JustificacionCreateRequest",
+              "OperacionResponse",
+              "TareaAsignarRequest",
+              "TareaCreateRequest",
+              "TareaReasignarRequest",
+              "WorkflowCreateRequest",
+              "WorkflowEscalarRequest",
+              "WorkflowEstadoRequest"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [],
+            "file_sha256": "986d8ba0185fe554b27c432d8432d5e66b366c7c623e4322ae920e1e8e332b59",
+            "helpers": [],
+            "imports": [
+              "asignacion_repository",
+              "auditoria_programada_repository",
+              "auditoria_repository",
+              "base_repository",
+              "cargos_repository",
+              "configuracion_repository",
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "detalle_diferencias_repository",
+              "historial_repository",
+              "historial_responsabilidad_repository",
+              "justificacion_repository",
+              "responsabilidad_repository",
+              "tarea_repository",
+              "workflow_repository"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "diferencias",
+              "justificacion"
+            ],
+            "path": "backend/modules/fase2_operativo/repositories/__init__.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "986d8ba0185fe554b27c432d8432d5e66b366c7c623e4322ae920e1e8e332b59",
+            "size_bytes": 2076,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [],
+            "file_sha256": "9bf10091900230528a3272940377b06658e6801368b0be9ecf0911ca1f84a1d1",
+            "helpers": [],
+            "imports": [
+              "core.unidades_service",
+              "datetime",
+              "json",
+              "logging",
+              "sql_base_repository",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "almacenes"
+            ],
+            "path": "backend/modules/fase2_operativo/repositories/auditoria_programada_repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "9bf10091900230528a3272940377b06658e6801368b0be9ecf0911ca1f84a1d1",
+            "size_bytes": 30982,
+            "symbols": [
+              "AuditoriaProgramadaRepository",
+              "__init__",
+              "_active_units_by_server",
+              "_clean",
+              "_find_unit",
+              "_key",
+              "_resolve_unit_from_row",
+              "_row_to_auditoria_dict",
+              "_scope_where",
+              "_unique",
+              "_unit_identifiers",
+              "_unit_pk",
+              "activar",
+              "actualizar_ejecucion",
+              "contar_logs_mes",
+              "contar_por_estado",
+              "crear_log",
+              "create",
+              "delete",
+              "desactivar",
+              "ensure_indexes",
+              "get_activas",
+              "get_all",
+              "get_by_id",
+              "get_by_sucursal",
+              "get_by_unidad",
+              "get_calendario",
+              "get_logs",
+              "get_pendientes_ejecucion",
+              "get_proximas_24h",
+              "update",
+              "verificar_ejecucion_duplicada"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [],
+            "file_sha256": "daa7d7e072934252ebfe09527318a3caf54d3a3658df104d0e9332450283121e",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "datetime",
+              "decimal",
+              "json",
+              "logging",
+              "sql_base_repository",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "inventarios",
+              "workflow_inventarios"
+            ],
+            "path": "backend/modules/fase2_operativo/repositories/cargos_repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "daa7d7e072934252ebfe09527318a3caf54d3a3658df104d0e9332450283121e",
+            "size_bytes": 36121,
+            "symbols": [
+              "CargosEconomicosRepository",
+              "CargosLogRepository",
+              "__init__",
+              "_cargo_scope_predicate",
+              "_cerrar_workflow_por_aplicacion",
+              "_ensure_indexes",
+              "_insertar_log",
+              "_row_to_cargo_dict",
+              "_row_to_log_dict",
+              "_select_cargo_con_historial",
+              "_serialize_id",
+              "actualizar_cargo",
+              "contar_acciones_por_usuario",
+              "contar_por_estatus",
+              "crear_cargo",
+              "crear_cargo_con_log",
+              "get_by_cargo",
+              "get_by_id",
+              "get_by_responsabilidad",
+              "get_cargo_activo_por_responsabilidad",
+              "get_ultimos_logs",
+              "listar_con_filtros",
+              "obtener_metricas",
+              "obtener_monto_autorizado_total",
+              "registrar_log"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [],
+            "file_sha256": "4571cc7e18459bd11bf612bacfe5a66ff7bc77e6a3691cb8ba996dd66f7e7bf1",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "sql_base_repository",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "justificacion"
+            ],
+            "path": "backend/modules/fase2_operativo/repositories/configuracion_repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "4571cc7e18459bd11bf612bacfe5a66ff7bc77e6a3691cb8ba996dd66f7e7bf1",
+            "size_bytes": 3766,
+            "symbols": [
+              "ConfiguracionRepository",
+              "__init__",
+              "_serialize_id",
+              "get_by_clave",
+              "get_dias_limite_tarea",
+              "get_max_ciclos_reasignacion",
+              "get_todas",
+              "get_umbral_justificacion",
+              "get_valor",
+              "get_valor_float",
+              "get_valor_int",
+              "set_valor"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [],
+            "file_sha256": "57e7cc1183decfad5bbea8781fda383294a735faad6baf6983717810d66b5fc6",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "sql_base_repository",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "diferencias",
+              "justificacion"
+            ],
+            "path": "backend/modules/fase2_operativo/repositories/detalle_diferencias_repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "57e7cc1183decfad5bbea8781fda383294a735faad6baf6983717810d66b5fc6",
+            "size_bytes": 2632,
+            "symbols": [
+              "DetalleDiferenciasRepository",
+              "__init__",
+              "_serialize_id",
+              "_serialize_list",
+              "calcular_total_diferencia",
+              "contar_por_workflow",
+              "get_by_producto",
+              "get_by_workflow",
+              "get_pendientes_justificacion"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [],
+            "file_sha256": "81a3314889801e861a5b1b36a7fc849599c8c639c90dd5ad1cb1232fbdf5140b",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "sql_base_repository",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "justificacion"
+            ],
+            "path": "backend/modules/fase2_operativo/repositories/justificacion_repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "81a3314889801e861a5b1b36a7fc849599c8c639c90dd5ad1cb1232fbdf5140b",
+            "size_bytes": 2805,
+            "symbols": [
+              "JustificacionRepository",
+              "__init__",
+              "_serialize_list",
+              "contar_por_workflow",
+              "existe_justificacion",
+              "get_by_diferencia",
+              "get_by_usuario",
+              "get_by_workflow",
+              "get_por_tipo"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [],
+            "file_sha256": "697cd7b3c06fba62b26911095f34587d5948e41021ab9ee1bc4f08ad3904f2b7",
+            "helpers": [],
+            "imports": [
+              "base_repository",
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "datetime",
+              "logging",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "diferencias"
+            ],
+            "path": "backend/modules/fase2_operativo/repositories/responsabilidad_repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "697cd7b3c06fba62b26911095f34587d5948e41021ab9ee1bc4f08ad3904f2b7",
+            "size_bytes": 16799,
+            "symbols": [
+              "ResponsabilidadRepository",
+              "__init__",
+              "_hydrate_metadata",
+              "_metadata_fields",
+              "_prepare_sql_payload",
+              "_serialize_id",
+              "_serialize_list",
+              "actualizar_calculo",
+              "aprobar",
+              "crear_calculo",
+              "eliminar_por_workflow",
+              "existe_calculo",
+              "find_one",
+              "get_by_id",
+              "get_by_responsable",
+              "get_by_workflow",
+              "get_pendientes_revision",
+              "listar_con_filtros",
+              "listar_por_estado",
+              "listar_por_sucursal",
+              "obtener_metricas_globales",
+              "rechazar"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "92db6180cec8327832a34b9d4e8df61efa2abd52877bec14cbbe57fa10dbc569",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "asyncio",
+              "concurrent.futures",
+              "core.config.edarsahub_config",
+              "core.corporate_filters.service",
+              "core.sql_first.db",
+              "core.unidades_service",
+              "datetime",
+              "json",
+              "logging",
+              "os",
+              "pymssql",
+              "re",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "diferencias",
+              "inventarios",
+              "justificacion",
+              "tareas_inventario",
+              "workflow_inventarios"
+            ],
+            "path": "backend/modules/fase2_operativo/repositories/sql_base_repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "92db6180cec8327832a34b9d4e8df61efa2abd52877bec14cbbe57fa10dbc569",
+            "size_bytes": 54624,
+            "symbols": [
+              "BaseRepository",
+              "SQLBaseRepository",
+              "SQLCursor",
+              "SQLRepositoryNotImplementedError",
+              "__init__",
+              "__iter__",
+              "__list__",
+              "_build_order_clause",
+              "_build_where_clause",
+              "_execute",
+              "_execute_group_aggregate",
+              "_field_exists_in_table",
+              "_find_internal",
+              "_generate_id",
+              "_get_connection",
+              "_get_id_field_name",
+              "_get_table_columns",
+              "_get_timestamp",
+              "_map_field",
+              "_require_mutation_where",
+              "_row_to_dict",
+              "_run_coro_sync",
+              "_serialize_id",
+              "_serialize_list",
+              "_to_snake_case",
+              "aggregate",
+              "count",
+              "count_documents",
+              "create",
+              "delete",
+              "delete_one",
+              "exists",
+              "find",
+              "find_one",
+              "find_one_and_update",
+              "get_all",
+              "get_by_id",
+              "get_sql_repository",
+              "insert_one",
+              "limit",
+              "skip",
+              "sort",
+              "update",
+              "update_many",
+              "update_one"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [
+              "pymongo"
+            ],
+            "file_sha256": "876dc6f666462c2cbcfbc376d3c7b6015a8c8e063b26fdae48e8ff59439d99ed",
+            "helpers": [],
+            "imports": [
+              "base_repository",
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "datetime",
+              "logging",
+              "pymssql",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "inventarios",
+              "tareas_inventario",
+              "workflow_inventarios"
+            ],
+            "path": "backend/modules/fase2_operativo/repositories/tarea_repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "876dc6f666462c2cbcfbc376d3c7b6015a8c8e063b26fdae48e8ff59439d99ed",
+            "size_bytes": 16136,
+            "symbols": [
+              "TareaRepository",
+              "__init__",
+              "_get_timestamp",
+              "_serialize_list",
+              "actualizar_estado",
+              "asignar",
+              "buscar_tareas",
+              "completar",
+              "contar_por_estado",
+              "contar_por_usuario",
+              "get_by_usuario",
+              "get_by_workflow",
+              "get_pendientes_globales",
+              "get_sin_asignar",
+              "get_tareas_con_rbac",
+              "get_vencidas",
+              "marcar_en_progreso",
+              "marcar_vencida"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [
+              "pymongo"
+            ],
+            "file_sha256": "c5629c59609477bfd71c7771b8da5ce65ea93c6c3fb23860298474b997c1adda",
+            "helpers": [],
+            "imports": [
+              "base_repository",
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "datetime",
+              "logging",
+              "typing"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "inventarios",
+              "justificacion",
+              "tareas_inventario",
+              "workflow_inventarios"
+            ],
+            "path": "backend/modules/fase2_operativo/repositories/workflow_repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "c5629c59609477bfd71c7771b8da5ce65ea93c6c3fb23860298474b997c1adda",
+            "size_bytes": 13202,
+            "symbols": [
+              "WorkflowRepository",
+              "__init__",
+              "_serialize_id",
+              "_serialize_list",
+              "_to_object_id",
+              "actualizar_estado",
+              "buscar_workflows",
+              "contar_por_estado",
+              "get_by_estado",
+              "get_by_procesado_id",
+              "get_en_auditoria",
+              "get_en_revision",
+              "get_escalados",
+              "get_pendientes_asignacion",
+              "get_pendientes_justificacion",
+              "get_uuids_by_servers",
+              "get_workflow_completo",
+              "incrementar_ciclo"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [],
+            "file_sha256": "18574504cdcfb1a3e2e7c35c7a08cd4dedc860586befb023458af37f3e511b1f",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "fastapi",
+              "modules.compras.native_routes",
+              "routes.auditoria_programada_routes",
+              "routes.auditoria_routes",
+              "routes.automatizacion_compras_routes",
+              "routes.cargos_routes",
+              "routes.configuracion_routes",
+              "routes.dashboard_routes",
+              "routes.documentos_routes",
+              "routes.justificacion_routes",
+              "routes.notificaciones_routes",
+              "routes.responsabilidad_routes",
+              "routes.sla_routes",
+              "routes.tarea_routes",
+              "routes.workflow_routes"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "inventarios",
+              "justificacion"
+            ],
+            "path": "backend/modules/fase2_operativo/router.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/health"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "18574504cdcfb1a3e2e7c35c7a08cd4dedc860586befb023458af37f3e511b1f",
+            "size_bytes": 3339,
+            "symbols": [
+              "health_check"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [],
+            "file_sha256": "dd9d1858055ea193e203b3eb963db121420c726d55394eaf9e10d55005ad964a",
+            "helpers": [],
+            "imports": [
+              "auditoria_routes",
+              "configuracion_routes",
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "dashboard_routes",
+              "justificacion_routes",
+              "tarea_routes",
+              "workflow_routes"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "justificacion"
+            ],
+            "path": "backend/modules/fase2_operativo/routes/__init__.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "dd9d1858055ea193e203b3eb963db121420c726d55394eaf9e10d55005ad964a",
+            "size_bytes": 745,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [],
+            "file_sha256": "b82c4c4c8d13177f9003ce6f808730d1fde57e7712ae356948cf0e03e2859348",
+            "helpers": [],
+            "imports": [
+              "api_schemas",
+              "core.corporate_filters.service",
+              "core.rbac.middleware",
+              "core.unidades_service",
+              "db_utils",
+              "fastapi",
+              "services.configuracion_service",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "justificacion"
+            ],
+            "path": "backend/modules/fase2_operativo/routes/configuracion_routes.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/dias-limite-tarea/valor",
+              "/max-ciclos-reasignacion/valor",
+              "/todas",
+              "/umbral-justificacion/valor",
+              "/{clave}"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "b82c4c4c8d13177f9003ce6f808730d1fde57e7712ae356948cf0e03e2859348",
+            "size_bytes": 8165,
+            "symbols": [
+              "actualizar_configuracion",
+              "actualizar_dias_limite_tarea",
+              "actualizar_max_ciclos_reasignacion",
+              "actualizar_umbral_justificacion",
+              "get_db",
+              "listar_todas_configuraciones",
+              "obtener_configuracion",
+              "obtener_dias_limite_tarea",
+              "obtener_max_ciclos_reasignacion",
+              "obtener_parametros_operativos",
+              "obtener_umbral_justificacion"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "379936d93f899d6eee1b7cc7740d1b061a977066dfd2b17993485ef240b32a1b",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "access",
+              "asyncio",
+              "core.corporate_filters.service",
+              "core.rbac.middleware",
+              "core.sql_first.db",
+              "core.unidades_service",
+              "datetime",
+              "db_utils",
+              "fastapi",
+              "fastapi.responses",
+              "logging",
+              "modules.compras.sync_service",
+              "services.document_data_service",
+              "services.excel_service",
+              "services.pdf_service",
+              "services.workflow_service",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "diferencias",
+              "justificacion",
+              "reportes"
+            ],
+            "path": "backend/modules/fase2_operativo/routes/documentos_routes.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/historial",
+              "/workflow/{workflow_id}/datos",
+              "/workflow/{workflow_id}/excel",
+              "/workflow/{workflow_id}/pdf",
+              "/workflow/{workflow_id}/resumen"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "379936d93f899d6eee1b7cc7740d1b061a977066dfd2b17993485ef240b32a1b",
+            "size_bytes": 13368,
+            "symbols": [
+              "_run",
+              "descargar_excel_workflow",
+              "descargar_pdf_workflow",
+              "obtener_datos_workflow",
+              "obtener_historial_documentos",
+              "obtener_resumen_workflow"
+            ],
+            "tables_referenced": [
+              "Operativo_DocumentosGenerados"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [],
+            "file_sha256": "c7c20269c44e20d5080457f54f5a7707e2d6fd1550ee597abbbb2bf1a2cc84ff",
+            "helpers": [],
+            "imports": [
+              "access",
+              "api_schemas",
+              "core.corporate_filters.service",
+              "core.rbac.middleware",
+              "core.unidades_service",
+              "db_utils",
+              "fastapi",
+              "schemas.enums",
+              "services.justificacion_service",
+              "services.operativo_service",
+              "services.workflow_service",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "diferencias",
+              "justificacion"
+            ],
+            "path": "backend/modules/fase2_operativo/routes/justificacion_routes.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/determinar-tipo",
+              "/umbral",
+              "/workflow/{workflow_id}",
+              "/workflow/{workflow_id}/verificar",
+              "/{justificacion_id}"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "c7c20269c44e20d5080457f54f5a7707e2d6fd1550ee597abbbb2bf1a2cc84ff",
+            "size_bytes": 8941,
+            "symbols": [
+              "_filter_by_wf_scope",
+              "_require_wf_scope",
+              "determinar_tipo_justificacion",
+              "get_db",
+              "listar_justificaciones",
+              "obtener_justificacion",
+              "obtener_justificaciones_workflow",
+              "obtener_umbral_justificacion",
+              "registrar_justificacion",
+              "verificar_justificaciones_workflow"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "e63fc14cf2d01c530b0355f13bce5e2feb027501d2d9d4e85cf2cb0d54cd4b49",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "access",
+              "asyncio",
+              "core.corporate_filters.service",
+              "core.rbac.middleware",
+              "core.sql_first.db",
+              "core.unidades_service",
+              "datetime",
+              "db_utils",
+              "fastapi",
+              "logging",
+              "modules.compras.sync_service",
+              "services.email_service",
+              "services.notification_service",
+              "services.workflow_service",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "tareas_inventario"
+            ],
+            "path": "backend/modules/fase2_operativo/routes/notificaciones_routes.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/log",
+              "/status",
+              "/test-email",
+              "/verificar-vencidas"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "e63fc14cf2d01c530b0355f13bce5e2feb027501d2d9d4e85cf2cb0d54cd4b49",
+            "size_bytes": 10921,
+            "symbols": [
+              "_run",
+              "get_notification_log",
+              "get_notification_status",
+              "test_email",
+              "verificar_tareas_vencidas"
+            ],
+            "tables_referenced": [
+              "Operativo_Notificaciones_Log",
+              "Tareas_Inventario",
+              "Usuario_Catalogo"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [],
+            "file_sha256": "3836cc0679d193090a8d999729a55233f184217f1be320a68c075dba18606e35",
+            "helpers": [],
+            "imports": [
+              "access",
+              "api_schemas",
+              "core.corporate_filters.service",
+              "core.rbac.middleware",
+              "core.rbac_helper_sql",
+              "core.unidades_service",
+              "db_utils",
+              "fastapi",
+              "schemas.responsabilidad_schemas",
+              "services.responsabilidad_service",
+              "typing"
+            ],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "diferencias"
+            ],
+            "path": "backend/modules/fase2_operativo/routes/responsabilidad_routes.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/calcular/{workflow_id}",
+              "/configuracion",
+              "/en-disputa",
+              "/inicializar-configuracion",
+              "/metricas",
+              "/pendientes-aprobacion",
+              "/workflow/{workflow_id}",
+              "/{responsabilidad_id}/aprobar",
+              "/{responsabilidad_id}/disputar",
+              "/{responsabilidad_id}/exonerar",
+              "/{responsabilidad_id}/historial",
+              "/{responsabilidad_id}/proponer",
+              "/{responsabilidad_id}/rechazar",
+              "/{responsabilidad_id}/resolver-disputa"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "3836cc0679d193090a8d999729a55233f184217f1be320a68c075dba18606e35",
+            "size_bytes": 25239,
+            "symbols": [
+              "_filter_resp_items_by_scope",
+              "_get_authenticated_responsabilidad_actor",
+              "_handle_aprobacion_error",
+              "_require_resp_workflow_scope",
+              "actualizar_configuracion",
+              "aprobar",
+              "calcular_responsabilidad",
+              "disputar",
+              "exonerar",
+              "get_db",
+              "inicializar_configuracion",
+              "listar_en_disputa",
+              "listar_pendientes_aprobacion",
+              "listar_responsabilidades",
+              "obtener_configuracion",
+              "obtener_historial",
+              "obtener_metricas",
+              "obtener_por_workflow",
+              "proponer",
+              "rechazar",
+              "resolver_disputa"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [],
+            "file_sha256": "d8b6d3890d403e426291ed854201d135878a625190517904873636bebea4326c",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.rbac.middleware",
+              "core.unidades_service",
+              "db_utils",
+              "fastapi",
+              "logging",
+              "modules.compras.sync_service",
+              "services.sla_service",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "justificacion",
+              "tareas_inventario"
+            ],
+            "path": "backend/modules/fase2_operativo/routes/sla_routes.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/actualizar-estados",
+              "/configuracion",
+              "/estados",
+              "/metricas",
+              "/tarea/{tarea_id}",
+              "/tareas/proximas-vencer",
+              "/tareas/vencidas"
+            ],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "d8b6d3890d403e426291ed854201d135878a625190517904873636bebea4326c",
+            "size_bytes": 10327,
+            "symbols": [
+              "actualizar_configuracion_sla",
+              "actualizar_estados_sla",
+              "obtener_configuracion_sla",
+              "obtener_definicion_estados",
+              "obtener_metricas_sla",
+              "obtener_sla_tarea",
+              "obtener_tareas_proximas_vencer",
+              "obtener_tareas_vencidas"
+            ],
+            "tables_referenced": [
+              "Tareas_Inventario"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [],
+            "file_sha256": "2f964c366d00d6c17c798d0be217e66dde9db55631b2cad8606ac11839048972",
+            "helpers": [],
+            "imports": [
+              "access",
+              "api_schemas",
+              "core.corporate_filters.request_resolver",
+              "core.corporate_filters.service",
+              "core.rbac.middleware",
+              "core.security",
+              "core.unidades_service",
+              "db_utils",
+              "fastapi",
+              "schemas.enums",
+              "services.justificacion_service",
+              "services.operativo_service",
+              "services.workflow_service",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "diferencias",
+              "justificacion"
+            ],
+            "path": "backend/modules/fase2_operativo/routes/workflow_routes.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/{workflow_id}",
+              "/{workflow_id}/escalar",
+              "/{workflow_id}/estado",
+              "/{workflow_id}/resumen"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "2f964c366d00d6c17c798d0be217e66dde9db55631b2cad8606ac11839048972",
+            "size_bytes": 10102,
+            "symbols": [
+              "_get_authenticated_workflow_actor",
+              "_match",
+              "cambiar_estado_workflow",
+              "crear_workflow",
+              "escalar_workflow",
+              "get_db",
+              "get_user_server_ids",
+              "listar_workflows",
+              "obtener_resumen_workflow",
+              "obtener_workflow"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [],
+            "file_sha256": "58f9e219b61f973294d53f876089471905b31d3642a8cb63c0053e5c97740286",
+            "helpers": [],
+            "imports": [
+              "auditoria_schemas",
+              "cargos_schemas",
+              "configuracion_schemas",
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "enums",
+              "justificacion_schemas",
+              "responsabilidad_schemas",
+              "tarea_schemas",
+              "workflow_schemas"
+            ],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "justificacion"
+            ],
+            "path": "backend/modules/fase2_operativo/schemas/__init__.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "58f9e219b61f973294d53f876089471905b31d3642a8cb63c0053e5c97740286",
+            "size_bytes": 5324,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [],
+            "file_sha256": "4661cb0ed139d1b198d01ffbf388a41150999d4694834d68ef2660f8147fc293",
+            "helpers": [],
+            "imports": [
+              "datetime",
+              "enum",
+              "pydantic",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "almacenes",
+              "inventarios",
+              "workflow_inventarios"
+            ],
+            "path": "backend/modules/fase2_operativo/schemas/auditoria_programada_schemas.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "4661cb0ed139d1b198d01ffbf388a41150999d4694834d68ef2660f8147fc293",
+            "size_bytes": 7658,
+            "symbols": [
+              "AuditoriaProgramada",
+              "AuditoriaProgramadaCreate",
+              "AuditoriaProgramadaLog",
+              "AuditoriaProgramadaLogResponse",
+              "AuditoriaProgramadaResponse",
+              "AuditoriaProgramadaUpdate",
+              "AuditoriasKPIsResponse",
+              "AuditoriasProgramadasListResponse",
+              "CalendarioAuditoriasResponse",
+              "Config",
+              "EstadoEjecucion",
+              "FrecuenciaAuditoria",
+              "TipoAuditoria"
+            ],
+            "tables_referenced": [
+              "Unidades_Negocio"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [],
+            "file_sha256": "7eb10953fca2125a0dc78e03711aa77a55387a6813f2c71d02ce8ba74f088427",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "datetime",
+              "enum",
+              "pydantic",
+              "typing"
+            ],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "diferencias"
+            ],
+            "path": "backend/modules/fase2_operativo/schemas/cargos_schemas.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "7eb10953fca2125a0dc78e03711aa77a55387a6813f2c71d02ce8ba74f088427",
+            "size_bytes": 8400,
+            "symbols": [
+              "AccionCargo",
+              "CargoAccionRequest",
+              "CargoAccionResponse",
+              "CargoEconomicoCreate",
+              "CargoEconomicoListResponse",
+              "CargoEconomicoResponse",
+              "CargoLogListResponse",
+              "CargoLogResponse",
+              "CargoReversaRequest",
+              "CargosAplicadosResponse",
+              "CargosMetricasResponse",
+              "CargosPendientesResponse",
+              "Config",
+              "ElegibilidadCargoResponse",
+              "EstatusCargo",
+              "OrigenCargo",
+              "validar_comentario",
+              "validar_motivo"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [],
+            "file_sha256": "446021445194c60b69791e3b3cb413e9fb10ca505d128b03c2808f6c3bc13b18",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "enum"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "inventarios",
+              "justificacion"
+            ],
+            "path": "backend/modules/fase2_operativo/schemas/enums.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "446021445194c60b69791e3b3cb413e9fb10ca505d128b03c2808f6c3bc13b18",
+            "size_bytes": 1599,
+            "symbols": [
+              "DecisionAuditoria",
+              "EstadoTarea",
+              "EstadoWorkflow",
+              "TipoJustificacion",
+              "TipoTarea"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [],
+            "file_sha256": "0da4f99c088eae648af9922a54083b67bb3f121b1bf9c1256a322c2772de3569",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "datetime",
+              "enums",
+              "pydantic",
+              "typing"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "justificacion"
+            ],
+            "path": "backend/modules/fase2_operativo/schemas/justificacion_schemas.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "0da4f99c088eae648af9922a54083b67bb3f121b1bf9c1256a322c2772de3569",
+            "size_bytes": 4537,
+            "symbols": [
+              "Config",
+              "DetalleDiferenciaBase",
+              "DetalleDiferenciaCreate",
+              "DetalleDiferenciaInDB",
+              "DetalleDiferenciaResponse",
+              "JustificacionBase",
+              "JustificacionCreate",
+              "JustificacionInDB",
+              "JustificacionListResponse",
+              "JustificacionResponse",
+              "validar_evidencia_segun_tipo"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [],
+            "file_sha256": "fb37f800fa03c41af2e2651fd24ba8cbcba97e65901f30239c6b82d0b37026c0",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "datetime",
+              "enum",
+              "pydantic",
+              "typing"
+            ],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "diferencias"
+            ],
+            "path": "backend/modules/fase2_operativo/schemas/responsabilidad_schemas.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "fb37f800fa03c41af2e2651fd24ba8cbcba97e65901f30239c6b82d0b37026c0",
+            "size_bytes": 11403,
+            "symbols": [
+              "AccionResponsabilidad",
+              "AccionResponsabilidadRequest",
+              "AccionResponsabilidadResponse",
+              "Config",
+              "ConfiguracionResponsabilidadResponse",
+              "ConfiguracionResponsabilidadUpdate",
+              "EnDisputaResponse",
+              "EstadoResponsabilidad",
+              "HistorialListResponse",
+              "HistorialTransicionResponse",
+              "PendientesAprobacionResponse",
+              "ResponsabilidadBase",
+              "ResponsabilidadCreate",
+              "ResponsabilidadInDB",
+              "ResponsabilidadListResponse",
+              "ResponsabilidadPendienteResponse",
+              "ResponsabilidadResponse",
+              "ResponsabilidadResumenCalculo",
+              "ResumenFaltantes",
+              "ResumenSobrantes",
+              "RolAutorizacion",
+              "ToleranciaAplicada",
+              "validar_comentario"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [],
+            "file_sha256": "62fef67bdb092427c0fcf59edf7df00b72d2a187998aca3c76f6bdb308101c2c",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "datetime",
+              "enums",
+              "pydantic",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "diferencias",
+              "inventarios"
+            ],
+            "path": "backend/modules/fase2_operativo/schemas/workflow_schemas.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "62fef67bdb092427c0fcf59edf7df00b72d2a187998aca3c76f6bdb308101c2c",
+            "size_bytes": 2236,
+            "symbols": [
+              "Config",
+              "WorkflowBase",
+              "WorkflowCreate",
+              "WorkflowInDB",
+              "WorkflowListResponse",
+              "WorkflowResponse",
+              "WorkflowUpdate"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [],
+            "file_sha256": "c3087b9521fee7651325c782609e04183641091047a9e4781f582eedd387bc99",
+            "helpers": [],
+            "imports": [
+              "auditoria_service",
+              "cargos_service",
+              "configuracion_service",
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "email_service",
+              "justificacion_service",
+              "notification_service",
+              "operativo_service",
+              "orquestador_service",
+              "responsabilidad_service",
+              "tarea_service",
+              "workflow_service"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "diferencias",
+              "justificacion"
+            ],
+            "path": "backend/modules/fase2_operativo/services/__init__.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "c3087b9521fee7651325c782609e04183641091047a9e4781f582eedd387bc99",
+            "size_bytes": 3911,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [],
+            "file_sha256": "c6db44ec572f134ed74cff57fcaf0f3ed5ffce24bdd5be345307b5985a01a763",
+            "helpers": [],
+            "imports": [
+              "access",
+              "core.mongo_stub",
+              "core.unidades_service",
+              "datetime",
+              "dateutil.relativedelta",
+              "logging",
+              "pytz",
+              "repositories.auditoria_programada_repository",
+              "repositories.sql_base_repository",
+              "schemas.auditoria_programada_schemas",
+              "schemas.enums",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "almacenes",
+              "inventarios",
+              "workflow_inventarios"
+            ],
+            "path": "backend/modules/fase2_operativo/services/auditoria_programada_service.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "c6db44ec572f134ed74cff57fcaf0f3ed5ffce24bdd5be345307b5985a01a763",
+            "size_bytes": 19820,
+            "symbols": [
+              "AuditoriaNoEncontradaError",
+              "AuditoriaProgramadaError",
+              "AuditoriaProgramadaService",
+              "ConfiguracionInvalidaError",
+              "EjecucionDuplicadaError",
+              "__init__",
+              "_calcular_proxima_ejecucion",
+              "_canonical_fields_from_ref",
+              "_check_is_stub",
+              "_crear_workflow_inventario",
+              "_ejecutar_auditoria",
+              "_scope",
+              "_validar_configuracion",
+              "activar",
+              "actualizar",
+              "crear",
+              "desactivar",
+              "ejecutar_manual",
+              "ejecutar_programada",
+              "eliminar",
+              "listar",
+              "obtener",
+              "obtener_calendario",
+              "obtener_historial",
+              "obtener_kpis"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [],
+            "file_sha256": "d086d10b80f7baf5ca6aff404c086ddfbb16dad4ca1f82b82f4574721176ad34",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "datetime",
+              "enum",
+              "json",
+              "logging",
+              "modules.fase2_operativo.access",
+              "modules.manuales_operativos.triggers",
+              "repositories.sql_base_repository",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "inventarios"
+            ],
+            "path": "backend/modules/fase2_operativo/services/automatizacion_compras_service.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "d086d10b80f7baf5ca6aff404c086ddfbb16dad4ca1f82b82f4574721176ad34",
+            "size_bytes": 34622,
+            "symbols": [
+              "AutomatizacionComprasService",
+              "EstadoAutomatizacion",
+              "EstadoProducto",
+              "Recomendacion",
+              "__init__",
+              "_auditar_producto",
+              "_build_scope_filter",
+              "_buscar_inventario_final",
+              "_buscar_inventario_inicial",
+              "_determinar_recomendacion_general",
+              "_ejecutar_auditoria",
+              "_generar_manual_operativo",
+              "_limpiar_respuesta",
+              "_marcar_pedido_procesado",
+              "_recalcular_producto",
+              "_registrar_bitacora",
+              "autorizar_gerencia",
+              "autorizar_tesoreria",
+              "get_automatizacion_compras_service",
+              "listar_automatizaciones",
+              "modificar_dias_objetivo",
+              "modificar_parametros_consumo",
+              "obtener_automatizacion",
+              "obtener_bitacora",
+              "obtener_kpis",
+              "procesar_pedido_operativo"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [],
+            "file_sha256": "cabe03fd9eda5ae298590da0619c492936562143566a41324032e589481d2f78",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.mongo_stub",
+              "core.unidades_service",
+              "datetime",
+              "logging",
+              "notification_service",
+              "repositories.cargos_repository",
+              "repositories.responsabilidad_repository",
+              "repositories.workflow_repository",
+              "schemas.cargos_schemas",
+              "schemas.responsabilidad_schemas",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "diferencias"
+            ],
+            "path": "backend/modules/fase2_operativo/services/cargos_service.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "cabe03fd9eda5ae298590da0619c492936562143566a41324032e589481d2f78",
+            "size_bytes": 34209,
+            "symbols": [
+              "CargoNoEncontradoError",
+              "CargoYaExisteError",
+              "CargosService",
+              "CargosServiceError",
+              "NoElegibleParaCargoError",
+              "PermisoInsuficienteError",
+              "ResponsabilidadNoEncontradaError",
+              "TransicionInvalidaError",
+              "__init__",
+              "_check_is_stub",
+              "_mapear_a_response",
+              "_notificar_cargo_aplicado",
+              "_obtener_cargo",
+              "_obtener_responsabilidad",
+              "_validar_permiso_por_monto",
+              "_validar_transicion",
+              "aplicar_cargo",
+              "autorizar_cargo",
+              "cancelar_cargo",
+              "crear_propuesta_cargo",
+              "evaluar_elegibilidad",
+              "listar_cargos",
+              "obtener_aplicados",
+              "obtener_cargo",
+              "obtener_cargo_por_responsabilidad",
+              "obtener_log_cargo",
+              "obtener_metricas",
+              "obtener_pendientes_autorizacion",
+              "rechazar_cargo",
+              "revertir_cargo"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [],
+            "file_sha256": "53c80b3eb089c0bc82ea24ed2e362db6056df45e1991500d1e3398c590ef9267",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "repositories.configuracion_repository",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "justificacion"
+            ],
+            "path": "backend/modules/fase2_operativo/services/configuracion_service.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "53c80b3eb089c0bc82ea24ed2e362db6056df45e1991500d1e3398c590ef9267",
+            "size_bytes": 7589,
+            "symbols": [
+              "ConfiguracionNoEncontradaError",
+              "ConfiguracionService",
+              "ConfiguracionServiceError",
+              "ValorInvalidoError",
+              "__init__",
+              "actualizar_dias_limite_tarea",
+              "actualizar_max_ciclos_reasignacion",
+              "actualizar_umbral_justificacion",
+              "actualizar_valor",
+              "listar_todas",
+              "obtener_configuracion",
+              "obtener_dias_limite_tarea",
+              "obtener_max_ciclos_reasignacion",
+              "obtener_parametros_operativos",
+              "obtener_umbral_justificacion",
+              "obtener_valor",
+              "obtener_valor_float",
+              "obtener_valor_int"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [],
+            "file_sha256": "a2bcc0b0ac63c32cfd61bb05367988e3d88bbf571d6c606b6515a78a3db82854",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.mongo_stub",
+              "core.unidades_service",
+              "datetime",
+              "logging",
+              "repositories.auditoria_repository",
+              "repositories.detalle_diferencias_repository",
+              "repositories.justificacion_repository",
+              "repositories.sql_base_repository",
+              "repositories.tarea_repository",
+              "repositories.workflow_repository",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "diferencias",
+              "inventarios",
+              "justificacion",
+              "workflow_inventarios"
+            ],
+            "path": "backend/modules/fase2_operativo/services/document_data_service.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a2bcc0b0ac63c32cfd61bb05367988e3d88bbf571d6c606b6515a78a3db82854",
+            "size_bytes": 12028,
+            "symbols": [
+              "DocumentDataService",
+              "DocumentDataServiceError",
+              "WorkflowNoEncontradoError",
+              "__init__",
+              "_check_is_stub",
+              "_construir_resumen",
+              "_enriquecer_diferencias",
+              "_obtener_workflow_por_uuid",
+              "get_document_data_service",
+              "obtener_datos_completos_workflow",
+              "obtener_resumen_rapido"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "16d6415e4ce659637f4b744a960489c9f7d01201",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 100,
+          "scanned_files": 422,
+          "skipped_sensitive": 61
+        },
+        "truncated": true
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-09T23:23:01Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
