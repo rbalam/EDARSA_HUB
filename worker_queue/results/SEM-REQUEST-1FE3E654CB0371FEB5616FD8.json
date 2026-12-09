@@ -1,0 +1,170 @@
+{
+  "base_sha": "16d6415e4ce659637f4b744a960489c9f7d01201",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-09T23:28:59Z",
+  "execution_base_sha": "16d6415e4ce659637f4b744a960489c9f7d01201",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-1FE3E654CB0371FEB5616FD8",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-09T23:31:25Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [],
+            "file_sha256": "6efaff5c557c37ed43baad2a4256b76ee9e25d0d862ae3ffcf83e6f4844364d9",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "sql_base_repository"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "sqlbaserepository"
+            ],
+            "path": "backend/modules/fase2_operativo/repositories/base_repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "6efaff5c557c37ed43baad2a4256b76ee9e25d0d862ae3ffcf83e6f4844364d9",
+            "size_bytes": 1023,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.core.mongo_stub.py",
+            "connections": [],
+            "file_sha256": "1d9b0dac0f8e102dda450967b30cff0215e4dcab8e8484dc9169628ac8a8cf66",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "logging",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "mongo_stub"
+            ],
+            "path": "backend/core/mongo_stub.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "1d9b0dac0f8e102dda450967b30cff0215e4dcab8e8484dc9169628ac8a8cf66",
+            "size_bytes": 7089,
+            "symbols": [
+              "StubCollection",
+              "StubCursor",
+              "StubDatabase",
+              "StubDeleteResult",
+              "StubInsertManyResult",
+              "StubInsertResult",
+              "StubUpdateResult",
+              "__aiter__",
+              "__anext__",
+              "__getattr__",
+              "__getitem__",
+              "__init__",
+              "_log_access",
+              "aggregate",
+              "count_documents",
+              "create_index",
+              "delete_many",
+              "delete_one",
+              "drop_index",
+              "find",
+              "find_one",
+              "get_stub_database",
+              "insert_many",
+              "insert_one",
+              "is_stub_database",
+              "limit",
+              "skip",
+              "sort",
+              "to_list",
+              "update_many",
+              "update_one"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "ae7da42e486ade6d43a8f8f9014a7343b8f4fb5433a7c5cb745747b7ac32b81a",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "asyncio",
+              "modules.fase2_operativo.repositories.sql_base_repository",
+              "modules.fase2_operativo.schemas.enums",
+              "modules.fase2_operativo.services.auditoria_service",
+              "modules.fase2_operativo.services.email_service",
+              "modules.fase2_operativo.services.justificacion_service",
+              "pathlib",
+              "pytest",
+              "unittest.mock"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "pytest",
+              "sqlbaserepository"
+            ],
+            "path": "backend/tests/test_inventarios_aclaraciones_y_notificaciones_restore.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "ae7da42e486ade6d43a8f8f9014a7343b8f4fb5433a7c5cb745747b7ac32b81a",
+            "size_bytes": 7857,
+            "symbols": [
+              "FakeConn",
+              "FakeCursor",
+              "close",
+              "commit",
+              "cursor",
+              "execute",
+              "fake_create",
+              "fake_init",
+              "test_auditoria_service_populates_not_null_tipo_decision",
+              "test_email_service_awaits_provider_initialize_in_async_loop",
+              "test_field_mappings_cover_aclaraciones_auditoria_historial_and_notificaciones",
+              "test_justificacion_service_handles_sql_detalle_id_and_prevents_duplicates",
+              "test_notificaciones_routes_has_no_db_none_short_circuit_or_api_key_attr",
+              "test_sql_base_create_filters_nonexistent_timestamps_and_no_double_json",
+              "test_sql_repository_queries_usuario_catalogo_not_legacy_usuarios"
+            ],
+            "tables_referenced": [
+              "Usuario_Catalogo"
+            ]
+          }
+        ],
+        "head_sha": "16d6415e4ce659637f4b744a960489c9f7d01201",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 3,
+          "scanned_files": 3,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-09T23:28:59Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
