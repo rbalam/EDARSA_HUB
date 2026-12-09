@@ -1,0 +1,56 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 200,
+        "paths": [
+          "backend/core/centro_control/routes.py",
+          "backend/core/config/edarsahub_config.py",
+          "backend/core/sql_first/connection_factory.py",
+          "backend/core/sql_first/db.py",
+          "backend/core/connections/hrlectura_connection_factory.py",
+          "backend/server.py"
+        ],
+        "search_terms": [
+          "get_edarsahub_pymssql_connection",
+          "EDARSAHUB_SQL_HOST",
+          "EDARSAHUB_SQL_PORT",
+          "EDARSAHUB_SQL_DATABASE",
+          "EDARSAHUB_SQL_USER",
+          "EDARSAHUB_SQL_PASSWORD",
+          "_cc_sql_connection",
+          "_cc_sql_env",
+          "pymssql",
+          "get_sql_connection"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-35106078845FC1C87666B011",
+  "mode": "READ_ONLY",
+  "objective": "Inspeccionar en modo READ_ONLY el bootstrap de conexiones SQL del entorno Desarrollo para identificar si ya existe un alias/configuración de conexión hacia la base de pruebas EDARSAHUB_QA. Mostrar únicamente nombres de perfiles/variables, destino lógico redactado, estado configurado/no configurado y guardas de aislamiento; jamás valores de secretos. No abrir conexiones nuevas, no consultar datos, no ejecutar DDL/DML ni tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SQL_CONNECTIONS_8OF10",
+    "conflict_domains": [
+      "SQL_CONNECTIONS_8OF10"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
