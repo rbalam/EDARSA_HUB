@@ -1,0 +1,40 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "isolation": "HERMETIC_READONLY",
+      "paths": [
+        "backend/tests/test_responsabilidad_calculo_actor_contract.py",
+        "backend/tests/test_inventarios_fisicos_sql_filter_failclosed.py",
+        "backend/tests/test_inventarios_fisicos_workflow_atomic_cycle.py",
+        "backend/tests/test_inventarios_fisicos_metadata_profile_contract.py"
+      ],
+      "type": "pytest"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-8B821A323492E10C6CD9D5EE",
+  "mode": "READ_ONLY",
+  "objective": "Ejecutar la suite pytest fija, hermética y READ_ONLY ya registrada para INVENTARIOS_FISICOS como verificación de los contratos transversales que LOGISTICS reutiliza: cálculo de responsabilidad, fail-closed por alcance SQL, atomicidad del ciclo de inventario y contrato de metadatos. No crear suites, no ejecutar pruebas fuera del registro, no modificar archivos/SQL/datos ni tocar Producción. Entregar resultados por prueba y límites de cobertura.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INVENTARIOS_FISICOS",
+    "conflict_domains": [
+      "INVENTARIOS_FISICOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
