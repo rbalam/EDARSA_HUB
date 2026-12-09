@@ -1,0 +1,50 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "                    <div className=\"pt-2 border-t border-zinc-100\">\n                      <div className=\"flex items-center justify-between gap-2\">\n                        <span className=\"text-xs text-zinc-500\">Homologación:</span>",
+      "path": "frontend/src/pages/Servidores.js",
+      "replacement": "                    {/* Salud historica desde la misma fachada canonica SQL; no ejecuta pruebas. */}\n                    <div className=\"pt-2 border-t border-zinc-100 text-xs text-zinc-600\" data-testid=\"api-connection-health-evidence\">\n                      <p>Salud registrada: {apiConn.health?.has_evidence === true ? (apiConn.health.status || 'Desconocida') : 'Sin evidencia'}</p>\n                      {apiConn.health?.has_evidence === true && (\n                        <div className=\"space-y-1 mt-1\">\n                          <p>Última prueba: {apiConn.health.last_test_utc || apiConn.health.last_check || 'Sin registro'}</p>\n                          <p>Latencia: {apiConn.health.latency_ms == null ? 'Sin registro' : String(apiConn.health.latency_ms) + ' ms'}</p>\n                          <p>Último sync: {apiConn.health.last_sync_utc || 'Sin registro'}</p>\n                          <p>Último sync exitoso: {apiConn.health.last_successful_sync_utc || 'Sin registro'}</p>\n                          {apiConn.health.last_error_code && <p>Código error: {String(apiConn.health.last_error_code)}</p>}\n                        </div>\n                      )}\n                      <p className=\"text-zinc-400\">Evidencia histórica; no es prueba en vivo.</p>\n                    </div>\n                    <div className=\"pt-2 border-t border-zinc-100\">\n                      <div className=\"flex items-center justify-between gap-2\">\n                        <span className=\"text-xs text-zinc-500\">Homologación:</span>",
+      "source_sha256": "8f6a61db1d1b9a89358da40318a722eb8f5fb384ea54cb2e84a528e912f5ddd4",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-CYC-SERVIDORES-HEALTH-UX-API-R2B-RENEW-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_integrations_center_gate5b.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-0FC4FA6A3913EE5A9F11E7FB",
+  "mode": "MUTATION",
+  "objective": "Renovar paquete diferencial ya diseñado HEALTH UX API R2B: crear nuevo PREPARE de un cambio en frontend Servidores.js sobre HEAD convergente 16d6415, conservando mismo source sha validado del preparado expirado, OAuth GO-CYC-SERVIDORES-HEALTH-UX-API-R2B-RENEW-R1 materializado. Sólo renderizar salud histórica SQL-first en tarjetas API_LOCAL. Preservar P0, sin llamadas LIVE, no SQL/Producción, rollback.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
