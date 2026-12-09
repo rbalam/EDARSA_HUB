@@ -1,0 +1,2586 @@
+{
+  "base_sha": "455de23d96ff956bf126453933d0e13a36521835",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-09T07:49:19Z",
+  "execution_base_sha": "455de23d96ff956bf126453933d0e13a36521835",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-B201593D4D67636B8EAD3F6D",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-09T07:51:39Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "000aed2c391ad989cde83f8c3a84d76cac717e68ff8c4fe782d2f5d19bf2da40",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "asyncio",
+              "fastapi",
+              "pathlib",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_admin_sql_catalog_permissions_behavior.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "000aed2c391ad989cde83f8c3a84d76cac717e68ff8c4fe782d2f5d19bf2da40",
+            "size_bytes": 3931,
+            "symbols": [
+              "Connection",
+              "Cursor",
+              "__init__",
+              "close",
+              "commit",
+              "cursor",
+              "endpoint",
+              "execute",
+              "fetchone",
+              "invoke",
+              "rollback",
+              "test_authorized_superadmin_commits_once",
+              "test_missing_actor_identity_denied_before_write",
+              "test_scoped_admin_denied_without_any_write",
+              "test_sql_write_failure_rolls_back_and_does_not_claim_success"
+            ],
+            "tables_referenced": [
+              "Usuario_PermisosCatalogosFlujo"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "02a3093fed0e40672f58543ad7c2b933777ff79d6ea3f9519b4955eeb569b109",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_admin_sql_rbac_mutations_contract.py",
+            "rbac_contracts": [
+              "Usuario_Roles"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "02a3093fed0e40672f58543ad7c2b933777ff79d6ea3f9519b4955eeb569b109",
+            "size_bytes": 3702,
+            "symbols": [
+              "_routes",
+              "test_catalog_permissions_global_write_requires_superadmin_sql",
+              "test_global_role_mutations_require_sql_superadmin_gate",
+              "test_role_mutations_require_explicit_sql_rbac_admin",
+              "test_role_mutations_retain_admin_gate",
+              "test_user_toggle_enforces_corporate_subset_and_atomic_session_revocation"
+            ],
+            "tables_referenced": [
+              "Sesiones",
+              "Usuario_PermisosCatalogosFlujo"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "93d4eaf5c7ee51802737ecccb7118739c19bb8b01c8c46daff916c539f974ed3",
+            "helpers": [],
+            "imports": [
+              "pathlib",
+              "re"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_arbitroa_a4_foundation_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "93d4eaf5c7ee51802737ecccb7118739c19bb8b01c8c46daff916c539f974ed3",
+            "size_bytes": 2438,
+            "symbols": [
+              "sql",
+              "test_a4_exactly_seven_domain_tables",
+              "test_backend_namespace_is_bounded_context",
+              "test_no_later_gate_tables_are_created",
+              "test_rbac_menu_is_canonical_and_satellite",
+              "test_seeds_resolve_by_code_not_ids",
+              "test_sql_first_and_transactional_contract"
+            ],
+            "tables_referenced": [
+              "Gobierno_Documento",
+              "Gobierno_Persona",
+              "Sistema_Modulos",
+              "Sistema_ModulosMenus",
+              "Sistema_ModulosPermisos",
+              "Usuario_Catalogo"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "384b44cb454f63d6b1f2928ccd7ba013e3db35fa9d8a22452f553d4f938ac819",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_auth_user_role_update_canonical.py",
+            "rbac_contracts": [
+              "Usuario_Roles",
+              "Usuario_RolesContexto"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "384b44cb454f63d6b1f2928ccd7ba013e3db35fa9d8a22452f553d4f938ac819",
+            "size_bytes": 1960,
+            "symbols": [
+              "_text",
+              "test_no_role_hardcode_map_or_fallback",
+              "test_role_context_is_not_modified",
+              "test_role_save_is_transactional_and_fail_closed",
+              "test_role_save_updates_primary_assignment",
+              "test_role_save_uses_canonical_sql_catalog",
+              "test_same_role_can_be_reused_instead_of_blind_insert",
+              "test_service_rejects_false_success"
+            ],
+            "tables_referenced": [
+              "Usuario_Roles",
+              "Usuario_RolesAsignacion"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "4b57c2c26ef8c3951b9e166dd9013a4e6d1eab847a6b1542f334d3409ab9f3c8",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_authorization_mode_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "4b57c2c26ef8c3951b9e166dd9013a4e6d1eab847a6b1542f334d3409ab9f3c8",
+            "size_bytes": 1516,
+            "symbols": [
+              "test_existing_types_preserve_current_behavior",
+              "test_legacy_requires_all_levels_not_removed_yet",
+              "test_mode_is_defined_on_authorization_type",
+              "test_request_snapshots_mode",
+              "test_rollback_removes_new_contract_only",
+              "test_validation_checks_both_tables"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "a965453b887940be70c237855b0f7a0cfe1b8c9810d4c2e6f136a0aa48e1f3ea",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "json",
+              "pytest",
+              "tools.mirror_sync",
+              "tools.mirror_sync.gate_chain_controller"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_autonomous_execution_policy_v1_gate_c.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a965453b887940be70c237855b0f7a0cfe1b8c9810d4c2e6f136a0aa48e1f3ea",
+            "size_bytes": 6077,
+            "symbols": [
+              "_tmpl",
+              "test_orchestrator_persists_policy_decision_and_honors_safe_cancellation_and_restart",
+              "test_policy_classifies_three_canonical_tiers_correctly",
+              "test_policy_enforces_limits_retries_timeout_circuit_breaker_and_cancellation"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "f11c8e100a6f04c887c7a439551295e7b20ae3abd55abb7fb642bf124d1f2710",
+            "helpers": [],
+            "imports": [
+              "json",
+              "os",
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "trazabilidad"
+            ],
+            "path": "backend/tests/test_bos_v1_gate_d_governance_certification.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "f11c8e100a6f04c887c7a439551295e7b20ae3abd55abb7fb642bf124d1f2710",
+            "size_bytes": 2223,
+            "symbols": [
+              "corpus",
+              "terminal_text",
+              "test_gate_d_existing_governance_evidence_complete"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "1ef3fe41a21c51b42ef6d2856125bd03f76dcda12a95746cfdf9d13fa4d7dce2",
+            "helpers": [],
+            "imports": [
+              "os",
+              "pytest",
+              "requests",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "pieza",
+              "reversa"
+            ],
+            "path": "backend/tests/test_cargos_economicos.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "1ef3fe41a21c51b42ef6d2856125bd03f76dcda12a95746cfdf9d13fa4d7dce2",
+            "size_bytes": 36919,
+            "symbols": [
+              "TestCancelacionCargo",
+              "TestCargoNoEncontrado",
+              "TestCargosBasicEndpoints",
+              "TestCicloCompletoCargo",
+              "TestCrearCargoValidaciones",
+              "TestElegibilidad",
+              "TestFiltrosCargos",
+              "TestPermisosRol",
+              "TestRechazoCargo",
+              "TestTransicionesInvalidas",
+              "cargo_para_cancelar",
+              "cargo_para_rechazar",
+              "cargo_pendiente",
+              "cargo_pendiente_alto_monto",
+              "setup_test_data",
+              "test_01_elegibilidad_responsabilidad_aprobada",
+              "test_02_crear_propuesta_cargo",
+              "test_03_obtener_cargo_creado",
+              "test_04_obtener_log_cargo",
+              "test_05_cargo_aparece_en_pendientes",
+              "test_06_autorizar_cargo",
+              "test_07_aplicar_cargo",
+              "test_08_cargo_aparece_en_aplicados",
+              "test_09_revertir_cargo_aplicado",
+              "test_10_verificar_log_completo",
+              "test_afectado_no_puede_autorizar",
+              "test_aplicar_cargo_no_existe",
+              "test_aplicar_cargo_pendiente_directo",
+              "test_autorizar_cargo_no_existe",
+              "test_cancelar_cargo_no_existe",
+              "test_cancelar_cargo_pendiente",
+              "test_cargos_aplicados",
+              "test_cargos_pendientes",
+              "test_crear_cargo_comentario_muy_corto",
+              "test_crear_cargo_comentario_trivial",
+              "test_crear_cargo_responsabilidad_no_existe",
+              "test_elegibilidad_responsabilidad_calculado",
+              "test_elegibilidad_responsabilidad_exonerado",
+              "test_elegibilidad_responsabilidad_no_existe",
+              "test_elegibilidad_responsabilidad_propuesto",
+              "test_filtrar_por_estatus",
+              "test_filtrar_por_sucursal",
+              "test_listar_cargos_empty",
+              "test_metricas_cargos",
+              "test_obtener_cargo_no_existe",
+              "test_obtener_log_cargo_no_existe",
+              "test_paginacion",
+              "test_rechazar_cargo_no_existe",
+              "test_rechazar_cargo_pendiente",
+              "test_revertir_cargo_no_existe",
+              "test_revertir_cargo_pendiente",
+              "test_supervisor_no_puede_revertir"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "d4b2e234b8b19d43508bda3bea3a51ce885f9f32393071d45a1f5673876baa1e",
+            "helpers": [],
+            "imports": [
+              "core.rbac_helper_sql",
+              "core.security",
+              "datetime",
+              "fastapi",
+              "fastapi.testclient",
+              "hashlib",
+              "json",
+              "modules.catalogo_ampliado.routes",
+              "os",
+              "pathlib",
+              "pymssql",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_catalogo_ampliado_gate6_e2e_real.py",
+            "rbac_contracts": [
+              "Usuario_Roles"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "d4b2e234b8b19d43508bda3bea3a51ce885f9f32393071d45a1f5673876baa1e",
+            "size_bytes": 8390,
+            "symbols": [
+              "call",
+              "db",
+              "test_gate6_real"
+            ],
+            "tables_referenced": [
+              "Gobierno_AlertaRegla",
+              "Gobierno_Documento",
+              "Gobierno_DocumentoMovimiento",
+              "Gobierno_DocumentoVersion",
+              "Gobierno_EmpresaConfiguracion",
+              "Gobierno_Persona",
+              "Gobierno_PersonaVinculo",
+              "Gobierno_TipoDocumento",
+              "Sistema_Empresas",
+              "Usuario_Catalogo",
+              "Usuario_Roles",
+              "Usuario_RolesAsignacion"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "52bc1febf90ac97275029de15eb5a61900b96f0610571d3be18007008c277660",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "importlib.util",
+              "pathlib",
+              "pytest",
+              "sys"
+            ],
+            "integrations": [
+              "sap",
+              "twilio"
+            ],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_catalogo_ampliado_gate8h_b_h2_atomic_queue_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "52bc1febf90ac97275029de15eb5a61900b96f0610571d3be18007008c277660",
+            "size_bytes": 3484,
+            "symbols": [
+              "_kwargs",
+              "mod",
+              "test_deterministic_tenant_recipient_scoped_plan_and_no_dispatch",
+              "test_h1_containment_unchanged_and_no_io_dependencies",
+              "test_invalid_plan_rejected",
+              "test_sql_batch_atomic_and_idempotent"
+            ],
+            "tables_referenced": [
+              "Operativo_Notificaciones_Queue"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "pymongo"
+            ],
+            "file_sha256": "b4e10f69dab4fc630787115c198adcc6fc9796b0a17858bd65e93eee5d3af114",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_catalogos_matriz_autorizacion_admin_contract.py",
+            "rbac_contracts": [
+              "Usuario_Roles",
+              "Usuario_RolesContexto"
+            ],
+            "routes": [
+              "/autorizaciones/catalogos",
+              "/autorizaciones/matriz/{matriz_autorizacion_id}",
+              "/autorizaciones/tipos/{tipo_autorizacion_id}/matriz"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "b4e10f69dab4fc630787115c198adcc6fc9796b0a17858bd65e93eee5d3af114",
+            "size_bytes": 5487,
+            "symbols": [
+              "_routes",
+              "_schemas",
+              "test_matrix_admin_does_not_use_legacy_admin_bypass",
+              "test_matrix_admin_permission_is_not_unrelated_domain_permission",
+              "test_matrix_admin_requires_explicit_seguridad_configurar",
+              "test_matrix_queries_are_parameterized_for_ids",
+              "test_matrix_read_endpoint_exists",
+              "test_matrix_read_endpoints_remain_read_only",
+              "test_matrix_selector_catalog_endpoint_exists",
+              "test_matrix_selector_endpoint_remains_read_only",
+              "test_matrix_write_does_not_use_mongodb",
+              "test_matrix_write_endpoints_exist",
+              "test_matrix_write_endpoints_require_explicit_permission",
+              "test_matrix_write_is_transactional",
+              "test_matrix_write_uses_parameterized_sql",
+              "test_matrix_write_validates_range_overlap",
+              "test_matrix_write_validates_user_role_compatibility",
+              "test_no_new_authorization_source_of_truth_created",
+              "test_routes_compile_as_python",
+              "test_tipo_autorizacion_schema_does_not_expose_legacy_columns",
+              "test_tipo_autorizacion_schema_uses_current_canonical_columns"
+            ],
+            "tables_referenced": [
+              "Usuario_Acciones",
+              "Usuario_Catalogo",
+              "Usuario_MatrizAutorizacion",
+              "Usuario_Modulos",
+              "Usuario_Roles",
+              "Usuario_RolesContexto"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "105a447c0330dda0458cea215957d2a01a49de906ab70e3edafb46ef9af475f3",
+            "helpers": [],
+            "imports": [
+              "pathlib",
+              "re"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_catalogos_rbac_registry_canonical.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/catalogos-disponibles"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "105a447c0330dda0458cea215957d2a01a49de906ab70e3edafb46ef9af475f3",
+            "size_bytes": 3498,
+            "symbols": [
+              "target_codes",
+              "test_global_cat_bancos_only_once_and_nonphysical_excluded",
+              "test_migration_has_exactly_52_unique_physical_codes",
+              "test_migration_is_fail_closed_and_does_not_touch_permission_or_module_tables",
+              "test_no_hardcoded_user_or_role_ids",
+              "test_rollback_is_slice_scoped",
+              "test_runtime_routes_keep_canonical_permission_table",
+              "test_validation_requires_52_and_100_percent",
+              "test_workflow_is_preserved_and_no_general_delete_exists",
+              "text"
+            ],
+            "tables_referenced": [
+              "SISTEMA_CATALOGOSCONFIG",
+              "SISTEMA_CATALOGOSPERMISOS",
+              "USUARIO_MODULOS"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "f20c7eead942041f846bdf1cb3bef42c2137a6fe4c040e6fd67d38b501f7d178",
+            "helpers": [],
+            "imports": [
+              "fastapi",
+              "modules.cava_socios.routes",
+              "modules.cava_socios.service",
+              "pydantic",
+              "pytest",
+              "server",
+              "unittest.mock",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_cava_socios.py",
+            "rbac_contracts": [],
+            "routes": [
+              "modules.cava_socios.routes.context_service.get_user_context",
+              "modules.cava_socios.routes.enrich_current_user_with_sql_id"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "f20c7eead942041f846bdf1cb3bef42c2137a6fe4c040e6fd67d38b501f7d178",
+            "size_bytes": 9511,
+            "symbols": [
+              "TestCavaScopeResolution",
+              "TestCavaSociosRouterRegistration",
+              "TestCavaSociosSchemas",
+              "TestCavaSociosService",
+              "test_actualizar_socio_not_found",
+              "test_actualizar_socio_success",
+              "test_botella_create_valid",
+              "test_consumo_create_valid",
+              "test_resolve_cava_scope_accepts_uuid_object",
+              "test_resolve_cava_scope_invalid_uuid_fails_closed",
+              "test_resolve_cava_scope_normalizes_uuid_case",
+              "test_resolve_cava_scope_success",
+              "test_resolve_cava_scope_unauthorized_unit",
+              "test_resolve_cava_scope_uses_unit_when_corporate_empresa_missing",
+              "test_routes_registered_in_app",
+              "test_socio_create_invalid_nombre",
+              "test_socio_create_valid",
+              "test_socio_update_valid"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "b6bc4f3c349449419362621b94288eb17a7af2535ed15a0873f146395049da4f",
+            "helpers": [],
+            "imports": [
+              "core.connections.edarsahub_writer_connection",
+              "dataclasses",
+              "modules.cava_socios.audit_snapshot",
+              "modules.cava_socios.audit_snapshot_repository",
+              "modules.cava_socios.investigation_scope",
+              "pytest",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_cava_socios_audit_snapshot_repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "b6bc4f3c349449419362621b94288eb17a7af2535ed15a0873f146395049da4f",
+            "size_bytes": 8253,
+            "symbols": [
+              "FakeConnection",
+              "FakeCursor",
+              "Guard",
+              "__init__",
+              "_repo",
+              "_snapshot",
+              "autocommit",
+              "close",
+              "commit",
+              "cursor",
+              "execute",
+              "fetchall",
+              "reconstruct_new_snapshot",
+              "resolve_authorized_scope",
+              "rollback",
+              "test_ambiguous_duplicate_rows_fail_closed",
+              "test_atomic_insert_and_exact_replay_reuse_same_audit",
+              "test_authorization_required_before_lookup_and_insert",
+              "test_changed_request_or_context_cannot_reuse_existing_key",
+              "test_failure_never_reports_success_and_rolls_back",
+              "test_new_snapshot_requires_independent_trusted_reconstruction",
+              "test_no_implicit_connection_or_guard",
+              "test_wrong_writer_never_uses_cursor"
+            ],
+            "tables_referenced": [
+              "CavaSocios_AuditoriaCiega"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "9051403b3d692e08ecd122237fcb459a5b539ce8f93e6618f7414d500666eb45",
+            "helpers": [],
+            "imports": [
+              "core.sql_first.connection_factory",
+              "fastapi",
+              "modules.cava_socios",
+              "pytest",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_cava_socios_gate12n_uat_controlled.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "9051403b3d692e08ecd122237fcb459a5b539ce8f93e6618f7414d500666eb45",
+            "size_bytes": 5679,
+            "symbols": [
+              "_cleanup_uat",
+              "_snapshot",
+              "test_gate12n_controlled_uat_exact_candidate_and_cleanup"
+            ],
+            "tables_referenced": [
+              "CavaSocios_Socios",
+              "Gobierno_Persona",
+              "Gobierno_PersonaVinculo"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "08c61786b6acc124fecf1ef7d6eb28126ab3160adf9546d8f89cd8f6df7f1392",
+            "helpers": [],
+            "imports": [
+              "core.sql_first.connection_factory",
+              "fastapi",
+              "modules.cava_socios",
+              "modules.cava_socios.report_service",
+              "modules.cava_socios.service",
+              "pytest",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_cava_socios_gate13b_e2e_controlled.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "08c61786b6acc124fecf1ef7d6eb28126ab3160adf9546d8f89cd8f6df7f1392",
+            "size_bytes": 16503,
+            "symbols": [
+              "_assert_charge_trace",
+              "_assert_no_residue",
+              "_cleanup",
+              "_conn",
+              "_contains_value",
+              "_snapshot",
+              "test_gate13b_e2e_controlled_r2_instrumented"
+            ],
+            "tables_referenced": [
+              "CavaSocios_Botellas",
+              "CavaSocios_Cargos",
+              "CavaSocios_Movimientos",
+              "CavaSocios_Socios",
+              "Gobierno_Persona",
+              "Gobierno_PersonaVinculo"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "2c47d1a780f11f72fe9b353c968a97b28066e8eb75d877e3facf0c00a6856862",
+            "helpers": [],
+            "imports": [
+              "pathlib",
+              "re"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_cava_socios_investigation_migration_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "2c47d1a780f11f72fe9b353c968a97b28066e8eb75d877e3facf0c00a6856862",
+            "size_bytes": 2393,
+            "symbols": [
+              "test_canonical_context_and_idempotent_links",
+              "test_governance_and_collision_guard_before_ddl",
+              "test_rollback_only_empty_owned_tables_in_reverse_order"
+            ],
+            "tables_referenced": [
+              "COA_Expedientes",
+              "CavaSocios_Botellas",
+              "CavaSocios_Socios",
+              "Sistema_Gobierno_Tablas"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "pyodbc"
+            ],
+            "file_sha256": "8e50642aebd895dc2176577060caac00663b1b4ccd71ee5d4f1efdab7648f1d1",
+            "helpers": [],
+            "imports": [
+              "core.connections.edarsahub_writer_connection",
+              "dataclasses",
+              "modules.cava_socios.blind_audit",
+              "modules.cava_socios.investigation_application",
+              "modules.cava_socios.investigation_repository_sql",
+              "modules.cava_socios.investigation_scope",
+              "modules.cava_socios.physical_discrepancy_rules",
+              "pathlib",
+              "pytest",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_cava_socios_investigation_repository_sql.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "8e50642aebd895dc2176577060caac00663b1b4ccd71ee5d4f1efdab7648f1d1",
+            "size_bytes": 9400,
+            "symbols": [
+              "_Connection",
+              "_Cursor",
+              "__init__",
+              "_opening",
+              "_repository",
+              "autocommit",
+              "close",
+              "commit",
+              "cursor",
+              "evidence_check",
+              "execute",
+              "fetchone",
+              "rollback",
+              "scope_check",
+              "test_absent_sql_and_verifiers_fail_closed",
+              "test_changed_replay_fails_closed",
+              "test_exact_replay_returns_existing_case_without_writes",
+              "test_failure_before_commit_rolls_back_entire_triplet",
+              "test_fixed_parameterized_sql_and_atomic_triplet",
+              "test_no_live_connection_and_no_inventory_mutation",
+              "test_non_detected_case_rejected_before_opening_connection",
+              "test_pymssql_contract_atomic_header_link_event",
+              "test_wrong_writer_rejected_before_sql"
+            ],
+            "tables_referenced": [
+              "COA_ExpedienteEventos",
+              "COA_Expedientes",
+              "CavaSocios_Botellas",
+              "CavaSocios_InvestigacionVinculos"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "60035304c48f32366d79383fe040cb2af9b0eaf923d6e3c0d74d7ac7198b6239",
+            "helpers": [],
+            "imports": [
+              "modules.cava_socios.persona_link_service",
+              "modules.cava_socios.routes",
+              "pytest",
+              "server",
+              "unittest.mock"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_cava_socios_persona_link.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "60035304c48f32366d79383fe040cb2af9b0eaf923d6e3c0d74d7ac7198b6239",
+            "size_bytes": 2467,
+            "symbols": [
+              "test_desvincular_persona_never_deletes_canonical_records",
+              "test_persona_link_routes_registered",
+              "test_persona_link_schemas_are_explicit",
+              "test_vincular_persona_existing_rejects_implicit_replacement"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "0f4a3fed29233b63d96b85eaef020b1ea572c93a4c2358bc644ba256c0165100",
+            "helpers": [],
+            "imports": [
+              "core.sql_first.connection_factory",
+              "modules.cava_socios",
+              "os",
+              "pytest",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_cava_socios_persona_link_gate12m_canary.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "0f4a3fed29233b63d96b85eaef020b1ea572c93a4c2358bc644ba256c0165100",
+            "size_bytes": 8063,
+            "symbols": [
+              "_cleanup_canary",
+              "_enabled_here",
+              "_fetch_canary_context",
+              "fake_enrich",
+              "fake_get_user_context",
+              "test_gate12m_single_controlled_persona_link_canary"
+            ],
+            "tables_referenced": [
+              "CavaSocios_Socios",
+              "Gobierno_Persona",
+              "Gobierno_PersonaVinculo",
+              "Usuario_Catalogo"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "6422da4dd0fc8d336608d49dce824ed2f28ea9180d195ceb87b0ec2cf4e316f8",
+            "helpers": [],
+            "imports": [
+              "modules.worker_ingress",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_comercial_kpi_catalog_migration_ownership.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "6422da4dd0fc8d336608d49dce824ed2f28ea9180d195ceb87b0ec2cf4e316f8",
+            "size_bytes": 2191,
+            "symbols": [
+              "test_exact_comercial_kpi_paths",
+              "test_no_broad_core_or_migration_permission",
+              "test_no_sql_execution_operation_granted",
+              "test_other_domains_cannot_inherit_comercial_paths"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "5973b5f942a876d9215a964f74524e062dafd5caaef78dcf688d7a027bd4ce42",
+            "helpers": [],
+            "imports": [
+              "datetime",
+              "fastapi",
+              "modules.comercial_v2",
+              "os",
+              "pydantic",
+              "pytest",
+              "unittest.mock"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "trazabilidad"
+            ],
+            "path": "backend/tests/test_comercial_periodos_agregados.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "5973b5f942a876d9215a964f74524e062dafd5caaef78dcf688d7a027bd4ce42",
+            "size_bytes": 5824,
+            "symbols": [
+              "capturar",
+              "test_agregado_calcula_promedios_en_backend",
+              "test_endpoint_no_incluye_overlay",
+              "test_normaliza_periodos_duplicados",
+              "test_periodos_historicos_usan_base_persistida_sin_overlay",
+              "test_rechaza_mes_fuera_de_rango",
+              "test_where_sql_no_incluye_meses_intermedios"
+            ],
+            "tables_referenced": [
+              "Comercial_KPIs_Diarios_v2"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "0a04024c3766e6139ae0da44a9ca093327915bedcf489786e84b57e735855f97",
+            "helpers": [],
+            "imports": [
+              "datetime",
+              "fastapi",
+              "modules.comercial_v2",
+              "os",
+              "pytest",
+              "unittest.mock"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "trazabilidad"
+            ],
+            "path": "backend/tests/test_comercial_periodos_disponibles.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "0a04024c3766e6139ae0da44a9ca093327915bedcf489786e84b57e735855f97",
+            "size_bytes": 5118,
+            "symbols": [
+              "raise_forbidden",
+              "test_consultar_periodos_disponibles_agrupa_por_anio_y_mes",
+              "test_consultar_periodos_disponibles_vacio",
+              "test_endpoint_periodos_disponibles_propaga_http_exception",
+              "test_endpoint_periodos_disponibles_respeta_rbac"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "get_sql_connection"
+            ],
+            "file_sha256": "a2df65ab6d18ae49cec55082b8fad252421131a8a4e0a951ef9fe155fddcd0be",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "datetime",
+              "json",
+              "modules.comercial.ticket_service",
+              "modules.comercial_analytics.repository_tickets",
+              "modules.comercial_analytics.ticket_identity",
+              "modules.comercial_v2.ticket_contract",
+              "modules.comercial_v2.ticket_snapshot",
+              "pathlib",
+              "pytest",
+              "scripts",
+              "unittest.mock"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_comercial_ticket_metadata_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a2df65ab6d18ae49cec55082b8fad252421131a8a4e0a951ef9fe155fddcd0be",
+            "size_bytes": 7177,
+            "symbols": [
+              "test_analytics_query_path_returns_same_metadata",
+              "test_both_dashboards_import_exact_same_sales_dialog",
+              "test_discount_catalog_wins_without_erasing_original",
+              "test_header_refuses_to_mix_clients",
+              "test_materialization_and_insert_are_atomic",
+              "test_mpro_legacy_zero_net_is_recovered_only_without_discount",
+              "test_snapshot_preserves_distinct_partidas_and_unicode",
+              "test_snapshot_without_explicit_net_uses_gross_less_discount",
+              "test_source_projection_aliases_do_not_cross_engines"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "8c827a39b5bf119ecc214d1e8bdf83e5a343d265cab73515d1e442064f8e79e6",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_communications_gate5d_migration_provenance_r2.py",
+            "rbac_contracts": [
+              "Sistema_RBAC"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "8c827a39b5bf119ecc214d1e8bdf83e5a343d265cab73515d1e442064f8e79e6",
+            "size_bytes": 1637,
+            "symbols": [
+              "test_forward_records_only_gate5d_created_rbac_ids",
+              "test_rollback_has_valid_extended_property_update_and_no_physical_drop",
+              "test_rollback_removes_only_exact_recorded_rbac_ids"
+            ],
+            "tables_referenced": [
+              "Operativo_Notificaciones_Queue"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "707664ba51eaf687524d32dfe66b38dee6c654a64b722eb33bfff5fa74135706",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "copy",
+              "core.security",
+              "datetime",
+              "decimal",
+              "fastapi",
+              "fastapi.testclient",
+              "hashlib",
+              "modules.compras.access",
+              "modules.compras.native_e2e_contracts",
+              "modules.compras.native_e2e_repository",
+              "modules.compras.native_e2e_service",
+              "modules.compras.native_routes",
+              "modules.compras.policy_rules",
+              "os",
+              "pytest",
+              "threading",
+              "typing"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "merma",
+              "recepcion",
+              "rollback",
+              "trazabilidad"
+            ],
+            "path": "backend/tests/test_compras_nativo_e2e_p0.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "707664ba51eaf687524d32dfe66b38dee6c654a64b722eb33bfff5fa74135706",
+            "size_bytes": 119016,
+            "symbols": [
+              "_FakeConn",
+              "_FakeCursorEmptyAuth",
+              "_FakeCursorMonedaAmbigua",
+              "_RepoTransaccionalComprasPersistenteDouble",
+              "__enter__",
+              "__exit__",
+              "__init__",
+              "_build_frente3_autorizacion_sql",
+              "_build_service",
+              "_cero_real",
+              "_comp",
+              "_compute_nodos_unlocked",
+              "_consumo_estandar",
+              "_next_rv",
+              "_pedido_canonico_100kg",
+              "_perm_resolver",
+              "_res",
+              "_run",
+              "_run_aud",
+              "_run_rec",
+              "_scope_checker",
+              "cancelar_orden_pendiente_atomico",
+              "cancelar_pedido_atomico",
+              "close",
+              "commit",
+              "crear_pedido_atomico",
+              "cursor",
+              "emitir_orden_desde_pedido_atomico",
+              "execute",
+              "fetchall",
+              "listar_catalogos_operativos",
+              "listar_eventos_expediente",
+              "listar_movimientos_por_recepcion",
+              "listar_ordenes_por_alcance",
+              "listar_pedidos_por_alcance",
+              "listar_recepciones_por_orden",
+              "marcar_orden_enviada_portal_atomico",
+              "obtener_almacen",
+              "obtener_autorizacion_canonica_sql",
+              "obtener_en_transito",
+              "obtener_existencia",
+              "obtener_idempotencia",
+              "obtener_moneda",
+              "obtener_orden_por_id",
+              "obtener_pedido_por_id",
+              "obtener_presentacion",
+              "obtener_presupuesto_jerarquico_nodos",
+              "obtener_producto",
+              "obtener_proveedor",
+              "obtener_recepcion_por_id",
+              "recuperar_pedido_rechazado_atomico",
+              "registrar_acuse_portal",
+              "registrar_evento",
+              "registrar_recepcion_e_inventario_atomico",
+              "resolver_autorizacion_pedido_atomico",
+              "resolver_tipo_movimiento_por_codigo",
+              "rollback",
+              "solicitar_autorizacion_pedido_atomico",
+              "test_cambio_proveedor_post_autorizacion_bloqueado_y_autorizacion_interrumpida_rollback",
+              "test_catalogos_filtrados_y_bandejas_ocultan_acciones_no_autorizadas",
+              "test_consumo_no_resoluble_falla_cerrado_distinto_de_cero_acreditado",
+              "test_contrato_http_catalogos_bandejas_y_envio_portal_exige_evidencia",
+              "test_flujo_completo_e2e_100kg_recepcion_parcial_98kg_portal_e_inventario",
+              "test_idempotencia_persiste_tras_reinicio_y_rechaza_payload_distinto",
+              "test_moneda_y_periodo_inconsistentes_bloquean_fail_closed",
+              "test_oc_no_perteneciente_al_pedido_bloqueada_en_trazabilidad",
+              "test_presupuesto_padre_excedido_bloquea_aunque_hijo_tenga_saldo",
+              "test_r3_autorizacion_sql_fail_closed_y_revalidacion_oc",
+              "test_r3_concurrencia_multihilo_presupuesto_multiempresa_y_recepciones",
+              "test_r3_integracion_efectiva_frente3_fail_closed",
+              "test_r3_presupuesto_multiempresa_consolidacion_y_flexibilidad_controlada",
+              "test_r3_rbac_efectivo_empresa_unidad_y_almacen_por_defecto",
+              "test_r3_sin_hardcodes_moneda_y_tipo_movimiento_fail_closed",
+              "test_r3_validacion_real_acuses_portal_proveedores",
+              "test_r3_valuacion_canonica_y_conversiones_historicas_congeladas",
+              "test_rbac_facturacion_no_otorga_compras_nativo_y_acceso_cruzado_bloqueado",
+              "test_recuperar_pedido_rechazado_persiste_detalles_modificados",
+              "test_rowver_obsoleto_y_rollback_atomico_recepcion_sin_duplicar_inventario",
+              "test_sobrecompromiso_concurrente_dos_compras_simultaneas",
+              "test_sod_autoautorizacion_y_autorizador_almacenista_bloqueados",
+              "test_trazabilidad_persiste_tras_reinicio_y_sin_eventos_en_memoria",
+              "test_unidades_caja_a_kg_y_recepcion_con_descuento_e_iva",
+              "usuario_tiene_acceso_almacen",
+              "verificar_acuse_portal_proveedor",
+              "verificar_autorizacion_vigente_sql"
+            ],
+            "tables_referenced": [
+              "Compras_Pedidos",
+              "Finanzas_Presupuestos",
+              "Operativo_BitacoraCompras",
+              "Proveedor_Monedas",
+              "Usuario_Autorizaciones"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "3a49a88ec5a102dbfcf784da79e3d0f86b3e7ce328d069ee9648bb3c5c9f29c4",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "pathlib",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "recepcion"
+            ],
+            "path": "backend/tests/test_compras_sync_writers_unidad_uuid.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "3a49a88ec5a102dbfcf784da79e3d0f86b3e7ce328d069ee9648bb3c5c9f29c4",
+            "size_bytes": 6323,
+            "symbols": [
+              "_get_function",
+              "_merge_execute",
+              "_source",
+              "_tree",
+              "test_contexto_falla_cerrado_si_falta_uuid",
+              "test_contexto_no_contiene_defaults_legacy",
+              "test_merge_uuid_y_parametros_exactos",
+              "test_no_writer_inventa_uuid",
+              "test_writer_obtiene_uuid_del_contexto"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "696ce7c75e39b020906056ac1173dd9a574fcab4e04487268d7b67ce531dba18",
+            "helpers": [],
+            "imports": [
+              "modules.costos_margenes"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_costos_margenes_configuracion_usuario_write.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "696ce7c75e39b020906056ac1173dd9a574fcab4e04487268d7b67ce531dba18",
+            "size_bytes": 7266,
+            "symbols": [
+              "ErrorCursor",
+              "FakeConnection",
+              "FakeCursor",
+              "__init__",
+              "close",
+              "commit",
+              "cursor",
+              "execute",
+              "fetchone",
+              "rollback",
+              "test_insert_nuevo_usuario",
+              "test_null_explicito_elimina_override",
+              "test_patch_omitido_conserva_estado_leido_en_misma_transaccion",
+              "test_writer_rechaza_campos_no_permitidos",
+              "test_writer_rechaza_usuario_bool",
+              "test_writer_rollback_ante_error"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "MongoClient",
+              "pymongo",
+              "sql_first"
+            ],
+            "file_sha256": "b73cfd928b7f38dfc4dbec70b793f21bf85b6cc78fed7106283c0077178678ac",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "recepcion"
+            ],
+            "path": "backend/tests/test_cxp_decision_dashboard_contract.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/decision-dashboard",
+              "/decision-dashboard/drilldown"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "b73cfd928b7f38dfc4dbec70b793f21bf85b6cc78fed7106283c0077178678ac",
+            "size_bytes": 3902,
+            "symbols": [
+              "test_analysis_period_does_not_replace_effective_limit",
+              "test_decision_dashboard_backend_authoritative_period",
+              "test_decision_dashboard_drilldown_contract",
+              "test_decision_dashboard_frontend_consumes_backend",
+              "test_decision_dashboard_sql_first_contract",
+              "test_frontend_effective_period_override_contract",
+              "test_provider_catalog_is_canonical_for_drilldown"
+            ],
+            "tables_referenced": [
+              "Compras_Recepciones",
+              "Finanzas_CxP_Sync",
+              "Proveedor_Catalogo"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "f809eb47927f7284a168caf45a1fd3d48446fee18ab4ab295a5af9fc462e71f4",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_detail_insert_contract_alignment.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "f809eb47927f7284a168caf45a1fd3d48446fee18ab4ab295a5af9fc462e71f4",
+            "size_bytes": 1145,
+            "symbols": [
+              "test_detail_insert_keeps_atomic_delete_and_insert_transaction",
+              "test_detail_insert_uses_ticket_contract_columns_and_dynamic_placeholders"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "pymongo",
+              "pyodbc"
+            ],
+            "file_sha256": "db1275f213a758986427785dbba1966f8fd3d199fc36298f1446c1b5d77b008e",
+            "helpers": [],
+            "imports": [
+              "asyncio",
+              "datetime",
+              "decimal",
+              "fastapi",
+              "importlib",
+              "os",
+              "pathlib",
+              "pytest",
+              "sys",
+              "unittest.mock"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_economia_backend_offline.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/series/{serie_id}/backfill"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "db1275f213a758986427785dbba1966f8fd3d199fc36298f1446c1b5d77b008e",
+            "size_bytes": 66043,
+            "symbols": [
+              "Client",
+              "Connection",
+              "Context",
+              "Cursor",
+              "Response",
+              "_EconomiaBatchFakeConnection",
+              "_EconomiaBatchFakeContext",
+              "__aenter__",
+              "__aexit__",
+              "__enter__",
+              "__exit__",
+              "__init__",
+              "close",
+              "commit",
+              "cursor",
+              "execute",
+              "fake_backfill",
+              "fake_contract",
+              "fake_decoder",
+              "fake_execute",
+              "fake_http",
+              "fake_observaciones",
+              "fake_persist",
+              "fake_query",
+              "fake_resolved",
+              "fake_resolver",
+              "fetchone",
+              "forbidden_sql_connection",
+              "get",
+              "json",
+              "raise_for_status",
+              "rollback",
+              "run",
+              "test_backfill_rechaza_proveedor_no_autorizado",
+              "test_backfill_rechaza_rango_superior_configurado",
+              "test_backfill_serie_configurable_offline",
+              "test_backfill_serie_transaccion_unica_por_lote",
+              "test_cliente_http_auth_path_no_expone_secreto",
+              "test_cliente_http_auth_query_configurable",
+              "test_cliente_http_auth_tipo_desconocido_fail_closed",
+              "test_cliente_http_generico_offline",
+              "test_cliente_http_metadata_puede_desactivar_auth_del_proveedor",
+              "test_cliente_http_metadata_requires_auth_true_mantiene_auth",
+              "test_cliente_http_no_contiene_logica_especifica_inegi",
+              "test_cliente_http_no_ejecuta_auth_hardcodeada",
+              "test_cliente_http_rechaza_endpoint_ausente",
+              "test_cliente_http_rechaza_requires_auth_no_booleano",
+              "test_cliente_http_response_format_json_default",
+              "test_cliente_http_response_format_xml_configurable",
+              "test_cliente_http_sin_override_conserva_auth_proveedor",
+              "test_consultar_observaciones_proveedor_offline",
+              "test_contrato_http_base_url_metadata_prevalece_sobre_conexion",
+              "test_contrato_http_proveedor_es_configurable",
+              "test_contrato_http_rechaza_metadata_invalida",
+              "test_contrato_http_sin_base_url_metadata_conserva_conexion",
+              "test_contrato_http_usa_url_publica_sin_conexion",
+              "test_no_real_io_modules_used",
+              "test_normalizacion_rechaza_indice_lista_fuera_rango",
+              "test_normalizacion_soporta_lista_anidada_estilo_api",
+              "test_normalizar_observaciones_generico",
+              "test_normalizar_observaciones_rechaza_mapping_incompleto",
+              "test_persistir_valor_versionado_mismo_valor_no_duplica",
+              "test_persistir_valor_versionado_nuevo",
+              "test_persistir_valor_versionado_revision",
+              "test_persistir_valor_versionado_rollback",
+              "test_query_fails_closed_when_config_missing",
+              "test_query_uses_canonical_helper_without_real_io",
+              "test_repository_contextos_contract",
+              "test_repository_listar_series_all_statuses",
+              "test_repository_listar_series_parameter_contract",
+              "test_repository_listar_valores_full_range",
+              "test_repository_listar_valores_without_optional_dates",
+              "test_repository_obtener_serie_none",
+              "test_repository_obtener_serie_parameter_contract",
+              "test_resolver_proveedor_serie_none",
+              "test_resolver_proveedor_serie_usa_cadena_canonica",
+              "test_route_backfill_delega_service",
+              "test_route_contextos_success",
+              "test_route_listar_series_success",
+              "test_route_listar_valores_rejects_invalid_range",
+              "test_route_listar_valores_success",
+              "test_route_obtener_serie_404",
+              "test_route_obtener_serie_success",
+              "test_routes_backfill_no_contiene_proveedor_hardcodeado",
+              "test_routes_backfill_usa_permiso_explicito",
+              "test_routes_expose_exact_permission_dependencies",
+              "test_service_delegates_listar_series",
+              "test_service_delegates_listar_valores",
+              "test_service_resuelve_conexion_api_canonica",
+              "test_service_resuelve_proveedor_sin_conexion",
+              "test_service_resuelve_serie_inexistente",
+              "test_sincronizar_serie_integra_normalizacion_y_versionado",
+              "test_sincronizar_serie_rollback_si_falla_observacion_intermedia",
+              "test_sincronizar_serie_transaccion_unica_por_lote",
+              "test_sincronizar_serie_vacia"
+            ],
+            "tables_referenced": [
+              "Economia_ContextoOperativo",
+              "Economia_Proveedores",
+              "Economia_Series",
+              "Economia_Valores",
+              "Servidores_Conexiones"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "360b01b8d5d0ca9080cf4a16de94b596637d0fb7f3cd51e6c2e67f86362a6f40",
+            "helpers": [],
+            "imports": [
+              "decimal",
+              "modules.economia.repository"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_economia_decimal_precision_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "360b01b8d5d0ca9080cf4a16de94b596637d0fb7f3cd51e6c2e67f86362a6f40",
+            "size_bytes": 2110,
+            "symbols": [
+              "FakeConnection",
+              "FakeCursor",
+              "__init__",
+              "commit",
+              "cursor",
+              "execute",
+              "fetchone",
+              "rollback",
+              "test_canonical_decimal_28_10_elimina_ruido_subdecimal",
+              "test_diferencia_real_a_10_decimales_permanece_diferente",
+              "test_persistencia_no_crea_revision_por_ruido_precision"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "a6d1e30537e9bedea5aa70314e534edf8acea211cedb04de2bc6a22c11ac9e9c",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_economia_inegi_activation_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a6d1e30537e9bedea5aa70314e534edf8acea211cedb04de2bc6a22c11ac9e9c",
+            "size_bytes": 748,
+            "symbols": [
+              "test_activation_only",
+              "test_file_exists",
+              "test_no_values_insert",
+              "test_transaction_guardrails"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "0195ff58f2e35cfaf683f88a816718751b9ea34511fcbf3693ae65a2bd3f96cb",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_economia_inegi_auth_normalization_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "0195ff58f2e35cfaf683f88a816718751b9ea34511fcbf3693ae65a2bd3f96cb",
+            "size_bytes": 952,
+            "symbols": [
+              "test_does_not_activate_provider",
+              "test_does_not_touch_series_values",
+              "test_has_transaction_guardrails",
+              "test_migration_exists",
+              "test_normalizes_public_xml_auth"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "87266e94618d0eb7f9ce8b94963a377bd68ea8bac3492fa906dd2d9730166a35",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_economia_inegi_connection_seed_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "87266e94618d0eb7f9ce8b94963a377bd68ea8bac3492fa906dd2d9730166a35",
+            "size_bytes": 1617,
+            "symbols": [
+              "sql",
+              "test_fail_closed",
+              "test_guardrails_transaccionales",
+              "test_idempotente",
+              "test_no_activa_proveedor_ni_serie",
+              "test_no_contiene_token",
+              "test_no_usa_api_local",
+              "test_usa_data_source_e_inegi",
+              "test_usa_fuentes_canonicas"
+            ],
+            "tables_referenced": [
+              "Economia_Proveedores",
+              "Servidores_Conexiones"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "get_sql_connection"
+            ],
+            "file_sha256": "52211edca9345140a96387bb648c7407c3cf5fc5ff06fab1ced3d2e8a8d09982",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "os",
+              "pathlib",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_economia_inegi_token_provision_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "52211edca9345140a96387bb648c7407c3cf5fc5ff06fab1ced3d2e8a8d09982",
+            "size_bytes": 9315,
+            "symbols": [
+              "FakeConnection",
+              "FakeCursor",
+              "__init__",
+              "_module",
+              "close",
+              "commit",
+              "cursor",
+              "execute",
+              "fetchall",
+              "fetchone",
+              "rollback",
+              "test_aborta_si_encrypt_devuelve_plano",
+              "test_acepta_secreto_cifrado",
+              "test_exige_server_secret_key",
+              "test_exige_token",
+              "test_herramienta_no_activa_inegi",
+              "test_no_token_hardcodeado",
+              "test_provision_aborta_si_estado_final_activo",
+              "test_provision_aborta_si_inegi_esta_activo",
+              "test_provision_aborta_si_no_hay_exactamente_una_conexion",
+              "test_provision_aborta_si_token_no_queda_persistido",
+              "test_provision_aborta_si_update_no_es_unitario",
+              "test_provision_rechaza_token_plano",
+              "test_provision_update_es_parametrizado_y_fail_closed",
+              "test_provisioner_admite_writer_tuple_y_factory_test",
+              "test_provisioner_usa_writer_canonico"
+            ],
+            "tables_referenced": [
+              "Economia_Proveedores",
+              "Economia_Series",
+              "Servidores_Conexiones"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "2500b767a5de12ff6aea5dd4e1fbf9d153432cfe592af87fadc5a4d6359e69dd",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_economia_inegi_xml_metadata_migration_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "2500b767a5de12ff6aea5dd4e1fbf9d153432cfe592af87fadc5a4d6359e69dd",
+            "size_bytes": 2699,
+            "symbols": [
+              "_text",
+              "test_migration_exists",
+              "test_migration_is_transactional_and_idempotent",
+              "test_migration_only_updates_series_metadata",
+              "test_migration_requires_exact_old_contract",
+              "test_migration_requires_fail_closed_chain",
+              "test_migration_requires_zero_existing_values",
+              "test_migration_validates_single_row_update",
+              "test_migration_writes_real_xml_contract",
+              "test_target_is_canonical_not_identity_hardcode"
+            ],
+            "tables_referenced": [
+              "Economia_Proveedores",
+              "Economia_Series",
+              "Economia_Valores",
+              "Servidores_Conexiones"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "pymongo"
+            ],
+            "file_sha256": "1e2d2f10a9ae63666395aec97813f6c726321cba51f69758aa09e37e08a1bd08",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_economia_worldclass_sql_contract.py",
+            "rbac_contracts": [
+              "RBAC_Permisos",
+              "Sistema_RBAC"
+            ],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "1e2d2f10a9ae63666395aec97813f6c726321cba51f69758aa09e37e08a1bd08",
+            "size_bytes": 3712,
+            "symbols": [
+              "read",
+              "test_contexto_empresa_does_not_use_guid",
+              "test_future_indicator_does_not_require_schema_column",
+              "test_migration_contains_only_expected_economia_tables",
+              "test_migration_does_not_create_duplicate_platform_catalogs",
+              "test_migration_has_no_mongo_dependency",
+              "test_platform_fk_types_match_canonical_schema",
+              "test_platform_foreign_keys_are_explicit",
+              "test_rollback_covers_all_new_tables",
+              "test_validation_covers_all_new_tables",
+              "test_values_are_versioned"
+            ],
+            "tables_referenced": [
+              "Proveedor_Monedas",
+              "Servidores_Conexiones",
+              "Sistema_Empresas",
+              "Unidades_Negocio",
+              "proveedor_monedas",
+              "servidores_conexiones",
+              "sistema_empresas",
+              "sistema_rbac_permisos",
+              "sys_scheduler_jobs",
+              "unidades_negocio"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "968024cb248ec41627230ac28d85d12e65c9cbc30e41e84af698abf034c3e99f",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.config.env_bootstrap",
+              "core.connections.hrlectura_connection_factory",
+              "os",
+              "pathlib",
+              "pytest",
+              "subprocess",
+              "sys",
+              "tools.edarsahub_sql_runner"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_edarsahub_sql_runner.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "968024cb248ec41627230ac28d85d12e65c9cbc30e41e84af698abf034c3e99f",
+            "size_bytes": 9692,
+            "symbols": [
+              "Config",
+              "FakeConnection",
+              "FakeCursor",
+              "_env_without_sql_config",
+              "close",
+              "commit",
+              "cursor",
+              "execute",
+              "fetchall",
+              "forbidden_connection",
+              "missing_config",
+              "rollback",
+              "test_bootstrap_no_sobrescribe_entorno_existente",
+              "test_bootstrap_tolera_env_inexistente",
+              "test_dry_run_no_abre_conexion",
+              "test_get_connection_migrate_usa_autocommit_false",
+              "test_identidad_efectiva_se_valida_antes_del_batch",
+              "test_migrate_hace_driver_commit_y_no_rollback",
+              "test_migrate_hace_rollback_si_falla_batch",
+              "test_readonly_rechaza_login_antes_de_abrir",
+              "test_reporte_no_exige_configuracion_sql",
+              "test_runner_carga_env_desde_bootstrap_canonico",
+              "test_runner_help_funciona_sin_configuracion_sql",
+              "test_runner_importa_sin_configuracion_sql",
+              "test_validate_ignora_tokens_peligrosos_en_comentarios",
+              "test_validate_sigue_bloqueando_sql_ejecutable"
+            ],
+            "tables_referenced": [
+              "DebeBloquearse",
+              "NoDebeContar",
+              "Tabla"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "ce76c177347c8e4f6cace484b51591983ab11fddf9b0570cf49891f623522643",
+            "helpers": [],
+            "imports": [
+              "hashlib",
+              "json",
+              "sys",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_equivalencia_fase1a.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "ce76c177347c8e4f6cace484b51591983ab11fddf9b0570cf49891f623522643",
+            "size_bytes": 9828,
+            "symbols": [
+              "calcular_hash",
+              "calcular_totales",
+              "comparar_respuestas",
+              "validar_counts",
+              "validar_estructura_basica",
+              "validar_llaves_todos_registros",
+              "validar_numero_registros",
+              "validar_orden",
+              "validar_totales_criticos"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "def335b30e82195132d1e763ff0b9c4588992a5b632b63216bd9da05eafff968",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "copy",
+              "core.communications",
+              "datetime",
+              "modules.fin_document_edition",
+              "pytest",
+              "threading",
+              "time",
+              "typing",
+              "unittest.mock"
+            ],
+            "integrations": [
+              "mpro",
+              "sap",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "recepcion",
+              "rollback"
+            ],
+            "path": "backend/tests/test_fin_document_edition_g3ab.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "def335b30e82195132d1e763ff0b9c4588992a5b632b63216bd9da05eafff968",
+            "size_bytes": 79776,
+            "symbols": [
+              "_AdaptadorCertificadoFalso",
+              "_DestinatariosServidorMemoria",
+              "_LectorDocumentoMemoria",
+              "_MotorAutorizacionesMemoria",
+              "_RepositorioTransaccionalMemoria",
+              "_ResolverEntornoMemoria",
+              "_VerificadorContableMemoria",
+              "_VerificadorRelacionesMemoria",
+              "__init__",
+              "_entorno_desarrollo_verificado",
+              "_identidad",
+              "_make_service",
+              "_perm_resolver",
+              "_resolve",
+              "_run",
+              "_scope_resolver",
+              "actualizar_con_version",
+              "adquirir_reclamo_ejecucion",
+              "certificado",
+              "consultar_estado_ejecucion",
+              "crear_autorizacion",
+              "ejecutar_y_verificar_correccion",
+              "existe_solicitud_activa",
+              "finalizar_ejecucion_exitosa",
+              "guardar_nueva",
+              "invalidar_autorizacion",
+              "marcar_error_ejecucion_sin_efecto",
+              "marcar_pendiente_reconciliacion",
+              "obtener_autorizacion_vigente",
+              "obtener_contexto_contable",
+              "obtener_por_id",
+              "obtener_por_idempotency_key",
+              "obtener_valor_campo",
+              "resolver_autorizacion",
+              "resolver_destinatarios",
+              "resolver_entorno_destino",
+              "sistema_origen",
+              "sustituir_snapshot_para_prueba",
+              "test_01_cinco_campos_permitidos",
+              "test_02_rechazo_campos_no_autorizados",
+              "test_03_rechazo_tipos_documento_distintos",
+              "test_04_rechazo_documentos_mpro",
+              "test_05_rechazo_usuario_sin_permisos",
+              "test_06_aislamiento_empresa_unidad_sucursal_servidor",
+              "test_07_prevencion_autoautorizacion",
+              "test_08_segregacion_solicitante_autorizador_ejecutor",
+              "test_09_modificacion_invalida_autorizacion",
+              "test_10_idempotencia_exacta_y_conflicto",
+              "test_11_solicitudes_concurrentes_y_version_optimista",
+              "test_12_deteccion_valor_original_obsoleto",
+              "test_13_14_transiciones_historial_conciliacion_y_multicanal",
+              "test_15_rollback_ante_errores",
+              "test_16_no_ejecucion_sin_adaptador_certificado",
+              "test_17_prohibicion_produccion",
+              "test_18_contratos_canonicos_fail_closed_y_sin_regresiones",
+              "test_n01_autorizacion_sql_ausente_sello_no_basta",
+              "test_n02_autorizacion_sql_revocada_bloquea_ejecucion",
+              "test_n03_autorizacion_ajena_al_documento",
+              "test_n04_cambio_posterior_ownership_y_bloqueo_autorizacion_previa",
+              "test_n05_doble_ejecucion_concurrente_atomica",
+              "test_n06_caida_post_efecto_externo_y_reconciliacion_segura",
+              "test_n06b_estado_externo_desconocido_prohibe_reintento_ciego",
+              "test_n07_identidad_documental_cruzada_y_relaciones_entidad",
+              "test_n08_idempotencia_entre_usuarios_prohibida",
+              "test_n09_validacion_contable_bloqueos_servidor",
+              "test_n09b_impacto_fiscal_obliga_validacion_contable_ignorando_cliente",
+              "test_n10_manipulacion_permisos_y_alcance_cliente_bloqueados",
+              "test_n11_entorno_destino_desconocido_falla_cerrado",
+              "test_n12_mpro_compatible_arquitectura_pero_bloqueado_v1",
+              "test_n13_extensibilidad_motor_universal_sin_duplicacion",
+              "test_n14_repositorio_sql_falla_cerrado_sin_esquema_ddl",
+              "test_n15_reconciliacion_confirmado_no_ejecutado_y_desconocido",
+              "test_n16_rbac_sql_canonico_usa_runtime_y_rechaza_servidor_no_autorizado",
+              "test_n17_autorizacion_sql_divergente_falla_cerrado",
+              "verificar_relaciones"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "49e640eca6678015117f9358af995af2795186f743d44eb5fac70cac196cbb7d",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "contextlib",
+              "datetime",
+              "decimal",
+              "fastapi",
+              "importlib",
+              "modules.finanzas.utils_bancarios",
+              "os",
+              "pytest"
+            ],
+            "integrations": [
+              "bbva",
+              "mpro"
+            ],
+            "matched_terms": [
+              "recepcion",
+              "rollback"
+            ],
+            "path": "backend/tests/test_finanzas_cxp_certificacion_e2e_30_m4.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "49e640eca6678015117f9358af995af2795186f743d44eb5fac70cac196cbb7d",
+            "size_bytes": 21171,
+            "symbols": [
+              "_FakeConn",
+              "_FakeCur",
+              "__init__",
+              "_ctx",
+              "_m",
+              "commit",
+              "cursor",
+              "execute",
+              "fake_fetch",
+              "fetchall",
+              "fetchone",
+              "fn",
+              "fn_rej",
+              "fn_rep",
+              "rollback",
+              "test_s01_s02_rbac_unit_isolation_fail_closed",
+              "test_s03_s04_s05_decision_autorizacion_invalidacion_y_monto_invalido",
+              "test_s06_s07_s08_s09_s10_controles_financieros_y_enmascaramiento",
+              "test_s11_s12_instruccion_bancaria_offline_no_efectiva",
+              "test_s13_s14_s15_pagos_parciales_50_mas_50_y_sod",
+              "test_s16_s17_s18_reprogramar_cancelar_y_rechazo_bancario",
+              "test_s19_s20_s21_reversion_y_concurrencia_idempotencia",
+              "test_s22_cierre_obligacion_11_etapas_fail_closed_y_aprobado",
+              "test_s23_a_s30_matriz_completa_30_escenarios_y_honestidad_bloqueo_fisico"
+            ],
+            "tables_referenced": [
+              "COMPRAS_DOCUMENTOSFISCALESRELACIONES",
+              "FINANZAS_CAT_CUENTASBANCARIAS",
+              "FINANZAS_CUENTASPORPAGAR",
+              "FINANZAS_CXP_DECISIONESPAGO",
+              "FINANZAS_CXP_PAGOSORIGENQUEUE",
+              "FINANZAS_CXP_SYNC",
+              "FINANZAS_PAGOS",
+              "FINANZAS_PRESUPUESTOS",
+              "PROVEEDOR_BANCOS",
+              "RH_Cat_SucursalesFiscal",
+              "USUARIO_AUTORIZACIONES"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "71124fd38cbc5678a8269b6b2d5f2c132a6d88c76608e9f4e98cf66e58a58dbc",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "datetime",
+              "decimal",
+              "fastapi",
+              "importlib",
+              "os",
+              "pytest"
+            ],
+            "integrations": [
+              "bbva",
+              "mpro"
+            ],
+            "matched_terms": [
+              "recepcion"
+            ],
+            "path": "backend/tests/test_finanzas_cxp_conciliacion_integral_m4.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "71124fd38cbc5678a8269b6b2d5f2c132a6d88c76608e9f4e98cf66e58a58dbc",
+            "size_bytes": 9573,
+            "symbols": [
+              "fake_fetch",
+              "test_conciliacion_11_dominios_limpia_y_separacion_estados",
+              "test_conciliacion_detecta_instruccion_no_efectiva_y_discrepancias_multisistema",
+              "test_conciliacion_dominio_invalido_fail_closed"
+            ],
+            "tables_referenced": [
+              "COA_EXPEDIENTES",
+              "COMPRAS_CONCILIACIONSAT",
+              "COMPRAS_DOCUMENTOSFISCALES",
+              "FINANZAS_AUDITORIAFINANCIERA",
+              "FINANZAS_CAT_CUENTASBANCARIAS",
+              "FINANZAS_CXP_PAGOSORIGENQUEUE",
+              "FINANZAS_CXP_SYNC",
+              "FINANZAS_PRESUPUESTOS",
+              "SYS_SCHEDULER_RUNTIMESTATE"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "500d05c19f28ad51102ddddce032d21ae056e4213b024acf94ef5618e8bc6609",
+            "helpers": [],
+            "imports": [
+              "asyncio",
+              "contextlib",
+              "core.auditoria_helpers",
+              "decimal",
+              "fastapi",
+              "importlib",
+              "modules.finanzas.payment_executor",
+              "pytest",
+              "unittest.mock"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_finanzas_cxp_decision_autorizacion_p0_m4.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "500d05c19f28ad51102ddddce032d21ae056e4213b024acf94ef5618e8bc6609",
+            "size_bytes": 12370,
+            "symbols": [
+              "_decision",
+              "_noop_audit",
+              "_row",
+              "canonical_factory",
+              "cxp",
+              "fake_exec",
+              "fake_get_auth",
+              "test_massive_decision_creates_or_invalidates_canonical_authorizations",
+              "test_material_amount_change_invalidates_prior_authorized_and_creates_new",
+              "test_producer_atomic_uses_writer_profile_and_serializable_without_nested_begin",
+              "test_resolve_and_visibility_fail_closed_when_amount_mismatches_or_null",
+              "test_reuses_pending_authorization_only_when_exact_amount_matches",
+              "test_sod_blocks_self_authorization_in_resolve_and_visibility",
+              "test_unselecting_decision_invalidates_active_authorization"
+            ],
+            "tables_referenced": [
+              "Usuario_AutorizacionesDetalle"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "4e02b2f24a757adeacb8d84db93abcdbb2e55457f001c9361d917bb3321fc8b8",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "contextlib",
+              "datetime",
+              "decimal",
+              "fastapi",
+              "importlib",
+              "os",
+              "pytest"
+            ],
+            "integrations": [
+              "bbva",
+              "mpro"
+            ],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_finanzas_cxp_pagos_ciclo_p2_m4.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "4e02b2f24a757adeacb8d84db93abcdbb2e55457f001c9361d917bb3321fc8b8",
+            "size_bytes": 15209,
+            "symbols": [
+              "_FakeConn",
+              "_FakeCursor",
+              "__init__",
+              "_ctx",
+              "_make_conn_ctx",
+              "commit",
+              "cursor",
+              "execute",
+              "fetchall",
+              "fetchone",
+              "h_cancel_idem",
+              "h_reprog",
+              "handler",
+              "make_handler",
+              "rollback",
+              "test_cuatro_estados_instruccion_enviada_nunca_es_pago_efectivo",
+              "test_cuatro_estados_pago_parcial_y_ppd_vencido",
+              "test_emitir_instruccion_bancaria_offline_ok_sin_pago_real",
+              "test_emitir_instruccion_bloquea_sobrecobro_parcial",
+              "test_rechazo_bancario_preserva_saldo_y_habilita_reprogramacion",
+              "test_reprogramar_y_cancelar_idempotente_y_bloqueos",
+              "test_reversion_bloquea_sod_y_bloquea_ppd_vigente_y_funciona_con_actor_distinto"
+            ],
+            "tables_referenced": [
+              "COMPRAS_DOCUMENTOSFISCALESRELACIONES",
+              "FINANZAS_CAT_CUENTASBANCARIAS",
+              "FINANZAS_CXP_PAGOSORIGENQUEUE",
+              "FINANZAS_PAGOS",
+              "PROVEEDOR_BANCOS",
+              "USUARIO_AUTORIZACIONES"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "49ee5250b21533d31826c2ac4398741ea5dc96bf30747543375fd8f9c786c5f4",
+            "helpers": [],
+            "imports": [
+              "concurrent.futures",
+              "contextlib",
+              "dataclasses",
+              "decimal",
+              "modules.finanzas.payment_executor.models",
+              "modules.finanzas.payment_executor.repository",
+              "pytest",
+              "threading",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_finanzas_cxp_payment_executor_repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "49ee5250b21533d31826c2ac4398741ea5dc96bf30747543375fd8f9c786c5f4",
+            "size_bytes": 6304,
+            "symbols": [
+              "FakeRepository",
+              "FakeTransaction",
+              "__init__",
+              "commit",
+              "compare_and_set_first_attempt",
+              "load_locked",
+              "snapshot",
+              "test_canonical_identity_mismatch",
+              "test_compare_and_set_conflict_rolls_back",
+              "test_first_claim_only_after_commit",
+              "test_ineligible_never_claims",
+              "test_stale_authorization_never_acquires_claim",
+              "test_two_workers_only_one_claim",
+              "test_uncertain_commit_never_returns_attempt",
+              "transaction"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "5322f850d5e49210e810b13f7ed625c4c064b0e4dc196f146add3b602bd5a2a4",
+            "helpers": [],
+            "imports": [
+              "pathlib",
+              "re"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_finanzas_cxp_payment_idempotency_migration_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "5322f850d5e49210e810b13f7ed625c4c064b0e4dc196f146add3b602bd5a2a4",
+            "size_bytes": 3038,
+            "symbols": [
+              "test_forward_protects_queue_and_payment_provenance",
+              "test_reexecution_and_rollback_reject_incompatible_artifacts",
+              "test_scope_atomicity_and_no_business_dml"
+            ],
+            "tables_referenced": [
+              "Finanzas_CxP_PagosOrigenQueue"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "cb6c41a4e4141d408b5ee8a0b770776c97fa540d7a170d3e59540b27db6c3f5f",
+            "helpers": [],
+            "imports": [
+              "contextlib",
+              "decimal",
+              "modules.finanzas.payment_executor",
+              "pytest",
+              "unittest.mock"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_finanzas_cxp_payment_producer_guard.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "cb6c41a4e4141d408b5ee8a0b770776c97fa540d7a170d3e59540b27db6c3f5f",
+            "size_bytes": 4478,
+            "symbols": [
+              "decision",
+              "factory",
+              "queue",
+              "rows",
+              "test_clean_history_and_duplicate_active",
+              "test_decision_and_cancel_same_transaction",
+              "test_enqueue_clean_pending_only",
+              "test_lock_order_and_complete_history",
+              "test_second_write_conflict_rolls_back",
+              "test_stale_authorized_decision_cannot_enqueue",
+              "test_unsafe_history",
+              "transaction"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "5f3bbf2bfcf07e1e87cc37144b0e380b4d0351a54f12af672ba6c74d11a15301",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "asyncio",
+              "contextlib",
+              "core.auditoria_helpers",
+              "datetime",
+              "decimal",
+              "fastapi",
+              "importlib",
+              "modules.finanzas.cuentas_por_pagar",
+              "modules.finanzas.payment_executor",
+              "pathlib",
+              "pytest",
+              "unittest.mock"
+            ],
+            "integrations": [
+              "bbva",
+              "mpro",
+              "sap"
+            ],
+            "matched_terms": [
+              "rollback",
+              "trazabilidad"
+            ],
+            "path": "backend/tests/test_finanzas_cxp_tesoreria_p1_m4.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "5f3bbf2bfcf07e1e87cc37144b0e380b4d0351a54f12af672ba6c74d11a15301",
+            "size_bytes": 30063,
+            "symbols": [
+              "_make_fake_conn",
+              "_noop",
+              "cxp_p1",
+              "cxp_router_mod",
+              "deny",
+              "execute",
+              "factory",
+              "fake_fetch",
+              "fake_fetch_empty",
+              "fake_fetch_err",
+              "fake_fetch_ok",
+              "test_conciliacion_3_vias_detects_financial_bank_and_ppd_fiscal_discrepancies",
+              "test_confirmacion_pago_enforces_sod_idempotency_and_commits_atomically",
+              "test_disponibilidad_fondos_masks_accounts_and_detects_insufficient_or_stale",
+              "test_disponibilidad_presupuestal_fail_closed_when_unconfigured_and_available_when_configured",
+              "test_frontend_separates_tesoreria_ingresos_from_tesoreria_cxp",
+              "test_priorizacion_obligaciones_orders_critica_first_and_flags_blockers",
+              "test_programar_pago_blocks_without_funds_or_exception_and_succeeds_with_authorized_exception",
+              "test_rbac_blocks_unprivileged_user_on_p1_endpoints",
+              "test_route_ordering_places_tesoreria_before_wildcard_factura_id",
+              "test_scheduler_estado_uses_canonical_runtime_state_and_fail_closed",
+              "test_trazabilidad_factura_returns_complete_chain"
+            ],
+            "tables_referenced": [
+              "Compras_DocumentosFiscales",
+              "Finanzas_Cat_CuentasBancarias",
+              "Finanzas_CuentasPorPagar",
+              "Finanzas_CxP_PagosOrigenQueue",
+              "Finanzas_Pagos",
+              "Finanzas_Presupuestos",
+              "Finanzas_SaldosBancarios",
+              "Global_Cat_FormaPagoSAT",
+              "Sys_Scheduler_RuntimeState",
+              "Usuario_Autorizaciones"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "112fc01c704bf339b0dc680b9365d2455a6de947ff5f0288f76f5fd48b982d2e",
+            "helpers": [],
+            "imports": [
+              "backend.tools",
+              "hashlib",
+              "pathlib",
+              "tools.mirror_sync"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_frente1_sql_migration_gate19_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "112fc01c704bf339b0dc680b9365d2455a6de947ff5f0288f76f5fd48b982d2e",
+            "size_bytes": 2971,
+            "symbols": [
+              "test_frente1_migration_and_rollback_pass_runner_safety_and_schema_contracts",
+              "test_frente1_migration_scope_passes_gate19_normalization_and_ownership"
+            ],
+            "tables_referenced": [
+              "Global_Cat_Empresas",
+              "Sistema_Empresas"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "7bad3dd64ce63a9c69a8245bd1845c1b3f7c1cd961b7cf268d933672133db0db",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_hcm_colaborador_persona_link_gate4_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "7bad3dd64ce63a9c69a8245bd1845c1b3f7c1cd961b7cf268d933672133db0db",
+            "size_bytes": 2094,
+            "symbols": [
+              "test_gate4_does_not_create_parallel_person_master",
+              "test_gate4_is_idempotent",
+              "test_gate4_is_transactional_and_reversible_on_error",
+              "test_gate4_performs_no_backfill_or_data_mutation",
+              "test_gate4_preserves_legacy_colaborador_identity",
+              "test_gate4_requires_both_existing_canonical_objects",
+              "test_gate4_uses_canonical_gobierno_persona"
+            ],
+            "tables_referenced": [
+              "GOBIERNO_PERSONA",
+              "Gobierno_Persona",
+              "HCM_PERSONA",
+              "HCM_PERSONAS",
+              "RH_COLABORADORES_EXPEDIENTE",
+              "RH_Colaboradores_Expediente",
+              "RH_PERSONA",
+              "RH_PERSONAS"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "81de79c2eea60e141041c748b32c878b8ec3ca5b78dc3262e4e53e9820b15682",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "pathlib",
+              "re"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_ia_assistant_migration_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "81de79c2eea60e141041c748b32c878b8ec3ca5b78dc3262e4e53e9820b15682",
+            "size_bytes": 5424,
+            "symbols": [
+              "_single_file",
+              "test_existing_ia_system_module_is_preserved",
+              "test_ia_migration_contract",
+              "test_ia_validation_batches_are_runner_compatible",
+              "test_ia_validation_is_read_only",
+              "test_permission_is_aligned_across_layers",
+              "test_repository_matches_migration_tables"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "b974b73fb98d647d030442ac965329d0f70f027a5ffa2f31b1c3effde48bca45",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "merma"
+            ],
+            "path": "backend/tests/test_ia_visual_render_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "b974b73fb98d647d030442ac965329d0f70f027a5ffa2f31b1c3effde48bca45",
+            "size_bytes": 1485,
+            "symbols": [
+              "test_assistant_forbids_mermaid_and_prefers_structured_visuals",
+              "test_contextual_frontend_renders_tables_and_auto_opens_chart",
+              "test_frontend_hides_mermaid_blocks_from_chat",
+              "test_visual_renderer_is_canonical_and_extracted_from_orchestrator"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "388f2e00e749353b3c38a43ecc212ad40401c0757d4649878b9a2b8f05008dfe",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_incidencias_caja_coa_migration_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "388f2e00e749353b3c38a43ecc212ad40401c0757d4649878b9a2b8f05008dfe",
+            "size_bytes": 2250,
+            "symbols": [
+              "test_ddl_is_bounded_to_edarsahub_and_governance",
+              "test_rollback_fails_closed_and_refuses_data_loss",
+              "test_unique_idempotence_and_canonical_references"
+            ],
+            "tables_referenced": [
+              "COA_Expedientes",
+              "Sistema_Gobierno_Tablas"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "7864cbecc81dcb88f6b3cff5a3c3346a73f833a387082b5140ead047a56dffdd",
+            "helpers": [],
+            "imports": [
+              "modules.integrations_runtime"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_integrations_runtime_health_transaction.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "7864cbecc81dcb88f6b3cff5a3c3346a73f833a387082b5140ead047a56dffdd",
+            "size_bytes": 2377,
+            "symbols": [
+              "FakeConnection",
+              "FakeCursor",
+              "__init__",
+              "close",
+              "commit",
+              "cursor",
+              "execute",
+              "failing_execute",
+              "fetchone",
+              "rollback",
+              "test_health_persistence_rolls_back_on_failure",
+              "test_health_persistence_uses_single_driver_owned_transaction"
+            ],
+            "tables_referenced": [
+              "Servidores_ConexionEstado"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "20ea329b1a2de846ce84e2801bdb29c48e34c2dad71b7d80ccb033c0dcf7f611",
+            "helpers": [],
+            "imports": [
+              "backend.modules.integrations_runtime.scope_materializer",
+              "unittest.mock"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rollback"
+            ],
+            "path": "backend/tests/test_integrations_runtime_scope_materializer.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "20ea329b1a2de846ce84e2801bdb29c48e34c2dad71b7d80ccb033c0dcf7f611",
+            "size_bytes": 3576,
+            "symbols": [
+              "FakeConnection",
+              "FakeCursor",
+              "__init__",
+              "call_subject",
+              "close",
+              "commit",
+              "cursor",
+              "rollback",
+              "test_commits_once_after_both_writers_succeed",
+              "test_connection_is_required",
+              "test_rolls_back_when_external_identifier_fails",
+              "test_rolls_back_when_mapping_fails_after_external_writer"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "455de23d96ff956bf126453933d0e13a36521835",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 100,
+          "scanned_files": 737,
+          "skipped_sensitive": 66
+        },
+        "truncated": true
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-09T07:49:18Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
