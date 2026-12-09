@@ -1,0 +1,59 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/core/communications/dispatcher/",
+          "backend/core/scheduler/jobs/notifications_job.py",
+          "backend/core/scheduler/job_logger.py",
+          "backend/modules/fase2_operativo/services/notification_service.py",
+          "backend/tests/test_catalogo_ampliado_gate8c_alerts.py",
+          "backend/tests/test_catalogo_ampliado_gate8h_b_h2_atomic_queue_contract.py",
+          "backend/tests/test_catalogo_ampliado_gate8h_b_h2_sandbox_contract.py"
+        ],
+        "search_terms": [
+          "Operativo_Notificaciones_Queue",
+          "dispatcher",
+          "idempotent",
+          "atomic",
+          "retry",
+          "no_dispatch",
+          "tenant",
+          "empresa",
+          "unidad",
+          "dedupe",
+          "notification",
+          "Scheduler_BitacoraJobs"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-CD14DACABD778C70ED0C6D38",
+  "mode": "READ_ONLY",
+  "objective": "Auditoría focal READ_ONLY de infraestructura transversal reutilizable por LOGISTICS (no atribuir ownership al dominio): inspeccionar el dispatcher central de comunicaciones, job Scheduler de notificaciones SQL, JobLogger/bitácora y los contratos existentes de outbox idempotente con planificación sin envío. Identificar API de integración, persistencia SQL canónica, deduplicación, reintentos, límites de horario, estado y auditoría; revisar pruebas de atomicidad/idempotencia y no-envío. Rutas exactas: backend/core/communications/dispatcher/, backend/core/scheduler/jobs/notifications_job.py, backend/core/scheduler/job_logger.py, backend/modules/fase2_operativo/services/notification_service.py, backend/tests/test_catalogo_ampliado_gate8c_alerts.py, backend/tests/test_catalogo_ampliado_gate8h_b_h2_atomic_queue_contract.py, backend/tests/test_catalogo_ampliado_gate8h_b_h2_sandbox_contract.py. Distinguir lo realmente probado de lo supuesto y definir cómo LOGISTICS debe integrarse sin scheduler/queue paralelo. Solo lectura; no ejecutar envío, no escribir SQL, no tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "LOGISTICS",
+    "conflict_domains": [
+      "LOGISTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
