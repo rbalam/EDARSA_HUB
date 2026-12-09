@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/logistica/",
+          "backend/modules/logistics/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "LOGISTICS",
+          "logistica",
+          "logistics",
+          "multimodal"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-5A887F98C09F9D6D0B96E262",
+  "mode": "READ_ONLY",
+  "objective": "Verificación de ownership y pruebas del bounded context LOGISTICS: localizar rutas bajo los directorios específicos backend/modules/logistica/ y backend/modules/logistics/ (si existen), además de pruebas backend/tests/ con identificadores exactos LOGISTICS/logistica/logistics/multimodal. Esta es una comprobación de existencia/contrato focal, distinta del barrido global ya certificado. Reportar existencia, rutas, ownership y tests directamente vinculados; no sustituir por módulos de Compras o Configuración. READ_ONLY estricto, sin cambios ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "LOGISTICS",
+    "conflict_domains": [
+      "LOGISTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
