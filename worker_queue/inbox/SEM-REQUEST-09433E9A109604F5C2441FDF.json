@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/costos_margenes/",
+          "frontend/src/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "configuracion_repository",
+          "costos_margenes",
+          "configuracion_usuario",
+          "margen_usuario"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-09433E9A109604F5C2441FDF",
+  "mode": "READ_ONLY",
+  "objective": "Profundizar la auditoría READ_ONLY del bounded context FIN_MARGENES sobre el módulo canónico costos_margenes, sus rutas frontend y pruebas dedicadas. Recuperar archivos exactos, hashes, endpoints, símbolos, tablas SQL, contratos de configuración por usuario y RBAC. Sin cambios ni escrituras.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_MARGENES",
+    "conflict_domains": [
+      "FIN_MARGENES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
