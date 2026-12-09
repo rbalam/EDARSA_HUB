@@ -1,0 +1,41 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "isolation": "HERMETIC_READONLY",
+      "paths": [
+        "backend/tests/test_compras_sql_profile_and_pytest_suite_contract.py",
+        "backend/tests/test_compras_catalog_filter_matching.py",
+        "backend/tests/test_compras_sync_writers_unidad_uuid.py",
+        "backend/tests/test_operativo_compras_scope.py",
+        "backend/tests/test_bos_transversal_agent_compras_inventarios.py"
+      ],
+      "type": "pytest"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-4841BD2BDBFB63543C8C2BF0",
+  "mode": "READ_ONLY",
+  "objective": "Certificación V1.0 por lote: ejecutar regresión hermética del contrato canónico COMPRAS posterior a integración nativa P0 SEM-REQUEST-06ED2DC0CF2237D2AD97AA31 (834cf020). Suite fija registrada de 5 archivos; evaluar no regresión filtros/alcance, sincronización UUID y contratos transversales. No repetir la auditoría SQL ni reclamar E2E físico. No modificar archivos, datos ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMPRAS",
+    "conflict_domains": [
+      "COMPRAS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
