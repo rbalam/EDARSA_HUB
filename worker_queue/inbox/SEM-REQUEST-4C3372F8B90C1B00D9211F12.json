@@ -1,0 +1,46 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 10,
+        "paths": [
+          "frontend/src/pages/Servidores.js",
+          "backend/tests/test_integrations_center_gate5b.py"
+        ],
+        "search_terms": [
+          "CardContent",
+          "_attach_health",
+          "health",
+          "test_health_is_attached_only_from_canonical_evidence"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-4C3372F8B90C1B00D9211F12",
+  "mode": "READ_ONLY",
+  "objective": "HEALTH UX R2 preflight de mutación: recuperar SHA256 vigentes a HEAD 634254311df205aada01ffa2a562ba74a8494f7f de frontend Servidores.js y test_integrations_center_gate5b.py para un nuevo display de health/sync en cards sin SQL DML. Solo diferencia de hashes a HEAD nuevo.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
