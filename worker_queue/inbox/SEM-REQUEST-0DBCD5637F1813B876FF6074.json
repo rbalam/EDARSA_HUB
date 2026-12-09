@@ -1,0 +1,55 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/routes/portal_proveedores.py",
+          "backend/routes/portal_proveedores_repository_sql.py",
+          "backend/tests/test_portal_ppd_complements_m4.py"
+        ],
+        "search_terms": [
+          "complemento",
+          "uuid",
+          "parcialidad",
+          "saldo",
+          "ImpSaldoAnt",
+          "ImpPagado",
+          "ImpSaldoInsoluto",
+          "NO_VERIFICADO_SAT",
+          "get_current_user",
+          "financial",
+          "fiscal",
+          "authorization"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-0DBCD5637F1813B876FF6074",
+  "mode": "READ_ONLY",
+  "objective": "Completar evidencia contractual faltante del handoff fiscal existente HO-FINANZASCXP-COMUNICACIONES-BFEED39DD7B5D36B sobre codigo PPD ya integrado. El lector SEM-REQUEST-2CD7C432617BCFCE7FDF0D13 devolvio evidencia semantica ausente. Verificar rutas, simbolos, UUID, parcialidad, saldos, separacion estado fiscal/financiero y RBAC; no repetir suites ni tocar codigo, SQL o Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMUNICACIONES_CFDI",
+    "conflict_domains": [
+      "COMUNICACIONES_CFDI"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
