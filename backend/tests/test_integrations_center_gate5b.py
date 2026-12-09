@@ -156,3 +156,23 @@ def test_gate5b_unconfigured_api_connection_keeps_empty_catalog_defaults():
     assert projected["tipos_movimiento"] == []
     assert projected["categorias"] == []
     assert projected["departamentos"] == []
+
+def test_health_sync_timestamps_are_timezone_explicit_without_database_writes():
+    import pytest
+    from datetime import datetime, timedelta, timezone
+    from modules.integrations_runtime.sync_ledger import _utc_naive, mark_sync_finished
+    from modules.integrations_runtime.health import persist_connection_health
+
+    with pytest.raises(ValueError, match="timezone-aware"):
+        _utc_naive(datetime(2026, 12, 9, 1, 0))
+    mexico = timezone(timedelta(hours=-6))
+    assert _utc_naive(datetime(2026, 12, 9, 1, 0, tzinfo=mexico)) == datetime(2026, 12, 9, 7, 0)
+    with pytest.raises(ValueError, match="nonnegative"):
+        persist_connection_health("00000000-0000-0000-0000-000000000001", success=True, latency_ms=-1)
+    with pytest.raises(ValueError, match="boolean"):
+        persist_connection_health("00000000-0000-0000-0000-000000000001", success=1)
+    class NoSqlCursor:
+        def execute(self, *_a, **_kw):
+            raise AssertionError("No SQL for invalid timestamp")
+    with pytest.raises(ValueError, match="timezone-aware"):
+        mark_sync_finished(NoSqlCursor(), "synthetic", finished_at_utc=datetime(2026, 12, 9))

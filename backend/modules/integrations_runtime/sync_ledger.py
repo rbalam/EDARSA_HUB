@@ -5,6 +5,13 @@ from typing import Optional
 from uuid import UUID
 
 
+def _utc_naive(value: datetime) -> datetime:
+    """Convert timezone-aware timestamps to SQL UTC without relying on host timezone."""
+    if not isinstance(value, datetime) or value.tzinfo is None or value.utcoffset() is None:
+        raise ValueError("A timezone-aware datetime is required")
+    return value.astimezone(timezone.utc).replace(tzinfo=None)
+
+
 def _valid_uuid(value: Optional[str]) -> Optional[str]:
     if not value:
         return None
@@ -34,7 +41,7 @@ def enrich_sync_start(
     el valor existe en su fuente canonica. Siempre agrega UTC + idempotencia.
     """
     started = started_at_utc or datetime.now(timezone.utc)
-    started_sql = started.astimezone(timezone.utc).replace(tzinfo=None)
+    started_sql = _utc_naive(started)
 
     connection_id = _valid_uuid(server_id)
     if connection_id:
@@ -97,5 +104,5 @@ def mark_sync_finished(
         SET FinishedAtUTC=COALESCE(FinishedAtUTC, %s)
         WHERE SyncRunID=%s
         """,
-        (finished.astimezone(timezone.utc).replace(tzinfo=None), sync_run_id),
+        (_utc_naive(finished), sync_run_id),
     )

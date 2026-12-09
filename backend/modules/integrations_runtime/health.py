@@ -5,6 +5,7 @@ from typing import Optional
 from uuid import UUID
 
 from core.connections.edarsahub_writer_connection import open_validated_writer_connection
+from .sync_ledger import _utc_naive
 
 
 def _uuid_text(value: str) -> str:
@@ -27,8 +28,12 @@ def persist_connection_health(
     """
     connection_id = _uuid_text(connection_id)
     checked = checked_at_utc or datetime.now(timezone.utc)
-    checked_sql = checked.astimezone(timezone.utc).replace(tzinfo=None)
-    latency = int(latency_ms) if latency_ms is not None else None
+    checked_sql = _utc_naive(checked)
+    if type(success) is not bool:
+        raise ValueError("success must be a boolean")
+    if latency_ms is not None and (type(latency_ms) is not int or latency_ms < 0):
+        raise ValueError("latency_ms must be a nonnegative integer")
+    latency = latency_ms
     code = (str(error_code)[:80] if error_code else None)
     message = (str(error_message)[:1000] if error_message else None)
     status = "CONNECTED" if success else "ERROR"
@@ -59,7 +64,7 @@ def persist_connection_health(
                     """
                     UPDATE dbo.Servidores_ConexionEstado
                     SET ServidorID=%s, ServerID=%s, EstadoConexion=%s,
-                        UltimoCheck=GETDATE(), ResponseTimeMs=%s, LatenciaMs=%s,
+                        UltimoCheck=GETUTCDATE(), ResponseTimeMs=%s, LatenciaMs=%s,
                         UltimaPruebaUTC=%s, UltimoExitoUTC=%s,
                         UltimoErrorCodigo=NULL, UltimoErrorMensaje=NULL,
                         FechaActualizacionUTC=%s, Activo=1
@@ -75,7 +80,7 @@ def persist_connection_health(
                     """
                     UPDATE dbo.Servidores_ConexionEstado
                     SET ServidorID=%s, ServerID=%s, EstadoConexion=%s,
-                        UltimoCheck=GETDATE(), ResponseTimeMs=%s, LatenciaMs=%s,
+                        UltimoCheck=GETUTCDATE(), ResponseTimeMs=%s, LatenciaMs=%s,
                         UltimaPruebaUTC=%s, UltimoErrorUTC=%s,
                         UltimoErrorCodigo=%s, UltimoErrorMensaje=%s,
                         FechaActualizacionUTC=%s, Activo=1
@@ -96,8 +101,8 @@ def persist_connection_health(
                     UltimoErrorUTC, UltimoErrorCodigo, UltimoErrorMensaje,
                     LatenciaMs, FechaActualizacionUTC
                 ) VALUES (
-                    %s,%s,%s,GETDATE(),%s,%s,'SQL_CANONICAL_HEALTH',0,
-                    1,GETDATE(),%s,%s,%s,%s,%s,%s,%s
+                    %s,%s,%s,GETUTCDATE(),%s,%s,'SQL_CANONICAL_HEALTH',0,
+                    1,GETUTCDATE(),%s,%s,%s,%s,%s,%s,%s
                 )
                 """,
                 (
