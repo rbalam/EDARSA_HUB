@@ -207,11 +207,23 @@ BACKEND_SERVICE = os.environ.get("EDARSAHUB_BACKEND_SERVICE", "backend")
 MCP_SERVICE = os.environ.get("EDARSAHUB_MCP_SERVICE", "edarsahub-worker-mcp")
 AUTOCONVERGENCE_STATE = RUNTIME / "autoconvergence_state.json"
 ACTIVE_MCP_BACKEND_TREE = RUNTIME / "active_mcp_backend_tree_sha"
+ACTIVE_MCP_BACKEND_RUNTIME = RUNTIME / "active_mcp_backend_runtime.json"
+PROC_ROOT = Path("/proc")
 MCP_BACKEND_IDENTITY_PATHS = (
     "backend/modules/worker_ingress",
     "backend/modules/worker_mcp",
     # Shared runtime dependencies can be imported transitively by MCP/backend.
     "tools/mirror_sync",
+)
+MCP_BACKEND_TRANSITIVE_DEPENDENCY_PATHS = (
+    "backend/server.py",
+    "backend/core",
+    "backend/modules/auth/repository.py",
+    "backend/modules/qa_stress/isolated_load_executor.py",
+    "backend/modules/worker_console",
+)
+MCP_BACKEND_RUNTIME_DEPENDENCY_PATHS = (
+    MCP_BACKEND_IDENTITY_PATHS + MCP_BACKEND_TRANSITIVE_DEPENDENCY_PATHS
 )
 AUTOCONVERGENCE_WORKER_COOLDOWN_SECONDS = int(
     os.environ.get("EDARSAHUB_AUTOCONVERGENCE_WORKER_COOLDOWN_SECONDS", "45")
@@ -2036,6 +2048,517 @@ def _compute_mcp_backend_tree_identity() -> str | None:
     return hashlib.sha256(("\n".join(components) + "\n").encode("utf-8")).hexdigest()
 
 
+def _unauthorized_dependency_dirty_paths(dirty_paths: set[str]) -> list[str]:
+    matched: list[str] = []
+    for dirty in sorted(dirty_paths):
+        norm = dirty.strip().lstrip("./")
+        if not norm:
+            continue
+        for pref in MCP_BACKEND_RUNTIME_DEPENDENCY_PATHS:
+            p = pref.strip().rstrip("/")
+            if norm == p or norm.startswith(p + "/"):
+                matched.append(norm)
+                break
+    return sorted(set(matched))
+
+
+def _system_boot_time_epoch() -> float | None:
+    try:
+        for line in (PROC_ROOT / "stat").read_text(encoding="utf-8", errors="replace").splitlines():
+            if line.startswith("btime "):
+                parts = line.split()
+                if len(parts) >= 2:
+                    return float(int(parts[1]))
+    except (OSError, ValueError):
+        return None
+    return None
+
+
+def _inspect_live_service_process(service: str) -> dict[str, Any]:
+    """Inspect actual running supervisor service process identity via kernel procfs."""
+    proc = run(["supervisorctl", "pid", service], timeout=15)
+    raw_pid = (proc.stdout or "").strip()
+    if proc.returncode != 0 or not raw_pid.isdigit():
+        return {
+            "service": service,
+            "pid": None,
+            "alive": False,
+            "proc_starttime_ticks": None,
+            "proc_start_epoch": None,
+            "cmdline_sha256": None,
+            "cwd": None,
+            "cwd_canonical": False,
+            "error": "SUPERVISOR_PID_UNAVAILABLE",
+        }
+    pid = int(raw_pid)
+    if pid <= 0:
+        return {
+            "service": service,
+            "pid": pid,
+            "alive": False,
+            "proc_starttime_ticks": None,
+            "proc_start_epoch": None,
+            "cmdline_sha256": None,
+            "cwd": None,
+            "cwd_canonical": False,
+            "error": "SERVICE_NOT_RUNNING",
+        }
+    pdir = PROC_ROOT / str(pid)
+    try:
+        stat_raw = (pdir / "stat").read_text(encoding="utf-8", errors="replace")
+        rparen = stat_raw.rfind(")")
+        if rparen < 0:
+            raise ValueError("PROC_STAT_MALFORMED")
+        fields = stat_raw[rparen + 2 :].split()
+        if len(fields) <= 19:
+            raise ValueError("PROC_STAT_SHORT")
+        ticks = int(fields[19])
+        cmdline_bytes = (pdir / "cmdline").read_bytes()
+        if not cmdline_bytes:
+            raise ValueError("PROC_CMDLINE_EMPTY")
+        cmdline_sha256 = hashlib.sha256(cmdline_bytes).hexdigest()
+        cwd_resolved = (pdir / "cwd").resolve()
+        root_resolved = ROOT.resolve()
+        cwd_canonical = cwd_resolved == root_resolved or root_resolved in cwd_resolved.parents
+        btime = _system_boot_time_epoch()
+        clk_tck = float(os.sysconf("SC_CLK_TCK")) if hasattr(os, "sysconf") else 100.0
+        start_epoch = (btime + (ticks / clk_tck)) if (btime is not None and clk_tck > 0) else None
+    except (OSError, ValueError) as exc:
+        return {
+            "service": service,
+            "pid": pid,
+            "alive": False,
+            "proc_starttime_ticks": None,
+            "proc_start_epoch": None,
+            "cmdline_sha256": None,
+            "cwd": None,
+            "cwd_canonical": False,
+            "error": f"PROC_INSPECT_FAILED:{type(exc).__name__}",
+        }
+    return {
+        "service": service,
+        "pid": pid,
+        "alive": True,
+        "proc_starttime_ticks": ticks,
+        "proc_start_epoch": start_epoch,
+        "cmdline_sha256": cmdline_sha256,
+        "cwd": str(cwd_resolved),
+        "cwd_canonical": cwd_canonical,
+        "error": None,
+    }
+
+
+def _latest_identity_change_epoch() -> float | None:
+    """Latest commit timestamp or file mtime across Backend+MCP dependency closure (fail-closed None)."""
+    proc = run(
+        ["git", "log", "-1", "--format=%ct", "HEAD", "--", *MCP_BACKEND_RUNTIME_DEPENDENCY_PATHS],
+        timeout=20,
+    )
+    raw = (proc.stdout or "").strip()
+    if proc.returncode != 0 or not raw.isdigit():
+        return None
+    latest = float(int(raw))
+    for rel in MCP_BACKEND_RUNTIME_DEPENDENCY_PATHS:
+        target = ROOT / rel
+        if not target.exists():
+            continue
+        try:
+            if target.is_file():
+                latest = max(latest, float(target.stat().st_mtime))
+            elif target.is_dir():
+                for child in target.rglob("*.py"):
+                    if "__pycache__" in child.parts:
+                        continue
+                    latest = max(latest, float(child.stat().st_mtime))
+        except OSError:
+            return None
+    return latest
+
+
+def _read_mcp_backend_runtime_attestation() -> dict[str, Any] | None:
+    try:
+        data = json.loads(ACTIVE_MCP_BACKEND_RUNTIME.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else None
+    except Exception:
+        return None
+
+
+def _write_mcp_backend_runtime_attestation(
+    *,
+    expected_mcp_tree: str,
+    head_sha: str,
+    backend_proc: dict[str, Any],
+    mcp_proc: dict[str, Any],
+    backend_healthy: bool,
+    mcp_running: bool,
+) -> dict[str, Any]:
+    record = {
+        "schema": "edarsahub.mcp-backend-runtime-identity.v1",
+        "expected_mcp_backend_tree_sha": expected_mcp_tree,
+        "head_sha": head_sha,
+        "recorded_at_utc": utc_now(),
+        "workspace_clean_for_identity_paths": True,
+        "dependency_closure_paths": list(MCP_BACKEND_RUNTIME_DEPENDENCY_PATHS),
+        "backend": {
+            "service": BACKEND_SERVICE,
+            "pid": backend_proc.get("pid"),
+            "proc_starttime_ticks": backend_proc.get("proc_starttime_ticks"),
+            "proc_start_epoch": backend_proc.get("proc_start_epoch"),
+            "cmdline_sha256": backend_proc.get("cmdline_sha256"),
+            "cwd": backend_proc.get("cwd"),
+            "health_ok": bool(backend_healthy),
+        },
+        "mcp": {
+            "service": MCP_SERVICE,
+            "pid": mcp_proc.get("pid"),
+            "proc_starttime_ticks": mcp_proc.get("proc_starttime_ticks"),
+            "proc_start_epoch": mcp_proc.get("proc_start_epoch"),
+            "cmdline_sha256": mcp_proc.get("cmdline_sha256"),
+            "cwd": mcp_proc.get("cwd"),
+            "running": bool(mcp_running),
+        },
+        "production_touched": False,
+    }
+    atomic_json(ACTIVE_MCP_BACKEND_RUNTIME, record)
+    tmp_marker = ACTIVE_MCP_BACKEND_TREE.with_name(
+        f"active_mcp_backend_tree_sha.tmp.{os.getpid()}"
+    )
+    tmp_marker.write_text(expected_mcp_tree + "\n", encoding="utf-8")
+    os.replace(tmp_marker, ACTIVE_MCP_BACKEND_TREE)
+    return record
+
+
+def _can_attest_existing_processes_baseline(
+    *,
+    backend_proc: dict[str, Any],
+    mcp_proc: dict[str, Any],
+    backend_healthy: bool,
+    mcp_running: bool,
+    dependency_paths_clean: bool,
+) -> bool:
+    """Only certify pre-existing processes without restart if proven newer than latest code change."""
+    if not (dependency_paths_clean and backend_healthy and mcp_running):
+        return False
+    for proc in (backend_proc, mcp_proc):
+        if not proc.get("alive") or not proc.get("cwd_canonical"):
+            return False
+        if not isinstance(proc.get("pid"), int) or proc["pid"] <= 0:
+            return False
+        if not isinstance(proc.get("proc_starttime_ticks"), int) or not proc.get("cmdline_sha256"):
+            return False
+        if proc.get("proc_start_epoch") is None:
+            return False
+    latest_change = _latest_identity_change_epoch()
+    if latest_change is None:
+        return False
+    return bool(
+        float(backend_proc["proc_start_epoch"]) >= latest_change
+        and float(mcp_proc["proc_start_epoch"]) >= latest_change
+    )
+
+
+def _verify_effective_mcp_backend_identity(
+    *,
+    expected_mcp_tree: str | None,
+    active_mcp_tree: str | None,
+    dependency_paths_clean: bool,
+    unauthorized_dependencies: list[str],
+    backend_proc: dict[str, Any],
+    mcp_proc: dict[str, Any],
+    backend_healthy: bool,
+    mcp_running: bool,
+) -> dict[str, Any]:
+    """Fail-closed verification combining Git tree identity, dependency cleanliness, and live PIDs."""
+    expected = (expected_mcp_tree or "").strip().lower() or None
+    active = (active_mcp_tree or "").strip().lower() or None
+
+    def _result(verified: bool, status: str, reason: str | None) -> dict[str, Any]:
+        return {
+            "schema": "edarsahub.mcp-backend-process-verification.v1",
+            "verified": verified,
+            "status": status,
+            "reason": reason,
+            "workspace_clean_for_identity_paths": bool(dependency_paths_clean),
+            "unauthorized_local_dependencies": list(unauthorized_dependencies),
+            "backend": {
+                "pid": backend_proc.get("pid"),
+                "alive": bool(backend_proc.get("alive")),
+                "proc_starttime_ticks": backend_proc.get("proc_starttime_ticks"),
+                "cwd_canonical": bool(backend_proc.get("cwd_canonical")),
+                "health_ok": bool(backend_healthy),
+            },
+            "mcp": {
+                "pid": mcp_proc.get("pid"),
+                "alive": bool(mcp_proc.get("alive")),
+                "proc_starttime_ticks": mcp_proc.get("proc_starttime_ticks"),
+                "cwd_canonical": bool(mcp_proc.get("cwd_canonical")),
+                "running": bool(mcp_running),
+            },
+            "production_touched": False,
+        }
+
+    if not expected or not re.fullmatch(r"[0-9a-f]{64}", expected):
+        return _result(False, "UNVERIFIABLE_BACKEND_MCP_IDENTITY", "EXPECTED_TREE_SHA_UNAVAILABLE")
+    if not dependency_paths_clean:
+        return _result(False, "UNAUTHORIZED_LOCAL_DEPENDENCIES", "UNAUTHORIZED_LOCAL_DEPENDENCIES_PRESENT")
+    if not backend_healthy or not backend_proc.get("alive") or not backend_proc.get("cwd_canonical"):
+        return _result(False, "UNHEALTHY_BACKEND_OR_MCP", "BACKEND_UNHEALTHY_OR_NOT_RUNNING")
+    if not mcp_running or not mcp_proc.get("alive") or not mcp_proc.get("cwd_canonical"):
+        return _result(False, "UNHEALTHY_BACKEND_OR_MCP", "MCP_UNHEALTHY_OR_NOT_RUNNING")
+    if not active or active != expected:
+        return _result(
+            False,
+            "BASELINE_NOT_RECORDED" if not active else "STALE_BACKEND_MCP_RUNTIME",
+            "ACTIVE_TREE_MARKER_MISSING" if not active else "ACTIVE_TREE_SHA_MISMATCH",
+        )
+
+    att = _read_mcp_backend_runtime_attestation()
+    if not isinstance(att, dict) or att.get("schema") != "edarsahub.mcp-backend-runtime-identity.v1":
+        return _result(False, "UNATTESTED_BACKEND_MCP_RUNTIME", "RUNTIME_ATTESTATION_MISSING")
+    if str(att.get("expected_mcp_backend_tree_sha") or "").strip().lower() != expected:
+        return _result(False, "STALE_BACKEND_MCP_RUNTIME", "RUNTIME_ATTESTATION_TREE_MISMATCH")
+    if att.get("workspace_clean_for_identity_paths") is not True:
+        return _result(False, "UNAUTHORIZED_LOCAL_DEPENDENCIES", "RUNTIME_ATTESTATION_DIRTY_WORKSPACE")
+
+    for key, live in (("backend", backend_proc), ("mcp", mcp_proc)):
+        entry = att.get(key)
+        if not isinstance(entry, dict):
+            return _result(False, "UNATTESTED_BACKEND_MCP_RUNTIME", f"{key.upper()}_ATTESTATION_MISSING")
+        if (
+            entry.get("pid") != live.get("pid")
+            or entry.get("proc_starttime_ticks") != live.get("proc_starttime_ticks")
+            or str(entry.get("cmdline_sha256") or "").strip().lower() != str(live.get("cmdline_sha256") or "").strip().lower()
+        ):
+            return _result(
+                False,
+                "STALE_OR_MISMATCHED_BACKEND_MCP_PROCESS",
+                f"{key.upper()}_PID_OR_STARTTIME_MISMATCH",
+            )
+
+    return _result(True, "VERIFIED_LIVE_PROCESS_IDENTITY", None)
+
+
+def diagnose_backend_mcp_runtime(
+    *,
+    head_aligned: bool,
+    expected_mcp_tree: str | None,
+    active_mcp_tree: str | None,
+    mcp_backend_paths_clean: bool,
+    unauthorized_dependencies: list[str],
+    job_active: bool,
+    in_cooldown: bool,
+    process_identity: dict[str, Any],
+    backend_healthy: bool,
+    mcp_running: bool,
+) -> dict[str, Any]:
+    """Fail-closed autonomous diagnosis of Backend+MCP identity, dependencies, and liveness."""
+    expected = (expected_mcp_tree or "").strip().lower() or None
+    active = (active_mcp_tree or "").strip().lower() or None
+    proc_verified = bool(process_identity.get("verified") is True)
+    tree_aligned = bool(expected and active and active == expected and proc_verified)
+    unhealthy = (not backend_healthy) or (not mcp_running)
+
+    if not expected or not re.fullmatch(r"[0-9a-f]{64}", expected):
+        status = "UNVERIFIABLE_BACKEND_MCP_IDENTITY"
+        reason = "EXPECTED_TREE_SHA_UNAVAILABLE"
+        safe_to_auto_recover = False
+        recommended_action = "INSPECT_REPOSITORY"
+    elif not head_aligned:
+        status = "DEFERRED_HEAD_NOT_ALIGNED"
+        reason = "HEAD_NOT_ALIGNED"
+        safe_to_auto_recover = False
+        recommended_action = "ALIGN_HEAD_FIRST"
+    elif not mcp_backend_paths_clean:
+        status = "UNAUTHORIZED_LOCAL_DEPENDENCIES"
+        reason = "UNAUTHORIZED_LOCAL_DEPENDENCIES_PRESENT"
+        safe_to_auto_recover = False
+        recommended_action = "RECONCILE_UNAUTHORIZED_LOCAL_DEPENDENCIES"
+    elif tree_aligned and not unhealthy:
+        status = "ALIGNED"
+        reason = None
+        safe_to_auto_recover = False
+        recommended_action = "NONE"
+    elif job_active:
+        status = "DEFERRED_ACTIVE_JOB"
+        reason = "ACTIVE_JOB_IN_PROGRESS"
+        safe_to_auto_recover = False
+        recommended_action = "WAIT_ACTIVE_JOB"
+    elif in_cooldown:
+        status = "COOLDOWN"
+        reason = "RECOVERY_COOLDOWN_ACTIVE"
+        safe_to_auto_recover = False
+        recommended_action = "WAIT_COOLDOWN"
+    elif unhealthy:
+        status = "UNHEALTHY_BACKEND_OR_MCP"
+        reason = str(process_identity.get("reason") or "SERVICE_UNHEALTHY")
+        safe_to_auto_recover = True
+        recommended_action = "RECOVER_MCP_BACKEND_RUNTIME"
+    else:
+        status = str(process_identity.get("status") or "STALE_BACKEND_MCP_RUNTIME")
+        reason = str(process_identity.get("reason") or "RUNTIME_IDENTITY_DRIFT")
+        safe_to_auto_recover = True
+        recommended_action = "RECOVER_MCP_BACKEND_RUNTIME"
+
+    return {
+        "schema": "edarsahub.backend-autonomous-diagnosis.v1",
+        "status": status,
+        "reason": reason,
+        "head_aligned": bool(head_aligned),
+        "expected_mcp_backend_tree_sha": expected,
+        "active_mcp_backend_tree_sha": active,
+        "mcp_backend_tree_aligned": tree_aligned,
+        "mcp_backend_runtime_verified": proc_verified,
+        "mcp_backend_paths_clean": bool(mcp_backend_paths_clean),
+        "unauthorized_local_dependencies": list(unauthorized_dependencies),
+        "backend_healthy": bool(backend_healthy),
+        "mcp_running": bool(mcp_running),
+        "process_identity": process_identity,
+        "safe_to_auto_recover": safe_to_auto_recover,
+        "recommended_action": recommended_action,
+        "production_touched": False,
+    }
+
+
+def recover_mcp_backend_runtime(
+    *,
+    reason: str,
+    expected_mcp_tree: str | None,
+    head_sha: str,
+    dependency_paths_clean: bool,
+    unauthorized_dependencies: list[str] | None = None,
+) -> dict[str, Any]:
+    """Bounded fail-closed restart and post-restart live PID accreditation of Backend+MCP."""
+    unauth = list(unauthorized_dependencies or [])
+    if _is_production_env():
+        audit("AUTOCONVERGENCE_BACKEND_RECOVERY_BLOCKED_PRODUCTION_ENV", reason=reason)
+        return {
+            "recovered": False,
+            "action": "BLOCKED_PRODUCTION_ENV",
+            "backend_ready": False,
+            "mcp_restarted": False,
+            "mcp_running": False,
+            "attestation_written": False,
+            "unauthorized_local_dependencies": unauth,
+            "production_touched": False,
+        }
+    if not dependency_paths_clean or unauth:
+        audit(
+            "AUTOCONVERGENCE_BACKEND_RECOVERY_BLOCKED_UNAUTHORIZED_DEPS",
+            reason=reason,
+            unauthorized_local_dependencies=unauth,
+        )
+        return {
+            "recovered": False,
+            "action": "BLOCKED_UNAUTHORIZED_LOCAL_DEPENDENCIES",
+            "backend_ready": False,
+            "mcp_restarted": False,
+            "mcp_running": False,
+            "attestation_written": False,
+            "unauthorized_local_dependencies": unauth,
+            "production_touched": False,
+        }
+    if not expected_mcp_tree or not re.fullmatch(r"[0-9a-f]{64}", expected_mcp_tree):
+        return {
+            "recovered": False,
+            "action": "BLOCKED_UNVERIFIABLE_IDENTITY",
+            "backend_ready": False,
+            "mcp_restarted": False,
+            "mcp_running": False,
+            "attestation_written": False,
+            "unauthorized_local_dependencies": [],
+            "production_touched": False,
+        }
+
+    before_backend = _inspect_live_service_process(BACKEND_SERVICE)
+    before_mcp = _inspect_live_service_process(MCP_SERVICE)
+
+    backend_ok = _restart_service(BACKEND_SERVICE, reason)
+    ready = False
+    if backend_ok:
+        deadline = time.time() + 65.0
+        while time.time() < deadline:
+            if _probe_local_backend_health():
+                ready = True
+                break
+            time.sleep(1.5)
+
+    mcp_ok = _restart_service(MCP_SERVICE, reason) if ready else False
+    mcp_running = False
+    if ready and mcp_ok:
+        mcp_deadline = time.time() + 15.0
+        while time.time() < mcp_deadline:
+            if _supervisor_service_running(MCP_SERVICE):
+                mcp_running = True
+                break
+            time.sleep(1.0)
+
+    after_backend = _inspect_live_service_process(BACKEND_SERVICE) if ready else {"alive": False}
+    after_mcp = _inspect_live_service_process(MCP_SERVICE) if mcp_running else {"alive": False}
+
+    def _process_restarted_cleanly(before: dict[str, Any], after: dict[str, Any]) -> bool:
+        if not (
+            after.get("alive")
+            and after.get("cwd_canonical")
+            and isinstance(after.get("pid"), int)
+            and after["pid"] > 0
+            and isinstance(after.get("proc_starttime_ticks"), int)
+            and after.get("cmdline_sha256")
+        ):
+            return False
+        if before.get("alive") and before.get("pid") == after.get("pid"):
+            b_ticks = before.get("proc_starttime_ticks")
+            a_ticks = after.get("proc_starttime_ticks")
+            if isinstance(b_ticks, int) and isinstance(a_ticks, int) and a_ticks <= b_ticks:
+                return False
+        return True
+
+    # Re-verify dependency cleanliness post-restart before recording attestation (TOCTOU guard)
+    post_clean = True
+    post_unauth: list[str] = []
+    try:
+        post_status = effective_git_status()
+        post_dirty = _parse_porcelain_dirty_paths(post_status) if post_status else set()
+        post_unauth = _unauthorized_dependency_dirty_paths(post_dirty)
+        post_clean = len(post_unauth) == 0
+    except Exception:
+        post_clean = False
+
+    backend_verified = _process_restarted_cleanly(before_backend, after_backend)
+    mcp_verified = _process_restarted_cleanly(before_mcp, after_mcp)
+    recovered = bool(ready and mcp_ok and mcp_running and backend_verified and mcp_verified and post_clean)
+    attestation_written = False
+    if recovered:
+        _write_mcp_backend_runtime_attestation(
+            expected_mcp_tree=expected_mcp_tree,
+            head_sha=head_sha,
+            backend_proc=after_backend,
+            mcp_proc=after_mcp,
+            backend_healthy=ready,
+            mcp_running=mcp_running,
+        )
+        attestation_written = True
+
+    action = (
+        "RECOVERED"
+        if recovered
+        else ("BLOCKED_UNAUTHORIZED_LOCAL_DEPENDENCIES" if not post_clean else "RESTART_INCOMPLETE")
+    )
+    return {
+        "recovered": recovered,
+        "action": action,
+        "backend_ready": ready,
+        "mcp_restarted": mcp_ok,
+        "mcp_running": mcp_running,
+        "backend_process_verified": backend_verified,
+        "mcp_process_verified": mcp_verified,
+        "attestation_written": attestation_written,
+        "unauthorized_local_dependencies": post_unauth,
+        "backend_process": after_backend,
+        "mcp_process": after_mcp,
+        "production_touched": False,
+    }
+
+
 def _probe_local_backend_health() -> bool:
     proc = run(
         [
@@ -2215,6 +2738,61 @@ def execute_bounded_runtime_convergence_recovery(
                     "details": ff_res,
                     "production_touched": False,
                 }
+        elif cls_name == "DIRTY_WORKTREE" and ahead_n == 0 and behind_n >= 1 and topo.get("merge_base") == topo.get("local_head"):
+            local_sha = str(topo.get("local_head") or "")
+            remote_sha = str(topo.get("remote_head") or "")
+            dirty_set = set(topo.get("dirty_paths") or [])
+            if not dirty_set:
+                try:
+                    dirty_set = _parse_porcelain_dirty_paths(effective_git_status())
+                except Exception:
+                    dirty_set = set()
+            diff_proc = run(["git", "diff", "--name-only", f"{local_sha}..{remote_sha}"], timeout=20)
+            incoming_paths = {
+                line.strip() for line in (diff_proc.stdout or "").splitlines() if line.strip()
+            } if diff_proc.returncode == 0 else set()
+            scope_conflicts = sorted(dirty_set.intersection(incoming_paths)) if (dirty_set and incoming_paths) else []
+            if diff_proc.returncode != 0 or not incoming_paths or scope_conflicts:
+                blocked = {
+                    "schema": "edarsahub.runtime-convergence-recovery.v1",
+                    "recovery_kind": "RUNTIME_CONVERGENCE_RECOVERY",
+                    "incident_id": clean_incident,
+                    "requester_email": clean_email,
+                    "status": "BLOCKED_HUMAN_REQUIRED",
+                    "reason": "HUMAN_INTERVENTION_REQUIRED:GIT_TOPOLOGY_DIRTY_WORKTREE_SCOPE_CONFLICT",
+                    "overall_converged": False,
+                    "scope_conflicts": scope_conflicts,
+                    "topology": {
+                        "local_head": local_sha,
+                        "remote_head": remote_sha,
+                        "ahead_count": ahead_n,
+                        "behind_count": behind_n,
+                    },
+                    "production_touched": False,
+                    "recorded_at_utc": utc_now(),
+                }
+                if not dry_run:
+                    _record_runtime_recovery_audit(qroot, blocked)
+                return blocked
+            if dry_run:
+                git_recovery = {
+                    "recovered": False,
+                    "dry_run": True,
+                    "status": "ELIGIBLE_DISJOINT_DIRTY_FAST_FORWARD",
+                    "local_head_before": local_sha,
+                    "remote_head": remote_sha,
+                    "dirty_paths_preserved": sorted(dirty_set),
+                    "production_touched": False,
+                }
+            else:
+                pff = preserve_and_fast_forward()
+                git_recovery = {
+                    "recovered": pff.get("ff") in {"APPLIED", "ALREADY_ALIGNED"},
+                    "dry_run": False,
+                    "status": str(pff.get("ff") or "DISJOINT_DIRTY_FAST_FORWARD"),
+                    "details": pff,
+                    "production_touched": False,
+                }
         else:
             blocked = {
                 "schema": "edarsahub.runtime-convergence-recovery.v1",
@@ -2268,12 +2846,18 @@ def execute_bounded_runtime_convergence_recovery(
             "local_head": before.get("local_head"),
             "remote_development_head": before.get("remote_development_head"),
             "head_aligned": before.get("head_aligned"),
+            "mcp_backend_tree_aligned": before.get("mcp_backend_tree_aligned"),
+            "mcp_backend_runtime_verified": before.get("mcp_backend_runtime_verified"),
+            "backend_autonomous_diagnosis": before.get("backend_autonomous_diagnosis"),
             "overall_converged": bool(before.get("overall_converged")),
         },
         "after": {
             "local_head": after.get("local_head"),
             "remote_development_head": after.get("remote_development_head"),
             "head_aligned": after.get("head_aligned"),
+            "mcp_backend_tree_aligned": after.get("mcp_backend_tree_aligned"),
+            "mcp_backend_runtime_verified": after.get("mcp_backend_runtime_verified"),
+            "backend_autonomous_diagnosis": after.get("backend_autonomous_diagnosis"),
             "overall_converged": converged_now,
         },
         "production_touched": False,
@@ -2327,9 +2911,9 @@ def converge_runtime_permanently(
         clean_checkout
         or (bool(dirty_paths) and not _dirty_paths_overlap_prefixes(dirty_paths, ("tools/mirror_sync",)))
     )
+    unauthorized_deps = _unauthorized_dependency_dirty_paths(dirty_paths) if status_ok else []
     mcp_backend_paths_clean = status_ok and (
-        clean_checkout
-        or (bool(dirty_paths) and not _dirty_paths_overlap_prefixes(dirty_paths, MCP_BACKEND_IDENTITY_PATHS))
+        clean_checkout or (bool(dirty_paths) and len(unauthorized_deps) == 0)
     )
 
     # Determine if a mutation job is currently executing so we never disrupt in-flight work.
@@ -2460,69 +3044,147 @@ def converge_runtime_permanently(
     else:
         mirror_action = "DEFERRED_HEAD_NOT_ALIGNED"
 
-    # 3. Backend + MCP code-tree autoconvergence (keeps capability catalog & cold-cache service aligned)
+    # 3. Backend + MCP effective process identity, dependency safety, and autonomous recovery
     expected_mcp_tree = _compute_mcp_backend_tree_identity()
-    active_mcp_tree = read_text(ACTIVE_MCP_BACKEND_TREE).lower()
-    mcp_backend_aligned = bool(expected_mcp_tree and active_mcp_tree == expected_mcp_tree)
+    active_mcp_tree = read_text(ACTIVE_MCP_BACKEND_TREE).lower() or None
+    backend_proc = _inspect_live_service_process(BACKEND_SERVICE)
+    mcp_proc = _inspect_live_service_process(MCP_SERVICE)
+    backend_healthy = _probe_local_backend_health()
+    mcp_running = _supervisor_service_running(MCP_SERVICE)
+    eff_identity = _verify_effective_mcp_backend_identity(
+        expected_mcp_tree=expected_mcp_tree,
+        active_mcp_tree=active_mcp_tree,
+        dependency_paths_clean=mcp_backend_paths_clean,
+        unauthorized_dependencies=unauthorized_deps,
+        backend_proc=backend_proc,
+        mcp_proc=mcp_proc,
+        backend_healthy=backend_healthy,
+        mcp_running=mcp_running,
+    )
+    mcp_backend_runtime_verified = bool(eff_identity.get("verified") is True)
+    mcp_backend_aligned = bool(
+        expected_mcp_tree
+        and active_mcp_tree == expected_mcp_tree
+        and mcp_backend_runtime_verified
+    )
+    in_mcp_cooldown = (
+        now_ts - float(state.get("last_mcp_backend_restart_epoch") or 0.0)
+    ) < AUTOCONVERGENCE_MCP_BACKEND_COOLDOWN_SECONDS
     mcp_backend_action = "ALIGNED"
-    if expected_mcp_tree and not mcp_backend_aligned:
-        if not active_mcp_tree and head_aligned and mcp_backend_paths_clean:
-            # First-time baseline bootstrap when services are already healthy on current HEAD
-            if _probe_local_backend_health() and _supervisor_service_running(MCP_SERVICE):
-                atomic_json_marker_tmp = ACTIVE_MCP_BACKEND_TREE.with_name(
-                    f"active_mcp_backend_tree_sha.tmp.{os.getpid()}"
-                )
-                atomic_json_marker_tmp.write_text(expected_mcp_tree + "\n", encoding="utf-8")
-                os.replace(atomic_json_marker_tmp, ACTIVE_MCP_BACKEND_TREE)
-                mcp_backend_aligned = True
-                mcp_backend_action = "BASELINE_RECORDED"
-            else:
-                mcp_backend_action = "DEFERRED_SERVICES_UNHEALTHY"
-        elif not head_aligned or not mcp_backend_paths_clean:
-            mcp_backend_action = "DEFERRED_NON_CANONICAL_CHECKOUT"
+
+    if not expected_mcp_tree:
+        mcp_backend_aligned = False
+        mcp_backend_runtime_verified = False
+        mcp_backend_action = "UNVERIFIABLE_IDENTITY"
+    elif not mcp_backend_aligned:
+        eff_reason = str(eff_identity.get("reason") or "")
+        if not head_aligned:
+            mcp_backend_action = "DEFERRED_HEAD_NOT_ALIGNED"
+        elif not mcp_backend_paths_clean:
+            mcp_backend_action = "DEFERRED_UNAUTHORIZED_LOCAL_DEPENDENCIES"
+        elif (
+            eff_reason in {"ACTIVE_TREE_MARKER_MISSING", "RUNTIME_ATTESTATION_MISSING"}
+            and _can_attest_existing_processes_baseline(
+                backend_proc=backend_proc,
+                mcp_proc=mcp_proc,
+                backend_healthy=backend_healthy,
+                mcp_running=mcp_running,
+                dependency_paths_clean=mcp_backend_paths_clean,
+            )
+        ):
+            _write_mcp_backend_runtime_attestation(
+                expected_mcp_tree=expected_mcp_tree,
+                head_sha=local_head,
+                backend_proc=backend_proc,
+                mcp_proc=mcp_proc,
+                backend_healthy=backend_healthy,
+                mcp_running=mcp_running,
+            )
+            active_mcp_tree = expected_mcp_tree
+            eff_identity = _verify_effective_mcp_backend_identity(
+                expected_mcp_tree=expected_mcp_tree,
+                active_mcp_tree=active_mcp_tree,
+                dependency_paths_clean=mcp_backend_paths_clean,
+                unauthorized_dependencies=unauthorized_deps,
+                backend_proc=backend_proc,
+                mcp_proc=mcp_proc,
+                backend_healthy=backend_healthy,
+                mcp_running=mcp_running,
+            )
+            mcp_backend_runtime_verified = bool(eff_identity.get("verified") is True)
+            mcp_backend_aligned = mcp_backend_runtime_verified
+            mcp_backend_action = "BASELINE_ATTESTED" if mcp_backend_aligned else "BASELINE_VERIFICATION_FAILED"
         elif job_active:
             mcp_backend_action = "DEFERRED_ACTIVE_JOB"
-        elif (now_ts - float(state.get("last_mcp_backend_restart_epoch") or 0.0)) < AUTOCONVERGENCE_MCP_BACKEND_COOLDOWN_SECONDS:
+        elif in_mcp_cooldown:
             mcp_backend_action = "COOLDOWN"
         else:
             state["last_mcp_backend_restart_epoch"] = now_ts
             state_changed = True
-            backend_ok = _restart_service(BACKEND_SERVICE, "MCP_BACKEND_CODE_TREE_DRIFT_AUTOCONVERGENCE")
-            ready = False
-            if backend_ok:
-                deadline = time.time() + 65.0
-                while time.time() < deadline:
-                    if _probe_local_backend_health():
-                        ready = True
-                        break
-                    time.sleep(1.5)
-            mcp_ok = _restart_service(MCP_SERVICE, "MCP_BACKEND_CODE_TREE_DRIFT_AUTOCONVERGENCE") if ready else False
-            if ready and mcp_ok:
-                mcp_deadline = time.time() + 15.0
-                mcp_running = False
-                while time.time() < mcp_deadline:
-                    if _supervisor_service_running(MCP_SERVICE):
-                        mcp_running = True
-                        break
-                    time.sleep(1.0)
-            else:
-                mcp_running = False
-            if ready and mcp_ok and mcp_running:
-                tmp_marker = ACTIVE_MCP_BACKEND_TREE.with_name(
-                    f"active_mcp_backend_tree_sha.tmp.{os.getpid()}"
+            unhealthy_trigger = eff_identity.get("status") == "UNHEALTHY_BACKEND_OR_MCP"
+            recovery_reason = (
+                "MCP_BACKEND_UNHEALTHY_AUTONOMOUS_RECOVERY"
+                if unhealthy_trigger
+                else "MCP_BACKEND_EFFECTIVE_IDENTITY_AUTOCONVERGENCE"
+            )
+            rec = recover_mcp_backend_runtime(
+                reason=recovery_reason,
+                expected_mcp_tree=expected_mcp_tree,
+                head_sha=local_head,
+                dependency_paths_clean=mcp_backend_paths_clean,
+                unauthorized_dependencies=unauthorized_deps,
+            )
+            backend_healthy = bool(rec.get("backend_ready"))
+            mcp_running = bool(rec.get("mcp_running"))
+            if rec.get("recovered"):
+                backend_proc = rec.get("backend_process") or _inspect_live_service_process(BACKEND_SERVICE)
+                mcp_proc = rec.get("mcp_process") or _inspect_live_service_process(MCP_SERVICE)
+                active_mcp_tree = read_text(ACTIVE_MCP_BACKEND_TREE).lower() or None
+                eff_identity = _verify_effective_mcp_backend_identity(
+                    expected_mcp_tree=expected_mcp_tree,
+                    active_mcp_tree=active_mcp_tree,
+                    dependency_paths_clean=mcp_backend_paths_clean,
+                    unauthorized_dependencies=unauthorized_deps,
+                    backend_proc=backend_proc,
+                    mcp_proc=mcp_proc,
+                    backend_healthy=backend_healthy,
+                    mcp_running=mcp_running,
                 )
-                tmp_marker.write_text(expected_mcp_tree + "\n", encoding="utf-8")
-                os.replace(tmp_marker, ACTIVE_MCP_BACKEND_TREE)
-                mcp_backend_aligned = True
-                mcp_backend_action = "RECOVERED_AUTO"
+                mcp_backend_runtime_verified = bool(eff_identity.get("verified") is True)
+                mcp_backend_aligned = bool(
+                    active_mcp_tree == expected_mcp_tree and mcp_backend_runtime_verified
+                )
+                if mcp_backend_aligned:
+                    mcp_backend_action = (
+                        "RECOVERED_UNHEALTHY_AUTO" if unhealthy_trigger else "RECOVERED_AUTO"
+                    )
+                else:
+                    mcp_backend_action = "POST_RESTART_VERIFICATION_FAILED"
             else:
-                mcp_backend_action = "RESTART_INCOMPLETE"
+                mcp_backend_action = str(rec.get("action") or "RESTART_INCOMPLETE")
             actions.append({
                 "component": f"{BACKEND_SERVICE}+{MCP_SERVICE}",
                 "action": mcp_backend_action,
-                "backend_ready": ready,
-                "mcp_restarted": mcp_ok,
+                "backend_ready": bool(rec.get("backend_ready")),
+                "mcp_restarted": bool(rec.get("mcp_restarted")),
+                "attestation_written": bool(rec.get("attestation_written")),
             })
+
+    active_mcp_tree_after = read_text(ACTIVE_MCP_BACKEND_TREE).lower() or None
+    backend_diagnosis = diagnose_backend_mcp_runtime(
+        head_aligned=head_aligned,
+        expected_mcp_tree=expected_mcp_tree,
+        active_mcp_tree=active_mcp_tree_after,
+        mcp_backend_paths_clean=mcp_backend_paths_clean,
+        unauthorized_dependencies=unauthorized_deps,
+        job_active=job_active,
+        in_cooldown=(
+            now_ts - float(state.get("last_mcp_backend_restart_epoch") or 0.0)
+        ) < AUTOCONVERGENCE_MCP_BACKEND_COOLDOWN_SECONDS,
+        process_identity=eff_identity,
+        backend_healthy=backend_healthy,
+        mcp_running=mcp_running,
+    )
 
     if state_changed:
         try:
@@ -2530,7 +3192,15 @@ def converge_runtime_permanently(
         except OSError:
             pass
 
-    overall = bool(head_aligned and worker_tree_aligned and mirror_aligned and mcp_backend_aligned)
+    overall = bool(
+        head_aligned
+        and worker_tree_aligned
+        and mirror_aligned
+        and mcp_backend_aligned
+        and mcp_backend_runtime_verified
+        and backend_healthy
+        and mcp_running
+    )
     return {
         "schema": "edarsahub.worker-autoconvergence.v1",
         "at_utc": utc_now(),
@@ -2540,8 +3210,14 @@ def converge_runtime_permanently(
         "worker_action": worker_action,
         "mirror_aligned": mirror_aligned,
         "mirror_action": mirror_action,
+        "expected_mcp_backend_tree_sha": expected_mcp_tree,
+        "active_mcp_backend_tree_sha": active_mcp_tree_after,
+        "mcp_backend_runtime_verified": mcp_backend_runtime_verified,
+        "mcp_backend_process_identity": eff_identity,
+        "unauthorized_local_dependencies": unauthorized_deps,
         "mcp_backend_tree_aligned": mcp_backend_aligned,
         "mcp_backend_action": mcp_backend_action,
+        "backend_autonomous_diagnosis": backend_diagnosis,
         "overall_autoconverged": overall,
         "actions": actions,
         "production_touched": False,
