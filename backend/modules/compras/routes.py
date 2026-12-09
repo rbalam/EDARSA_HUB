@@ -32,7 +32,10 @@ from modules.compras import service
 from modules.compras.schemas import ParametrosCompra
 
 # Router sin prefix - se agregará en server.py como /api
+from modules.compras.native_routes import router as native_e2e_router
+
 router = APIRouter(tags=["compras"])
+router.include_router(native_e2e_router)
 
 
 # ============================================================================

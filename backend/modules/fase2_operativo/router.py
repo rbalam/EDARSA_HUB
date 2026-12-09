@@ -113,3 +113,10 @@ router_fase2_operativo.include_router(
     automatizacion_compras_router,
     tags=["Fase2-Automatizaciones-Operativas"]
 )
+
+from modules.compras.native_routes import router as compras_nativas_router
+
+router_fase2_operativo.include_router(
+    compras_nativas_router,
+    tags=["Compras-Nativo-E2E"]
+)
