@@ -1,0 +1,55 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 25,
+        "paths": [
+          "backend/modules/integrations_center/repository.py",
+          "backend/modules/integrations_center/service.py",
+          "backend/modules/integrations_center/routes.py",
+          "frontend/src/pages/Servidores.js",
+          "backend/tests/test_integrations_center_gate5b.py"
+        ],
+        "search_terms": [
+          "get_latest_health_map",
+          "get_sync_summary",
+          "get_connection_enrichment",
+          "_attach_health",
+          "list_connections",
+          "get_overview",
+          "health",
+          "last_sync",
+          "latency",
+          "status"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-D0E485D62E99A1CB2BE37662",
+  "mode": "READ_ONLY",
+  "objective": "Gate HEALTH-UX R2 — preflight de archivos candidatos a implementación tras HEAD 077f2b6f: recuperar hashes SHA256 vigentes de las superficies backend de Integrations Center y frontend Servidores y tests para preparar el cambio mínimo de panel health/freshness sin duplicar los 3 Gates anteriores ya CERTIFIED_READ_ONLY. SOLO HEAD/hashes y contratos de esas rutas, sin conectar SQL LIVE, ni modificaciones o P0.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
