@@ -1,0 +1,347 @@
+{
+  "base_sha": "634254311df205aada01ffa2a562ba74a8494f7f",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-09T06:41:35Z",
+  "execution_base_sha": "634254311df205aada01ffa2a562ba74a8494f7f",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-19DD3BD79396432E4C30BA72",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-09T06:41:38Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "dc7b72a37a9b5f501585d5c7a754067978b79e05f8ec8ef239358fffc415f18f",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "almacenes"
+            ],
+            "path": "frontend/src/components/compras/AutorizacionComprasComponents.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "dc7b72a37a9b5f501585d5c7a754067978b79e05f8ec8ef239358fffc415f18f",
+            "size_bytes": 6565,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "2481ede05c18dfa50b02aaaea21f5fcc3ded5e1a80fbc50aeee2cf4ea6a57416",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "almacenes"
+            ],
+            "path": "frontend/src/components/compras/ComprasNativoE2ETab.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "2481ede05c18dfa50b02aaaea21f5fcc3ded5e1a80fbc50aeee2cf4ea6a57416",
+            "size_bytes": 35370,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "a1bd9b6cf3e5cb83e398b04269e44634df61d8bf2dce0951c1b472d98ecd2284",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "almacenes"
+            ],
+            "path": "frontend/src/components/compras/index.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a1bd9b6cf3e5cb83e398b04269e44634df61d8bf2dce0951c1b472d98ecd2284",
+            "size_bytes": 280,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "dd6c23c12d88d87a8df5baa185262d134b670516c94f5ab2bd1b77f36a079b23",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "almacenes"
+            ],
+            "path": "frontend/src/components/compras/useAutorizacionComprasData.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "dd6c23c12d88d87a8df5baa185262d134b670516c94f5ab2bd1b77f36a079b23",
+            "size_bytes": 5683,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "d8fd1789e10e22b2499a97243c42bd02291af45f645acaebfde2bd04e2fd4f4e",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "almacenes"
+            ],
+            "path": "frontend/src/config/enterpriseNavigationRegistry.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "d8fd1789e10e22b2499a97243c42bd02291af45f645acaebfde2bd04e2fd4f4e",
+            "size_bytes": 8876,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "d496413d5d54bbdb7ec60a1b8162c029cc489ae98f7ee0013e646bdbf48a98fb",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "almacenes"
+            ],
+            "path": "frontend/src/config/enterpriseNavigationRegistry.json",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "d496413d5d54bbdb7ec60a1b8162c029cc489ae98f7ee0013e646bdbf48a98fb",
+            "size_bytes": 42308,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "da7d404829c4d1a4a65088fd9f55fd06b96e5a7815ef2b66e6f70644e0ef25e2",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "almacenes"
+            ],
+            "path": "frontend/src/hooks/useDetalleProducto.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "da7d404829c4d1a4a65088fd9f55fd06b96e5a7815ef2b66e6f70644e0ef25e2",
+            "size_bytes": 3528,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "5e4702d72cac905a4e8f87595d5a4e4560668c3b770637a5c23b20b52187278f",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "almacenes"
+            ],
+            "path": "frontend/src/pages/AutorizacionCompras.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "5e4702d72cac905a4e8f87595d5a4e4560668c3b770637a5c23b20b52187278f",
+            "size_bytes": 32359,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "d3f833708bbe19bdada0eefe394047248d0e7a4f3248fa075e584617ec6c4ec9",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro",
+              "sap",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "almacenes"
+            ],
+            "path": "frontend/src/pages/Compras.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "d3f833708bbe19bdada0eefe394047248d0e7a4f3248fa075e584617ec6c4ec9",
+            "size_bytes": 177464,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "19f96f81e9d88e9f0e5a2fc625e954df61a3dd41df2ed6ea1e160f8c48cc095b",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "almacenes"
+            ],
+            "path": "frontend/src/pages/ConfigAsignaciones.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "19f96f81e9d88e9f0e5a2fc625e954df61a3dd41df2ed6ea1e160f8c48cc095b",
+            "size_bytes": 55925,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "82e81bda2d770a72a2a552bdda10c1cd2eabae2ce2ecd58c3d346268418ef3a5",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "almacenes"
+            ],
+            "path": "frontend/src/pages/Dashboard.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "82e81bda2d770a72a2a552bdda10c1cd2eabae2ce2ecd58c3d346268418ef3a5",
+            "size_bytes": 34187,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "4e097b9e4441da9db41e146f996aeb4ef8a703f95fc3c48c1e919b6782f84b52",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "almacenes"
+            ],
+            "path": "frontend/src/pages/Reportes.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "4e097b9e4441da9db41e146f996aeb4ef8a703f95fc3c48c1e919b6782f84b52",
+            "size_bytes": 207214,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "67a83c81f58711da975b6549d4c146aeea7cb435c9b9b2d0bb24c6aa3193dff1",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "almacenes"
+            ],
+            "path": "frontend/src/pages/Usuarios.js",
+            "rbac_contracts": [
+              "Sistema_RBAC"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "67a83c81f58711da975b6549d4c146aeea7cb435c9b9b2d0bb24c6aa3193dff1",
+            "size_bytes": 92638,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "e3183370911bab523abf885cd5a02899a9e342a1410e01e0f82c9905fdba1a67",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "almacenes"
+            ],
+            "path": "frontend/src/pages/tablajeria/OrdenesPage.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "e3183370911bab523abf885cd5a02899a9e342a1410e01e0f82c9905fdba1a67",
+            "size_bytes": 28138,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "107fb4ad3abf575d54212714752bbd9fa399e235d876e3586ae05849ea54f0ea",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "almacenes"
+            ],
+            "path": "frontend/src/utils/styleHelpers.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "107fb4ad3abf575d54212714752bbd9fa399e235d876e3586ae05849ea54f0ea",
+            "size_bytes": 6413,
+            "symbols": [],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "634254311df205aada01ffa2a562ba74a8494f7f",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 15,
+          "scanned_files": 361,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-09T06:41:35Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
