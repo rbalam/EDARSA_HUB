@@ -1,0 +1,42 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 1,
+        "paths": [
+          "frontend/src/pages/Usuarios.js"
+        ],
+        "search_terms": [
+          "savePermissions"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-FA9B213571A4D8C262CAE620",
+  "mode": "READ_ONLY",
+  "objective": "Verificar SHA256 vigente de frontend/src/pages/Usuarios.js y contratos implicados antes de renovar autorización de reparación P0. Solo metadata, sin nuevo audit funcional ni escribir cambios.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
