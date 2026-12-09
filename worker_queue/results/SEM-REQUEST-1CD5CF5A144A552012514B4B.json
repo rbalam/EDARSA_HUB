@@ -1,0 +1,336 @@
+{
+  "base_sha": "bbe843e5efbe3bcdd686ab68ffd0c0f0c5560870",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-09T04:33:51Z",
+  "execution_base_sha": "bbe843e5efbe3bcdd686ab68ffd0c0f0c5560870",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-1CD5CF5A144A552012514B4B",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-09T04:34:30Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.compras",
+            "connections": [],
+            "file_sha256": "0b8da60534b25bc14f26b71eb099224e1ef6189c0936701725cd15828c443f9d",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.unidades_service"
+            ],
+            "integrations": [
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "compras",
+              "comprasmovtos",
+              "folio"
+            ],
+            "path": "backend/modules/compras/adapters/softrestaurant_pro_adapter.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "0b8da60534b25bc14f26b71eb099224e1ef6189c0936701725cd15828c443f9d",
+            "size_bytes": 6887,
+            "symbols": [
+              "query_almacenes",
+              "query_inventarios_fisicos",
+              "query_inventarios_fisicos_detalle",
+              "query_movimientos_almacen",
+              "query_ordenes",
+              "query_ordenes_detalle",
+              "query_pedidos",
+              "query_pedidos_detalle",
+              "query_recepciones",
+              "query_recepciones_detalle"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.fin_document_edition",
+            "connections": [],
+            "file_sha256": "7e2228a02e2b07d61bcd1d2d72051a87cdb9bfbd67ff2d812167c39c928852b8",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "dataclasses",
+              "datetime",
+              "enum",
+              "hashlib",
+              "json",
+              "pydantic",
+              "re",
+              "typing"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "compras",
+              "cuenta_contable",
+              "folio",
+              "observaciones",
+              "vencimiento"
+            ],
+            "path": "backend/modules/fin_document_edition/contracts.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "7e2228a02e2b07d61bcd1d2d72051a87cdb9bfbd67ff2d812167c39c928852b8",
+            "size_bytes": 21365,
+            "symbols": [
+              "CampoEditableEntradaCompra",
+              "ContextoContableDocumento",
+              "EstadoSolicitudEdicion",
+              "EventoHistorialCorreccion",
+              "EvidenciaReconciliacionOrigen",
+              "IdentidadDocumentoCanonico",
+              "IdentidadEntornoDestino",
+              "PoliticaCapacidadEdicion",
+              "ReclamoEjecucionAtomico",
+              "RegistroCapacidadesEdicion",
+              "ResultadoConsultaOrigen",
+              "SistemaOrigenDocumento",
+              "SnapshotAutorizacionSQL",
+              "SolicitudCorreccionCreate",
+              "SolicitudCorreccionDocumento",
+              "TipoDocumentoEditable",
+              "__init__",
+              "_normalize_code",
+              "_strip_optional",
+              "_strip_required",
+              "_upper_clean",
+              "_validate",
+              "campo_codigo",
+              "capacidades_habilitadas",
+              "clave_compuesta",
+              "construir_registro_capacidades_v1",
+              "entidad_id_autorizacion",
+              "entidad_id_canonica",
+              "huella_documento",
+              "obtener",
+              "registrar",
+              "sistema_registrado",
+              "tipos_registrados_para_sistema",
+              "validar_cuenta_contable",
+              "validar_fecha_iso",
+              "validar_folio_factura",
+              "validar_nuevo_valor_por_campo",
+              "validar_observaciones",
+              "validar_texto_generico"
+            ],
+            "tables_referenced": [
+              "Usuario_Autorizaciones"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.fin_document_edition",
+            "connections": [],
+            "file_sha256": "a7e66cb5f9517285d3935dc85e2148e8a152ab4a1c6457d59634662a872ff2ce",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "contracts",
+              "dataclasses",
+              "hashlib",
+              "json",
+              "typing"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "cuenta_contable"
+            ],
+            "path": "backend/modules/fin_document_edition/policy.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a7e66cb5f9517285d3935dc85e2148e8a152ab4a1c6457d59634662a872ff2ce",
+            "size_bytes": 25330,
+            "symbols": [
+              "DecisionEjecucionOrigen",
+              "DecisionValidacionContable",
+              "ErrorPoliticaEdicion",
+              "ResultadoElegibilidadDocumento",
+              "__init__",
+              "_coercer_campo",
+              "_contiene_marcador_produccion",
+              "calcular_sello_valores_autorizados",
+              "evaluar_frontera_ejecucion_origen",
+              "evaluar_politica_validacion_contable",
+              "resolver_elegibilidad_documento",
+              "validar_alcance_empresarial",
+              "validar_autorizacion_sql_efectiva",
+              "validar_elegibilidad_documento",
+              "validar_segregacion_funciones",
+              "validar_transicion_estado",
+              "verificar_integridad_valores_autorizados"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.fin_document_edition",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "bb13ac5cafa395b1a6afc4eeabd819f17f8c781f56925afe9279f4693cdccb46",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "contracts",
+              "core.communications",
+              "core.sql_first.db",
+              "dataclasses",
+              "hashlib",
+              "json",
+              "policy",
+              "typing",
+              "urllib.parse"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "compras",
+              "folio"
+            ],
+            "path": "backend/modules/fin_document_edition/integrations.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "bb13ac5cafa395b1a6afc4eeabd819f17f8c781f56925afe9279f4693cdccb46",
+            "size_bytes": 28206,
+            "symbols": [
+              "AdaptadorEscrituraOrigenProtocol",
+              "AdaptadorMProNoCertificado",
+              "AdaptadorOrigenNoCertificadoError",
+              "AdaptadorSoftRestaurantNoCertificado",
+              "DestinatarioNotificacion",
+              "DestinatariosNotificacionResolverProtocol",
+              "EstadoAutorizacionProyectado",
+              "IntencionNotificacionEdicion",
+              "MotorAutorizacionesSQLCanonico",
+              "MotorAutorizacionesSQLProtocol",
+              "RegistroAdaptadoresOrigen",
+              "SolicitudAutorizacionCanonicaPayload",
+              "TareaSistemaPayload",
+              "__init__",
+              "_fetch_active_row",
+              "_parse_metadata_from_justificacion",
+              "_row_to_snapshot",
+              "certificado",
+              "construir_intencion_notificacion",
+              "construir_payload_autorizacion_canonica",
+              "construir_payload_cierre_tarea_obsoleta",
+              "construir_payload_tarea_sistema",
+              "construir_registro_adaptadores_v1",
+              "consultar_estado_ejecucion",
+              "crear_autorizacion",
+              "ejecutar_y_verificar_correccion",
+              "exigir_certificado",
+              "invalidar_autorizacion",
+              "obtener",
+              "obtener_autorizacion_vigente",
+              "proyectar_autorizacion_edicion",
+              "registrar",
+              "resolver_autorizacion",
+              "resolver_destinatarios",
+              "sistema_origen"
+            ],
+            "tables_referenced": [
+              "Sistema_Tareas",
+              "Usuario_Autorizaciones",
+              "Usuario_AutorizacionesDetalle",
+              "Usuario_MatrizAutorizacion",
+              "Usuario_TiposAutorizacion",
+              "sp_Usuario_CrearAutorizacion",
+              "sp_Usuario_ResolverAutorizacion"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.core.scheduler",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "3fa73823d4c4a56211d0dcbef5f2bf7f3fe3235fbfd7dab7b9800a7b33f47d61",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "asyncio",
+              "core.scheduler.jobs.inteligencia_comercial_sync_job",
+              "core.sql_first.db",
+              "datetime",
+              "hashlib",
+              "logging",
+              "modules.finanzas.repository_mpro",
+              "modules.finanzas.repository_softrestaurant",
+              "time"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "folio",
+              "vencimiento"
+            ],
+            "path": "backend/core/scheduler/jobs/cxp_sync_job.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "3fa73823d4c4a56211d0dcbef5f2bf7f3fe3235fbfd7dab7b9800a7b33f47d61",
+            "size_bytes": 10008,
+            "symbols": [
+              "_extract",
+              "_fecha",
+              "_hash",
+              "_mpro_code_to_canonical",
+              "_persist",
+              "_tipo_mpro",
+              "run_cxp_sync",
+              "run_cxp_sync_async"
+            ],
+            "tables_referenced": [
+              "Finanzas_CxP_Sync",
+              "Unidades_Negocio"
+            ]
+          }
+        ],
+        "head_sha": "bbe843e5efbe3bcdd686ab68ffd0c0f0c5560870",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 5,
+          "scanned_files": 5,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-09T04:33:51Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
