@@ -1,0 +1,42 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 1,
+        "paths": [
+          "frontend/src/pages/Usuarios.js"
+        ],
+        "search_terms": [
+          "savePermissions"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-60C7B00CD8B49874A0739044",
+  "mode": "READ_ONLY",
+  "objective": "Verificar SHA256 ACTUAL de frontend/src/pages/Usuarios.js para renovar consentimiento vencido SEC-RBAC-USUARIOS-P0-BATCH-R2 en HEAD convergente 16d6415e4ce659637f4b744a960489c9f7d01201. Solo inspección focalizada, sin repetir auditorías generales ni modificar datos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
