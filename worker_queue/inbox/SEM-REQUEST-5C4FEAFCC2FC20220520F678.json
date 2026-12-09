@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 5,
+        "paths": [
+          "frontend/src/pages/Usuarios.js",
+          "backend/tests/test_sucursales_permissions.py",
+          "backend/tests/test_permissions_v5.py",
+          "backend/tests/conftest.py"
+        ],
+        "search_terms": [
+          "savePermissions",
+          "conftest",
+          "TEST_ADMIN_EMAIL"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-5C4FEAFCC2FC20220520F678",
+  "mode": "READ_ONLY",
+  "objective": "Gate 0 READ_ONLY puntual de tres archivos de la reparación P0 Usuarios.js y colección de tests: obtener hashes vigentes y relación con conftest, no ejecutar pruebas ni modificar código, reusar evidencia del fallo anterior.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
