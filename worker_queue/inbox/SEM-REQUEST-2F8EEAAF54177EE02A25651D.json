@@ -1,0 +1,58 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 90,
+        "paths": [
+          "frontend/src/config/enterpriseNavigationRegistry.js",
+          "frontend/src/config/enterpriseNavigationRegistry.json",
+          "frontend/src/config/enterpriseMenuConfig.js",
+          "frontend/src/pages/Layout.js",
+          "frontend/src/pages/comercial/CostosMargenes.jsx",
+          "frontend/src/pages/comercial/PricingIA.jsx",
+          "frontend/src/components/navigation/EnterpriseNavigationMenu.jsx",
+          "frontend/src/pages/Comercial.js",
+          "frontend/src/pages/Finanzas.js"
+        ],
+        "search_terms": [
+          "planned.costos-recetas",
+          "planned.rentabilidad-producto",
+          "planned.rentabilidad-unidad",
+          "comercial.costos",
+          "comercial.pricing_ia",
+          "DUPLICATE_PATH",
+          "CostosMargenes",
+          "Precios",
+          "margen"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-2F8EEAAF54177EE02A25651D",
+  "mode": "READ_ONLY",
+  "objective": "Fin Márgenes % 3: inspección diferencial acotada READ_ONLY para menú de Costos y Márgenes; detectar duplicidades entre menú SQL y registro Enterprise, planned.costos-recetas, planned.rentabilidad-producto, planned.rentabilidad-unidad, CostosMargenes, PricingIA, Comercial y Finanzas; comprobar deduplicación de rutas y reglas RBAC en código, sin repetir Gates certificados. Entregar matriz por ruta, menú, tab, owner y riesgo; propuesta de normalización mínima sin implementarla. No tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COSTOS_MARGENES",
+    "conflict_domains": [
+      "COSTOS_MARGENES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
