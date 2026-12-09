@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/tests/test_rh_asistencia_v1_e2e_contract.py",
+          "backend/tests/test_rh_asistencia_put_permission_gate3a.py",
+          "backend/tests/test_rh_asistencia_validar_sql_migration_g3a.py",
+          "frontend/src/components/recursos-humanos/RhAsistencia.jsx",
+          "frontend/src/components/recursos-humanos/RhAsistencia.test.jsx",
+          "frontend/src/pages/RecursosHumanos.js"
+        ],
+        "search_terms": [
+          "asistencia",
+          "VALIDAR",
+          "empresa",
+          "sucursal",
+          "idempot",
+          "timezone",
+          "turno"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F4F873EBEF34FE844A3F6370",
+  "mode": "READ_ONLY",
+  "objective": "RH Asistencia V1.0 — RESULTADO DIFERENCIAL FOCALIZADO (segunda lectura de precisión del job SEM-REQUEST-4C8D6A4960B647B23489F9B7, cuya muestra global se truncó en 80 archivos y NO sirve para inferir brechas). Inspeccionar SOLO rutas conocidas del dominio RH Asistencia y tests ya integrados para delimitar escenarios sintéticos no cubiertos, sin reejecutar pruebas ni SQL: frontend registro/validación y backend test del contrato; identificar helpers RBAC, empresa/sucursal, tiempos e idempotencia y si son mocks. NO escanear otros módulos ni inventar resultados, no mutaciones, no producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "RH",
+    "conflict_domains": [
+      "RH"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
