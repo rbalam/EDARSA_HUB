@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "include_handoff_triage": true
+      },
+      "type": "autonomous_engineering_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-EBA60F9589A93E009D0684BB",
+  "mode": "READ_ONLY",
+  "objective": "Resolver el bloqueo común de materialización de los Gates LOGISTICS P0-A y Gate 5 usando exclusivamente la evidencia y consentimientos existentes. El consentimiento OAuth de P0-A (CONSENT-LOGISTICS-P0A-WORKER-UNBLOCK-R1-2026-4EC76843C165, scope_digest 4ec76843c165dc17a93cae120441bee21cf8966ed849f906f4a001125beb0800) y Gate 5 (CONSENT-LOGISTICS-G5-SEC-RBAC-CONTRACT-R1-20-34E67F171AE7, scope_digest 34e67f171ae76477f37b2303ad86fee86e39c8b3a82a2cd5f041b00aefa32aa9) están APPROVED. Los paquetes PREP-WORKER_CONTROL-55EFBF2B4D68 (digest 55efbf2b4d68feeff0827439622c4e159c69f4940ccdb2ef6cb48de535555527) y PREP-SEC_RBAC-6C1A3F307A2E (digest 6c1a3f307a2ee39e424dc2d9aaee0dc5430070e7ce6b6894376368e320f27d4b) siguen PREPARED, no expirados, live_sha_intact=true y live_drift_paths=[]. Sin embargo, CONSENT_STATUS devuelve package_digest=null y package_execution_enabled=false; SUBMIT devuelve GATE_AUTHORIZATION_NOT_FOUND; GATE MATERIALIZE rechaza PACKAGE_CONTRACT_INVALID o AUTHORIZATION_OPERATIONS_REQUIRED; ADVANCE_PACKAGE devuelve PACKAGE_AUTHORIZATION_NOT_ACTIVE. Diagnosticar con exactitud el esquema admitido para constraints.gate_package y la secuencia soportada REQUEST_CONSENT/CONSENT_STATUS/MATERIALIZE/ADVANCE_PACKAGE/PREPARED_CHANGE SUBMIT; determinar si los consentimientos aprobados carecen de vinculación a sus paquetes y si pueden recuperarse sin invalidarlos ni pedir otros. Recuperar el handoff existente HO-LOGISTICS-WORKERCONTROLP-3693024A36533E26 y coordinar con SEC_RBAC para Gate 5. Entregar el payload exacto permitido, validación de package digest/scope y next action. No modificar código, permisos, SQL ni paquetes; no crear jobs de mutación; no nuevos consentimientos; no tocar Producción; no alterar worktrees compartidos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
