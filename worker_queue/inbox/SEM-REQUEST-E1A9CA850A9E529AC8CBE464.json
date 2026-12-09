@@ -1,0 +1,54 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "frontend/src/pages/Servidores.js",
+          "backend/tests/test_integrations_center_gate5b.py",
+          "backend/modules/api_connections/universal_test_routes.py",
+          "backend/tests/test_servers_crud_explicit_rbac_contract.py",
+          "backend/modules/integrations_runtime/health.py",
+          "backend/modules/integrations_runtime/rest_retry.py",
+          "backend/modules/integrations_runtime/sync_ledger.py"
+        ],
+        "search_terms": [
+          "health",
+          "sync",
+          "rbac",
+          "permission",
+          "last_check",
+          "retry",
+          "status"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-E1A9CA850A9E529AC8CBE464",
+  "mode": "READ_ONLY",
+  "objective": "Bloque coordinado HEALTH UX R2 + SEC_RBAC API_LOCAL + Confiabilidad Sync: resolver exclusivamente mismatch SHA por HEAD nuevo 9934021eb773a7fad717d6d500b3acc0a9bd0d90, comprobar paths candidatos de 3 paquetes independientes, devolver SHA256 exactos y superficies; no repetir auditorías de lógica certificadas, solo fuentes SHA current. Sin cambios ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
