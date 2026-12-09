@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 50,
+        "paths": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "tools/mirror_sync/sql_readonly_audit.py",
+          "tools/mirror_sync/universal_job_bridge.py",
+          "tools/mirror_sync/universal_job_dispatcher.py",
+          "backend/modules/integrations_runtime/read_only_sql.py"
+        ],
+        "search_terms": [
+          "SQL_READONLY_PROFILE_AUDIT",
+          "SQL_PROFILE_SOURCE_MUST_BE_EDARSAHUB",
+          "sql_readonly_audit",
+          "validate_readonly_sql",
+          "SERVER_ID_REQUIRED_OR_INVALID"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-EA42D2D42D95631B8434839C",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-INTEGRACIONES-WORKERCONTROLP-48F198CE4D9F0E31 INTEGRACIONES->WORKER_CONTROL_PLANE] Preparar plan técnico y paquete de autorización Gate 1 para perfil sellado de metadatos de laboratorio Soft Restaurant y MPro, reutilizando Gate 0 certificado. Verificar ownership, aislamiento efectivo de producción, conexiones autorizadas existentes, mínimo privilegio, consultas fijas metadata-only, pruebas herméticas, SHA y rollback. Si el contrato SQL_READONLY_PROFILE_AUDIT solo admite EDARSAHUB, identificar extensión mínima autorizable sin relajar la política global. No ejecutar SQL externo, no modificar código, no materializar consentimiento ni publicar mutaciones. Devolver plan exacto y requisitos de autorización al origen.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
