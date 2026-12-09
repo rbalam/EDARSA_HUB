@@ -1,0 +1,60 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/tests/test_inventarios_aclaraciones_y_notificaciones_restore.py",
+          "backend/tests/test_inventarios_detector_system_types.py",
+          "backend/tests/test_inventarios_fisicos_rbac_tenant_isolation_p0.py",
+          "backend/tests/test_inventory_analysis_unit_scope_contract.py",
+          "backend/tests/test_inventory_analysis_mpro_canonical.py",
+          "backend/tests/test_inventory_analysis_soft_canonical.py",
+          "backend/tests/test_inventarios_preview_e2e_http.py",
+          "backend/tests/test_inventarios_fisicos_workflow_atomic_cycle.py",
+          "backend/tests/test_inventarios_fisicos_cargos_create_and_log_p0.py",
+          "backend/tests/test_inventarios_fisicos_cargos_transition_guard.py"
+        ],
+        "search_terms": [
+          "test_",
+          "inventarios",
+          "justificacion",
+          "reportes",
+          "idempotencia",
+          "scope",
+          "workflow",
+          "sql",
+          "mock",
+          "email"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-454B59503041DA94329455FC",
+  "mode": "READ_ONLY",
+  "objective": "Auditoría READ_ONLY de cobertura de pruebas existentes específicas de INVENTARIOS_FISICOS, limitada a estos archivos ya identificados: test_inventarios_aclaraciones_y_notificaciones_restore.py, test_inventarios_detector_system_types.py, test_inventarios_fisicos_rbac_tenant_isolation_p0.py, test_inventory_analysis_unit_scope_contract.py, test_inventory_analysis_mpro_canonical.py, test_inventory_analysis_soft_canonical.py, test_inventarios_preview_e2e_http.py, test_inventarios_fisicos_workflow_atomic_cycle.py, test_inventarios_fisicos_cargos_create_and_log_p0.py, test_inventarios_fisicos_cargos_transition_guard.py. Clasificar pruebas por menú/análisis, MPro/SoftRestaurant, diferencias/justificaciones, reportes/envío, tareas/workflow, atomicidad/idempotencia, aislamiento y E2E. Para cada test indicar fixture/hermeticidad, stubs/mock, dependencias SQL/HTTP, side effects y qué criterio de aceptación cubre. No ejecutar pruebas, no repetir auditoría amplia, no modificar archivos/datos ni tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INVENTARIOS_FISICOS",
+    "conflict_domains": [
+      "INVENTARIOS_FISICOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
