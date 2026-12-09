@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 50,
+        "paths": [
+          "backend/modules/rh/"
+        ],
+        "search_terms": [
+          "asistencia",
+          "validar",
+          "fecha",
+          "timezone",
+          "idempot",
+          "concurr",
+          "sucursal",
+          "empresa"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-6361752726E9B214954C8E9A",
+  "mode": "READ_ONLY",
+  "objective": "RH Asistencia V1.0 SECONDARY CONTRACT AUDIT focused backend implementation, distinct from previously certified RH test-only audit. Inspect existing backend/modules/rh/ production source, identify actual endpoints, services, repository, RBAC effective context, date / timezone treatment, duplicate-write/concurrency guards. Read-only repository contract audit on module source only, do NOT rerun tests, do NOT touch AGY's SQL QA/PKG4 or production. Evidence will decide if additional synthetic scenarios can be run without new infrastructure and what exact test spec must be sent to BOS_QA_STRESS.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "RH",
+    "conflict_domains": [
+      "RH"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
