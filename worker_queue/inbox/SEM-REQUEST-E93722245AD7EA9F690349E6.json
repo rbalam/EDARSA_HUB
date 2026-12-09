@@ -1,0 +1,58 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 80,
+        "paths": [
+          "backend/core/scheduler/",
+          "backend/core/centro_control/",
+          "backend/tests/",
+          "backend/modules/integrations_runtime/",
+          "backend/modules/integrations_center/"
+        ],
+        "search_terms": [
+          "toast_orders",
+          "toast_auth",
+          "toast_sync",
+          "toast_pos",
+          "TOAST",
+          "collect_scoped_toast_orders",
+          "collect_toast_orders",
+          "restaurant_guid",
+          "netpay_sync",
+          "toast_connector",
+          "toast_mcp",
+          "toast_report",
+          "toast_export"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-E93722245AD7EA9F690349E6",
+  "mode": "READ_ONLY",
+  "objective": "Auditoria complementaria READ_ONLY de cobertura operativa Toast existente: identificar referencias concretas a Toast en Scheduler canonico, configuracion y rutas de ejecucion manual/programada, tests y centro de control. Determinar si existe job Toast, adapter de captura no API o MCP y pruebas de sincronizacion, normalizacion, reintentos, persistencia y reconciliacion; devolver inventario verificable con HEAD/SHA y brechas, sin inferir ausencia de resultados truncados. Excluir pruebas LIVE, secretos, datos reales, escrituras y Produccion. Reusar evidencia certificada anterior sin repetir pruebas de autenticacion ni paginacion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INTEGRATIONS_TOAST",
+    "conflict_domains": [
+      "INTEGRATIONS_TOAST"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
