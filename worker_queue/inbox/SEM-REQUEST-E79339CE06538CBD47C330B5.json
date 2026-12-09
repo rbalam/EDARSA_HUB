@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 10,
+        "paths": [
+          "backend/modules/manuales_operativos/schemas.py",
+          "backend/modules/manuales_operativos/service.py",
+          "backend/modules/manuales_operativos/triggers.py",
+          "backend/modules/sync_recetas/sync_recetas.py"
+        ],
+        "search_terms": [
+          "CIENFUEGOS",
+          "ORIGEN",
+          "unidad_negocio",
+          "UnidadesService",
+          "empresa_id",
+          "sync",
+          "router",
+          "scheduler"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-E79339CE06538CBD47C330B5",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-BOSV1QUALITY-ARQUITECTURA-54739AA06A2202F7 BOS.V1.QUALITY->ARQUITECTURA] Coordinación arquitectónica diferencial V1.0: resolver exclusivamente ownership y disposición de hallazgos restantes del guardrail integral, fuera de los seis handoffs vigentes de Comercial, Finanzas, Tablajería, QA e infraestructura. Reutilizar SEM-REQUEST-2FF86350EF362A7F2956EABF (diagnóstico certificado) y la matriz vigente de módulos. Identificar dominio propietario de backend/modules/manuales_operativos/{schemas,service,triggers}.py, backend/modules/sync_recetas/sync_recetas.py, scripts y herramientas históricos listados en el resultado, y reconciliar ownership compartido de backend/server.py entre BOS.V1.QUALITY y CONEXIONES_COMUNICACIONES según contrato actual. Devolver matriz ruta/propietario/clasificación preliminar/acción siguiente, preservar artefactos históricos con justificación verificable, distinguir uso runtime de ejemplos o fixtures, no declarar clasificación semántica demostrada sin código. Coordinar con propietarios existentes sin duplicar trabajos. No repetir auditorías, no modificar archivos ni permisos ni Producción. Este es un objetivo administrativo de ownership distinto al lector de código y a las cuatro auditorías certificadas.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "ARQUITECTURA",
+    "conflict_domains": [
+      "ARQUITECTURA"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
