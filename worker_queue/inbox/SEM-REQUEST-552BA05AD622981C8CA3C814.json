@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 10,
+        "paths": [
+          "backend/modules/qa_stress/isolated_load_executor.py",
+          "backend/tests/test_bos_qa_stress_g2_executor_enablement.py"
+        ],
+        "search_terms": [
+          "generate_synthetic_tenants",
+          "_execute_synthetic_operation",
+          "verify_production_isolation",
+          "130MID",
+          "130QRO",
+          "CIENFUEGOS",
+          "ESTELAR",
+          "ORIGEN"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-552BA05AD622981C8CA3C814",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-BOSV1QUALITY-QASTRESS-B130ADB3623E80E5 BOS.V1.QUALITY->QA_STRESS] Coordinar normalización arquitectónica V1.0 con QA_STRESS. Evidencia terminal certificada SEM-REQUEST-2FF86350EF362A7F2956EABF del pytest fallido SEM-REQUEST-977D8E9503965E830324CB8C. Alcance candidato: backend/modules/qa_stress/isolated_load_executor.py. Distinguir fixtures aisladas de hardcode operativo; conservar aislamiento hermético, cobertura y seguridad; no eliminar datos de prueba legítimos para obtener PASS. Verificar ownership exacto, recuperar trabajos existentes y clasificar semánticamente cada hallazgo antes de diseñar corrección atómica, pruebas y rollback. No repetir auditorías, no debilitar guardrails, no duplicar catálogos ni servicios, no ejecutar mutaciones bajo este handoff, no ampliar permisos ni tocar Producción. Devolver evidencia y plan al dominio BOS.V1.QUALITY.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "QA_STRESS",
+    "conflict_domains": [
+      "QA_STRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
