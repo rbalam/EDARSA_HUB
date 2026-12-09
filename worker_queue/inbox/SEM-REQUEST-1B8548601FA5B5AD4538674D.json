@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "tools/mirror_sync/worker_lifecycle_recovery.py",
+          "tools/mirror_sync/readonly_audit_profiles.py",
+          "backend/modules/worker_ingress/semantic_capabilities.py"
+        ],
+        "search_terms": [
+          "_validate_gate_paths_and_hashes",
+          "semantic_capabilities",
+          "LOGISTICS",
+          "is_allowed_readonly_audit_profile"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-1B8548601FA5B5AD4538674D",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-LOGISTICS-WORKERCONTROLP-3693024A36533E26 LOGISTICS->WORKER_CONTROL_PLANE] Solicitar a WORKER_CONTROL_PLANE que asuma el desbloqueo P0-A de LOGISTICS identificado en el informe de continuidad: corregir el import semántico en tools/mirror_sync/worker_lifecycle_recovery.py para resolver ModuleNotFoundError de modules.worker_ingress.semantic_capabilities con el entorno real del Worker; registrar el perfil SQL sellado logistics_multimodal_foundation_state_v1 para pre/post metadata audit de las seis dbo.Logistica_*; y valorar el ownership exacto de backend/modules/logistics/ y backend/tests/test_logistics_*.py. Entregar paquete preparado con pruebas focalizadas y rollback, preservar los 17 archivos dirty y reservas de otros dominios. No aplicar cambios ni DDL hasta que exista autorización Gate fresca y materializada. No tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
