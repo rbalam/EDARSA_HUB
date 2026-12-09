@@ -1,0 +1,67 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "path": "backend/tests/test_worker_aap07_prepared_change_and_reservations.py",
+      "replacement": "\n\n@pytest.mark.parametrize(\"case\", [\"overlap\", \"idempotent\", \"disjoint\"])\ndef test_aap07_multidomain_simultaneous_reservations(tmp_path: Path, case: str):\n    \"\"\"Use real reservation storage and locks in a hermetic repository.\"\"\"\n    from concurrent.futures import ThreadPoolExecutor\n    from threading import Barrier\n\n    repo, queue, head, target, target_sha = _init_hermetic_repo(tmp_path)\n    resolver = _actor_resolver(USERS)\n    now = datetime(2026, 11, 29, 1, 0, tzinfo=timezone.utc)\n    other_path = \"backend/tests/test_sample_aap07_dummy.py\"\n    other_sha = _sha256_bytes((repo / other_path).read_bytes())\n    barrier = Barrier(2)\n\n    def request(domain, key, path, digest):\n        return {\n            \"bounded_context\": domain,\n            \"constraints\": {\n                \"request_key\": key, \"paths\": [path],\n                \"source_sha256\": {path: digest},\n                \"base_head_sha\": head, \"ttl_minutes\": 30,\n            },\n        }\n\n    first = request(\"WORKER_CONTROL_PLANE\", \"parallel-res-1\", target, target_sha)\n    if case == \"idempotent\":\n        second = first\n        second_actor = USERS[\"dev1@edarsa.com.mx\"]\n    else:\n        path, digest = (other_path, other_sha) if case == \"disjoint\" else (target, target_sha)\n        second = request(\"COMERCIAL\", \"parallel-res-2\", path, digest)\n        second_actor = USERS[\"dev2@edarsa.com.mx\"]\n\n    def reserve(req, actor):\n        barrier.wait(timeout=10)\n        try:\n            result = wlr.reserve_files_preventively(\n                req, current_user=actor, state_root=queue, repo_root=repo,\n                identity_resolver=resolver, now_utc=now,\n            )\n        except wlr.GateAuthorizationConflictError as exc:\n            assert \"FILE_RESERVATION_CONFLICT\" in str(exc)\n            return \"CONFLICT\", None\n        assert result[\"executable\"] is False\n        assert result[\"production_touched\"] is False\n        return result[\"status\"], result[\"reservation_id\"]\n\n    with ThreadPoolExecutor(max_workers=2) as pool:\n        f1 = pool.submit(reserve, first, USERS[\"dev1@edarsa.com.mx\"])\n        f2 = pool.submit(reserve, second, second_actor)\n        results = [f1.result(timeout=20), f2.result(timeout=20)]\n\n    statuses = sorted(status for status, _ in results)\n    active_ids = {reservation_id for _, reservation_id in results if reservation_id}\n    if case == \"overlap\":\n        assert statuses == [\"ACTIVE\", \"CONFLICT\"]\n        assert len(active_ids) == 1\n    elif case == \"idempotent\":\n        assert statuses == [\"ACTIVE\", \"EXISTS\"]\n        assert len(active_ids) == 1\n    else:\n        assert statuses == [\"ACTIVE\", \"ACTIVE\"]\n        assert len(active_ids) == 2\n    assert len(list((queue / \"maintenance\" / \"file_reservations\").glob(\"*.json\"))) == len(active_ids)\n    assert list((queue / \"drafts\").glob(\"*.json\")) == []\n    assert list((queue / \"pending\").glob(\"*.json\")) == []\n    assert _sha256_bytes((repo / target).read_bytes()) == target_sha\n    assert _sha256_bytes((repo / other_path).read_bytes()) == other_sha\n",
+      "source_sha256": "a98da832d290a7783bd8ecb5ccae98dba400626471ca4fe17757099e03820d8c",
+      "type": "append_once"
+    },
+    {
+      "expected_occurrences": 1,
+      "path": "backend/tests/test_worker_aap08a_administrative_authorization.py",
+      "replacement": "\n\ndef test_aap08_exact_administrative_supersession_simultaneous_replay(admin_env):\n    \"\"\"A single exact grant and handoff must have only one administrative transition.\"\"\"\n    from concurrent.futures import ThreadPoolExecutor\n    from threading import Barrier\n\n    env = admin_env\n    _materialize(env)\n    request = {\n        \"objective\": \"Cerrar administrativamente incidente mediante autorizacion exacta.\",\n        \"bounded_context\": DOMAIN, \"mode\": \"MUTATION\",\n        \"capability\": \"CROSS_DOMAIN_HANDOFF_SUPERSEDE\",\n        \"constraints\": {**env[\"scope\"], \"authorization_ref\": AUTH_ID},\n    }\n    handoff_id = env[\"scope\"][\"handoff_id\"]\n    original = hm.load_handoff(handoff_id, state_root=env[\"qroot\"])\n    barrier = Barrier(2)\n\n    def supersede():\n        barrier.wait(timeout=10)\n        return hm.supersede_cross_domain_handoff(\n            request, current_user=env[\"actor\"], state_root=env[\"qroot\"],\n        )\n\n    with ThreadPoolExecutor(max_workers=2) as pool:\n        f1 = pool.submit(supersede)\n        f2 = pool.submit(supersede)\n        results = [f1.result(timeout=20), f2.result(timeout=20)]\n\n    assert sorted(result[\"status\"] for result in results) == [\"EXISTS\", \"SUPERSEDED\"]\n    saved = hm.load_handoff(handoff_id, state_root=env[\"qroot\"])\n    assert saved[\"history\"][:-1] == original[\"history\"]\n    assert saved[\"history\"][-1][\"event\"] == \"ADMINISTRATIVELY_SUPERSEDED\"\n    assert saved[\"dependency_satisfied\"] is False\n    assert saved[\"certification\"] == \"NOT_CERTIFIED\"\n    assert saved[\"resolution_job_id\"] is None\n    assert saved[\"source_resumed\"] is False\n    assert list((env[\"qroot\"] / \"pending\").glob(\"*.json\")) == []\n    assert list((env[\"qroot\"] / \"drafts\").glob(\"*.json\")) == []\n",
+      "source_sha256": "d672e7b983277eca2ce85710b6a39c6dd14bd5ec3ab7f7929858a72151dda2d8",
+      "type": "append_once"
+    }
+  ],
+  "authorization_ref": "GO-WK70-AAP-07-08-CONCURRENCY-REGRESSION-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_worker_aap07_prepared_change_and_reservations.py",
+        "backend/tests/test_worker_aap08a_administrative_authorization.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_universal_worker_deterministic_replay_concurrency.py",
+        "backend/tests/test_worker_aap07_prepared_change_and_reservations.py",
+        "backend/tests/test_worker_aap08a_administrative_authorization.py",
+        "backend/tests/test_worker_authorization_consent_bridge_g1.py",
+        "backend/tests/test_worker_m4_interoperability_agent_ingress.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-FAAD3CF39F8F90437AEC666B",
+  "mode": "MUTATION",
+  "objective": "Preparar exclusivamente regresiones herméticas AAP-07 y AAP-08 de concurrencia simultánea de reservas solapadas, disjuntas e idempotentes, y repetición administrativa exacta, sin modificar código de ejecución ni permisos",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_INGRESS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_INGRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
