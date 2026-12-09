@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 15,
+        "paths": [
+          "backend/modules/inteligencia_comercial/routes.py",
+          "backend/core/unidades_service.py",
+          "backend/core/corporate_filters/request_resolver.py"
+        ],
+        "search_terms": [
+          "UnidadesService",
+          "resolve_authorized_unidad_scope",
+          "130MID",
+          "130QRO",
+          "CIENFUEGOS",
+          "ESTELAR",
+          "ORIGEN",
+          "unidad_negocio"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-01A3E99E37B4DCCB51125922",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-BOSV1QUALITY-COMERCIALANALY-B6709762E4874DD1 BOS.V1.QUALITY->COMERCIAL_ANALYTICS] Coordinar normalización arquitectónica V1.0 con COMERCIAL_ANALYTICS. Evidencia terminal certificada SEM-REQUEST-2FF86350EF362A7F2956EABF del pytest fallido SEM-REQUEST-977D8E9503965E830324CB8C. Alcance candidato: backend/modules/inteligencia_comercial/routes.py. Clasificar identidad y filtros de unidades; preservar paridad de KPI Comercial/Inteligencia/Ejecutivo; coordinar con COMERCIAL el handoff HO-BOSV1QUALITY-COMERCIAL-2B875CF42F286ACD sin duplicar su alcance. Verificar ownership exacto, recuperar trabajos existentes y clasificar semánticamente cada hallazgo antes de diseñar corrección atómica, pruebas y rollback. No repetir auditorías, no debilitar guardrails, no duplicar catálogos ni servicios, no ejecutar mutaciones bajo este handoff, no ampliar permisos ni tocar Producción. Devolver evidencia y plan al dominio BOS.V1.QUALITY.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
