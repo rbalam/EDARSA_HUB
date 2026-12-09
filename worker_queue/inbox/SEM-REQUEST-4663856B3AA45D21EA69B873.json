@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-A2A363486935CE5CE488ADC7"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-4663856B3AA45D21EA69B873",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-FINDOCUMENTEDI-INTEGRACIONESE-9A215B8B1D79CA0A FIN_DOCUMENT_EDITION->INTEGRACIONES_EXTERNAS] Coordinar con chat BD SDK para bases de datos, dominio INTEGRACIONES_EXTERNAS: recuperar resultados certificados SEM-REQUEST-082BBB5E1938613084AA01AC y SEM-REQUEST-A2A363486935CE5CE488ADC7 y trabajo previo sobre SoftRestaurant. Entregar evidencia de tablas, claves, cinco campos (folio factura, observaciones, fecha documento, fecha vencimiento, cuenta contable), triggers, relaciones, dependencias y mecanismo de escritura segura exclusivamente para ENTRADAS POR COMPRAS. No repetir auditorias ni crear conectores. Coordinar con dependencia SQL existente HO-FINDOCUMENTEDI-SQLCONNECTIONS-9D8F8BEC5813787D, que permanece responsable de conexiones; este handoff complementario es para reutilizacion de evidencia SDK, no duplicar trabajo SQL. Sin escrituras ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INTEGRACIONES_EXTERNAS",
+    "conflict_domains": [
+      "INTEGRACIONES_EXTERNAS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
