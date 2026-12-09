@@ -1956,6 +1956,18 @@ const Servidores = () => {
                     <span className="font-mono text-zinc-900">{server.username}</span>
                   </div>
                   
+                  <div className="pt-2 border-t border-zinc-100 text-xs text-zinc-600" data-testid="sql-connection-health-evidence">
+                    <p>Salud registrada: {server.health?.has_evidence === true ? (server.health.status || 'Desconocida') : 'Sin evidencia'}</p>
+                    {server.health?.has_evidence === true && <>
+                      <p>Ultima prueba: {server.health.last_test_utc || server.health.last_check || 'Sin registro'}</p>
+                      <p>Latencia: {server.health.latency_ms == null ? 'Sin registro' : String(server.health.latency_ms) + ' ms'}</p>
+                      <p>Ultimo sync: {server.health.last_sync_utc || 'Sin registro'}</p>
+                      <p>Ultimo sync exitoso: {server.health.last_successful_sync_utc || 'Sin registro'}</p>
+                      {server.health.last_error_code && <p>Codigo error: {String(server.health.last_error_code)}</p>}
+                      <p className="text-zinc-400">Evidencia historica; no prueba en vivo.</p>
+                    </>}
+                  </div>
+
                   {/* Homologación canónica */}
                   <div className="pt-2 border-t border-zinc-100">
                     <div className="flex items-center justify-between gap-2">
