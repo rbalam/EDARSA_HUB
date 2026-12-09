@@ -1,0 +1,171 @@
+{
+  "base_sha": "5217d63f8fc84312cc0c566f59a27aada6ab61d9",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-09T06:56:51Z",
+  "execution_base_sha": "5217d63f8fc84312cc0c566f59a27aada6ab61d9",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-04889857C560EB15049AADFF",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-09T06:56:59Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "d3f833708bbe19bdada0eefe394047248d0e7a4f3248fa075e584617ec6c4ec9",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro",
+              "sap",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "operacion-nativa"
+            ],
+            "path": "frontend/src/pages/Compras.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "d3f833708bbe19bdada0eefe394047248d0e7a4f3248fa075e584617ec6c4ec9",
+            "size_bytes": 177464,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "370e1d3d26cf5fd921c0b72ef3c6d0365ecb287a730fc59108626b5023468b99",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "enterprisetabregistry"
+            ],
+            "path": "frontend/src/config/enterpriseTabRegistry.json",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "370e1d3d26cf5fd921c0b72ef3c6d0365ecb287a730fc59108626b5023468b99",
+            "size_bytes": 681,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "3b47200c8f632026ffb99d73b365858eb3638c3d44dc421c7ea7c3bf954edfc4",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "validate_enterprise_navigation"
+            ],
+            "path": "backend/tests/save_github_frontend_build_output_evidence.json",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "3b47200c8f632026ffb99d73b365858eb3638c3d44dc421c7ea7c3bf954edfc4",
+            "size_bytes": 1989,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "c96a2443ee5b17d1e7d11ef19dd0aa2489edbaa99dccef5500f964c623243d9b",
+            "helpers": [],
+            "imports": [
+              "json",
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "data-enterprise-tab-id",
+              "enterprisetabregistry"
+            ],
+            "path": "backend/tests/test_edarsa_connect_enterprise_tab_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "c96a2443ee5b17d1e7d11ef19dd0aa2489edbaa99dccef5500f964c623243d9b",
+            "size_bytes": 1418,
+            "symbols": [
+              "test_existing_rdp_preview_is_preserved_and_new_tab_has_enterprise_id",
+              "test_remote_access_tab_inherits_canonical_servers_location_without_claiming_release"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "06536cdccf65166a53d4bbf33a8bcdd124d54a0b7ebb95a79c2a77d0cb8fd329",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "json",
+              "modules.sistema.menu_service",
+              "os",
+              "pathlib",
+              "subprocess",
+              "sys",
+              "tools.mirror_sync",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "validate_enterprise_navigation"
+            ],
+            "path": "backend/tests/test_worker_console_enterprise_menu_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "06536cdccf65166a53d4bbf33a8bcdd124d54a0b7ebb95a79c2a77d0cb8fd329",
+            "size_bytes": 8012,
+            "symbols": [
+              "_FakeMenuCursor",
+              "__init__",
+              "execute",
+              "fetchall",
+              "test_enterprise_navigation_guardian_script_passes",
+              "test_frontend_registry_route_and_icon_parity",
+              "test_menu_service_rbac_visibility_superadmin_vs_non_superadmin",
+              "test_readonly_audit_profile_worker_console_menu",
+              "test_sql_migration_validation_rollback_contracts"
+            ],
+            "tables_referenced": [
+              "Sistema_Modulos",
+              "Sistema_ModulosMenus"
+            ]
+          }
+        ],
+        "head_sha": "5217d63f8fc84312cc0c566f59a27aada6ab61d9",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 5,
+          "scanned_files": 838,
+          "skipped_sensitive": 60
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-09T06:56:51Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
