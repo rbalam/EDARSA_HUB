@@ -1,0 +1,50 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "                  {/* Homologación canónica */}",
+      "path": "frontend/src/pages/Servidores.js",
+      "replacement": "                  <div className=\"pt-2 border-t border-zinc-100 text-xs text-zinc-600\" data-testid=\"sql-connection-health-evidence\">\n                    <p>Salud registrada: {server.health?.has_evidence === true ? (server.health.status || 'Desconocida') : 'Sin evidencia'}</p>\n                    {server.health?.has_evidence === true && <>\n                      <p>Ultima prueba: {server.health.last_test_utc || server.health.last_check || 'Sin registro'}</p>\n                      <p>Latencia: {server.health.latency_ms == null ? 'Sin registro' : String(server.health.latency_ms) + ' ms'}</p>\n                      <p>Ultimo sync: {server.health.last_sync_utc || 'Sin registro'}</p>\n                      <p>Ultimo sync exitoso: {server.health.last_successful_sync_utc || 'Sin registro'}</p>\n                      {server.health.last_error_code && <p>Codigo error: {String(server.health.last_error_code)}</p>}\n                      <p className=\"text-zinc-400\">Evidencia historica; no prueba en vivo.</p>\n                    </>}\n                  </div>\n\n                  {/* Homologación canónica */}",
+      "source_sha256": "a9682a89462dc0289fc1e1f179511f05b4ec0f7abfd807d95c55fcb905876463",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-CYC-SERVIDORES-HEALTH-UX-R2",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_integrations_center_gate5b.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-5873A97AD5E3BA542E6CCAE8",
+  "mode": "MUTATION",
+  "objective": "HEALTH UX R2 SQL - display full canonical historic health, last check, last sync, last success, latency and error in existing SQL card; no DML, no changes to P0. Gate authorized already.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
