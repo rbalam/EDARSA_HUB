@@ -219,3 +219,60 @@ test('navigates to priorizacion, conciliacion y excepciones/trazabilidad', async
   await act(async () => excTab.click());
   expect(host.textContent).toContain('PRESUPUESTO_NO_CONFIGURADO');
 });
+
+test('navigates to P3 Ciclo de Pagos y Conciliacion 11 Dominios tab and preserves RBAC gates', async () => {
+  const prevImpl = mockGet.getMockImplementation();
+  mockGet.mockImplementation((url) => {
+    if (url.includes('/conciliacion-integral')) {
+      return Promise.resolve({
+        data: {
+          resumen: {
+            total_dominios: 11,
+            dominios_disponibles: 11,
+            dominios_conciliados: 11,
+            dominios_con_discrepancias: 0,
+            total_discrepancias: 0,
+            discrepancias_criticas: 0,
+            pagos_efectivos_confirmados: 1,
+            monto_pagos_efectivos: 12000,
+            instrucciones_enviadas_no_efectivas: 0,
+            monto_instrucciones_no_efectivas: 0,
+          },
+          dominios: [{ dominio: 'PAGOS', estado: 'CONCILIADO', registros_evaluados: 1, discrepancias: 0 }],
+          hallazgos: [],
+        },
+      });
+    }
+    return prevImpl(url);
+  });
+
+  await act(async () => {
+    root.render(
+      <FinanzasTesoreriaCxP
+        unidadesNegocio={[{ id: 'UN-1', nombre: 'ORIGEN' }]}
+        canEdit={true}
+        canAdmin={false}
+        formatCurrency={(v) => 'MXN ' + Number(v || 0).toFixed(2)}
+      />
+    );
+  });
+
+  const p3Tab = Array.from(host.querySelectorAll('button[role="tab"]')).find((b) =>
+    b.textContent.includes('Ciclo de Pagos y Conciliación 11 Dominios')
+  );
+  expect(p3Tab).toBeTruthy();
+  await act(async () => p3Tab.click());
+
+  expect(host.querySelector('[data-testid="finanzas-ciclo-conciliacion"]')).toBeTruthy();
+  expect(host.textContent).toContain('11 / 11');
+  expect(host.textContent).toContain('MXN 12000.00');
+
+  const cicloBtn = host.querySelector('[data-testid="tab-ciclo-11"]');
+  expect(cicloBtn).toBeTruthy();
+  await act(async () => cicloBtn.click());
+  const revertBtn = Array.from(host.querySelectorAll('button')).find((b) =>
+    b.textContent.includes('Revertir pago confirmado')
+  );
+  expect(revertBtn).toBeTruthy();
+  expect(revertBtn.disabled).toBe(true);
+});

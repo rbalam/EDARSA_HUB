@@ -402,11 +402,13 @@ def _resolve_factura_hash_and_unit(
     raw = str(factura_id or "").strip()
     if not raw:
         raise HTTPException(status_code=400, detail="factura_id es obligatorio.")
+    if raw.upper().startswith("CXP_"):
+        raw = raw[4:].strip()
 
     if _RE_HASH_ORIGEN.fullmatch(raw):
         rows = fetch_all_dict(
             "SELECT TOP 1 s.CxpSyncID, s.HashOrigen, s.UnidadNegocio, s.UnidadNegocioNombre, "
-            "CONVERT(varchar(36), u.unidad_negocio_pk) AS UnidadNegocioID, "
+            "CONVERT(varchar(36), u.id) AS UnidadNegocioID, "
             "s.ProveedorID, s.ProveedorNombre, s.FolioFactura, s.FolioEntrada, "
             "s.FechaEntrada, s.FechaVencimiento, s.MontoOriginal, s.MontoPagado, s.Saldo "
             "FROM dbo.Finanzas_CxP_Sync s "
@@ -424,7 +426,7 @@ def _resolve_factura_hash_and_unit(
             ) from exc
         rows = fetch_all_dict(
             "SELECT TOP 1 s.CxpSyncID, s.HashOrigen, s.UnidadNegocio, s.UnidadNegocioNombre, "
-            "CONVERT(varchar(36), u.unidad_negocio_pk) AS UnidadNegocioID, "
+            "CONVERT(varchar(36), u.id) AS UnidadNegocioID, "
             "s.ProveedorID, s.ProveedorNombre, s.FolioFactura, s.FolioEntrada, "
             "s.FechaEntrada, s.FechaVencimiento, s.MontoOriginal, s.MontoPagado, s.Saldo "
             "FROM dbo.Finanzas_CxP_Sync s "
@@ -455,9 +457,10 @@ def _validar_cuenta_origen(
         "SELECT TOP 1 cb.CuentaBancariaID, cb.EmpresaID, cb.Alias, cb.NumeroCuenta, "
         "cb.CLABE, cb.Moneda, cb.Activo "
         "FROM dbo.Finanzas_Cat_CuentasBancarias cb "
-        "INNER JOIN dbo.Unidades_Negocio u ON u.empresa_id = cb.EmpresaID "
+        "INNER JOIN dbo.Sistema_Empresas se ON se.EmpresaID = cb.EmpresaID "
+        "INNER JOIN dbo.Unidades_Negocio u ON UPPER(LTRIM(RTRIM(u.codigo))) = UPPER(LTRIM(RTRIM(se.CodigoEmpresa))) "
         "WHERE cb.CuentaBancariaID = %s "
-        "  AND u.unidad_negocio_pk = CAST(%s AS uniqueidentifier) "
+        "  AND u.id = CAST(%s AS uniqueidentifier) "
         "  AND ISNULL(cb.Activo, 0) = 1",
         (int(cuenta_bancaria_id), unidad_pk),
     )
@@ -592,12 +595,12 @@ def emitir_instruccion_bancaria_offline_tx(
 
             # Validar autorización canónica AUT_TES_PAGOS por monto exacto
             cur.execute(
-                "SELECT TOP 1 ua.AutorizacionID, ua.Estado, ua.Monto "
+                "SELECT TOP 1 ua.AutorizacionID, ua.EstatusAutorizacion AS Estado, ua.Monto "
                 "FROM dbo.Usuario_Autorizaciones ua WITH (UPDLOCK, HOLDLOCK) "
                 "INNER JOIN dbo.Usuario_TiposAutorizacion ut ON ut.TipoAutorizacionID = ua.TipoAutorizacionID "
-                "WHERE ut.Codigo = 'AUT_TES_PAGOS' "
+                "WHERE ut.CodigoTipoAutorizacion = 'AUT_TES_PAGOS' "
                 "  AND ua.EntidadID = %s "
-                "  AND UPPER(ISNULL(ua.Estado, '')) IN ('AUTORIZADA', 'APROBADA') "
+                "  AND UPPER(ISNULL(ua.EstatusAutorizacion, '')) IN ('AUTORIZADA', 'APROBADA') "
                 "ORDER BY ua.AutorizacionID DESC",
                 (f"CXP_DECISION:{int(qrow['DecisionPagoID'])}",),
             )
@@ -1054,12 +1057,14 @@ def revertir_pago_confirmado_tx(
                 "SELECT TOP 1 fp.PagoID, fp.CuentaPorPagarID, fp.MontoPagado, fp.NumeroReferencia, "
                 "fp.Observaciones, fp.Activo, "
                 "cxp.DocumentoFiscalID, cxp.MontoOriginal, cxp.MontoPagado AS CxpMontoPagado, "
-                "CONVERT(varchar(36), u.unidad_negocio_pk) AS UnidadNegocioID, "
+                "CONVERT(varchar(36), u.id) AS UnidadNegocioID, "
                 "UPPER(df.UUID) AS CfdiUUID, df.MetodoPago "
                 "FROM dbo.Finanzas_Pagos fp WITH (UPDLOCK, HOLDLOCK) "
                 "INNER JOIN dbo.Finanzas_CuentasPorPagar cxp WITH (UPDLOCK, HOLDLOCK) "
                 "  ON cxp.CuentaPorPagarID = fp.CuentaPorPagarID "
-                "LEFT JOIN dbo.Unidades_Negocio u ON u.sucursal_id = cxp.SucursalID "
+                "LEFT JOIN dbo.Finanzas_Cat_CuentasBancarias cb ON cb.CuentaBancariaID = fp.CuentaBancariaID "
+                "LEFT JOIN dbo.Sistema_Empresas se ON se.EmpresaID = cb.EmpresaID "
+                "LEFT JOIN dbo.Unidades_Negocio u ON UPPER(LTRIM(RTRIM(u.codigo))) = UPPER(LTRIM(RTRIM(se.CodigoEmpresa))) "
                 "LEFT JOIN dbo.Compras_DocumentosFiscales df ON df.DocumentoFiscalID = cxp.DocumentoFiscalID "
                 "WHERE fp.PagoID = %s",
                 (int(pago_id),),
@@ -1210,10 +1215,10 @@ def get_ciclo_estado_factura(
     aut_row = None
     if drow:
         aut_rows = fetch_all_dict(
-            "SELECT TOP 1 ua.AutorizacionID, ua.Estado, ua.Monto, ua.FechaResolucion "
+            "SELECT TOP 1 ua.AutorizacionID, ua.EstatusAutorizacion AS Estado, ua.Monto, ua.FechaResolucionFinal AS FechaResolucion "
             "FROM dbo.Usuario_Autorizaciones ua "
             "INNER JOIN dbo.Usuario_TiposAutorizacion ut ON ut.TipoAutorizacionID = ua.TipoAutorizacionID "
-            "WHERE ut.Codigo = 'AUT_TES_PAGOS' AND ua.EntidadID = %s "
+            "WHERE ut.CodigoTipoAutorizacion = 'AUT_TES_PAGOS' AND ua.EntidadID = %s "
             "ORDER BY ua.AutorizacionID DESC",
             (f"CXP_DECISION:{int(drow['DecisionPagoID'])}",),
         )
@@ -1459,7 +1464,7 @@ async def endpoint_ciclo_estado(
     current_user: dict = Depends(get_current_user),
 ):
     permission = require_any_finanzas_permission(current_user, (FINANZAS_VER,))
-    _, unidades_permitidas = resolve_finanzas_unit_filter(permission, None)
+    _, unidades_permitidas = resolve_finanzas_unit_filter(current_user, None, permission_code=permission["permission_code"])
     return get_ciclo_estado_factura(
         factura_id=factura_id,
         unidades_permitidas=unidades_permitidas,
@@ -1472,7 +1477,7 @@ async def endpoint_ciclo_parciales(
     current_user: dict = Depends(get_current_user),
 ):
     permission = require_any_finanzas_permission(current_user, (FINANZAS_VER,))
-    _, unidades_permitidas = resolve_finanzas_unit_filter(permission, None)
+    _, unidades_permitidas = resolve_finanzas_unit_filter(current_user, None, permission_code=permission["permission_code"])
     estado = get_ciclo_estado_factura(
         factura_id=factura_id,
         unidades_permitidas=unidades_permitidas,
@@ -1495,7 +1500,7 @@ async def endpoint_emitir_instruccion_bancaria(
     permission = require_any_finanzas_permission(
         current_user, (FINANZAS_EDITAR, FINANZAS_ADMINISTRAR)
     )
-    _, unidades_permitidas = resolve_finanzas_unit_filter(permission, None)
+    _, unidades_permitidas = resolve_finanzas_unit_filter(current_user, None, permission_code=permission["permission_code"])
     actor_id = _get_usuario_id(current_user)
     if actor_id is None:
         raise HTTPException(status_code=403, detail="Identidad SQL canónica requerida.")
@@ -1516,7 +1521,7 @@ async def endpoint_reprogramar_pago(
     permission = require_any_finanzas_permission(
         current_user, (FINANZAS_EDITAR, FINANZAS_ADMINISTRAR)
     )
-    _, unidades_permitidas = resolve_finanzas_unit_filter(permission, None)
+    _, unidades_permitidas = resolve_finanzas_unit_filter(current_user, None, permission_code=permission["permission_code"])
     actor_id = _get_usuario_id(current_user)
     if actor_id is None:
         raise HTTPException(status_code=403, detail="Identidad SQL canónica requerida.")
@@ -1538,7 +1543,7 @@ async def endpoint_cancelar_orden(
     permission = require_any_finanzas_permission(
         current_user, (FINANZAS_EDITAR, FINANZAS_ADMINISTRAR)
     )
-    _, unidades_permitidas = resolve_finanzas_unit_filter(permission, None)
+    _, unidades_permitidas = resolve_finanzas_unit_filter(current_user, None, permission_code=permission["permission_code"])
     actor_id = _get_usuario_id(current_user)
     if actor_id is None:
         raise HTTPException(status_code=403, detail="Identidad SQL canónica requerida.")
@@ -1556,7 +1561,7 @@ async def endpoint_rechazo_bancario(
     current_user: dict = Depends(get_current_user),
 ):
     permission = require_any_finanzas_permission(current_user, (FINANZAS_ADMINISTRAR,))
-    _, unidades_permitidas = resolve_finanzas_unit_filter(permission, None)
+    _, unidades_permitidas = resolve_finanzas_unit_filter(current_user, None, permission_code=permission["permission_code"])
     actor_id = _get_usuario_id(current_user)
     if actor_id is None:
         raise HTTPException(status_code=403, detail="Identidad SQL canónica requerida.")
@@ -1575,7 +1580,7 @@ async def endpoint_revertir_pago(
     current_user: dict = Depends(get_current_user),
 ):
     permission = require_any_finanzas_permission(current_user, (FINANZAS_ADMINISTRAR,))
-    _, unidades_permitidas = resolve_finanzas_unit_filter(permission, None)
+    _, unidades_permitidas = resolve_finanzas_unit_filter(current_user, None, permission_code=permission["permission_code"])
     actor_id = _get_usuario_id(current_user)
     if actor_id is None:
         raise HTTPException(status_code=403, detail="Identidad SQL canónica requerida.")
@@ -1595,7 +1600,7 @@ async def endpoint_cierre_obligacion(
     permission = require_any_finanzas_permission(
         current_user, (FINANZAS_EDITAR, FINANZAS_ADMINISTRAR)
     )
-    _, unidades_permitidas = resolve_finanzas_unit_filter(permission, None)
+    _, unidades_permitidas = resolve_finanzas_unit_filter(current_user, None, permission_code=permission["permission_code"])
     estado = get_ciclo_estado_factura(
         factura_id=body.factura_id,
         unidades_permitidas=unidades_permitidas,

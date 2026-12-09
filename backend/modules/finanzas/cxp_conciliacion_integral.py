@@ -238,7 +238,7 @@ def get_conciliacion_integral_11_dominios(
             "LEFT JOIN dbo.Compras_Ordenes o ON o.OrdenCompraID = r.OrdenCompraID "
             "LEFT JOIN dbo.Compras_DocumentosFiscales df ON df.DocumentoFiscalID = cs.DocumentoFiscalID "
             "LEFT JOIN dbo.Proveedor_Catalogo p ON p.ProveedorID = COALESCE(df.ProveedorID, r.ProveedorID, o.ProveedorID) "
-            "LEFT JOIN dbo.Unidades_Negocio u ON u.unidad_negocio_pk = COALESCE(r.unidad_negocio_pk, o.unidad_negocio_pk) "
+            "LEFT JOIN dbo.Unidades_Negocio u ON CONVERT(varchar(36), u.id) = CONVERT(varchar(36), COALESCE(r.unidad_negocio_pk, o.unidad_negocio_pk)) "
             "WHERE " + " AND ".join(w_cr) + " "
             "ORDER BY cs.ConciliacionSATID DESC",
             tuple(p_cr),
@@ -321,7 +321,7 @@ def get_conciliacion_integral_11_dominios(
             "  WHERE r.DocumentoFiscalID = df.DocumentoFiscalID AND ISNULL(r.Activo, 1) = 1 "
             "  ORDER BY r.DocumentoFiscalRelacionID DESC"
             ") rel_cxp "
-            "LEFT JOIN dbo.Unidades_Negocio u ON u.unidad_negocio_pk = rel_cxp.UnidadNegocioID "
+            "LEFT JOIN dbo.Unidades_Negocio u ON u.id = rel_cxp.UnidadNegocioID "
             "LEFT JOIN dbo.Proveedor_Catalogo p ON p.ProveedorID = df.ProveedorID "
             "LEFT JOIN dbo.Finanzas_CuentasPorPagar cxp ON cxp.DocumentoFiscalID = df.DocumentoFiscalID AND ISNULL(cxp.Activo, 1) = 1 "
             "OUTER APPLY ("
@@ -414,16 +414,16 @@ def get_conciliacion_integral_11_dominios(
             "FROM dbo.Finanzas_CxP_PagosOrigenQueue q "
             "INNER JOIN dbo.Finanzas_CxP_DecisionesPago d ON d.DecisionPagoID = q.DecisionPagoID "
             "LEFT JOIN dbo.Finanzas_CxP_Sync s ON s.HashOrigen = q.HashOrigen AND ISNULL(s.Activo, 1) = 1 "
-            "LEFT JOIN dbo.Unidades_Negocio u ON u.unidad_negocio_pk = q.UnidadNegocioID "
+            "LEFT JOIN dbo.Unidades_Negocio u ON u.id = q.UnidadNegocioID "
             "OUTER APPLY ("
             "  SELECT SUM(fp.MontoPagado) AS TotalPagado, COUNT(1) AS PagosCount "
             "  FROM dbo.Finanzas_Pagos fp "
             "  WHERE ISNULL(fp.Activo, 1) = 1 AND fp.Observaciones LIKE '%[QUEUE:' + CAST(q.PagoOrigenQueueID AS varchar(20)) + ']%'"
             ") p_agg "
             "OUTER APPLY ("
-            "  SELECT TOP 1 ua.Estado FROM dbo.Usuario_Autorizaciones ua "
+            "  SELECT TOP 1 ua.EstatusAutorizacion AS Estado FROM dbo.Usuario_Autorizaciones ua "
             "  INNER JOIN dbo.Usuario_TiposAutorizacion ut ON ut.TipoAutorizacionID = ua.TipoAutorizacionID "
-            "  WHERE ut.Codigo = 'AUT_TES_PAGOS' AND ua.EntidadID = 'CXP_DECISION:' + CAST(q.DecisionPagoID AS varchar(20)) "
+            "  WHERE ut.CodigoTipoAutorizacion = 'AUT_TES_PAGOS' AND ua.EntidadID = 'CXP_DECISION:' + CAST(q.DecisionPagoID AS varchar(20)) "
             "  ORDER BY ua.AutorizacionID DESC"
             ") aut "
             "WHERE " + " AND ".join(w_q) + " ORDER BY q.PagoOrigenQueueID DESC",
@@ -520,7 +520,7 @@ def get_conciliacion_integral_11_dominios(
     if has_cxp and has_sync:
         p_cm: List[Any] = []
         w_cm = ["ISNULL(s.Activo, 1) = 1"]
-        uc = _unit_where("u.unidad_negocio_pk", unidad_negocio_pk, unidades_permitidas, p_cm)
+        uc = _unit_where("u.id", unidad_negocio_pk, unidades_permitidas, p_cm)
         if uc:
             w_cm.append(uc)
         cm_rows = fetch_all_dict(
@@ -570,9 +570,9 @@ def get_conciliacion_integral_11_dominios(
         scheduler_pausado = False
         if _table_exists("dbo.Sys_Scheduler_RuntimeState"):
             st_rows = fetch_all_dict(
-                "SELECT TOP 1 EstadoEjecucion FROM dbo.Sys_Scheduler_RuntimeState WHERE JobId = 'sync_cxp_facturas'"
+                "SELECT TOP 1 PausadoAdministrativo FROM dbo.Sys_Scheduler_RuntimeState WHERE JobID = 'sync_cxp_facturas'"
             )
-            if st_rows and str(st_rows[0].get("EstadoEjecucion") or "").upper() in ("PAUSADO", "PAUSED", "DETENIDO"):
+            if st_rows and (bool(st_rows[0].get("PausadoAdministrativo")) or str(st_rows[0].get("EstadoEjecucion") or "").upper() in ("PAUSADO", "PAUSED", "DETENIDO")):
                 scheduler_pausado = True
                 mpro_disc += 1
                 hallazgos.append(_build_finding(
@@ -609,7 +609,7 @@ def get_conciliacion_integral_11_dominios(
             "SELECT p.PresupuestoID, p.Categoria, p.Monto_Presupuestado, p.Monto_Ejecutado, "
             "u.codigo AS unidad_codigo "
             "FROM dbo.Finanzas_Presupuestos p "
-            "LEFT JOIN dbo.Unidades_Negocio u ON u.unidad_negocio_pk = p.UnidadNegocioID "
+            "LEFT JOIN dbo.Unidades_Negocio u ON u.id = p.UnidadNegocioID "
             "WHERE " + " AND ".join(w_pr),
             tuple(p_pr),
         )
@@ -705,7 +705,7 @@ def get_conciliacion_integral_11_dominios(
             "SELECT TOP 100 e.ExpedienteID, e.TipoOperacionCodigo, e.EstadoCodigo, "
             "e.ReferenciaOperacion, u.codigo AS unidad_codigo "
             "FROM dbo.COA_Expedientes e "
-            "LEFT JOIN dbo.Unidades_Negocio u ON u.unidad_negocio_pk = e.UnidadNegocioID "
+            "LEFT JOIN dbo.Unidades_Negocio u ON u.id = e.UnidadNegocioID "
             "WHERE " + " AND ".join(w_coa) + " ORDER BY e.ExpedienteID DESC",
             tuple(p_coa),
         )
@@ -736,10 +736,10 @@ def get_conciliacion_integral_11_dominios(
     has_aud = _table_exists("dbo.Finanzas_AuditoriaFinanciera")
     if has_aud:
         aud_rows = fetch_all_dict(
-            "SELECT TOP 100 TablaAfectada, Accion, FechaAccion "
+            "SELECT TOP 100 Id, ColeccionOrigen, FechaCreacion "
             "FROM dbo.Finanzas_AuditoriaFinanciera "
-            "WHERE TablaAfectada LIKE 'Finanzas_%' "
-            "ORDER BY FechaAccion DESC"
+            "WHERE ISNULL(Activo, 1) = 1 "
+            "ORDER BY FechaCreacion DESC"
         )
         cont_disc = 1 if (pagos_efectivos_count > 0 and len(aud_rows) == 0) else 0
         if cont_disc:
@@ -849,7 +849,7 @@ async def endpoint_conciliacion_integral(
 ):
     permission = require_any_finanzas_permission(current_user, (FINANZAS_VER,))
     unidad_filtrada, unidades_permitidas = resolve_finanzas_unit_filter(
-        permission, unidad_negocio_pk
+        current_user, unidad_negocio_pk, permission_code=permission["permission_code"]
     )
     return get_conciliacion_integral_11_dominios(
         unidad_negocio_pk=unidad_filtrada,
@@ -868,7 +868,7 @@ async def endpoint_conciliacion_integral_export(
 ):
     permission = require_any_finanzas_permission(current_user, (FINANZAS_VER,))
     unidad_filtrada, unidades_permitidas = resolve_finanzas_unit_filter(
-        permission, unidad_negocio_pk
+        current_user, unidad_negocio_pk, permission_code=permission["permission_code"]
     )
     data = get_conciliacion_integral_11_dominios(
         unidad_negocio_pk=unidad_filtrada,

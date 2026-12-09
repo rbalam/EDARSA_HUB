@@ -1574,9 +1574,9 @@ def get_scheduler_estado_cxp() -> Dict[str, Any]:
     try:
         if _table_exists("dbo.Sys_Scheduler_RuntimeState"):
             p_rows = fetch_all_dict(
-                "SELECT TOP 1 IsPaused, PauseReason, UpdatedAtUtc "
+                "SELECT TOP 1 PausadoAdministrativo AS IsPaused, NULL AS PauseReason, FechaActualizacion AS UpdatedAtUtc "
                 "FROM dbo.Sys_Scheduler_RuntimeState "
-                "WHERE JobID = 'sync_cxp_facturas' OR JobName = 'sync_cxp_facturas'"
+                "WHERE JobID = 'sync_cxp_facturas'"
             )
             if p_rows:
                 pausa_administrativa = bool(p_rows[0].get("IsPaused"))
