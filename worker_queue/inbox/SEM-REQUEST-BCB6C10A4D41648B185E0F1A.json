@@ -1,0 +1,65 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/modules/integrations_runtime/",
+          "backend/modules/integrations_center/",
+          "backend/modules/api_connections/",
+          "backend/core/scheduler/jobs/netpay_sync_job.py",
+          "backend/modules/sync_historicos/"
+        ],
+        "search_terms": [
+          "toast",
+          "netpay",
+          "export",
+          "csv",
+          "xlsx",
+          "file_import",
+          "report",
+          "sftp",
+          "mcp",
+          "connector",
+          "provider",
+          "adapter",
+          "sync_ledger",
+          "credential_version",
+          "checkpoint",
+          "watermark",
+          "capability",
+          "artifact",
+          "import_file",
+          "download"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-BCB6C10A4D41648B185E0F1A",
+  "mode": "READ_ONLY",
+  "objective": "Auditoria complementaria READ_ONLY del robot Toast, centrada exclusivamente en la brecha no cubierta por evidencias certificadas anteriores: inventariar conectores y mecanismos autorizados existentes de importacion de archivos/reportes, exportaciones, API y MCP, y contratos comunes reutilizables del robot NetPay, sin ejecutar conexiones, descifrar credenciales, acceder a datos operativos ni modificar codigo. Identificar archivos, simbolos, ownership y HEAD/SHA; distinguir coincidencias nominales de funcionalidad demostrada y marcar capacidad no verificada. No repetir auditorias de auth, paginacion, metadatos SQL ni locks certificadas. No LIVE ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INTEGRATIONS_TOAST",
+    "conflict_domains": [
+      "INTEGRATIONS_TOAST"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
