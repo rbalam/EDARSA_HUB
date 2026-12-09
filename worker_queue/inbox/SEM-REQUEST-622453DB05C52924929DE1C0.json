@@ -1,0 +1,65 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "\"visible\": _bool(",
+      "path": "backend/modules/integrations_center/service.py",
+      "replacement": "\"visible_en_operaciones\": _bool(raw.get(\"visible_en_operaciones\"), False),\n        \"visible_en_listado\": _bool(raw.get(\"visible_en_listado\"), True),\n        \"visible\": _bool(",
+      "source_sha256": "f01fec2c4da80e179e563728cc313c42aaebd965116ae97bcf1483c8cec4b0dd",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 2,
+      "old_text": "visible_en_operaciones: conn.visible",
+      "path": "frontend/src/pages/Servidores.js",
+      "replacement": "visible_en_operaciones: conn.visible_en_operaciones ?? conn.visible",
+      "source_sha256": "b0e39188dac6e2c298b3461046ad307050dd541c75979007fc6d5ffc9aacd72a",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-CYC-SERVIDORES-VISIBILITY-PROJECTION-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/integrations_center/service.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_integrations_center_gate5b.py",
+        "backend/tests/test_server_registry_inactive_update.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-622453DB05C52924929DE1C0",
+  "mode": "MUTATION",
+  "objective": "Ejecutar una sola vez el Gate CYC-SERVIDORES-VISIBILITY-PROJECTION-R1 autorizado en Desarrollo: backend _normalize_connection expone visible_en_operaciones y visible_en_listado separados conservando visible compat; frontend mapea conn.visible_en_operaciones ?? conn.visible. Validación de suites existentes, py_compile, pytest, git_diff_check; handoff HO-CONEXIONESCOMU-WORKERCONTROLP-C06C00D19E938F3C; no DML SQL, no Produccion, sin duplicar.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
