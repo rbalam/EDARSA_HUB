@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/core/",
+          "backend/modules/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "maintenance_mode",
+          "maintenance_window",
+          "maintenance_pending",
+          "drain_inflight",
+          "drain_timeout",
+          "graceful_shutdown",
+          "pause_scheduler",
+          "quiesce",
+          "resume_scheduler",
+          "maintenance_lock"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-ECEE6BFF123ED027E51091D3",
+  "mode": "READ_ONLY",
+  "objective": "Auditoría diferencial READ_ONLY de coordinación de mantenimiento SQL: identificar contratos existentes de modo mantenimiento, pausa cooperativa de admisión de nuevas operaciones, drenaje de operaciones en curso, suspensión coordinada de sincronizaciones, verificación funcional y reanudación. Solo referencias de código y pruebas existentes, distinguir alcance BOS y clientes MPRO externos no acreditados. No reproducir fallos, no ejecutar acciones remotas, no consultar SQL LIVE, no modificar código o servicios ni repetir auditorías INF-01A a INF-04A. Devolver referencias, cobertura y brechas para decisión de mantenimiento fail-closed.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INFRASTRUCTURE_DIAGNOSTICS",
+    "conflict_domains": [
+      "INFRASTRUCTURE_DIAGNOSTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
