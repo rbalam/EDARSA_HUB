@@ -1,0 +1,40 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "source_result": {
+          "branch": "worker/results",
+          "job_id": "SEM-REQUEST-19DD3BD79396432E4C30BA72",
+          "path": "worker_queue/results/SEM-REQUEST-19DD3BD79396432E4C30BA72.json"
+        }
+      },
+      "type": "worker_result_semantic_extract"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-0F028B4A9099AF9C8744808D",
+  "mode": "READ_ONLY",
+  "objective": "Extraer hallazgos UX/frontend de alta precisión del resultado auditado LOGISTICS. Determinar si existen páginas/rutas/menú propios de LOGISTICS o solamente referencias a almacenes dentro de Compras, Configuración, navegación genérica y otros dominios. Enumerar rutas exactas y clasificar reutilización versus ownership, sin repetir auditoría ni modificar nada.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "LOGISTICS",
+    "conflict_domains": [
+      "LOGISTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
