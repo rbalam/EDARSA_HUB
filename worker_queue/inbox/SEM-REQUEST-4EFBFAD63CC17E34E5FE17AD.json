@@ -1,0 +1,92 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    # Track virtual file state to support chained deterministic edits to the same file\n    virtual_files: dict[str, str] = {}\n    built_actions: list[dict[str, Any]] = []\n    touched_py_paths: list[str] = []",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "    # Track virtual file state to support chained deterministic edits to the same file\n    virtual_files: dict[str, str] = {}\n    staged_reconciled_disk_bytes: dict[str, bytes] = {}\n    built_actions: list[dict[str, Any]] = []\n    touched_py_paths: list[str] = []",
+      "source_sha256": "6bc35b5fb64b44387879ad506257eefd9a56321a0e4efd4e3c0bd38f6f9b0762",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                if supplied_low != actual_sha:\n                    # Fail-closed staged-target reconciliation: allow ONLY when committed HEAD:<rel>\n                    # STILL matches supplied source_sha256 AND local disk ALREADY holds the exact\n                    # target bytes being written (content_bytes). Unrelated dirty edits fail closed.\n                    reconciled_head_bytes: bytes | None = None\n                    if from_disk_unvirtualized and disk_bytes is not None and disk_bytes == content_bytes:\n                        in_head, head_bytes = _dev_read_git_head_blob(rel_path)\n                        if (\n                            in_head\n                            and head_bytes is not None\n                            and _gate_b_hashlib.sha256(head_bytes).hexdigest() == supplied_low\n                        ):\n                            reconciled_head_bytes = head_bytes\n                    if reconciled_head_bytes is None:\n                        raise SemanticCapabilityError(\"SEMANTIC_SOURCE_SHA256_MISMATCH\")\n                    live_bytes = reconciled_head_bytes\n                    live_text = reconciled_head_bytes.decode(\"utf-8\")\n                    actual_sha = supplied_low",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "                if supplied_low != actual_sha:\n                    # Fail-closed staged-target reconciliation: allow ONLY when committed HEAD:<rel>\n                    # STILL matches supplied source_sha256 AND the final virtual state after all\n                    # chained operations on rel_path matches local disk bytes exactly.\n                    reconciled_head_bytes: bytes | None = None\n                    if from_disk_unvirtualized and disk_bytes is not None:\n                        in_head, head_bytes = _dev_read_git_head_blob(rel_path)\n                        if (\n                            in_head\n                            and head_bytes is not None\n                            and _gate_b_hashlib.sha256(head_bytes).hexdigest() == supplied_low\n                        ):\n                            reconciled_head_bytes = head_bytes\n                    if reconciled_head_bytes is None:\n                        raise SemanticCapabilityError(\"SEMANTIC_SOURCE_SHA256_MISMATCH\")\n                    live_bytes = reconciled_head_bytes\n                    live_text = reconciled_head_bytes.decode(\"utf-8\")\n                    actual_sha = supplied_low\n                    staged_reconciled_disk_bytes[rel_path] = disk_bytes",
+      "source_sha256": "ffe8d2a69087535788d3c5e18df03c8856ec81c9cdf49a4b9b61be182b161c75",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            staged_target_reconciled = False\n            if supplied_low != actual_sha:\n                if from_disk_unvirtualized and disk_bytes is not None:\n                    in_head, head_bytes = _dev_read_git_head_blob(rel_path)\n                    if (\n                        in_head\n                        and head_bytes is not None\n                        and _gate_b_hashlib.sha256(head_bytes).hexdigest() == supplied_low\n                    ):\n                        live_text = head_bytes.decode(\"utf-8\")\n                        actual_sha = supplied_low\n                        staged_target_reconciled = True\n                if not staged_target_reconciled:\n                    raise SemanticCapabilityError(\"SEMANTIC_SOURCE_SHA256_MISMATCH\")",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "            staged_target_reconciled = False\n            if supplied_low != actual_sha:\n                if from_disk_unvirtualized and disk_bytes is not None:\n                    in_head, head_bytes = _dev_read_git_head_blob(rel_path)\n                    if (\n                        in_head\n                        and head_bytes is not None\n                        and _gate_b_hashlib.sha256(head_bytes).hexdigest() == supplied_low\n                    ):\n                        live_text = head_bytes.decode(\"utf-8\")\n                        actual_sha = supplied_low\n                        staged_target_reconciled = True\n                        staged_reconciled_disk_bytes[rel_path] = disk_bytes\n                if not staged_target_reconciled:\n                    raise SemanticCapabilityError(\"SEMANTIC_SOURCE_SHA256_MISMATCH\")",
+      "source_sha256": "1733b62b2241e382235824fdefba0ce7243644d9b9d34ee87ccd279cc1ddc2ff",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            after_text = _dev_apply_virtual_change(live_text, action)\n            if staged_target_reconciled and disk_bytes is not None and after_text.encode(\"utf-8\") != disk_bytes:\n                raise SemanticCapabilityError(\"SEMANTIC_SOURCE_SHA256_MISMATCH\")\n            virtual_files[rel_path] = after_text\n\n        built_actions.append(action)\n        if rel_path.endswith(\".py\") and rel_path not in touched_py_paths:\n            touched_py_paths.append(rel_path)\n\n    checks: list[dict[str, Any]] = []",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "            after_text = _dev_apply_virtual_change(live_text, action)\n            virtual_files[rel_path] = after_text\n\n        built_actions.append(action)\n        if rel_path.endswith(\".py\") and rel_path not in touched_py_paths:\n            touched_py_paths.append(rel_path)\n\n    # Fail-closed final target verification for staged shared-checkout reconciliation\n    # across both single-op and chained multi-op edits on the same file.\n    for rel_path, expected_disk_bytes in staged_reconciled_disk_bytes.items():\n        final_text = virtual_files.get(rel_path)\n        if final_text is None or final_text.encode(\"utf-8\") != expected_disk_bytes:\n            raise SemanticCapabilityError(\"SEMANTIC_SOURCE_SHA256_MISMATCH\")\n\n    checks: list[dict[str, Any]] = []",
+      "source_sha256": "7249b03df8ac64327f4786023964710575ed34c4ecfc5cc5f51d790f4199d9f5",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "path": "backend/tests/test_worker_m4_interoperability_agent_ingress.py",
+      "replacement": "\n\ndef test_prepared_submit_multiop_same_file_staged_reconciliation_parity(\n    tmp_path: Path, monkeypatch: pytest.MonkeyPatch\n) -> None:\n    \"\"\"Parity between PREPARED GET (live_sha_intact=True) and SUBMIT for chained multi-op\n    replace_text edits on a single file whose shared checkout already holds the final staged bytes.\n    \"\"\"\n    from modules.worker_ingress import semantic_capabilities as sc\n    from modules.worker_ingress import service as wis\n    from tools.mirror_sync import worker_agent_ingress_client as agy_client\n    from tools.mirror_sync import worker_lifecycle_recovery as lr\n\n    repo = tmp_path / \"repo\"\n    qroot = repo / \".git\" / \"universal-worker-queue\"\n    target_rel = \"backend/modules/catalogos/multiop_reconcile_sample.py\"\n    test_rel = \"backend/tests/test_worker_m4_interoperability_agent_ingress.py\"\n\n    (repo / \"backend/modules/catalogos\").mkdir(parents=True)\n    (repo / \"backend/tests\").mkdir(parents=True)\n    initial_text = (\n        '\"\"\"Multi-op staged reconciliation sample.\"\"\"\\n'\n        \"STEP_ONE = 1\\n\"\n        \"STEP_TWO = 2\\n\"\n        \"STEP_THREE = 3\\n\"\n    )\n    (repo / target_rel).write_text(initial_text, encoding=\"utf-8\")\n    (repo / test_rel).write_text(\"def test_placeholder():\\n    assert True\\n\", encoding=\"utf-8\")\n\n    subprocess.run([\"git\", \"init\", \"-b\", \"Edarsahub_Desarrollo\", str(repo)], check=True, capture_output=True)\n    subprocess.run([\"git\", \"-C\", str(repo), \"config\", \"user.email\", \"test@edarsa.com.mx\"], check=True)\n    subprocess.run([\"git\", \"-C\", str(repo), \"config\", \"user.name\", \"Test\"], check=True)\n    subprocess.run([\"git\", \"-C\", str(repo), \"add\", target_rel, test_rel], check=True)\n    subprocess.run([\"git\", \"-C\", str(repo), \"commit\", \"-m\", \"base\"], check=True, capture_output=True)\n    head_sha = subprocess.check_output([\"git\", \"-C\", str(repo), \"rev-parse\", \"HEAD\"], text=True).strip()\n\n    # Build 3 chained replace_text ops on the SAME file with exact sequential source_sha256\n    step1_text = initial_text.replace(\"STEP_ONE = 1\", \"STEP_ONE = 10\", 1)\n    step2_text = step1_text.replace(\"STEP_TWO = 2\", \"STEP_TWO = 20\", 1)\n    final_text = step2_text.replace(\"STEP_THREE = 3\", \"STEP_THREE = 30\", 1)\n\n    sha0 = hashlib.sha256(initial_text.encode(\"utf-8\")).hexdigest()\n    sha1 = hashlib.sha256(step1_text.encode(\"utf-8\")).hexdigest()\n    sha2 = hashlib.sha256(step2_text.encode(\"utf-8\")).hexdigest()\n    sha_final = hashlib.sha256(final_text.encode(\"utf-8\")).hexdigest()\n\n    change_spec = [\n        {\n            \"operation\": \"replace_text\",\n            \"path\": target_rel,\n            \"source_sha256\": sha0,\n            \"old_text\": \"STEP_ONE = 1\",\n            \"replacement\": \"STEP_ONE = 10\",\n            \"expected_occurrences\": 1,\n        },\n        {\n            \"operation\": \"replace_text\",\n            \"path\": target_rel,\n            \"source_sha256\": sha1,\n            \"old_text\": \"STEP_TWO = 2\",\n            \"replacement\": \"STEP_TWO = 20\",\n            \"expected_occurrences\": 1,\n        },\n        {\n            \"operation\": \"replace_text\",\n            \"path\": target_rel,\n            \"source_sha256\": sha2,\n            \"old_text\": \"STEP_THREE = 3\",\n            \"replacement\": \"STEP_THREE = 30\",\n            \"expected_occurrences\": 1,\n        },\n    ]\n\n    # Stage exact final target bytes in the shared checkout (HEAD still holds initial_text)\n    (repo / target_rel).write_text(final_text, encoding=\"utf-8\")\n\n    monkeypatch.setattr(sc, \"_DEV_REPO_ROOT\", repo)\n    monkeypatch.setattr(wis, \"REPO_ROOT\", repo)\n    monkeypatch.setattr(wis, \"STATE_ROOT\", qroot)\n\n    actor = {\n        \"usuario_id\": 8,\n        \"email\": \"ricardo@edarsa.com.mx\",\n        \"role_code\": \"SUPERADMIN\",\n        \"permissions\": [\"RBAC_ADMIN\", \"WORKER_ADMIN\"],\n        \"scopes\": [\"worker:status\", \"worker:submit\"],\n    }\n    monkeypatch.setattr(lr, \"_validate_authorized_actor_identity\", lambda _u, identity_resolver=None: dict(actor))\n    monkeypatch.setattr(wis, \"_assert_mutation_rbac\", lambda _u: None)\n\n    prep_req = {\n        \"objective\": \"Multi-op staged reconciliation parity test\",\n        \"bounded_context\": \"MASTER_DATA\",\n        \"mode\": \"MUTATION\",\n        \"capability\": \"PREPARED_CHANGE_LIFECYCLE\",\n        \"constraints\": {\n            \"action\": \"PREPARE\",\n            \"request_key\": \"MULTIOP-RECONCILE-PARITY-V1\",\n            \"base_head_sha\": head_sha,\n            \"ttl_minutes\": 120,\n            \"rollback_plan\": \"Revert single commit on Edarsahub_Desarrollo; never touch Production.\",\n            \"verification_tests\": [test_rel],\n            \"change_spec\": change_spec,\n        },\n    }\n    prep = lr.register_prepared_change_package(\n        prep_req,\n        current_user=actor,\n        state_root=qroot,\n        repo_root=repo,\n    )\n    assert prep[\"after_sha256\"][target_rel] == sha_final\n\n    fetched = lr.get_prepared_change_package(\n        prep[\"prepared_id\"],\n        current_user=actor,\n        domain=\"MASTER_DATA\",\n        state_root=qroot,\n        repo_root=repo,\n    )\n    assert fetched[\"live_sha_intact\"] is True\n\n    # Materialize exact gate authorization bound to HEAD source_sha256\n    auth_ref = \"GO-MULTIOP-RECONCILE-R1\"\n    mat = lr.materialize_gate_authorization(\n        gate_id=\"MULTIOP-RECONCILE-R1\",\n        authorization_id=auth_ref,\n        granted_by=actor[\"email\"],\n        domains=[\"MASTER_DATA\"],\n        allowed_paths=[target_rel],\n        authorization_classes=[\"DEVELOPMENT_MUTATION\"],\n        base_head_sha=head_sha,\n        state_root=qroot,\n        production_allowed=False,\n    )\n    auth_path = Path(mat[\"authorization_path\"])\n    auth_doc = json.loads(auth_path.read_text(encoding=\"utf-8\"))\n    auth_doc[\"authorized_operations\"] = [\"replace_text\"]\n    auth_doc[\"source_sha256\"] = {target_rel: sha0}\n    auth_path.write_text(json.dumps(auth_doc, indent=2), encoding=\"utf-8\")\n\n    # 1. Positive: SUBMIT preflight + build_semantic_job succeed on 3-op chained edits\n    submit_payload = agy_client.build_prepared_submit_payload(\n        domain=\"MASTER_DATA\",\n        prepared_id=prep[\"prepared_id\"],\n        package_sha256=prep[\"package_sha256\"],\n        authorization_ref=auth_ref,\n    )\n    pf_ok = wis.preflight_semantic_objective(\n        submit_payload,\n        current_user=actor,\n        enforce_runtime_convergence=False,\n    )\n    assert pf_ok[\"ok\"] is True, pf_ok\n\n    expanded = {\n        \"objective\": \"Multi-op staged reconciliation parity test\",\n        \"bounded_context\": \"MASTER_DATA\",\n        \"mode\": \"MUTATION\",\n        \"capability\": \"DEVELOPMENT_MUTATION_BOUNDED\",\n        \"constraints\": {\n            \"authorization_ref\": auth_ref,\n            \"change_spec\": change_spec,\n            \"verification_tests\": [test_rel],\n        },\n    }\n    built = wis.build_semantic_job(expanded, current_user=actor)\n    assert len(built[\"actions\"]) == 3\n    assert [a[\"source_sha256\"] for a in built[\"actions\"]] == [sha0, sha1, sha2]\n\n    # 2. Negative: partial staged disk (after op 1 only, not final op 3) fails closed\n    (repo / target_rel).write_text(step1_text, encoding=\"utf-8\")\n    with pytest.raises(wis.WorkerIngressError, match=\"SEMANTIC_SOURCE_SHA256_MISMATCH\"):\n        wis.build_semantic_job(expanded, current_user=actor)\n\n    # 3. Negative: unrelated dirty drift on disk fails closed\n    (repo / target_rel).write_text(final_text + \"# UNRELATED_DRIFT\\n\", encoding=\"utf-8\")\n    with pytest.raises(wis.WorkerIngressError, match=\"SEMANTIC_SOURCE_SHA256_MISMATCH\"):\n        wis.build_semantic_job(expanded, current_user=actor)\n\n    # 4. Negative: tampered intermediate source_sha256 on op 2 fails closed even with exact final disk\n    (repo / target_rel).write_text(final_text, encoding=\"utf-8\")\n    bad_chain = [dict(c) for c in change_spec]\n    bad_chain[1][\"source_sha256\"] = \"0\" * 64\n    bad_expanded = {\n        **expanded,\n        \"constraints\": {\n            **expanded[\"constraints\"],\n            \"change_spec\": bad_chain,\n        },\n    }\n    with pytest.raises(wis.WorkerIngressError, match=\"SEMANTIC_SOURCE_SHA256_MISMATCH\"):\n        wis.build_semantic_job(bad_expanded, current_user=actor)\n",
+      "source_sha256": "971a98a5cb34fcbc0395d4235a12eddc8d15e38c7eec7e5de755dfad35d1d0c1",
+      "type": "append_once"
+    }
+  ],
+  "authorization_ref": "GO-WK70-PREPARED-SUBMIT-MULTIOP-RECONCILE-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_worker_m4_interoperability_agent_ingress.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_aap07_prepared_change_and_reservations.py",
+        "backend/tests/test_worker_aap08a_administrative_authorization.py",
+        "backend/tests/test_worker_contract_stabilization_preflight.py",
+        "backend/tests/test_worker_m4_interoperability_agent_ingress.py",
+        "backend/tests/test_worker_mcp_dev_ingress_gate_b.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-4EFBFAD63CC17E34E5FE17AD",
+  "mode": "MUTATION",
+  "objective": "WK70 reconciliacion PREPARED vs SUBMIT para modificaciones acumuladas sobre un mismo archivo: diferir la verificacion fail-closed de staged_target_reconciled en semantic_capabilities.py al estado final tras aplicar toda la cadena de operaciones de cada archivo (preservando la validacion exacta de cada source_sha256 intermedio y rechazando cualquier drift ajeno con SEMANTIC_SOURCE_SHA256_MISMATCH) y agregar pruebas positivas y negativas de regresion para desbloquear el SUBMIT canonico de PREP-WORKER_INGRESS-2176564E8099 sin descartar cambios compartidos ni repetir consentimientos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_INGRESS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_INGRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
