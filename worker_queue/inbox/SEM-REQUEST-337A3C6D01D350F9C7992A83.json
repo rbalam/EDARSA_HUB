@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/modules/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "LOGISTICS",
+          "logistica",
+          "multimodal",
+          "warehouse",
+          "shipment",
+          "carrier",
+          "tenant_id",
+          "idempotency",
+          "rollback",
+          "concurrency"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-337A3C6D01D350F9C7992A83",
+  "mode": "READ_ONLY",
+  "objective": "Auditoría independiente READ_ONLY del contrato técnico del dominio LOGISTICS para complementar el diagnóstico M4 certificado sin repetirlo. Inspeccionar únicamente contratos, módulos y pruebas existentes relacionados con logística multimodal, almacenes, transporte, aislamiento multiempresa, idempotencia, concurrencia y rollback. Identificar evidencia verificable, brechas P0/P1, ownership por bounded context y pruebas existentes; diferenciar implementado, parcial, ausente y no verificable. Reutilizar componentes canónicos; no crear archivos, no modificar SQL, no ejecutar DDL, no realizar escrituras y no tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "LOGISTICS",
+    "conflict_domains": [
+      "LOGISTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
