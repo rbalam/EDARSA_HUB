@@ -1,0 +1,80 @@
+{
+  "base_sha": "27615c64d001d61414210af79869ce9345f63c34",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-09T05:08:03Z",
+  "execution_base_sha": "27615c64d001d61414210af79869ce9345f63c34",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-CE1E5CE2B0C5214AC4E2AC1B",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-09T05:08:13Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [
+          "check_failed:pytest"
+        ],
+        "certification": "NOT_CERTIFIED",
+        "evidence_availability": {
+          "autonomous_engineering_evidence": "NOT_APPLICABLE",
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "qa_stress_evidence": "NOT_APPLICABLE",
+          "repository_contract_evidence": "NOT_APPLICABLE",
+          "sql_readonly_evidence": "NOT_APPLICABLE",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "FAILED_RESULT_NO_STRUCTURED_EVIDENCE",
+        "evidence_truncated": false,
+        "failed_checks": [
+          {
+            "assertion_lines": [
+              "E   AssertionError: validate_enterprise_navigation failed:",
+              "E     ENTERPRISE_NAVIGATION_GUARDIAN=FAIL",
+              "E     ERROR=NEW_TAB_WITHOUT_ENTERPRISE_ID:frontend/src/components/finanzas/FinanzasTesoreriaCxP.jsx|tab|1",
+              "E   assert 1 == 0",
+              "E    +  where 1 = CompletedProcess(args=['node', '/tmp/edarsahub-worker-jobs/SEM-REQUEST-D6D23388AA9CAC6274727250/frontend/scripts/valid..._GUARDIAN=FAIL\\nERROR=NEW_TAB_WITHOUT_ENTERPRISE_ID:frontend/src/components/finanzas/FinanzasTesoreriaCxP.jsx|tab|1\\n').returncode",
+              "FAILED tests/test_catalogo_ampliado_nestor_v1.py::test_enterprise_navigation_and_tab_registry_contracts"
+            ],
+            "output": "============================= test session starts ==============================\nplatform linux -- Python 3.11.18, pytest-9.0.2, pluggy-1.6.0\nrootdir: /tmp/edarsahub-worker-jobs/SEM-REQUEST-D6D23388AA9CAC6274727250/backend\nconfigfile: pytest.ini\nplugins: asyncio-1.4.0, anyio-4.12.1\nasyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function\ncollected 62 items\n\ntests/test_catalogo_ampliado_backend_gate4.py .....                      [  8%]\ntests/test_catalogo_ampliado_frontend_gate5_contract.py .....            [ 16%]\ntests/test_catalogo_ampliado_gate2_ddl_contract.py ......                [ 25%]\ntests/test_catalogo_ampliado_gate6_contract.py .                         [ 27%]\ntests/test_catalogo_ampliado_gate6_runtime.py .                          [ 29%]\ntests/test_catalogo_ampliado_gate8c_alerts.py ....                       [ 35%]\ntests/test_catalogo_ampliado_gate8d_scheduler.py ...                     [ 40%]\ntests/test_catalogo_ampliado_gate8f_external_delivery.py ...             [ 45%]\ntests/test_catalogo_ampliado_gate8h_b_canary.py ......                   [ 54%]\ntests/test_catalogo_ampliado_gate8h_b_h2_atomic_queue_contract.py ...... [ 64%]\n....                                                                     [ 70%]\ntests/test_catalogo_ampliado_gate8h_b_h2_sandbox_contract.py ........... [ 88%]\n..                                                                       [ 91%]\ntests/test_catalogo_ampliado_nestor_v1.py ....F                          [100%]\n\n=================================== FAILURES ===================================\n____________ test_enterprise_navigation_and_tab_registry_contracts _____________\ntests/test_catalogo_ampliado_nestor_v1.py:238: in test_enterprise_navigation_and_tab_registry_contracts\n    assert proc.returncode == 0, f\"validate_enterprise_navigation failed: {proc.stdout}\\n{proc.stderr}\"\nE   AssertionError: validate_enterprise_navigation failed: \nE     ENTERPRISE_NAVIGATION_GUARDIAN=FAIL\nE     ERROR=NEW_TAB_WITHOUT_ENTERPRISE_ID:frontend/src/components/finanzas/FinanzasTesoreriaCxP.jsx|tab|1\nE     \nE   assert 1 == 0\nE    +  where 1 = CompletedProcess(args=['node', '/tmp/edarsahub-worker-jobs/SEM-REQUEST-D6D23388AA9CAC6274727250/frontend/scripts/valid..._GUARDIAN=FAIL\\nERROR=NEW_TAB_WITHOUT_ENTERPRISE_ID:frontend/src/components/finanzas/FinanzasTesoreriaCxP.jsx|tab|1\\n').returncode\n=============================== warnings summary ===============================\n../../../../root/.venv/lib/python3.11/site-packages/starlette/formparsers.py:12\n  /root/.venv/lib/python3.11/site-packages/starlette/formparsers.py:12: PendingDeprecationWarning: Please use `import python_multipart` instead.\n    import multipart\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED tests/test_catalogo_ampliado_nestor_v1.py::test_enterprise_navigation_and_tab_registry_contracts\n=================== 1 failed, 61 passed, 1 warning in 1.54s ====================",
+            "returncode": 1,
+            "status": "FAIL",
+            "type": "pytest"
+          }
+        ],
+        "files_changed": [
+          "backend/modules/catalogo_ampliado/document_service.py",
+          "backend/modules/catalogo_ampliado/repository.py",
+          "backend/modules/catalogo_ampliado/routes.py",
+          "backend/modules/catalogo_ampliado/schemas.py",
+          "backend/tests/test_catalogo_ampliado_nestor_v1.py",
+          "frontend/src/config/enterpriseNavigationRegistry.json",
+          "frontend/src/config/enterpriseTabRegistry.json",
+          "frontend/src/pages/catalogo-ampliado/CatalogoAmpliadoDashboard.jsx",
+          "frontend/src/services/catalogoAmpliadoApi.js"
+        ],
+        "percent_complete": 80,
+        "production_touched": false,
+        "quality_gate": "FAIL",
+        "result_status": "GIT_TESTS_FAILED",
+        "source_completed_at_utc": "2026-12-09T04:52:58Z",
+        "source_job_id": "SEM-REQUEST-D6D23388AA9CAC6274727250",
+        "source_terminal": true,
+        "tests": "FAIL"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-09T05:08:03Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
