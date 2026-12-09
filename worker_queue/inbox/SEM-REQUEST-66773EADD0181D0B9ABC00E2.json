@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "inventarios",
+          "workflow",
+          "justificacion",
+          "diferencias",
+          "descargar_pdf",
+          "descargar_excel",
+          "OperativoDashboard",
+          "reportes",
+          "Tareas_Inventario",
+          "OPERACIONES_VER"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-66773EADD0181D0B9ABC00E2",
+  "mode": "READ_ONLY",
+  "objective": "Inventario READ_ONLY de pruebas específicas del menú y flujo INVENTARIOS_FISICOS: localizar suites que cubran integración del menú, OperativoDashboard, análisis de diferencias, exportación PDF/Excel, historial documental, registro/verificación de justificaciones, tareas y estados de workflow. Diferenciar pruebas herméticas, contratos, integración con SQL y pruebas que solo son referencias/fixtures. Reutilizar las suites certificadas existentes y no ejecutar pruebas generales ni duplicar cobertura. No modificar archivos ni datos, no tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INVENTARIOS_FISICOS",
+    "conflict_domains": [
+      "INVENTARIOS_FISICOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
