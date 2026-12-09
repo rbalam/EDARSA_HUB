@@ -1,0 +1,387 @@
+{
+  "base_sha": "16d6415e4ce659637f4b744a960489c9f7d01201",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-09T22:22:20Z",
+  "execution_base_sha": "16d6415e4ce659637f4b744a960489c9f7d01201",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-CD14DACABD778C70ED0C6D38",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-09T22:22:24Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.core.communications",
+            "connections": [],
+            "file_sha256": "f89fbaaab5b65e01feb719c2a770ef15309613c584d3cea4f94d6ce64f7c87c8",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "dispatcher"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "dispatcher",
+              "notification",
+              "unidad"
+            ],
+            "path": "backend/core/communications/dispatcher/__init__.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "f89fbaaab5b65e01feb719c2a770ef15309613c584d3cea4f94d6ce64f7c87c8",
+            "size_bytes": 304,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.core.communications",
+            "connections": [],
+            "file_sha256": "5ea990128c8c240cc5129eebb5b29dcfe3b345c383ef7afcf9739328fdb0625d",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.mongo_stub",
+              "core.unidades_service",
+              "datetime",
+              "logging",
+              "notifications.dedup",
+              "notifications.repository",
+              "notifications.schemas",
+              "providers.base",
+              "providers.email_smtp_provider",
+              "providers.mock_provider",
+              "providers.twilio_provider",
+              "templates.template_service",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [
+              "sap",
+              "twilio"
+            ],
+            "matched_terms": [
+              "dispatcher",
+              "notification",
+              "retry",
+              "unidad"
+            ],
+            "path": "backend/core/communications/dispatcher/dispatcher.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "5ea990128c8c240cc5129eebb5b29dcfe3b345c383ef7afcf9739328fdb0625d",
+            "size_bytes": 20443,
+            "symbols": [
+              "NotificationDispatcher",
+              "__init__",
+              "_check_is_stub",
+              "_log_notification",
+              "_process_item",
+              "_schedule_retry",
+              "enqueue",
+              "get_dispatcher",
+              "get_provider",
+              "get_providers_status",
+              "initialize_providers",
+              "process_queue",
+              "reset_dispatcher",
+              "send_immediate"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.core.scheduler",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "d64d7b1c19e24bea3b3eefd3eb3f3eba00d49359e671e7d773bb18311769c8a5",
+            "helpers": [],
+            "imports": [
+              "base_job",
+              "config",
+              "core.communications.dispatcher.dispatcher",
+              "core.sql_first.db",
+              "datetime",
+              "logging",
+              "pytz",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "dispatcher",
+              "notification",
+              "operativo_notificaciones_queue"
+            ],
+            "path": "backend/core/scheduler/jobs/notifications_job.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "d64d7b1c19e24bea3b3eefd3eb3f3eba00d49359e671e7d773bb18311769c8a5",
+            "size_bytes": 5418,
+            "symbols": [
+              "NotificationsDispatcherJob",
+              "_is_sql_queue_available",
+              "_is_within_allowed_hours",
+              "create_notifications_job",
+              "execute"
+            ],
+            "tables_referenced": [
+              "Operativo_Notificaciones_Queue"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.core.scheduler",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "bc84763f929e5cc5bbb87f9a7bcf02b6bb23933ef6dd0fee20909c7d2ae9323f",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "core.sql_first.db",
+              "datetime",
+              "json",
+              "logging",
+              "pydantic",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "scheduler_bitacorajobs"
+            ],
+            "path": "backend/core/scheduler/job_logger.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler",
+              "scheduler_manager"
+            ],
+            "sha256": "bc84763f929e5cc5bbb87f9a7bcf02b6bb23933ef6dd0fee20909c7d2ae9323f",
+            "size_bytes": 11671,
+            "symbols": [
+              "Config",
+              "JobExecutionLog",
+              "JobLogger",
+              "__init__",
+              "_ensure_indexes_noop",
+              "_insert_bitacora",
+              "_is_success_status",
+              "_log_execution_compat",
+              "cleanup_old_logs",
+              "finish_execution",
+              "get_job_logger",
+              "get_last_execution",
+              "get_logs",
+              "get_stats",
+              "log_skipped",
+              "start_execution"
+            ],
+            "tables_referenced": [
+              "Scheduler_BitacoraJobs"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [],
+            "file_sha256": "bc64614692715b5bdaea92cdca3a22233dc47ee3599e378064c170a6207c7522",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "datetime",
+              "email_service",
+              "logging",
+              "repositories.sql_base_repository",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "notification",
+              "unidad"
+            ],
+            "path": "backend/modules/fase2_operativo/services/notification_service.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "bc64614692715b5bdaea92cdca3a22233dc47ee3599e378064c170a6207c7522",
+            "size_bytes": 27373,
+            "symbols": [
+              "NotificationService",
+              "__init__",
+              "_generar_html_cargo_aplicado",
+              "_generar_html_tarea_asignada",
+              "_generar_html_tarea_vencida",
+              "_generar_html_workflow_creado",
+              "_registrar_notificacion",
+              "get_notification_service",
+              "notificar_cargo_aplicado",
+              "notificar_tarea_asignada",
+              "notificar_tarea_vencida",
+              "notificar_workflow_creado",
+              "registrar_evento_workflow"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "8a025da3b3f61c78a9233f1e6d2440560f02d96acdee8e16c31215ee2b5f28ac",
+            "helpers": [],
+            "imports": [
+              "modules.catalogo_ampliado",
+              "pathlib"
+            ],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "dispatcher",
+              "empresa",
+              "idempotent",
+              "notification"
+            ],
+            "path": "backend/tests/test_catalogo_ampliado_gate8c_alerts.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/empresas/{empresa_id}/alertas/eventos"
+            ],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "8a025da3b3f61c78a9233f1e6d2440560f02d96acdee8e16c31215ee2b5f28ac",
+            "size_bytes": 2641,
+            "symbols": [
+              "DummyRepo",
+              "ensure_canonical_task_for_alert",
+              "list_due_alert_events",
+              "test_dispatcher_reuses_sistema_tareas_and_delegates_external_delivery",
+              "test_no_parallel_schema_or_scheduler_and_admin_events_route_is_rbac_guarded",
+              "test_planner_is_sql_idempotent_and_uses_existing_event_unique_shape",
+              "test_service_dispatches_task_and_delegates_external"
+            ],
+            "tables_referenced": [
+              "Gobierno_AlertaEvento",
+              "Sistema_Tareas"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "52bc1febf90ac97275029de15eb5a61900b96f0610571d3be18007008c277660",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "importlib.util",
+              "pathlib",
+              "pytest",
+              "sys"
+            ],
+            "integrations": [
+              "sap",
+              "twilio"
+            ],
+            "matched_terms": [
+              "atomic",
+              "empresa",
+              "idempotent",
+              "no_dispatch",
+              "notification",
+              "operativo_notificaciones_queue",
+              "tenant"
+            ],
+            "path": "backend/tests/test_catalogo_ampliado_gate8h_b_h2_atomic_queue_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "52bc1febf90ac97275029de15eb5a61900b96f0610571d3be18007008c277660",
+            "size_bytes": 3484,
+            "symbols": [
+              "_kwargs",
+              "mod",
+              "test_deterministic_tenant_recipient_scoped_plan_and_no_dispatch",
+              "test_h1_containment_unchanged_and_no_io_dependencies",
+              "test_invalid_plan_rejected",
+              "test_sql_batch_atomic_and_idempotent"
+            ],
+            "tables_referenced": [
+              "Operativo_Notificaciones_Queue"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "a261ccbf7fbe9babbd03a5fba29743b7d48fecbd1cd5ad2edeb44cd2294e745e",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "importlib.util",
+              "pathlib",
+              "pytest",
+              "sys"
+            ],
+            "integrations": [
+              "sap",
+              "twilio"
+            ],
+            "matched_terms": [
+              "dispatcher",
+              "empresa",
+              "notification",
+              "tenant"
+            ],
+            "path": "backend/tests/test_catalogo_ampliado_gate8h_b_h2_sandbox_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a261ccbf7fbe9babbd03a5fba29743b7d48fecbd1cd5ad2edeb44cd2294e745e",
+            "size_bytes": 3275,
+            "symbols": [
+              "_data",
+              "contract",
+              "test_fails_closed",
+              "test_h1_remains_quarantined_and_h2a_has_no_io",
+              "test_preview_is_deterministic_and_never_enables_sending",
+              "test_whatsapp_is_only_offline"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "16d6415e4ce659637f4b744a960489c9f7d01201",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 8,
+          "scanned_files": 8,
+          "skipped_sensitive": 2
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-09T22:22:19Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
