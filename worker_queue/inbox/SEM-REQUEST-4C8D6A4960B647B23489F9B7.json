@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 80,
+        "paths": [
+          "backend/tests/",
+          "frontend/src/components/recursos-humanos/",
+          "frontend/src/pages/RecursosHumanos.js",
+          "backend/modules/"
+        ],
+        "search_terms": [
+          "rh_asistencia",
+          "RhAsistencia",
+          "recursos_humanos.VALIDAR",
+          "empresa_id",
+          "sucursal_id",
+          "idempotencia",
+          "idempotency",
+          "timezone",
+          "turno"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-4C8D6A4960B647B23489F9B7",
+  "mode": "READ_ONLY",
+  "objective": "EDARSAHUB RH ASISTENCIA V1.0 — FRENTE PARALELO DE QA SINTÉTICO DIFERENCIAL para coordinación con BOS_QA_STRESS, sin duplicar auditorías certificadas ni intervenir en frente AGY SQL/PKG4. Revisar exclusivamente contratos existentes de registro/consulta/validación de asistencia en Backend tests, Frontend componente RhAsistencia y módulo RH. Identificar superficies verificables para preparar escenarios RH sintéticos específicos: SUPERADMIN/DIRECCION permiso recursos_humanos.VALIDAR, denegación ADMIN/GERENCIA/otros, aislamiento multiempresa/multisucursal, doble envío/idempotencia, concurrencia, turnos/fechas/zonas horarias, persistencia y recuperación, falsos positivos por mock frente a SQL real. Detectar los escenarios NO cubiertos por jobs previos SEM-REQUEST-0A96D314243D3AFBE55FD14C y SEM-REQUEST-EE8643F93F746AD66A0E5A2F (no reejecutarlos) y devolver rutas/contratos concretos para harness certificado G2/G7 de BOS_QA_STRESS, sin inventar pruebas, mediciones ni certificaciones. No llamar SQL operativo, no modificar código/DB/Prod, READ_ONLY y pruebas físicas pendientes de autorización y acreditación SQL QA; registrar evidencia job y compartir hallazgos con handoff existente HO-BOSQASTRESS-RH-920CA97D0946D706 cuando exista resultado.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "RH",
+    "conflict_domains": [
+      "RH"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
