@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 24,
+        "paths": [
+          "backend/modules/crm/comercial_service.py",
+          "backend/modules/catalogo_ampliado/",
+          "backend/core/rbac_sql/",
+          "backend/modules/finanzas/cuentas_por_pagar.py"
+        ],
+        "search_terms": [
+          "AUT_PROVEEDOR_ALTA",
+          "DIRECTOR_GENERAL",
+          "Gobierno_RolCorporativoCatalogo",
+          "Gobierno_PersonaEmpresaRol",
+          "Usuario_MatrizAutorizacion",
+          "sp_Usuario_CrearAutorizacion"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-092E897B533760A1524B78D9",
+  "mode": "READ_ONLY",
+  "objective": "Resolver evidencia faltante del handoff HO-INTEGRACIONES-SECRBAC-26DA0A4611E88272: localizar contrato de facultad Director General para alta de proveedores y nombramiento vigente por empresa. Reutilizar resultado SEC_RBAC certificado SEM-REQUEST-F629D42D0668F00F3B77DE4A. Solo lectura de contratos existentes, no conceder permisos ni modificar código, SQL o Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
