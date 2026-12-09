@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 15,
+        "paths": [
+          "backend/modules/tablajeria/fase6_service.py",
+          "backend/modules/tablajeria/schemas.py",
+          "backend/modules/tablajeria/sync_service.py"
+        ],
+        "search_terms": [
+          "UnidadesService",
+          "CIENFUEGOS",
+          "ORIGEN",
+          "unidad_negocio",
+          "empresa_id",
+          "resolver",
+          "resolve"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-5B8ADD8821077FD4955B3DDA",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-BOSV1QUALITY-TABLAJERIA-3069F2DCCABE36E6 BOS.V1.QUALITY->TABLAJERIA] Coordinar normalización arquitectónica V1.0 con TABLAJERIA. Evidencia terminal certificada SEM-REQUEST-2FF86350EF362A7F2956EABF del pytest fallido SEM-REQUEST-977D8E9503965E830324CB8C. Alcance candidato: backend/modules/tablajeria/fase6_service.py, schemas.py y sync_service.py. Distinguir identidad operativa de ejemplos, compatibilidad y términos de origen; preservar flujos kg/gr/pz y reglas de negocio. Verificar ownership exacto, recuperar trabajos existentes y clasificar semánticamente cada hallazgo antes de diseñar corrección atómica, pruebas y rollback. No repetir auditorías, no debilitar guardrails, no duplicar catálogos ni servicios, no ejecutar mutaciones bajo este handoff, no ampliar permisos ni tocar Producción. Devolver evidencia y plan al dominio BOS.V1.QUALITY.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "TABLAJERIA",
+    "conflict_domains": [
+      "TABLAJERIA"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
