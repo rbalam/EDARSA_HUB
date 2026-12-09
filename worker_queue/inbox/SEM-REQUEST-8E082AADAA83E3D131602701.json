@@ -1,0 +1,44 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "backend/core/pool.py",
+          "backend/modules/"
+        ],
+        "search_terms": [
+          "estelar",
+          "ESTELAR"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-8E082AADAA83E3D131602701",
+  "mode": "READ_ONLY",
+  "objective": "Inventario sanitizado de referencias y consumidores Estelar exclusivamente en rutas autorizadas, para handoff HO-ARQCOMMITS-SQLCONNECTIONS-4475B2AA8AC2B026. Solo nombres de componentes y metadatos no sensibles; no valores ni rotación.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SQL_CONNECTIONS_8OF10",
+    "conflict_domains": [
+      "SQL_CONNECTIONS_8OF10"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
