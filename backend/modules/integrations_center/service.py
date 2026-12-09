@@ -71,6 +71,8 @@ def _normalize_connection(raw: Dict, source_contract: str) -> Dict:
         "system_type": raw.get("system_type") or raw.get("tipo"),
         "system_type_normalized": raw.get("system_type_normalized"),
         "active": _bool(raw.get("activo", raw.get("active")), False),
+        "visible_en_operaciones": _bool(raw.get("visible_en_operaciones"), False),
+        "visible_en_listado": _bool(raw.get("visible_en_listado"), True),
         "visible": _bool(
             raw.get("visible_en_listado", raw.get("visible_en_operaciones")),
             True,

@@ -894,7 +894,7 @@ const Servidores = () => {
           nombre: conn.name,
           tipo_conexion: conn.connection_type,
           activo: conn.active,
-          visible_en_operaciones: conn.visible,
+          visible_en_operaciones: conn.visible_en_operaciones ?? conn.visible,
           database: conn.database_name,
           EmpresaID: conn.scope?.empresa_id,
           sucursales: conn.scope?.sucursales || []
@@ -907,7 +907,7 @@ const Servidores = () => {
           name: conn.name,
           tipo: conn.system_type,
           activo: conn.active,
-          visible_en_operaciones: conn.visible,
+          visible_en_operaciones: conn.visible_en_operaciones ?? conn.visible,
           url: conn.api_url,
           sucursales: conn.scope?.sucursales || []
         }));
