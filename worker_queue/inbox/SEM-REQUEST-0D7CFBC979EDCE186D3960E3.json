@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "include_handoff_triage": true
+      },
+      "type": "autonomous_engineering_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-0D7CFBC979EDCE186D3960E3",
+  "mode": "READ_ONLY",
+  "objective": "Diagnosticar el estado vigente del dominio LOGISTICS para continuar el GO: reconciliar los handoffs informativos no bloqueantes de Arquitectura, BOS_CERTIFICATION y mandato M4; identificar brechas verificables, ownership y siguiente Gate READ_ONLY permitido. Reutilizar toda evidencia certificada existente, no repetir auditorías, no crear capacidades paralelas, no modificar archivos ni SQL, no ejecutar DDL y no tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "LOGISTICS",
+    "conflict_domains": [
+      "LOGISTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
