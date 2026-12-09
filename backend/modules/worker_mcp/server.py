@@ -748,6 +748,8 @@ def submit_objective_tool(
     - SEC_RBAC_SQL_PERMISSION_MATRIX_READONLY (mode=READ_ONLY_SQL, bounded_context="SEC_RBAC"): constraints={}
     - SQL_READONLY_PROFILE_AUDIT (mode=READ_ONLY_SQL, any authorized domain for profile):
       constraints={"profile_code": "..."} selecting an audited HRLectura READ_ONLY SQL profile from list_capabilities.
+    - SQL_LAB_METADATA_PROFILE_AUDIT (mode=READ_ONLY_SQL, authorized domain for accredited non-production lab profile):
+      constraints={"profile_code": "..."} selecting a sealed metadata-only HRLectura lab profile bound to canonical revocable DBA accreditation and runtime identity (fail-closed until accredited).
     - WORKER_RESULT_SEMANTIC_EXTRACT (mode=READ_ONLY): constraints={"source_job_id": "..."}
     - WORKER_RESULT_DETAIL_READ (mode=READ_ONLY): constraints={"source_job_id": "..."}
     - WORKER_MAINTENANCE_HISTORY_READONLY (mode=READ_ONLY, bounded_context="WORKER_REPAIR_KNOWLEDGE_LOOP"):

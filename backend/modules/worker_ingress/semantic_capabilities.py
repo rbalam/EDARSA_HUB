@@ -1704,6 +1704,55 @@ def _capability_contract_details(code: str, meta: Mapping[str, Any]) -> dict[str
             },
         }
 
+    if code == "SQL_LAB_METADATA_PROFILE_AUDIT":
+        lab_profiles_meta = {
+            p_code: {
+                "bounded_contexts": list(prof.bounded_contexts),
+                "system_family": prof.system_family,
+                "source": prof.source,
+                "accreditation_status": (
+                    "ACCREDITED_RUNTIME_BOUND" if prof.attestation is not None else "PENDING_DBA_ACCREDITATION"
+                ),
+                "accreditation_ready": prof.attestation is not None,
+                "attestation_id": prof.attestation.attestation_id if prof.attestation else None,
+                "authorization_ref": prof.attestation.authorization_ref if prof.attestation else None,
+                "attestation_expires_at_utc": prof.attestation.expires_at_utc if prof.attestation else None,
+                "login_policy": prof.login_policy,
+                "metadata_only": prof.metadata_only,
+                "non_production_only": prof.non_production_only,
+                "query_count": len(prof.queries),
+                "description": prof.description,
+            }
+            for p_code, prof in sorted(_SQL_LAB_METADATA_PROFILES.items())
+        }
+        ownership["registered_sql_lab_metadata_profiles"] = sorted(_SQL_LAB_METADATA_PROFILES)
+        ownership["sql_lab_metadata_profiles"] = lab_profiles_meta
+        return {
+            "required_fields": list(_BASE_REQUIRED_OBJECTIVE_FIELDS),
+            "required_constraints": ["profile_code"],
+            "allowed_operations": [],
+            "formats": {"profile_code": _SQL_PROFILE_CODE_RE.pattern},
+            "limits": {
+                "arbitrary_sql_forbidden": True,
+                "business_tables_forbidden": True,
+                "metadata_only": True,
+                "non_production_only": True,
+                "runtime_identity_binding_required": True,
+                "authenticated_revocable_dba_authority_required": True,
+                "login_policy": "HRLectura",
+                "source": "SERVER",
+                "registered_profiles_count": len(_SQL_LAB_METADATA_PROFILES),
+            },
+            "ownership": ownership,
+            "safe_example": {
+                "objective": "Ejecutar perfil sellado metadata-only en laboratorio acreditado de SoftRestaurant o ManagementPro.",
+                "bounded_context": "INTEGRACIONES",
+                "mode": "READ_ONLY_SQL",
+                "capability": code,
+                "constraints": {"profile_code": "LAB_SOFTRESTAURANT_SCHEMA_METADATA_V1"},
+            },
+        }
+
     if code == "SQL_CONNECTIONS_BOOTSTRAP_READONLY":
         return {
             "required_fields": list(_BASE_REQUIRED_OBJECTIVE_FIELDS),
@@ -3884,5 +3933,220 @@ _CAPABILITY_METADATA["AUTONOMOUS_ENGINEERING_SELF_DIAGNOSE"] = {
     "bounded_context_rule": "ANY_VALID_TOKEN",
     "allowed_constraints": ("include_handoff_triage",),
     "required_constraints": (),
+    "allowed_path_roots": (),
+}
+
+
+# ---------------------------------------------------------------------------
+# Gate 1/2 R3 — Sealed Metadata-Only Lab Profiles (SoftRestaurant & ManagementPro)
+# Reuses modules.agent_harness.sql_lab_metadata_policy as single source of truth;
+# preserves SQL_PROFILE_SOURCE_MUST_BE_EDARSAHUB on SQL_READONLY_PROFILE_AUDIT.
+# ---------------------------------------------------------------------------
+from modules.agent_harness.sql_lab_metadata_policy import (
+    ALLOWED_LAB_SYSTEM_FAMILIES as _SQL_LAB_SYSTEM_FAMILIES,
+    LabIsolationAttestation,
+    LabMetadataPolicyError,
+    SEALED_LAB_CATALOG_QUERIES as _SEALED_LAB_CATALOG_QUERIES,
+    SEALED_LAB_METADATA_POLICY_CODE as _SEALED_LAB_METADATA_POLICY_CODE,
+    validate_lab_metadata_only_sql as _validate_lab_metadata_only_sql_text,
+    verify_lab_isolation_attestation as _verify_lab_isolation_attestation,
+)
+
+
+@dataclass(frozen=True)
+class SqlLabMetadataProfile:
+    """Immutable, sealed, metadata-only SQL audit profile for accredited external labs."""
+
+    profile_code: str
+    description: str
+    bounded_contexts: tuple[str, ...]
+    system_family: str
+    queries: tuple[dict[str, str], ...]
+    attestation: LabIsolationAttestation | None = None
+    source: str = "SERVER"
+    include_inactive: bool = True
+    login_policy: str = "HRLectura"
+    metadata_only: bool = True
+    non_production_only: bool = True
+    read_only: bool = True
+
+
+_SQL_LAB_METADATA_PROFILES: dict[str, SqlLabMetadataProfile] = {}
+
+
+def _validate_lab_metadata_only_query(raw_query: Mapping[str, Any]) -> dict[str, str]:
+    normalized = _validate_readonly_sql_query(raw_query)
+    try:
+        _validate_lab_metadata_only_sql_text(normalized["sql"])
+    except LabMetadataPolicyError as exc:
+        raise SemanticCapabilityError(str(exc)) from exc
+    return normalized
+
+
+def register_sql_lab_metadata_profile(
+    profile: SqlLabMetadataProfile,
+    *,
+    state_root: Path | None = None,
+) -> SqlLabMetadataProfile:
+    """Register one immutable, metadata-only, non-production lab SQL profile under HRLectura."""
+    if not isinstance(profile, SqlLabMetadataProfile):
+        raise SemanticCapabilityError("SQL_LAB_PROFILE_INVALID")
+    code = str(profile.profile_code or "").strip().upper()
+    if not _SQL_PROFILE_CODE_RE.fullmatch(code):
+        raise SemanticCapabilityError(f"SQL_LAB_PROFILE_CODE_INVALID:{code}")
+    if code in _SQL_LAB_METADATA_PROFILES or code in _SQL_READONLY_PROFILES:
+        raise SemanticCapabilityError(f"SQL_LAB_PROFILE_DUPLICATE:{code}")
+    if profile.read_only is not True:
+        raise SemanticCapabilityError("SQL_LAB_PROFILE_MUST_BE_READ_ONLY")
+    if profile.metadata_only is not True:
+        raise SemanticCapabilityError("SQL_LAB_PROFILE_MUST_BE_METADATA_ONLY")
+    if profile.non_production_only is not True:
+        raise SemanticCapabilityError("SQL_LAB_PROFILE_MUST_BE_NON_PRODUCTION")
+    if profile.include_inactive is not True:
+        raise SemanticCapabilityError("SQL_LAB_PROFILE_MUST_USE_INACTIVE_LAB_ENTRY")
+    if str(profile.source or "").strip().upper() != "SERVER":
+        raise SemanticCapabilityError("SQL_LAB_PROFILE_SOURCE_MUST_BE_SERVER")
+    if str(profile.login_policy or "").strip() != "HRLectura":
+        raise SemanticCapabilityError("SQL_LAB_PROFILE_LOGIN_MUST_BE_HRLECTURA")
+    family = str(profile.system_family or "").strip().upper()
+    if family not in _SQL_LAB_SYSTEM_FAMILIES:
+        raise SemanticCapabilityError(f"SQL_LAB_PROFILE_SYSTEM_FAMILY_INVALID:{family}")
+    if not profile.bounded_contexts:
+        raise SemanticCapabilityError("SQL_LAB_PROFILE_BOUNDED_CONTEXTS_REQUIRED")
+    clean_contexts = tuple(
+        sorted({str(c).strip().upper() for c in profile.bounded_contexts if str(c).strip()})
+    )
+    if not clean_contexts:
+        raise SemanticCapabilityError("SQL_LAB_PROFILE_BOUNDED_CONTEXTS_REQUIRED")
+    if not profile.queries or len(profile.queries) > 12:
+        raise SemanticCapabilityError("SQL_LAB_PROFILE_QUERIES_INVALID")
+
+    verified_att: LabIsolationAttestation | None = None
+    if profile.attestation is not None:
+        try:
+            verified_att = _verify_lab_isolation_attestation(
+                profile.attestation,
+                expected_system_family=family,
+                state_root=state_root,
+                verify_authority=True,
+            )
+        except LabMetadataPolicyError as exc:
+            raise SemanticCapabilityError(str(exc)) from exc
+
+    normalized_queries = tuple(_validate_lab_metadata_only_query(q) for q in profile.queries)
+    normalized = SqlLabMetadataProfile(
+        profile_code=code,
+        description=str(profile.description or "").strip()[:240],
+        bounded_contexts=clean_contexts,
+        system_family=family,
+        queries=normalized_queries,
+        attestation=verified_att,
+        source="SERVER",
+        include_inactive=True,
+        login_policy="HRLectura",
+        metadata_only=True,
+        non_production_only=True,
+        read_only=True,
+    )
+    _SQL_LAB_METADATA_PROFILES[code] = normalized
+    return normalized
+
+
+def sql_lab_metadata_profiles() -> dict[str, SqlLabMetadataProfile]:
+    return dict(_SQL_LAB_METADATA_PROFILES)
+
+
+register_sql_lab_metadata_profile(
+    SqlLabMetadataProfile(
+        profile_code="LAB_SOFTRESTAURANT_SCHEMA_METADATA_V1",
+        description=(
+            "Perfil sellado metadata-only para laboratorio aislado SoftRestaurant; "
+            "bloqueado fail-closed hasta acreditacion DBA autenticada, revocable y vinculada a identidad runtime."
+        ),
+        bounded_contexts=(
+            "INTEGRACIONES",
+            "FIN_DOCUMENT_EDITION",
+            "SQL_CONNECTIONS_8OF10",
+            "WORKER_CONTROL_PLANE",
+        ),
+        system_family="SOFTRESTAURANT",
+        attestation=None,
+        queries=_SEALED_LAB_CATALOG_QUERIES,
+    )
+)
+
+register_sql_lab_metadata_profile(
+    SqlLabMetadataProfile(
+        profile_code="LAB_MANAGEMENTPRO_SCHEMA_METADATA_V1",
+        description=(
+            "Perfil sellado metadata-only para laboratorio aislado ManagementPro; "
+            "bloqueado fail-closed hasta aprovisionamiento y acreditacion DBA autenticada y revocable."
+        ),
+        bounded_contexts=(
+            "INTEGRACIONES",
+            "SQL_CONNECTIONS_8OF10",
+            "WORKER_CONTROL_PLANE",
+        ),
+        system_family="MANAGEMENTPRO",
+        attestation=None,
+        queries=_SEALED_LAB_CATALOG_QUERIES,
+    )
+)
+
+
+def _sql_lab_metadata_profile_audit_builder(request: Mapping[str, Any]) -> dict[str, Any]:
+    context = _g3_context(request)
+    c = _g3_constraints(request, {"profile_code"})
+    raw_code = c.get("profile_code")
+    if not isinstance(raw_code, str) or not _SQL_PROFILE_CODE_RE.fullmatch(raw_code.strip().upper()):
+        raise SemanticCapabilityError("SEMANTIC_SQL_LAB_PROFILE_INVALID")
+    code = raw_code.strip().upper()
+    profile = _SQL_LAB_METADATA_PROFILES.get(code)
+    if profile is None:
+        raise SemanticCapabilityError("SEMANTIC_SQL_LAB_PROFILE_UNKNOWN")
+    if context not in profile.bounded_contexts:
+        raise SemanticCapabilityError("SEMANTIC_SQL_LAB_PROFILE_DOMAIN_FORBIDDEN")
+    try:
+        att = _verify_lab_isolation_attestation(
+            profile.attestation,
+            expected_system_family=profile.system_family,
+            verify_authority=True,
+        )
+    except LabMetadataPolicyError as exc:
+        raise SemanticCapabilityError(str(exc)) from exc
+    return {
+        "actions": [],
+        "checks": [{
+            "type": "sql_readonly_audit",
+            "source": "SERVER",
+            "server_id": att.server_id,
+            "include_inactive": True,
+            "profile_code": profile.profile_code,
+            "lab_metadata_policy": _SEALED_LAB_METADATA_POLICY_CODE,
+            "lab_attestation": att.to_dict(),
+            "queries": [
+                {
+                    "name": q["name"],
+                    "sql": q["sql"],
+                    "lab_profile_code": profile.profile_code,
+                    "lab_attestation_binding_sha256": att.binding_sha256,
+                }
+                for q in profile.queries
+            ],
+        }],
+        "scheduling": _g3_scheduling(context),
+    }
+
+
+register_capability(
+    SemanticCapability(
+        code="SQL_LAB_METADATA_PROFILE_AUDIT",
+        modes=("READ_ONLY_SQL",),
+        builder=_sql_lab_metadata_profile_audit_builder,
+    )
+)
+_CAPABILITY_METADATA["SQL_LAB_METADATA_PROFILE_AUDIT"] = {
+    "bounded_context_rule": "ANY_VALID_TOKEN",
+    "allowed_constraints": ("profile_code",),
     "allowed_path_roots": (),
 }

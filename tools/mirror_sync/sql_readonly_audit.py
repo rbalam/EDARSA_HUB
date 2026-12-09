@@ -56,7 +56,37 @@ def _query_evidence(conn, queries: list[dict[str, Any]], max_rows: int, *, targe
         evidence.append(row)
     return evidence
 
-def execute_queries(queries: list[dict[str, Any]], max_rows: int = 200, *, source: str = 'EDARSAHUB', units: list[str] | None = None, system_types: list[str] | None = None, server_id: str | None = None, include_inactive: bool = False) -> dict[str, Any]:
+def _resolve_sealed_lab_contract(
+    queries: list[dict[str, Any]],
+    *,
+    server_id_value: str,
+    include_inactive: bool,
+    lab_profile_code: str | None = None,
+    explicit_attestation: Any = None,
+    state_root: Path | None = None,
+) -> tuple[bool, Any | None]:
+    """Uniform sealed lab verifier for CLI and direct Python routes; leaves shared SERVER audits untouched."""
+    marked = [
+        q for q in queries
+        if isinstance(q, dict)
+        and (q.get('lab_profile_code') is not None or q.get('lab_attestation_binding_sha256') is not None)
+    ]
+    if explicit_attestation is None and lab_profile_code is None and not marked:
+        return False, None
+    from modules.agent_harness.sql_lab_metadata_policy import verify_sealed_lab_execution_contract
+
+    _, verified_att = verify_sealed_lab_execution_contract(
+        queries=queries,
+        server_id=server_id_value,
+        include_inactive=bool(include_inactive),
+        profile_code=lab_profile_code,
+        lab_attestation=explicit_attestation,
+        state_root=state_root,
+    )
+    return True, verified_att
+
+
+def execute_queries(queries: list[dict[str, Any]], max_rows: int = 200, *, source: str = 'EDARSAHUB', units: list[str] | None = None, system_types: list[str] | None = None, server_id: str | None = None, include_inactive: bool = False, lab_profile_code: str | None = None, lab_attestation: Any = None, operational_server_ids_override: list[str] | None = None, state_root_override: Path | None = None) -> dict[str, Any]:
     source_name = str(source or 'EDARSAHUB').strip().upper()
     unit_codes = [str(value).strip().upper() for value in (units or [])]
     requested_types = [str(value).strip().upper() for value in (system_types or [])]
@@ -82,9 +112,27 @@ def execute_queries(queries: list[dict[str, Any]], max_rows: int = 200, *, sourc
         from core.server_registry import get_server_connection_info_with_secrets
         from core.secret_manager import decrypt_secret, is_encrypted_secret
         from core.sql_first.connection_factory import get_external_sql_connection
+        sealed_lab_mode, verified_att = _resolve_sealed_lab_contract(
+            queries,
+            server_id_value=server_id_value,
+            include_inactive=bool(include_inactive),
+            lab_profile_code=lab_profile_code,
+            explicit_attestation=lab_attestation,
+            state_root=state_root_override,
+        )
         server = get_server_connection_info_with_secrets(server_id_value, include_inactive=bool(include_inactive))
         if not server:
             raise ValueError('SERVER_NOT_RESOLVED')
+        if sealed_lab_mode:
+            from modules.agent_harness.sql_lab_metadata_policy import (
+                assert_canonical_server_record_is_isolated_lab,
+                verify_lab_runtime_identity_and_privileges,
+            )
+            assert_canonical_server_record_is_isolated_lab(
+                server,
+                verified_att,
+                operational_ids=operational_server_ids_override,
+            )
         password = server.get('password')
         if not password:
             raise ValueError('SERVER_PASSWORD_NOT_CONFIGURED')
@@ -106,8 +154,11 @@ def execute_queries(queries: list[dict[str, Any]], max_rows: int = 200, *, sourc
             'database': str(server.get('database') or ''),
             'active': bool(server.get('active', False)),
         }
+        runtime_attestation = None
         conn = get_external_sql_connection(config)
         try:
+            if sealed_lab_mode:
+                runtime_attestation = verify_lab_runtime_identity_and_privileges(conn, verified_att)
             evidence = _query_evidence(conn, queries, max_rows, target=target)
             try:
                 conn.rollback()
@@ -115,13 +166,16 @@ def execute_queries(queries: list[dict[str, Any]], max_rows: int = 200, *, sourc
                 pass
         finally:
             conn.close()
-        return {
+        response_payload: dict[str, Any] = {
             'status': 'PASS',
             'mode': 'READ_ONLY_SQL',
             'connection': 'server_registry+get_external_sql_connection',
             'targets': [target],
             'evidence': evidence,
         }
+        if runtime_attestation is not None:
+            response_payload['lab_runtime_attestation'] = runtime_attestation
+        return response_payload
 
     if source_name != 'POS':
         raise ValueError('INVALID_READONLY_SOURCE')

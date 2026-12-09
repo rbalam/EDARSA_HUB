@@ -242,6 +242,15 @@ def validate_check(check: Any, index: int) -> list[str]:
         queries = check.get("queries")
         if not isinstance(queries, list) or not queries:
             return [f"{prefix}_QUERIES_REQUIRED"]
+        has_lab_markers = bool(
+            check.get("lab_metadata_policy") is not None
+            or check.get("lab_attestation") is not None
+            or any(
+                isinstance(q, dict)
+                and (q.get("lab_profile_code") is not None or q.get("lab_attestation_binding_sha256") is not None)
+                for q in queries
+            )
+        )
         for item in queries:
             if not isinstance(item, dict):
                 return [f"{prefix}_QUERY_NOT_OBJECT"]
@@ -250,6 +259,32 @@ def validate_check(check: Any, index: int) -> list[str]:
             sql = item.get("sql")
             if not isinstance(sql, str) or not sql.strip():
                 return [f"{prefix}_QUERY_SQL_REQUIRED"]
+        if has_lab_markers:
+            if source != "SERVER" or include_inactive is not True:
+                return [f"{prefix}_LAB_METADATA_REQUIRES_INACTIVE_SERVER"]
+            backend_dir = str(ROOT / "backend")
+            if backend_dir not in sys.path:
+                sys.path.insert(0, backend_dir)
+            from modules.agent_harness.sql_lab_metadata_policy import (
+                LabMetadataPolicyError,
+                SEALED_LAB_METADATA_POLICY_CODE,
+                verify_sealed_lab_execution_contract,
+            )
+
+            if str(check.get("lab_metadata_policy") or "").strip() != SEALED_LAB_METADATA_POLICY_CODE:
+                return [f"{prefix}_LAB_METADATA_POLICY_INVALID"]
+            if check.get("lab_attestation") is None:
+                return [f"{prefix}_SQL_LAB_DBA_ACCREDITATION_PENDING"]
+            try:
+                verify_sealed_lab_execution_contract(
+                    queries=queries,
+                    server_id=str(server_id or ""),
+                    include_inactive=bool(include_inactive),
+                    profile_code=str(check.get("profile_code") or "").strip().upper() or None,
+                    lab_attestation=check.get("lab_attestation"),
+                )
+            except (LabMetadataPolicyError, ValueError) as exc:
+                return [f"{prefix}_{exc}"]
     if kind == "worker_result_semantic_extract":
         request = check.get("request")
         if not isinstance(request, dict):
