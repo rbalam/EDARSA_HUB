@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "tools/mirror_sync/universal_job_dispatcher.py"
+        ],
+        "search_terms": [
+          "QA_STRESS_ISOLATED_LOAD_EXECUTE",
+          "sql_target_mode",
+          "target_env",
+          "SEMANTIC_QA_STRESS_ACTION_INVALID",
+          "isolated_load_executor"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-FC783D69EA12C1A2BBAC304F",
+  "mode": "READ_ONLY",
+  "objective": "Determinar contrato exacto del ejecutor QA existente para incorporar laboratorio Codespaces ya operativo. Inspeccionar exclusivamente registro de capacidad y dispatcher para QA_STRESS_ISOLATED_LOAD_EXECUTE, acciones permitidas, modos SQL, entornos destino, atestación de aislamiento y selección de ejecutor. Recuperar referencias de código y criterios concretos de preflight, sin realizar carga, sin acceder a SQL, sin secretos, sin producción y sin repetir diagnóstico general. Evidencia certificada previa SEM-REQUEST-D4F7E26B6C01DE85ADF3314B muestra SQL UNCONFIGURED en runtime Worker; handoff existente HO-BOSQASTRESS-WORKERCONTROLP-CF2BF58CCBA53A03.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_QA_STRESS",
+    "conflict_domains": [
+      "BOS_QA_STRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
