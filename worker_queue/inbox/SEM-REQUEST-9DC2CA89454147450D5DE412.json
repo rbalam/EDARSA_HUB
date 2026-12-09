@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "Logistica_Ordenes",
+          "Logistica_Viajes",
+          "Logistica_ViajeLegs",
+          "Logistica_Cat_ModosTransporte",
+          "ViajeLegs",
+          "logistics_leg_status",
+          "LOGISTICS_VIAJE",
+          "LOGISTICS_ORDEN"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-9DC2CA89454147450D5DE412",
+  "mode": "READ_ONLY",
+  "objective": "Auditoría READ_ONLY de precisión máxima de ownership de eventos logísticos. Buscar referencias exactas a las tablas dbo.Logistica_Ordenes, dbo.Logistica_Viajes, dbo.Logistica_ViajeLegs y a transiciones/eventos específicos de viaje y trayecto. Objetivo: identificar servicios y pruebas que realmente leen/escriben esas entidades o publican eventos derivados; excluir menciones genéricas a scheduler/notifications sin relación a LOGISTICS. Revisar backend/modules/ y backend/tests/ con resultados limitados a coincidencias exactas. No repetir auditoría amplia, no tocar SQL/archivos/Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "LOGISTICS",
+    "conflict_domains": [
+      "LOGISTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
