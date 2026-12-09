@@ -1,0 +1,65 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "profile_code": "RESERVATIONS_SCHEMA_METADATA",
+      "queries": [
+        {
+          "name": "reservations_metadata_identity",
+          "sql": "SELECT DB_NAME() AS database_name,SUSER_SNAME() AS login_name,USER_NAME() AS database_user,HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','VIEW DEFINITION') AS database_metadata_visibility"
+        },
+        {
+          "name": "reservations_metadata_objects",
+          "sql": "WITH target_objects AS (SELECT o.object_id,s.name AS schema_name,o.name AS object_name,o.type AS object_type FROM sys.objects o JOIN sys.schemas s ON s.schema_id=o.schema_id WHERE o.is_ms_shipped=0 AND o.type IN ('U','V') AND (o.name = 'Sistema_TurnosOperativosUnidad' OR LOWER(o.name) LIKE '%reserv%' OR LOWER(o.name) LIKE '%booking%' OR LOWER(o.name) LIKE '%appointment%' OR LOWER(o.name) LIKE '%cita%' OR LOWER(o.name) LIKE '%disponibilidad%' OR LOWER(o.name) LIKE '%availability%' OR LOWER(o.name) LIKE '%calendar%' OR LOWER(o.name) LIKE '%agenda%' OR LOWER(o.name) LIKE '%recurso%' OR LOWER(o.name) LIKE '%resource%' OR LOWER(o.name) LIKE '%capacidad%' OR LOWER(o.name) LIKE 'services[_]%' OR LOWER(o.name) LIKE '%turno%' OR LOWER(o.name) LIKE '%shift%' OR LOWER(o.name) LIKE '%prestador%' OR LOWER(o.name) LIKE '%provider%' OR LOWER(o.name) LIKE '%servicio%' OR LOWER(o.name) LIKE '%service%' OR LOWER(o.name) LIKE '%activo%' OR LOWER(o.name) LIKE '%asset%' OR LOWER(o.name) LIKE '%equipo%' OR LOWER(o.name) LIKE '%equipment%' OR LOWER(o.name) LIKE '%mesa%' OR LOWER(o.name) LIKE '%room%' OR LOWER(o.name) LIKE '%habitacion%' OR LOWER(o.name) LIKE '%cancha%' OR LOWER(o.name) LIKE '%evento%' OR LOWER(o.name) LIKE '%event%' OR LOWER(o.name) LIKE '%mantenimiento%' OR LOWER(o.name) LIKE '%operativo%')) SELECT schema_name,object_name,object_type,COUNT_BIG(*) OVER() AS total_rows FROM target_objects ORDER BY schema_name,object_name"
+        },
+        {
+          "name": "reservations_metadata_columns",
+          "sql": "WITH target_objects AS (SELECT o.object_id,s.name AS schema_name,o.name AS object_name,o.type AS object_type FROM sys.objects o JOIN sys.schemas s ON s.schema_id=o.schema_id WHERE o.is_ms_shipped=0 AND o.type IN ('U','V') AND (o.name = 'Sistema_TurnosOperativosUnidad' OR LOWER(o.name) LIKE '%reserv%' OR LOWER(o.name) LIKE '%booking%' OR LOWER(o.name) LIKE '%appointment%' OR LOWER(o.name) LIKE '%cita%' OR LOWER(o.name) LIKE '%disponibilidad%' OR LOWER(o.name) LIKE '%availability%' OR LOWER(o.name) LIKE '%calendar%' OR LOWER(o.name) LIKE '%agenda%' OR LOWER(o.name) LIKE '%recurso%' OR LOWER(o.name) LIKE '%resource%' OR LOWER(o.name) LIKE '%capacidad%' OR LOWER(o.name) LIKE 'services[_]%' OR LOWER(o.name) LIKE '%turno%' OR LOWER(o.name) LIKE '%shift%' OR LOWER(o.name) LIKE '%prestador%' OR LOWER(o.name) LIKE '%provider%' OR LOWER(o.name) LIKE '%servicio%' OR LOWER(o.name) LIKE '%service%' OR LOWER(o.name) LIKE '%activo%' OR LOWER(o.name) LIKE '%asset%' OR LOWER(o.name) LIKE '%equipo%' OR LOWER(o.name) LIKE '%equipment%' OR LOWER(o.name) LIKE '%mesa%' OR LOWER(o.name) LIKE '%room%' OR LOWER(o.name) LIKE '%habitacion%' OR LOWER(o.name) LIKE '%cancha%' OR LOWER(o.name) LIKE '%evento%' OR LOWER(o.name) LIKE '%event%' OR LOWER(o.name) LIKE '%mantenimiento%' OR LOWER(o.name) LIKE '%operativo%')) SELECT o.schema_name,o.object_name,c.column_id,c.name AS column_name,ty.name AS type_name,c.max_length,c.precision,c.scale,c.is_nullable,COUNT_BIG(*) OVER() AS total_rows FROM target_objects o JOIN sys.columns c ON c.object_id=o.object_id JOIN sys.types ty ON ty.user_type_id=c.user_type_id ORDER BY o.schema_name,o.object_name,c.column_id"
+        },
+        {
+          "name": "reservations_metadata_indexes",
+          "sql": "WITH target_objects AS (SELECT o.object_id,s.name AS schema_name,o.name AS object_name,o.type AS object_type FROM sys.objects o JOIN sys.schemas s ON s.schema_id=o.schema_id WHERE o.is_ms_shipped=0 AND o.type IN ('U','V') AND (o.name = 'Sistema_TurnosOperativosUnidad' OR LOWER(o.name) LIKE '%reserv%' OR LOWER(o.name) LIKE '%booking%' OR LOWER(o.name) LIKE '%appointment%' OR LOWER(o.name) LIKE '%cita%' OR LOWER(o.name) LIKE '%disponibilidad%' OR LOWER(o.name) LIKE '%availability%' OR LOWER(o.name) LIKE '%calendar%' OR LOWER(o.name) LIKE '%agenda%' OR LOWER(o.name) LIKE '%recurso%' OR LOWER(o.name) LIKE '%resource%' OR LOWER(o.name) LIKE '%capacidad%' OR LOWER(o.name) LIKE 'services[_]%' OR LOWER(o.name) LIKE '%turno%' OR LOWER(o.name) LIKE '%shift%' OR LOWER(o.name) LIKE '%prestador%' OR LOWER(o.name) LIKE '%provider%' OR LOWER(o.name) LIKE '%servicio%' OR LOWER(o.name) LIKE '%service%' OR LOWER(o.name) LIKE '%activo%' OR LOWER(o.name) LIKE '%asset%' OR LOWER(o.name) LIKE '%equipo%' OR LOWER(o.name) LIKE '%equipment%' OR LOWER(o.name) LIKE '%mesa%' OR LOWER(o.name) LIKE '%room%' OR LOWER(o.name) LIKE '%habitacion%' OR LOWER(o.name) LIKE '%cancha%' OR LOWER(o.name) LIKE '%evento%' OR LOWER(o.name) LIKE '%event%' OR LOWER(o.name) LIKE '%mantenimiento%' OR LOWER(o.name) LIKE '%operativo%')) SELECT o.schema_name,o.object_name,i.name AS index_name,i.is_unique,i.is_primary_key,i.is_unique_constraint,i.is_disabled,ic.key_ordinal,ic.index_column_id,ic.is_included_column,c.name AS column_name,COUNT_BIG(*) OVER() AS total_rows FROM target_objects o JOIN sys.indexes i ON i.object_id=o.object_id JOIN sys.index_columns ic ON ic.object_id=i.object_id AND ic.index_id=i.index_id JOIN sys.columns c ON c.object_id=ic.object_id AND c.column_id=ic.column_id ORDER BY o.schema_name,o.object_name,i.index_id,ic.index_column_id"
+        },
+        {
+          "name": "reservations_metadata_relationships",
+          "sql": "WITH target_objects AS (SELECT o.object_id,s.name AS schema_name,o.name AS object_name,o.type AS object_type FROM sys.objects o JOIN sys.schemas s ON s.schema_id=o.schema_id WHERE o.is_ms_shipped=0 AND o.type IN ('U','V') AND (o.name = 'Sistema_TurnosOperativosUnidad' OR LOWER(o.name) LIKE '%reserv%' OR LOWER(o.name) LIKE '%booking%' OR LOWER(o.name) LIKE '%appointment%' OR LOWER(o.name) LIKE '%cita%' OR LOWER(o.name) LIKE '%disponibilidad%' OR LOWER(o.name) LIKE '%availability%' OR LOWER(o.name) LIKE '%calendar%' OR LOWER(o.name) LIKE '%agenda%' OR LOWER(o.name) LIKE '%recurso%' OR LOWER(o.name) LIKE '%resource%' OR LOWER(o.name) LIKE '%capacidad%' OR LOWER(o.name) LIKE 'services[_]%' OR LOWER(o.name) LIKE '%turno%' OR LOWER(o.name) LIKE '%shift%' OR LOWER(o.name) LIKE '%prestador%' OR LOWER(o.name) LIKE '%provider%' OR LOWER(o.name) LIKE '%servicio%' OR LOWER(o.name) LIKE '%service%' OR LOWER(o.name) LIKE '%activo%' OR LOWER(o.name) LIKE '%asset%' OR LOWER(o.name) LIKE '%equipo%' OR LOWER(o.name) LIKE '%equipment%' OR LOWER(o.name) LIKE '%mesa%' OR LOWER(o.name) LIKE '%room%' OR LOWER(o.name) LIKE '%habitacion%' OR LOWER(o.name) LIKE '%cancha%' OR LOWER(o.name) LIKE '%evento%' OR LOWER(o.name) LIKE '%event%' OR LOWER(o.name) LIKE '%mantenimiento%' OR LOWER(o.name) LIKE '%operativo%')) SELECT o.schema_name,o.object_name,fk.name AS fk_name,fk.is_disabled,fk.is_not_trusted,fkc.constraint_column_id,pc.name AS column_name,rs.name AS referenced_schema,ro.name AS referenced_object,rc.name AS referenced_column,COUNT_BIG(*) OVER() AS total_rows FROM target_objects o JOIN sys.foreign_keys fk ON fk.parent_object_id=o.object_id JOIN sys.foreign_key_columns fkc ON fkc.constraint_object_id=fk.object_id JOIN sys.columns pc ON pc.object_id=o.object_id AND pc.column_id=fkc.parent_column_id JOIN sys.objects ro ON ro.object_id=fkc.referenced_object_id JOIN sys.schemas rs ON rs.schema_id=ro.schema_id JOIN sys.columns rc ON rc.object_id=ro.object_id AND rc.column_id=fkc.referenced_column_id ORDER BY o.schema_name,o.object_name,fk.name,fkc.constraint_column_id"
+        },
+        {
+          "name": "reservations_metadata_checks",
+          "sql": "WITH target_objects AS (SELECT o.object_id,s.name AS schema_name,o.name AS object_name,o.type AS object_type FROM sys.objects o JOIN sys.schemas s ON s.schema_id=o.schema_id WHERE o.is_ms_shipped=0 AND o.type IN ('U','V') AND (o.name = 'Sistema_TurnosOperativosUnidad' OR LOWER(o.name) LIKE '%reserv%' OR LOWER(o.name) LIKE '%booking%' OR LOWER(o.name) LIKE '%appointment%' OR LOWER(o.name) LIKE '%cita%' OR LOWER(o.name) LIKE '%disponibilidad%' OR LOWER(o.name) LIKE '%availability%' OR LOWER(o.name) LIKE '%calendar%' OR LOWER(o.name) LIKE '%agenda%' OR LOWER(o.name) LIKE '%recurso%' OR LOWER(o.name) LIKE '%resource%' OR LOWER(o.name) LIKE '%capacidad%' OR LOWER(o.name) LIKE 'services[_]%' OR LOWER(o.name) LIKE '%turno%' OR LOWER(o.name) LIKE '%shift%' OR LOWER(o.name) LIKE '%prestador%' OR LOWER(o.name) LIKE '%provider%' OR LOWER(o.name) LIKE '%servicio%' OR LOWER(o.name) LIKE '%service%' OR LOWER(o.name) LIKE '%activo%' OR LOWER(o.name) LIKE '%asset%' OR LOWER(o.name) LIKE '%equipo%' OR LOWER(o.name) LIKE '%equipment%' OR LOWER(o.name) LIKE '%mesa%' OR LOWER(o.name) LIKE '%room%' OR LOWER(o.name) LIKE '%habitacion%' OR LOWER(o.name) LIKE '%cancha%' OR LOWER(o.name) LIKE '%evento%' OR LOWER(o.name) LIKE '%event%' OR LOWER(o.name) LIKE '%mantenimiento%' OR LOWER(o.name) LIKE '%operativo%')) SELECT o.schema_name,o.object_name,c.name AS constraint_name,c.is_disabled,c.is_not_trusted,c.parent_column_id,COUNT_BIG(*) OVER() AS total_rows FROM target_objects o JOIN sys.check_constraints c ON c.parent_object_id=o.object_id ORDER BY o.schema_name,o.object_name,c.name"
+        },
+        {
+          "name": "reservations_metadata_defaults",
+          "sql": "WITH target_objects AS (SELECT o.object_id,s.name AS schema_name,o.name AS object_name,o.type AS object_type FROM sys.objects o JOIN sys.schemas s ON s.schema_id=o.schema_id WHERE o.is_ms_shipped=0 AND o.type IN ('U','V') AND (o.name = 'Sistema_TurnosOperativosUnidad' OR LOWER(o.name) LIKE '%reserv%' OR LOWER(o.name) LIKE '%booking%' OR LOWER(o.name) LIKE '%appointment%' OR LOWER(o.name) LIKE '%cita%' OR LOWER(o.name) LIKE '%disponibilidad%' OR LOWER(o.name) LIKE '%availability%' OR LOWER(o.name) LIKE '%calendar%' OR LOWER(o.name) LIKE '%agenda%' OR LOWER(o.name) LIKE '%recurso%' OR LOWER(o.name) LIKE '%resource%' OR LOWER(o.name) LIKE '%capacidad%' OR LOWER(o.name) LIKE 'services[_]%' OR LOWER(o.name) LIKE '%turno%' OR LOWER(o.name) LIKE '%shift%' OR LOWER(o.name) LIKE '%prestador%' OR LOWER(o.name) LIKE '%provider%' OR LOWER(o.name) LIKE '%servicio%' OR LOWER(o.name) LIKE '%service%' OR LOWER(o.name) LIKE '%activo%' OR LOWER(o.name) LIKE '%asset%' OR LOWER(o.name) LIKE '%equipo%' OR LOWER(o.name) LIKE '%equipment%' OR LOWER(o.name) LIKE '%mesa%' OR LOWER(o.name) LIKE '%room%' OR LOWER(o.name) LIKE '%habitacion%' OR LOWER(o.name) LIKE '%cancha%' OR LOWER(o.name) LIKE '%evento%' OR LOWER(o.name) LIKE '%event%' OR LOWER(o.name) LIKE '%mantenimiento%' OR LOWER(o.name) LIKE '%operativo%')) SELECT o.schema_name,o.object_name,d.name AS constraint_name,d.parent_column_id,COUNT_BIG(*) OVER() AS total_rows FROM target_objects o JOIN sys.default_constraints d ON d.parent_object_id=o.object_id ORDER BY o.schema_name,o.object_id,d.name"
+        }
+      ],
+      "source": "EDARSAHUB",
+      "type": "sql_readonly_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-57DD2BC17E31D25101818EB0",
+  "mode": "READ_ONLY_SQL",
+  "objective": "Consultar metadatos SQL canónicos de solo lectura para identificar objetos, claves, relaciones y restricciones reutilizables en la arquitectura Gate 2 de Sector Primario. No leer filas de negocio, no ejecutar SQL arbitrario, no modificar datos ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "ATENCION_OMNICANAL",
+    "conflict_domains": [
+      "ATENCION_OMNICANAL"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
