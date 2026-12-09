@@ -1,0 +1,57 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/fase2_operativo/repositories/justificacion_repository.py",
+          "backend/modules/fase2_operativo/repositories/detalle_diferencias_repository.py",
+          "backend/modules/fase2_operativo/repositories/workflow_repository.py",
+          "backend/modules/fase2_operativo/repositories/tarea_repository.py",
+          "backend/modules/fase2_operativo/repositories/sql_base_repository.py",
+          "backend/modules/fase2_operativo/services/justificacion_service.py",
+          "backend/modules/fase2_operativo/services/workflow_service.py",
+          "backend/modules/fase2_operativo/services/operativo_service.py"
+        ],
+        "search_terms": [
+          "justificacion",
+          "diferencias",
+          "workflow",
+          "transaction",
+          "commit",
+          "find_one_and_update",
+          "sql_first",
+          "mongo_stub",
+          "idempotency"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-8EBF4F13BD456470581A5794",
+  "mode": "READ_ONLY",
+  "objective": "Verificación contractual READ_ONLY de persistencia para el flujo INVENTARIOS_FISICOS de diferencias, justificaciones y workflow. Inspeccionar solo backend/modules/fase2_operativo/repositories/justificacion_repository.py, detalle_diferencias_repository.py, workflow_repository.py, tarea_repository.py, sql_base_repository.py y backend/modules/fase2_operativo/services/justificacion_service.py, workflow_service.py, operativo_service.py. Determinar backend SQL-first real, si usa mongo_stub o compatibilidad heredada, cómo se guardan evidencias/motivos y quién las autoriza, filtros por empresa/unidad/sucursal/almacén, transiciones, atomicidad entre justificación/historial/workflow/tareas, idempotencia y rollback. Reutilizar el commit certificado SEM-REQUEST-FD65F6931A288E270032C0CA; no repetir los arreglos ya integrados en ese commit. Identificar solo brechas restantes, pruebas requeridas y quién es owner. No modificar código, SQL, datos ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INVENTARIOS_FISICOS",
+    "conflict_domains": [
+      "INVENTARIOS_FISICOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
