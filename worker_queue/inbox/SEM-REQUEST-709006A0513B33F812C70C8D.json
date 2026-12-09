@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/modules/worker_ingress/",
+          "backend/modules/worker_console/",
+          "tools/mirror_sync/"
+        ],
+        "search_terms": [
+          "artifact_ref",
+          "artifact_sha256",
+          "artifact_manifest",
+          "artifact_store",
+          "attachment",
+          "upload",
+          "download",
+          "content_addressed",
+          "handoff_id",
+          "package_sha256"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-709006A0513B33F812C70C8D",
+  "mode": "READ_ONLY",
+  "objective": "Determinar, para implementación gobernada de intercambio binario entre dominios, qué componentes canónicos de almacenamiento de artefactos, registro de referencias, verificación de integridad y entrega existen ya en Worker V4 y su ingreso semántico. Auditar en un bloque los contratos relevantes; devolver rutas exactas, huellas y propietarios candidatos para reutilización, además de limitaciones de interfaz MCP. No recuperar secretos ni contenidos de artefactos, no crear almacenamiento ni modificar archivos. Reutilizar handoff HO-BOSQASTRESS-WORKERCONTROLP-CF2BF58CCBA53A03 como dependencia de aceptación.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
