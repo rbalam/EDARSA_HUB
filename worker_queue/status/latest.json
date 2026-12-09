@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "bbe843e5efbe3bcdd686ab68ffd0c0f0c5560870",
-  "generated_at_utc": "2026-12-09T02:19:58Z",
+  "generated_at_utc": "2026-12-09T02:21:22Z",
   "history": {
     "done_total_local": 3423,
     "pending_total_local": 0,
@@ -16,37 +16,31 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 3311,
+      "age_seconds": 3395,
       "job_id": "SEM-REQUEST-09433E9A109604F5C2441FDF",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3187,
+      "age_seconds": 3270,
       "job_id": "SEM-REQUEST-2F8EEAAF54177EE02A25651D",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2080,
+      "age_seconds": 2163,
       "job_id": "SEM-REQUEST-327B02485A49DB491142DC66",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3552,
-      "job_id": "SEM-REQUEST-AB028DC21324D637A9B424D9",
-      "reason": null,
-      "state": "RESULT_READY"
-    },
-    {
-      "age_seconds": 2019,
+      "age_seconds": 2102,
       "job_id": "SEM-REQUEST-D4F7E26B6C01DE85ADF3314B",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1935,
+      "age_seconds": 2019,
       "job_id": "SEM-REQUEST-FC783D69EA12C1A2BBAC304F",
       "reason": null,
       "state": "RESULT_READY"
@@ -60,14 +54,14 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 6,
+  "queue_result_ready_recent": 5,
   "queue_running": 0,
   "remote_development_sha": "bbe843e5efbe3bcdd686ab68ffd0c0f0c5560870",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-09T02:19:38Z",
-    "last_receive_utc": "2026-12-09T02:19:57Z",
+    "last_cycle_utc": "2026-12-09T02:21:12Z",
+    "last_receive_utc": "2026-12-09T02:21:07Z",
     "last_terminal_utc": "2026-12-09T01:47:42Z",
     "pid": "87",
     "runtime_fingerprint": {
