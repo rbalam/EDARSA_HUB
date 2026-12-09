@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-7008CC02FD9E12ADBAC7A494"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-23E4F3E66817F12221E4F15F",
+  "mode": "READ_ONLY",
+  "objective": "Obtener lectura terminal detallada y completa del perfil COMPRAS_CANONICAL_SCHEMA_METADATA ya certificado, priorizando objetos de inventario y recepción que interactúan con LOGISTICS: Inventario_Almacenes, Inventario_Existencias, Inventario_Movimientos, detalle, Compras_Recepciones y RecepcionesDetalle, unidades de negocio. Aclarar columnas de partición, RowVer, claves únicas, CHECK, FK y visibilidad; no repetir perfil, no consultar filas de negocio, no modificar SQL ni tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMPRAS",
+    "conflict_domains": [
+      "COMPRAS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
