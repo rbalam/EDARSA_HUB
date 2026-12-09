@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "include_handoff_triage": true
+      },
+      "type": "autonomous_engineering_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-327B02485A49DB491142DC66",
+  "mode": "READ_ONLY",
+  "objective": "Diagnóstico acotado del bloqueo de ejecución del handoff HO-BOSQASTRESS-WORKERCONTROLP-CF2BF58CCBA53A03: identificar si existe contrato autorizado para el Codespace QA existente, sin ejecutar carga, sin tocar producción ni repetir comprobaciones SQL o HTTP ya reportadas. Precisar contrato y autorización faltantes.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_QA_STRESS",
+    "conflict_domains": [
+      "BOS_QA_STRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
