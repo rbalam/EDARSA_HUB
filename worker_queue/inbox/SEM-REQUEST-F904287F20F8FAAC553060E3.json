@@ -1,0 +1,45 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 6,
+        "paths": [
+          "frontend/src/pages/Servidores.js"
+        ],
+        "search_terms": [
+          "apiConnections",
+          "health",
+          "latency",
+          "sync"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F904287F20F8FAAC553060E3",
+  "mode": "READ_ONLY",
+  "objective": "HEALTH UX R2 misma implementación autorizada: recuperar únicamente SHA actual de frontend/src/pages/Servidores.js después del commit SQL health 5217d63f8fc84312cc0c566f59a27aada6ab61d9 para completar el segundo tipo de tarjeta API_LOCAL con health/sync en el mismo Gate. NO auditar lógica repetida ni publicar mutación; solo huella SHA postcommit para ejecutar un segundo cambio atómico seguro.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
