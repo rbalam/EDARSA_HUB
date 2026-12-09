@@ -1,0 +1,60 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/logistics/",
+          "backend/modules/logistica/",
+          "backend/modules/notifications/",
+          "backend/modules/event_bus/",
+          "backend/core/scheduler/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "Logistica_Ordenes",
+          "Logistica_Viajes",
+          "Logistica_ViajeLegs",
+          "LOGISTICS",
+          "logistics",
+          "logistica",
+          "domain_event",
+          "outbox",
+          "notification",
+          "scheduler",
+          "idempotency",
+          "state_transition",
+          "append_only",
+          "retry"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-C05083AC6702DA9FDB461C55",
+  "mode": "READ_ONLY",
+  "objective": "Auditoría READ_ONLY focal del frente LOGISTICS: eventos de dominio, notificaciones y trazabilidad del ciclo de vida operativo. Identificar contratos existentes para transición de estados de Logistica_Ordenes, Logistica_Viajes y Logistica_ViajeLegs; emisión/consumo de eventos, idempotencia, outbox, reintentos, Scheduler, notificaciones de incidencias y auditoría append-only. Distinguir implementación real de contratos genéricos de otros dominios. Revisar únicamente módulos logistics/logistica, servicios transversales de eventos/notificaciones/Scheduler y pruebas directamente relacionadas. Entregar rutas, símbolos, contratos, cobertura real, brechas P0/P1 y ownership. No repetir Gate 4B SQL, P0-A Worker ni Gate 5 RBAC. No modificar archivos, SQL, permisos, colas ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "LOGISTICS",
+    "conflict_domains": [
+      "LOGISTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
