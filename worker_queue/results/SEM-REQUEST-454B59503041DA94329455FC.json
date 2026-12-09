@@ -1,0 +1,550 @@
+{
+  "base_sha": "16d6415e4ce659637f4b744a960489c9f7d01201",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-09T23:26:34Z",
+  "execution_base_sha": "16d6415e4ce659637f4b744a960489c9f7d01201",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-454B59503041DA94329455FC",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-09T23:30:25Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "ae7da42e486ade6d43a8f8f9014a7343b8f4fb5433a7c5cb745747b7ac32b81a",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "asyncio",
+              "modules.fase2_operativo.repositories.sql_base_repository",
+              "modules.fase2_operativo.schemas.enums",
+              "modules.fase2_operativo.services.auditoria_service",
+              "modules.fase2_operativo.services.email_service",
+              "modules.fase2_operativo.services.justificacion_service",
+              "pathlib",
+              "pytest",
+              "unittest.mock"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "email",
+              "inventarios",
+              "justificacion",
+              "mock",
+              "sql",
+              "test_",
+              "workflow"
+            ],
+            "path": "backend/tests/test_inventarios_aclaraciones_y_notificaciones_restore.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "ae7da42e486ade6d43a8f8f9014a7343b8f4fb5433a7c5cb745747b7ac32b81a",
+            "size_bytes": 7857,
+            "symbols": [
+              "FakeConn",
+              "FakeCursor",
+              "close",
+              "commit",
+              "cursor",
+              "execute",
+              "fake_create",
+              "fake_init",
+              "test_auditoria_service_populates_not_null_tipo_decision",
+              "test_email_service_awaits_provider_initialize_in_async_loop",
+              "test_field_mappings_cover_aclaraciones_auditoria_historial_and_notificaciones",
+              "test_justificacion_service_handles_sql_detalle_id_and_prevents_duplicates",
+              "test_notificaciones_routes_has_no_db_none_short_circuit_or_api_key_attr",
+              "test_sql_base_create_filters_nonexistent_timestamps_and_no_double_json",
+              "test_sql_repository_queries_usuario_catalogo_not_legacy_usuarios"
+            ],
+            "tables_referenced": [
+              "Usuario_Catalogo"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "cfcdf0573ade156cbcd9925af45feed447ffac966f0c0160cea73ccdcb24abcc",
+            "helpers": [],
+            "imports": [
+              "core.inventory_analysis_core",
+              "fastapi",
+              "importlib.util",
+              "pathlib",
+              "pytest",
+              "sys",
+              "types"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "email",
+              "idempotencia",
+              "inventarios",
+              "scope",
+              "sql",
+              "test_",
+              "workflow"
+            ],
+            "path": "backend/tests/test_inventarios_detector_system_types.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "cfcdf0573ade156cbcd9925af45feed447ffac966f0c0160cea73ccdcb24abcc",
+            "size_bytes": 17802,
+            "symbols": [
+              "CaptureLogger",
+              "FakeCore",
+              "FakeNotifSvc",
+              "FakeParams",
+              "_DummyJobLogger",
+              "__init__",
+              "_async_noop",
+              "_load_detector_module",
+              "_noop",
+              "fake_completado",
+              "fake_email",
+              "fake_escanear",
+              "fake_get_active_servers",
+              "fake_get_by_id",
+              "fake_get_pendientes",
+              "fake_internal",
+              "fake_obtener_inventarios_fisicos_sync",
+              "fake_orquestacion",
+              "fake_procesar",
+              "fake_send",
+              "fake_servers",
+              "finish_execution",
+              "generar_analisis",
+              "normalize_system_type",
+              "registrar_evento_workflow",
+              "start_execution",
+              "test_detectar_softrestaurant_usa_sync_edarsahub",
+              "test_ejecutar_analisis_lee_data_canonica_y_propaga_unidad_mpro",
+              "test_enviar_reporte_email_idempotencia_y_bitacora_notificaciones",
+              "test_inventory_analysis_core_usa_puente_interno_y_falla_cerrado_mpro_ambiguo",
+              "test_normalizar_system_type_mpro_variantes",
+              "test_normalizar_system_type_softrestaurant_variantes",
+              "test_obtener_servidores_incluye_la_estelar_softrestaurant_pro",
+              "test_reintento_rehidrata_contexto_persistido",
+              "test_retry_error_by_id_reintenta_solo_el_registro_objetivo",
+              "test_run_final_status_success_cuando_solo_hay_duplicados_sin_errores"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "6d83bc64de749a75261ca392d7d0fdd240affce42336efd83e8e7acf2f6e1e58",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "asyncio",
+              "fastapi",
+              "modules.fase2_operativo",
+              "pathlib",
+              "pytest",
+              "unittest.mock"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "email",
+              "inventarios",
+              "justificacion",
+              "mock",
+              "scope",
+              "test_",
+              "workflow"
+            ],
+            "path": "backend/tests/test_inventarios_fisicos_rbac_tenant_isolation_p0.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "6d83bc64de749a75261ca392d7d0fdd240affce42336efd83e8e7acf2f6e1e58",
+            "size_bytes": 5102,
+            "symbols": [
+              "_route_endpoints",
+              "test_auditoria_and_justificacion_do_not_trust_client_actor_body",
+              "test_every_endpoint_requires_explicit_or_named_rbac_permission",
+              "test_require_workflow_object_scope_fail_closed_and_shared_server_isolation"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "9547753fb4dee08fa70ea76c894669dd9ade2250bd407d0f8f1e4e363bdc0f40",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "reportes",
+              "scope",
+              "test_"
+            ],
+            "path": "backend/tests/test_inventory_analysis_unit_scope_contract.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/reports/inventory-analysis"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "9547753fb4dee08fa70ea76c894669dd9ade2250bd407d0f8f1e4e363bdc0f40",
+            "size_bytes": 1066,
+            "symbols": [
+              "test_inventory_analysis_uses_canonical_unit_scope",
+              "test_reportes_sends_selected_canonical_unit"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "8e35257e537c3190144511335a9b2683d977a3e5471ac4a3ed3cd904c0132e06",
+            "helpers": [],
+            "imports": [
+              "core.inventarios.analysis_mpro_canonical",
+              "core.inventarios.sync_movimientos_canonico",
+              "pathlib"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "inventarios",
+              "scope",
+              "sql",
+              "test_"
+            ],
+            "path": "backend/tests/test_inventory_analysis_mpro_canonical.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/reports/inventory-analysis"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "8e35257e537c3190144511335a9b2683d977a3e5471ac4a3ed3cd904c0132e06",
+            "size_bytes": 7238,
+            "symbols": [
+              "test_inventory_analysis_mpro_no_longer_returns_pending_guard",
+              "test_mpro_analysis_is_nolive_by_contract",
+              "test_mpro_analysis_preserves_unit_and_branch_scope",
+              "test_mpro_components_prefers_product_kit_contract",
+              "test_mpro_drilldown_preserves_origin_concept_labels",
+              "test_mpro_drilldown_reconciles_to_user_selected_movements",
+              "test_mpro_movement_sync_uses_control_1_not_transaction_quantity",
+              "test_mpro_report_and_drilldown_accept_same_warehouse_identifiers",
+              "test_mpro_report_filters_ledger_at_read_time_and_keeps_sales_separate",
+              "test_mpro_sales_only_apply_to_warehouse_0001",
+              "test_mpro_server_filters_show_complete_selectable_catalog",
+              "test_mpro_sync_keeps_all_concepts_without_deleting_historical_records",
+              "test_mpro_theoretical_does_not_double_count_sales",
+              "test_soft_movement_sql_source_remains_independent_from_mpro_ctrl1"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "2ac32235b4d1ea7f76ac6571b41c51f7ef25edfad2e4d7ede8f6d8100e86e738",
+            "helpers": [],
+            "imports": [
+              "core.inventarios.sync_movimientos_canonico",
+              "pathlib"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "inventarios",
+              "reportes",
+              "scope",
+              "sql",
+              "test_"
+            ],
+            "path": "backend/tests/test_inventory_analysis_soft_canonical.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "2ac32235b4d1ea7f76ac6571b41c51f7ef25edfad2e4d7ede8f6d8100e86e738",
+            "size_bytes": 8870,
+            "symbols": [
+              "test_inventory_backfill_does_not_hardcode_unit_exclusions",
+              "test_inventory_github_owner_is_non_production_and_canonical",
+              "test_inventory_movement_authorization_does_not_touch_commercial_syncs",
+              "test_inventory_owner_can_scope_softrestaurant_without_mpro",
+              "test_report_payload_preserves_warehouse_type_for_backend_rule",
+              "test_soft_analysis_sources_are_canonical_nolive",
+              "test_soft_ledger_accepts_canonical_warehouse_id_scope",
+              "test_soft_movements_keep_resolvable_rows_when_some_are_pending",
+              "test_soft_movements_prefer_visible_inventory_code_for_same_canonical_product",
+              "test_soft_presentation_warehouses_do_not_apply_sales",
+              "test_soft_report_recovers_missing_final_detail_by_folio",
+              "test_soft_report_uses_canonical_activity_helper",
+              "test_soft_selected_concepts_are_resolvable_by_nature",
+              "test_soft_source_merge_prefers_movsinv_for_same_natural_key",
+              "test_soft_sync_compras_runs_almacenes_before_movimientos",
+              "test_soft_sync_prefixes_movsinv_natural_references",
+              "test_soft_sync_reads_both_inventory_movement_sources_without_sales_sync",
+              "test_soft_sync_retains_all_concepts_and_read_filter_controls_report"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "7b7b286f6f678fee77071110fd2bfe34b1bfb09c3d082314b73e25ecc6f9a20b",
+            "helpers": [],
+            "imports": [
+              "os",
+              "pytest",
+              "requests"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "email",
+              "inventarios",
+              "justificacion",
+              "test_",
+              "workflow"
+            ],
+            "path": "backend/tests/test_inventarios_preview_e2e_http.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "7b7b286f6f678fee77071110fd2bfe34b1bfb09c3d082314b73e25ecc6f9a20b",
+            "size_bytes": 2292,
+            "symbols": [
+              "_env_or_skip",
+              "_login",
+              "test_preview_e2e_multicompany_rbac_and_notifications_status",
+              "test_preview_e2e_unauthenticated_fail_closed"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "9e4e0f345994eaab931d8a7ab6f1acbd6ea234aeb791db6d908b3da938e3bfeb",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "asyncio",
+              "pathlib",
+              "pytest",
+              "types",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "inventarios",
+              "sql",
+              "test_",
+              "workflow"
+            ],
+            "path": "backend/tests/test_inventarios_fisicos_workflow_atomic_cycle.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "9e4e0f345994eaab931d8a7ab6f1acbd6ea234aeb791db6d908b3da938e3bfeb",
+            "size_bytes": 3486,
+            "symbols": [
+              "FakeConnection",
+              "__init__",
+              "_method",
+              "_run",
+              "close",
+              "commit",
+              "cursor",
+              "execute",
+              "fetchone",
+              "rollback",
+              "test_atomic_update_then_read_then_commit",
+              "test_invalid_id_never_opens_connection",
+              "test_missing_workflow_returns_none",
+              "test_unexpected_result_rolls_back"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "dba831952b198602aa9ed8ebc1d4fdcd26faa4c964b45975b9fc25e3445cefb1",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "asyncio",
+              "datetime",
+              "json",
+              "pathlib",
+              "pytest",
+              "threading",
+              "types",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "inventarios",
+              "sql",
+              "test_",
+              "workflow"
+            ],
+            "path": "backend/tests/test_inventarios_fisicos_cargos_create_and_log_p0.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "dba831952b198602aa9ed8ebc1d4fdcd26faa4c964b45975b9fc25e3445cefb1",
+            "size_bytes": 11606,
+            "symbols": [
+              "SafeConn",
+              "_RecordingConn",
+              "__init__",
+              "_extract_class_methods",
+              "close",
+              "commit",
+              "cursor",
+              "execute",
+              "fetchall",
+              "fetchone",
+              "rollback",
+              "run_one",
+              "test_cargos_log_reads_require_as_dict_true",
+              "test_crear_cargo_con_log_atomic_single_commit",
+              "test_crear_cargo_con_log_blocks_duplicate_active_cargo",
+              "test_crear_cargo_con_log_rolls_back_on_log_failure",
+              "test_sql_base_update_guards_and_top1",
+              "test_workflow_incrementar_ciclo_multithread_concurrency"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "79ee44cb87a92567128383ef690f9045682276e974232f5ece0feefe2fff518f",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "asyncio",
+              "datetime",
+              "decimal",
+              "pathlib",
+              "pytest",
+              "types",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "inventarios",
+              "sql",
+              "test_",
+              "workflow"
+            ],
+            "path": "backend/tests/test_inventarios_fisicos_cargos_transition_guard.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "79ee44cb87a92567128383ef690f9045682276e974232f5ece0feefe2fff518f",
+            "size_bytes": 20230,
+            "symbols": [
+              "ClosureCursor",
+              "FakeConnection",
+              "FakeCursor",
+              "FakeLogRepo",
+              "FakeRepo",
+              "__init__",
+              "_audit",
+              "_cerrar_workflow_por_aplicacion",
+              "_closure",
+              "_get_connection",
+              "_identity_mapping",
+              "_insertar_log",
+              "_isolated_update",
+              "_method",
+              "_row_to_cargo_dict",
+              "_run",
+              "close",
+              "commit",
+              "cursor",
+              "execute",
+              "fetchone",
+              "rollback",
+              "test_all_cargo_reads_use_canonical_projection",
+              "test_application_alias_rejected_before_sql",
+              "test_application_can_leave_workflow_open_when_pending",
+              "test_application_service_does_not_overwrite_approval_columns",
+              "test_approval_and_application_are_distinct_history_events",
+              "test_audit_exception_rolls_back_cargo",
+              "test_audit_required_before_opening_connection",
+              "test_audit_rowcount_failure_rolls_back_cargo",
+              "test_cas_guards_both_amounts_and_preserves_decimal_cents",
+              "test_history_projection_is_single_query_and_ambiguity_safe",
+              "test_invalid_arguments_never_open_connection",
+              "test_invalid_or_lossy_expected_amounts_fail_before_connection",
+              "test_legacy_alias_never_fabricates_missing_history",
+              "test_missing_or_unapproved_responsibility_fails_closed",
+              "test_missing_or_wrong_result_rolls_back",
+              "test_missing_or_wrong_workflow_fails_closed",
+              "test_missing_references_prevent_sql",
+              "test_no_second_workflow_commit_or_notification_before_result",
+              "test_non_application_does_not_close_workflow",
+              "test_pending_items_leave_workflow_open",
+              "test_raw_sql_amounts_are_not_reconstructed_from_float",
+              "test_service_guards_all_transitions_before_log",
+              "test_single_transition_is_guarded_and_read_before_commit",
+              "test_sql_error_rolls_back",
+              "test_stale_transition_has_no_success_or_read",
+              "test_transition_cannot_change_authorized_amount",
+              "test_unexpected_rowcount_rolls_back",
+              "test_unexpected_workflow_update_rolls_back",
+              "test_workflow_close_uses_only_physical_columns_and_expected_state",
+              "test_workflow_failure_rolls_back_cargo_and_audit"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "16d6415e4ce659637f4b744a960489c9f7d01201",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 10,
+          "scanned_files": 10,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-09T23:26:34Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
