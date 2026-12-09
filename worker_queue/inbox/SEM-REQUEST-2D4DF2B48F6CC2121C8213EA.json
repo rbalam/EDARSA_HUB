@@ -1,0 +1,57 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "profile_code": "COMERCIAL_POS_COMANDA_SCHEMA_METADATA",
+      "queries": [
+        {
+          "name": "pos_comanda_identity",
+          "sql": "SELECT DB_NAME() AS database_name, SUSER_SNAME() AS login_name, USER_NAME() AS database_user, HAS_PERMS_BY_NAME(DB_NAME(), 'DATABASE', 'VIEW DEFINITION') AS can_view_metadata"
+        },
+        {
+          "name": "pos_comanda_tables",
+          "sql": "SELECT TOP (150) s.name AS schema_name, t.name AS table_name, t.object_id FROM sys.tables t JOIN sys.schemas s ON s.schema_id=t.schema_id WHERE s.name='dbo' AND (t.name LIKE '%Comand%' OR t.name LIKE '%Pedid%' OR t.name LIKE '%Orden%' OR t.name LIKE '%Mesa%' OR t.name LIKE '%Ticket%' OR t.name LIKE '%POS%' OR t.name LIKE '%Venta%') ORDER BY t.name"
+        },
+        {
+          "name": "pos_comanda_columns",
+          "sql": "SELECT TOP (500) t.name AS table_name, c.column_id, c.name AS column_name, ty.name AS type_name, c.max_length, c.is_nullable, c.is_identity FROM sys.tables t JOIN sys.schemas s ON s.schema_id=t.schema_id JOIN sys.columns c ON c.object_id=t.object_id JOIN sys.types ty ON ty.user_type_id=c.user_type_id WHERE s.name='dbo' AND (t.name LIKE '%Comand%' OR t.name LIKE '%Pedid%' OR t.name LIKE '%Orden%' OR t.name LIKE '%Mesa%' OR t.name LIKE '%Ticket%' OR t.name LIKE '%POS%' OR t.name LIKE '%Venta%') ORDER BY t.name, c.column_id"
+        },
+        {
+          "name": "pos_comanda_indexes",
+          "sql": "SELECT TOP (500) t.name AS table_name, i.name AS index_name, i.is_unique, i.is_primary_key, ic.key_ordinal, c.name AS column_name FROM sys.tables t JOIN sys.schemas s ON s.schema_id=t.schema_id JOIN sys.indexes i ON i.object_id=t.object_id JOIN sys.index_columns ic ON ic.object_id=i.object_id AND ic.index_id=i.index_id JOIN sys.columns c ON c.object_id=t.object_id AND c.column_id=ic.column_id WHERE s.name='dbo' AND (t.name LIKE '%Comand%' OR t.name LIKE '%Pedid%' OR t.name LIKE '%Orden%' OR t.name LIKE '%Mesa%' OR t.name LIKE '%Ticket%' OR t.name LIKE '%POS%' OR t.name LIKE '%Venta%') ORDER BY t.name, i.index_id, ic.key_ordinal"
+        },
+        {
+          "name": "pos_comanda_foreign_keys",
+          "sql": "SELECT TOP (350) t.name AS table_name, fk.name AS foreign_key_name, c.name AS column_name, rt.name AS referenced_table, rc.name AS referenced_column, fk.is_disabled FROM sys.tables t JOIN sys.schemas s ON s.schema_id=t.schema_id JOIN sys.foreign_keys fk ON fk.parent_object_id=t.object_id JOIN sys.foreign_key_columns fc ON fc.constraint_object_id=fk.object_id JOIN sys.columns c ON c.object_id=t.object_id AND c.column_id=fc.parent_column_id JOIN sys.tables rt ON rt.object_id=fc.referenced_object_id JOIN sys.columns rc ON rc.object_id=rt.object_id AND rc.column_id=fc.referenced_column_id WHERE s.name='dbo' AND (t.name LIKE '%Comand%' OR t.name LIKE '%Pedid%' OR t.name LIKE '%Orden%' OR t.name LIKE '%Mesa%' OR t.name LIKE '%Ticket%' OR t.name LIKE '%POS%' OR t.name LIKE '%Venta%') ORDER BY t.name, fk.name, fc.constraint_column_id"
+        }
+      ],
+      "source": "EDARSAHUB",
+      "type": "sql_readonly_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-2D4DF2B48F6CC2121C8213EA",
+  "mode": "READ_ONLY_SQL",
+  "objective": "COMERCIAL_POS G4A.2b: realizar una sola inspeccion fisica de metadatos SQL Server EDARSAHUB mediante perfil SELLADO ya certificado COMERCIAL_POS_COMANDA_SCHEMA_METADATA. Identificar tablas candidatas de comandas, POS, pedidos, tickets y mesas, columnas, indices UNIQUE, FKs y esquema para decidir receptor canonico idempotente. Solo HRLectura, acciones vacias, sin filas de negocio, sin SQL arbitrario, no migraciones ni Produccion. Reutilizar job G4A2b certificado SEM-REQUEST-AB028DC21324D637A9B424D9 y handoff HO-COMERCIALPOS-WORKERCONTROLP-A8AD634A523C9702; no duplicar ejecuciones.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_POS",
+    "conflict_domains": [
+      "COMERCIAL_POS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
