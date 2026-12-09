@@ -47,8 +47,34 @@ router = APIRouter(prefix="/tesoreria", tags=["Tesorería CxP P1"])
 CXP_EXCEPCION_ENTITY_NAME = "FINANZAS_CXP_EXCEPCION_P1"
 CXP_AUTHORIZATION_TYPE_CODE = "AUT_TES_PAGOS"
 
+from modules.finanzas._sql_read_session import (
+    query_all,
+    shared_read_connection,
+)
+
 _DEFAULT_EXECUTE_SQL = execute_sql
 _DEFAULT_SQL_CONNECTION = sql_connection
+_DEFAULT_FETCH_ALL_DICT = fetch_all_dict
+_TESORERIA_TABLES = (
+    "dbo.Finanzas_Presupuestos",
+    "dbo.Finanzas_CxP_DecisionesPago",
+    "dbo.Finanzas_Cat_CuentasBancarias",
+    "dbo.Finanzas_CxP_PagosOrigenQueue",
+    "dbo.Proveedor_CuentasBancarias",
+    "dbo.Proveedor_Catalogo",
+    "dbo.Usuario_Autorizaciones",
+    "dbo.Compras_DocumentosFiscales",
+    "dbo.Compras_DocumentosFiscalesRelaciones",
+)
+
+
+def _q(sql: str, params=None):
+    return query_all(
+        sql,
+        params,
+        fetch_fn=fetch_all_dict,
+        default_fetch_fn=_DEFAULT_FETCH_ALL_DICT,
+    )
 
 
 def _env_int(name: str, default: int, minimum: int = 1) -> int:
@@ -141,7 +167,7 @@ def _unit_where(
 
 
 def _table_exists(table_name: str) -> bool:
-    rows = fetch_all_dict(
+    rows = _q(
         "SELECT CASE WHEN OBJECT_ID(%s, 'U') IS NOT NULL THEN 1 ELSE 0 END AS ok",
         (table_name,),
     )
@@ -149,7 +175,7 @@ def _table_exists(table_name: str) -> bool:
 
 
 def _column_exists(table_name: str, column_name: str) -> bool:
-    rows = fetch_all_dict(
+    rows = _q(
         "SELECT CASE WHEN COL_LENGTH(%s, %s) IS NOT NULL THEN 1 ELSE 0 END AS ok",
         (table_name, column_name),
     )
@@ -210,7 +236,7 @@ def get_disponibilidad_presupuestal(
     if unit_cond_p:
         where_p.append(unit_cond_p)
 
-    pres_rows = fetch_all_dict(
+    pres_rows = _q(
         "SELECT CONVERT(varchar(36), p.UnidadNegocioID) AS unidad_negocio_pk, "
         "u.codigo AS unidad_codigo, u.nombre AS unidad_nombre, "
         "COUNT(*) AS partidas, "
@@ -234,7 +260,7 @@ def get_disponibilidad_presupuestal(
         where_d.append(unit_cond_d)
 
     dec_rows = (
-        fetch_all_dict(
+        _q(
             "SELECT CONVERT(varchar(36), d.UnidadNegocioID) AS unidad_negocio_pk, "
             "u.codigo AS unidad_codigo, u.nombre AS unidad_nombre, "
             "SUM(ISNULL(d.ImporteAPagar, 0)) AS comprometido_cxp, "
@@ -389,7 +415,7 @@ def get_disponibilidad_fondos(
     if unit_cond_c:
         where_c.append(unit_cond_c)
 
-    cuentas_rows = fetch_all_dict(
+    cuentas_rows = _q(
         "SELECT cb.CuentaBancariaID, cb.EmpresaID, cb.BancoID, cb.Alias, cb.Moneda, "
         "cb.NumeroCuenta, cb.CLABE, cb.EsCuentaPrincipal, cb.Activo, "
         "b.NombreBanco, b.NombreCorto AS BancoNombreCorto, "
@@ -427,7 +453,7 @@ def get_disponibilidad_fondos(
         where_q.append(unit_cond_q)
 
     queue_rows = (
-        fetch_all_dict(
+        _q(
             "SELECT SUM(ISNULL(q.ImporteAPagar, 0)) AS total_programado, COUNT(*) AS ordenes "
             "FROM dbo.Finanzas_CxP_PagosOrigenQueue q "
             "WHERE " + " AND ".join(where_q),
@@ -528,7 +554,7 @@ def get_cuentas_autorizadas(
         if proveedor_id is not None:
             where_pv.append("pcb.ProveedorID = %s")
             params_pv.append(int(proveedor_id))
-        pv_rows = fetch_all_dict(
+        pv_rows = _q(
             "SELECT TOP 200 pcb.CuentaBancariaID, pcb.ProveedorID, pcb.BancoID, pcb.TitularCuenta, "
             "pcb.RFC_Titular, pcb.Cuenta, pcb.CLABE, pcb.EsPrincipal, pcb.Validada, pcb.FechaValidacion, "
             "p.RazonSocial, p.NombreComercial, p.RFC AS ProveedorRFC, "
@@ -556,7 +582,7 @@ def get_cuentas_autorizadas(
             })
 
     formas_pago = (
-        fetch_all_dict(
+        _q(
             "SELECT FormaPagoID AS forma_pago_id, Clave AS clave, Descripcion AS descripcion "
             "FROM dbo.Global_Cat_FormaPagoSAT WHERE ISNULL(Activo, 1) = 1 ORDER BY Clave"
         )
@@ -645,29 +671,53 @@ def get_obligaciones_priorizadas(
     tipo_proveedor: Optional[str] = None,
     solo_elegibles: bool = False,
     limit: int = 200,
+    precomputed_fondos: Optional[Dict[str, Any]] = None,
+    precomputed_presupuesto: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """Devuelve obligaciones CxP priorizadas desde backend con banderas de elegibilidad."""
-    from modules.finanzas.cuentas_por_pagar import _cxp_rows_canonico
+    from modules.finanzas import cuentas_por_pagar as cxp_mod
 
-    rows = _cxp_rows_canonico(
-        unidad_negocio_pk=unidad_negocio_pk,
-        tipo=tipo_proveedor,
-        unidades_permitidas=unidades_permitidas,
-    )
+    with shared_read_connection(
+        fetch_fn=fetch_all_dict,
+        default_fetch_fn=_DEFAULT_FETCH_ALL_DICT,
+        prefetch_tables=_TESORERIA_TABLES,
+        enabled=(cxp_mod._cxp_rows_canonico is cxp_mod._DEFAULT_CXP_ROWS_CANONICO),
+    ):
+        try:
+            rows = cxp_mod._cxp_rows_canonico(
+                unidad_negocio_pk=unidad_negocio_pk,
+                tipo=tipo_proveedor,
+                unidades_permitidas=unidades_permitidas,
+                include_wide_columns=False,
+            )
+        except TypeError:
+            rows = cxp_mod._cxp_rows_canonico(
+                unidad_negocio_pk=unidad_negocio_pk,
+                tipo=tipo_proveedor,
+                unidades_permitidas=unidades_permitidas,
+            )
 
-    # Cuentas validadas por proveedor (RFC / ProveedorID)
-    validated_rfcs: set[str] = set()
-    if _table_exists("dbo.Proveedor_CuentasBancarias") and _table_exists("dbo.Proveedor_Catalogo"):
-        pv_val = fetch_all_dict(
-            "SELECT DISTINCT UPPER(LTRIM(RTRIM(ISNULL(p.RFC, '')))) AS rfc "
-            "FROM dbo.Proveedor_CuentasBancarias pcb "
-            "INNER JOIN dbo.Proveedor_Catalogo p ON p.ProveedorID = pcb.ProveedorID "
-            "WHERE ISNULL(pcb.Activa, 1) = 1 AND ISNULL(pcb.Validada, 0) = 1"
+        # Cuentas validadas por proveedor (RFC / ProveedorID)
+        validated_rfcs: set[str] = set()
+        if _table_exists("dbo.Proveedor_CuentasBancarias") and _table_exists("dbo.Proveedor_Catalogo"):
+            pv_val = _q(
+                "SELECT DISTINCT UPPER(LTRIM(RTRIM(ISNULL(p.RFC, '')))) AS rfc "
+                "FROM dbo.Proveedor_CuentasBancarias pcb "
+                "INNER JOIN dbo.Proveedor_Catalogo p ON p.ProveedorID = pcb.ProveedorID "
+                "WHERE ISNULL(pcb.Activa, 1) = 1 AND ISNULL(pcb.Validada, 0) = 1"
+            )
+            validated_rfcs = {str(r.get("rfc") or "").strip().upper() for r in pv_val if r.get("rfc")}
+
+        fondos = (
+            precomputed_fondos
+            if precomputed_fondos is not None
+            else get_disponibilidad_fondos(unidad_negocio_pk, unidades_permitidas)
         )
-        validated_rfcs = {str(r.get("rfc") or "").strip().upper() for r in pv_val if r.get("rfc")}
-
-    fondos = get_disponibilidad_fondos(unidad_negocio_pk, unidades_permitidas)
-    presupuesto = get_disponibilidad_presupuestal(unidad_negocio_pk, unidades_permitidas)
+        presupuesto = (
+            precomputed_presupuesto
+            if precomputed_presupuesto is not None
+            else get_disponibilidad_presupuestal(unidad_negocio_pk, unidades_permitidas)
+        )
     disponible_fondos_total = _to_decimal(fondos["resumen"]["fondos_disponibles_netos"])
     disponible_pres_by_unit = {
         u["unidad_negocio_pk"]: _to_decimal(u["disponible"])
@@ -809,7 +859,7 @@ def listar_programacion_pagos(
         where.append("CAST(q.FechaProgramada AS DATE) <= %s")
         params.append(d_fin.isoformat())
 
-    rows = fetch_all_dict(
+    rows = _q(
         "SELECT q.PagoOrigenQueueID, q.DecisionPagoID, q.HashOrigen, "
         "CONVERT(varchar(36), q.UnidadNegocioID) AS unidad_negocio_pk, "
         "q.CxpSyncID, q.ImporteAPagar, q.EstadoEnvio, q.Intentos, q.UltimoError, "
@@ -890,7 +940,7 @@ def listar_programacion_pagos(
 def _verificar_excepcion_autorizada(excepcion_autorizada_id: Optional[int], decision_pago_id: int) -> bool:
     if not excepcion_autorizada_id:
         return False
-    rows = fetch_all_dict(
+    rows = _q(
         "SELECT TOP 1 A.AutorizacionID, A.EstatusAutorizacion, A.EntidadNombre, A.EntidadID "
         "FROM dbo.Usuario_Autorizaciones A "
         "WHERE A.AutorizacionID = %s AND ISNULL(A.Activo, 1) = 1",
@@ -910,7 +960,7 @@ def _validar_cuenta_origen_en_alcance(
     cuenta_bancaria_id: int,
     unidad_negocio_pk: str,
 ) -> Dict[str, Any]:
-    rows = fetch_all_dict(
+    rows = _q(
         "SELECT TOP 1 cb.CuentaBancariaID, cb.Alias, cb.Moneda, cb.NumeroCuenta, cb.CLABE, "
         "cb.Activo, cb.EmpresaID, CONVERT(varchar(36), un.id) AS unidad_negocio_pk, un.codigo AS unidad_codigo "
         "FROM dbo.Finanzas_Cat_CuentasBancarias cb "
@@ -944,10 +994,28 @@ def evaluar_excepciones_financieras(
     unidades_permitidas: Optional[Sequence[str]] = None,
 ) -> Dict[str, Any]:
     """Evalúa excepciones financieras canónicas (presupuesto, fondos, cuentas, CFDI, PPD, cola)."""
+    with shared_read_connection(
+        fetch_fn=fetch_all_dict,
+        default_fetch_fn=_DEFAULT_FETCH_ALL_DICT,
+        prefetch_tables=_TESORERIA_TABLES,
+    ):
+        return _evaluar_excepciones_financieras_impl(unidad_negocio_pk, unidades_permitidas)
+
+
+def _evaluar_excepciones_financieras_impl(
+    unidad_negocio_pk: Optional[str] = None,
+    unidades_permitidas: Optional[Sequence[str]] = None,
+) -> Dict[str, Any]:
     pres = get_disponibilidad_presupuestal(unidad_negocio_pk, unidades_permitidas)
     fondos = get_disponibilidad_fondos(unidad_negocio_pk, unidades_permitidas)
     prog = listar_programacion_pagos(unidad_negocio_pk, unidades_permitidas)
-    prio = get_obligaciones_priorizadas(unidad_negocio_pk, unidades_permitidas, limit=500)
+    prio = get_obligaciones_priorizadas(
+        unidad_negocio_pk,
+        unidades_permitidas,
+        limit=500,
+        precomputed_fondos=fondos,
+        precomputed_presupuesto=pres,
+    )
 
     excepciones: List[Dict[str, Any]] = []
 
@@ -1045,7 +1113,7 @@ def evaluar_excepciones_financieras(
 
     # Autorizaciones de excepción existentes
     autorizaciones_excepcion = (
-        fetch_all_dict(
+        _q(
             "SELECT TOP 50 A.AutorizacionID AS autorizacion_id, A.FolioAutorizacion AS folio, "
             "A.EntidadID AS decision_pago_id, A.EstatusAutorizacion AS estatus, "
             "A.Monto AS monto, A.Justificacion AS justificacion, A.FechaSolicitud AS fecha_solicitud "
@@ -1420,7 +1488,7 @@ def get_conciliacion_integral(
         unit_cond_b = _unit_where("un.id", unidad_negocio_pk, unidades_permitidas, params_b)
         if unit_cond_b:
             where_b.append(unit_cond_b)
-        b_rows = fetch_all_dict(
+        b_rows = _q(
             "SELECT TOP 200 fp.PagoID, fp.CuentaPorPagarID, fp.FechaPago, fp.MontoPagado, "
             "fp.CuentaBancariaID, fp.NumeroReferencia, fp.Observaciones, "
             "cb.Alias AS CuentaAlias, cb.NumeroCuenta, cb.Activo AS CuentaActiva, "
@@ -1471,7 +1539,7 @@ def get_conciliacion_integral(
         if unit_cond_f:
             where_f.append(unit_cond_f)
 
-        f_rows = fetch_all_dict(
+        f_rows = _q(
             "SELECT TOP 200 df.DocumentoFiscalID, UPPER(df.UUID) AS UUID, df.Serie, df.Folio, "
             "df.MetodoPago, df.Total, df.EstatusSAT, df.FechaEmision, "
             "p.RazonSocial AS ProveedorNombre, "
@@ -1573,7 +1641,7 @@ def get_scheduler_estado_cxp() -> Dict[str, Any]:
     pausa_motivo = None
     try:
         if _table_exists("dbo.Sys_Scheduler_RuntimeState"):
-            p_rows = fetch_all_dict(
+            p_rows = _q(
                 "SELECT TOP 1 PausadoAdministrativo AS IsPaused, NULL AS PauseReason, FechaActualizacion AS UpdatedAtUtc "
                 "FROM dbo.Sys_Scheduler_RuntimeState "
                 "WHERE JobID = 'sync_cxp_facturas'"
@@ -1593,7 +1661,7 @@ def get_scheduler_estado_cxp() -> Dict[str, Any]:
 
     # 2. Frescura real en dbo.Finanzas_CxP_Sync
     sync_stats = (
-        fetch_all_dict(
+        _q(
             "SELECT COUNT_BIG(*) AS filas_activas, MAX(FechaSync) AS ultima_sync "
             "FROM dbo.Finanzas_CxP_Sync WHERE Activo = 1 AND ISNULL(EsDemo, 0) = 0"
         )
@@ -1615,7 +1683,7 @@ def get_scheduler_estado_cxp() -> Dict[str, Any]:
 
     # 3. Historial reciente en Sistema_SyncPOS_Bitacora (CXP_SYNC)
     bitacora = (
-        fetch_all_dict(
+        _q(
             "SELECT TOP 10 BitacoraID AS bitacora_id, Estado AS estado, Mensaje AS mensaje, "
             "Lineas AS lineas, FechaInicioEjecucion AS fecha_inicio, FechaFinEjecucion AS fecha_fin "
             "FROM dbo.Sistema_SyncPOS_Bitacora "
@@ -1676,7 +1744,7 @@ def get_trazabilidad_factura(
 
     # 1. Decisiones históricas por HashOrigen
     decisiones = (
-        fetch_all_dict(
+        _q(
             "SELECT DecisionPagoID, DecisionPago, ImporteAPagar, UsuarioID, EstadoAutorizacion, "
             "Activo, FechaDecision, FechaModificacion "
             "FROM dbo.Finanzas_CxP_DecisionesPago WHERE HashOrigen = %s ORDER BY DecisionPagoID DESC",
@@ -1688,7 +1756,7 @@ def get_trazabilidad_factura(
 
     # 2. Autorizaciones AUT_TES_PAGOS y detalle
     autorizaciones = (
-        fetch_all_dict(
+        _q(
             "SELECT A.AutorizacionID, A.FolioAutorizacion, A.EntidadNombre, A.EntidadID, "
             "A.EstatusAutorizacion, A.ModoAutorizacion, A.Monto, A.UsuarioSolicitanteID, "
             "A.FechaSolicitud, A.FechaResolucionFinal, A.Activo "
@@ -1704,7 +1772,7 @@ def get_trazabilidad_factura(
 
     # 3. Cola de programación
     cola = (
-        fetch_all_dict(
+        _q(
             "SELECT PagoOrigenQueueID, DecisionPagoID, ImporteAPagar, EstadoEnvio, Intentos, "
             "UltimoError, FechaProgramada, FechaUltimoIntento, FechaEnviado, Activo "
             "FROM dbo.Finanzas_CxP_PagosOrigenQueue WHERE HashOrigen = %s ORDER BY PagoOrigenQueueID DESC",
@@ -1717,7 +1785,7 @@ def get_trazabilidad_factura(
     # 4. Pagos confirmados vinculados
     folio_ref = str(row.get("FolioFactura") or row.get("FolioEntrada") or "").strip()
     pagos = (
-        fetch_all_dict(
+        _q(
             "SELECT fp.PagoID, fp.CuentaPorPagarID, fp.FechaPago, fp.MontoPagado, "
             "fp.NumeroReferencia, fp.Observaciones, cb.Alias AS CuentaAlias, cb.NumeroCuenta "
             "FROM dbo.Finanzas_Pagos fp "
@@ -1737,7 +1805,7 @@ def get_trazabilidad_factura(
     fiscales: List[Dict[str, Any]] = []
     if _table_exists("dbo.Compras_DocumentosFiscales") and _table_exists("dbo.Compras_DocumentosFiscalesRelaciones"):
         cfdi_uuid = str(row.get("CFDIUUIDCanonico") or "").strip().upper()
-        fiscales = fetch_all_dict(
+        fiscales = _q(
             "SELECT df.DocumentoFiscalID, UPPER(df.UUID) AS UUID, df.TipoComprobante, df.MetodoPago, "
             "df.Total, df.EstatusSAT, rel.TipoContexto, rel.EntidadID, rel.MontoAplicado, rel.EstatusAplicacion "
             "FROM dbo.Compras_DocumentosFiscalesRelaciones rel "

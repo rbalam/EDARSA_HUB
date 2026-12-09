@@ -217,3 +217,92 @@ def test_s30_physical_readiness_guard_fails_closed_against_shared_edarsahub():
     assert ready_isolated["ready"] is True
     assert ready_isolated["status"] == "READY_FOR_PHYSICAL_S30"
     assert ready_isolated["production_touched"] is False
+
+
+def test_m4_perf_optimizations_preserve_equivalence_and_eliminate_redundant_calls(monkeypatch):
+    import asyncio
+    import gzip
+    import json
+
+    sample_rows = [
+        {
+            "CxpSyncID": 101,
+            "HashOrigen": "a" * 64,
+            "ProveedorID": "P1",
+            "ProveedorNombre": "Prov Uno",
+            "ProveedorRFC": "XAXX010101000",
+            "TipoProveedor": "A",
+            "TipoProveedorNombre": "ALIMENTOS",
+            "UnidadNegocio": "U01",
+            "UnidadNegocioIDCanonica": "11111111-1111-1111-1111-111111111111",
+            "UnidadNegocioCodigoCanonico": "U01",
+            "UnidadNegocioNombreCanonico": "Unidad 1",
+            "FolioEntrada": "E1",
+            "FolioFactura": "F1",
+            "FechaVencimiento": "2026-11-01",
+            "DiasVencido": 10,
+            "MontoOriginal": 1000.0,
+            "MontoPagado": 200.0,
+            "Saldo": 800.0,
+            "DecisionPagoCanonica": 0,
+            "ImporteAPagarCanonico": 0.0,
+            "EstadoAutorizacionPago": "SIN_DECISION",
+        },
+        {
+            "CxpSyncID": 102,
+            "HashOrigen": "b" * 64,
+            "ProveedorID": "P2",
+            "ProveedorNombre": "Prov Dos",
+            "ProveedorRFC": "XEXX010101000",
+            "TipoProveedor": "B",
+            "TipoProveedorNombre": "BEBIDAS",
+            "UnidadNegocio": "U01",
+            "UnidadNegocioIDCanonica": "11111111-1111-1111-1111-111111111111",
+            "UnidadNegocioCodigoCanonico": "U01",
+            "UnidadNegocioNombreCanonico": "Unidad 1",
+            "FolioEntrada": "E2",
+            "FolioFactura": "F2",
+            "FechaVencimiento": "2026-12-20",
+            "DiasVencido": 0,
+            "MontoOriginal": 500.0,
+            "MontoPagado": 0.0,
+            "Saldo": 500.0,
+            "DecisionPagoCanonica": 0,
+            "ImporteAPagarCanonico": 0.0,
+            "EstadoAutorizacionPago": "SIN_DECISION",
+        },
+    ]
+    monkeypatch.setattr(cxp, "_cxp_rows_canonico", lambda *a, **kw: sample_rows)
+    monkeypatch.setattr(cxp, "resolve_finanzas_unit_filter", lambda *a, **kw: (None, None))
+
+    full = asyncio.run(cxp.listar_facturas_pendientes(current_user={"_sql_usuario_id": 8}))
+    paged = asyncio.run(
+        cxp.listar_facturas_pendientes(page=1, page_size=1, current_user={"_sql_usuario_id": 8})
+    )
+    assert full["totales"] == paged["totales"]
+    assert paged["paginacion"]["total_facturas"] == 2
+    assert paged["paginacion"]["returned_facturas"] == 1
+    assert paged["paginacion"]["has_next"] is True
+
+    gz_resp = asyncio.run(
+        cxp.listar_facturas_pendientes(accept_encoding="gzip, deflate", current_user={"_sql_usuario_id": 8})
+    )
+    assert gz_resp.headers.get("Content-Encoding") == "gzip"
+    decoded = json.loads(gzip.decompress(gz_resp.body).decode("utf-8"))
+    assert decoded == full
+
+    # Verify evaluar_excepciones_financieras does NOT compute presupuesto/fondos twice
+    calls = {"pres": 0, "fondos": 0}
+    def _fake_pres(*a, **kw):
+        calls["pres"] += 1
+        return {"periodo": {"anio": 2026, "mes": 12}, "tiene_presupuesto_configurado": False, "resumen": {"excede_presupuesto": False}, "unidades": []}
+    def _fake_fondos(*a, **kw):
+        calls["fondos"] += 1
+        return {"estado": "SUFICIENTE", "max_dias_antiguedad_saldo": 3, "resumen": {"fondos_disponibles_netos": 10000.0, "cuentas_desactualizadas": 0}, "cuentas": []}
+    monkeypatch.setattr(p1, "get_disponibilidad_presupuestal", _fake_pres)
+    monkeypatch.setattr(p1, "get_disponibilidad_fondos", _fake_fondos)
+    monkeypatch.setattr(p1, "listar_programacion_pagos", lambda *a, **kw: {"ordenes": []})
+    monkeypatch.setattr(p1, "fetch_all_dict", lambda sql, params=None: [{"ok": 0}] if "OBJECT_ID" in sql else [])
+    p1.evaluar_excepciones_financieras(None, None)
+    assert calls["pres"] == 1
+    assert calls["fondos"] == 1

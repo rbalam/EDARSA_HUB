@@ -33,6 +33,38 @@ from fastapi.responses import StreamingResponse
 
 from core.security import get_current_user
 from core.sql_first.db import fetch_all_dict
+from modules.finanzas._sql_read_session import (
+    query_all,
+    shared_read_connection,
+)
+
+_DEFAULT_FETCH_ALL_DICT = fetch_all_dict
+_CONCILIACION_TABLES = (
+    "dbo.Compras_Ordenes",
+    "dbo.Compras_Recepciones",
+    "dbo.Compras_ConciliacionSAT",
+    "dbo.Compras_DocumentosFiscales",
+    "dbo.Compras_DocumentosFiscalesRelaciones",
+    "dbo.Finanzas_CxP_PagosOrigenQueue",
+    "dbo.Finanzas_CxP_DecisionesPago",
+    "dbo.Finanzas_CuentasPorPagar",
+    "dbo.Finanzas_CxP_Sync",
+    "dbo.Sys_Scheduler_RuntimeState",
+    "dbo.Finanzas_Presupuestos",
+    "dbo.Finanzas_Cat_CuentasBancarias",
+    "dbo.Finanzas_SaldosBancarios",
+    "dbo.COA_Expedientes",
+    "dbo.Finanzas_AuditoriaFinanciera",
+)
+
+
+def _q(sql: str, params=None):
+    return query_all(
+        sql,
+        params,
+        fetch_fn=fetch_all_dict,
+        default_fetch_fn=_DEFAULT_FETCH_ALL_DICT,
+    )
 from modules.finanzas.access import (
     FINANZAS_VER,
     require_any_finanzas_permission,
@@ -94,7 +126,7 @@ def _coerce_date(value: Any) -> Optional[date]:
 
 
 def _table_exists(table_name: str) -> bool:
-    rows = fetch_all_dict(
+    rows = _q(
         "SELECT CASE WHEN OBJECT_ID(%s, 'U') IS NOT NULL THEN 1 ELSE 0 END AS ok",
         (table_name,),
     )
@@ -179,6 +211,28 @@ def get_conciliacion_integral_11_dominios(
     hoy: Optional[date] = None,
 ) -> Dict[str, Any]:
     """Ejecuta conciliación integral read-only sobre los 11 dominios canónicos."""
+    with shared_read_connection(
+        fetch_fn=fetch_all_dict,
+        default_fetch_fn=_DEFAULT_FETCH_ALL_DICT,
+        prefetch_tables=_CONCILIACION_TABLES,
+    ):
+        return _get_conciliacion_integral_11_dominios_impl(
+            unidad_negocio_pk=unidad_negocio_pk,
+            unidades_permitidas=unidades_permitidas,
+            solo_discrepancias=solo_discrepancias,
+            dominio_filtro=dominio_filtro,
+            hoy=hoy,
+        )
+
+
+def _get_conciliacion_integral_11_dominios_impl(
+    *,
+    unidad_negocio_pk: Optional[str] = None,
+    unidades_permitidas: Optional[Sequence[str]] = None,
+    solo_discrepancias: bool = False,
+    dominio_filtro: Optional[str] = None,
+    hoy: Optional[date] = None,
+) -> Dict[str, Any]:
     hoy_ref = hoy or date.today()
     dom_filter = str(dominio_filtro or "").strip().upper() or None
     if dom_filter and dom_filter not in DOMINIOS_CONCILIACION_11:
@@ -226,7 +280,7 @@ def get_conciliacion_integral_11_dominios(
         uc = _unit_where("COALESCE(r.unidad_negocio_pk, o.unidad_negocio_pk)", unidad_negocio_pk, unidades_permitidas, p_cr)
         if uc:
             w_cr.append(uc)
-        cr_rows = fetch_all_dict(
+        cr_rows = _q(
             "SELECT TOP 150 cs.ConciliacionSATID, cs.DocumentoFiscalID, cs.RecepcionCompraID, "
             "cs.TotalCoincide, cs.DiferenciaTotal, cs.UUIDDuplicado, cs.XMLValido, "
             "o.FolioOrden, o.Total AS TotalOrden, "
@@ -308,7 +362,7 @@ def get_conciliacion_integral_11_dominios(
         uc = _unit_where("rel_cxp.UnidadNegocioID", unidad_negocio_pk, unidades_permitidas, p_df)
         if uc:
             w_df.append(uc)
-        df_rows = fetch_all_dict(
+        df_rows = _q(
             "SELECT TOP 150 df.DocumentoFiscalID, UPPER(df.UUID) AS UUID, df.Serie, df.Folio, "
             "df.MetodoPago, df.Total, df.EstatusSAT, df.FechaEmision, "
             "p.RazonSocial AS ProveedorNombre, u.codigo AS unidad_codigo, "
@@ -404,7 +458,7 @@ def get_conciliacion_integral_11_dominios(
         uc = _unit_where("q.UnidadNegocioID", unidad_negocio_pk, unidades_permitidas, p_q)
         if uc:
             w_q.append(uc)
-        q_rows = fetch_all_dict(
+        q_rows = _q(
             "SELECT TOP 200 q.PagoOrigenQueueID, q.DecisionPagoID, q.ImporteAPagar, q.EstadoEnvio, "
             "d.EstadoAutorizacion, s.FolioFactura, s.ProveedorNombre, s.Saldo AS SyncSaldo, "
             "u.codigo AS unidad_codigo, "
@@ -523,7 +577,7 @@ def get_conciliacion_integral_11_dominios(
         uc = _unit_where("u.id", unidad_negocio_pk, unidades_permitidas, p_cm)
         if uc:
             w_cm.append(uc)
-        cm_rows = fetch_all_dict(
+        cm_rows = _q(
             "SELECT TOP 150 s.CxpSyncID, s.FolioFactura, s.ProveedorNombre, "
             "s.MontoOriginal AS SyncOriginal, s.Saldo AS SyncSaldo, s.FechaSync, "
             "u.codigo AS unidad_codigo, "
@@ -569,7 +623,7 @@ def get_conciliacion_integral_11_dominios(
         # Revisar pausa administrativa de Scheduler sync_cxp_facturas
         scheduler_pausado = False
         if _table_exists("dbo.Sys_Scheduler_RuntimeState"):
-            st_rows = fetch_all_dict(
+            st_rows = _q(
                 "SELECT TOP 1 PausadoAdministrativo FROM dbo.Sys_Scheduler_RuntimeState WHERE JobID = 'sync_cxp_facturas'"
             )
             if st_rows and (bool(st_rows[0].get("PausadoAdministrativo")) or str(st_rows[0].get("EstadoEjecucion") or "").upper() in ("PAUSADO", "PAUSED", "DETENIDO")):
@@ -605,7 +659,7 @@ def get_conciliacion_integral_11_dominios(
         uc = _unit_where("p.UnidadNegocioID", unidad_negocio_pk, unidades_permitidas, p_pr)
         if uc:
             w_pr.append(uc)
-        pr_rows = fetch_all_dict(
+        pr_rows = _q(
             "SELECT p.PresupuestoID, p.Categoria, p.Monto_Presupuestado, p.Monto_Ejecutado, "
             "u.codigo AS unidad_codigo "
             "FROM dbo.Finanzas_Presupuestos p "
@@ -644,7 +698,7 @@ def get_conciliacion_integral_11_dominios(
     # 8. BANCOS (dbo.Finanzas_Cat_CuentasBancarias + Finanzas_SaldosBancarios + pagos sin referencia)
     has_bancos = _table_exists("dbo.Finanzas_Cat_CuentasBancarias") and _table_exists("dbo.Finanzas_SaldosBancarios")
     if has_bancos:
-        b_rows = fetch_all_dict(
+        b_rows = _q(
             "SELECT cb.CuentaBancariaID, cb.Alias, cb.NumeroCuenta, cb.Activo, "
             "sb.SaldoFinal, sb.FechaSaldo "
             "FROM dbo.Finanzas_Cat_CuentasBancarias cb "
@@ -701,7 +755,7 @@ def get_conciliacion_integral_11_dominios(
         uc = _unit_where("e.UnidadNegocioID", unidad_negocio_pk, unidades_permitidas, p_coa)
         if uc:
             w_coa.append(uc)
-        coa_rows = fetch_all_dict(
+        coa_rows = _q(
             "SELECT TOP 100 e.ExpedienteID, e.TipoOperacionCodigo, e.EstadoCodigo, "
             "e.ReferenciaOperacion, u.codigo AS unidad_codigo "
             "FROM dbo.COA_Expedientes e "
@@ -735,7 +789,7 @@ def get_conciliacion_integral_11_dominios(
     # 10. CONTABILIDAD (dbo.Finanzas_AuditoriaFinanciera — sin fabricar pólizas falsas)
     has_aud = _table_exists("dbo.Finanzas_AuditoriaFinanciera")
     if has_aud:
-        aud_rows = fetch_all_dict(
+        aud_rows = _q(
             "SELECT TOP 100 Id, ColeccionOrigen, FechaCreacion "
             "FROM dbo.Finanzas_AuditoriaFinanciera "
             "WHERE ISNULL(Activo, 1) = 1 "

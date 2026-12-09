@@ -26,12 +26,28 @@ from decimal import Decimal, InvalidOperation
 from typing import Dict, Any, List, Optional
 from urllib.parse import unquote
 from uuid import uuid4
-from fastapi import APIRouter, Depends, HTTPException, Query
+import gzip
+import json
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
 from pydantic import BaseModel
 from core.security import get_current_user
 from core.sql_first.db import fetch_all_dict, execute_sql
+from modules.finanzas._sql_read_session import (
+    query_all,
+    shared_read_connection,
+)
 
 _DEFAULT_EXECUTE_SQL = execute_sql
+_DEFAULT_FETCH_ALL_DICT = fetch_all_dict
+
+
+def _q(sql: str, params=None):
+    return query_all(
+        sql,
+        params,
+        fetch_fn=fetch_all_dict,
+        default_fetch_fn=_DEFAULT_FETCH_ALL_DICT,
+    )
 
 
 def _execute_cxp_write(sql: str, params=None) -> int:
@@ -72,7 +88,7 @@ def set_softrestaurant_repository(_repo):
 # core/scheduler/jobs/cxp_sync_job.py (registrado en el scheduler).
 # ============================================================================
 def _cxp_decisiones_schema_ready() -> bool:
-    rows = fetch_all_dict(
+    rows = _q(
         """
         SELECT CASE WHEN
             OBJECT_ID('dbo.Finanzas_CxP_DecisionesPago', 'U') IS NOT NULL
@@ -88,7 +104,7 @@ def _cxp_decisiones_schema_ready() -> bool:
 
 
 def _cxp_queue_schema_ready() -> bool:
-    rows = fetch_all_dict(
+    rows = _q(
         """
         SELECT CASE WHEN
             OBJECT_ID('dbo.Finanzas_CxP_PagosOrigenQueue', 'U') IS NOT NULL
@@ -103,7 +119,7 @@ def _cxp_queue_schema_ready() -> bool:
 
 
 def _cxp_fiscal_schema_ready() -> bool:
-    rows = fetch_all_dict(
+    rows = _q(
         """
         SELECT CASE WHEN
             OBJECT_ID('dbo.Compras_DocumentosFiscalesRelaciones', 'U') IS NOT NULL
@@ -220,6 +236,21 @@ def _validar_fecha_corte(fecha_corte: Optional[str]) -> Optional[str]:
     return str(fecha_corte)
 
 
+_CXP_SYNC_COLS_FULL = (
+    "c.CxpSyncID, c.Fuente, c.UnidadNegocio, c.UnidadNegocioNombre, "
+    "c.ProveedorID, c.ProveedorNombre, c.ProveedorRFC, c.TipoProveedor, "
+    "c.TipoProveedorNombre, c.FolioEntrada, c.FolioFactura, c.Referencia, "
+    "c.FechaEntrada, c.FechaVencimiento, c.DiasVencido, "
+    "c.MontoOriginal, c.MontoPagado, c.Saldo, c.HashOrigen, c.FechaSync"
+)
+_CXP_SYNC_COLS_COMPACT = (
+    "c.CxpSyncID, c.UnidadNegocio, c.UnidadNegocioNombre, "
+    "c.ProveedorID, c.ProveedorNombre, c.ProveedorRFC, c.TipoProveedor, "
+    "c.FolioEntrada, c.FolioFactura, c.FechaVencimiento, c.DiasVencido, "
+    "c.Saldo, c.HashOrigen"
+)
+
+
 def _cxp_rows_canonico(
     unidad_negocio_pk=None,
     tipo=None,
@@ -231,6 +262,7 @@ def _cxp_rows_canonico(
     cxp_sync_ids=None,
     hash_origen=None,
     hash_origenes=None,
+    include_wide_columns: bool = True,
 ):
     where = ["c.Activo=1", "c.Saldo>0", "ISNULL(c.EsDemo,0)=0"]
     params = []
@@ -281,25 +313,41 @@ def _cxp_rows_canonico(
     if solo_vencidas:
         where.append("c.DiasVencido>0")
 
-    decision_select, decision_join = _cxp_decision_projection()
-    fiscal_select, fiscal_join = _cxp_fiscal_projection()
-    sql = (
-        "SELECT c.*, CONVERT(varchar(36), u.id) AS UnidadNegocioIDCanonica, "
-        "u.codigo AS UnidadNegocioCodigoCanonico, u.nombre AS UnidadNegocioNombreCanonico, "
-        "emp.EmpresaID AS EmpresaIDCanonica, emp.CodigoEmpresa AS EmpresaCodigoCanonico, "
+    sync_cols = _CXP_SYNC_COLS_FULL if include_wide_columns else _CXP_SYNC_COLS_COMPACT
+    emp_select = (
+        ", emp.EmpresaID AS EmpresaIDCanonica, emp.CodigoEmpresa AS EmpresaCodigoCanonico, "
         "emp.NombreEmpresa AS EmpresaNombreCanonico "
-        f"{decision_select} {fiscal_select} "
-        "FROM dbo.Finanzas_CxP_Sync c "
-        "INNER JOIN dbo.Unidades_Negocio u "
-        "  ON UPPER(LTRIM(RTRIM(c.UnidadNegocio))) = UPPER(LTRIM(RTRIM(u.codigo))) "
-        " AND ISNULL(u.activo, 1) = 1 "
+        if include_wide_columns
+        else " "
+    )
+    emp_join = (
         "LEFT JOIN dbo.Sistema_Empresas emp "
         "  ON UPPER(LTRIM(RTRIM(emp.CodigoEmpresa))) = UPPER(LTRIM(RTRIM(u.codigo))) "
         " AND ISNULL(emp.Activo, 1) = 1 "
-        f"{decision_join} {fiscal_join} "
-        "WHERE " + " AND ".join(where) + " ORDER BY c.Saldo DESC"
+        if include_wide_columns
+        else ""
     )
-    return fetch_all_dict(sql, tuple(params))
+    with shared_read_connection(
+        fetch_fn=fetch_all_dict,
+        default_fetch_fn=_DEFAULT_FETCH_ALL_DICT,
+    ):
+        decision_select, decision_join = _cxp_decision_projection()
+        fiscal_select, fiscal_join = _cxp_fiscal_projection()
+        sql = (
+            f"SELECT {sync_cols}, CONVERT(varchar(36), u.id) AS UnidadNegocioIDCanonica, "
+            "u.codigo AS UnidadNegocioCodigoCanonico, u.nombre AS UnidadNegocioNombreCanonico"
+            f"{emp_select}{decision_select} {fiscal_select} "
+            "FROM dbo.Finanzas_CxP_Sync c "
+            "INNER JOIN dbo.Unidades_Negocio u "
+            "  ON UPPER(LTRIM(RTRIM(c.UnidadNegocio))) = UPPER(LTRIM(RTRIM(u.codigo))) "
+            " AND ISNULL(u.activo, 1) = 1 "
+            f"{emp_join}{decision_join} {fiscal_join} "
+            "WHERE " + " AND ".join(where) + " ORDER BY c.Saldo DESC"
+        )
+        return _q(sql, tuple(params))
+
+
+_DEFAULT_CXP_ROWS_CANONICO = _cxp_rows_canonico
 
 
 def _cxp_row_for_ref(factura_id: str, unidades_permitidas=None):
@@ -1034,7 +1082,175 @@ def _cxp_enqueue_pago_origen(
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
-def _cxp_factura_dict(r, current_user=None):
+_EMPTY_AUTH_VISIBILITY = {
+    "autorizacion_id": None,
+    "estado_autorizacion_canonica": None,
+    "modo_autorizacion": None,
+    "nivel_actual": None,
+    "nivel_final_requerido": None,
+    "usuario_autorizador_id": None,
+    "nivel_autorizacion": None,
+    "resultado_detalle": None,
+    "es_autorizador_actual": False,
+    "es_solicitante_actual": False,
+    "bloqueo_segregacion_funciones": False,
+    "autorizacion_desactualizada_monto": False,
+    "puede_resolver_autorizacion": False,
+}
+
+
+def _cxp_batch_authorization_visibility(
+    rows: List[Dict[str, Any]],
+    current_user: Optional[Dict[str, Any]],
+) -> Dict[int, Dict[str, Any]]:
+    """Batch-resolves AUT_TES_PAGOS visibility to prevent N+1 queries on selected facturas."""
+    decisions_by_id: Dict[int, Dict[str, Any]] = {}
+    for r in rows:
+        if bool(r.get("DecisionPagoCanonica")) and r.get("DecisionPagoIDCanonica"):
+            did = int(r["DecisionPagoIDCanonica"])
+            decisions_by_id[did] = {
+                "DecisionPagoID": did,
+                "ImporteAPagar": r.get("ImporteAPagarCanonico"),
+            }
+    if not decisions_by_id:
+        return {}
+    if fetch_all_dict is not _DEFAULT_FETCH_ALL_DICT:
+        return {
+            did: _cxp_authorization_visibility(dec, current_user)
+            for did, dec in decisions_by_id.items()
+        }
+
+    entidad_ids = [str(did) for did in sorted(decisions_by_id)]
+    ph = ",".join(["%s"] * len(entidad_ids))
+    auth_rows = _q(
+        f"""
+        SELECT
+            A.AutorizacionID,
+            A.FolioAutorizacion,
+            A.EstatusAutorizacion,
+            A.ModoAutorizacion,
+            A.NivelActual,
+            A.NivelFinalRequerido,
+            A.UsuarioSolicitanteID,
+            A.Monto,
+            A.EntidadID
+        FROM dbo.Usuario_Autorizaciones AS A
+        INNER JOIN dbo.Usuario_TiposAutorizacion AS TA
+            ON TA.TipoAutorizacionID = A.TipoAutorizacionID
+        WHERE TA.CodigoTipoAutorizacion = %s
+          AND TA.Activo = 1
+          AND A.EntidadNombre = %s
+          AND A.EntidadID IN ({ph})
+          AND A.Activo = 1
+        ORDER BY A.AutorizacionID DESC;
+        """,
+        (CXP_AUTHORIZATION_TYPE_CODE, CXP_AUTHORIZATION_ENTITY_NAME, *entidad_ids),
+    )
+    auth_by_entity: Dict[str, List[Dict[str, Any]]] = {}
+    for a in auth_rows:
+        auth_by_entity.setdefault(str(a.get("EntidadID") or ""), []).append(a)
+
+    valid_auth_ids: List[int] = []
+    single_auth: Dict[int, Optional[Dict[str, Any]]] = {}
+    for did in decisions_by_id:
+        matched = auth_by_entity.get(str(did), [])
+        if len(matched) > 1:
+            raise HTTPException(
+                status_code=409,
+                detail="Existe mas de una autorizacion activa para la decision de pago.",
+            )
+        auth_obj = matched[0] if matched else None
+        single_auth[did] = auth_obj
+        if auth_obj and auth_obj.get("AutorizacionID") is not None:
+            valid_auth_ids.append(int(auth_obj["AutorizacionID"]))
+
+    details_by_auth: Dict[int, List[Dict[str, Any]]] = {}
+    if valid_auth_ids:
+        dph = ",".join(["%s"] * len(valid_auth_ids))
+        det_rows = _q(
+            f"""
+            SELECT
+                D.AutorizacionID,
+                D.UsuarioAutorizadorID,
+                D.NivelAutorizacion,
+                D.Resultado,
+                D.Activo
+            FROM dbo.Usuario_AutorizacionesDetalle AS D
+            WHERE D.AutorizacionID IN ({dph})
+              AND D.Activo = 1
+            ORDER BY D.NivelAutorizacion ASC, D.AutorizacionDetalleID ASC;
+            """,
+            tuple(valid_auth_ids),
+        )
+        for d in det_rows:
+            details_by_auth.setdefault(int(d["AutorizacionID"]), []).append(d)
+
+    usuario_id = _get_cxp_usuario_id(current_user) if current_user else None
+    result_map: Dict[int, Dict[str, Any]] = {}
+    for did, dec in decisions_by_id.items():
+        authorization = single_auth.get(did)
+        if not authorization:
+            result_map[did] = dict(_EMPTY_AUTH_VISIBILITY)
+            continue
+        aid = authorization.get("AutorizacionID")
+        if aid is None:
+            result_map[did] = {
+                **_EMPTY_AUTH_VISIBILITY,
+                "estado_autorizacion_canonica": authorization.get("EstatusAutorizacion"),
+                "modo_autorizacion": authorization.get("ModoAutorizacion"),
+                "nivel_actual": authorization.get("NivelActual"),
+                "nivel_final_requerido": authorization.get("NivelFinalRequerido"),
+            }
+            continue
+        user_row = None
+        if usuario_id is not None:
+            for detail in details_by_auth.get(int(aid), []):
+                if int(detail.get("UsuarioAutorizadorID") or 0) == int(usuario_id):
+                    user_row = detail
+                    break
+        estado = str(authorization.get("EstatusAutorizacion") or "").upper()
+        resultado = str(user_row.get("Resultado") or "").upper() if user_row else None
+        solicitante_raw = authorization.get("UsuarioSolicitanteID")
+        if solicitante_raw is None:
+            solicitante_raw = dec.get("UsuarioID")
+        try:
+            solicitante_id = int(solicitante_raw) if solicitante_raw is not None else None
+        except (TypeError, ValueError):
+            solicitante_id = None
+        es_solicitante = bool(
+            usuario_id is not None and solicitante_id is not None and int(usuario_id) == int(solicitante_id)
+        )
+        bloqueo_sod = bool(user_row and es_solicitante)
+        monto_desactualizado = bool(
+            dec.get("ImporteAPagar") is not None
+            and not _cxp_amount_matches_authorization(dec, authorization)
+        )
+        puede_resolver = bool(
+            user_row
+            and not es_solicitante
+            and not monto_desactualizado
+            and resultado == "PENDIENTE"
+            and estado in ("PENDIENTE", "EN_PROCESO")
+        )
+        result_map[did] = {
+            "autorizacion_id": aid,
+            "estado_autorizacion_canonica": authorization.get("EstatusAutorizacion"),
+            "modo_autorizacion": authorization.get("ModoAutorizacion"),
+            "nivel_actual": authorization.get("NivelActual"),
+            "nivel_final_requerido": authorization.get("NivelFinalRequerido"),
+            "usuario_autorizador_id": user_row.get("UsuarioAutorizadorID") if user_row else None,
+            "nivel_autorizacion": user_row.get("NivelAutorizacion") if user_row else None,
+            "resultado_detalle": resultado,
+            "es_autorizador_actual": bool(user_row),
+            "es_solicitante_actual": es_solicitante,
+            "bloqueo_segregacion_funciones": bloqueo_sod,
+            "autorizacion_desactualizada_monto": monto_desactualizado,
+            "puede_resolver_autorizacion": puede_resolver,
+        }
+    return result_map
+
+
+def _cxp_factura_dict(r, current_user=None, auth_visibility_map=None):
     dias = int(r.get('DiasVencido') or 0)
     saldo = float(r.get('Saldo') or 0)
     monto_original = float(r.get('MontoOriginal') or 0)
@@ -1053,6 +1269,17 @@ def _cxp_factura_dict(r, current_user=None):
     estado_fiscal = estatus_fiscal_raw or ('CFDI_VINCULADO' if cfdi_uuid else 'SIN_CFDI_VINCULADO')
     estado_financiero = 'VENCIDA' if dias > 0 else 'VIGENTE'
     moneda = str(r.get('Moneda') or 'MXN').strip().upper() or 'MXN'
+    if decision and r.get("DecisionPagoIDCanonica"):
+        did = int(r["DecisionPagoIDCanonica"])
+        if auth_visibility_map is not None and did in auth_visibility_map:
+            auth_vis = auth_visibility_map[did]
+        else:
+            auth_vis = _cxp_authorization_visibility(
+                {"DecisionPagoID": did, "ImporteAPagar": r.get("ImporteAPagarCanonico")},
+                current_user,
+            )
+    else:
+        auth_vis = _EMPTY_AUTH_VISIBILITY
     return {
         "factura_id": f"CXP_{hash_origen or r.get('CxpSyncID')}",
         "factura_sync_id": r.get('CxpSyncID'),
@@ -1096,39 +1323,28 @@ def _cxp_factura_dict(r, current_user=None):
         "requiere_autorizacion_pago": decision and estado_autorizacion != 'AUTORIZADO',
         "fecha_decision_pago": str(fecha_decision)[:19] if fecha_decision else None,
         "fuente": r.get('Fuente'),
-        **(
-            _cxp_authorization_visibility(
-                {
-                    "DecisionPagoID": r.get("DecisionPagoIDCanonica"),
-                    "ImporteAPagar": r.get("ImporteAPagarCanonico"),
-                },
-                current_user,
-            )
-            if decision
-            and r.get("DecisionPagoIDCanonica")
-            else {
-                "autorizacion_id": None,
-                "estado_autorizacion_canonica": None,
-                "modo_autorizacion": None,
-                "nivel_actual": None,
-                "nivel_final_requerido": None,
-                "usuario_autorizador_id": None,
-                "nivel_autorizacion": None,
-                "resultado_detalle": None,
-                "es_autorizador_actual": False,
-                "es_solicitante_actual": False,
-                "bloqueo_segregacion_funciones": False,
-                "autorizacion_desactualizada_monto": False,
-                "puede_resolver_autorizacion": False,
-            }
-        ),
+        **auth_vis,
     }
 
 
-def _cxp_listar_canonico(unidad_negocio_pk, tipo, solo_vencidas, solo_decision_pago=False, proveedor_id=None, fecha_corte=None, unidades_permitidas=None, current_user=None):
-    facturas = [
-        _cxp_factura_dict(r, current_user)
-        for r in _cxp_rows_canonico(
+def _cxp_listar_canonico(
+    unidad_negocio_pk,
+    tipo,
+    solo_vencidas,
+    solo_decision_pago=False,
+    proveedor_id=None,
+    fecha_corte=None,
+    unidades_permitidas=None,
+    current_user=None,
+    page: Optional[int] = None,
+    page_size: Optional[int] = None,
+):
+    with shared_read_connection(
+        fetch_fn=fetch_all_dict,
+        default_fetch_fn=_DEFAULT_FETCH_ALL_DICT,
+        enabled=(_cxp_rows_canonico is _DEFAULT_CXP_ROWS_CANONICO),
+    ):
+        raw_rows = _cxp_rows_canonico(
             unidad_negocio_pk,
             tipo,
             solo_vencidas,
@@ -1136,14 +1352,58 @@ def _cxp_listar_canonico(unidad_negocio_pk, tipo, solo_vencidas, solo_decision_p
             fecha_corte,
             unidades_permitidas,
         )
-    ]
+        auth_map = _cxp_batch_authorization_visibility(raw_rows, current_user)
+    facturas = [_cxp_factura_dict(r, current_user, auth_map) for r in raw_rows]
     if solo_decision_pago:
         facturas = [f for f in facturas if f["decision_pago"]]
     nombres = {'A': 'ALIMENTOS', 'B': 'BEBIDAS', 'X': 'OTROS'}
-    tipos = {}
     unique_proveedores = set()
     ultima_sync = None
+    tot_saldo = 0.0
+    tot_importe = 0.0
+    tot_pagado = 0.0
+    tot_a_pagar = 0.0
+    tot_vencidas = 0
+    tot_parcial = 0
+    tot_decision = 0
+    cats_seen = set()
     for f in facturas:
+        cats_seen.add(f['tipo_proveedor'])
+        tot_importe += f["importe_original"]
+        tot_pagado += f["monto_pagado"]
+        tot_saldo += f["saldo"]
+        if f["decision_pago"]:
+            tot_a_pagar += f["importe_a_pagar"]
+            tot_decision += 1
+        if f["dias_vencida"] > 0:
+            tot_vencidas += 1
+        if f["tiene_pago_parcial"]:
+            tot_parcial += 1
+        prov_key = str(f.get("proveedor_id") or f.get("proveedor_nombre") or "").strip().lower()
+        if prov_key:
+            unique_proveedores.add(prov_key)
+        fsync = f.get("fecha_sync")
+        if fsync and (ultima_sync is None or fsync > ultima_sync):
+            ultima_sync = fsync
+    cantidad_facturas = len(facturas)
+    paginacion = None
+    facturas_slice = facturas
+    if isinstance(page, int) or isinstance(page_size, int):
+        p_num = max(1, int(page or 1))
+        p_size = max(1, min(int(page_size or 200), 500))
+        start = (p_num - 1) * p_size
+        facturas_slice = facturas[start:start + p_size]
+        total_pages = max(1, (cantidad_facturas + p_size - 1) // p_size) if cantidad_facturas else 1
+        paginacion = {
+            "page": p_num,
+            "page_size": p_size,
+            "total_facturas": cantidad_facturas,
+            "total_pages": total_pages,
+            "returned_facturas": len(facturas_slice),
+            "has_next": (start + p_size) < cantidad_facturas,
+        }
+    tipos = {}
+    for f in facturas_slice:
         t = f['tipo_proveedor']
         if t not in tipos:
             tipos[t] = {"proveedor_id": t, "proveedor_nombre": f"{t} - {nombres.get(t, 'OTROS')}",
@@ -1159,33 +1419,29 @@ def _cxp_listar_canonico(unidad_negocio_pk, tipo, solo_vencidas, solo_decision_p
             g["subtotal_a_pagar"] += f["importe_a_pagar"]
         if f["dias_vencida"] > 0:
             g["cantidad_vencidas"] += 1
-        prov_key = str(f.get("proveedor_id") or f.get("proveedor_nombre") or "").strip().lower()
-        if prov_key:
-            unique_proveedores.add(prov_key)
-        fsync = f.get("fecha_sync")
-        if fsync and (ultima_sync is None or fsync > ultima_sync):
-            ultima_sync = fsync
     provs = [tipos[t] for t in ['A', 'B', 'X'] if t in tipos]
-    total_a_pagar = round(sum(p["subtotal_a_pagar"] for p in provs), 2)
-    cantidad_facturas = sum(p["cantidad_facturas"] for p in provs)
+    total_a_pagar = round(tot_a_pagar, 2)
     totales = {
-        "total_saldo": round(sum(p["subtotal_saldo"] for p in provs), 2),
-        "total_importe": round(sum(p["subtotal_importe"] for p in provs), 2),
-        "total_pagado": round(sum(p["subtotal_pagado"] for p in provs), 2),
+        "total_saldo": round(tot_saldo, 2),
+        "total_importe": round(tot_importe, 2),
+        "total_pagado": round(tot_pagado, 2),
         "total_a_pagar": total_a_pagar,
         "total_decision_pago": total_a_pagar,
         "total_proveedores": len(unique_proveedores),
-        "total_categorias": len(provs),
+        "total_categorias": len([c for c in ['A', 'B', 'X'] if c in cats_seen]),
         "total_facturas": cantidad_facturas,
         "cantidad_facturas": cantidad_facturas,
-        "cantidad_vencidas": sum(p["cantidad_vencidas"] for p in provs),
-        "facturas_con_pago_parcial": sum(1 for f in facturas if f["tiene_pago_parcial"]),
-        "facturas_con_decision": sum(1 for f in facturas if f["decision_pago"]),
+        "cantidad_vencidas": tot_vencidas,
+        "facturas_con_pago_parcial": tot_parcial,
+        "facturas_con_decision": tot_decision,
         "ultima_sincronizacion": ultima_sync,
     }
-    return {"fuente": "CANONICO_EDARSAHUB", "proveedores": provs,
-            "ultima_sincronizacion": ultima_sync,
-            "total_facturas": totales["cantidad_facturas"], "totales": totales}
+    out = {"fuente": "CANONICO_EDARSAHUB", "proveedores": provs,
+           "ultima_sincronizacion": ultima_sync,
+           "total_facturas": totales["cantidad_facturas"], "totales": totales}
+    if paginacion is not None:
+        out["paginacion"] = paginacion
+    return out
 
 
 def _cxp_resumen_canonico(
@@ -1377,10 +1633,88 @@ def _decision_dashboard_compras(
           "ORDER BY total_compras DESC"
     )
 
-    return fetch_all_dict(sql, tuple(params))
+    return _q(sql, tuple(params))
+
+
+_DASHBOARD_PREFETCH_TABLES = (
+    "dbo.Finanzas_Presupuestos",
+    "dbo.Finanzas_CxP_DecisionesPago",
+    "dbo.Finanzas_Cat_CuentasBancarias",
+    "dbo.Finanzas_CxP_PagosOrigenQueue",
+)
+
+
+def _cxp_decision_dashboard_aggregates(
+    unidad_negocio_pk,
+    unidades_permitidas,
+):
+    """Agrega saldos, comprometido y autorizado por unidad directo en SQL."""
+    where = ["c.Activo=1", "c.Saldo>0", "ISNULL(c.EsDemo,0)=0"]
+    params = []
+    if unidad_negocio_pk and str(unidad_negocio_pk).lower() not in ("todas", "all", ""):
+        where.append("CONVERT(varchar(36), u.id) = %s")
+        params.append(str(unidad_negocio_pk))
+    elif unidades_permitidas is not None:
+        allowed = [str(u) for u in unidades_permitidas if u]
+        if allowed:
+            placeholders = ",".join(["%s"] * len(allowed))
+            where.append(f"CONVERT(varchar(36), u.id) IN ({placeholders})")
+            params.extend(allowed)
+        else:
+            where.append("1=0")
+
+    if _cxp_decisiones_schema_ready():
+        dec_join = (
+            "LEFT JOIN dbo.Finanzas_CxP_DecisionesPago d "
+            "  ON d.HashOrigen = c.HashOrigen AND ISNULL(d.Activo, 1) = 1 "
+        )
+        comp_expr = (
+            "SUM(CASE WHEN ISNULL(d.DecisionPago, 0) = 1 "
+            "THEN COALESCE(NULLIF(d.ImporteAPagar, 0), c.Saldo, 0) ELSE 0 END) AS comprometido, "
+            "SUM(CASE WHEN ISNULL(d.DecisionPago, 0) = 1 "
+            "AND UPPER(ISNULL(d.EstadoAutorizacion, '')) = 'AUTORIZADO' "
+            "THEN COALESCE(NULLIF(d.ImporteAPagar, 0), c.Saldo, 0) ELSE 0 END) AS autorizado "
+        )
+    else:
+        dec_join = ""
+        comp_expr = "CAST(0 AS decimal(18,2)) AS comprometido, CAST(0 AS decimal(18,2)) AS autorizado "
+
+    sql = (
+        "SELECT CONVERT(varchar(36), u.id) AS UnidadNegocioIDCanonica, "
+        "SUM(ISNULL(c.Saldo, 0)) AS saldo_cxp, "
+        f"{comp_expr}"
+        "FROM dbo.Finanzas_CxP_Sync c "
+        "INNER JOIN dbo.Unidades_Negocio u "
+        "  ON UPPER(LTRIM(RTRIM(c.UnidadNegocio))) = UPPER(LTRIM(RTRIM(u.codigo))) "
+        " AND ISNULL(u.activo, 1) = 1 "
+        f"{dec_join}"
+        "WHERE " + " AND ".join(where) + " "
+        "GROUP BY u.id"
+    )
+    return _q(sql, tuple(params))
 
 
 def _decision_dashboard_canonico(
+    unidad_negocio_pk,
+    unidades_permitidas,
+    fecha_referencia_inicio=None,
+    fecha_referencia_fin=None,
+):
+    with shared_read_connection(
+        fetch_fn=fetch_all_dict,
+        default_fetch_fn=_DEFAULT_FETCH_ALL_DICT,
+        prefetch_tables=_DASHBOARD_PREFETCH_TABLES,
+        enabled=(_cxp_rows_canonico is _DEFAULT_CXP_ROWS_CANONICO),
+    ):
+        return _decision_dashboard_canonico_impl(
+            unidad_negocio_pk,
+            unidades_permitidas,
+            fecha_referencia_inicio,
+            fecha_referencia_fin,
+        )
+
+
+def _decision_dashboard_canonico_impl(
     unidad_negocio_pk,
     unidades_permitidas,
     fecha_referencia_inicio=None,
@@ -1396,11 +1730,6 @@ def _decision_dashboard_canonico(
         unidades_permitidas,
         inicio,
         fin,
-    )
-
-    cxp_rows = _cxp_rows_canonico(
-        unidad_negocio_pk,
-        unidades_permitidas=unidades_permitidas,
     )
 
     compras_por_unidad = {}
@@ -1425,49 +1754,42 @@ def _decision_dashboard_canonico(
     autorizado_por_unidad = {}
     saldo_por_unidad = {}
 
-    for row in cxp_rows:
-        unidad_id = str(
-            row.get("UnidadNegocioIDCanonica")
-            or ""
+    if (
+        _cxp_rows_canonico is _DEFAULT_CXP_ROWS_CANONICO
+        and fetch_all_dict is _DEFAULT_FETCH_ALL_DICT
+    ):
+        for row in _cxp_decision_dashboard_aggregates(
+            unidad_negocio_pk,
+            unidades_permitidas,
+        ):
+            unidad_id = str(row.get("UnidadNegocioIDCanonica") or "")
+            saldo_por_unidad[unidad_id] = float(row.get("saldo_cxp") or 0)
+            comp_val = float(row.get("comprometido") or 0)
+            if comp_val:
+                comprometido_por_unidad[unidad_id] = comp_val
+            aut_val = float(row.get("autorizado") or 0)
+            if aut_val:
+                autorizado_por_unidad[unidad_id] = aut_val
+    else:
+        cxp_rows = _cxp_rows_canonico(
+            unidad_negocio_pk,
+            unidades_permitidas=unidades_permitidas,
         )
-
-        saldo = float(row.get("Saldo") or 0)
-        saldo_por_unidad[unidad_id] = (
-            saldo_por_unidad.get(unidad_id, 0.0)
-            + saldo
-        )
-
-        if bool(row.get("DecisionPagoCanonica")):
-            importe = float(
-                row.get("ImporteAPagarCanonico")
-                or saldo
-                or 0
+        for row in cxp_rows:
+            unidad_id = str(row.get("UnidadNegocioIDCanonica") or "")
+            saldo = float(row.get("Saldo") or 0)
+            saldo_por_unidad[unidad_id] = (
+                saldo_por_unidad.get(unidad_id, 0.0) + saldo
             )
-
-            comprometido_por_unidad[unidad_id] = (
-                comprometido_por_unidad.get(
-                    unidad_id,
-                    0.0,
+            if bool(row.get("DecisionPagoCanonica")):
+                importe = float(row.get("ImporteAPagarCanonico") or saldo or 0)
+                comprometido_por_unidad[unidad_id] = (
+                    comprometido_por_unidad.get(unidad_id, 0.0) + importe
                 )
-                + importe
-            )
-
-            if (
-                str(
-                    row.get(
-                        "EstadoAutorizacionPago"
+                if str(row.get("EstadoAutorizacionPago") or "").upper() == "AUTORIZADO":
+                    autorizado_por_unidad[unidad_id] = (
+                        autorizado_por_unidad.get(unidad_id, 0.0) + importe
                     )
-                    or ""
-                ).upper()
-                == "AUTORIZADO"
-            ):
-                autorizado_por_unidad[unidad_id] = (
-                    autorizado_por_unidad.get(
-                        unidad_id,
-                        0.0,
-                    )
-                    + importe
-                )
 
     all_units = set(compras_por_unidad)
     all_units.update(saldo_por_unidad)
@@ -2018,6 +2340,9 @@ async def listar_facturas_pendientes(
     fecha_corte: Optional[str] = None,  # YYYY-MM-DD
     solo_vencidas: bool = False,
     solo_decision_pago: bool = False,
+    page: Optional[int] = Query(default=None, ge=1),
+    page_size: Optional[int] = Query(default=None, ge=1, le=500),
+    accept_encoding: Optional[str] = Header(default=None),
     current_user: Dict = Depends(get_current_user)
 ):
     """
@@ -2026,6 +2351,7 @@ async def listar_facturas_pendientes(
     Lee exclusivamente dbo.Finanzas_CxP_Sync y aplica RBAC por unidad_negocio_pk.
 
     Filtros: unidad/sucursal legacy, proveedor, tipo (A/B/X), fecha de corte, solo vencidas.
+    Soporta paginación opcional (page/page_size) y compresión gzip cuando el cliente lo solicita.
     Agrupa por TIPO DE PROVEEDOR (A=Alimentos, B=Bebidas, X=Otros).
     """
     # === NO-LIVE: lee EXCLUSIVAMENTE de la tabla canónica Finanzas_CxP_Sync ===
@@ -2033,7 +2359,7 @@ async def listar_facturas_pendientes(
         current_user,
         unidad_negocio_pk or sucursal_id,
     )
-    return _cxp_listar_canonico(
+    payload = _cxp_listar_canonico(
         unidad_pk,
         tipo_proveedor,
         solo_vencidas,
@@ -2042,7 +2368,21 @@ async def listar_facturas_pendientes(
         fecha_corte,
         unidades_permitidas,
         current_user,
+        page=page if isinstance(page, int) else None,
+        page_size=page_size if isinstance(page_size, int) else None,
     )
+    if isinstance(accept_encoding, str) and "gzip" in accept_encoding.lower():
+        def _json_default(v):
+            if isinstance(v, Decimal):
+                return int(v) if v == int(v) else float(v)
+            return str(v)
+        raw_bytes = json.dumps(payload, ensure_ascii=False, separators=(",", ":"), default=_json_default).encode("utf-8")
+        return Response(
+            content=gzip.compress(raw_bytes, compresslevel=6),
+            media_type="application/json",
+            headers={"Content-Encoding": "gzip", "Vary": "Accept-Encoding"},
+        )
+    return payload
 
 @router.get("/resumen")
 async def get_resumen_cuentas_por_pagar(
