@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/configuracion/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "config_asignaciones_repository",
+          "almacenes_sync_service",
+          "sincronizar_almacenes",
+          "listar_almacenes",
+          "Inventario_Almacenes",
+          "Sistema_SucursalServidorMapeo",
+          "validar_alcance_usuario"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-654D0B26F19796052F1AC6B5",
+  "mode": "READ_ONLY",
+  "objective": "Inspección READ_ONLY dirigida a los contratos que hoy parecen sostener funciones de almacenes vinculadas a LOGISTICS pero están bajo backend/modules/configuracion. Verificar ownership y pruebas de asignaciones, visibilidad de almacenes, sincronización desde MPRO/SoftRestaurant y filtros por unidad. Determinar si son infraestructura transversal reutilizable o dependencia de ownership para LOGISTICS. No mover módulos, no duplicar servicios, no modificar archivos ni SQL, no tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "LOGISTICS",
+    "conflict_domains": [
+      "LOGISTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
