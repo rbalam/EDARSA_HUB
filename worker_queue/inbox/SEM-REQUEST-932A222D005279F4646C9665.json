@@ -1,0 +1,70 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "            <button\n              key={t.id}\n              type=\"button\"\n              role=\"tab\"\n              aria-selected={active}\n              onClick={() => setSubTab(t.id)}",
+      "path": "frontend/src/components/finanzas/FinanzasTesoreriaCxP.jsx",
+      "replacement": "            <button\n              key={t.id}\n              type=\"button\"\n              role=\"tab\"\n              aria-selected={active}\n              data-enterprise-tab-id=\"finanzas.tesoreria-cxp.subtabs\"\n              data-subtab-id={t.id}\n              onClick={() => setSubTab(t.id)}",
+      "source_sha256": "b7135ee40e61eb12cf49e98d45c0b3e4fe744a38e7eb09984e84b435fdaa143b",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    {\n      \"id\": \"sistema.servidores.remote-access\",\n      \"groupId\": \"plataforma-integraciones\",\n      \"sectionId\": \"datos-infraestructura\",\n      \"label\": \"Acceso remoto\",\n      \"parentScreen\": \"sistema.servidores\",\n      \"parentRoute\": \"/servidores\",\n      \"order\": 50,\n      \"status\": \"comingSoon\"\n    }\n  ]",
+      "path": "frontend/src/config/enterpriseTabRegistry.json",
+      "replacement": "    {\n      \"id\": \"sistema.servidores.remote-access\",\n      \"groupId\": \"plataforma-integraciones\",\n      \"sectionId\": \"datos-infraestructura\",\n      \"label\": \"Acceso remoto\",\n      \"parentScreen\": \"sistema.servidores\",\n      \"parentRoute\": \"/servidores\",\n      \"order\": 50,\n      \"status\": \"comingSoon\"\n    },\n    {\n      \"id\": \"finanzas.tesoreria-cxp.subtabs\",\n      \"groupId\": \"finanzas-rentabilidad\",\n      \"sectionId\": \"tesoreria-bancos\",\n      \"label\": \"Tesorería CxP\",\n      \"parentScreen\": \"finanzas.dashboard\",\n      \"parentRoute\": \"/finanzas\",\n      \"order\": 10,\n      \"status\": \"active\",\n      \"releasedAt\": \"2026-12-08\"\n    }\n  ]",
+      "source_sha256": "370e1d3d26cf5fd921c0b72ef3c6d0365ecb287a730fc59108626b5023468b99",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"Contract test for HO-CATALOGOAMPLIA-FINANZASCXP-37BDB0BEA23B30A1 Enterprise Tab identity.\"\"\"\nimport json\nimport subprocess\nfrom pathlib import Path\n\nROOT = Path(__file__).resolve().parents[2]\nREG = ROOT / \"frontend/src/config/enterpriseTabRegistry.json\"\nCOMP = ROOT / \"frontend/src/components/finanzas/FinanzasTesoreriaCxP.jsx\"\nGUARDIAN = ROOT / \"frontend/scripts/validate_enterprise_navigation.js\"\n\n\ndef test_cxp_tesoreria_subtabs_registered_canonically():\n    data = json.loads(REG.read_text(encoding=\"utf-8\"))\n    tabs = data[\"tabs\"]\n    by_id = {item[\"id\"]: item for item in tabs}\n    assert len(by_id) == len(tabs)\n    entry = by_id[\"finanzas.tesoreria-cxp.subtabs\"]\n    assert entry[\"groupId\"] == \"finanzas-rentabilidad\"\n    assert entry[\"sectionId\"] == \"tesoreria-bancos\"\n    assert entry[\"parentScreen\"] == \"finanzas.dashboard\"\n    assert entry[\"parentRoute\"] == \"/finanzas\"\n    assert entry[\"status\"] == \"active\"\n    assert entry[\"releasedAt\"] == \"2026-12-08\"\n    assert not entry.get(\"legacy\")\n\n\ndef test_cxp_component_declares_enterprise_tab_id_and_clears_guardian_error():\n    src = COMP.read_text(encoding=\"utf-8\")\n    assert 'data-enterprise-tab-id=\"finanzas.tesoreria-cxp.subtabs\"' in src\n    assert \"canEdit = false\" in src\n    assert \"canAdmin = false\" in src\n    for subtab in (\"disponibilidad\", \"programacion\", \"confirmacion\", \"conciliacion\", \"excepciones\", \"ciclo_integral\"):\n        assert f\"id: '{subtab}'\" in src\n\n    proc = subprocess.run([\"node\", str(GUARDIAN)], capture_output=True, text=True, check=False)\n    combined = f\"{proc.stdout}\\n{proc.stderr}\"\n    assert \"FinanzasTesoreriaCxP.jsx\" not in combined, f\"CxP tab still failing Guardian: {combined}\"\n",
+      "path": "backend/tests/test_finanzas_cxp_enterprise_tab_contract.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-CXP-ENTERPRISE-TAB-GUARDIAN-R1-086B8DEE",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_finanzas_cxp_enterprise_tab_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_finanzas_cxp_enterprise_tab_contract.py",
+        "backend/tests/test_finanzas_cxp_tesoreria_p1_m4.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-932A222D005279F4646C9665",
+  "mode": "MUTATION",
+  "objective": "Resolver HO-CATALOGOAMPLIA-FINANZASCXP-37BDB0BEA23B30A1: agregar identidad canonica data-enterprise-tab-id='finanzas.tesoreria-cxp.subtabs' en FinanzasTesoreriaCxP.jsx, registrarla en enterpriseTabRegistry.json y agregar prueba contractual. Preserva RBAC/funcionalidad CxP, sin desactivar Guardian, sin SQL ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FINANZAS_CXP",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "FINANZAS_CXP"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
