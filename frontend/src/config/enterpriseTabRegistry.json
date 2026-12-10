@@ -21,6 +21,17 @@
       "parentRoute": "/servidores",
       "order": 50,
       "status": "comingSoon"
+    },
+    {
+      "id": "finanzas.tesoreria-cxp.subtabs",
+      "groupId": "finanzas-rentabilidad",
+      "sectionId": "tesoreria-bancos",
+      "label": "Tesorería CxP",
+      "parentScreen": "finanzas.dashboard",
+      "parentRoute": "/finanzas",
+      "order": 10,
+      "status": "active",
+      "releasedAt": "2026-12-08"
     }
   ]
 }

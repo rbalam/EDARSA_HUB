@@ -291,6 +291,8 @@ export default function FinanzasTesoreriaCxP({
               type="button"
               role="tab"
               aria-selected={active}
+              data-enterprise-tab-id="finanzas.tesoreria-cxp.subtabs"
+              data-subtab-id={t.id}
               onClick={() => setSubTab(t.id)}
               className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
                 active ? 'bg-zinc-900 text-white' : 'text-zinc-600 hover:bg-zinc-100'
