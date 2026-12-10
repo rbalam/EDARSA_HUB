@@ -1,0 +1,44 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 2,
+        "paths": [
+          "frontend/src/components/finanzas/FinanzasTesoreriaCxP.jsx",
+          "frontend/src/config/enterpriseTabRegistry.json"
+        ],
+        "search_terms": [
+          "finanzas.tesoreria-cxp.secciones",
+          "data-enterprise-tab-id"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-FF9A6DF2151C7A0AAEDC7D3C",
+  "mode": "READ_ONLY",
+  "objective": "Verificar en HEAD actual exclusivamente identidad de pestaña Tesorería CxP y registro empresarial, para reconciliar el handoff HO-CATALOGOAMPLIA-FINANZASCXP-37BDB0BEA23B30A1 sin modificar archivos reservados ni repetir la prueba de compilación AGY",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FINANZAS_CXP",
+    "conflict_domains": [
+      "FINANZAS_CXP"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
