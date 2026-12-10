@@ -1,0 +1,33 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-B3D95B211D3A4DE0873D7D7F",
+  "mode": "READ_ONLY",
+  "objective": "Canario READ_ONLY aislado para confirmar las rutas de importación del módulo INVENTARIOS_FISICOS sin ejecutar consultas ni abrir conexiones. Importar únicamente backend.modules.fase2_operativo.repositories.base_repository, workflow_repository, tarea_repository y sql_base_repository; resolver MRO/clases base y módulos cargados. Comprobar si `pymongo` o `MongoClient` se importan como dependencias directas durante la carga. No instanciar repositorios, no importar servicios que abran conexiones, no ejecutar métodos, no consultar SQL, no escribir archivos ni tocar Producción. Registrar resultado PASS/FAIL, módulos importados y si hubo intento de conexión (debe ser cero).",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INVENTARIOS_FISICOS",
+    "conflict_domains": [
+      "INVENTARIOS_FISICOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
