@@ -190,3 +190,25 @@ def test_agregados_scope_none_y_explicito_preservan_semantica(monkeypatch):
     svc = service_module.KPIsCanonicosService
     assert [r["unidad_pk"] for r in svc.agregados_por_unidad("2026-07-01", "2026-07-02")] == ["u1", "u2"]
     assert [r["unidad_pk"] for r in svc.agregados_por_unidad("2026-07-01", "2026-07-02", iter(["u2"]))] == ["u2"]
+
+
+def test_desglose_conserva_scope_en_tres_lecturas(monkeypatch):
+    svc = service_module.KPIsCanonicosService
+    calls = []
+
+    def resumen(desde, hasta, unidad_pks, corte_dia_operativo):
+        scope = None if unidad_pks is None else tuple(unidad_pks)
+        calls.append((desde, hasta, scope, corte_dia_operativo))
+        return {"scope": scope}
+
+    monkeypatch.setattr(svc, "resumen_periodo", staticmethod(resumen))
+    for scope, expected in ((None, None), (iter(()), ()), (iter(["u2"]), ("u2",)), (["u1", "u2"], ("u1", "u2"))):
+        calls.clear()
+        result = svc.resumen_periodo_desglosado("2026-07-01", "2026-07-02", scope)
+        assert calls == [
+            ("2026-07-01", "2026-07-02", expected, mode)
+            for mode in ("excluir", "solo", "incluir")
+        ]
+        assert all(result[key]["scope"] == expected for key in (
+            "acumulado_cerrado", "dia_actual", "total_incluyendo_dia"
+        ))

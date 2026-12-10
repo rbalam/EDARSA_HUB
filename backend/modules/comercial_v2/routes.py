@@ -811,8 +811,13 @@ async def comercial_v2_dashboard(
 
         # FIX 2026-06-08: Parsear meses exactos seleccionados (suma solo esos meses)
         meses_list = None
-        if meses:
-            meses_list = [int(m) for m in meses.split(',') if m.strip().isdigit()]
+        if meses is not None:
+            try:
+                meses_list = sorted({int(m.strip()) for m in meses.split(',')})
+                if not meses_list or any(m < 1 or m > 12 for m in meses_list):
+                    raise ValueError("mes fuera de rango")
+            except ValueError:
+                raise HTTPException(status_code=422, detail="Meses invalidos: indique meses del 1 al 12")
 
         # Resolver todas las unidades antes de agregar: impedir totales
         # aparentemente completos con fechas operativas no verificadas.
@@ -856,7 +861,10 @@ async def comercial_v2_dashboard(
         unidades_por_fecha_operativa = defaultdict(list)
 
         for unidad_id, fecha_op in fechas_operativas_por_unidad.items():
-            if fecha_inicio <= fecha_op <= fecha_fin:
+            if (
+                fecha_inicio <= fecha_op <= fecha_fin
+                and (meses_list is None or fecha_op.month in meses_list)
+            ):
                 unidades_por_fecha_operativa[fecha_op].append(unidad_id)
 
         incluye_hoy = bool(unidades_por_fecha_operativa)

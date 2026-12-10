@@ -338,3 +338,73 @@ def test_dashboard_sin_fecha_para_una_unidad_no_devuelve_totales_parciales(monke
     assert exc_info.value.status_code == 503
     assert exc_info.value.detail["error"] == "FECHA_OPERACION_NO_DISPONIBLE"
     assert exc_info.value.detail["unidades_sin_fecha_operativa"] == ["U2"]
+
+
+@pytest.mark.parametrize("meses,esperado", [
+    ("1,3", [1, 3]),
+    ("3,1,3", [1, 3]),
+    (None, None),
+])
+def test_dashboard_overlay_respeta_meses_exactos(monkeypatch, meses, esperado):
+    async def scope(_user):
+        return ["U1", "U2", "U3"]
+
+    fechas = {"U1": date(2026, 1, 31), "U2": date(2026, 2, 28), "U3": date(2026, 3, 1)}
+    consultas = []
+    cerradas = []
+
+    monkeypatch.setattr(routes, "get_unidades_permitidas_v2", scope)
+    monkeypatch.setattr(routes, "_resolver_fechas_operativas_comercial", lambda _u: (fechas, []))
+
+    def agregado(*args, **kwargs):
+        cerradas.append((args[3], kwargs["excluir_dia_operativo_actual"]))
+        return {}
+
+    def tarjetas(*args, **kwargs):
+        cerradas.append((args[3], kwargs["excluir_dia_operativo_actual"]))
+        return []
+
+    class FinCaptura(Exception):
+        pass
+
+    def abiertas(fecha, unidades):
+        consultas.append((fecha, unidades))
+        return []
+
+    def fin_captura(*args, **kwargs):
+        raise FinCaptura()
+
+    monkeypatch.setattr(routes, "get_kpis_diarios_agregados", agregado)
+    monkeypatch.setattr(routes, "get_kpis_por_unidad", tarjetas)
+    monkeypatch.setattr(routes, "get_ventas_dia_abiertas", abiertas)
+    monkeypatch.setattr(routes, "_get_variaciones_comparativas", fin_captura)
+    # El endpoint captura errores internos; detener antes de comparativos
+    # para comprobar el alcance real de las lecturas, sin abrir conexiones.
+    with pytest.raises((HTTPException, FinCaptura)):
+        asyncio.run(routes.comercial_v2_dashboard(
+            fecha_inicio=date(2026, 1, 1), fecha_fin=date(2026, 3, 31),
+            unidad_negocio_pk=None, meses=meses, current_user={"id": "TEST"},
+        ))
+    assert cerradas == [(esperado, True), (esperado, True)]
+    assert consultas == [
+        (fecha, [unidad]) for unidad, fecha in fechas.items()
+        if esperado is None or fecha.month in esperado
+    ]
+
+
+@pytest.mark.parametrize("meses", ["", "0", "13", "1,x", "1,,3"])
+def test_dashboard_meses_invalidos_falla_cerrado(monkeypatch, meses):
+    async def scope(_user):
+        return ["U1"]
+
+    monkeypatch.setattr(routes, "get_unidades_permitidas_v2", scope)
+    def no_consulta(*args, **kwargs):
+        pytest.fail("No consultar fechas ni ventas con meses invalidos")
+
+    monkeypatch.setattr(routes, "_resolver_fechas_operativas_comercial", no_consulta)
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(routes.comercial_v2_dashboard(
+            fecha_inicio=date(2026, 1, 1), fecha_fin=date(2026, 3, 31),
+            unidad_negocio_pk=None, meses=meses, current_user={"id": "TEST"},
+        ))
+    assert exc.value.status_code == 422

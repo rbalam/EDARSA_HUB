@@ -386,22 +386,24 @@ class KPIsCanonicosService:
         unidad_pks: Optional[Iterable[str]] = None,
     ) -> Dict:
         """Contrato único: acumulado cerrado, día actual y total informativo."""
+        # Fijar el mismo alcance para las tres lecturas, incluso si es un iterador.
+        scope = None if unidad_pks is None else tuple(unidad_pks)
         acumulado = KPIsCanonicosService.resumen_periodo(
             desde,
             hasta,
-            unidad_pks,
+            scope,
             "excluir",
         )
         dia_actual = KPIsCanonicosService.resumen_periodo(
             desde,
             hasta,
-            unidad_pks,
+            scope,
             "solo",
         )
         total = KPIsCanonicosService.resumen_periodo(
             desde,
             hasta,
-            unidad_pks,
+            scope,
             "incluir",
         )
         return {
