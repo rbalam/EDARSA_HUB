@@ -1,0 +1,59 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 25,
+        "paths": [
+          "backend/modules/auth/routes.py",
+          "backend/core/auth/sql_user_identity.py",
+          "backend/core/rbac_sql/service.py",
+          "backend/modules/sistema/menu_service.py",
+          "backend/tests/test_servidores_menu_rbac_contract.py",
+          "backend/tests/test_frente1_rbac_superadmin_admin_routes_contract.py",
+          "frontend/src/pages/Layout.js",
+          "frontend/src/pages/Servidores.js",
+          "frontend/src/App.js"
+        ],
+        "search_terms": [
+          "SERVIDORES_VER",
+          "SUPERADMIN",
+          "usuario_id",
+          "get_effective_permissions",
+          "menu-permissions",
+          "SISTEMA_SERVIDORES_VER",
+          "can_access_permission",
+          "resolve_sql_usuario_id",
+          "ProtectedRoute",
+          "CodigoRol"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-DAB4B92C292D31A7336E5A32",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-CONEXIONESCOMU-SECRBAC-6AD52AC34258B4C1 CONEXIONES_COMUNICACIONES->SEC_RBAC] Incidente P0 de Conexiones Universales: en Preview sesión muestra rol SuperAdministrador pero Guard SERVIDORES_VER bloquea /servidores. Delegar al dueño SEC_RBAC SOLO diagnóstico READ_ONLY, reutilizando SEC_RBAC M4 R2 ya INTEGRATED/CERTIFIED fcb1eb83... y auditoría SQL agregada certificada SEM-REQUEST-1EF153F1E50FFEE4416736D1. No inferir que el rol visual está asociado al UsuarioID SQL; distinguir resolucion identidad UsuarioID/PublicUUID/email, permiso efectivo SERVIDORES_VER, posible denegación explícita, menu-permissions, authorization backend y guard UI; auditar código existente sin necesidad de credenciales ni consultas por usuario en producción. Verificar contrato exacto que debe corregirse mediante dueño y autorización para futuras modificaciones, sin bypass, GRANT o SQL DML, sin tocar 6 sesiones AGY, no nuevos helpers/menús/workers, preservar otros usuarios fail-closed, production_touched false.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
