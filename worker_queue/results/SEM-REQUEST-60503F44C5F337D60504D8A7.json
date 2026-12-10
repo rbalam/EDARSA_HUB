@@ -1,0 +1,142 @@
+{
+  "base_sha": "c650dc58e6dad578c7f66f2af287f125400e0b05",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-10T07:30:48Z",
+  "execution_base_sha": "c650dc58e6dad578c7f66f2af287f125400e0b05",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-60503F44C5F337D60504D8A7",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-10T07:32:13Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.inventarios",
+            "connections": [],
+            "file_sha256": "8d748839d00d2375dac776096665ac019cd073d2af8c812d202f218c26c46e38",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "fastapi"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "apirouter"
+            ],
+            "path": "backend/modules/inventarios/routes.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "8d748839d00d2375dac776096665ac019cd073d2af8c812d202f218c26c46e38",
+            "size_bytes": 322,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "6569f6053f3b4df54c74165957cca105d0fb8baa732f350c87ceff35aad41ccd",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "resume"
+            ],
+            "path": "frontend/src/components/fase2_operativo/WorkflowDetailDrawer.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "6569f6053f3b4df54c74165957cca105d0fb8baa732f350c87ceff35aad41ccd",
+            "size_bytes": 29703,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "d1b64536dfb9cb7887f8fd8382967976b2b22a4090fcc1ef1bc2550d61f7352c",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "resume"
+            ],
+            "path": "frontend/src/services/operativoApi.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "d1b64536dfb9cb7887f8fd8382967976b2b22a4090fcc1ef1bc2550d61f7352c",
+            "size_bytes": 15504,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "ddb7404f93d3f25b6d3acef7978c83d502aa491a404c009d11c13dce120bfebf",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "run_id",
+              "staging"
+            ],
+            "path": "backend/tests/test_inventarios_fisicos_resumable_staging_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "ddb7404f93d3f25b6d3acef7978c83d502aa491a404c009d11c13dce120bfebf",
+            "size_bytes": 2801,
+            "symbols": [
+              "read",
+              "test_detail_staging_key_is_run_and_unit_scoped",
+              "test_header_staging_key_is_run_and_unit_scoped",
+              "test_migration_creates_run_and_staging_tables",
+              "test_migration_is_transactional",
+              "test_rollback_only_removes_new_objects",
+              "test_run_status_is_fail_closed",
+              "test_validation_requires_new_objects"
+            ],
+            "tables_referenced": [
+              "Compras_Inventarios_Fisicos_Detalle_Stage",
+              "Compras_Inventarios_Fisicos_Detalle_Sync",
+              "Compras_Inventarios_Fisicos_Stage",
+              "Compras_Inventarios_Fisicos_Sync",
+              "Compras_Inventarios_Fisicos_SyncRuns"
+            ]
+          }
+        ],
+        "head_sha": "c650dc58e6dad578c7f66f2af287f125400e0b05",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 4,
+          "scanned_files": 9,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-10T07:30:47Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
