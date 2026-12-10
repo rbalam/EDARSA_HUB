@@ -1,0 +1,116 @@
+{
+  "base_sha": "e15c1511f2f545e3d4649fbd785fbb2116dfca13",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-10T06:46:22Z",
+  "execution_base_sha": "e15c1511f2f545e3d4649fbd785fbb2116dfca13",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-809D71D25F7833D61D690EC1",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-10T06:52:19Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "49e640eca6678015117f9358af995af2795186f743d44eb5fac70cac196cbb7d",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "contextlib",
+              "datetime",
+              "decimal",
+              "fastapi",
+              "importlib",
+              "modules.finanzas.utils_bancarios",
+              "os",
+              "pytest"
+            ],
+            "integrations": [
+              "bbva",
+              "mpro"
+            ],
+            "matched_terms": [
+              "concurren",
+              "isolation",
+              "rollback",
+              "s30"
+            ],
+            "path": "backend/tests/test_finanzas_cxp_certificacion_e2e_30_m4.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "49e640eca6678015117f9358af995af2795186f743d44eb5fac70cac196cbb7d",
+            "size_bytes": 21171,
+            "symbols": [
+              "_FakeConn",
+              "_FakeCur",
+              "__init__",
+              "_ctx",
+              "_m",
+              "commit",
+              "cursor",
+              "execute",
+              "fake_fetch",
+              "fetchall",
+              "fetchone",
+              "fn",
+              "fn_rej",
+              "fn_rep",
+              "rollback",
+              "test_s01_s02_rbac_unit_isolation_fail_closed",
+              "test_s03_s04_s05_decision_autorizacion_invalidacion_y_monto_invalido",
+              "test_s06_s07_s08_s09_s10_controles_financieros_y_enmascaramiento",
+              "test_s11_s12_instruccion_bancaria_offline_no_efectiva",
+              "test_s13_s14_s15_pagos_parciales_50_mas_50_y_sod",
+              "test_s16_s17_s18_reprogramar_cancelar_y_rechazo_bancario",
+              "test_s19_s20_s21_reversion_y_concurrencia_idempotencia",
+              "test_s22_cierre_obligacion_11_etapas_fail_closed_y_aprobado",
+              "test_s23_a_s30_matriz_completa_30_escenarios_y_honestidad_bloqueo_fisico"
+            ],
+            "tables_referenced": [
+              "COMPRAS_DOCUMENTOSFISCALESRELACIONES",
+              "FINANZAS_CAT_CUENTASBANCARIAS",
+              "FINANZAS_CUENTASPORPAGAR",
+              "FINANZAS_CXP_DECISIONESPAGO",
+              "FINANZAS_CXP_PAGOSORIGENQUEUE",
+              "FINANZAS_CXP_SYNC",
+              "FINANZAS_PAGOS",
+              "FINANZAS_PRESUPUESTOS",
+              "PROVEEDOR_BANCOS",
+              "RH_Cat_SucursalesFiscal",
+              "USUARIO_AUTORIZACIONES"
+            ]
+          }
+        ],
+        "head_sha": "e15c1511f2f545e3d4649fbd785fbb2116dfca13",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 1,
+          "scanned_files": 1,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-10T06:46:21Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
