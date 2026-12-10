@@ -1,0 +1,76 @@
+{
+  "base_sha": "c650dc58e6dad578c7f66f2af287f125400e0b05",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-10T07:03:08Z",
+  "execution_base_sha": "c650dc58e6dad578c7f66f2af287f125400e0b05",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-2CA04E5796BF2FDF28E35AA4",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-10T07:12:16Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [
+          "check_failed:pytest"
+        ],
+        "certification": "NOT_CERTIFIED",
+        "evidence_availability": {
+          "autonomous_engineering_evidence": "NOT_APPLICABLE",
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "qa_stress_evidence": "NOT_APPLICABLE",
+          "repository_contract_evidence": "NOT_APPLICABLE",
+          "sql_readonly_evidence": "NOT_APPLICABLE",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "FAILED_RESULT_NO_STRUCTURED_EVIDENCE",
+        "evidence_truncated": false,
+        "failed_checks": [
+          {
+            "assertion_lines": [
+              "E   AssertionError: assert ['backend/mod...s_p0.py', ...] == ['docs/hospit...E_MAESTRO.md']",
+              "E     At index 0 diff: 'backend/modules/hospitality/repository.py' != 'docs/hospitality/BLUEPRINT_EDARSAHUB_HOSPITALITY_V1.md'",
+              "E     Left contains 6 more items, first extra item: 'backend/modules/hospitality/routes/reservations.py'",
+              "E     Use -v to get more diff",
+              "E   Failed: DID NOT RAISE <class 'modules.worker_ingress.semantic_capabilities.SemanticCapabilityError'>",
+              "E   Failed: DID NOT RAISE <class 'modules.worker_ingress.semantic_capabilities.SemanticCapabilityError'>",
+              "FAILED tests/test_worker_control_plane_context_ownership_gate_p0.py::test_hospitality_owns_only_exact_existing_architecture_documents",
+              "FAILED tests/test_worker_control_plane_context_ownership_gate_p0.py::test_other_contexts_cannot_mutate_hospitality_p0_paths",
+              "FAILED tests/test_worker_control_plane_context_ownership_gate_p0.py::test_hospitality_p0_ownership_does_not_expand_test_roots"
+            ],
+            "output": "============================= test session starts ==============================\nplatform linux -- Python 3.11.18, pytest-9.0.2, pluggy-1.6.0\nrootdir: /tmp/edarsahub-worker-jobs/SEM-REQUEST-697E80DA5DFFA2268CDF06D8/backend\nconfigfile: pytest.ini\nplugins: anyio-4.12.1, asyncio-1.4.0\nasyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function\ncollected 20 items\n\ntests/test_worker_control_plane_context_ownership_gate_p0.py ........... [ 55%]\nF......FF                                                                [100%]\n\n=================================== FAILURES ===================================\n_______ test_hospitality_owns_only_exact_existing_architecture_documents _______\ntests/test_worker_control_plane_context_ownership_gate_p0.py:151: in test_hospitality_owns_only_exact_existing_architecture_documents\n    assert ownership[\"HOSPITALITY\"] == sorted(expected)\nE   AssertionError: assert ['backend/mod...s_p0.py', ...] == ['docs/hospit...E_MAESTRO.md']\nE     \nE     At index 0 diff: 'backend/modules/hospitality/repository.py' != 'docs/hospitality/BLUEPRINT_EDARSAHUB_HOSPITALITY_V1.md'\nE     Left contains 6 more items, first extra item: 'backend/modules/hospitality/routes/reservations.py'\nE     Use -v to get more diff\n____________ test_other_contexts_cannot_mutate_hospitality_p0_paths ____________\ntests/test_worker_control_plane_context_ownership_gate_p0.py:230: in test_other_contexts_cannot_mutate_hospitality_p0_paths\n    with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\nE   Failed: DID NOT RAISE <class 'modules.worker_ingress.semantic_capabilities.SemanticCapabilityError'>\n___________ test_hospitality_p0_ownership_does_not_expand_test_roots ___________\ntests/test_worker_control_plane_context_ownership_gate_p0.py:235: in test_hospitality_p0_ownership_does_not_expand_test_roots\n    with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\nE   Failed: DID NOT RAISE <class 'modules.worker_ingress.semantic_capabilities.SemanticCapabilityError'>\n=========================== short test summary info ============================\nFAILED tests/test_worker_control_plane_context_ownership_gate_p0.py::test_hospitality_owns_only_exact_existing_architecture_documents\nFAILED tests/test_worker_control_plane_context_ownership_gate_p0.py::test_other_contexts_cannot_mutate_hospitality_p0_paths\nFAILED tests/test_worker_control_plane_context_ownership_gate_p0.py::test_hospitality_p0_ownership_does_not_expand_test_roots\n========================= 3 failed, 17 passed in 2.00s =========================",
+            "returncode": 1,
+            "status": "FAIL",
+            "type": "pytest"
+          }
+        ],
+        "files_changed": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/tests/test_worker_control_plane_context_ownership_gate_p0.py"
+        ],
+        "percent_complete": 80,
+        "production_touched": false,
+        "quality_gate": "FAIL",
+        "result_status": "GIT_TESTS_FAILED",
+        "source_completed_at_utc": "2026-12-10T07:00:43Z",
+        "source_job_id": "SEM-REQUEST-697E80DA5DFFA2268CDF06D8",
+        "source_terminal": true,
+        "tests": "FAIL"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-10T07:03:07Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
