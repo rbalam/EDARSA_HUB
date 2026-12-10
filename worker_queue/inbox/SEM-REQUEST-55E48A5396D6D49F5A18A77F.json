@@ -1,0 +1,65 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "async def get_overview(current_user: Dict) -> Dict:\n    connections = await list_connections(current_user, include_inactive=True)\n    type_counts = Counter(str(item.get(\"connection_type\") or \"UNKNOWN\") for item in connections)\n    health_counts = Counter(str(item.get(\"health\", {}).get(\"status\") or \"UNKNOWN\") for item in connections)\n\n    return {\n        \"connections\": {\n            \"total\": len(connections),\n            \"active\": sum(1 for item in connections if item.get(\"active\")),\n            \"with_health_evidence\": sum(1 for item in connections if item.get(\"health\", {}).get(\"has_evidence\")),\n            \"by_type\": dict(type_counts),\n            \"by_health\": dict(health_counts),\n        },\n        \"sync\": repository.get_sync_summary(),\n        \"universal_infrastructure\": repository.get_universal_infra_summary(),\n        \"communications\": {\n            \"detail_endpoint\": \"/api/integrations-center/communications\",\n            \"rbac_permission\": \"NOTIFICACIONES_VER\",\n            \"provider_runtime\": \"backend/core/communications\",\n        },\n    }",
+      "path": "backend/modules/integrations_center/service.py",
+      "replacement": "def _connection_evidence_coverage(connections: List[Dict]) -> Dict[str, Dict[str, int]]:\n    \"\"\"Agrupa solo conexiones autorizadas, sin inferir salud a partir de actividad.\"\"\"\n    coverage: Dict[str, Dict[str, int]] = {}\n    for item in connections:\n        connection_type = str(item.get(\"connection_type\") or \"\").strip().upper() or \"UNKNOWN\"\n        totals = coverage.setdefault(\n            connection_type,\n            {\"total\": 0, \"with_health_evidence\": 0, \"without_health_evidence\": 0},\n        )\n        totals[\"total\"] += 1\n        health = item.get(\"health\")\n        if isinstance(health, dict) and health.get(\"has_evidence\") is True:\n            totals[\"with_health_evidence\"] += 1\n        else:\n            totals[\"without_health_evidence\"] += 1\n    return coverage\n\n\nasync def get_overview(current_user: Dict) -> Dict:\n    connections = await list_connections(current_user, include_inactive=True)\n    type_counts = Counter(str(item.get(\"connection_type\") or \"UNKNOWN\") for item in connections)\n    health_counts = Counter(str(item.get(\"health\", {}).get(\"status\") or \"UNKNOWN\") for item in connections)\n\n    return {\n        \"connections\": {\n            \"total\": len(connections),\n            \"active\": sum(1 for item in connections if item.get(\"active\")),\n            \"with_health_evidence\": sum(1 for item in connections if item.get(\"health\", {}).get(\"has_evidence\") is True),\n            \"by_type\": dict(type_counts),\n            \"by_health\": dict(health_counts),\n            \"by_type_evidence\": _connection_evidence_coverage(connections),\n        },\n        \"sync\": repository.get_sync_summary(),\n        \"universal_infrastructure\": repository.get_universal_infra_summary(),\n        \"communications\": {\n            \"detail_endpoint\": \"/api/integrations-center/communications\",\n            \"rbac_permission\": \"NOTIFICACIONES_VER\",\n            \"provider_runtime\": \"backend/core/communications\",\n        },\n    }",
+      "source_sha256": "ce3345a3364992ebe1874c440edd7fda1f3a3d900e6c64cad57bcd1ddc5dd42f",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    with pytest.raises(ValueError, match=\"timezone-aware\"):\n        mark_sync_finished(NoSqlCursor(), \"synthetic\", finished_at_utc=datetime(2026, 12, 9))",
+      "path": "backend/tests/test_integrations_center_gate5b.py",
+      "replacement": "    with pytest.raises(ValueError, match=\"timezone-aware\"):\n        mark_sync_finished(NoSqlCursor(), \"synthetic\", finished_at_utc=datetime(2026, 12, 9))\n\ndef test_gate5b_coverage_by_type_is_scoped_and_fail_closed(monkeypatch):\n    import asyncio\n    from modules.integrations_center import service\n\n    sql_without_evidence = _normalize_connection(\n        {\"id\": \"a\", \"tipo_conexion\": \"DATA_SOURCE\", \"activo\": True},\n        \"server_registry\",\n    )\n    sql_with_error_evidence = _normalize_connection(\n        {\"id\": \"b\", \"tipo_conexion\": \"DATA_SOURCE\", \"activo\": False},\n        \"server_registry\",\n    )\n    _attach_health(sql_with_error_evidence, {\"EstadoConexion\": \"ERROR\"})\n\n    api_without_evidence = _normalize_connection(\n        {\"id\": \"c\", \"tipo_conexion\": \"API_LOCAL\", \"activo\": False},\n        \"api_connections\",\n    )\n    api_without_evidence[\"health\"][\"status\"] = \"CONNECTED\"\n    api_without_evidence[\"health\"][\"has_evidence\"] = \"true\"\n    allowed_connections = [sql_without_evidence, sql_with_error_evidence, api_without_evidence]\n\n    async def authorized_list(_user, *, include_inactive=True):\n        assert include_inactive is True\n        return allowed_connections\n\n    monkeypatch.setattr(service, \"list_connections\", authorized_list)\n    monkeypatch.setattr(service.repository, \"get_sync_summary\", lambda: {})\n    monkeypatch.setattr(service.repository, \"get_universal_infra_summary\", lambda: {})\n    overview = asyncio.run(service.get_overview({\"id\": \"synthetic\"}))\n    evidence = overview[\"connections\"][\"by_type_evidence\"]\n\n    assert evidence[\"DATA_SOURCE\"] == {\n        \"total\": 2, \"with_health_evidence\": 1, \"without_health_evidence\": 1,\n    }\n    assert evidence[\"API_LOCAL\"] == {\n        \"total\": 1, \"with_health_evidence\": 0, \"without_health_evidence\": 1,\n    }\n    assert sum(v[\"total\"] for v in evidence.values()) == overview[\"connections\"][\"total\"]\n    assert sum(v[\"with_health_evidence\"] for v in evidence.values()) == overview[\"connections\"][\"with_health_evidence\"]\n    assert overview[\"connections\"][\"active\"] == 1",
+      "source_sha256": "61e15561516d72f856ad135a22b1af34cf85bc7b8ef0d0042ed529c442d61d10",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-CYC-SERVUNIV-HEALTH-COVERAGE-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/integrations_center/service.py",
+        "backend/tests/test_integrations_center_gate5b.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_integrations_center_gate5b.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-55E48A5396D6D49F5A18A77F",
+  "mode": "MUTATION",
+  "objective": "PREPARE corrected 2-file reversible additive health coverage, per type evidence total/with/without and consistent strict boolean global evidence failclosed. Already superseded previous nonexecutable PREPARED; no SQL, frontend, Scheduler, Mongo, live IO, production, code run without OAuth approval.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
