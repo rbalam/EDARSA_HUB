@@ -1,0 +1,61 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 55,
+        "paths": [
+          "backend/modules/integrations_runtime/external_ids.py",
+          "backend/modules/integrations_runtime/scope_materializer.py",
+          "backend/modules/integrations_runtime/sucursal_scope.py",
+          "backend/modules/integrations_center/homologation.py",
+          "backend/modules/integrations_center/homologation_repository.py",
+          "backend/modules/sync_historicos/comercial_detail_adapter.py",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "ensure_external_identifier",
+          "ExternalIdentifierConflict",
+          "Sistema_IdentificadoresExternos",
+          "ValorExterno",
+          "TipoIdentificador",
+          "restaurant_guid",
+          "order_guid",
+          "order_id",
+          "IdTransaccion",
+          "external_identifier",
+          "external_order_id",
+          "canonical_order_id",
+          "alias",
+          "homologation"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-55646E3E786D92B34330D2B9",
+  "mode": "READ_ONLY",
+  "objective": "Resolver evidencia complementaria específica de identidad comercial multicanal Toast para el handoff existente HO-INTEGRATIONSTO-COMERCIALANALY-0D0DD7923B759809, sin registrar otro handoff ni repetir metadatos SQL certificados SEM-REQUEST-25AA08D36DC000A07DBD3EE7. Verificar exclusivamente el contrato de identificadores externos y homologación existente: alcance de unidad/conexión/sistema versus identidad de transacción, posibilidades de alias y correspondencia demostrable entre identificadores de una misma venta por distintos canales, reglas de colisión y aislamiento, y pruebas existentes que acrediten ese contrato. Distinguir símbolos presentes de comportamiento demostrado. Conservar ownership COMERCIAL_ANALYTICS y contratos de MPro/SR; no escribir en SQL, no realizar pruebas LIVE ni tocar credenciales, código, worktrees o Producción; no intervenir en implementación AGY. Devolver evidencia de ruta, símbolo, SHA, brecha y criterios verificables para autorizar posteriormente el escritor canónico.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
