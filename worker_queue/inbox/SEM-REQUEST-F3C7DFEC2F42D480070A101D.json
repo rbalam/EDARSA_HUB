@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 25,
+        "paths": [
+          "backend/modules/consultas_sql/routes.py",
+          "backend/modules/consultas_sql/repository.py",
+          "backend/modules/consultas_sql/service.py"
+        ],
+        "search_terms": [
+          "get_current_user",
+          "EmpresaID",
+          "ServerID",
+          "query_sql",
+          "create_consulta",
+          "update_consulta",
+          "delete_consulta",
+          "WHERE",
+          "require_permission",
+          "rollback"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F3C7DFEC2F42D480070A101D",
+  "mode": "READ_ONLY",
+  "objective": "SERVIDORES UNIVERSALES exclusivo: inspección nueva READ_ONLY de seguridad del catálogo SQL canónico asociado a servidores, separado de alta P0/RBAC AGY y Wizard ya certificado. Revisar operaciones /api/sql/consultas list/get/create/update/delete para permisos efectivos, lectura del texto SQL y aislamiento por EmpresaID/ServerID, SQL injection, modificaciones parciales que nulifican campos, excepciones que filtran SQL/secretos. Reusar helpers RBAC existentes; entregar brecha y propuesta atómica reversible sin modificar archivos, SQL compartido ni Producción. No auditar otra vez Wizard.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
