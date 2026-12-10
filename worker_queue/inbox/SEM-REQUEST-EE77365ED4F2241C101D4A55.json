@@ -1,0 +1,45 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 3,
+        "paths": [
+          "frontend/src/components/finanzas/FinanzasTesoreriaCxP.jsx",
+          "frontend/src/pages/Compras.js",
+          "frontend/src/config/enterpriseTabRegistry.json"
+        ],
+        "search_terms": [
+          "finanzas.tesoreria-cxp.subtabs",
+          "compras.dashboard.operacion-nativa"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-EE77365ED4F2241C101D4A55",
+  "mode": "READ_ONLY",
+  "objective": "Verificar exclusivamente la coexistencia de las dos identidades de navegación ya integradas CxP y Compras en HEAD convergente a8ee597c, tras las dos integraciones certificadas. Contrastar con auditoría anterior sin coincidencias SEM-REQUEST-FF9A6DF2151C7A0AAEDC7D3C. No ejecutar ni afirmar guardian global, no modificar archivos ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FINANZAS_CXP",
+    "conflict_domains": [
+      "FINANZAS_CXP"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
