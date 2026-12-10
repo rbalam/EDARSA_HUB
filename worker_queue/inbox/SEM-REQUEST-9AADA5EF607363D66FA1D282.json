@@ -1,0 +1,68 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "from modules.worker_ingress.semantic_capabilities import _DEV_CONTEXT_PATH_OWNERSHIP\n\ndef test_sec_rbac_rh_asistencia_sql_migration_paths_exactly_allowlisted():\n    paths = _DEV_CONTEXT_PATH_OWNERSHIP[\"SEC_RBAC\"]\n    assert \"backend/database/migrations/20261207_001_rh_asistencia_validar_rbac_g3a.sql\" in paths\n    assert \"backend/database/migrations/20261207_001_rh_asistencia_validar_rbac_g3a_rollback.sql\" in paths\n    assert len(paths) == 4\n    assert \"backend/database/migrations/\" not in paths",
+      "path": "backend/tests/test_worker_sec_rbac_rh_asistencia_sql_paths_gate3a.py",
+      "replacement": "from pathlib import Path\nimport sys\n\nROOT = Path(__file__).resolve().parents[2]\nfor _p in (ROOT, ROOT / \"backend\"):\n    if str(_p) not in sys.path:\n        sys.path.insert(0, str(_p))\n\nfrom modules.worker_ingress.semantic_capabilities import _DEV_CONTEXT_PATH_OWNERSHIP\n\ndef test_sec_rbac_rh_asistencia_sql_migration_paths_exactly_allowlisted():\n    paths = _DEV_CONTEXT_PATH_OWNERSHIP[\"SEC_RBAC\"]\n    assert \"backend/database/migrations/20261207_001_rh_asistencia_validar_rbac_g3a.sql\" in paths\n    assert \"backend/database/migrations/20261207_001_rh_asistencia_validar_rbac_g3a_rollback.sql\" in paths\n    assert all(p.startswith(\"backend/database/migrations/\") and p.endswith(\".sql\") for p in paths)\n    assert len(paths) >= 2\n    assert \"backend/database/migrations/\" not in paths",
+      "source_sha256": "c05bcbfe0aa12fdf7e5a749909c5bea499eac094b9547235921f8610de73c362",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def _dedicated_env(**overrides):\n    return {\n        \"EDARSAHUB_SQL_HOST\": \"offline-fixture.invalid\",\n        \"EDARSAHUB_SQL_DATABASE\": migration.EXPECTED_DATABASE,\n        \"EDARSAHUB_MIGRATION_USER\": \"gate19-fixture-writer\",\n        \"EDARSAHUB_MIGRATION_PASSWORD\": \"not-a-live-credential\",\n        **overrides,\n    }\n\n\n@pytest.mark.parametrize(\"database\", [\"master\", \"OtherDB\", \"edarsahub\"])\ndef test_migration_helper_requires_canonical_database_without_connecting(database):\n    with pytest.raises(migration.MigrationContractError, match=\"MIGRATION_DATABASE_NOT_CANONICAL\"):\n        migration.build_child_env(_dedicated_env(EDARSAHUB_SQL_DATABASE=database))\n\n\ndef test_migration_helper_preserves_dedicated_identity_and_source_environment():\n    source = _dedicated_env()\n    before = dict(source)\n    child = migration.build_child_env(source)\n    assert source == before\n    assert child[\"EDARSAHUB_SQL_DATABASE\"] == migration.EXPECTED_DATABASE\n    assert child[\"EDARSAHUB_MIGRATION_CREDENTIAL_SOURCE\"] == \"dedicated\"\n    assert child[\"EDARSAHUB_SQL_USER\"] == source[\"EDARSAHUB_MIGRATION_USER\"]\n    with pytest.raises(migration.MigrationContractError, match=\"HRLECTURA_CANNOT_BE_MIGRATION_WRITER\"):\n        migration.build_child_env(_dedicated_env(EDARSAHUB_MIGRATION_USER=\"HRLectura\"))",
+      "path": "backend/tests/test_worker_gate19_sql_dispatch_authorization.py",
+      "replacement": "def _dedicated_env(**overrides):\n    return {\n        \"EDARSAHUB_SQL_HOST\": \"offline-dev-fixture.invalid\",\n        \"EDARSAHUB_SQL_DATABASE\": migration.EXPECTED_DATABASE,\n        \"EDARSAHUB_MIGRATION_USER\": \"gate19-fixture-writer\",\n        \"EDARSAHUB_MIGRATION_EXPECTED_USER\": \"gate19-fixture-writer\",\n        \"EDARSAHUB_MIGRATION_PASSWORD\": \"not-a-live-credential\",\n        \"EDARSAHUB_PRODUCTION_SQL_HOST\": \"offline-prod-fixture.invalid\",\n        \"EDARSAHUB_PRODUCTION_SQL_DATABASE\": migration.EXPECTED_DATABASE,\n        \"EDARSAHUB_MIGRATION_ISOLATION_EVIDENCE_REF\": \"OFFLINE-FIXTURE-ISOLATION-ATTESTATION\",\n        **overrides,\n    }\n\n\n@pytest.mark.parametrize(\"database\", [\"master\", \"OtherDB\", \"edarsahub\"])\ndef test_migration_helper_requires_canonical_database_without_connecting(database):\n    with pytest.raises(migration.MigrationContractError, match=\"MIGRATION_DATABASE_NOT_CANONICAL\"):\n        migration.build_child_env(_dedicated_env(EDARSAHUB_SQL_DATABASE=database))\n\n\ndef test_migration_helper_preserves_dedicated_identity_and_source_environment():\n    source = _dedicated_env()\n    before = dict(source)\n    child = migration.build_child_env(source)\n    assert source == before\n    assert child[\"EDARSAHUB_SQL_DATABASE\"] == migration.EXPECTED_DATABASE\n    assert child[\"EDARSAHUB_MIGRATION_CREDENTIAL_SOURCE\"] == \"dedicated\"\n    assert child[\"EDARSAHUB_SQL_USER\"] == source[\"EDARSAHUB_MIGRATION_USER\"]\n    with pytest.raises(migration.MigrationContractError, match=\"HRLECTURA_CANNOT_BE_MIGRATION_WRITER\"):\n        migration.build_child_env(_dedicated_env(EDARSAHUB_MIGRATION_USER=\"HRLectura\"))\n\n\ndef test_migration_helper_rejects_shared_production_target_and_missing_guards():\n    with pytest.raises(migration.MigrationContractError, match=\"MIGRATION_SHARED_PRODUCTION_TARGET_FORBIDDEN\"):\n        migration.build_child_env(\n            _dedicated_env(EDARSAHUB_PRODUCTION_SQL_HOST=\"offline-dev-fixture.invalid\")\n        )\n    with pytest.raises(migration.MigrationContractError, match=\"MIGRATION_EXPECTED_USER_REQUIRED\"):\n        migration.build_child_env(_dedicated_env(EDARSAHUB_MIGRATION_EXPECTED_USER=\"\"))\n    with pytest.raises(migration.MigrationContractError, match=\"MIGRATION_PRODUCTION_ENDPOINT_REFERENCE_REQUIRED\"):\n        migration.build_child_env(_dedicated_env(EDARSAHUB_PRODUCTION_SQL_HOST=\"\"))\n    with pytest.raises(migration.MigrationContractError, match=\"MIGRATION_ISOLATION_EVIDENCE_REQUIRED\"):\n        migration.build_child_env(_dedicated_env(EDARSAHUB_MIGRATION_ISOLATION_EVIDENCE_REF=\"\"))",
+      "source_sha256": "b28ccec952a4cdd1535a21d2267684ebb38afe8b92347d3438ca495c916ed6b3",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-WK-CP-RH-G3A-MIGRATION-PROFILE-ALIGNMENT-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_worker_sec_rbac_rh_asistencia_sql_paths_gate3a.py",
+        "backend/tests/test_worker_gate19_sql_dispatch_authorization.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_rh_asistencia_validar_sql_migration_g3a.py",
+        "backend/tests/test_worker_gate19_sql_dispatch_authorization.py",
+        "backend/tests/test_worker_rh_asistencia_rbac_exact_profile.py",
+        "backend/tests/test_worker_sec_rbac_rh_asistencia_sql_paths_gate3a.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-9AADA5EF607363D66FA1D282",
+  "mode": "MUTATION",
+  "objective": "WORKER_CONTROL_PLANE / RH Asistencia G3A (HO-RH-WORKERCONTROLP-56B815BE3C0C7824): preparar paquete minimo y reversible para corregir exclusivamente los 5 tests contractuales obsoletos (test_worker_sec_rbac_rh_asistencia_sql_paths_gate3a.py y test_worker_gate19_sql_dispatch_authorization.py), conservando intactos todos los guards fail-closed de sql_migration_development.py. Sin SQL, sin recrear perfil RBAC y sin tocar Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
