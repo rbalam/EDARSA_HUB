@@ -1,0 +1,59 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/modules/finanzas/cuentas_por_pagar.py",
+          "backend/modules/fin_document_edition/integrations.py",
+          "backend/modules/fin_document_edition/service.py",
+          "backend/modules/fin_document_edition/contracts.py"
+        ],
+        "search_terms": [
+          "autorizar_decision_pago",
+          "_cxp_update_autorizacion",
+          "sp_Usuario_CrearAutorizacion",
+          "sp_Usuario_ResolverAutorizacion",
+          "pagination",
+          "page_size",
+          "offset",
+          "document_edition",
+          "fecha_vencimiento",
+          "folio_factura",
+          "cuenta_contable",
+          "observaciones",
+          "fecha_documento",
+          "empresa_id",
+          "sucursal_id"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-C4E5B5983B8508F7042610FA",
+  "mode": "READ_ONLY",
+  "objective": "Delta de compatibilidad G4-G6A exclusivamente tras deriva reportada de cuentas_por_pagar.py. Identificar contratos vigentes de autorización, paginación, consulta y contexto documental que deberá conservar el rebase; contrastar símbolos del motor FIN_DOCUMENT_EDITION ya integrado. No repetir auditoría G3AB, no leer staging fuera de roots autorizados, no editar, no SQL ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_DOCUMENT_EDITION",
+    "conflict_domains": [
+      "FIN_DOCUMENT_EDITION"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
