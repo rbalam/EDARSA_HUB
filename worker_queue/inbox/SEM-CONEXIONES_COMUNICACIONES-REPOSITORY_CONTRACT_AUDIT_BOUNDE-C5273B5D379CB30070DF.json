@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/core/server_registry.py",
+          "backend/core/system_type_utils.py",
+          "backend/modules/api_connections/",
+          "frontend/src/pages/Servidores.js",
+          "backend/modules/integrations_center/"
+        ],
+        "search_terms": [
+          "DOG",
+          "Enterprise",
+          "SoftEnterprise",
+          "system_type",
+          "Empresas",
+          "Sistemas"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-CONEXIONES_COMUNICACIONES-REPOSITORY_CONTRACT_AUDIT_BOUNDE-C5273B5D379CB30070DF",
+  "mode": "READ_ONLY",
+  "objective": "Auditoria P0 exacta sin escrituras: localizar contratos y catalogos SQL canonicos que contienen empresas DOG HAUS (Dog Hause/Dog House) y sistemas Soft Enterprise/Enterprise. Determinar existencia de codigo/catalogo y mecanismo valido de comprobacion de filas sin SQL arbitrario, identificar rutas/formularios reutilizables. No afirmar existencia de filas sin prueba.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
