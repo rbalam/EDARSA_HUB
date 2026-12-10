@@ -1,0 +1,155 @@
+{
+  "base_sha": "fcb1eb83d96dcacab7094ae64525aefb41a76f6c",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-10T21:59:40Z",
+  "execution_base_sha": "fcb1eb83d96dcacab7094ae64525aefb41a76f6c",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-D9C46182FCB02F65824C31E7",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-10T21:59:44Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.ia_assistant",
+            "connections": [],
+            "file_sha256": "1beaadd7d219a6f1dd9f43e3f5de6aeb30671340108f9958abc070f6d42afa4b",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "modules.agent_harness.transversal_capability_registry",
+              "modules.ia_assistant",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "harness_catalog"
+            ],
+            "path": "backend/modules/ia_assistant/harness_catalog.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "1beaadd7d219a6f1dd9f43e3f5de6aeb30671340108f9958abc070f6d42afa4b",
+            "size_bytes": 2525,
+            "symbols": [
+              "HarnessCatalogAccessDenied",
+              "describe_registered_capabilities",
+              "resolve_catalog_visibility"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.ia_assistant",
+            "connections": [],
+            "file_sha256": "d3aeb71c26dce6ccdd46eb4b636ebee465e0ea54b49d27ed9518049ee5a7f9b6",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.agent_capability_policy",
+              "core.agent_execution_gate",
+              "dataclasses",
+              "math",
+              "modules.agent_harness.planner",
+              "modules.agent_harness.registry",
+              "modules.agent_harness.router",
+              "modules.ia_assistant.harness_catalog",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "harness_catalog"
+            ],
+            "path": "backend/modules/ia_assistant/harness_planner.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "d3aeb71c26dce6ccdd46eb4b636ebee465e0ea54b49d27ed9518049ee5a7f9b6",
+            "size_bytes": 6509,
+            "symbols": [
+              "HarnessPlanDenied",
+              "HarnessPlanPreview",
+              "_registered_candidates",
+              "_valid_budget",
+              "prepare_registered_plan"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.ia_assistant",
+            "connections": [],
+            "file_sha256": "a6d8efdb4eec8dc03dc83e6c155c17ca480d97144f918a052f8e0b3bab614d44",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.rbac.middleware",
+              "fastapi",
+              "modules.ia_assistant",
+              "modules.ia_assistant.worker_routes",
+              "pydantic",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "harness_catalog"
+            ],
+            "path": "backend/modules/ia_assistant/routes.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/capacidades",
+              "/chat",
+              "/health",
+              "/sesiones",
+              "/sesiones/{sesion_id}",
+              "/sesiones/{sesion_id}/mensajes"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "a6d8efdb4eec8dc03dc83e6c155c17ca480d97144f918a052f8e0b3bab614d44",
+            "size_bytes": 8271,
+            "symbols": [
+              "ChatRequest",
+              "CrearSesionRequest",
+              "_current_email",
+              "_translate_error",
+              "chat",
+              "crear_sesion",
+              "eliminar_sesion",
+              "health",
+              "listar_capacidades",
+              "listar_sesiones",
+              "obtener_mensajes"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "33ed17039762e6231bfd3d5f12ab74741339fb4f",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 3,
+          "scanned_files": 381,
+          "skipped_sensitive": 9
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-10T21:59:40Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
