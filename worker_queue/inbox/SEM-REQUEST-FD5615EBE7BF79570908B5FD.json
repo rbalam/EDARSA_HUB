@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "include_handoff_triage": false
+      },
+      "type": "autonomous_engineering_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-FD5615EBE7BF79570908B5FD",
+  "mode": "READ_ONLY",
+  "objective": "Diagnosticar exclusivamente estado actual RECONCILE_UNAUTHORIZED_LOCAL_DEPENDENCIES con HEAD alineado, preservar worktrees, paquetes PREPARED y propietarios concurrentes. Identificar dependencias locales concretas, ownership y recuperación canónica permitida antes de retomar Tablajeria G2C SQL; no repetir auditoría de ModuleNotFoundError ni ejecutar SQL, no mutaciones ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_RUNTIME_CONVERGENCE",
+    "conflict_domains": [
+      "WORKER_RUNTIME_CONVERGENCE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
