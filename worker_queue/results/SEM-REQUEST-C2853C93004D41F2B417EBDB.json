@@ -1,0 +1,212 @@
+{
+  "base_sha": "ffbc968e9d87c8f017a573d5685f15659214a7e6",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-10T00:01:52Z",
+  "execution_base_sha": "ffbc968e9d87c8f017a573d5685f15659214a7e6",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-C2853C93004D41F2B417EBDB",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-10T00:02:38Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "097f5256e70374540d91bb1f166e92f056fc4b903e0936c64ff3efb6dd8d8e1f",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "decimal",
+              "json",
+              "pathlib",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "cerrar_orden",
+              "idempotency",
+              "kg",
+              "merma",
+              "poliza",
+              "rollback"
+            ],
+            "path": "backend/tests/test_tablajeria_fase6_service_unit.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "097f5256e70374540d91bb1f166e92f056fc4b903e0936c64ff3efb6dd8d8e1f",
+            "size_bytes": 7719,
+            "symbols": [
+              "FakeConnection",
+              "FakeCursor",
+              "FakeService",
+              "__init__",
+              "_cost_allocator",
+              "_get_connection",
+              "_source",
+              "close",
+              "commit",
+              "cursor",
+              "d",
+              "execute",
+              "fetchone",
+              "rollback",
+              "test_costeo_bloquea_excedente_fijo_o_costo_sin_receptor",
+              "test_costeo_mixto_cero_fijo_proporcional_y_merma",
+              "test_costeo_redondeo_cierra_al_centavo",
+              "test_fase6_idempotency_helpers_are_present_without_sql_runtime",
+              "test_fase6_poliza_has_balance_guard_and_no_hardcoded_merma_cost",
+              "test_fase6_uses_canonical_merma_and_keeps_compatibility",
+              "test_fase6_writer_uses_single_canonical_inventory_ledger",
+              "test_g2b_rollback_blocks_partial_close_with_invalid_canonical_context",
+              "test_g2b_route_and_warehouse_controls",
+              "test_g2b_single_transaction_orchestrator_contract",
+              "test_guard_cuadra_kg_y_reutiliza_metadatos_de_plantilla"
+            ],
+            "tables_referenced": [
+              "Inventario_Existencias",
+              "Inventario_Movimientos",
+              "Inventario_MovimientosDetalle"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.tablajeria",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "e318cf456c0488eda000610d39bca2e638be8d6e7928ea6105720a7e900aa613",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.sql_first.connection_factory",
+              "core.unidades_service",
+              "datetime",
+              "decimal",
+              "json",
+              "logging",
+              "pymssql",
+              "schemas",
+              "typing",
+              "uuid",
+              "zoneinfo"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "cerrar_orden",
+              "kg",
+              "lote",
+              "merma",
+              "registrar_resultados",
+              "rollback"
+            ],
+            "path": "backend/modules/tablajeria/ordenes_service.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "e318cf456c0488eda000610d39bca2e638be8d6e7928ea6105720a7e900aa613",
+            "size_bytes": 45306,
+            "symbols": [
+              "TablajeriaOrdenesService",
+              "__init__",
+              "_generar_folio",
+              "_get_connection",
+              "_now_utc",
+              "_today_mexico",
+              "autorizar_orden",
+              "cancelar_orden",
+              "cerrar_orden",
+              "crear_orden",
+              "crear_orden_captura_directa",
+              "iniciar_ejecucion",
+              "listar_ordenes",
+              "obtener_orden",
+              "registrar_resultados",
+              "to_uuid_safe"
+            ],
+            "tables_referenced": [
+              "Inventario_Almacenes"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.tablajeria",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "a78c78271a92e736f8d42f0436225816ec0f1e34e8a3a28d58f8fd016f5f2b8e",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "__future__",
+              "core.sql_first.db",
+              "datetime",
+              "decimal",
+              "json",
+              "logging",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "kg",
+              "lote",
+              "merma",
+              "recepcion",
+              "rollback"
+            ],
+            "path": "backend/modules/tablajeria/lote_proveedor_service.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "a78c78271a92e736f8d42f0436225816ec0f1e34e8a3a28d58f8fd016f5f2b8e",
+            "size_bytes": 8545,
+            "symbols": [
+              "TablajeriaLoteProveedorService",
+              "_row_to_dict",
+              "_to_float",
+              "_to_str",
+              "crear_reclamo_proveedor",
+              "get_tablajeria_lote_proveedor_service",
+              "listar_reclamos",
+              "listar_rendimientos_lote",
+              "obtener_drilldown_lote"
+            ],
+            "tables_referenced": [
+              "Tablajeria_LotesProveedorRendimiento",
+              "Tablajeria_NotificacionesLote",
+              "Tablajeria_ReclamosProveedor"
+            ]
+          }
+        ],
+        "head_sha": "ffbc968e9d87c8f017a573d5685f15659214a7e6",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 3,
+          "scanned_files": 3,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-10T00:01:52Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
