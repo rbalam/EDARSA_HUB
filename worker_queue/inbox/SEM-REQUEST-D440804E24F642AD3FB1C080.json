@@ -1,0 +1,56 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "backend/modules/integrations_runtime/",
+          "backend/modules/integrations_center/",
+          "backend/modules/api_connections/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "SFTPClient",
+          "open_sftp",
+          "asyncssh",
+          "paramiko",
+          "pysftp",
+          "SftpTransport",
+          "SFTPTransport",
+          "listdir_attr",
+          "known_hosts",
+          "host_key",
+          "hostkey",
+          "fetch_business_day_files"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-D440804E24F642AD3FB1C080",
+  "mode": "READ_ONLY",
+  "objective": "TOAST M2 — cerrar exclusivamente la brecha de transporte SFTP concreto y reutilizable, distinta de la auditoría certificada del adaptador Toast SEM-REQUEST-7B2532AA6A23D9B20AAF2A17. Buscar en los componentes canónicos existentes de conectividad e integraciones una implementación de transporte de archivos SFTP ya disponible y autorizable, con autenticación gestionada, verificación de identidad del servidor, alcance por conexión y operaciones de lectura/listado. Identificar únicamente rutas, símbolos y pruebas no sensibles, o ausencia de evidencia en el alcance inspeccionado; no inventar una implementación, no instalar dependencias, no leer secretos ni valores de configuración, no conectarse a servicios externos ni transferir archivos. Reutilizar handoff HO-INTEGRATIONSTO-CONEXIONESCOMU-41A5410D6486837F, no duplicar su auditoría de credenciales ni declarar conectividad real. No tocar archivos de AGY, SQL o Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
