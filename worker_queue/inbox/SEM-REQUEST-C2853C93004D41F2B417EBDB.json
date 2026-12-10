@@ -1,0 +1,54 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 15,
+        "paths": [
+          "backend/tests/test_tablajeria_fase6_service_unit.py",
+          "backend/modules/tablajeria/ordenes_service.py",
+          "backend/modules/tablajeria/lote_proveedor_service.py"
+        ],
+        "search_terms": [
+          "kg",
+          "idempotency",
+          "rollback",
+          "poliza",
+          "lote",
+          "pieza",
+          "recepcion",
+          "transaccion",
+          "cerrar_orden",
+          "registrar_resultados",
+          "merma"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-C2853C93004D41F2B417EBDB",
+  "mode": "READ_ONLY",
+  "objective": "CIERRE DEL BLOQUE P0 SIN DUPLICAR AUDITORIAS: reemplazar exclusivamente evidencia TRUNCADA del job B201593D mediante lectura acotada al test existente de Fase6 y servicios de lote y ordenes Tablajeria. Extraer símbolos/pruebas de costeo, kg, recepcion, idempotencia, rollback, movimientos, transaccion y linaje; distinguir cobertura unitaria de E2E SQL operativa. Solo lectura, sin PROD ni cambios. Handoff Compras Tablajeria 34B9.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "TABLAJERIA",
+    "conflict_domains": [
+      "TABLAJERIA"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
