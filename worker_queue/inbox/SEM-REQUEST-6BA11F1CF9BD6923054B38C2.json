@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/core/rbac/middleware.py",
+          "backend/modules/admin_sql/routes.py",
+          "backend/modules/auth/routes.py"
+        ],
+        "search_terms": [
+          "effective-permissions",
+          "get_users",
+          "execute_query",
+          "get_edarsahub_pymssql_connection",
+          "cursor.execute",
+          "fetchall"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-6BA11F1CF9BD6923054B38C2",
+  "mode": "READ_ONLY",
+  "objective": "SEC_RBAC performance parallel backend-only investigation distinct from certified frontend mount audit: inspect canonical backend authorization GET /auth/me/effective-permissions and SQL admin users query for blocking synchronous DB calls and N+1 query patterns; identify bounded bottleneck with source evidence, no live load, SQL writes, or code changes; AGY owns E2E.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
