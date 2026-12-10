@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 10,
+        "paths": [
+          "tools/mirror_sync/worker_runtime_fingerprint.py",
+          "backend/tests/test_worker_autoconvergence_disjoint_dirty.py",
+          "backend/tests/test_worker_runtime_convergence_gate_b1.py",
+          "backend/tests/test_worker_three_properties_contract.py"
+        ],
+        "search_terms": [
+          "import",
+          "def",
+          "assert",
+          "load_semantic_capability_catalog_module"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F764B97FF76BAA480258B72B",
+  "mode": "READ_ONLY",
+  "objective": "Reconciliar AAP09 existente PREP-WORKER_CONTROL-CE67EA63D73A: recuperar SHA256 actual y ownership candidato de los cuatro archivos restantes para comparar contra after_sha256 del paquete; server.py ya acreditado por SEM-REQUEST-910E74CABA3D2B13AE0E19E4. No repetir diagnósticos de reservas ni ejecutar cambios; no certificar integración por coincidencia de contenido.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
