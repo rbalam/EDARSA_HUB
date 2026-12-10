@@ -1,0 +1,46 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 10,
+        "paths": [
+          "backend/modules/auth/service.py",
+          "backend/modules/admin_sql/routes.py"
+        ],
+        "search_terms": [
+          "PublicUUID",
+          "UsuarioID",
+          "allowed_warehouses",
+          "scope-catalog"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-0D35B22152FC661D5A967483",
+  "mode": "READ_ONLY",
+  "objective": "Post-R4 independent READ_ONLY contract check specifically PublicUUID/UsuarioID resolution in backend/modules/auth/service.py and admin_sql/routes.py, compare with previously certified SQL matrix that 5 of 16 active users lack PublicUUID; assess impact on GET users and PUT permissions, no writes, no live SQL, no duplicate R3/R4.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
