@@ -291,6 +291,24 @@ async def get_connection_detail(current_user: Dict, connection_id: str) -> Optio
     return next((item for item in items if _id_key(item.get("id")) == wanted), None)
 
 
+def _connection_evidence_coverage(connections: List[Dict]) -> Dict[str, Dict[str, int]]:
+    """Agrupa solo conexiones autorizadas, sin inferir salud a partir de actividad."""
+    coverage: Dict[str, Dict[str, int]] = {}
+    for item in connections:
+        connection_type = str(item.get("connection_type") or "").strip().upper() or "UNKNOWN"
+        totals = coverage.setdefault(
+            connection_type,
+            {"total": 0, "with_health_evidence": 0, "without_health_evidence": 0},
+        )
+        totals["total"] += 1
+        health = item.get("health")
+        if isinstance(health, dict) and health.get("has_evidence") is True:
+            totals["with_health_evidence"] += 1
+        else:
+            totals["without_health_evidence"] += 1
+    return coverage
+
+
 async def get_overview(current_user: Dict) -> Dict:
     connections = await list_connections(current_user, include_inactive=True)
     type_counts = Counter(str(item.get("connection_type") or "UNKNOWN") for item in connections)
@@ -300,9 +318,10 @@ async def get_overview(current_user: Dict) -> Dict:
         "connections": {
             "total": len(connections),
             "active": sum(1 for item in connections if item.get("active")),
-            "with_health_evidence": sum(1 for item in connections if item.get("health", {}).get("has_evidence")),
+            "with_health_evidence": sum(1 for item in connections if item.get("health", {}).get("has_evidence") is True),
             "by_type": dict(type_counts),
             "by_health": dict(health_counts),
+            "by_type_evidence": _connection_evidence_coverage(connections),
         },
         "sync": repository.get_sync_summary(),
         "universal_infrastructure": repository.get_universal_infra_summary(),

@@ -176,3 +176,45 @@ def test_health_sync_timestamps_are_timezone_explicit_without_database_writes():
             raise AssertionError("No SQL for invalid timestamp")
     with pytest.raises(ValueError, match="timezone-aware"):
         mark_sync_finished(NoSqlCursor(), "synthetic", finished_at_utc=datetime(2026, 12, 9))
+
+def test_gate5b_coverage_by_type_is_scoped_and_fail_closed(monkeypatch):
+    import asyncio
+    from modules.integrations_center import service
+
+    sql_without_evidence = _normalize_connection(
+        {"id": "a", "tipo_conexion": "DATA_SOURCE", "activo": True},
+        "server_registry",
+    )
+    sql_with_error_evidence = _normalize_connection(
+        {"id": "b", "tipo_conexion": "DATA_SOURCE", "activo": False},
+        "server_registry",
+    )
+    _attach_health(sql_with_error_evidence, {"EstadoConexion": "ERROR"})
+
+    api_without_evidence = _normalize_connection(
+        {"id": "c", "tipo_conexion": "API_LOCAL", "activo": False},
+        "api_connections",
+    )
+    api_without_evidence["health"]["status"] = "CONNECTED"
+    api_without_evidence["health"]["has_evidence"] = "true"
+    allowed_connections = [sql_without_evidence, sql_with_error_evidence, api_without_evidence]
+
+    async def authorized_list(_user, *, include_inactive=True):
+        assert include_inactive is True
+        return allowed_connections
+
+    monkeypatch.setattr(service, "list_connections", authorized_list)
+    monkeypatch.setattr(service.repository, "get_sync_summary", lambda: {})
+    monkeypatch.setattr(service.repository, "get_universal_infra_summary", lambda: {})
+    overview = asyncio.run(service.get_overview({"id": "synthetic"}))
+    evidence = overview["connections"]["by_type_evidence"]
+
+    assert evidence["DATA_SOURCE"] == {
+        "total": 2, "with_health_evidence": 1, "without_health_evidence": 1,
+    }
+    assert evidence["API_LOCAL"] == {
+        "total": 1, "with_health_evidence": 0, "without_health_evidence": 1,
+    }
+    assert sum(v["total"] for v in evidence.values()) == overview["connections"]["total"]
+    assert sum(v["with_health_evidence"] for v in evidence.values()) == overview["connections"]["with_health_evidence"]
+    assert overview["connections"]["active"] == 1
