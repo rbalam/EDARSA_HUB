@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 75,
+        "paths": [
+          "backend/core/server_registry.py",
+          "backend/modules/api_connections/assignment_repository.py",
+          "frontend/src/pages/Servidores.js",
+          "backend/modules/catalogos/routes.py"
+        ],
+        "search_terms": [
+          "visible_en_operaciones",
+          "Sistema_Empresas",
+          "EmpresaID",
+          "sistemas",
+          "sucursales",
+          "list_operational_servers"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-19146263C6131E681E0D7451",
+  "mode": "READ_ONLY",
+  "objective": "READ_ONLY independent contract cross-check for Universal Servidores P0: canonical Sistema_Empresas/branch/system catalog binding and strict visible_en_operaciones filtering; identify risks to operations/Scheduler without testing live SQL, do not repeat existing server access audit or edit any files; feed catalog owner handoff.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
