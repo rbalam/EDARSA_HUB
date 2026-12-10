@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "backend/modules/api_connections/repository.py",
+          "backend/modules/catalogos/routes.py",
+          "backend/tests/test_api_connections_alta_universal_p0.py"
+        ],
+        "search_terms": [
+          "NOT_ASSESSED",
+          "_log_operation",
+          "sistemas",
+          "encryption",
+          "duplicate"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-647D8EB758B4317D6D1BF630",
+  "mode": "READ_ONLY",
+  "objective": "READ_ONLY forensic of consumed Backend API R2 consent: compute current repository evidence/hashes for two drift paths and API P0 dedicated test; decide whether package changes applied or third-party drift, without writing/re-publishing or repeating prior catalogs audit.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
