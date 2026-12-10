@@ -41,6 +41,7 @@ import re
 from core.config.edarsahub_config import get_edarsahub_sql_config
 from core.sql_first.db import get_sql_connection
 from core.auth.sql_user_identity import resolve_sql_usuario_id
+from core.rbac.middleware import require_explicit_permission
 from core.rbac_sql.runtime import (
     can_access_empresa_sql,
     can_access_permission_sql,
@@ -153,17 +154,19 @@ def get_api_connection_raw_for_auth(connection_id: str) -> Optional[Dict]:
         conn = get_sql_connection()
         cursor = conn.cursor(as_dict=True)
         
-        # CONSULTA PARAMETRIZADA - NO f-string
+        # CONSULTA PARAMETRIZADA - NO f-string (soporta UUID canónico e identificador histórico)
         query = """
-            SELECT id, nombre, system_type, tipo_conexion, api_url, 
+            SELECT id, mongodb_id, nombre, system_type, tipo_conexion, api_url,
                    activo, EmpresaID, visible_en_operaciones
             FROM Servidores_Conexiones
-            WHERE id = %s
+            WHERE (CAST(id AS VARCHAR(50)) = %s OR mongodb_id = %s)
               AND tipo_conexion = 'API_LOCAL'
         """
-        cursor.execute(query, (connection_id,))
+        cursor.execute(query, (connection_id, connection_id))
         row = cursor.fetchone()
         conn.close()
+        if row and row.get("id") is not None:
+            row["id"] = str(row["id"])
         
         return row
     except Exception as e:
@@ -185,15 +188,15 @@ def get_api_connection_with_secret(connection_id: str) -> Optional[Dict]:
         conn = get_sql_connection()
         cursor = conn.cursor(as_dict=True)
         
-        # CONSULTA PARAMETRIZADA
+        # CONSULTA PARAMETRIZADA (soporta UUID canónico e identificador histórico)
         query = """
-            SELECT id, nombre, system_type, tipo_conexion, api_url, 
+            SELECT id, mongodb_id, nombre, system_type, tipo_conexion, api_url,
                    api_key_encrypted, activo, EmpresaID
             FROM Servidores_Conexiones
-            WHERE id = %s
+            WHERE (CAST(id AS VARCHAR(50)) = %s OR mongodb_id = %s)
               AND tipo_conexion = 'API_LOCAL'
         """
-        cursor.execute(query, (connection_id,))
+        cursor.execute(query, (connection_id, connection_id))
         row = cursor.fetchone()
         conn.close()
         
@@ -543,7 +546,8 @@ def _build_safe_url(base_url: str, endpoint_path: str) -> str:
 async def execute_api_connection_test(
     connection_id: str,
     request: APIConnectionTestRequest,
-    credentials: HTTPAuthorizationCredentials = Depends(security)
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    _rbac: Dict = Depends(require_explicit_permission("SERVIDORES_EJECUTAR")),
 ):
     """
     Ejecuta una prueba universal contra una conexión API.
@@ -626,8 +630,9 @@ async def execute_api_connection_test(
     # 7. Validar timeout
     timeout = max(MIN_TIMEOUT, min(request.timeout_seconds, MAX_TIMEOUT))
     
-    # 8. Obtener conexión con secreto descifrado (solo para uso interno)
-    connection = get_api_connection_with_secret(connection_id)
+    # 8. Obtener conexión con secreto descifrado (solo para uso interno) usando ID canónico
+    canonical_id = str(connection_raw.get('id') or connection_id).strip()
+    connection = get_api_connection_with_secret(canonical_id)
     if not connection:
         raise HTTPException(status_code=500, detail="Error obteniendo configuración de conexión")
     
@@ -746,7 +751,8 @@ async def execute_api_connection_test(
 @router.post("/api-connections/{connection_id}/test-connection")
 async def test_api_connection_secure(
     connection_id: str,
-    credentials: HTTPAuthorizationCredentials = Depends(security)
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    _rbac: Dict = Depends(require_explicit_permission("SERVIDORES_EJECUTAR")),
 ):
     """
     API-SEC1: Test de conexión API con consulta SQL FIJA.
@@ -801,8 +807,9 @@ async def test_api_connection_secure(
     if connection_raw.get('tipo_conexion') != 'API_LOCAL':
         raise HTTPException(status_code=400, detail="Esta conexión no es de tipo API_LOCAL")
     
-    # 6. Obtener conexión con secreto descifrado (solo para uso interno)
-    connection = get_api_connection_with_secret(connection_id)
+    # 6. Obtener conexión con secreto descifrado (solo para uso interno) usando ID canónico
+    canonical_id = str(connection_raw.get('id') or connection_id).strip()
+    connection = get_api_connection_with_secret(canonical_id)
     if not connection:
         raise HTTPException(status_code=500, detail="Error obteniendo configuración de conexión")
     
@@ -969,7 +976,8 @@ async def test_api_connection_secure(
 @router.post("/api-connections/{connection_id}/test-connectivity")
 async def test_api_connectivity_simple(
     connection_id: str,
-    credentials: HTTPAuthorizationCredentials = Depends(security)
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    _rbac: Dict = Depends(require_explicit_permission("SERVIDORES_EJECUTAR")),
 ):
     """
     Test SIMPLE de conectividad para Conexiones API.
@@ -1017,8 +1025,9 @@ async def test_api_connectivity_simple(
     if connection_raw.get('tipo_conexion') != 'API_LOCAL':
         raise HTTPException(status_code=400, detail="Esta conexión no es de tipo API_LOCAL")
 
-    # 6. Obtener conexión con secreto solo después de autorizar
-    connection = get_api_connection_with_secret(connection_id)
+    # 6. Obtener conexión con secreto solo después de autorizar (usando ID canónico)
+    canonical_id = str(connection_raw.get('id') or connection_id).strip()
+    connection = get_api_connection_with_secret(canonical_id)
     if not connection:
         raise HTTPException(status_code=500, detail="Error obteniendo configuración de conexión")
 

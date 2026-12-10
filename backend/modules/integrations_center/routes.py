@@ -11,7 +11,7 @@ from typing import Dict, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from fastapi import Request
-from core.rbac.middleware import require_permission
+from core.rbac.middleware import require_explicit_permission, require_permission
 from core.security import get_current_user
 
 from . import service
@@ -74,7 +74,10 @@ async def rdp_export(request: Request, current_user: Dict = Depends(require_perm
 
 
 @router.get("/overview")
-async def overview(current_user: Dict = Depends(get_current_user)):
+async def overview(
+    current_user: Dict = Depends(get_current_user),
+    _rbac: Dict = Depends(require_explicit_permission("SERVIDORES_VER")),
+):
     """Resumen administrativo unico para la futura UI del Centro."""
     try:
         return {"status": "SUCCESS", "data": await service.get_overview(current_user), "meta": _meta()}
@@ -90,6 +93,7 @@ async def connections(
     system_type: Optional[str] = Query(None),
     health_status: Optional[str] = Query(None),
     current_user: Dict = Depends(get_current_user),
+    _rbac: Dict = Depends(require_explicit_permission("SERVIDORES_VER")),
 ):
     """Lista normalizada y RBAC-aware de DATA_SOURCE, API_LOCAL y CORE autorizado."""
     try:
@@ -110,6 +114,7 @@ async def connections(
 async def connection_detail(
     connection_id: str,
     current_user: Dict = Depends(get_current_user),
+    _rbac: Dict = Depends(require_explicit_permission("SERVIDORES_VER")),
 ):
     """Detalle administrativo seguro; no descifra ni devuelve secretos."""
     try:
@@ -125,7 +130,10 @@ async def connection_detail(
 
 
 @router.get("/catalogs")
-async def catalogs(current_user: Dict = Depends(get_current_user)):
+async def catalogs(
+    current_user: Dict = Depends(get_current_user),
+    _rbac: Dict = Depends(require_explicit_permission("SERVIDORES_VER")),
+):
     """Catálogos universales ya existentes: capacidades, sync y su relación."""
     _ = current_user
     try:

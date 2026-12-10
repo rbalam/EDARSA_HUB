@@ -20,7 +20,7 @@ def app(monkeypatch):
                  and r.path == "/api-connections/test-query-draft")
     guard, = [dep.call for dep in route.dependant.dependencies
               if isinstance(dep.call, RBACExplicitDependency)]
-    assert guard.permiso == "RBAC_ADMIN"
+    assert guard.permiso == "SERVIDORES_EJECUTAR"
     app.dependency_overrides[guard] = lambda: {"email": "admin@example.invalid"}
     monkeypatch.setattr(routes, "_verify_token", lambda token: {"email": "admin@example.invalid"})
     monkeypatch.setattr(validator, "get_validator", lambda: SimpleNamespace(

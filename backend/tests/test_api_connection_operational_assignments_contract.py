@@ -24,7 +24,9 @@ def test_assignment_removal_is_soft_not_delete():
 
 def test_assignment_routes_are_explicitly_admin_guarded():
     text = ROUTES.read_text(encoding="utf-8")
-    assert 'require_explicit_permission("RBAC_ADMIN")' in text
+    assert 'require_explicit_permission("SERVIDORES_VER")' in text
+    assert 'require_explicit_permission("SERVIDORES_EDITAR")' in text
+    assert 'require_explicit_permission("RBAC_ADMIN")' not in text
     assert '@router.get("/{api_id}/assignments")' in text
     assert '@router.post("/{api_id}/assignments")' in text
     assert '@router.delete("/{api_id}/assignments/{empresa_id}/{rol_conexion}")' in text

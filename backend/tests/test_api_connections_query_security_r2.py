@@ -22,7 +22,7 @@ def _app_and_guard(path):
         if isinstance(dep.call, RBACExplicitDependency)
     ]
     assert len(guards) == 1
-    assert guards[0].permiso == "RBAC_ADMIN"
+    assert guards[0].permiso == "SERVIDORES_EJECUTAR"
     return app, guards[0]
 
 
