@@ -1,0 +1,163 @@
+{
+  "base_sha": "33ed17039762e6231bfd3d5f12ab74741339fb4f",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-10T21:04:32Z",
+  "execution_base_sha": "33ed17039762e6231bfd3d5f12ab74741339fb4f",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-F8E82E07DFE0C7AD48F6CCE0",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-10T21:04:41Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "bccc6a5150528388777dd15eb719e9df1b4a4a68b2f723df72b4f9c63db41702",
+            "helpers": [],
+            "imports": [
+              "asyncio",
+              "datetime",
+              "modules.api_connections",
+              "modules.integrations_center",
+              "modules.integrations_center.routes",
+              "modules.integrations_center.service",
+              "modules.integrations_runtime.health",
+              "modules.integrations_runtime.sync_ledger",
+              "pytest"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "health",
+              "unit_mapping_status",
+              "unknown"
+            ],
+            "path": "backend/tests/test_integrations_center_gate5b.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "bccc6a5150528388777dd15eb719e9df1b4a4a68b2f723df72b4f9c63db41702",
+            "size_bytes": 10484,
+            "symbols": [
+              "NoSqlCursor",
+              "authorized_list",
+              "execute",
+              "fake_rows",
+              "test_active_flag_does_not_invent_connection_health",
+              "test_canonical_scope_contract_is_not_hardcoded",
+              "test_connection_homologation_is_fail_closed_by_default",
+              "test_gate5b_coverage_by_type_is_scoped_and_fail_closed",
+              "test_gate5b_facade_is_mounted_on_existing_root_api_router",
+              "test_gate5b_never_projects_secret_values",
+              "test_gate5b_projects_persisted_inventory_filters_from_server_registry",
+              "test_gate5b_router_is_read_only",
+              "test_gate5b_unconfigured_api_connection_keeps_empty_catalog_defaults",
+              "test_health_is_attached_only_from_canonical_evidence",
+              "test_health_sync_timestamps_are_timezone_explicit_without_database_writes",
+              "test_sync_overview_no_utc_evidence_is_unknown_not_guessed",
+              "test_sync_overview_utc_dates_do_not_conflate_legacy_local"
+            ],
+            "tables_referenced": [
+              "Servidores_ConexionEstado",
+              "Servidores_Conexiones"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "476469a2870e70145b25b0cb8edce8747195a31bc7be9fdeb624851aa1293a68",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "visible_en_operaciones"
+            ],
+            "path": "backend/tests/test_server_registry_operational_scope_fail_closed.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "476469a2870e70145b25b0cb8edce8747195a31bc7be9fdeb624851aa1293a68",
+            "size_bytes": 1152,
+            "symbols": [
+              "test_operational_scope_exposes_single_refresh_server_set",
+              "test_operational_server_list_fails_closed_without_scope",
+              "test_visible_operational_list_requires_flag_and_scope"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "be20bc73cc0f9b6ae4efd6cb779c6023d50247d52e0768b831a954da8362715b",
+            "helpers": [],
+            "imports": [
+              "core.connections.edarsahub_readonly_repository",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "empresa_id",
+              "unknown",
+              "visible_en_operaciones"
+            ],
+            "path": "backend/tests/test_edarsahub_readonly_unit_scope.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "be20bc73cc0f9b6ae4efd6cb779c6023d50247d52e0768b831a954da8362715b",
+            "size_bytes": 4771,
+            "symbols": [
+              "FakeConnection",
+              "FakeCursor",
+              "__init__",
+              "close",
+              "cursor",
+              "execute",
+              "factory",
+              "fetchone",
+              "make_factory",
+              "test_empty_selector_rejected_before_connection",
+              "test_identity_is_checked_before_unit_query",
+              "test_inactive_unit_fails_closed",
+              "test_invalid_identity_prevents_catalog_query",
+              "test_result_does_not_expose_secrets",
+              "test_selector_is_parameterized_for_code_or_pk",
+              "test_unknown_or_ambiguous_unit_fails_closed"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "33ed17039762e6231bfd3d5f12ab74741339fb4f",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 3,
+          "scanned_files": 3,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-10T21:04:32Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
