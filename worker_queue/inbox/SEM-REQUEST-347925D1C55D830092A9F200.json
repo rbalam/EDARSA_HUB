@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 12,
+        "paths": [
+          "backend/core/rbac_helper_sql.py",
+          "backend/core/rbac/middleware.py"
+        ],
+        "search_terms": [
+          "SUPERADMIN",
+          "require_explicit_permission",
+          "permisos",
+          "Permitido",
+          "RBAC_ADMIN",
+          "fail"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-347925D1C55D830092A9F200",
+  "mode": "READ_ONLY",
+  "objective": "Auditoría independiente posterior a R4 de semántica permisos efectivos: contrastar cómo RBAC SQL resuelve SUPERADMIN frente a roles DIRECCION/GERENTE_OPS cuando la matriz SQL registrada contiene PermissionCode CARGOS_* 0 para SUPERADMIN y 1 para roles inferiores. Inspeccionar exclusivamente backend/core/rbac_helper_sql.py y backend/core/rbac/middleware.py para riesgos de deny/allow no intencional y fail-closed. Sin mutaciones, sin repetir Gates ni SQL matrix.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
