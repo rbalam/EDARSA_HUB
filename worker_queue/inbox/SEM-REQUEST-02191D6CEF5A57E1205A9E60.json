@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 15,
+        "paths": [
+          "backend/core/scheduler/routes.py",
+          "backend/core/communications/routes.py",
+          "backend/modules/integrations_center/routes.py"
+        ],
+        "search_terms": [
+          "require_permission",
+          "SCHEDULER_VER",
+          "NOTIFICACIONES_ENVIAR",
+          "SERVIDORES_VER",
+          "NOTIFICACIONES_VER"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-02191D6CEF5A57E1205A9E60",
+  "mode": "READ_ONLY",
+  "objective": "SEC_RBAC parallel P0 read-only blast-radius inventory after verified fail-open fallback in RBACDependency on DB init exception. Inspect three representative route modules that call require_permission (scheduler, communications, integrations_center), enumerate protected GET/POST and whether high impact; do not mutate, no production, no E2E AGY duplication.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
