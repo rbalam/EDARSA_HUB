@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/costos_margenes/configuracion_repository.py",
+          "backend/modules/costos_margenes/routes.py",
+          "backend/modules/costos_margenes/schemas.py",
+          "backend/tests/test_comercial_pricing_guardrails.py",
+          "backend/tests/test_costos_margenes_configuracion_usuario_write.py",
+          "backend/tests/test_costos_margenes_endpoint_config_usuario_rbac.py",
+          "frontend/src/pages/comercial/CostosMargenes.jsx"
+        ],
+        "search_terms": [
+          "configuracion",
+          "usuario",
+          "margen"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-C3EDDCA3384F2213C077DED8",
+  "mode": "READ_ONLY",
+  "objective": "Revalidar de forma diferencial y READ_ONLY los siete archivos incluidos en PREP-FIN_MARGENES-33DCCFD16EE1 contra el HEAD concurrente vigente de Edarsahub_Desarrollo. Comparar hashes actuales con los hashes vinculados al paquete y reportar si el prepared package sigue aplicable. No modificar, reservar, liberar ni enviar archivos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_MARGENES",
+    "conflict_domains": [
+      "FIN_MARGENES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
