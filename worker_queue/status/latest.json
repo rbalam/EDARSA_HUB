@@ -4,25 +4,37 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "59ba59381393c48f0544cf684b1a19c3ef4f1179",
-  "generated_at_utc": "2026-12-10T01:22:36Z",
+  "generated_at_utc": "2026-12-10T01:24:12Z",
   "history": {
-    "done_total_local": 3547,
+    "done_total_local": 3549,
     "pending_total_local": 0,
     "processing_total_local": 0,
     "rejected_total_local": 1522,
-    "results_total_local": 2122
+    "results_total_local": 2124
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 233,
+      "age_seconds": 64,
+      "job_id": "SEM-REQUEST-0DBDC26A8D666D3CF86A84DD",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 79,
+      "job_id": "SEM-REQUEST-175CA5B9BCA06CD18C40292A",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 330,
       "job_id": "SEM-REQUEST-7754699424761BFD8355B7A6",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 74,
+      "age_seconds": 170,
       "job_id": "SEM-REQUEST-C91FE27D9B4BB2262C5A7224",
       "reason": null,
       "state": "RESULT_READY"
@@ -36,15 +48,15 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 2,
+  "queue_result_ready_recent": 4,
   "queue_running": 0,
   "remote_development_sha": "59ba59381393c48f0544cf684b1a19c3ef4f1179",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-10T01:22:18Z",
-    "last_receive_utc": "2026-12-10T01:22:13Z",
-    "last_terminal_utc": "2026-12-10T01:21:22Z",
+    "last_cycle_utc": "2026-12-10T01:23:52Z",
+    "last_receive_utc": "2026-12-10T01:24:08Z",
+    "last_terminal_utc": "2026-12-10T01:23:08Z",
     "pid": "87",
     "runtime_fingerprint": {
       "active_mcp_backend_tree_sha": "5354cd3889d365ea4b42a2aa553793d4a3f2b2d6b08e0da3386987b044b8f1db",
