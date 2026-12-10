@@ -1,0 +1,61 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 12,
+        "paths": [
+          "tools/mirror_sync/readonly_audit_profiles.py",
+          "tools/mirror_sync/sql_migration_development.py",
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/tests/test_worker_sql_migration_semantic_gate19.py",
+          "backend/tests/test_worker_gate19_sql_authorization.py",
+          "backend/tests/test_worker_sec_rbac_remote_access_path_ownership.py"
+        ],
+        "search_terms": [
+          "comercial_kpi_catalog_state_v1",
+          "sec_rbac_remote_access_migration_state_v1",
+          "worker_console_enterprise_menu_v1",
+          "preflight_audit_profile",
+          "post_audit_profile",
+          "readonly_audit_profiles",
+          "migration_sha256",
+          "rollback_sha256",
+          "migration_isolation_evidence_required",
+          "migration_shared_production_target_forbidden",
+          "migration_writer_must_be_dedicated",
+          "toast_pos",
+          "comercial_toast_ventas",
+          "sql_migration_development",
+          "migration_state"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-083E946D917C04E8963D761A",
+  "mode": "READ_ONLY",
+  "objective": "TOAST Gate C: obtener evidencia complementaria estrictamente acotada al contrato del perfil NATIVO pre/post de la migración de catálogo, no repetir la auditoría SQL TOAST_SALES_SCHEMA_METADATA ni las auditorías generales de convergencia/ownership. Reutilizar precedentes INTEGRATED/CERTIFIED SEM-REQUEST-4F7D9565A71F7E82BEAE380E y SEM-REQUEST-15ADF71A1D622AC915AFEB40 (ownership exacto) y el handoff vigente HO-INTEGRATIONSTO-WORKERCONTROLP-F3C38B250F882FB8. Identificar archivos, símbolos y pruebas del registro de perfiles nativos de catálogo, contratos de evidencia pre/post, verificación de estado esperado, idempotencia, rollback y alcance específico del sistema; determinar extensión mínima necesaria para validar exclusivamente TOAST_POS y comercial_toast_ventas sin consultar ventas ni secretos. No asumir que un perfil de metadatos READ_ONLY sustituye un perfil nativo. Verificar puntos de integración para los tres artefactos SQL reportados por AGY, sin exigir que estén ya en Git ni reconstruirlos. El propietario de Control Plane conserva ownership; no modificar código, archivos AGY, worktrees, perfiles, permisos ni SQL; no publicar mutaciones, no usar conexiones LIVE ni tocar Producción. Retornar evidencia SHA-bound, rutas/símbolos exactos y pruebas existentes, distinguiendo catálogo ausente de visibilidad insuficiente; la acreditación DBA se consume del handoff existente HO-FINDOCUMENTEDI-SQLCONNECTIONS-93DFB1F7B018CEE5 y no se reaudita.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
