@@ -1,0 +1,87 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "        # FIX 2026-06-08: Parsear meses exactos seleccionados (suma solo esos meses)\n        meses_list = None\n        if meses:\n            meses_list = [int(m) for m in meses.split(',') if m.strip().isdigit()]\n\n        # Resolver todas las unidades antes de agregar: impedir totales\n        # aparentemente completos con fechas operativas no verificadas.\n        from collections import defaultdict\n\n        fechas_operativas_por_unidad, unidades_sin_fecha_operativa = (\n            _resolver_fechas_operativas_comercial(unidades_permitidas)\n        )\n        if unidades_sin_fecha_operativa:\n            raise HTTPException(\n                status_code=503,\n                detail={\n                    \"error\": \"FECHA_OPERACION_NO_DISPONIBLE\",\n                    \"message\": \"No se pudo resolver la fecha operativa de todas las unidades\",\n                    \"unidades_sin_fecha_operativa\": unidades_sin_fecha_operativa,\n                },\n            )\n\n        fechas_operativas = set(fechas_operativas_por_unidad.values())\n        fecha_operativa = max(fechas_operativas)\n\n        # Obtener datos agregados de ventas cerradas\n        totales = get_kpis_diarios_agregados(\n            fecha_inicio,\n            fecha_fin,\n            unidades_permitidas,\n            meses_list,\n            excluir_dia_operativo_actual=True,\n        )\n\n        # Obtener datos cerrados por unidad. El día vigente queda separado.\n        por_unidad_cerradas = get_kpis_por_unidad(\n            fecha_inicio,\n            fecha_fin,\n            unidades_permitidas,\n            meses_list,\n            excluir_dia_operativo_actual=True,\n        )\n\n        ventas_abiertas_hoy = []\n        unidades_por_fecha_operativa = defaultdict(list)\n\n        for unidad_id, fecha_op in fechas_operativas_por_unidad.items():\n            if fecha_inicio <= fecha_op <= fecha_fin:\n                unidades_por_fecha_operativa[fecha_op].append(unidad_id)\n\n",
+      "path": "backend/modules/comercial_v2/routes.py",
+      "replacement": "        # FIX 2026-06-08: Parsear meses exactos seleccionados (suma solo esos meses)\n        meses_list = None\n        if meses is not None:\n            try:\n                meses_list = sorted({int(m.strip()) for m in meses.split(',')})\n                if not meses_list or any(m < 1 or m > 12 for m in meses_list):\n                    raise ValueError(\"mes fuera de rango\")\n            except ValueError:\n                raise HTTPException(status_code=422, detail=\"Meses invalidos: indique meses del 1 al 12\")\n\n        # Resolver todas las unidades antes de agregar: impedir totales\n        # aparentemente completos con fechas operativas no verificadas.\n        from collections import defaultdict\n\n        fechas_operativas_por_unidad, unidades_sin_fecha_operativa = (\n            _resolver_fechas_operativas_comercial(unidades_permitidas)\n        )\n        if unidades_sin_fecha_operativa:\n            raise HTTPException(\n                status_code=503,\n                detail={\n                    \"error\": \"FECHA_OPERACION_NO_DISPONIBLE\",\n                    \"message\": \"No se pudo resolver la fecha operativa de todas las unidades\",\n                    \"unidades_sin_fecha_operativa\": unidades_sin_fecha_operativa,\n                },\n            )\n\n        fechas_operativas = set(fechas_operativas_por_unidad.values())\n        fecha_operativa = max(fechas_operativas)\n\n        # Obtener datos agregados de ventas cerradas\n        totales = get_kpis_diarios_agregados(\n            fecha_inicio,\n            fecha_fin,\n            unidades_permitidas,\n            meses_list,\n            excluir_dia_operativo_actual=True,\n        )\n\n        # Obtener datos cerrados por unidad. El día vigente queda separado.\n        por_unidad_cerradas = get_kpis_por_unidad(\n            fecha_inicio,\n            fecha_fin,\n            unidades_permitidas,\n            meses_list,\n            excluir_dia_operativo_actual=True,\n        )\n\n        ventas_abiertas_hoy = []\n        unidades_por_fecha_operativa = defaultdict(list)\n\n        for unidad_id, fecha_op in fechas_operativas_por_unidad.items():\n            if (\n                fecha_inicio <= fecha_op <= fecha_fin\n                and (meses_list is None or fecha_op.month in meses_list)\n            ):\n                unidades_por_fecha_operativa[fecha_op].append(unidad_id)\n\n",
+      "source_sha256": "a496697c4b2adb3b79a88eb4f273d854d96430e7bd80fba180cc68c6ccb9c7a3",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    assert exc_info.value.detail[\"unidades_sin_fecha_operativa\"] == [\"U2\"]",
+      "path": "backend/tests/test_comercial_v2_ventas_dia_fecha_operativa.py",
+      "replacement": "    assert exc_info.value.detail[\"unidades_sin_fecha_operativa\"] == [\"U2\"]\n\n\n@pytest.mark.parametrize(\"meses,esperado\", [\n    (\"1,3\", [1, 3]),\n    (\"3,1,3\", [1, 3]),\n    (None, None),\n])\ndef test_dashboard_overlay_respeta_meses_exactos(monkeypatch, meses, esperado):\n    async def scope(_user):\n        return [\"U1\", \"U2\", \"U3\"]\n\n    fechas = {\"U1\": date(2026, 1, 31), \"U2\": date(2026, 2, 28), \"U3\": date(2026, 3, 1)}\n    consultas = []\n    cerradas = []\n\n    monkeypatch.setattr(routes, \"get_unidades_permitidas_v2\", scope)\n    monkeypatch.setattr(routes, \"_resolver_fechas_operativas_comercial\", lambda _u: (fechas, []))\n\n    def agregado(*args, **kwargs):\n        cerradas.append((args[3], kwargs[\"excluir_dia_operativo_actual\"]))\n        return {}\n\n    def tarjetas(*args, **kwargs):\n        cerradas.append((args[3], kwargs[\"excluir_dia_operativo_actual\"]))\n        return []\n\n    class FinCaptura(Exception):\n        pass\n\n    def abiertas(fecha, unidades):\n        consultas.append((fecha, unidades))\n        return []\n\n    def fin_captura(*args, **kwargs):\n        raise FinCaptura()\n\n    monkeypatch.setattr(routes, \"get_kpis_diarios_agregados\", agregado)\n    monkeypatch.setattr(routes, \"get_kpis_por_unidad\", tarjetas)\n    monkeypatch.setattr(routes, \"get_ventas_dia_abiertas\", abiertas)\n    monkeypatch.setattr(routes, \"_get_variaciones_comparativas\", fin_captura)\n    # El endpoint captura errores internos; detener antes de comparativos\n    # para comprobar el alcance real de las lecturas, sin abrir conexiones.\n    with pytest.raises((HTTPException, FinCaptura)):\n        asyncio.run(routes.comercial_v2_dashboard(\n            fecha_inicio=date(2026, 1, 1), fecha_fin=date(2026, 3, 31),\n            unidad_negocio_pk=None, meses=meses, current_user={\"id\": \"TEST\"},\n        ))\n    assert cerradas == [(esperado, True), (esperado, True)]\n    assert consultas == [\n        (fecha, [unidad]) for unidad, fecha in fechas.items()\n        if esperado is None or fecha.month in esperado\n    ]\n\n\n@pytest.mark.parametrize(\"meses\", [\"\", \"0\", \"13\", \"1,x\", \"1,,3\"])\ndef test_dashboard_meses_invalidos_falla_cerrado(monkeypatch, meses):\n    async def scope(_user):\n        return [\"U1\"]\n\n    monkeypatch.setattr(routes, \"get_unidades_permitidas_v2\", scope)\n    def no_consulta(*args, **kwargs):\n        pytest.fail(\"No consultar fechas ni ventas con meses invalidos\")\n\n    monkeypatch.setattr(routes, \"_resolver_fechas_operativas_comercial\", no_consulta)\n    with pytest.raises(HTTPException) as exc:\n        asyncio.run(routes.comercial_v2_dashboard(\n            fecha_inicio=date(2026, 1, 1), fecha_fin=date(2026, 3, 31),\n            unidad_negocio_pk=None, meses=meses, current_user={\"id\": \"TEST\"},\n        ))\n    assert exc.value.status_code == 422",
+      "source_sha256": "c1e4303a370ffd1178cc62004c7d2aeb560be59e365f3b3b6bcfdee84e5dab9c",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        \"\"\"Contrato único: acumulado cerrado, día actual y total informativo.\"\"\"\n        acumulado = KPIsCanonicosService.resumen_periodo(\n            desde,\n            hasta,\n            unidad_pks,\n            \"excluir\",\n        )\n        dia_actual = KPIsCanonicosService.resumen_periodo(\n            desde,\n            hasta,\n            unidad_pks,\n            \"solo\",\n        )\n        total = KPIsCanonicosService.resumen_periodo(\n            desde,\n            hasta,\n            unidad_pks,\n            \"incluir\",\n        )\n",
+      "path": "backend/core/kpis_canonicos/service.py",
+      "replacement": "        \"\"\"Contrato único: acumulado cerrado, día actual y total informativo.\"\"\"\n        # Fijar el mismo alcance para las tres lecturas, incluso si es un iterador.\n        scope = None if unidad_pks is None else tuple(unidad_pks)\n        acumulado = KPIsCanonicosService.resumen_periodo(\n            desde,\n            hasta,\n            scope,\n            \"excluir\",\n        )\n        dia_actual = KPIsCanonicosService.resumen_periodo(\n            desde,\n            hasta,\n            scope,\n            \"solo\",\n        )\n        total = KPIsCanonicosService.resumen_periodo(\n            desde,\n            hasta,\n            scope,\n            \"incluir\",\n        )\n",
+      "source_sha256": "138f2f8efe5009cb86eece82b9d991ac22dc0086c1a4dab699cce2fa9d93ace6",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    assert [r[\"unidad_pk\"] for r in svc.agregados_por_unidad(\"2026-07-01\", \"2026-07-02\", iter([\"u2\"]))] == [\"u2\"]",
+      "path": "backend/tests/test_kpis_canonicos_contract.py",
+      "replacement": "    assert [r[\"unidad_pk\"] for r in svc.agregados_por_unidad(\"2026-07-01\", \"2026-07-02\", iter([\"u2\"]))] == [\"u2\"]\n\n\ndef test_desglose_conserva_scope_en_tres_lecturas(monkeypatch):\n    svc = service_module.KPIsCanonicosService\n    calls = []\n\n    def resumen(desde, hasta, unidad_pks, corte_dia_operativo):\n        scope = None if unidad_pks is None else tuple(unidad_pks)\n        calls.append((desde, hasta, scope, corte_dia_operativo))\n        return {\"scope\": scope}\n\n    monkeypatch.setattr(svc, \"resumen_periodo\", staticmethod(resumen))\n    for scope, expected in ((None, None), (iter(()), ()), (iter([\"u2\"]), (\"u2\",)), ([\"u1\", \"u2\"], (\"u1\", \"u2\"))):\n        calls.clear()\n        result = svc.resumen_periodo_desglosado(\"2026-07-01\", \"2026-07-02\", scope)\n        assert calls == [\n            (\"2026-07-01\", \"2026-07-02\", expected, mode)\n            for mode in (\"excluir\", \"solo\", \"incluir\")\n        ]\n        assert all(result[key][\"scope\"] == expected for key in (\n            \"acumulado_cerrado\", \"dia_actual\", \"total_incluyendo_dia\"\n        ))",
+      "source_sha256": "d4a646ae3e1a79ae0638b363f896ccae6c878c2f5443fb8bfed566628da2918c",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-COMERCIAL-G1-TEMPORAL-MACRO-R4",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/comercial_v2/routes.py",
+        "backend/tests/test_comercial_v2_ventas_dia_fecha_operativa.py",
+        "backend/core/kpis_canonicos/service.py",
+        "backend/tests/test_kpis_canonicos_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_comercial_periodos_agregados.py",
+        "backend/tests/test_comercial_temporal_selection.py",
+        "backend/tests/test_comercial_v2_closed_dashboard_source.py",
+        "backend/tests/test_comercial_v2_ventas_dia_fecha_operativa.py",
+        "backend/tests/test_kpis_canonicos_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-11B6AC3012010D2B48DDBC00",
+  "mode": "MUTATION",
+  "objective": "Macrobloque temporal Comercial: conservar correccion R3 de meses exactos y fijar alcance identico de unidades en las tres lecturas del desglose canonico, incluso iteradores. Pruebas hermeticas, no alterar SQL, corte temporal, otros dominios ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
