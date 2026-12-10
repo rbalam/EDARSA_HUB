@@ -4,31 +4,37 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "33ed17039762e6231bfd3d5f12ab74741339fb4f",
-  "generated_at_utc": "2026-12-10T21:06:02Z",
+  "generated_at_utc": "2026-12-10T21:07:47Z",
   "history": {
-    "done_total_local": 3666,
+    "done_total_local": 3667,
     "pending_total_local": 0,
     "processing_total_local": 0,
     "rejected_total_local": 1533,
-    "results_total_local": 2252
+    "results_total_local": 2253
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 542,
+      "age_seconds": 647,
       "job_id": "SEM-REQUEST-090A87E9E091BF2A0871274D",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 846,
+      "age_seconds": 73,
+      "job_id": "SEM-REQUEST-3ECC5A2318B69B3D7971797C",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 951,
       "job_id": "SEM-REQUEST-7B2F36A28F156C956FC1EFF3",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 89,
+      "age_seconds": 194,
       "job_id": "SEM-REQUEST-F8E82E07DFE0C7AD48F6CCE0",
       "reason": null,
       "state": "RESULT_READY"
@@ -42,15 +48,15 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 3,
+  "queue_result_ready_recent": 4,
   "queue_running": 0,
   "remote_development_sha": "33ed17039762e6231bfd3d5f12ab74741339fb4f",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-10T21:05:32Z",
-    "last_receive_utc": "2026-12-10T21:05:58Z",
-    "last_terminal_utc": "2026-12-10T21:04:32Z",
+    "last_cycle_utc": "2026-12-10T21:07:07Z",
+    "last_receive_utc": "2026-12-10T21:07:43Z",
+    "last_terminal_utc": "2026-12-10T21:06:33Z",
     "pid": "87",
     "runtime_fingerprint": {
       "active_mcp_backend_tree_sha": "5354cd3889d365ea4b42a2aa553793d4a3f2b2d6b08e0da3386987b044b8f1db",
