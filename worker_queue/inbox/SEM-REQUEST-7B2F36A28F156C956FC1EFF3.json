@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-93D466696E3A7736C58B3A76"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-7B2F36A28F156C956FC1EFF3",
+  "mode": "READ_ONLY",
+  "objective": "Continuidad NO duplicada del handoff existente HO-CONEXIONESCOMU-SCHEDULER-5D421BEE772681B4. Leer exclusivamente artefacto terminal certificado fuente SEM-REQUEST-93D466696E3A7736C58B3A76 mediante lector de detalle ya existente para documentar separación lineage PARENT vs ATOMIC vs legado en sincronizaciones del Menú Servidores. No repetir la auditoría fuente ni modificar código/SQL/Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SCHEDULER",
+    "conflict_domains": [
+      "SCHEDULER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
