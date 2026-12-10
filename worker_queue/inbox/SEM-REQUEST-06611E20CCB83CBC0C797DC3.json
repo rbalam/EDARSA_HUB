@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/fase2_operativo/"
+        ],
+        "search_terms": [
+          "pymongo",
+          "MongoClient",
+          "mongo_stub",
+          "get_stub_database",
+          "is_stub_database",
+          "get_database",
+          "get_collection",
+          "collection",
+          "sql_first"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-06611E20CCB83CBC0C797DC3",
+  "mode": "READ_ONLY",
+  "objective": "Auditoría READ_ONLY exhaustiva pero acotada a TODO el bounded context backend/modules/fase2_operativo/ para localizar dependencias Mongo directas y activas. Buscar imports y llamadas ejecutables a pymongo, MongoClient, get_database/get_collection, client, database/collection, get_stub_database e is_stub_database. Diferenciar: import directo de Mongo driver; uso de mongo_stub; métodos de interfaz documental implementados sobre SQLBaseRepository; strings/comentarios/fixtures de compatibilidad. Incluir rutas y símbolos por archivo. No revisar otros bounded contexts, no tocar requirements globales, no modificar nada.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INVENTARIOS_FISICOS",
+    "conflict_domains": [
+      "INVENTARIOS_FISICOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
