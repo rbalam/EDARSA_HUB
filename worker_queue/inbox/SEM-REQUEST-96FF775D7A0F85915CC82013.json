@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 80,
+        "paths": [
+          "tools/mirror_sync/worker_runtime_fingerprint.py",
+          "tools/mirror_sync/worker_control_plane.py",
+          "tools/mirror_sync/git_divergence_guard.py",
+          "backend/tests/test_worker_control_plane_contract.py"
+        ],
+        "search_terms": [
+          "RECONCILE_UNAUTHORIZED_LOCAL_DEPENDENCIES",
+          "unauthorized_local_dependencies",
+          "expected_platform_system_deps_drift",
+          "dependency_reconciliation",
+          "runtime_convergence"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-96FF775D7A0F85915CC82013",
+  "mode": "READ_ONLY",
+  "objective": "Diagnosticar la condición actual RECONCILE_UNAUTHORIZED_LOCAL_DEPENDENCIES del runtime convergence de Edarsahub_Desarrollo. Inspeccionar únicamente los mecanismos existentes de detección y reconciliación de dependencias locales no autorizadas y el estado de recuperación asociado; identificar artefactos exactos, causa raíz y acción canónica segura. No modificar, borrar, instalar, actualizar ni tocar worktrees compartidos o Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_RUNTIME_CONVERGENCE",
+    "conflict_domains": [
+      "WORKER_RUNTIME_CONVERGENCE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
