@@ -1,0 +1,57 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 25,
+        "paths": [
+          "backend/modules/integrations_center/rdp_metadata_import.py",
+          "backend/modules/integrations_center/rdp_metadata_export.py",
+          "backend/modules/integrations_center/routes.py",
+          "frontend/src/components/RdpImportPreview.jsx",
+          "backend/tests/test_edarsa_connect_rdp_preview.py",
+          "backend/tests/test_edarsa_connect_rdp_metadata_export.py"
+        ],
+        "search_terms": [
+          "parse_rdp_metadata",
+          "parse_rdp_address",
+          "extractFields",
+          "rdp-preview",
+          "rdp-export",
+          "utf-16",
+          "password",
+          "server",
+          "port",
+          "credential",
+          "MAX_BYTES"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-44096F0701F1DE77D289E93A",
+  "mode": "READ_ONLY",
+  "objective": "SOLO Servidores Universales, frente RDP separado de AGY Frontend P0. Recuperar y certificar contrato de importacion offline y exportacion RDP existente, paridad del parser navegador/frontend y backend, codificacion UTF8 BOM UTF16 LE/BE, IPv6, puertos, campos duplicados, presencia de credenciales ignoradas, controles de tamano, error seguro, sin persistencia ni apertura de conexiones. No repetir H8 API Factory certificado, no tocar los archivos de AGY Servidores.js/test ni backend/server.py/server_registry.py. Solo READ_ONLY, acciones ninguna, Produccion no, comprobar cobertura de pruebas existentes.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
