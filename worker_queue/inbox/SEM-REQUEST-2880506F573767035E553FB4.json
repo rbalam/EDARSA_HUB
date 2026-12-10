@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-9D7972AD7A85AFD6D3CA02FE"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-2880506F573767035E553FB4",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-CONEXIONESCOMU-FRONTENDUX-91C7C05328AE81FC CONEXIONES_COMUNICACIONES->FRONTEND_UX] Traspaso canónico del objetivo de producto CONEXIONES UNIVERSALES V1.2 a FRONTEND_UX sin crear otro menú ni duplicar módulos. Reutilizar audit certificado SEM-REQUEST-9D7972AD7A85AFD6D3CA02FE, 14/14 archivos PASS, y la fachada existente integrations_center. El propietario frontend debe planear (no mutar mediante este READ_ONLY) mínimo diff sobre /servidores manteniendo ruta y menú SQL Sistema_ModulosMenus, header unificado, tabs genéricos por capacidad, Vtiger CRM como adapter dentro API no tab de primer nivel, resolver 6 TabsTrigger con grid-cols-5, exponer comunicaciones desde facade /integrations-center/communications (NOTIFICACIONES_VER separado de SERVIDORES_VER), y evitar Monolito de 4360 líneas mediante extracción gradual. Separar del incidente P0 SUPERADMIN SERVIDORES_VER (backend RBAC tiene autoridad, no usar etiquetas de rol en UI). AGY seis sesiones activas tienen ownership; no tocar sus archivos o Producción ni crear workers; consumir sólo evidencia READ_ONLY; futuras mutaciones requieren owner/consent/SHA/tests.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FRONTEND_UX",
+    "conflict_domains": [
+      "FRONTEND_UX"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
