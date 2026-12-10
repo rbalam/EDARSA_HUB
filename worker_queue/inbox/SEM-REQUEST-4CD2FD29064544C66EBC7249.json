@@ -1,0 +1,63 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 65,
+        "paths": [
+          "frontend/src/components/navigation/EnterpriseNavigationMenu.jsx",
+          "frontend/src/components/navigation/EnterpriseSidebarMenu.jsx",
+          "frontend/src/components/ia",
+          "frontend/src/components/assistant",
+          "frontend/src/services",
+          "backend/modules/ia_assistant/service.py",
+          "backend/modules/ia_assistant/routes.py",
+          "backend/modules/agent_harness/coa_communications_adapter.py",
+          "backend/modules/integrations_center/meeting_commitment_contract.py"
+        ],
+        "search_terms": [
+          "plan_contextual_actions",
+          "contextual",
+          "permission",
+          "get_current_user",
+          "navigation",
+          "transcript",
+          "minuta",
+          "commitment",
+          "action_plan",
+          "confirmation",
+          "conversation",
+          "meeting",
+          "recording",
+          "context_id"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-4CD2FD29064544C66EBC7249",
+  "mode": "READ_ONLY",
+  "objective": "Macrobloques B/C de COMMUNICATIONS: verificar diferencialmente puntos de extensión UX contextual universal y entrega de minutas a IA y actividades existentes, sobre navegación enterprise, contexto de páginas, planificación IA y autorización de acciones. Recuperar rutas, símbolos, dependencias y hashes para integrar sin duplicar menú, Jarvis, Scheduler ni motor de tareas. No repetir auditorías G1/G2, no consumir proveedores externos ni modificar código o SQL.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMMUNICATIONS",
+    "conflict_domains": [
+      "COMMUNICATIONS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
