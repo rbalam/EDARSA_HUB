@@ -1,0 +1,73 @@
+{
+  "base_sha": "6b1690e311c0499215fb6945fd089d4012f00e51",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-10T05:29:06Z",
+  "execution_base_sha": "6b1690e311c0499215fb6945fd089d4012f00e51",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-C8A52B450F0229275549F808",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-10T05:29:32Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [
+          "check_failed:pytest"
+        ],
+        "certification": "NOT_CERTIFIED",
+        "evidence_availability": {
+          "autonomous_engineering_evidence": "NOT_APPLICABLE",
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "qa_stress_evidence": "NOT_APPLICABLE",
+          "repository_contract_evidence": "NOT_APPLICABLE",
+          "sql_readonly_evidence": "NOT_APPLICABLE",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "FAILED_RESULT_NO_STRUCTURED_EVIDENCE",
+        "evidence_truncated": false,
+        "failed_checks": [
+          {
+            "assertion_lines": [
+              "E   AssertionError: assert ('ARQUITECTUR...ONTROL_PLANE') == ('BOS_ARCHITE...ONTROL_PLANE')",
+              "E     At index 0 diff: 'ARQUITECTURA' != 'BOS_ARCHITECTURE'",
+              "E     Use -v to get more diff",
+              "E   modules.worker_ingress.service.WorkerIngressError: RUNTIME_NOT_CONVERGED",
+              "FAILED tests/test_bos_module_navigation_catalog_profile.py::test_bos_navigation_catalog_is_sealed_and_readonly",
+              "FAILED tests/test_worker_mcp_dev_ingress_gate_b.py::test_development_mutation_builds_valid_v2_job_and_publishes_once"
+            ],
+            "output": "============================= test session starts ==============================\nplatform linux -- Python 3.11.18, pytest-9.0.2, pluggy-1.6.0\nrootdir: /tmp/edarsahub-worker-jobs/SEM-REQUEST-19F31DE2BCC576464DDED9A7/backend\nconfigfile: pytest.ini\nplugins: anyio-4.12.1, asyncio-1.4.0\nasyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function\ncollected 14 items\n\ntests/test_bos_module_navigation_catalog_profile.py F.                   [ 14%]\ntests/test_worker_mcp_dev_ingress_gate_b.py .F.....                      [ 64%]\ntests/test_worker_pos_comanda_schema_metadata_profile.py .....           [100%]\n\n=================================== FAILURES ===================================\n______________ test_bos_navigation_catalog_is_sealed_and_readonly ______________\ntests/test_bos_module_navigation_catalog_profile.py:11: in test_bos_navigation_catalog_is_sealed_and_readonly\n    assert profile.bounded_contexts == DOMAINS\nE   AssertionError: assert ('ARQUITECTUR...ONTROL_PLANE') == ('BOS_ARCHITE...ONTROL_PLANE')\nE     \nE     At index 0 diff: 'ARQUITECTURA' != 'BOS_ARCHITECTURE'\nE     Use -v to get more diff\n_______ test_development_mutation_builds_valid_v2_job_and_publishes_once _______\ntests/test_worker_mcp_dev_ingress_gate_b.py:101: in test_development_mutation_builds_valid_v2_job_and_publishes_once\n    assert service._require_mutation_runtime_convergence()[\"overall_converged\"] is True\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nmodules/worker_ingress/service.py:3228: in _require_mutation_runtime_convergence\n    raise WorkerIngressError(\"RUNTIME_NOT_CONVERGED\")\nE   modules.worker_ingress.service.WorkerIngressError: RUNTIME_NOT_CONVERGED\n=========================== short test summary info ============================\nFAILED tests/test_bos_module_navigation_catalog_profile.py::test_bos_navigation_catalog_is_sealed_and_readonly\nFAILED tests/test_worker_mcp_dev_ingress_gate_b.py::test_development_mutation_builds_valid_v2_job_and_publishes_once\n========================= 2 failed, 12 passed in 1.12s =========================",
+            "returncode": 1,
+            "status": "FAIL",
+            "type": "pytest"
+          }
+        ],
+        "files_changed": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/tests/test_bos_module_navigation_catalog_profile.py"
+        ],
+        "percent_complete": 80,
+        "production_touched": false,
+        "quality_gate": "FAIL",
+        "result_status": "GIT_TESTS_FAILED",
+        "source_completed_at_utc": "2026-12-10T05:05:02Z",
+        "source_job_id": "SEM-REQUEST-19F31DE2BCC576464DDED9A7",
+        "source_terminal": true,
+        "tests": "FAIL"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-10T05:29:05Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
