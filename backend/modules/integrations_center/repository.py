@@ -93,13 +93,18 @@ def get_connection_enrichment(connection_ids: Iterable[str]) -> Dict[str, Dict]:
 
 
 def get_sync_summary() -> Dict:
+    # Los historicos FinishedAtMexico no acreditan zona horaria UTC.
     rows = _rows("""
         SELECT
             COUNT_BIG(*) AS total_runs,
-            SUM(CASE WHEN Status = 'IN_PROGRESS' THEN 1 ELSE 0 END) AS running_runs,
+            SUM(CASE WHEN Status IN ('IN_PROGRESS', 'RUNNING') THEN 1 ELSE 0 END) AS running_runs,
             SUM(CASE WHEN ConexionID IS NOT NULL THEN 1 ELSE 0 END) AS contextualized_runs,
             SUM(CASE WHEN IdempotencyKey IS NOT NULL THEN 1 ELSE 0 END) AS idempotent_runs,
-            MAX(COALESCE(FinishedAtUTC, CAST(FinishedAtMexico AS datetime2))) AS last_finished_at
+            SUM(CASE WHEN FinishedAtUTC IS NOT NULL THEN 1 ELSE 0 END) AS finished_utc_runs,
+            SUM(CASE WHEN FinishedAtUTC IS NULL AND FinishedAtMexico IS NOT NULL THEN 1 ELSE 0 END) AS finished_legacy_local_only_runs,
+            CASE WHEN MAX(FinishedAtUTC) IS NULL THEN NULL
+                 ELSE CONVERT(varchar(33), MAX(FinishedAtUTC), 126) + 'Z'
+            END AS last_finished_at
         FROM dbo.Sync_Control_Ejecuciones
     """)
     row = rows[0] if rows else {}
@@ -108,6 +113,8 @@ def get_sync_summary() -> Dict:
         "running_runs": int(row.get("running_runs") or 0),
         "contextualized_runs": int(row.get("contextualized_runs") or 0),
         "idempotent_runs": int(row.get("idempotent_runs") or 0),
+        "finished_utc_runs": int(row.get("finished_utc_runs") or 0),
+        "finished_legacy_local_only_runs": int(row.get("finished_legacy_local_only_runs") or 0),
         "last_finished_at": row.get("last_finished_at"),
     }
 

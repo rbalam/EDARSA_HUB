@@ -218,3 +218,44 @@ def test_gate5b_coverage_by_type_is_scoped_and_fail_closed(monkeypatch):
     assert sum(v["total"] for v in evidence.values()) == overview["connections"]["total"]
     assert sum(v["with_health_evidence"] for v in evidence.values()) == overview["connections"]["with_health_evidence"]
     assert overview["connections"]["active"] == 1
+
+def test_sync_overview_utc_dates_do_not_conflate_legacy_local(monkeypatch):
+    from modules.integrations_center import repository
+
+    captured = []
+    def fake_rows(sql, params=()):
+        assert not params
+        captured.append(sql)
+        return [{
+            "total_runs": 5, "running_runs": 2, "contextualized_runs": 1,
+            "idempotent_runs": 3, "finished_utc_runs": 1,
+            "finished_legacy_local_only_runs": 2,
+            "last_finished_at": "2026-12-10T06:00:00.000Z",
+        }]
+
+    monkeypatch.setattr(repository, "_rows", fake_rows)
+    result = repository.get_sync_summary()
+    sql = captured[0]
+    assert "MAX(FinishedAtUTC)" in sql
+    assert "FinishedAtMexico AS datetime2" not in sql
+    assert "Status IN ('IN_PROGRESS', 'RUNNING')" in sql
+    assert "FinishedAtUTC IS NULL AND FinishedAtMexico IS NOT NULL" in sql
+    assert result["last_finished_at"].endswith("Z")
+    assert result["running_runs"] == 2
+    assert result["contextualized_runs"] == 1
+    assert result["finished_utc_runs"] == 1
+    assert result["finished_legacy_local_only_runs"] == 2
+
+
+def test_sync_overview_no_utc_evidence_is_unknown_not_guessed(monkeypatch):
+    from modules.integrations_center import repository
+
+    monkeypatch.setattr(repository, "_rows", lambda *_args, **_kwargs: [{
+        "total_runs": 25, "finished_utc_runs": 0,
+        "finished_legacy_local_only_runs": 25, "last_finished_at": None,
+    }])
+    result = repository.get_sync_summary()
+    assert result["total_runs"] == 25
+    assert result["last_finished_at"] is None
+    assert result["finished_utc_runs"] == 0
+    assert result["finished_legacy_local_only_runs"] == 25
