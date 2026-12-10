@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 25,
+        "paths": [
+          "backend/core/server_registry.py",
+          "backend/tests/test_integrations_center_gate5b.py",
+          "backend/tests/test_inventory_origin_selection_transversal.py"
+        ],
+        "search_terms": [
+          "_serialize_catalog_field",
+          "_parse_tipos_movimiento",
+          "tipos_movimiento",
+          "categorias",
+          "departamentos",
+          "processed_sql_fields",
+          "json.loads",
+          "update_fields"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-AF7D2F55BD26F45CF32EB28E",
+  "mode": "READ_ONLY",
+  "objective": "SERVIDORES UNIVERSALES, NUEVO FRENTE INDEPENDIENTE de Alta P0 y SEC_RBAC AGY: verificar contrato de conservación de filtros de catálogo SQL Server (tipos_movimiento, categorias, departamentos) en escritura/lectura. RIESGO ESPECÍFICO: _serialize_catalog_field acepta cualquier dict/string JSON válido y UPDATE ignora silenciosamente inválidos, mientras _sql_row_to_server_dict devuelve [] para no-listas; proteger configuraciones existentes y no convertir pérdida silenciosa en selección vacía. Reutilizar auditoría ya certificada Gate5B de proyección, NO repetirla; inspeccionar solo parser, serializador y tests relacionados, sin modificar /app ni SQL ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
