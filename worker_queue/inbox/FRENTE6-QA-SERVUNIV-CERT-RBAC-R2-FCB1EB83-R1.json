@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "isolation": "HERMETIC_READONLY",
+      "paths": [
+        "backend/tests/test_servidores_universal_sec_rbac_m4.py",
+        "backend/tests/test_api_connections_crud_rbac_p0a.py",
+        "backend/tests/test_api_connections_identity_rbac_p0b.py",
+        "backend/tests/test_api_connections_query_security_r2.py",
+        "backend/tests/test_api_connections_ssrf_r2b.py",
+        "backend/tests/test_api_connections_universal_rbac.py",
+        "backend/tests/test_api_connection_operational_assignments_contract.py",
+        "backend/tests/test_servers_crud_explicit_rbac_contract.py",
+        "backend/tests/test_servidores_menu_rbac_contract.py",
+        "backend/tests/test_integrations_center_gate5b.py",
+        "backend/tests/test_integrations_center_homologation.py",
+        "backend/tests/test_integrations_center_homologation_guard.py",
+        "backend/tests/test_frente1_servidores_mpro_api_local_contract.py",
+        "backend/tests/test_mpro_closed_api_isolation_contract.py",
+        "backend/tests/test_softrestaurant_closed_sales_report_contract.py",
+        "backend/tests/test_scheduler_runtime_policy.py",
+        "backend/tests/test_scheduler_sql_lock.py"
+      ],
+      "type": "pytest"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "FRENTE6-QA-SERVUNIV-CERT-RBAC-R2-FCB1EB83-R1",
+  "mode": "READ_ONLY",
+  "objective": "FRENTE 6/6 QA Integral y Certificacion Independiente READ_ONLY de Servidores Universales sobre HEAD fcb1eb83d96dcacab7094ae64525aefb41a76f6c (SEC_RBAC R2 SEM-REQUEST-A690BE252CB131786C95A6D3): verificar regresiones hermeticas integradas (RBAC, SSRF, secretos, multiempresa, homologacion, proteccion ManagementPro/SoftRestaurant/Scheduler) sin mutaciones ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
