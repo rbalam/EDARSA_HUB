@@ -1,0 +1,63 @@
+{
+  "actions": [
+    {
+      "anchor": "# Gate7C: globally scoped provenance aggregates require an authenticated SQL",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "\n# BOS G3: sealed canonical navigation catalog, no business or user records.\nregister_sql_readonly_profile(\n    SqlReadonlyProfile(\n        profile_code=\"BOS_MODULE_NAVIGATION_CATALOG_V1\",\n        description=\"Inventario nominal de modulos y menus canonicos SQL y conteos de integridad. Sin usuarios, roles, secretos, datos de negocio ni escritura.\",\n        bounded_contexts=(\"BOS_ARCHITECTURE\", \"ARQUITECTURA\", \"BOS_CERTIFICATION\", \"WORKER_CONTROL_PLANE\"),\n        queries=(\n            {\"name\": \"bos_catalog_identity\", \"sql\": \"SELECT DB_NAME() AS database_name\"},\n            {\"name\": \"bos_modules\", \"sql\": \"SELECT ModuloID AS module_id, Codigo AS module_code, Nombre AS module_name, Activo AS is_active, Orden AS display_order, COUNT_BIG(*) OVER() AS total_rows FROM dbo.Sistema_Modulos ORDER BY ModuloID\"},\n            {\"name\": \"bos_module_menus\", \"sql\": \"SELECT MenuID AS menu_id, ModuloID AS module_id, MenuPadreID AS parent_menu_id, Codigo AS menu_code, Nombre AS menu_name, Ruta AS route, Activo AS is_active, Orden AS display_order, COUNT_BIG(*) OVER() AS total_rows FROM dbo.Sistema_ModulosMenus ORDER BY ModuloID, MenuID\"},\n            {\"name\": \"bos_catalog_totals\", \"sql\": \"SELECT (SELECT COUNT_BIG(*) FROM dbo.Sistema_Modulos) AS module_total, (SELECT COUNT_BIG(*) FROM dbo.Sistema_Modulos WHERE Activo=1) AS active_module_total, (SELECT COUNT_BIG(*) FROM dbo.Sistema_ModulosMenus) AS menu_total, (SELECT COUNT_BIG(*) FROM dbo.Sistema_ModulosMenus WHERE Activo=1) AS active_menu_total, (SELECT COUNT_BIG(*) FROM dbo.Sistema_ModulosMenus m LEFT JOIN dbo.Sistema_Modulos s ON s.ModuloID=m.ModuloID WHERE s.ModuloID IS NULL) AS orphan_menu_total\"},\n        ),\n    )\n)\n\n",
+      "source_sha256": "f5bd35e356fbf26a03ca56cc505b3af5d917daaadf8744567435664b84101344",
+      "type": "insert_before"
+    },
+    {
+      "content": "import pytest\nfrom modules.worker_ingress import semantic_capabilities as sem\n\nCODE = \"BOS_MODULE_NAVIGATION_CATALOG_V1\"\nDOMAINS = (\"BOS_ARCHITECTURE\", \"ARQUITECTURA\", \"BOS_CERTIFICATION\", \"WORKER_CONTROL_PLANE\")\n\n\ndef test_bos_navigation_catalog_is_sealed_and_readonly():\n    profile = sem.sql_readonly_profiles()[CODE]\n    assert (profile.source, profile.login_policy, profile.read_only) == (\"EDARSAHUB\", \"HRLectura\", True)\n    assert profile.bounded_contexts == DOMAINS\n    assert len(profile.queries) == 4\n    by_name = {q[\"name\"]: q[\"sql\"] for q in profile.queries}\n    assert \"FROM dbo.Sistema_Modulos\" in by_name[\"bos_modules\"]\n    assert \"FROM dbo.Sistema_ModulosMenus\" in by_name[\"bos_module_menus\"]\n    assert \"MenuPadreID AS parent_menu_id\" in by_name[\"bos_module_menus\"]\n    assert \"COUNT_BIG(*) OVER() AS total_rows\" in by_name[\"bos_modules\"]\n    assert \"COUNT_BIG(*) OVER() AS total_rows\" in by_name[\"bos_module_menus\"]\n    assert \"orphan_menu_total\" in by_name[\"bos_catalog_totals\"]\n    for q in profile.queries:\n        assert sem._validate_readonly_sql_query(q) == q\n        sql = q[\"sql\"].upper()\n        assert \"SELECT *\" not in sql\n        assert \"USUARIO_\" not in sql\n        assert \"PASSWORD\" not in sql\n    for domain in DOMAINS:\n        plan = sem._sql_readonly_profile_audit_builder({\n            \"bounded_context\": domain, \"mode\": \"READ_ONLY_SQL\",\n            \"constraints\": {\"profile_code\": CODE},\n        })\n        assert plan[\"actions\"] == []\n        assert len(plan[\"checks\"]) == 1\n        assert plan[\"checks\"][0][\"queries\"] == list(profile.queries)\n\n\ndef test_bos_navigation_catalog_rejects_outside_domains_and_arbitrary_sql():\n    with pytest.raises(sem.SemanticCapabilityError, match=\"SEMANTIC_SQL_PROFILE_DOMAIN_FORBIDDEN\"):\n        sem._sql_readonly_profile_audit_builder({\n            \"bounded_context\": \"COMERCIAL_POS\", \"mode\": \"READ_ONLY_SQL\",\n            \"constraints\": {\"profile_code\": CODE},\n        })\n    with pytest.raises(sem.SemanticCapabilityError, match=\"SEMANTIC_CONSTRAINTS_UNSUPPORTED\"):\n        sem._sql_readonly_profile_audit_builder({\n            \"bounded_context\": \"BOS_ARCHITECTURE\", \"mode\": \"READ_ONLY_SQL\",\n            \"constraints\": {\"profile_code\": CODE, \"sql\": \"SELECT 1\"},\n        })\n",
+      "path": "backend/tests/test_bos_module_navigation_catalog_profile.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-BOS-ARCHITECTURE-G3-CANONICAL-CATALOG-PROFILE-R2",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_bos_module_navigation_catalog_profile.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_bos_module_navigation_catalog_profile.py",
+        "backend/tests/test_worker_mcp_dev_ingress_gate_b.py",
+        "backend/tests/test_worker_pos_comanda_schema_metadata_profile.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-19F31DE2BCC576464DDED9A7",
+  "mode": "MUTATION",
+  "objective": "Renovar exclusivamente el paquete G3 vencido, con cambios y pruebas exactos del paquete PREP-WORKER_CONTROL-F6DC95139ED0, mismo handoff y alcance, actualizado al HEAD convergente requerido. Sin modificar SQL, Producción ni dependencias ajenas.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
