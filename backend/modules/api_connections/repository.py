@@ -554,7 +554,7 @@ async def test_api_connection_health(api_id: str = None, url: str = None, api_ke
             api_key=str(api_key or ""),
         )
 
-    started = time.time()
+    started = time.monotonic()
     result = {}
     try:
         execute_api_local_readonly(
@@ -566,7 +566,7 @@ async def test_api_connection_health(api_id: str = None, url: str = None, api_ke
             "success": True,
             "status_code": 200,
             "message": "Conexión exitosa",
-            "response_time_ms": round((time.time() - started) * 1000, 2),
+            "response_time_ms": round((time.monotonic() - started) * 1000, 2),
         }
     except ApiLocalSyncError as exc:
         error_code = str(exc)
@@ -575,7 +575,7 @@ async def test_api_connection_health(api_id: str = None, url: str = None, api_ke
             "success": False,
             "status_code": int(match.group(1)) if match else None,
             "error": error_code,
-            "response_time_ms": round((time.time() - started) * 1000, 2),
+            "response_time_ms": round((time.monotonic() - started) * 1000, 2),
         }
 
     # Gate 5C: solo una prueba asociada a ConexionID canonico persiste health.
@@ -586,7 +586,7 @@ async def test_api_connection_health(api_id: str = None, url: str = None, api_ke
             persist_connection_health(
                 api_id,
                 success=bool(result.get("success")),
-                latency_ms=result.get("response_time_ms"),
+                latency_ms=int(round(result["response_time_ms"])),
                 error_code=None if result.get("success") else result.get("error"),
                 error_message=None if result.get("success") else result.get("error"),
             )
