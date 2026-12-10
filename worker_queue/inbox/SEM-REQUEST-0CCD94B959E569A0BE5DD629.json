@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "frontend/src/pages/Servidores.js",
+          "frontend/src/pages/servidoresUtils.js",
+          "backend/core/server_registry.py",
+          "backend/modules/auth/routes.py"
+        ],
+        "search_terms": [
+          "SERVIDORES_EJECUTAR",
+          "has_empresa_access",
+          "filter_servers_by_user_permissions",
+          "test-connection",
+          "acceso"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-0CCD94B959E569A0BE5DD629",
+  "mode": "READ_ONLY",
+  "objective": "P0 READ_ONLY scoped server access toast Preview: identify exact guard and endpoint for 'No tiene acceso a este servidor' when using inactive SoftRestaurant connection, separate role permission SERVIDORES_EJECUTAR and enterprise scope, use certified SEC_RBAC audits, propose owner fix without writes.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
