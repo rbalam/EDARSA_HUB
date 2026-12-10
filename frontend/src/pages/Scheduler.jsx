@@ -48,6 +48,7 @@ import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import ResyncPanel from '../components/admin/ResyncPanel';
+import ToastRobotPanel from '../components/admin/ToastRobotPanel';
 import {
   Clock,
   Play,
@@ -886,9 +887,11 @@ export default function Scheduler() {
       </Dialog>
         </TabsContent>
 
-        {/* Tab: Re-sync Manual */}
-        <TabsContent value="resync" className="mt-4">
+        {/* Tab: Re-sync Manual (incluye Robot Universal Toast POS sin crear tab/pantalla paralela) */}
+        <TabsContent value="resync" className="space-y-6 mt-4">
           <ResyncPanel />
+          <Separator />
+          <ToastRobotPanel />
         </TabsContent>
       </Tabs>
     </div>
