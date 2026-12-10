@@ -1,0 +1,65 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "def get_sync_summary() -> Dict:\n    rows = _rows(\"\"\"\n        SELECT\n            COUNT_BIG(*) AS total_runs,\n            SUM(CASE WHEN Status = 'IN_PROGRESS' THEN 1 ELSE 0 END) AS running_runs,\n            SUM(CASE WHEN ConexionID IS NOT NULL THEN 1 ELSE 0 END) AS contextualized_runs,\n            SUM(CASE WHEN IdempotencyKey IS NOT NULL THEN 1 ELSE 0 END) AS idempotent_runs,\n            MAX(COALESCE(FinishedAtUTC, CAST(FinishedAtMexico AS datetime2))) AS last_finished_at\n        FROM dbo.Sync_Control_Ejecuciones\n    \"\"\")\n    row = rows[0] if rows else {}\n    return {\n        \"total_runs\": int(row.get(\"total_runs\") or 0),\n        \"running_runs\": int(row.get(\"running_runs\") or 0),\n        \"contextualized_runs\": int(row.get(\"contextualized_runs\") or 0),\n        \"idempotent_runs\": int(row.get(\"idempotent_runs\") or 0),\n        \"last_finished_at\": row.get(\"last_finished_at\"),\n    }",
+      "path": "backend/modules/integrations_center/repository.py",
+      "replacement": "def get_sync_summary() -> Dict:\n    # Los historicos FinishedAtMexico no acreditan zona horaria UTC.\n    rows = _rows(\"\"\"\n        SELECT\n            COUNT_BIG(*) AS total_runs,\n            SUM(CASE WHEN Status IN ('IN_PROGRESS', 'RUNNING') THEN 1 ELSE 0 END) AS running_runs,\n            SUM(CASE WHEN ConexionID IS NOT NULL THEN 1 ELSE 0 END) AS contextualized_runs,\n            SUM(CASE WHEN IdempotencyKey IS NOT NULL THEN 1 ELSE 0 END) AS idempotent_runs,\n            SUM(CASE WHEN FinishedAtUTC IS NOT NULL THEN 1 ELSE 0 END) AS finished_utc_runs,\n            SUM(CASE WHEN FinishedAtUTC IS NULL AND FinishedAtMexico IS NOT NULL THEN 1 ELSE 0 END) AS finished_legacy_local_only_runs,\n            CASE WHEN MAX(FinishedAtUTC) IS NULL THEN NULL\n                 ELSE CONVERT(varchar(33), MAX(FinishedAtUTC), 126) + 'Z'\n            END AS last_finished_at\n        FROM dbo.Sync_Control_Ejecuciones\n    \"\"\")\n    row = rows[0] if rows else {}\n    return {\n        \"total_runs\": int(row.get(\"total_runs\") or 0),\n        \"running_runs\": int(row.get(\"running_runs\") or 0),\n        \"contextualized_runs\": int(row.get(\"contextualized_runs\") or 0),\n        \"idempotent_runs\": int(row.get(\"idempotent_runs\") or 0),\n        \"finished_utc_runs\": int(row.get(\"finished_utc_runs\") or 0),\n        \"finished_legacy_local_only_runs\": int(row.get(\"finished_legacy_local_only_runs\") or 0),\n        \"last_finished_at\": row.get(\"last_finished_at\"),\n    }",
+      "source_sha256": "d4f238f9824b6cf68205c1acfa201414ae278ec532c66e9860e7e4ed16c885c5",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    assert overview[\"connections\"][\"active\"] == 1",
+      "path": "backend/tests/test_integrations_center_gate5b.py",
+      "replacement": "    assert overview[\"connections\"][\"active\"] == 1\n\ndef test_sync_overview_utc_dates_do_not_conflate_legacy_local(monkeypatch):\n    from modules.integrations_center import repository\n\n    captured = []\n    def fake_rows(sql, params=()):\n        assert not params\n        captured.append(sql)\n        return [{\n            \"total_runs\": 5, \"running_runs\": 2, \"contextualized_runs\": 1,\n            \"idempotent_runs\": 3, \"finished_utc_runs\": 1,\n            \"finished_legacy_local_only_runs\": 2,\n            \"last_finished_at\": \"2026-12-10T06:00:00.000Z\",\n        }]\n\n    monkeypatch.setattr(repository, \"_rows\", fake_rows)\n    result = repository.get_sync_summary()\n    sql = captured[0]\n    assert \"MAX(FinishedAtUTC)\" in sql\n    assert \"FinishedAtMexico AS datetime2\" not in sql\n    assert \"Status IN ('IN_PROGRESS', 'RUNNING')\" in sql\n    assert \"FinishedAtUTC IS NULL AND FinishedAtMexico IS NOT NULL\" in sql\n    assert result[\"last_finished_at\"].endswith(\"Z\")\n    assert result[\"running_runs\"] == 2\n    assert result[\"contextualized_runs\"] == 1\n    assert result[\"finished_utc_runs\"] == 1\n    assert result[\"finished_legacy_local_only_runs\"] == 2\n\n\ndef test_sync_overview_no_utc_evidence_is_unknown_not_guessed(monkeypatch):\n    from modules.integrations_center import repository\n\n    monkeypatch.setattr(repository, \"_rows\", lambda *_args, **_kwargs: [{\n        \"total_runs\": 25, \"finished_utc_runs\": 0,\n        \"finished_legacy_local_only_runs\": 25, \"last_finished_at\": None,\n    }])\n    result = repository.get_sync_summary()\n    assert result[\"total_runs\"] == 25\n    assert result[\"last_finished_at\"] is None\n    assert result[\"finished_utc_runs\"] == 0\n    assert result[\"finished_legacy_local_only_runs\"] == 25",
+      "source_sha256": "10e2fc8c1fae7c57d3ba10e77ad1a90cec42b709f27a8f36a753f36ea185ad27",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-CYC-SERVUNIV-SYNC-SUMMARY-UTC-R2",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/integrations_center/repository.py",
+        "backend/tests/test_integrations_center_gate5b.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_integrations_center_gate5b.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-CF25DA4FDB70146BE0F49201",
+  "mode": "MUTATION",
+  "objective": "Reprepare only exact prior expired verified development UTC summary package PREP-CONEXIONES_COM-27560EA3A5E3, unchanged 2-file bounded change_spec and tests, previous request and consent EXPIRED. HEAD advanced by unrelated domains but source SHA256 intact, use current verified HEAD, no code execution here. Fix mixed timezone local legacy FinishedAtMexico vs verified UTC summary, plus hermetic regression. No SQL writes, frontend, Scheduler, LIVE, Prod or duplicate previous jobs.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
