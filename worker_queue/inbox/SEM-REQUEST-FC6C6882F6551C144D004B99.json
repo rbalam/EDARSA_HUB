@@ -1,0 +1,55 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 32,
+        "paths": [
+          "backend/modules/integrations_runtime/toast_auth.py",
+          "backend/modules/integrations_runtime/api_local_sync.py",
+          "backend/modules/api_connections/universal_test_routes.py",
+          "backend/modules/api_connections/repository.py",
+          "backend/tests/test_servers_crud_explicit_rbac_contract.py"
+        ],
+        "search_terms": [
+          "ToastCredentialIdentity",
+          "credential_version",
+          "credential_identity",
+          "resolve_api_local_sync_config",
+          "get_decrypted_credentials",
+          "get_api_connection_access_result",
+          "get_api_connection_with_secret",
+          "is_encrypted_secret",
+          "SERVIDORES_VER",
+          "allow_mongo_fallback"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-FC6C6882F6551C144D004B99",
+  "mode": "READ_ONLY",
+  "objective": "Resolver exclusivamente el handoff EXISTENTE HO-INTEGRATIONSTO-CONEXIONESCOMU-41A5410D6486837F (INTEGRATIONS_TOAST -> CONEXIONES_COMUNICACIONES), SIN crear ni duplicar handoff. Reutilizar fuente certificada SEM-REQUEST-C7C04D5BB99EBCFC3D666F5B. Inspección focal de contrato API_LOCAL machine-client OAuth con almacenamiento canónico cifrado de clientId/clientSecret, credential_identity y credential_version opacas, autorización por conexión empresa unidad y environment ANTES de recuperar secretos, deny by default, revocación y compatibilidad con API_LOCAL legacy; ubicar brecha exactamente. Ya verificado: toast_auth.ToastCredentialIdentity encapsula identidad opaca; api_local_sync.resolve_api_local_sync_config obtiene credencial por server_registry SQL sin recibir usuario/contexto de empresa-unidad; universal_test_routes.get_api_connection_with_secret acepta plaintext para legado mientras get_api_connection_access_result exige SERVIDORES_VER+empresa; no cambiar funcionalidades ni inferir permiso de sync por un permiso de vista. Entregar owner, contrato reusable y criterios de aceptación de modificación separada. READ_ONLY sin secretos, LIVE, SQL DML, Prod, edición ni tocar frontend AGY.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
