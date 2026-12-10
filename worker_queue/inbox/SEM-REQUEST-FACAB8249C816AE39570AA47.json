@@ -1,0 +1,55 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 15,
+        "paths": [
+          "backend/core/sql_first/connection_factory.py",
+          "backend/core/sql_first/db.py",
+          "backend/modules/catalogo_ampliado/repository.py",
+          "backend/modules/catalogo_ampliado/alert_service.py",
+          "backend/tests/test_config.py"
+        ],
+        "search_terms": [
+          "get_connection",
+          "get_sql_connection",
+          "transaction",
+          "DB_NAME",
+          "qa_database",
+          "isolated",
+          "connection_factory",
+          "test_database",
+          "rollback",
+          "sql_first"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-FACAB8249C816AE39570AA47",
+  "mode": "READ_ONLY",
+  "objective": "Cerrar criterio de seguridad de ejecución E2E Néstor R2: identificar el contrato canónico existente que permite garantizar que la conexión efectiva de todos los repositorios y servicios invocados durante pruebas apunta exclusivamente al laboratorio QA acreditado. Verificar fábrica de conexiones, contexto transaccional y mecanismo de pruebas de aislamiento; determinar cómo reutilizar su contrato de atestación y evitar cualquier conexión a la base compartida. Solo evidencia de repositorio, no ejecutar SQL ni pruebas de escritura, no modificar R2 reservado por AGY, no exponer credenciales. Vinculado a HO-CATALOGOAMPLIA-BOSQASTRESS-54FB22C023BE83B6.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CATALOGO_AMPLIADO_NOTIFICATIONS",
+    "conflict_domains": [
+      "CATALOGO_AMPLIADO_NOTIFICATIONS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
