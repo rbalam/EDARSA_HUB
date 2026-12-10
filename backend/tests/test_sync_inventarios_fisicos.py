@@ -81,7 +81,7 @@ def test_sync_headers_without_detail_is_error_before_writing(monkeypatch):
     def fail_write_connection():
         raise AssertionError("No debe abrir conexión EDARSAHUB si falta detalle")
 
-    monkeypatch.setattr(sync_service, "get_edarsahub_connection", fail_write_connection)
+    monkeypatch.setattr(sync_service, "get_edarsahub_writer_connection", fail_write_connection)
 
     result = sync_service.sync_inventarios_fisicos_from_server(
         _server(),
@@ -196,7 +196,7 @@ def test_sync_skips_headers_without_matching_detail(monkeypatch):
             pass
 
     fake_conn = FakeConnection()
-    monkeypatch.setattr(sync_service, "get_edarsahub_connection", lambda: fake_conn)
+    monkeypatch.setattr(sync_service, "get_edarsahub_writer_connection", lambda: fake_conn)
 
     result = sync_service.sync_inventarios_fisicos_from_server(
         _server(),
@@ -333,7 +333,7 @@ def test_sync_requisiciones_source_query_none_is_error_not_empty_success(monkeyp
     def fail_write_connection():
         raise AssertionError("No debe abrir conexión EDARSAHUB si falla origen")
 
-    monkeypatch.setattr(sync_service, "get_edarsahub_connection", fail_write_connection)
+    monkeypatch.setattr(sync_service, "get_edarsahub_writer_connection", fail_write_connection)
 
     result = sync_service.sync_requisiciones_from_server(
         _server(),
@@ -392,7 +392,7 @@ def test_sync_requisiciones_updates_duplicate_key(monkeypatch):
             pass
 
     fake_conn = FakeConnection()
-    monkeypatch.setattr(sync_service, "get_edarsahub_connection", lambda: fake_conn)
+    monkeypatch.setattr(sync_service, "get_edarsahub_writer_connection", lambda: fake_conn)
 
     result = sync_service.sync_requisiciones_from_server(
         _server(),
