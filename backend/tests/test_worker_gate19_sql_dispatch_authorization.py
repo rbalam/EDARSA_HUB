@@ -242,10 +242,14 @@ def test_native_sql_records_two_validations_and_only_calls_intercepted_executor(
 
 def _dedicated_env(**overrides):
     return {
-        "EDARSAHUB_SQL_HOST": "offline-fixture.invalid",
+        "EDARSAHUB_SQL_HOST": "offline-dev-fixture.invalid",
         "EDARSAHUB_SQL_DATABASE": migration.EXPECTED_DATABASE,
         "EDARSAHUB_MIGRATION_USER": "gate19-fixture-writer",
+        "EDARSAHUB_MIGRATION_EXPECTED_USER": "gate19-fixture-writer",
         "EDARSAHUB_MIGRATION_PASSWORD": "not-a-live-credential",
+        "EDARSAHUB_PRODUCTION_SQL_HOST": "offline-prod-fixture.invalid",
+        "EDARSAHUB_PRODUCTION_SQL_DATABASE": migration.EXPECTED_DATABASE,
+        "EDARSAHUB_MIGRATION_ISOLATION_EVIDENCE_REF": "OFFLINE-FIXTURE-ISOLATION-ATTESTATION",
         **overrides,
     }
 
@@ -266,3 +270,16 @@ def test_migration_helper_preserves_dedicated_identity_and_source_environment():
     assert child["EDARSAHUB_SQL_USER"] == source["EDARSAHUB_MIGRATION_USER"]
     with pytest.raises(migration.MigrationContractError, match="HRLECTURA_CANNOT_BE_MIGRATION_WRITER"):
         migration.build_child_env(_dedicated_env(EDARSAHUB_MIGRATION_USER="HRLectura"))
+
+
+def test_migration_helper_rejects_shared_production_target_and_missing_guards():
+    with pytest.raises(migration.MigrationContractError, match="MIGRATION_SHARED_PRODUCTION_TARGET_FORBIDDEN"):
+        migration.build_child_env(
+            _dedicated_env(EDARSAHUB_PRODUCTION_SQL_HOST="offline-dev-fixture.invalid")
+        )
+    with pytest.raises(migration.MigrationContractError, match="MIGRATION_EXPECTED_USER_REQUIRED"):
+        migration.build_child_env(_dedicated_env(EDARSAHUB_MIGRATION_EXPECTED_USER=""))
+    with pytest.raises(migration.MigrationContractError, match="MIGRATION_PRODUCTION_ENDPOINT_REFERENCE_REQUIRED"):
+        migration.build_child_env(_dedicated_env(EDARSAHUB_PRODUCTION_SQL_HOST=""))
+    with pytest.raises(migration.MigrationContractError, match="MIGRATION_ISOLATION_EVIDENCE_REQUIRED"):
+        migration.build_child_env(_dedicated_env(EDARSAHUB_MIGRATION_ISOLATION_EVIDENCE_REF=""))
