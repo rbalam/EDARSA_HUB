@@ -1,0 +1,55 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 80,
+        "paths": [
+          "backend/modules/api_connections/routes.py",
+          "backend/modules/api_connections/universal_test_routes.py",
+          "backend/modules/api_connections/assignment_repository.py",
+          "backend/core/rbac_sql/service.py",
+          "backend/core/rbac_sql/runtime.py",
+          "backend/modules/integrations_center/routes.py"
+        ],
+        "search_terms": [
+          "RBAC_ADMIN",
+          "SERVIDORES_VER",
+          "SERVIDORES_CREAR",
+          "SERVIDORES_EDITAR",
+          "SERVIDORES_ELIMINAR",
+          "SERVIDORES_EJECUTAR",
+          "RestriccionSucursal",
+          "Sistema_EmpresasServidores",
+          "_has_supremum_permission"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-SEC_RBAC-REPOSITORY_CONTRACT_AUDIT_BOUNDE-BBE4E81ADAD6BE22302C",
+  "mode": "READ_ONLY",
+  "objective": "M4 Bloque A READ_ONLY audit of Servidores Universales and API_LOCAL RBAC enforcement, RBAC_ADMIN separation, SERVIDORES_EJECUTAR absence, RestriccionSucursal, Sistema_EmpresasServidores, and SUPERADMIN supremum on HEAD 59ba593813.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
