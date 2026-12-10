@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "frontend/src/",
+          "backend/modules/"
+        ],
+        "search_terms": [
+          "agent_catalog",
+          "agent_builder",
+          "AgentBuilder",
+          "AgentCatalog",
+          "DigitalTwin",
+          "agent_status"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-8DC2DC4B8962CAEC53124476",
+  "mode": "READ_ONLY",
+  "objective": "Inventario focalizado de interfaces y contratos existentes de agentes, AgentBuilder, catálogo, organigrama y estados operativos para evaluar reutilización visual de Paperclip y Claw-Empire. No inspeccionar secretos ni instalar dependencias. No repetir evidencias certificadas.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "IA_ASSISTANT",
+    "conflict_domains": [
+      "IA_ASSISTANT"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
