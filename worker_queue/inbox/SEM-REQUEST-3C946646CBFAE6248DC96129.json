@@ -1,0 +1,56 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 50,
+        "paths": [
+          "backend/modules/integrations_center",
+          "backend/core/communications",
+          "backend/modules/api_connections",
+          "frontend/src/services",
+          "frontend/src/components"
+        ],
+        "search_terms": [
+          "create_meeting",
+          "meeting_url",
+          "join_url",
+          "meeting_id",
+          "video_call",
+          "videollamada",
+          "calendar_event",
+          "zoom",
+          "microsoft_teams",
+          "google_meet",
+          "slack"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-3C946646CBFAE6248DC96129",
+  "mode": "READ_ONLY",
+  "objective": "COMMUNICATIONS G2 paralelo a G1B: localizar contratos existentes de proveedores de reuniones, llamadas y calendario, adaptadores y ciclo de creación/consulta/cancelación de sesiones externas. Diferenciar administración de notificaciones de capacidades de reuniones; identificar puntos de extensión canónicos de proveedor y frontend sin consultar secretos ni servicios externos. Alcance diferencial de sesiones audiovisuales, no repetir auditoría G1 de tareas y compromisos ni modificar repositorio.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMMUNICATIONS",
+    "conflict_domains": [
+      "COMMUNICATIONS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
