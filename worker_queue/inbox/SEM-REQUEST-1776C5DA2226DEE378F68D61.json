@@ -1,0 +1,59 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 35,
+        "paths": [
+          "backend/modules/integrations_center/service.py",
+          "backend/modules/integrations_center/repository.py",
+          "backend/modules/integrations_runtime/health.py",
+          "backend/tests/test_integrations_center_gate5b.py"
+        ],
+        "search_terms": [
+          "UltimoSyncUTC",
+          "UltimoSyncExitosoUTC",
+          "UltimaPruebaUTC",
+          "UltimoExitoUTC",
+          "FechaActualizacionUTC",
+          "ultima_sincronizacion",
+          "SIN_EVIDENCIA",
+          "sin_evidencia",
+          "NO_EVALUABLE",
+          "timezone",
+          "utcnow",
+          "utc",
+          "source_status",
+          "latencia",
+          "last_success"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-1776C5DA2226DEE378F68D61",
+  "mode": "READ_ONLY",
+  "objective": "Frente paralelo independiente de AGY-M4 UI: verificar en HEAD vigente contrato de integridad TEMPORAL y de 'SIN EVIDENCIA' en telemetría de conexiones, centrado en fecha último éxito vs última prueba, UTC, mensajes saneados y pruebas de cobertura, sin alterar archivos ni ejecutar conexiones LIVE. Diferenciación: auditorías anteriores cubrieron metadata SQL, infraestructura de alertas y transacciones/retry; ESTA comprobación es de invariantes de fecha/fail-closed y regresión específica de Gate5b bajo HEAD vigente. Informar hallazgos solo comprobados (coincidencias no prueban comportamiento). Ni nuevo endpoint, ni tablas, ni scheduler ni pruebas SQL mutantes.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
