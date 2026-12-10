@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/core/centro_control/routes.py",
+          "backend/core/scheduler/config.py",
+          "backend/core/scheduler/jobs/toast_sync_job.py",
+          "backend/core/scheduler/scheduler_manager.py"
+        ],
+        "search_terms": [
+          "ownership",
+          "scheduler",
+          "centro_control",
+          "toast_sync",
+          "preserve",
+          "local_diff"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-B59F271FF9086E2D773B2461",
+  "mode": "READ_ONLY",
+  "objective": "Auditoría READ_ONLY acotada de las cuatro dependencias locales bajo backend/core detectadas por el runtime MCP: determinar qué difiere del HEAD remoto, símbolos afectados, commit/autor o módulo dueño cuando la evidencia esté disponible, si los cambios parecen work-in-progress legítimo, y un plan canónico de preservación. No inspeccionar ni modificar backend/server.py en este job; no borrar, revertir, stashear, escribir, reiniciar servicios ni tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_RUNTIME_CONVERGENCE",
+    "conflict_domains": [
+      "WORKER_RUNTIME_CONVERGENCE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
