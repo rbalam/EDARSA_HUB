@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "tools/mirror_sync/sql_migration_development.py",
+          "backend/core/config/edarsahub_config.py"
+        ],
+        "search_terms": [
+          "MIGRATION_PRODUCTION_ENDPOINT_REFERENCE_REQUIRED",
+          "MIGRATION_SHARED_PRODUCTION_TARGET_FORBIDDEN",
+          "MIGRATION_ISOLATION_EVIDENCE_REQUIRED",
+          "MIGRATION_WRITER_MUST_BE_DEDICATED",
+          "EDARSAHUB_SQL_HOST",
+          "EDARSAHUB_SQL_DATABASE"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-CONEXIONES_COMUNICACIONES-REPOSITORY_CONTRACT_AUDIT_BOUNDE-064557B573B2B22BD8D3",
+  "mode": "READ_ONLY",
+  "objective": "M4 Bloque B READ_ONLY audit of SQL DEV/PROD isolation guardrails in sql_migration_development.py and edarsahub_config.py without mutations, SQL writes, or Production touch.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
