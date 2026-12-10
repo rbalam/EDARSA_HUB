@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-F02282E2E543009369954DDC"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-655650371DA749AA61874406",
+  "mode": "READ_ONLY",
+  "objective": "Resolver de forma READ_ONLY el handoff EXISTENTE HO-MASTERDATA-CONEXIONESCOMU-C1346CC01E3F5756 mediante la capacidad ya asignada WORKER_RESULT_DETAIL_READ. Leer exclusivamente resultado fuente certificado SEM-REQUEST-F02282E2E543009369954DDC, extraer evidencia sanitizada sobre servidor MPro/almacenes e identidad canonica Sistema_Empresas, sucursales y unidades, separando ownership CONEXIONES_COMUNICACIONES vs MASTER_DATA. No repetir auditoria amplia, no modificar codigo, SQL, Produccion, Core o AGY 6 frentes, no crear handoff duplicado.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
