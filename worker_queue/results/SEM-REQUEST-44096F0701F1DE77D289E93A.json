@@ -1,0 +1,265 @@
+{
+  "base_sha": "33ed17039762e6231bfd3d5f12ab74741339fb4f",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-10T21:40:42Z",
+  "execution_base_sha": "33ed17039762e6231bfd3d5f12ab74741339fb4f",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-44096F0701F1DE77D289E93A",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-10T21:41:00Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.integrations_center",
+            "connections": [],
+            "file_sha256": "a6f13900ea408fa219974132d7d4f1bf194dbb5639254cbaf6d4b420aa5e0c54",
+            "helpers": [],
+            "imports": [
+              "dataclasses",
+              "ipaddress",
+              "re"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "max_bytes",
+              "parse_rdp_address",
+              "parse_rdp_metadata",
+              "port",
+              "server",
+              "utf-16"
+            ],
+            "path": "backend/modules/integrations_center/rdp_metadata_import.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a6f13900ea408fa219974132d7d4f1bf194dbb5639254cbaf6d4b420aa5e0c54",
+            "size_bytes": 4318,
+            "symbols": [
+              "RdpMetadata",
+              "RdpMetadataError",
+              "_host",
+              "_port",
+              "parse_rdp_address",
+              "parse_rdp_metadata"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.integrations_center",
+            "connections": [],
+            "file_sha256": "6b855e59933ad285e2bf1953961befbb3ba7e3648ed14e8fa7251444f20f0bf5",
+            "helpers": [],
+            "imports": [
+              "rdp_metadata_import"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "credential",
+              "parse_rdp_address",
+              "port",
+              "utf-16"
+            ],
+            "path": "backend/modules/integrations_center/rdp_metadata_export.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "6b855e59933ad285e2bf1953961befbb3ba7e3648ed14e8fa7251444f20f0bf5",
+            "size_bytes": 724,
+            "symbols": [
+              "render_rdp"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.integrations_center",
+            "connections": [],
+            "file_sha256": "adfde821c3c3403f39f122f0cee6343ad7bfc0af3abb8ec0c975ad94672bc940",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "communications_routes",
+              "core.rbac.middleware",
+              "core.security",
+              "dataclasses",
+              "fastapi",
+              "fastapi.responses",
+              "json",
+              "logging",
+              "rdp_metadata_export",
+              "rdp_metadata_import",
+              "typing"
+            ],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "parse_rdp_address",
+              "port",
+              "rdp-export",
+              "rdp-preview"
+            ],
+            "path": "backend/modules/integrations_center/routes.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [
+              "/api-factory/apis",
+              "/api-factory/apis/{api_id}/versions",
+              "/api-factory/consumers",
+              "/api-factory/consumers/{consumer_id}/grants",
+              "/api-factory/overview",
+              "/catalogs",
+              "/communications",
+              "/connections",
+              "/connections/{connection_id}",
+              "/overview",
+              "/remote-access/rdp-export",
+              "/remote-access/rdp-preview"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "adfde821c3c3403f39f122f0cee6343ad7bfc0af3abb8ec0c975ad94672bc940",
+            "size_bytes": 8177,
+            "symbols": [
+              "_meta",
+              "api_factory_apis",
+              "api_factory_consumer_grants",
+              "api_factory_consumers",
+              "api_factory_overview",
+              "api_factory_versions",
+              "catalogs",
+              "communications",
+              "connection_detail",
+              "connections",
+              "overview",
+              "rdp_export",
+              "rdp_preview"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "3452f8f3d282bb38386fa2725eb139bd03fce0976fb5657cf9836654c829c43b",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "extractfields",
+              "port",
+              "rdp-export",
+              "rdp-preview",
+              "server",
+              "utf-16"
+            ],
+            "path": "frontend/src/components/RdpImportPreview.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "3452f8f3d282bb38386fa2725eb139bd03fce0976fb5657cf9836654c829c43b",
+            "size_bytes": 5498,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "3d10e6fdd361a1c9b3e8dfc8c7e5af8ddd9451176f0013ff37e664bbb910a49f",
+            "helpers": [],
+            "imports": [
+              "asyncio",
+              "fastapi",
+              "modules.integrations_center.routes",
+              "pathlib",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "password",
+              "port",
+              "rdp-preview"
+            ],
+            "path": "backend/tests/test_edarsa_connect_rdp_preview.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "3d10e6fdd361a1c9b3e8dfc8c7e5af8ddd9451176f0013ff37e664bbb910a49f",
+            "size_bytes": 1647,
+            "symbols": [
+              "RequestStub",
+              "__init__",
+              "run",
+              "stream",
+              "test_contract",
+              "test_invalid",
+              "test_preview"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "9fc8208be88204e30e9e2241f0e807cfd04b5a121486db80fc2b166350f890ee",
+            "helpers": [],
+            "imports": [
+              "asyncio",
+              "modules.integrations_center.rdp_metadata_export",
+              "modules.integrations_center.rdp_metadata_import",
+              "modules.integrations_center.routes",
+              "pathlib",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "credential",
+              "parse_rdp_metadata",
+              "password",
+              "port",
+              "rdp-export",
+              "utf-16"
+            ],
+            "path": "backend/tests/test_edarsa_connect_rdp_metadata_export.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "9fc8208be88204e30e9e2241f0e807cfd04b5a121486db80fc2b166350f890ee",
+            "size_bytes": 1906,
+            "symbols": [
+              "RequestStub",
+              "stream",
+              "test_invalid",
+              "test_roundtrip",
+              "test_route_and_response"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "33ed17039762e6231bfd3d5f12ab74741339fb4f",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 6,
+          "scanned_files": 6,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-10T21:40:42Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
