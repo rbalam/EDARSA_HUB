@@ -1,0 +1,59 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 70,
+        "paths": [
+          "backend/tests/test_integrations_runtime_health_transaction.py",
+          "backend/tests/test_integrations_runtime_gate5c.py",
+          "backend/tests/test_integrations_rest_retry.py",
+          "backend/modules/integrations_runtime/rest_retry.py",
+          "backend/modules/integrations_runtime/sync_ledger.py",
+          "backend/modules/integrations_center/repository.py"
+        ],
+        "search_terms": [
+          "freshness",
+          "stale",
+          "ttl",
+          "sla",
+          "last_successful_sync_utc",
+          "UltimoSyncUTC",
+          "minutes",
+          "threshold",
+          "latency",
+          "timeout",
+          "retry",
+          "warning",
+          "alert"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-7A88EC7B0515CB7BD72487D4",
+  "mode": "READ_ONLY",
+  "objective": "Revisión diferencial READ_ONLY (NO repetición de auditorías generales) de pruebas de frescura, out-of-order/sync stale, missing health, warning thresholds y policy catalog en integraciones_runtime. Localizar si ya existe clasificación temporal o test de negocio y dependencias de Scheduler/notificaciones; evitar duplicar servicios y preparar delta acotado, sin modificar source/SQL/Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
