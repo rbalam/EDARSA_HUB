@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "backend/modules/integrations_center/service.py",
+          "backend/modules/integrations_center/repository.py",
+          "backend/tests/test_integrations_center_gate5b.py",
+          "backend/tests/test_worker_servidores_health_freshness_profile.py"
+        ],
+        "search_terms": [
+          "_attach_health",
+          "UltimaPruebaUTC",
+          "FechaActualizacionUTC",
+          "UNKNOWN",
+          "STALE",
+          "freshness",
+          "last_test_utc",
+          "latency_ms"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-3ECC5A2318B69B3D7971797C",
+  "mode": "READ_ONLY",
+  "objective": "SERVIDORES UNIVERSALES — FRENTE PARALELO NUEVO a AGY: auditar únicamente el contrato de vigencia de los diagnósticos health mostrados en el Menú Servidores, sin repetir SQL metadata Gate12 certificado ni cambiar P0 alta o RBAC. Distinguir estado histórico CONNECTED de prueba reciente, ausencia de evidencia, ÚltimaPruebaUTC/FechaActualizacionUTC, latencia, y si tests herméticos existentes verifican STALE vs UNKNOWN; mantener UTC y evitar umbrales hardcode o consultas LIVE. READ_ONLY sin modificaciones.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
