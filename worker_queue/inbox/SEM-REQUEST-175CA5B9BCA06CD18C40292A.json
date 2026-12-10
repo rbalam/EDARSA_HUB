@@ -1,0 +1,56 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 65,
+        "paths": [
+          "backend/core/server_registry.py",
+          "backend/modules/integrations_runtime/health.py",
+          "backend/modules/integrations_runtime/api_local_sync.py",
+          "backend/modules/api_connections/universal_test_routes.py",
+          "backend/modules/integrations_center/service.py",
+          "backend/server.py"
+        ],
+        "search_terms": [
+          "persist_connection_health",
+          "Servidores_ConexionEstado",
+          "DATA_SOURCE",
+          "API_LOCAL",
+          "UltimaPruebaUTC",
+          "health_check",
+          "get_latest_health_map",
+          "persist_health",
+          "_attach_health",
+          "connection_test"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-175CA5B9BCA06CD18C40292A",
+  "mode": "READ_ONLY",
+  "objective": "Frente paralelo nuevo, NO M4 AGY: auditoría acotada READ_ONLY del linaje de producción y persistencia de muestras de salud en DATA_SOURCE/API_LOCAL. Determinar exactamente qué rutas registran dbo.Servidores_ConexionEstado, si hay escritores SQL canónicos (vs indicadores UI históricos) para DATA_SOURCE, qué condiciones requieren pruebas autorizadas y dónde existe acoplamiento indebido a salud LIVE; detectar brecha que explica la ausencia de historial sin generar muestras, SQL writes, ni duplicar auditoría de paridad de campos ya certificada. Entregar evidencia nombres de funciones/archivos, propietario y acciones específicas seguras.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
