@@ -1,0 +1,64 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 8,
+        "paths": [
+          "backend/modules/integrations_runtime/toast_robot/persistence.py",
+          "backend/modules/integrations_runtime/toast_robot/homologation.py",
+          "backend/modules/integrations_runtime/toast_robot/robot.py",
+          "backend/modules/integrations_runtime/toast_robot/file_processor.py",
+          "backend/tests/test_toast_universal_robot.py"
+        ],
+        "search_terms": [
+          "Sync_Sales",
+          "Sistema_IdentificadoresExternos",
+          "order_guid",
+          "export_order_id",
+          "sync_hash",
+          "last_modified",
+          "UPDLOCK",
+          "HOLDLOCK",
+          "Decimal",
+          "fecha_operacion",
+          "currency",
+          "refund",
+          "void",
+          "idempotency",
+          "reconciliation",
+          "homologation",
+          "unidad_negocio",
+          "connection_id",
+          "Comercial_KPIs_Diarios_v2"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-5376AB7C39AC082F3D82583E",
+  "mode": "READ_ONLY",
+  "objective": "Complementar handoffs existentes HO-INTEGRATIONSTO-COMERCIALANALY-0D0DD7923B759809 y HO-INTEGRATIONSTO-COMERCIALANALY-C9C9B473B923E57C únicamente con evidencia nueva sobre archivos Toast incorporados en Gate A certificado SEM-REQUEST-2565F2402F7E59791B786A0B. Inspeccionar símbolos, referencias y pruebas versionadas del adaptador de persistencia, homologación, normalización y conciliación comercial: identidad estable entre CSV/API, ámbito empresa/unidad/conexión, revisión/void/refund, fecha operativa, moneda y precisión Decimal, idempotencia concurrente y separación de KPIs. Reutilizar metadatos SQL certificados SEM-REQUEST-25AA08D36DC000A07DBD3EE7 y auditoría de homologación SEM-REQUEST-55646E3E786D92B34330D2B9 sin reejecutarlas. Determinar contratos realmente referenciados y brechas exactas para aceptación B/C y prueba E2E posterior; no declarar paridad funcional ni cierre de handoff por coincidencias textuales. No ejecutar pruebas duplicadas, SQL, cambios, conectividad LIVE ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
