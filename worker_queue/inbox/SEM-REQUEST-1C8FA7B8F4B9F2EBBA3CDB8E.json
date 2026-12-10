@@ -1,0 +1,57 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 4,
+      "old_text": "monkeypatch.setattr(sync_service, \"get_edarsahub_connection\",",
+      "path": "backend/tests/test_sync_inventarios_fisicos.py",
+      "replacement": "monkeypatch.setattr(sync_service, \"get_edarsahub_writer_connection\",",
+      "source_sha256": "b3ee3362e5b78ddf5762bab187280a51c4ddfa9a85081f3c9288b07f0138f470",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-COMPRAS-SYNC-WRITER-HARNESS-R1-20261209",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_sync_inventarios_fisicos.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_compras_nativo_e2e_p0.py",
+        "backend/tests/test_sync_inventarios_fisicos.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-1C8FA7B8F4B9F2EBBA3CDB8E",
+  "mode": "MUTATION",
+  "objective": "Reparar cuatro mocks obsoletos del harness de sincronización física/requisiciones en HO-INVENTARIOS-COMPRAS-3190FDDB776A3557, alineándolos al writer canónico. No cambiar código operativo, SQL, catálogos ni Producción. Validar suite sintética focalizada y regresión Compras.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMPRAS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "COMPRAS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
