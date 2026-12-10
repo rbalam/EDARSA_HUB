@@ -1,0 +1,37 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "isolation": "HERMETIC_READONLY",
+      "paths": [
+        "backend/tests/test_bos_qa_stress_g2_executor_enablement.py"
+      ],
+      "type": "pytest"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-D3ADE110F3491B2B5829970A",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-INVENTARIOSFIS-BOSQASTRESS-E728FB361D7F7724 INVENTARIOS_FISICOS->BOS_QA_STRESS] INVENTARIOS V1.0 solicita al dominio ARQ PRUEBAS DE ESTRÉS / BOS_QA_STRESS que utilice su ejecutor G2/G7 ya integrado y certificado (laboratorio sintético 100→1,000,000 y emergency stop) para ejecutar o planificar las pruebas específicas M4 de Inventarios, reutilizando infraestructura, harness, guardrails y evidencias existentes. No repetir pruebas genéricas de capacidad ya certificadas; este encargo es únicamente validación diferencial del dominio Inventarios. Probar flujos sintéticos multiempresa (ORIGEN y 130QRO como tenants/unidades sintéticas separadas), inventarios, diferencias, aclaraciones, idempotencia/doble envío, concurrencia, cargos con RBAC fail-closed y rollback, notificaciones mock y recuperación/emergency stop. Devolver resultados por escenario: ejecución real vs dry-run, job/runner, usuarios virtuales, operaciones, p50/p95/p99, throughput, errores, memoria, aislamiento tenant/unit, rollback y emergency stop; identificar cuáles pruebas requieren Preview HTTP autenticado o SQL Desarrollo físicamente aislado. No afirmar E2E real si solo es sintético. No tocar Producción, no usar SQL real compartido, no enviar correo real, no cambiar credenciales ni permisos. Utilizar las certificaciones G2/G7 existentes como prerrequisito, no reejecutarlas.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_QA_STRESS",
+    "conflict_domains": [
+      "BOS_QA_STRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "P1",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
