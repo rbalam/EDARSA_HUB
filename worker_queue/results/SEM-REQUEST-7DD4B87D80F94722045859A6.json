@@ -1,0 +1,249 @@
+{
+  "base_sha": "33ed17039762e6231bfd3d5f12ab74741339fb4f",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-10T21:29:43Z",
+  "execution_base_sha": "33ed17039762e6231bfd3d5f12ab74741339fb4f",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-7DD4B87D80F94722045859A6",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-10T21:35:33Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.integrations_center",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "1db23f3ea4f529f97615d812a87e141ab8450c770fed5156f9850742918ddce8",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.sql_first.connection_factory",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "api_id",
+              "consumer_id",
+              "list_apis",
+              "list_consumer_grants",
+              "list_consumers",
+              "sistema_apifactoryconsumergrant"
+            ],
+            "path": "backend/modules/integrations_center/api_factory_repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "1db23f3ea4f529f97615d812a87e141ab8450c770fed5156f9850742918ddce8",
+            "size_bytes": 4406,
+            "symbols": [
+              "_rows",
+              "get_overview",
+              "list_apis",
+              "list_consumer_grants",
+              "list_consumers",
+              "list_versions"
+            ],
+            "tables_referenced": [
+              "Sistema_ApiFactoryApi",
+              "Sistema_ApiFactoryConsumer",
+              "Sistema_ApiFactoryConsumerGrant",
+              "Sistema_ApiFactoryVersion"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.integrations_center",
+            "connections": [],
+            "file_sha256": "3252181d0e6d46c843a1c2886d075e415849dc18ad24a9ef5d5be1f659d4d574",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "api_id",
+              "consumer_id",
+              "list_apis",
+              "list_consumer_grants",
+              "list_consumers"
+            ],
+            "path": "backend/modules/integrations_center/api_factory_service.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "3252181d0e6d46c843a1c2886d075e415849dc18ad24a9ef5d5be1f659d4d574",
+            "size_bytes": 593,
+            "symbols": [
+              "get_overview",
+              "list_apis",
+              "list_consumer_grants",
+              "list_consumers",
+              "list_versions"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.integrations_center",
+            "connections": [],
+            "file_sha256": "adfde821c3c3403f39f122f0cee6343ad7bfc0af3abb8ec0c975ad94672bc940",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "communications_routes",
+              "core.rbac.middleware",
+              "core.security",
+              "dataclasses",
+              "fastapi",
+              "fastapi.responses",
+              "json",
+              "logging",
+              "rdp_metadata_export",
+              "rdp_metadata_import",
+              "typing"
+            ],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "api_id",
+              "consumer_id",
+              "list_apis",
+              "list_consumer_grants",
+              "list_consumers",
+              "servidores_ver"
+            ],
+            "path": "backend/modules/integrations_center/routes.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [
+              "/api-factory/apis",
+              "/api-factory/apis/{api_id}/versions",
+              "/api-factory/consumers",
+              "/api-factory/consumers/{consumer_id}/grants",
+              "/api-factory/overview",
+              "/catalogs",
+              "/communications",
+              "/connections",
+              "/connections/{connection_id}",
+              "/overview",
+              "/remote-access/rdp-export",
+              "/remote-access/rdp-preview"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "adfde821c3c3403f39f122f0cee6343ad7bfc0af3abb8ec0c975ad94672bc940",
+            "size_bytes": 8177,
+            "symbols": [
+              "_meta",
+              "api_factory_apis",
+              "api_factory_consumer_grants",
+              "api_factory_consumers",
+              "api_factory_overview",
+              "api_factory_versions",
+              "catalogs",
+              "communications",
+              "connection_detail",
+              "connections",
+              "overview",
+              "rdp_export",
+              "rdp_preview"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "96979c2adf4488f42eafc9f8b674c3e115056477530f5e5a1fbd0b2ef13c6670",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "api_id",
+              "consumer_id",
+              "servidores_ver",
+              "sistema_apifactoryconsumergrant"
+            ],
+            "path": "backend/tests/test_api_factory_h8_readonly_persistence.py",
+            "rbac_contracts": [],
+            "routes": [
+              "not in block",
+              "not in block\n    assert",
+              "/api-factory/overview",
+              "{route}"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "96979c2adf4488f42eafc9f8b674c3e115056477530f5e5a1fbd0b2ef13c6670",
+            "size_bytes": 1534,
+            "symbols": [
+              "test_api_factory_admin_routes_are_read_only_and_rbac_protected",
+              "test_repository_reads_all_h8_tables_without_writes_or_credentials"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "e5be7bd1ee02c2729473b001ec77756c32dfb2d8124fe34b89617cfad70c7fb9",
+            "helpers": [],
+            "imports": [
+              "modules.integrations_center.api_factory_access",
+              "modules.integrations_center.api_factory_contract",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "company_ids",
+              "unit_ids"
+            ],
+            "path": "backend/tests/test_integrations_center_api_factory_access.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "e5be7bd1ee02c2729473b001ec77756c32dfb2d8124fe34b89617cfad70c7fb9",
+            "size_bytes": 3300,
+            "symbols": [
+              "_api",
+              "_grant",
+              "test_active_consumer_requires_credential_reference",
+              "test_consumer_cannot_call_non_published_api",
+              "test_consumer_scope_is_company_and_unit_fail_closed",
+              "test_mutable_published_version_is_rejected",
+              "test_published_version_must_be_immutable_and_fingerprinted",
+              "test_suspended_consumer_cannot_call"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "33ed17039762e6231bfd3d5f12ab74741339fb4f",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 5,
+          "scanned_files": 5,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-10T21:29:41Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
