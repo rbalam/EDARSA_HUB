@@ -1,0 +1,55 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/production_quality",
+          "backend/modules/crm",
+          "backend/modules/master_data_onboarding",
+          "backend/modules/inventarios",
+          "backend/modules/compras"
+        ],
+        "search_terms": [
+          "species",
+          "animal",
+          "genetics",
+          "traceability",
+          "quality",
+          "inventory",
+          "supplier",
+          "authorization",
+          "lot",
+          "production"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-1C7377B6B54BF119176AA3DA",
+  "mode": "READ_ONLY",
+  "objective": "Inspeccionar contratos existentes de calidad de producción, CRM, altas maestras, inventarios y compras para mapear servicios y modelos reutilizables en Sector Primario. Distinguir capacidades reales de agricultura/ganadería/pesca frente a módulos genéricos; identificar brechas sin crear componentes nuevos. Solo lectura, sin SQL, sin cambios ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "PRIMARY_INDUSTRIES",
+    "conflict_domains": [
+      "PRIMARY_INDUSTRIES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
