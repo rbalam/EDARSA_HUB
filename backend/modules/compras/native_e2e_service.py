@@ -1104,6 +1104,22 @@ class ComprasNativoE2EService:
                 )
             except Frente3ErrorAutorizacionCompra as f3_err:
                 raise ErrorPoliticaComprasNativo(str(f3_err)) from f3_err
+            # Propuesta informativa por linea; no es una orden ni una aprobacion.
+            # El transito es saldo pendiente, no promesa de llegada en fecha.
+            if len(res_f3.lineas) != len(detalle_cobertura):
+                raise ErrorPoliticaComprasNativo("REPOSICION_CONTRATO_LINEAS_INCONSISTENTE")
+            for detalle, resultado_linea in zip(detalle_cobertura, res_f3.lineas):
+                if detalle["codigo_producto"] != resultado_linea.sku_codigo:
+                    raise ErrorPoliticaComprasNativo("REPOSICION_CONTRATO_SKU_INCONSISTENTE")
+                detalle["reposicion_canonica"] = {
+                    "fuente": "policy_rules.evaluar_politica_compra",
+                    "alcance": "INFORMATIVA_POR_LINEA_NO_AUTORIZA",
+                    "cantidad_sugerida_base": str(resultado_linea.cantidad_sugerida),
+                    "punto_reorden_base": str(resultado_linea.punto_reorden),
+                    "demanda_objetivo_base": str(resultado_linea.demanda_objetivo),
+                    "dias_cobertura": resultado_linea.dias_cobertura_aplicados,
+                    "lead_time_dias": resultado_linea.lead_time_dias,
+                }
             for b in res_f3.bloqueos:
                 if b not in bloqueos:
                     bloqueos.append(b)

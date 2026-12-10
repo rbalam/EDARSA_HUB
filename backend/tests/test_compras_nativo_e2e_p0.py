@@ -2384,6 +2384,28 @@ def test_r3_valuacion_canonica_y_conversiones_historicas_congeladas():
     assert res2.existencias_actualizadas[0].costo_promedio == Decimal("40.0000")
 
 
+def test_reposicion_canonica_informativa_reutiliza_motor_frente3(monkeypatch):
+    svc, repo = _build_service()
+    monkeypatch.setattr(repo, "obtener_en_transito", lambda **_: Decimal("30"))
+    ped, _ = svc.crear_pedido(_pedido_canonico_100kg("PED-REPOSICION-001"), USER_SOLICITANTE)
+    aud = svc.auditar_y_evaluar_presupuesto(
+        ped.pedido_compra_id,
+        AuditoriaPresupuestoRequest(row_ver_esperado=ped.row_ver, dias_cobertura_objetivo=10, lead_time_dias=2),
+        USER_AUDITOR,
+    )
+    reposicion = aud.pedido.auditoria_detalle["cobertura"][0]["reposicion_canonica"]
+    assert reposicion["fuente"] == "policy_rules.evaluar_politica_compra"
+    assert reposicion["alcance"] == "INFORMATIVA_POR_LINEA_NO_AUTORIZA"
+    assert Decimal(reposicion["cantidad_sugerida_base"]) == Decimal("270")
+    assert Decimal(reposicion["punto_reorden_base"]) == Decimal("50")
+    assert Decimal(reposicion["demanda_objetivo_base"]) == Decimal("300")
+    assert reposicion["lead_time_dias"] == 2
+    assert reposicion["dias_cobertura"] == 10
+    assert aud.pedido.estatus_id == EstatusPedidoCompra.POR_AUTORIZAR
+    assert aud.pedido.lineas[0].cantidad == Decimal("100")
+    assert not repo.ordenes
+
+
 def test_r3_integracion_efectiva_frente3_fail_closed():
     """R3-7: Integracion efectiva FRENTE3 rechaza justificacion libre, autoaprobacion, wildcard y expiradas."""
     svc, repo = _build_service()
