@@ -1,0 +1,179 @@
+{
+  "base_sha": "59ba59381393c48f0544cf684b1a19c3ef4f1179",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-10T03:26:35Z",
+  "execution_base_sha": "59ba59381393c48f0544cf684b1a19c3ef4f1179",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-E92FFFC00991EB9B8367D69E",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-10T03:26:53Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.compras",
+            "connections": [],
+            "file_sha256": "034e5608ee565ef80e6dfe2592cff56f0a7ee942ab1c2623758bc2c47726f025",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "pydantic",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "captura",
+              "folio_inventario",
+              "inventario_fisico",
+              "productosparacapturarequest"
+            ],
+            "path": "backend/modules/compras/schemas.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "034e5608ee565ef80e6dfe2592cff56f0a7ee942ab1c2623758bc2c47726f025",
+            "size_bytes": 4019,
+            "symbols": [
+              "AnalisisComprasRequest",
+              "AuditoriaOperativaRequest",
+              "CalculoPedidoRequest",
+              "DetalleConsumosRequest",
+              "DetalleMovimientosRequest",
+              "ParametrosCompra",
+              "ProductosParaCapturaRequest"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "c9467c920a9ef2f24029ba8285bfb1a58415f73d32af67972a5a2f8848e4b5c0",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "indexeddb",
+              "localdb",
+              "offline"
+            ],
+            "path": "frontend/src/services/localDB.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "c9467c920a9ef2f24029ba8285bfb1a58415f73d32af67972a5a2f8848e4b5c0",
+            "size_bytes": 8665,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "2771d08f985a201582e89952363c0001eaaf7506d5b1762bf0baed6722c51141",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "indexeddb",
+              "localdb",
+              "offline"
+            ],
+            "path": "frontend/src/services/syncManager.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "2771d08f985a201582e89952363c0001eaaf7506d5b1762bf0baed6722c51141",
+            "size_bytes": 7972,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "4e097b9e4441da9db41e146f996aeb4ef8a703f95fc3c48c1e919b6782f84b52",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "cantidad",
+              "captura"
+            ],
+            "path": "frontend/src/pages/Reportes.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "4e097b9e4441da9db41e146f996aeb4ef8a703f95fc3c48c1e919b6782f84b52",
+            "size_bytes": 207214,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "ddb7404f93d3f25b6d3acef7978c83d502aa491a404c009d11c13dce120bfebf",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "run_id",
+              "staging"
+            ],
+            "path": "backend/tests/test_inventarios_fisicos_resumable_staging_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "ddb7404f93d3f25b6d3acef7978c83d502aa491a404c009d11c13dce120bfebf",
+            "size_bytes": 2801,
+            "symbols": [
+              "read",
+              "test_detail_staging_key_is_run_and_unit_scoped",
+              "test_header_staging_key_is_run_and_unit_scoped",
+              "test_migration_creates_run_and_staging_tables",
+              "test_migration_is_transactional",
+              "test_rollback_only_removes_new_objects",
+              "test_run_status_is_fail_closed",
+              "test_validation_requires_new_objects"
+            ],
+            "tables_referenced": [
+              "Compras_Inventarios_Fisicos_Detalle_Stage",
+              "Compras_Inventarios_Fisicos_Detalle_Sync",
+              "Compras_Inventarios_Fisicos_Stage",
+              "Compras_Inventarios_Fisicos_Sync",
+              "Compras_Inventarios_Fisicos_SyncRuns"
+            ]
+          }
+        ],
+        "head_sha": "59ba59381393c48f0544cf684b1a19c3ef4f1179",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 5,
+          "scanned_files": 12,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-10T03:26:35Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
