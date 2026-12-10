@@ -166,7 +166,11 @@ async def cambiar_estado_workflow(
         if not existente:
             raise HTTPException(status_code=404, detail="Workflow no encontrado")
         await require_workflow_object_scope(current_user, "WORKFLOW_GESTIONAR", existente)
-        workflow = await workflow_svc.cambiar_estado(workflow_id, request.nuevo_estado)
+        workflow = await workflow_svc.cambiar_estado(
+            workflow_id,
+            request.nuevo_estado,
+            verificar_requisitos_cierre=True,
+        )
         return OperacionResponse(
             success=True,
             message=f"Estado cambiado a {request.nuevo_estado.value}",
@@ -174,10 +178,10 @@ async def cambiar_estado_workflow(
         )
     except HTTPException:
         raise
-    except WorkflowNoEncontradoError:
-        raise HTTPException(status_code=404, detail="Error interno del servidor")
-    except TransicionInvalidaError:
-        raise HTTPException(status_code=400, detail="Error interno del servidor")
+    except WorkflowNoEncontradoError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)[:240] or "Workflow no encontrado")
+    except TransicionInvalidaError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)[:240] or "Transición de estado no válida")
     except Exception:
         raise HTTPException(status_code=500, detail="Error interno del servidor")
 

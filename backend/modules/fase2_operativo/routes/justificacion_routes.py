@@ -67,6 +67,7 @@ async def registrar_justificacion(
             texto_justificacion=request.texto_justificacion,
             usuario_justificador_id=actor_id,
             evidencia_documental=request.evidencia_documental,
+            cantidad_justificada=request.cantidad_justificada,
         )
         return OperacionResponse(
             success=True,
@@ -75,10 +76,10 @@ async def registrar_justificacion(
         )
     except HTTPException:
         raise
-    except (JustificacionInvalidaError, EvidenciaRequeridaError):
-        raise HTTPException(status_code=400, detail="Error interno del servidor")
-    except JustificacionYaExisteError:
-        raise HTTPException(status_code=409, detail="Error interno del servidor")
+    except (JustificacionInvalidaError, EvidenciaRequeridaError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)[:240] or "Justificación inválida")
+    except JustificacionYaExisteError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)[:240] or "Ya existe una justificación para esta diferencia")
     except Exception:
         raise HTTPException(status_code=500, detail="Error interno del servidor")
 

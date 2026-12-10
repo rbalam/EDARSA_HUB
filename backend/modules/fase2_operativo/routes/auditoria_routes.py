@@ -59,6 +59,8 @@ async def registrar_decision(
         db = get_db()
         await _require_workflow_scope(db, current_user, "AUDITORIAS_GESTIONAR", request.workflow_id)
         auditor_id = get_authenticated_actor_id(current_user)
+        from ..services.justificacion_service import JustificacionService
+        justificaciones_wf = await JustificacionService(db).obtener_justificaciones_workflow(request.workflow_id)
         audit_svc = AuditoriaService(db)
         decision = await audit_svc.registrar_decision(
             workflow_id=request.workflow_id,
@@ -66,6 +68,7 @@ async def registrar_decision(
             comentarios_auditor=request.comentarios_auditor,
             usuario_auditor_id=auditor_id,
             requiere_accion_adicional=request.requiere_accion_adicional,
+            justificaciones_workflow=justificaciones_wf,
         )
         return OperacionResponse(
             success=True,
@@ -74,8 +77,8 @@ async def registrar_decision(
         )
     except HTTPException:
         raise
-    except (WorkflowNoEnAuditoriaError, DecisionInvalidaError):
-        raise HTTPException(status_code=400, detail="Error interno del servidor")
+    except (WorkflowNoEnAuditoriaError, DecisionInvalidaError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)[:240] or "Decisión de auditoría inválida")
     except Exception:
         raise HTTPException(status_code=500, detail="Error interno del servidor")
 
@@ -107,8 +110,8 @@ async def procesar_decision_completa(
         )
     except HTTPException:
         raise
-    except (WorkflowNoEnAuditoriaError, DecisionInvalidaError):
-        raise HTTPException(status_code=400, detail="Error interno del servidor")
+    except (WorkflowNoEnAuditoriaError, DecisionInvalidaError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)[:240] or "Decisión de auditoría inválida")
     except Exception:
         raise HTTPException(status_code=500, detail="Error interno del servidor")
 

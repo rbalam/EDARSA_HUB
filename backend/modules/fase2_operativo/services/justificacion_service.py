@@ -81,44 +81,19 @@ class JustificacionService:
         texto_justificacion: str,
         usuario_justificador_id: str,
         evidencia_documental: Optional[Dict[str, Any]] = None,
-        forzar_tipo: Optional[TipoJustificacion] = None
+        forzar_tipo: Optional[TipoJustificacion] = None,
+        cantidad_justificada: Optional[float] = None,
     ) -> Dict:
         """
-        Registra una justificación para una diferencia.
-        
-        Args:
-            workflow_id: ID del workflow
-            diferencia_id: ID de la diferencia
-            texto_justificacion: Texto de la justificación
-            usuario_justificador_id: ID del usuario que justifica
-            evidencia_documental: Evidencia (requerida si es COMPLETA)
-            forzar_tipo: Forzar un tipo específico (opcional)
-            
-        Returns:
-            Justificación creada
-            
-        Raises:
-            JustificacionInvalidaError: Si el texto es muy corto
-            EvidenciaRequeridaError: Si falta evidencia para COMPLETA
-            JustificacionYaExisteError: Si ya existe justificación
+        Registra una justificación parcial o total para una diferencia sin alterar
+        la diferencia física original ni perder trazabilidad.
         """
-        # Validar longitud del texto
         if len(texto_justificacion.strip()) < self.MIN_LONGITUD_TEXTO:
             raise JustificacionInvalidaError(
                 f"El texto debe tener al menos {self.MIN_LONGITUD_TEXTO} caracteres"
             )
-        
-        # Verificar si ya existe justificación
-        existe = await self.justificacion_repo.existe_justificacion(workflow_id, diferencia_id)
-        if existe:
-            raise JustificacionYaExisteError(
-                f"Ya existe una justificación para diferencia: {diferencia_id}"
-            )
-        
-        # Obtener umbral actual para snapshot
+
         umbral = await self.config_repo.get_umbral_justificacion()
-        
-        diferencia = None
         diferencias = await self.detalle_repo.get_by_workflow(workflow_id)
         diferencia = next(
             (
@@ -128,16 +103,69 @@ class JustificacionService:
             None,
         )
 
-        # Determinar tipo de justificación
+        # Calcular acumulado previo para soportar justificaciones parciales sin permitir duplicados ni excesos
+        existe = await self.justificacion_repo.existe_justificacion(workflow_id, diferencia_id)
+        previas = []
+        if existe and hasattr(self.justificacion_repo, "get_by_workflow"):
+            all_wf_just = await self.justificacion_repo.get_by_workflow(workflow_id)
+            previas = [
+                j for j in (all_wf_just or [])
+                if str(j.get("diferencia_id") or j.get("detalle_id") or "") == str(diferencia_id)
+            ]
+
+        dif_orig_qty = float((diferencia or {}).get("diferencia_cantidad") or 0.0)
+        dif_orig_val = float(
+            (diferencia or {}).get("diferencia_valor", (diferencia or {}).get("diferencia_costo", 0.0)) or 0.0
+        )
+
+        if existe and not previas:
+            raise JustificacionYaExisteError(
+                f"Ya existe una justificación para diferencia: {diferencia_id}"
+            )
+
+        acumulado_qty = sum(float(j.get("cantidad_justificada") or 0.0) for j in previas)
+        if previas and acumulado_qty == 0.0 and dif_orig_qty != 0.0:
+            acumulado_qty = dif_orig_qty
+
+        if previas and (abs(dif_orig_qty) == 0.0 or abs(acumulado_qty) + 1e-6 >= abs(dif_orig_qty)):
+            raise JustificacionYaExisteError(
+                f"Ya existe una justificación completa para diferencia: {diferencia_id}"
+            )
+
+        saldo_qty = dif_orig_qty - acumulado_qty
+        if cantidad_justificada is not None:
+            req_qty = float(cantidad_justificada)
+            if abs(req_qty) <= 1e-9:
+                raise JustificacionInvalidaError("La cantidad a justificar debe ser distinta de cero")
+            if dif_orig_qty != 0.0:
+                if (dif_orig_qty < 0 and req_qty > 0) or (dif_orig_qty > 0 and req_qty < 0):
+                    req_qty = -req_qty
+                if abs(req_qty) > abs(saldo_qty) + 1e-6:
+                    raise JustificacionInvalidaError(
+                        f"La cantidad solicitada ({req_qty}) excede el saldo pendiente por justificar ({saldo_qty})"
+                    )
+            qty_a_registrar = round(req_qty, 4)
+        else:
+            qty_a_registrar = round(saldo_qty, 4) if dif_orig_qty != 0.0 else (diferencia or {}).get("diferencia_cantidad")
+
+        costo_unit = (diferencia or {}).get("costo_unitario", (diferencia or {}).get("precio_unitario"))
+        if costo_unit is not None and qty_a_registrar is not None:
+            val_a_registrar = round(float(qty_a_registrar) * float(costo_unit), 2)
+        elif dif_orig_qty != 0.0 and qty_a_registrar is not None:
+            val_a_registrar = round(dif_orig_val * (float(qty_a_registrar) / dif_orig_qty), 2)
+        else:
+            val_a_registrar = dif_orig_val
+
+        nuevo_saldo_qty = round(dif_orig_qty - (acumulado_qty + float(qty_a_registrar or 0.0)), 4) if dif_orig_qty != 0.0 else 0.0
+        es_parcial = bool(dif_orig_qty != 0.0 and abs(nuevo_saldo_qty) > 1e-6)
+
         if forzar_tipo:
             tipo = forzar_tipo
         elif diferencia:
-            valor_dif = diferencia.get("diferencia_valor", diferencia.get("diferencia_costo", 0))
-            tipo = await self.determinar_tipo_justificacion(float(valor_dif or 0))
+            tipo = await self.determinar_tipo_justificacion(float(dif_orig_val or 0))
         else:
             tipo = TipoJustificacion.SIMPLE if not evidencia_documental else TipoJustificacion.COMPLETA
 
-        # Validar evidencia si es COMPLETA
         if tipo == TipoJustificacion.COMPLETA and not evidencia_documental:
             raise EvidenciaRequeridaError(
                 "Se requiere evidencia documental para justificación COMPLETA"
@@ -159,8 +187,8 @@ class JustificacionService:
             "codigo_producto": (diferencia or {}).get("codigo_producto") or (diferencia or {}).get("producto_id"),
             "tipo_justificacion": tipo.value,
             "texto_justificacion": texto_justificacion.strip(),
-            "cantidad_justificada": (diferencia or {}).get("diferencia_cantidad"),
-            "valor_justificado": (diferencia or {}).get("diferencia_valor", (diferencia or {}).get("diferencia_costo")),
+            "cantidad_justificada": qty_a_registrar,
+            "valor_justificado": val_a_registrar,
             "evidencia_documental": evidencia_url if evidencia_url is not None else evidencia_documental,
             "umbral_aplicado": umbral,
             "usuario_justificador_id": usuario_justificador_id,
@@ -171,6 +199,10 @@ class JustificacionService:
         created = await self.justificacion_repo.create(justificacion_data)
         if isinstance(created, dict):
             created.setdefault("umbral_aplicado", umbral)
+            created["es_parcial"] = es_parcial
+            created["cantidad_pendiente"] = nuevo_saldo_qty
+            created["diferencia_original_cantidad"] = dif_orig_qty
+            created["diferencia_original_valor"] = dif_orig_val
         return created
     
     async def obtener_justificacion(self, justificacion_id: str) -> Optional[Dict]:
@@ -243,16 +275,29 @@ class JustificacionService:
         diferencias = await self.detalle_repo.get_by_workflow(workflow_id)
         justificaciones = await self.justificacion_repo.get_by_workflow(workflow_id)
         
-        diferencias_justificadas = {
-            str(j.get("diferencia_id") or j.get("detalle_id") or "")
-            for j in justificaciones
-            if (j.get("diferencia_id") or j.get("detalle_id"))
-        }
+        just_por_dif: Dict[str, List[Dict]] = {}
+        for j in justificaciones:
+            jid = str(j.get("diferencia_id") or j.get("detalle_id") or "").strip()
+            if jid:
+                just_por_dif.setdefault(jid, []).append(j)
 
-        pendientes = [
-            d for d in diferencias
-            if str(d.get("_id") or d.get("id") or d.get("detalle_id") or "") not in diferencias_justificadas
-        ]
+        diferencias_justificadas = set()
+        pendientes = []
+        for d in diferencias:
+            did = str(d.get("_id") or d.get("id") or d.get("detalle_id") or "").strip()
+            j_list = just_por_dif.get(did, [])
+            if not j_list:
+                pendientes.append(d)
+                continue
+            orig_qty = abs(float(d.get("diferencia_cantidad") or 0.0))
+            if orig_qty <= 1e-9:
+                diferencias_justificadas.add(did)
+                continue
+            just_qty = sum(abs(float(j.get("cantidad_justificada") or 0.0)) for j in j_list)
+            if just_qty <= 1e-9 or just_qty + 1e-6 >= orig_qty:
+                diferencias_justificadas.add(did)
+            else:
+                pendientes.append(d)
         
         return {
             "completamente_justificado": len(pendientes) == 0,

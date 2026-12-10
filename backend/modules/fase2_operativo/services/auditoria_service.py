@@ -54,7 +54,8 @@ class AuditoriaService:
         decision: DecisionAuditoria,
         comentarios_auditor: str,
         usuario_auditor_id: str,
-        requiere_accion_adicional: bool = False
+        requiere_accion_adicional: bool = False,
+        justificaciones_workflow: Optional[List[Dict]] = None,
     ) -> Dict:
         """
         Registra una decisión de auditoría.
@@ -88,7 +89,23 @@ class AuditoriaService:
             raise WorkflowNoEnAuditoriaError(
                 f"El workflow no está en auditoría. Estado actual: {workflow['estado_workflow']}"
             )
-        
+
+        # Segregación de funciones (SoD): el auditor no puede aprobar/dictaminar sus propias justificaciones
+        auditor_norm = str(usuario_auditor_id or "").strip().lower()
+        just_list = (
+            justificaciones_workflow
+            if justificaciones_workflow is not None
+            else (workflow.get("justificaciones") if isinstance(workflow.get("justificaciones"), list) else [])
+        )
+        for just in just_list or []:
+            just_actor = str(
+                just.get("usuario_justificador_id") or just.get("usuario_id") or ""
+            ).strip().lower()
+            if auditor_norm and just_actor and auditor_norm == just_actor:
+                raise DecisionInvalidaError(
+                    "Segregación de funciones: el auditor no puede dictaminar justificaciones registradas por sí mismo"
+                )
+
         accion_siguiente = {
             DecisionAuditoria.APROBADO: "CERRAR",
             DecisionAuditoria.RECHAZADO: "CERRAR_CON_CARGO",

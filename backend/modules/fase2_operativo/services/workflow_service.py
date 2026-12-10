@@ -203,35 +203,42 @@ class WorkflowService:
         return nuevo_estado in estados_permitidos
     
     async def cambiar_estado(
-        self, 
-        workflow_id: str, 
-        nuevo_estado: EstadoWorkflow
+        self,
+        workflow_id: str,
+        nuevo_estado: EstadoWorkflow,
+        *,
+        verificar_requisitos_cierre: bool = False,
+        auditoria_repo=None,
     ) -> Dict:
         """
-        Cambia el estado de un workflow validando la transición.
-        
-        Args:
-            workflow_id: ID del workflow
-            nuevo_estado: Nuevo estado
-            
-        Returns:
-            Workflow actualizado
-            
-        Raises:
-            WorkflowNoEncontradoError: Si el workflow no existe
-            TransicionInvalidaError: Si la transición no es válida
+        Cambia el estado de un workflow validando la transición y requisitos de cierre.
         """
         workflow = await self.workflow_repo.get_by_id(workflow_id)
         if not workflow:
             raise WorkflowNoEncontradoError(f"Workflow no encontrado: {workflow_id}")
-        
+
         estado_actual = EstadoWorkflow(workflow["estado_workflow"])
-        
+
         if not self._validar_transicion(estado_actual, nuevo_estado):
             raise TransicionInvalidaError(
                 f"Transición no válida: {estado_actual.value} -> {nuevo_estado.value}"
             )
-        
+
+        if (
+            verificar_requisitos_cierre
+            and nuevo_estado == EstadoWorkflow.CERRADO
+            and estado_actual == EstadoWorkflow.EN_AUDITORIA
+        ):
+            repo = auditoria_repo
+            if repo is None:
+                from ..repositories.auditoria_repository import AuditoriaRepository
+                repo = AuditoriaRepository(None)
+            decisiones = await repo.get_by_workflow(workflow_id)
+            if not decisiones:
+                raise TransicionInvalidaError(
+                    "No se puede cerrar el workflow sin una decisión de auditoría registrada"
+                )
+
         return await self.workflow_repo.actualizar_estado(workflow_id, nuevo_estado.value)
     
     async def incrementar_ciclo(self, workflow_id: str) -> Dict:
