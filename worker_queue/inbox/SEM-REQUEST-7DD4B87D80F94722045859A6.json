@@ -1,0 +1,56 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "backend/modules/integrations_center/api_factory_repository.py",
+          "backend/modules/integrations_center/api_factory_service.py",
+          "backend/modules/integrations_center/routes.py",
+          "backend/tests/test_api_factory_h8_readonly_persistence.py",
+          "backend/tests/test_integrations_center_api_factory_access.py"
+        ],
+        "search_terms": [
+          "SERVIDORES_VER",
+          "Sistema_ApiFactoryConsumerGrant",
+          "Sistema_ApiFactoryConsumerEmpresa",
+          "list_apis",
+          "list_consumers",
+          "list_consumer_grants",
+          "api_id",
+          "consumer_id",
+          "EmpresaID",
+          "unit_ids",
+          "company_ids"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-7DD4B87D80F94722045859A6",
+  "mode": "READ_ONLY",
+  "objective": "SERVIDORES UNIVERSALES ONLY. Frente paralelo específico a AGY Alta P0 SQL/API y SEC_RBAC M4: API Factory H8 ya implementado, NO repetir Gate H8 lectura de tablas/rutas ni modificar código. Audit nuevo de aislamiento MULTIEMPRESA para METADATOS API Factory (global list_apis/list_consumers + versions(api_id), grants(consumer_id), conteos globales), contrato RBAC SERVIDORES_VER vs ownership empresa/sucursal/unidad, validación UUID de api_id y consumer_id, inactive/revoked grant visibility, trazabilidad. Reutilizar rutas, repositories y tests existentes, clasificar si visibilidad global es legítima para SuperAdmin o insuficiente para operadores, verificar condición antes de recomendar corrección; no tocar otros dominios, SQL shared, credenciales ni Produccion. READ_ONLY, final terminal certification required.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
