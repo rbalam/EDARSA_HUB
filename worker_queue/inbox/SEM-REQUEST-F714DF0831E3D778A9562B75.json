@@ -1,0 +1,88 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "SEC_RBAC_REMOTE_ACCESS_MIGRATION_STATE_V1 = \"sec_rbac_remote_access_migration_state_v1\"\n\n_ALLOWED = {\n    SEC_RBAC_REMOTE_ACCESS_MIGRATION_STATE_V1,",
+      "path": "tools/mirror_sync/readonly_audit_profiles.py",
+      "replacement": "SEC_RBAC_REMOTE_ACCESS_MIGRATION_STATE_V1 = \"sec_rbac_remote_access_migration_state_v1\"\nCATALOGO_AMPLIADO_NESTOR_MENU_V1 = \"catalogo_ampliado_nestor_menu_v1\"\n\n_ALLOWED = {\n    SEC_RBAC_REMOTE_ACCESS_MIGRATION_STATE_V1,\n    CATALOGO_AMPLIADO_NESTOR_MENU_V1,",
+      "source_sha256": "956cd6beb646208e76da9846ca0d18aed87c2681d2ba4064f4cddcf1e61243c1",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def build_readonly_audit_checks(profile: str) -> List[Dict[str, Any]]:\n    name = str(profile or \"\").strip()",
+      "path": "tools/mirror_sync/readonly_audit_profiles.py",
+      "replacement": "def build_readonly_audit_checks(profile: str) -> List[Dict[str, Any]]:\n    name = str(profile or \"\").strip()\n    if name == CATALOGO_AMPLIADO_NESTOR_MENU_V1:\n        return [\n            {\n                \"type\": \"sql_readonly_audit\",\n                \"source\": \"EDARSAHUB\",\n                \"max_rows\": 50,\n                \"queries\": [\n                    {\"name\": \"nestor_menu_sql_identity\", \"sql\": \"SELECT @@SERVERNAME AS server_name,DB_NAME() AS db_name,SUSER_SNAME() AS login_name,USER_NAME() AS db_user\"},\n                    {\"name\": \"catalogos_module_status\", \"sql\": \"SELECT ModuloID,Codigo,Nombre,Orden,Activo FROM dbo.Sistema_Modulos WHERE Codigo='CATALOGOS'\"},\n                    {\"name\": \"nestor_menu_row\", \"sql\": \"SELECT mm.MenuID,mm.ModuloID,m.Codigo AS modulo_codigo,mm.MenuPadreID,mm.Codigo,mm.Nombre,mm.Icono,mm.Ruta,mm.Orden,mm.RequierePermiso,mm.Activo FROM dbo.Sistema_ModulosMenus mm JOIN dbo.Sistema_Modulos m ON m.ModuloID=mm.ModuloID WHERE mm.Codigo='gobierno.catalogo_ampliado' OR mm.Ruta='/catalogo-ampliado' ORDER BY mm.MenuID\"},\n                ],\n            }\n        ]",
+      "source_sha256": "0fa946bfdbadcf8837962353e71a7fd230c18ffb66add89f6953affe8b006c53",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    \"HOSPITALITY\": frozenset({\n        \"docs/hospitality/architecture/EHAB_00_INDICE_MAESTRO.md\",\n        \"docs/hospitality/BLUEPRINT_EDARSAHUB_HOSPITALITY_V1.md\",\n    }),\n}",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "    \"HOSPITALITY\": frozenset({\n        \"docs/hospitality/architecture/EHAB_00_INDICE_MAESTRO.md\",\n        \"docs/hospitality/BLUEPRINT_EDARSAHUB_HOSPITALITY_V1.md\",\n    }),\n    \"CATALOGO_AMPLIADO_NOTIFICATIONS\": frozenset({\n        \"backend/database/migrations/20261210_002_catalogo_ampliado_nestor_enterprise_menu.sql\",\n        \"backend/database/validation/20261210_002_catalogo_ampliado_nestor_enterprise_menu_validation.sql\",\n        \"backend/database/rollback/20261210_002_catalogo_ampliado_nestor_enterprise_menu_rollback.sql\",\n    }),\n}",
+      "source_sha256": "f5bd35e356fbf26a03ca56cc505b3af5d917daaadf8744567435664b84101344",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "from tools.mirror_sync.readonly_audit_profiles import (\n    COMERCIAL_KPI_CATALOG_STATE_V1,\n    build_readonly_audit_checks,\n)\n\nregister_sql_readonly_profile(\n    SqlReadonlyProfile(\n        profile_code=COMERCIAL_KPI_CATALOG_STATE_V1.upper(),\n        description=\"Catalogo KPI completo, aliases, columnas, claves y huella Runtime; no acredita aislamiento del destino de escritura.\",\n        bounded_contexts=(\"COMERCIAL_ANALYTICS\",),\n        queries=tuple(build_readonly_audit_checks(COMERCIAL_KPI_CATALOG_STATE_V1)[0][\"queries\"]),\n    )\n)",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "from tools.mirror_sync.readonly_audit_profiles import (\n    CATALOGO_AMPLIADO_NESTOR_MENU_V1,\n    COMERCIAL_KPI_CATALOG_STATE_V1,\n    build_readonly_audit_checks,\n)\n\nregister_sql_readonly_profile(\n    SqlReadonlyProfile(\n        profile_code=COMERCIAL_KPI_CATALOG_STATE_V1.upper(),\n        description=\"Catalogo KPI completo, aliases, columnas, claves y huella Runtime; no acredita aislamiento del destino de escritura.\",\n        bounded_contexts=(\"COMERCIAL_ANALYTICS\",),\n        queries=tuple(build_readonly_audit_checks(COMERCIAL_KPI_CATALOG_STATE_V1)[0][\"queries\"]),\n    )\n)\n\nregister_sql_readonly_profile(\n    SqlReadonlyProfile(\n        profile_code=CATALOGO_AMPLIADO_NESTOR_MENU_V1.upper(),\n        description=\"Estado HRLectura pre/post del menu canonico gobierno.catalogo_ampliado (/catalogo-ampliado) bajo dbo.Sistema_ModulosMenus.\",\n        bounded_contexts=(\"CATALOGO_AMPLIADO_NOTIFICATIONS\", \"WORKER_CONTROL_PLANE\"),\n        queries=tuple(build_readonly_audit_checks(CATALOGO_AMPLIADO_NESTOR_MENU_V1)[0][\"queries\"]),\n    )\n)",
+      "source_sha256": "da2f8284eca8e6f6ba8c45f2710e4801d404c9a274803e8185e3d3ef48f70e98",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"Regression tests for Nestor V1.0 SQL menu exact ownership and sealed HRLectura audit profile.\"\"\"\nimport pytest\nfrom modules.worker_ingress import semantic_capabilities as sc\nfrom tools.mirror_sync import readonly_audit_profiles as rap\n\n\ndef test_nestor_menu_readonly_profile_is_sealed_and_isolated():\n    code = \"catalogo_ampliado_nestor_menu_v1\"\n    assert rap.is_allowed_readonly_audit_profile(code) is True\n    checks = rap.build_readonly_audit_checks(code)\n    assert len(checks) == 1\n    combined = \"\\n\".join(q[\"sql\"] for q in checks[0][\"queries\"]).upper()\n    assert \"DBO.SISTEMA_MODULOS\" in combined and \"DBO.SISTEMA_MODULOSMENUS\" in combined and \"GOBIERNO.CATALOGO_AMPLIADO\" in combined\n    for forbidden in (\"INSERT \", \"UPDATE \", \"DELETE \", \"DROP \", \"ALTER \", \"EXEC \", \"MERGE \"):\n        assert forbidden not in combined\n    for ctx in (\"CATALOGO_AMPLIADO_NOTIFICATIONS\", \"WORKER_CONTROL_PLANE\"):\n        built = sc.resolve_capability(\"SQL_READONLY_PROFILE_AUDIT\").builder({\n            \"bounded_context\": ctx, \"mode\": \"READ_ONLY_SQL\",\n            \"capability\": \"SQL_READONLY_PROFILE_AUDIT\",\n            \"constraints\": {\"profile_code\": \"CATALOGO_AMPLIADO_NESTOR_MENU_V1\"},\n        })\n        assert built[\"checks\"][0][\"profile_code\"] == \"CATALOGO_AMPLIADO_NESTOR_MENU_V1\"\n    with pytest.raises(sc.SemanticCapabilityError, match=\"SEMANTIC_SQL_PROFILE_DOMAIN_FORBIDDEN\"):\n        sc.resolve_capability(\"SQL_READONLY_PROFILE_AUDIT\").builder({\n            \"bounded_context\": \"COMERCIAL_POS\", \"mode\": \"READ_ONLY_SQL\",\n            \"capability\": \"SQL_READONLY_PROFILE_AUDIT\",\n            \"constraints\": {\"profile_code\": \"CATALOGO_AMPLIADO_NESTOR_MENU_V1\"},\n        })\n\n\ndef test_catalogo_ampliado_exact_menu_sql_ownership_isolated():\n    expected = frozenset({\n        \"backend/database/migrations/20261210_002_catalogo_ampliado_nestor_enterprise_menu.sql\",\n        \"backend/database/validation/20261210_002_catalogo_ampliado_nestor_enterprise_menu_validation.sql\",\n        \"backend/database/rollback/20261210_002_catalogo_ampliado_nestor_enterprise_menu_rollback.sql\",\n    })\n    assert sc._dev_context_owned_paths(\"CATALOGO_AMPLIADO_NOTIFICATIONS\") == expected\n    for p in expected:\n        assert sc._dev_validate_path(p, context=\"CATALOGO_AMPLIADO_NOTIFICATIONS\") == p\n    with pytest.raises(sc.SemanticCapabilityError):\n        sc._dev_validate_path(\"backend/database/migrations/unrelated_other.sql\", context=\"CATALOGO_AMPLIADO_NOTIFICATIONS\")\n",
+      "path": "backend/tests/test_worker_nestor_menu_sql_enablement.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-WCP-NESTOR-MENU-SQL-ENABLEMENT-R1-D0BD0172",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/readonly_audit_profiles.py",
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_worker_nestor_menu_sql_enablement.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_mcp_dev_ingress_gate_b.py",
+        "backend/tests/test_worker_nestor_menu_sql_enablement.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F714DF0831E3D778A9562B75",
+  "mode": "MUTATION",
+  "objective": "Habilitar en bloque consolidado WORKER_CONTROL_PLANE sobre HEAD d0bd017266 el ownership exacto de los 3 scripts SQL reversibles del menu Nestor V1.0 para CATALOGO_AMPLIADO_NOTIFICATIONS y el perfil sellado HRLectura CATALOGO_AMPLIADO_NESTOR_MENU_V1. Sin DDL/DML ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
