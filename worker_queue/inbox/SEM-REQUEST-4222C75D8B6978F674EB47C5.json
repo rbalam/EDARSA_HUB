@@ -1,0 +1,65 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "async def test_api_connection_health(api_id: str = None, url: str = None, api_key: str = None) -> Dict:\n    \"\"\"\n    Prueba la conexión a una API local usando el transporte canónico READ_ONLY.\n    \"\"\"\n    import re\n    import time\n\n    from modules.integrations_runtime.api_local_sync import (\n        ApiLocalSyncConfig,\n        ApiLocalSyncError,\n        DEFAULT_API_LOCAL_TIMEOUT_SECONDS,\n        execute_api_local_readonly,\n        resolve_api_local_sync_config,\n    )\n\n    if api_id:\n        try:\n            config = await resolve_api_local_sync_config(api_id)\n        except ApiLocalSyncError as exc:\n            return {\"success\": False, \"error\": str(exc)}\n    else:\n        if not url:\n            return {\"success\": False, \"error\": \"URL no proporcionada\"}\n        config = ApiLocalSyncConfig(\n            server_id=\"adhoc\",\n            server_name=\"adhoc\",\n            api_url=str(url),\n            api_key=str(api_key or \"\"),\n        )\n\n    started = time.time()\n    result = {}\n    try:\n        execute_api_local_readonly(\n            config,\n            \"SELECT 1 as test\",\n            timeout_seconds=DEFAULT_API_LOCAL_TIMEOUT_SECONDS,\n        )\n        result = {\n            \"success\": True,\n            \"status_code\": 200,\n            \"message\": \"Conexión exitosa\",\n            \"response_time_ms\": round((time.time() - started) * 1000, 2),\n        }\n    except ApiLocalSyncError as exc:\n        error_code = str(exc)\n        match = re.match(r\"API_LOCAL_HTTP_(\\d+)\", error_code)\n        result = {\n            \"success\": False,\n            \"status_code\": int(match.group(1)) if match else None,\n            \"error\": error_code,\n            \"response_time_ms\": round((time.time() - started) * 1000, 2),\n        }\n\n    # Gate 5C: solo una prueba asociada a ConexionID canonico persiste health.\n    # Las pruebas ad-hoc por URL siguen siendo efimeras y no fabrican identidad.\n    if api_id:\n        try:\n            from modules.integrations_runtime.health import persist_connection_health\n            persist_connection_health(\n                api_id,\n                success=bool(result.get(\"success\")),\n                latency_ms=result.get(\"response_time_ms\"),\n                error_code=None if result.get(\"success\") else result.get(\"error\"),\n                error_message=None if result.get(\"success\") else result.get(\"error\"),\n            )\n            result[\"health_persisted\"] = True\n        except Exception as health_exc:\n            logging.error(\n                \"[API_CONNECTIONS][HEALTH] No se pudo persistir health: %s\",\n                type(health_exc).__name__,\n            )\n            result[\"health_persisted\"] = False\n\n    return result",
+      "path": "backend/modules/api_connections/repository.py",
+      "replacement": "async def test_api_connection_health(api_id: str = None, url: str = None, api_key: str = None) -> Dict:\n    \"\"\"\n    Prueba la conexión a una API local usando el transporte canónico READ_ONLY.\n    \"\"\"\n    import re\n    import time\n\n    from modules.integrations_runtime.api_local_sync import (\n        ApiLocalSyncConfig,\n        ApiLocalSyncError,\n        DEFAULT_API_LOCAL_TIMEOUT_SECONDS,\n        execute_api_local_readonly,\n        resolve_api_local_sync_config,\n    )\n\n    if api_id:\n        try:\n            config = await resolve_api_local_sync_config(api_id)\n        except ApiLocalSyncError as exc:\n            return {\"success\": False, \"error\": str(exc)}\n    else:\n        if not url:\n            return {\"success\": False, \"error\": \"URL no proporcionada\"}\n        config = ApiLocalSyncConfig(\n            server_id=\"adhoc\",\n            server_name=\"adhoc\",\n            api_url=str(url),\n            api_key=str(api_key or \"\"),\n        )\n\n    started = time.monotonic()\n    result = {}\n    try:\n        execute_api_local_readonly(\n            config,\n            \"SELECT 1 as test\",\n            timeout_seconds=DEFAULT_API_LOCAL_TIMEOUT_SECONDS,\n        )\n        result = {\n            \"success\": True,\n            \"status_code\": 200,\n            \"message\": \"Conexión exitosa\",\n            \"response_time_ms\": round((time.monotonic() - started) * 1000, 2),\n        }\n    except ApiLocalSyncError as exc:\n        error_code = str(exc)\n        match = re.match(r\"API_LOCAL_HTTP_(\\d+)\", error_code)\n        result = {\n            \"success\": False,\n            \"status_code\": int(match.group(1)) if match else None,\n            \"error\": error_code,\n            \"response_time_ms\": round((time.monotonic() - started) * 1000, 2),\n        }\n\n    # Gate 5C: solo una prueba asociada a ConexionID canonico persiste health.\n    # Las pruebas ad-hoc por URL siguen siendo efimeras y no fabrican identidad.\n    if api_id:\n        try:\n            from modules.integrations_runtime.health import persist_connection_health\n            persist_connection_health(\n                api_id,\n                success=bool(result.get(\"success\")),\n                latency_ms=int(round(result[\"response_time_ms\"])),\n                error_code=None if result.get(\"success\") else result.get(\"error\"),\n                error_message=None if result.get(\"success\") else result.get(\"error\"),\n            )\n            result[\"health_persisted\"] = True\n        except Exception as health_exc:\n            logging.error(\n                \"[API_CONNECTIONS][HEALTH] No se pudo persistir health: %s\",\n                type(health_exc).__name__,\n            )\n            result[\"health_persisted\"] = False\n\n    return result",
+      "source_sha256": "e54fbc96f1c586f602fd45e603075965a658142b3a444b0fa233f9e65a1be324",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    assert conn.commit_calls == 0\n    assert conn.rollback_calls == 1\n    assert conn.close_calls == 1",
+      "path": "backend/tests/test_integrations_runtime_health_transaction.py",
+      "replacement": "    assert conn.commit_calls == 0\n    assert conn.rollback_calls == 1\n    assert conn.close_calls == 1\n\ndef test_api_local_probe_normalizes_latency_before_real_health_helper(monkeypatch):\n    import asyncio\n    from modules.api_connections import repository as api_repository\n    from modules.integrations_runtime import api_local_sync\n\n    conn = FakeConnection(row=None)\n    monkeypatch.setattr(\n        health, \"open_validated_writer_connection\", lambda: (conn, object()),\n    )\n\n    async def resolve_config(server_id):\n        assert server_id == \"00000000-0000-4000-8000-000000000671\"\n        return api_local_sync.ApiLocalSyncConfig(\n            server_id=server_id,\n            server_name=\"Synthetic API\",\n            api_url=\"https://example.invalid/api\",\n            api_key=\"synthetic\",\n        )\n\n    monkeypatch.setattr(api_local_sync, \"resolve_api_local_sync_config\", resolve_config)\n    monkeypatch.setattr(\n        api_local_sync, \"execute_api_local_readonly\",\n        lambda *_args, **_kwargs: [{\"test\": 1}],\n    )\n\n    result = asyncio.run(api_repository.test_api_connection_health(\n        api_id=\"00000000-0000-4000-8000-000000000671\",\n    ))\n    assert result[\"success\"] is True\n    assert result[\"health_persisted\"] is True\n    assert type(result[\"response_time_ms\"]) is float\n    inserts = [\n        params for sql, params in conn.cursor_obj.calls\n        if \"INSERT INTO dbo.Servidores_ConexionEstado\" in sql\n    ]\n    assert len(inserts) == 1\n    assert type(inserts[0][3]) is int\n    assert inserts[0][3] >= 0\n    assert conn.commit_calls == 1\n\n\ndef test_api_local_failed_probe_persists_error_without_real_io(monkeypatch):\n    import asyncio\n    from modules.api_connections import repository as api_repository\n    from modules.integrations_runtime import api_local_sync\n\n    conn = FakeConnection(row=None)\n    monkeypatch.setattr(\n        health, \"open_validated_writer_connection\", lambda: (conn, object()),\n    )\n\n    async def resolve_config(server_id):\n        return api_local_sync.ApiLocalSyncConfig(\n            server_id=server_id,\n            server_name=\"Synthetic API\",\n            api_url=\"https://example.invalid/api\",\n            api_key=\"synthetic\",\n        )\n\n    def failed_probe(*_args, **_kwargs):\n        raise api_local_sync.ApiLocalSyncError(\"API_LOCAL_HTTP_500_UPSTREAM_SQL_CONNECTIVITY\")\n\n    monkeypatch.setattr(api_local_sync, \"resolve_api_local_sync_config\", resolve_config)\n    monkeypatch.setattr(api_local_sync, \"execute_api_local_readonly\", failed_probe)\n    result = asyncio.run(api_repository.test_api_connection_health(\n        api_id=\"00000000-0000-4000-8000-000000000672\",\n    ))\n    assert result[\"success\"] is False\n    assert result[\"status_code\"] == 500\n    assert result[\"health_persisted\"] is True\n    inserts = [\n        params for sql, params in conn.cursor_obj.calls\n        if \"INSERT INTO dbo.Servidores_ConexionEstado\" in sql\n    ]\n    assert len(inserts) == 1\n    assert inserts[0][2] == \"ERROR\"\n    assert type(inserts[0][3]) is int\n    assert conn.commit_calls == 1\n\n    # Ad-hoc probe cannot create a canonical health identity or SQL write.\n    before = conn.commit_calls\n    adhoc = asyncio.run(api_repository.test_api_connection_health(\n        url=\"https://example.invalid/api\",\n    ))\n    assert adhoc[\"success\"] is False\n    assert \"health_persisted\" not in adhoc\n    assert conn.commit_calls == before",
+      "source_sha256": "7864cbecc81dcb88f6b3cff5a3c3346a73f833a387082b5140ead047a56dffdd",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-CYC-SERVUNIV-API-LOCAL-LATENCY-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/api_connections/repository.py",
+        "backend/tests/test_integrations_runtime_health_transaction.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_integrations_runtime_health_transaction.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-4222C75D8B6978F674EB47C5",
+  "mode": "MUTATION",
+  "objective": "Prepare only bounded API_LOCAL latency fix and hermetic regression in 2 files. Replace time.time elapsed with monotonic and normalize decimal milliseconds to nonnegative integer via int(round()) at adapter boundary. Preserve response_time_ms float, canonical persist_connection_health strict validation and real transport. Test success, failure and ad-hoc using fake writer and mock API transport, zero real SQL/network. Parallel with AGY but no frontend/SQL/schema/Scheduler/Production. No execution without separate authorized consent.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
