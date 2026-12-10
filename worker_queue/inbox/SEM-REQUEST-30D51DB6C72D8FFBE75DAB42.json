@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 12,
+        "paths": [
+          "backend/modules/auth/service.py"
+        ],
+        "search_terms": [
+          "allowed_sucursales",
+          "allowed_warehouses",
+          "allowed_servers",
+          "permissions",
+          "Usuario_SucursalesAsignacion",
+          "Usuario_AlmacenesAsignacion"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-30D51DB6C72D8FFBE75DAB42",
+  "mode": "READ_ONLY",
+  "objective": "Frente paralelo READ_ONLY exclusivo backend SEC_RBAC: verificar asignación efectiva de allowed_servers, allowed_sucursales y allowed_warehouses, persistencia y protección fail-closed en backend/modules/auth/service.py. Sin editar frontend, sin mutación, sin acceso Production, entregar evidencia para reparación AGY.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
