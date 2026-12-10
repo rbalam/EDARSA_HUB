@@ -1,0 +1,56 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/modules/",
+          "backend/core/"
+        ],
+        "search_terms": [
+          "sftp",
+          "paramiko",
+          "asyncssh",
+          "file_manifest",
+          "file_checksum",
+          "file_hash",
+          "import_csv",
+          "parse_csv",
+          "csv.DictReader",
+          "import_xlsx",
+          "file_import",
+          "file_ingestion",
+          "OrderDetails.csv",
+          "PaymentDetails.csv"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-B2EFD06291DA0050ACAB3EBE",
+  "mode": "READ_ONLY",
+  "objective": "INTEGRATIONS_TOAST frente independiente de AGY: recuperar únicamente componentes canónicos reutilizables para importacion de exportaciones autorizadas SFTP/CSV/XLS de Toast Data Exports, con base en documentación oficial (exportacion diaria, retencion limitada y correcciones posteriores). Extender inventario fuera del alcance anterior hacia mecanismos de transferencia y validación de archivos, importadores existentes y contratos de manifest/checksum/idempotencia. No repetir auditorías de API/Toast/Scheduler previas ni proponer infraestructura paralela. Registrar rutas, símbolos, ownership y HEAD/SHA, distinguir presencia de evidencia de funcionalidad certificada; ninguna conexión externa, autenticación, acceso a secretos, datos reales ni escritura. No modificar worktree compartido, código, SQL o Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INTEGRATIONS_TOAST",
+    "conflict_domains": [
+      "INTEGRATIONS_TOAST"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
