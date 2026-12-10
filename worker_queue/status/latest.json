@@ -4,92 +4,104 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "59ba59381393c48f0544cf684b1a19c3ef4f1179",
-  "generated_at_utc": "2026-12-10T01:41:43Z",
+  "generated_at_utc": "2026-12-10T01:43:36Z",
   "history": {
-    "done_total_local": 3557,
+    "done_total_local": 3559,
     "pending_total_local": 0,
     "processing_total_local": 0,
     "rejected_total_local": 1523,
-    "results_total_local": 2133
+    "results_total_local": 2135
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 53,
+      "age_seconds": 165,
       "job_id": "SEM-CONEXIONES_COMUNICACIONES-REPOSITORY_CONTRACT_AUDIT_BOUNDE-064557B573B2B22BD8D3",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1115,
+      "age_seconds": 1227,
       "job_id": "SEM-REQUEST-0DBDC26A8D666D3CF86A84DD",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1131,
+      "age_seconds": 1243,
       "job_id": "SEM-REQUEST-175CA5B9BCA06CD18C40292A",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 951,
+      "age_seconds": 1063,
       "job_id": "SEM-REQUEST-44BC5BDDA1275BB80E44CCCD",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 393,
+      "age_seconds": 505,
       "job_id": "SEM-REQUEST-55646E3E786D92B34330D2B9",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1381,
+      "age_seconds": 1493,
       "job_id": "SEM-REQUEST-7754699424761BFD8355B7A6",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 436,
+      "age_seconds": 548,
       "job_id": "SEM-REQUEST-7A88EC7B0515CB7BD72487D4",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 138,
+      "age_seconds": 250,
       "job_id": "SEM-REQUEST-86431C72B580E92A96B45866",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 767,
+      "age_seconds": 880,
       "job_id": "SEM-REQUEST-C3E5CBD7683A0DDD231BDE80",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1221,
+      "age_seconds": 1333,
       "job_id": "SEM-REQUEST-C91FE27D9B4BB2262C5A7224",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 112,
+      "age_seconds": 225,
       "job_id": "SEM-REQUEST-DC416C858D47BBA96E272E96",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 451,
+      "age_seconds": 563,
       "job_id": "SEM-REQUEST-F5DB68DDD1A1D134E3B6F059",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 390,
+      "age_seconds": 502,
       "job_id": "SEM-REQUEST-FACAB8249C816AE39570AA47",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 89,
+      "job_id": "SEM-SEC_RBAC-REPOSITORY_CONTRACT_AUDIT_BOUNDE-BBE4E81ADAD6BE22302C",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 83,
+      "job_id": "SEM-SEC_RBAC-WORKER_PYTEST_CERTIFICATION_READ-8AD8A6B4A8416B353E8B",
       "reason": null,
       "state": "RESULT_READY"
     }
@@ -102,15 +114,15 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 13,
+  "queue_result_ready_recent": 15,
   "queue_running": 0,
   "remote_development_sha": "59ba59381393c48f0544cf684b1a19c3ef4f1179",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-10T01:41:37Z",
-    "last_receive_utc": "2026-12-10T01:41:32Z",
-    "last_terminal_utc": "2026-12-10T01:40:50Z",
+    "last_cycle_utc": "2026-12-10T01:43:00Z",
+    "last_receive_utc": "2026-12-10T01:42:55Z",
+    "last_terminal_utc": "2026-12-10T01:42:12Z",
     "pid": "87",
     "runtime_fingerprint": {
       "active_mcp_backend_tree_sha": "5354cd3889d365ea4b42a2aa553793d4a3f2b2d6b08e0da3386987b044b8f1db",
@@ -121,32 +133,24 @@
       "expected_generation": "20261117-universal-job-worker-lifecycle-v4",
       "generation_aligned": true,
       "mcp_backend_process_identity": {
-        "backend": {
-          "alive": true,
-          "attested_starttime_ticks": 55756472,
-          "cmdline_match": true,
-          "cwd_canonical": true,
-          "live_starttime_ticks": 55756472,
-          "pid": 689
-        },
-        "mcp": {
-          "alive": true,
-          "attested_starttime_ticks": 55758722,
-          "cmdline_match": true,
-          "cwd_canonical": true,
-          "live_starttime_ticks": 55758722,
-          "pid": 2915
-        },
+        "backend": null,
+        "mcp": null,
         "production_touched": false,
-        "reason": null,
+        "reason": "UNAUTHORIZED_LOCAL_DEPENDENCIES_PRESENT",
         "schema": "edarsahub.mcp-backend-process-verification.v1",
-        "status": "VERIFIED_LIVE_PROCESS_IDENTITY",
-        "unauthorized_local_dependencies": [],
-        "verified": true,
-        "workspace_clean_for_identity_paths": true
+        "status": "UNAUTHORIZED_LOCAL_DEPENDENCIES",
+        "unauthorized_local_dependencies": [
+          "backend/core/centro_control/routes.py",
+          "backend/core/scheduler/config.py",
+          "backend/core/scheduler/jobs/toast_sync_job.py",
+          "backend/core/scheduler/scheduler_manager.py",
+          "backend/server.py"
+        ],
+        "verified": false,
+        "workspace_clean_for_identity_paths": false
       },
-      "mcp_backend_runtime_verified": true,
-      "mcp_backend_tree_aligned": true,
+      "mcp_backend_runtime_verified": false,
+      "mcp_backend_tree_aligned": false,
       "mcp_backend_tree_sha": "5354cd3889d365ea4b42a2aa553793d4a3f2b2d6b08e0da3386987b044b8f1db",
       "production_touched": false,
       "required_capabilities": [
