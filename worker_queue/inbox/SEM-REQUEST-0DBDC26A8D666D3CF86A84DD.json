@@ -1,0 +1,58 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 70,
+        "paths": [
+          "frontend/src/pages/Servidores.js",
+          "backend/modules/integrations_center/service.py",
+          "backend/modules/integrations_center/repository.py",
+          "backend/modules/integrations_center/routes.py",
+          "backend/modules/integrations_runtime/sync_ledger.py",
+          "backend/tests/test_integrations_center_gate5b.py"
+        ],
+        "search_terms": [
+          "has_evidence",
+          "health",
+          "last_sync_utc",
+          "last_successful_sync_utc",
+          "stale",
+          "freshness",
+          "latency_ms",
+          "last_error_code",
+          "alert",
+          "sla",
+          "notification",
+          "sync_status"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-0DBDC26A8D666D3CF86A84DD",
+  "mode": "READ_ONLY",
+  "objective": "Frente paralelo nuevo, NO M4 AGY: auditoría acotada READ_ONLY de cobertura de observabilidad/avisos de salud y sincronización en menú Servidores Universales. Identificar si frontend y servicio diferencian healthy, no evidence, stale last sync, sync errors, alerting, severity y timestamps reales; revisar solo contratos de indicadores operativos y posibilidad de reutilizar componentes, sin repetir las pruebas HEALTH-UX R2 ya certificadas ni crear UI/parches. Entregar matriz de brechas y propuesta de gate nuevo no superpuesto, sin ejecutar conexiones LIVE ni SQL DML.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
