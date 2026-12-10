@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-A048E3CEE5DD2AB433553043"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-C3E5CBD7683A0DDD231BDE80",
+  "mode": "READ_ONLY",
+  "objective": "Ejecutar la capacidad de lectura ya asignada al handoff HO-BOSCERTIFICATI-BOSEXECUTIVE-2629C03EDE04098F y recuperar detalle del resultado original BLK-04 certificado para preparar remediación, sin repetir auditoría ni modificar código o Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_EXECUTIVE",
+    "conflict_domains": [
+      "BOS_EXECUTIVE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
