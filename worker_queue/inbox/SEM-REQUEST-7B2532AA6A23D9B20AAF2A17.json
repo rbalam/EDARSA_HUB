@@ -1,0 +1,66 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 8,
+        "paths": [
+          "backend/modules/integrations_runtime/toast_robot/channels.py",
+          "backend/modules/integrations_runtime/toast_robot/file_processor.py",
+          "backend/modules/integrations_runtime/toast_robot/robot.py",
+          "backend/modules/integrations_runtime/toast_robot/routes.py",
+          "backend/tests/test_toast_universal_robot.py",
+          "frontend/src/components/admin/ToastRobotPanel.jsx"
+        ],
+        "search_terms": [
+          "sftp",
+          "csv",
+          "xlsx",
+          "upload",
+          "channel",
+          "checkpoint",
+          "freshness",
+          "authorized",
+          "connection_id",
+          "enabled",
+          "disabled",
+          "manual",
+          "automatic",
+          "download",
+          "acquisition",
+          "retry",
+          "mcp",
+          "api",
+          "dry_run",
+          "homologation"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-7B2532AA6A23D9B20AAF2A17",
+  "mode": "READ_ONLY",
+  "objective": "Verificar exclusivamente la nueva implementación versionada del robot Toast integrada y certificada en Gate A SEM-REQUEST-2565F2402F7E59791B786A0B. Reutilizar handoff HO-INTEGRATIONSTO-CONEXIONESCOMU-41A5410D6486837F, sin repetir auditorías previas de credenciales. Distinguir recepción/importación manual CSV/XLSX de adquisición automática SFTP realmente implementada; verificar por inventario de símbolos y pruebas las interfaces de conectividad, autorización de ámbito, selección de canal, configuración canónica, checkpoint/frescura, modo desactivado y ausencia de necesidad de contratar canales de pago. Identificar brecha concreta si sólo existe ingestión de archivos y no adquisición automática autorizada. No inspeccionar valores secretos, no conectarse a proveedores o servicios externos, no ejecutar SQL ni realizar mutaciones. No declarar costo efectivo o conectividad verificada por presencia de código. Producción intacta.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
