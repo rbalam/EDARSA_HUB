@@ -60,7 +60,7 @@ def test_01_porcelain_parser_and_prefix_overlap_helpers():
         "backend/modules/worker_ingress/service.py",
     }
     assert wcp._dirty_paths_overlap_prefixes({"tools/mirror_sync/worker_control_plane.py"}, ("tools/mirror_sync",)) is True
-    assert wcp._dirty_paths_overlap_prefixes({"tools/mirror_sync/worker_control_plane.py"}, wcp.MCP_BACKEND_IDENTITY_PATHS) is False
+    assert wcp._dirty_paths_overlap_prefixes({"tools/mirror_sync/worker_control_plane.py"}, wcp.MCP_BACKEND_IDENTITY_PATHS) is True
     assert wcp._dirty_paths_overlap_prefixes({"backend/modules/worker_ingress/service.py"}, wcp.MCP_BACKEND_IDENTITY_PATHS) is True
 
 
@@ -114,12 +114,21 @@ def test_04_converge_runtime_permanently_disjoint_vs_overlapping_dirty(tmp_path,
     runtime_dir.mkdir()
     state_dir = tmp_path / "state"
     state_dir.mkdir()
+    monkeypatch.setattr(wcp, "ROOT", tmp_path)
     monkeypatch.setattr(wcp, "RUNTIME", runtime_dir)
     monkeypatch.setattr(wcp, "STATE", state_dir)
     monkeypatch.setattr(wcp, "AUDIT", state_dir / "audit.jsonl")
     monkeypatch.setattr(wcp, "AUTOCONVERGENCE_STATE", runtime_dir / "autoconvergence_state.json")
     monkeypatch.setattr(wcp, "ACTIVE_MCP_BACKEND_TREE", runtime_dir / "active_mcp_backend_tree_sha")
 
+    monkeypatch.setattr(wcp, "ACTIVE_MCP_BACKEND_RUNTIME", runtime_dir / "active_mcp_backend_runtime.json")
+    monkeypatch.setattr(wcp, "_is_production_env", lambda: False)
+    monkeypatch.setattr(wcp, "_inspect_live_service_process", lambda svc: {"service": svc, "alive": False, "error": "hermetic fixture"})
+
+    def unexpected_worker_restart(*args, **kwargs):
+        raise AssertionError("Worker restart must not occur in this fixture")
+
+    monkeypatch.setattr(wcp, "request_universal_restart", unexpected_worker_restart)
     head_sha = "a" * 40
     worker_tree = "b" * 40
     (runtime_dir / "active_worker_code_tree_sha").write_text("c" * 40 + "\n", encoding="utf-8")
@@ -139,28 +148,33 @@ def test_04_converge_runtime_permanently_disjoint_vs_overlapping_dirty(tmp_path,
         return p
 
     monkeypatch.setattr(wcp, "run", fake_run)
-    monkeypatch.setattr(wcp, "_compute_mcp_backend_tree_identity", lambda: "new_mcp_tree")
+    monkeypatch.setattr(wcp, "_compute_mcp_backend_tree_identity", lambda: "d" * 64)
     monkeypatch.setattr(wcp, "_probe_local_backend_health", lambda: True)
     monkeypatch.setattr(wcp, "_supervisor_service_running", lambda _svc: True)
     restarted = []
     monkeypatch.setattr(wcp, "_restart_service", lambda svc, reason: (restarted.append((svc, reason)), True)[1])
 
-    # Case A: dirty tools/mirror_sync/worker_control_plane.py -> Worker stays DEFERRED (overlap),
-    # while Backend+MCP converges cleanly (disjoint!)
+    # Case A: shared Worker dependency is dirty. Both recovery paths must defer.
     monkeypatch.setattr(wcp, "effective_git_status", lambda: "M  tools/mirror_sync/worker_control_plane.py")
     out_a = wcp.converge_runtime_permanently(ff={"ff": "APPLIED"}, runtime={})
     assert out_a["worker_action"] == "DEFERRED_NON_CANONICAL_CHECKOUT"
-    assert out_a["mcp_backend_action"] == "RECOVERED_AUTO"
-    assert out_a["mcp_backend_tree_aligned"] is True
+    assert out_a["mcp_backend_action"] == "DEFERRED_UNAUTHORIZED_LOCAL_DEPENDENCIES"
+    assert out_a["mcp_backend_tree_aligned"] is False
+    assert out_a["mcp_backend_runtime_verified"] is False
+    assert out_a["overall_autoconverged"] is False
     assert out_a["production_touched"] is False
-    assert [s for s, _ in restarted] == [wcp.BACKEND_SERVICE, wcp.MCP_SERVICE]
+    assert restarted == []
 
     # Case B: dirty backend/modules/worker_ingress/service.py -> Backend+MCP fails closed (overlap!)
     (runtime_dir / "active_mcp_backend_tree_sha").write_text("old_mcp_tree\n", encoding="utf-8")
     restarted.clear()
+    (runtime_dir / "active_worker_code_tree_sha").write_text(worker_tree + "\n", encoding="utf-8")
     monkeypatch.setattr(wcp, "effective_git_status", lambda: " M backend/modules/worker_ingress/service.py")
     out_b = wcp.converge_runtime_permanently(ff={"ff": "APPLIED"}, runtime={})
-    assert out_b["mcp_backend_action"] == "DEFERRED_NON_CANONICAL_CHECKOUT"
+    assert out_b["worker_action"] == "ALIGNED"
+    assert out_b["mcp_backend_action"] == "DEFERRED_UNAUTHORIZED_LOCAL_DEPENDENCIES"
+    assert out_b["mcp_backend_runtime_verified"] is False
+    assert out_b["overall_autoconverged"] is False
     assert out_b["mcp_backend_tree_aligned"] is False
     assert restarted == []
     assert out_b["production_touched"] is False

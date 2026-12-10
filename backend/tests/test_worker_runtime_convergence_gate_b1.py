@@ -188,6 +188,11 @@ def test_gate_m4_convergence_report_loads_catalog_standalone(monkeypatch):
             "expected_generation": "v4",
             "actual_generation": "v4",
             "generation_aligned": True,
+            "mcp_backend_tree_sha": "c" * 64,
+            "active_mcp_backend_tree_sha": "c" * 64,
+            "mcp_backend_tree_aligned": True,
+            "mcp_backend_runtime_verified": True,
+            "mcp_backend_process_identity": {"verified": True, "status": "VERIFIED_LIVE_PROCESS_IDENTITY"},
             "required_capabilities": [],
             "production_touched": False,
         },
@@ -201,6 +206,8 @@ def test_gate_m4_convergence_report_loads_catalog_standalone(monkeypatch):
     assert "SEC_RBAC_SQL_PERMISSION_MATRIX_READONLY" in report["registered_capabilities"]
     assert report["catalog_aligned"] is True
     assert report["overall_converged"] is True
+    assert report["mcp_backend_runtime_verified"] is True
+    assert report["recommended_action"] == "NONE"
 
 
 def test_gate_m4_capability_catalog_and_mcp_docstring_full_parity():
@@ -268,7 +275,11 @@ from tools.mirror_sync import worker_runtime_fingerprint as fp
 fp.ROOT = root
 sys.path[:] = [p for p in sys.path if p and Path(p).resolve() != root / 'backend']
 from tools.mirror_sync import worker_cross_domain_handoff as handoffs
+before_paths = list(sys.path)
 mod = fp.load_semantic_capability_catalog_module()
+assert sys.path == before_paths
+assert Path(mod.__file__).resolve() == root / 'backend/modules/worker_ingress/semantic_capabilities.py'
+assert 'SQL_LAB_METADATA_PROFILE_AUDIT' in mod.registered_capabilities()
 assert 'READ_ONLY_CANARY' in mod.registered_capabilities()
 assert mod.capability_catalog()
 assert 'modules.worker_ingress.routes' not in sys.modules
@@ -278,6 +289,7 @@ sys.path.insert(0, str(root / 'backend'))
 from modules.worker_ingress import semantic_capabilities
 assert 'modules.worker_ingress.routes' not in sys.modules
 assert set(semantic_capabilities.registered_capabilities()) == set(mod.registered_capabilities())
+assert semantic_capabilities is mod
 """
     proc = subprocess.run([sys.executable, "-I", "-c", code], cwd=root, capture_output=True, text=True, timeout=45)
     assert proc.returncode == 0, proc.stderr

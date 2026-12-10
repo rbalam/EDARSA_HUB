@@ -578,35 +578,35 @@ def diagnose_capability_failure(
 
 
 def load_semantic_capability_catalog_module():
-    """Load the canonical registry for metadata inspection, without HTTP bootstrap."""
-    import importlib.util
+    """Load one canonical registry from the repository backend, without HTTP bootstrap."""
+    import importlib
     import sys
 
-    try:
-        from modules.worker_ingress import semantic_capabilities
-        return semantic_capabilities
-    except ModuleNotFoundError:
-        cap_file = ROOT / "backend" / "modules" / "worker_ingress" / "semantic_capabilities.py"
-        if not cap_file.is_file():
-            raise RuntimeFingerprintError("CAPABILITY_CATALOG_MISSING")
-        spec = importlib.util.spec_from_file_location(
-            "_edarsahub_standalone_semantic_capabilities", cap_file,
-        )
-        if spec is None or spec.loader is None:
-            raise RuntimeFingerprintError("CAPABILITY_CATALOG_SPEC_INVALID")
-        mod = importlib.util.module_from_spec(spec)
-        previous = sys.modules.get(spec.name)
-        sys.modules[spec.name] = mod
-        try:
-            spec.loader.exec_module(mod)
-        except Exception:
-            if previous is None:
-                sys.modules.pop(spec.name, None)
-            else:
-                sys.modules[spec.name] = previous
-            raise
-        return mod
+    module_repo_root = Path(__file__).resolve().parents[2]
+    module_cap_file = (
+        module_repo_root / "backend" / "modules" / "worker_ingress" / "semantic_capabilities.py"
+    ).resolve()
+    root_cap_file = (
+        ROOT / "backend" / "modules" / "worker_ingress" / "semantic_capabilities.py"
+    ).resolve()
+    canonical_cap_file = module_cap_file if module_cap_file.is_file() else root_cap_file
+    if not canonical_cap_file.is_file():
+        raise RuntimeFingerprintError("CAPABILITY_CATALOG_MISSING")
+    backend_root = canonical_cap_file.parents[2]
+    allowed_cap_files = {p for p in (module_cap_file, root_cap_file) if p.is_file()}
 
+    # Isolated interpreters do not inherit an implicit backend import path.
+    # Resolve the canonical package root without masking dependency errors.
+    previous_path = list(sys.path)
+    try:
+        sys.path.insert(0, str(backend_root))
+        mod = importlib.import_module("modules.worker_ingress.semantic_capabilities")
+        module_file = getattr(mod, "__file__", None)
+        if not module_file or Path(module_file).resolve() not in allowed_cap_files:
+            raise RuntimeFingerprintError("CAPABILITY_CATALOG_NON_CANONICAL_ORIGIN")
+        return mod
+    finally:
+        sys.path[:] = previous_path
 
 def _load_registered_capabilities() -> tuple[tuple[str, ...], str | None]:
     """Load registered semantic capabilities fail-closed without requiring database bootstrap."""

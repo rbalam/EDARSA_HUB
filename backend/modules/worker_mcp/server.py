@@ -752,6 +752,11 @@ def submit_objective_tool(
       constraints={"profile_code": "..."} selecting a sealed metadata-only HRLectura lab profile bound to canonical revocable DBA accreditation and runtime identity (fail-closed until accredited).
     - WORKER_RESULT_SEMANTIC_EXTRACT (mode=READ_ONLY): constraints={"source_job_id": "..."}
     - WORKER_RESULT_DETAIL_READ (mode=READ_ONLY): constraints={"source_job_id": "..."}
+    - AUTONOMOUS_ENGINEERING_SELF_DIAGNOSE (mode=READ_ONLY): optional constraint include_handoff_triage.
+    - PREPARED_CHANGE_LIFECYCLE (mode=READ_ONLY|MUTATION): use the exact action-specific constraints returned by list_capabilities; preparation is non-executable and submission requires canonical authorization.
+    - QA_STRESS_ISOLATED_LOAD_EXECUTE (mode=READ_ONLY, authorized QA domain or WORKER_CONTROL_PLANE): use the registered action-specific isolated synthetic QA contract; no Production target.
+    - SQL_MIGRATION_DEVELOPMENT (mode=MUTATION): requires separately approved migration_path, migration_sha256, preflight_audit_profile, post_audit_profile and authorization_ref; no inline SQL or Production writes.
+    - WORKER_INCIDENT_PROVENANCE_READONLY (mode=READ_ONLY_SQL, bounded_context="WORKER_CONSOLE"): requires source_job_id, repair_job_id, capability_code and problem_signature.
     - WORKER_MAINTENANCE_HISTORY_READONLY (mode=READ_ONLY, bounded_context="WORKER_REPAIR_KNOWLEDGE_LOOP"):
       constraints={} or constraints={"source_job_id": "..."} for pseudonymized focused linkage
     - WORKER_PYTEST_CERTIFICATION_READONLY (mode=READ_ONLY, bounded_context="BOS_EXECUTIVE|CAVA_SOCIOS|CAVAS_CORPORATIVAS|IA_ASSISTANT|WORKER_REPAIR_KNOWLEDGE_LOOP"; see list_capabilities): constraints={}

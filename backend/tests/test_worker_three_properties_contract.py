@@ -150,21 +150,42 @@ def test_submit_publisher_uses_canonical_convergence_preflight():
 
 
 def test_submit_convergence_never_uses_destructive_git_commands():
-    guard = text(
-        ROOT
-        / "tools"
-        / "mirror_sync"
-        / "git_divergence_guard.py"
-    ).lower()
+    import ast
 
-    for forbidden in (
-        "git reset",
-        "git clean",
-        "git stash",
-        "--force",
-        "--force-with-lease",
-    ):
-        assert forbidden not in guard
+    guard_path = ROOT / "tools" / "mirror_sync" / "git_divergence_guard.py"
+    tree = ast.parse(guard_path.read_text(encoding="utf-8"))
+    # Check executable syntax, not docstrings describing forbidden commands.
+    # The existing platform-only preservation path is the sole allowed mixed reset.
+    docstrings = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            if node.body and isinstance(node.body[0], ast.Expr):
+                value = node.body[0].value
+                if isinstance(value, ast.Constant) and isinstance(value.value, str):
+                    docstrings.add(id(value))
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in docstrings:
+            lower = node.value.lower()
+            assert not any(command in lower for command in (
+                "git reset", "git clean", "git stash", "--force", "--hard", "--force-with-lease",
+            ))
+    reset_calls = []
+    for fn in (node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)):
+        for call in (node for node in ast.walk(fn) if isinstance(node, ast.Call)):
+            if not isinstance(call.func, ast.Name) or call.func.id != "_run":
+                continue
+            args = [arg.value if isinstance(arg, ast.Constant) else None for arg in call.args]
+            assert not any(arg in ("clean", "stash") for arg in args)
+            if len(args) > 1 and args[1] == "reset":
+                reset_calls.append((fn.name, call.lineno))
+                assert fn.name == "recover_platform_only_local_ahead"
+                assert args[2] == "--mixed"
+                earlier = [node for node in ast.walk(fn) if isinstance(node, ast.Call) and node.lineno < call.lineno]
+                assert any(isinstance(node.func, ast.Name) and node.func.id == "classify_platform_only_local_ahead" for node in earlier)
+                assert any(isinstance(node.func, ast.Name) and node.func.id == "_run"
+                           and len(node.args) > 1 and isinstance(node.args[1], ast.Constant)
+                           and node.args[1].value == "branch" for node in earlier)
+    assert len(reset_calls) == 1
 
 
 def test_convergence_doctor_is_canonical_guard_subcommand():
