@@ -1,0 +1,63 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 12,
+        "paths": [
+          "backend/modules/integrations_runtime/toast_robot/routes.py",
+          "backend/modules/integrations_runtime/toast_robot/robot.py",
+          "backend/modules/integrations_runtime/toast_robot/__init__.py",
+          "backend/core/scheduler/config.py",
+          "backend/core/scheduler/scheduler_manager.py",
+          "backend/core/centro_control/routes.py",
+          "frontend/src/components/admin/ToastRobotPanel.jsx",
+          "backend/tests/test_toast_universal_robot.py"
+        ],
+        "search_terms": [
+          "toast_sync_diario",
+          "TOAST_SYNC",
+          "scheduler_job",
+          "include_router",
+          "toast_robot",
+          "get_router",
+          "APIRouter",
+          "execute_toast",
+          "SCHEDULER_TOAST_SYNC_ENABLED",
+          "is_enabled",
+          "pause",
+          "resume",
+          "cancel",
+          "max_instances",
+          "sync_run"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-D25A44BA3215BB2365ACFA75",
+  "mode": "READ_ONLY",
+  "objective": "Gate B Toast, alcance corregido tras rechazo de ruta: inspeccionar exclusivamente rutas permitidas del Gate A certificado SEM-REQUEST-2565F2402F7E59791B786A0B y Scheduler/Centro de Control. Reutilizar handoff HO-INTEGRATIONSTO-WORKERCONTROLP-C1F7B6E718E78E72; localizar símbolos de montaje, configuración y adaptadores del módulo toast_robot, integración Scheduler y Centro de Control, puntos de prueba, estado deshabilitado por defecto y brechas concretas. Excluir backend/server.py por política de alcance; el propietario lo revisará dentro del paquete autorizado. No repetir pruebas del Gate A, no alterar guardrails, permisos, código, SQL ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INTEGRATIONS_TOAST",
+    "conflict_domains": [
+      "INTEGRATIONS_TOAST"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
