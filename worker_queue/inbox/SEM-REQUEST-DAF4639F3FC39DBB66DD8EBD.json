@@ -1,0 +1,65 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    exact_context_owned = bool(\n        allowed_roots == _G3_ROOTS\n        and raw_path in _dev_context_owned_paths(context or \"\")\n    )\n    if (\n        (not root_allowed and not exact_context_owned)\n        or any(p in (\"\", \".\", \"..\") for p in parts)\n",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "    context_token = str(context or \"\").strip().upper()\n    exact_context_owned = bool(\n        allowed_roots == _G3_ROOTS\n        and raw_path in _dev_context_owned_paths(context_token)\n    )\n    owned_by_other_context = bool(\n        allowed_roots == _G3_ROOTS\n        and any(\n            raw_path in owned_paths and owner != context_token\n            for owner, owned_paths in _DEV_CONTEXT_PATH_OWNERSHIP.items()\n        )\n    )\n    if (\n        owned_by_other_context\n        or (not root_allowed and not exact_context_owned)\n        or any(p in (\"\", \".\", \"..\") for p in parts)\n",
+      "source_sha256": "f5bd35e356fbf26a03ca56cc505b3af5d917daaadf8744567435664b84101344",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_hospitality_owns_only_exact_existing_architecture_documents():\n    expected = (\n        \"docs/hospitality/BLUEPRINT_EDARSAHUB_HOSPITALITY_V1.md\",\n        \"docs/hospitality/architecture/EHAB_00_INDICE_MAESTRO.md\",\n    )\n    for path in expected:\n        assert caps._dev_validate_path(path, context=\"HOSPITALITY\") == path\n    catalog = {item[\"code\"]: item for item in caps.capability_catalog()}\n    ownership = catalog[\"DEVELOPMENT_MUTATION_BOUNDED\"][\"bounded_context_path_ownership\"]\n    assert ownership[\"HOSPITALITY\"] == sorted(expected)\n\n\ndef test_other_contexts_cannot_mutate_hospitality_architecture_documents():\n    for context in (\"WORKER_INGRESS\", \"PRIMARY\", \"FINANZAS\", \"CRM\", \"COMERCIAL\"):\n        for path in (\n            \"docs/hospitality/architecture/EHAB_00_INDICE_MAESTRO.md\",\n            \"docs/hospitality/BLUEPRINT_EDARSAHUB_HOSPITALITY_V1.md\",\n        ):\n            with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n                caps._dev_validate_path(path, context=context)\n\n\ndef test_hospitality_ownership_does_not_allow_other_docs_or_test_roots():\n    with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n        caps._dev_validate_path(\"docs/hospitality/other.md\", context=\"HOSPITALITY\")\n    with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n        caps._dev_validate_path(\n            \"docs/hospitality/architecture/EHAB_00_INDICE_MAESTRO.md\",\n            allowed_roots=caps._DEV_TEST_ROOTS,\n            context=\"HOSPITALITY\",\n        )\n",
+      "path": "backend/tests/test_worker_control_plane_context_ownership_gate_p0.py",
+      "replacement": "def test_hospitality_owns_only_exact_documentation_and_p0_paths():\n    expected = (\n        \"backend/modules/hospitality/repository.py\",\n        \"backend/modules/hospitality/routes/health.py\",\n        \"backend/modules/hospitality/routes/reservations.py\",\n        \"backend/modules/hospitality/service.py\",\n        \"backend/modules/hospitality/services/hospitality_rules.py\",\n        \"backend/tests/test_hospitality_reservations_p0.py\",\n        \"docs/hospitality/BLUEPRINT_EDARSAHUB_HOSPITALITY_V1.md\",\n        \"docs/hospitality/architecture/EHAB_00_INDICE_MAESTRO.md\",\n    )\n    for path in expected:\n        assert caps._dev_validate_path(path, context=\"HOSPITALITY\") == path\n    catalog = {item[\"code\"]: item for item in caps.capability_catalog()}\n    ownership = catalog[\"DEVELOPMENT_MUTATION_BOUNDED\"][\"bounded_context_path_ownership\"]\n    assert ownership[\"HOSPITALITY\"] == sorted(expected)\n\n\ndef test_other_contexts_cannot_mutate_hospitality_owned_paths():\n    for context in (\"WORKER_INGRESS\", \"PRIMARY\", \"FINANZAS\", \"CRM\", \"COMERCIAL\"):\n        for path in (\n            \"backend/modules/hospitality/repository.py\",\n            \"backend/modules/hospitality/routes/health.py\",\n            \"backend/modules/hospitality/routes/reservations.py\",\n            \"backend/modules/hospitality/service.py\",\n            \"backend/modules/hospitality/services/hospitality_rules.py\",\n            \"backend/tests/test_hospitality_reservations_p0.py\",\n            \"docs/hospitality/architecture/EHAB_00_INDICE_MAESTRO.md\",\n            \"docs/hospitality/BLUEPRINT_EDARSAHUB_HOSPITALITY_V1.md\",\n        ):\n            with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n                caps._dev_validate_path(path, context=context)\n\n\ndef test_hospitality_ownership_does_not_expand_other_document_or_test_roots():\n    with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n        caps._dev_validate_path(\"docs/hospitality/other.md\", context=\"HOSPITALITY\")\n    with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n        caps._dev_validate_path(\n            \"backend/modules/hospitality/repository.py\",\n            allowed_roots=caps._DEV_TEST_ROOTS,\n            context=\"HOSPITALITY\",\n        )\n",
+      "source_sha256": "85ced0844d311576ee2635433f9bedb451f0322069bd7802ee9041d6b597b929",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-WORKER-INGRESS-HOSPITALITY-P0-CODE-OWNERSHIP-R10",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_worker_control_plane_context_ownership_gate_p0.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_control_plane_context_ownership_gate_p0.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-DAF4639F3FC39DBB66DD8EBD",
+  "mode": "MUTATION",
+  "objective": "Corregir el fallo pytest del ownership Hospitality P0.1 sin ampliar autorización: hacer efectiva la exclusividad de bounded-context para rutas con propietario exacto ya registrado y actualizar las pruebas antiguas para el catálogo P0 completo. Solo dos archivos Worker policy/test; no código funcional Hospitality, SQL, backend/server.py, frontend ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_INGRESS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_INGRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
