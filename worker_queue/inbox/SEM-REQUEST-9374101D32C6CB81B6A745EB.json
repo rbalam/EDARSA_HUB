@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 50,
+        "paths": [
+          "backend/core/centro_control/routes.py",
+          "backend/core/scheduler/config.py",
+          "backend/core/scheduler/jobs/toast_sync_job.py",
+          "backend/core/scheduler/scheduler_manager.py",
+          "tools/mirror_sync/worker_runtime_fingerprint.py"
+        ],
+        "search_terms": [
+          "UNAUTHORIZED_LOCAL_DEPENDENCIES",
+          "backend_process_identity",
+          "reconcile"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-9374101D32C6CB81B6A745EB",
+  "mode": "READ_ONLY",
+  "objective": "Auditoria READ_ONLY Worker 7.0 de dependencias backend MCP y fingerprint; identificar reconciliacion sin sobrescribir archivos compartidos; sin Produccion ni repeticion AAP-09",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
