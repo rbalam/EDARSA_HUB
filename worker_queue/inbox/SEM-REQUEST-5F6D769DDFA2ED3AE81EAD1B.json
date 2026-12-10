@@ -1,0 +1,40 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "source_result": {
+          "branch": "worker/results",
+          "job_id": "SEM-REQUEST-93D466696E3A7736C58B3A76",
+          "path": "worker_queue/results/SEM-REQUEST-93D466696E3A7736C58B3A76.json"
+        }
+      },
+      "type": "worker_result_semantic_extract"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-5F6D769DDFA2ED3AE81EAD1B",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-CONEXIONESCOMU-SCHEDULER-5D421BEE772681B4 CONEXIONES_COMUNICACIONES->SCHEDULER] Transferir al dominio SCHEDULER (sin modificar código ni SQL) hallazgo certificado de trazabilidad de sincronizaciones: los tres global locks sync_compras, detect_nuevos_compras y sync_comercial_abiertas_v2 invocan enrich_sync_start sin server_id porque agrupan múltiples servidores; no inferir ConexionID de un único servidor al padre. Definir criterio canónico entre ejecuciones PARENT/ATOMIC/legadas, asegurar cada hijo por conexión tenga asociación válida y preservar integridad/idempotencia de históricos. Conexiones Universales mantiene lectura del resumen, Scheduler es dueño de productores. Fuente auditada SEM-REQUEST-93D466696E3A7736C58B3A76 certificado READ_ONLY.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SCHEDULER",
+    "conflict_domains": [
+      "SCHEDULER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
