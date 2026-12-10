@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "59ba59381393c48f0544cf684b1a19c3ef4f1179",
-  "generated_at_utc": "2026-12-10T03:49:09Z",
+  "generated_at_utc": "2026-12-10T03:50:36Z",
   "history": {
     "done_total_local": 3579,
     "pending_total_local": 0,
@@ -16,85 +16,85 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 1828,
+      "age_seconds": 1914,
       "job_id": "SEM-REQUEST-019711990BC9CC237432B927",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1975,
+      "age_seconds": 2061,
       "job_id": "SEM-REQUEST-083E946D917C04E8963D761A",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3157,
+      "age_seconds": 3243,
       "job_id": "SEM-REQUEST-3A3A815E52EEB7D4A6B2B8F0",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2520,
+      "age_seconds": 2606,
       "job_id": "SEM-REQUEST-3C946646CBFAE6248DC96129",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 460,
+      "age_seconds": 546,
       "job_id": "SEM-REQUEST-42443BC7C9D04936F3857A03",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2451,
+      "age_seconds": 2538,
       "job_id": "SEM-REQUEST-515F90E11045CE08315A531C",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2377,
+      "age_seconds": 2463,
       "job_id": "SEM-REQUEST-5E63C99FB238B0EFA332ADBA",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2374,
+      "age_seconds": 2461,
       "job_id": "SEM-REQUEST-9374101D32C6CB81B6A745EB",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2517,
+      "age_seconds": 2604,
       "job_id": "SEM-REQUEST-96FF775D7A0F85915CC82013",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2230,
+      "age_seconds": 2316,
       "job_id": "SEM-REQUEST-B59F271FF9086E2D773B2461",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2192,
+      "age_seconds": 2279,
       "job_id": "SEM-REQUEST-E8E63996035C9DE731121A30",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1354,
+      "age_seconds": 1440,
       "job_id": "SEM-REQUEST-E92FFFC00991EB9B8367D69E",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3427,
+      "age_seconds": 3513,
       "job_id": "SEM-WORKER_CONTROL_PLANE-AUTONOMOUS_ENGINEERING_SELF_DIAG-8FC633D4FF849A0D0201",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3168,
+      "age_seconds": 3254,
       "job_id": "SEM-WORKER_RUNTIME_CONVERGENCE-AUTONOMOUS_ENGINEERING_SELF_DIAG-D06EC81F66DE6C7D9448",
       "reason": null,
       "state": "RESULT_READY"
@@ -114,8 +114,8 @@
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-10T03:48:52Z",
-    "last_receive_utc": "2026-12-10T03:48:47Z",
+    "last_cycle_utc": "2026-12-10T03:50:19Z",
+    "last_receive_utc": "2026-12-10T03:50:14Z",
     "last_terminal_utc": "2026-12-10T03:41:29Z",
     "pid": "87",
     "runtime_fingerprint": {
@@ -127,21 +127,22 @@
       "expected_generation": "20261117-universal-job-worker-lifecycle-v4",
       "generation_aligned": true,
       "mcp_backend_process_identity": {
-        "backend": null,
+        "backend": {
+          "alive": false,
+          "attested_starttime_ticks": 55756472,
+          "cmdline_match": false,
+          "cwd_canonical": false,
+          "live_starttime_ticks": null,
+          "pid": 689
+        },
         "mcp": null,
         "production_touched": false,
-        "reason": "UNAUTHORIZED_LOCAL_DEPENDENCIES_PRESENT",
+        "reason": "BACKEND_PROCESS_NOT_RUNNING",
         "schema": "edarsahub.mcp-backend-process-verification.v1",
-        "status": "UNAUTHORIZED_LOCAL_DEPENDENCIES",
-        "unauthorized_local_dependencies": [
-          "backend/core/centro_control/routes.py",
-          "backend/core/scheduler/config.py",
-          "backend/core/scheduler/jobs/toast_sync_job.py",
-          "backend/core/scheduler/scheduler_manager.py",
-          "backend/server.py"
-        ],
+        "status": "STALE_OR_MISMATCHED_BACKEND_MCP_PROCESS",
+        "unauthorized_local_dependencies": [],
         "verified": false,
-        "workspace_clean_for_identity_paths": false
+        "workspace_clean_for_identity_paths": true
       },
       "mcp_backend_runtime_verified": false,
       "mcp_backend_tree_aligned": false,
