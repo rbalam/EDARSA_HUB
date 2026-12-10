@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/core/rbac/middleware.py",
+          "backend/core/rbac_sql/service.py",
+          "backend/core/corporate_filters/request_resolver.py",
+          "backend/modules/fase2_operativo/access.py"
+        ],
+        "search_terms": [
+          "has_explicit_permission_readonly",
+          "get_unit_scope_metadata_readonly",
+          "require_explicit_permission",
+          "cursor",
+          "UPDLOCK"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-E8BB6751253DB4A71D9711A7",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-INVENTARIOSFIS-SECRBAC-197B30B799696967 INVENTARIOS_FISICOS->SEC_RBAC] R7C3C1 INVENTARIOS_FISICOS -> SEC_RBAC: habilitar contrato canonico reutilizable de autorizacion SQL transaccional con cursor del llamador para operaciones economicas sensibles. Evidencia R7C3C0 CERTIFIED_READ_ONLY: runtime RBAC llama servicio que abre consultas independientes y has_explicit_permission_readonly/get_unit_scope_metadata_readonly poseen sus propias conexiones; no se identifico API que retenga locks de autorizacion hasta commit del dominio. Reusar SQL y politicas existentes, no crear otro motor. El propietario SEC_RBAC debe confirmar ausencia de API equivalente, preparar cambio acotado reversible y solicitar autorizacion propia para Desarrollo, con identidad activa ligada al email autenticado, permiso explicito por accion, empresa/unidad activa y asignaciones exactas, servidor compartido, revocacion concurrente y consistencia de topologia. Exponer contrato que opere con cursor inyectado, sin abrir/cerrar/confirmar transaccion ajena, y fail-closed. No repetir auditoria general ni tocar Produccion. Devolver interfaz y evidencia certificada para integrar cargos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
