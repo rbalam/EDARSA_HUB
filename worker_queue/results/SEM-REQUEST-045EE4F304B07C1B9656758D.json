@@ -1,0 +1,119 @@
+{
+  "base_sha": "1533b7ea0acacd733589f10057b25d15b090e08c",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-10T06:37:06Z",
+  "execution_base_sha": "1533b7ea0acacd733589f10057b25d15b090e08c",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-045EE4F304B07C1B9656758D",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-10T07:32:49Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "55d5e0b21b26f9a9346209c1f84d9348ca75a32fdf8addda221492c37456eba6",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "proyeccion"
+            ],
+            "path": "frontend/src/pages/ReportesBI.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "55d5e0b21b26f9a9346209c1f84d9348ca75a32fdf8addda221492c37456eba6",
+            "size_bytes": 2659,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "a4c2ae984e86da0fd61ebf3af9867b5cd227567bdcf1266075c1c8d7daef825f",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "dias_transcurridos",
+              "proyeccion"
+            ],
+            "path": "frontend/src/pages/TableroEjecutivo.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a4c2ae984e86da0fd61ebf3af9867b5cd227567bdcf1266075c1c8d7daef825f",
+            "size_bytes": 87090,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "85b235b6060a86bed4995cacdb06277fa8c93065d20b75d78735d1132d41739b",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "proyeccion"
+            ],
+            "path": "frontend/src/pages/commercialPeriodContract.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "85b235b6060a86bed4995cacdb06277fa8c93065d20b75d78735d1132d41739b",
+            "size_bytes": 5448,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "3aba48eefc49a704f7b4e3174655562db421ca9185336681e81192a666aa5b3c",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "proyeccion"
+            ],
+            "path": "frontend/src/pages/commercialPeriodContract.test.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "3aba48eefc49a704f7b4e3174655562db421ca9185336681e81192a666aa5b3c",
+            "size_bytes": 4840,
+            "symbols": [],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "1533b7ea0acacd733589f10057b25d15b090e08c",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 4,
+          "scanned_files": 112,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-10T06:37:05Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
