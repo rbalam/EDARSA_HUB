@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 22,
+        "paths": [
+          "frontend/src/components/QueryConfigWizard.js",
+          "backend/core/server_registry.py"
+        ],
+        "search_terms": [
+          "saveAllAndClose",
+          "validateQuery",
+          "saveCurrentQuery",
+          "queries_configured",
+          "query_ventas",
+          "query_inventario",
+          "query_movimientos",
+          "_serialize_catalog_field",
+          "onComplete"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-706896487CE1C27614EA792F",
+  "mode": "READ_ONLY",
+  "objective": "MENÚ SERVIDORES UNIVERSALES — frente paralelo exclusivo a AGY P0 Alta/RBAC: auditar contrato de QueryConfigWizard para configurar consultas por servidor, conservación de ediciones en errores, persistencia individual vs parcial, flags de validación, queries_configured e integridad de SQL canónico sin ejecución remota. Sólo código READ_ONLY, NO modificar archivos, SQL ni Producción; no repetir Gates anteriores.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
