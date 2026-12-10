@@ -339,14 +339,19 @@ class PDFService:
         for dif in diferencias_ordenadas:
             codigo = dif.get("codigo_producto", dif.get("producto_id", ""))[:12]
             nombre = dif.get("nombre_producto", dif.get("descripcion_producto", ""))[:25]
-            dif_cant = dif.get("diferencia_cantidad", 0)
-            dif_valor = dif.get("diferencia_costo", dif.get("diferencia_valor", 0)) or 0
+            dif_cant = float(dif.get("diferencia_cantidad", 0) or 0)
+            dif_valor = float(dif.get("diferencia_costo", dif.get("diferencia_valor", 0)) or 0)
             justificada = "Si" if dif.get("tiene_justificacion") else "No"
-            
+            cant_str = (
+                str(int(dif_cant))
+                if dif_cant.is_integer()
+                else f"{dif_cant:,.2f}"
+            )
+
             tabla_data.append([
                 codigo,
                 nombre,
-                str(int(dif_cant)) if dif_cant else "0",
+                cant_str,
                 f"${dif_valor:,.2f}",
                 justificada
             ])

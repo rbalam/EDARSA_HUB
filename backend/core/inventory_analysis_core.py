@@ -196,25 +196,24 @@ class InventoryAnalysisCore:
     - En fases futuras, se podría inyectar de forma diferente
     """
     
+    _FORBIDDEN_PRINCIPAL_ROLES = frozenset({
+        "ADMIN", "ADMINISTRADOR", "SUPERADMIN", "SUPER_ADMIN", "ROOT"
+    })
+
     def __init__(
         self,
-        db_client: Any,
-        mock_user: Optional[Dict] = None
+        db_client: Any = None,
+        service_principal: Optional[Dict[str, Any]] = None,
     ):
         """
-        Inicializa el Core Service.
-        
+        Inicializa el Core Service en modo SQL-only sin usuarios administrativos simulados.
+
         Args:
-            db_client: Cliente de base de datos MongoDB
-            mock_user: Usuario simulado para llamadas internas (opcional)
+            db_client: Parámetro legacy ignorado (SQL-only)
+            service_principal: Principal técnico de mínimo privilegio opcional
         """
-        self._db = db_client
-        self._mock_user = mock_user or {
-            "id": "system",
-            "role": "Administrador", 
-            "email": "system@edarsa.hub",
-            "nombre": "Sistema Automático"
-        }
+        self._db = None
+        self._service_principal = service_principal
     
     async def generar_analisis(
         self,
@@ -263,12 +262,36 @@ class InventoryAnalysisCore:
                     access_context=None,
                 )
             else:
+                principal = self._service_principal
+                if not isinstance(principal, dict):
+                    raise HTTPException(
+                        status_code=503,
+                        detail={
+                            "code": "SCHEDULER_TECHNICAL_PRINCIPAL_REQUIRED",
+                            "message": (
+                                "Puente interno canónico no inicializado y no existe "
+                                "principal técnico autorizado; prohibido usuario admin simulado."
+                            ),
+                        },
+                    )
+                role_norm = str(principal.get("role") or principal.get("role_code") or "").strip().upper()
+                if (
+                    str(principal.get("principal_type") or "").strip().upper() != "SERVICE_PRINCIPAL"
+                    or role_norm in self._FORBIDDEN_PRINCIPAL_ROLES
+                ):
+                    raise HTTPException(
+                        status_code=403,
+                        detail={
+                            "code": "SCHEDULER_PRINCIPAL_PRIVILEGE_FORBIDDEN",
+                            "message": "El principal técnico del Scheduler debe tener mínimo privilegio (sin ADMIN/SUPERADMIN).",
+                        },
+                    )
                 endpoint_ref = getattr(_server_mod, '_inventory_analysis_endpoint_ref', None)
                 if endpoint_ref is None:
                     raise ImportError("Referencia al endpoint no inicializada")
                 result = await endpoint_ref(
                     report_params=report_params,
-                    current_user=self._mock_user,
+                    current_user=principal,
                 )
 
             logging.info(f"[Core Service] Análisis completado. Registros: {result.get('count', 0)}")

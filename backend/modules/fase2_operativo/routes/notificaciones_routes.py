@@ -16,7 +16,7 @@ from ..services.email_service import get_email_service
 
 # RBAC - Fase 3.1
 from core.rbac.middleware import require_explicit_permission
-from ..access import require_workflow_object_scope
+from ..access import require_workflow_object_scope, filter_records_by_workflow_scope
 from ..services.workflow_service import WorkflowService
 
 logger = logging.getLogger(__name__)
@@ -95,6 +95,19 @@ async def get_notification_log(
     except Exception as e:
         logger.error(f"[NOTIF_LOG] Error SQL: {e}")
         total, items = 0, []
+
+    if not workflow_id and items:
+        from ..db_utils import get_database
+        wf_svc = WorkflowService(get_database())
+        wf_map = {}
+        for row in items:
+            wid = str(row.get("workflow_id") or "").strip()
+            if wid and wid not in wf_map:
+                wf_map[wid] = await wf_svc.obtener_workflow_completo(wid)
+        scoped_items = filter_records_by_workflow_scope(
+            current_user, "NOTIFICACIONES_VER", items, workflows_by_id=wf_map
+        )
+        return {"items": scoped_items, "total": len(scoped_items)}
 
     return {"items": items, "total": total}
 

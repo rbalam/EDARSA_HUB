@@ -79,6 +79,7 @@ async def descargar_excel_workflow(
             cur.execute("SELECT ISNULL(MAX(ID),0)+1 AS NextID FROM dbo.Operativo_DocumentosGenerados WITH (UPDLOCK,HOLDLOCK)")
             row = cur.fetchone() or {}
             next_id = int(row.get("NextID") or 1)
+            actor_id = get_authenticated_actor_id(current_user)
             cur.execute("""
                 INSERT INTO dbo.Operativo_DocumentosGenerados (
                     ID, DocumentoID, WorkflowID, TipoDocumento, NombreArchivo,
@@ -92,7 +93,7 @@ async def descargar_excel_workflow(
                 "EXCEL",
                 filename,
                 "EXCEL",
-                "sistema",
+                str(actor_id),
                 "{}"
             ))
             conn.commit()
@@ -113,9 +114,9 @@ async def descargar_excel_workflow(
         
     except HTTPException:
         raise
-    except WorkflowNoEncontradoError as e:
+    except WorkflowNoEncontradoError:
         logger.warning(f"Workflow no encontrado: {workflow_id}")
-        raise HTTPException(status_code=404, detail="Error interno del servidor")
+        raise HTTPException(status_code=404, detail="Workflow no encontrado")
     
     except Exception as e:
         logger.error(f"Error al generar Excel: {e}")
@@ -176,6 +177,7 @@ async def descargar_pdf_workflow(
             cur.execute("SELECT ISNULL(MAX(ID),0)+1 AS NextID FROM dbo.Operativo_DocumentosGenerados WITH (UPDLOCK,HOLDLOCK)")
             row = cur.fetchone() or {}
             next_id = int(row.get("NextID") or 1)
+            actor_id = get_authenticated_actor_id(current_user)
             cur.execute("""
                 INSERT INTO dbo.Operativo_DocumentosGenerados (
                     ID, DocumentoID, WorkflowID, TipoDocumento, NombreArchivo,
@@ -189,7 +191,7 @@ async def descargar_pdf_workflow(
                 "PDF",
                 filename,
                 "PDF",
-                "sistema",
+                str(actor_id),
                 "{}"
             ))
             conn.commit()
@@ -210,9 +212,9 @@ async def descargar_pdf_workflow(
         
     except HTTPException:
         raise
-    except WorkflowNoEncontradoError as e:
+    except WorkflowNoEncontradoError:
         logger.warning(f"Workflow no encontrado para PDF: {workflow_id}")
-        raise HTTPException(status_code=404, detail="Error interno del servidor")
+        raise HTTPException(status_code=404, detail="Workflow no encontrado")
     
     except Exception as e:
         logger.error(f"Error al generar PDF: {e}")
