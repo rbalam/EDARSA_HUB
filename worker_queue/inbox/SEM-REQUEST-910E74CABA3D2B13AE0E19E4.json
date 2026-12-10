@@ -1,0 +1,45 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "backend/modules/worker_ingress/",
+          "backend/modules/worker_mcp/"
+        ],
+        "search_terms": [
+          "SQL_READONLY_PROFILE_AUDIT",
+          "registered_profiles",
+          "profile_code"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-910E74CABA3D2B13AE0E19E4",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-CONEXIONESCOMU-WORKERCONTROLP-B10B9173649C0BEE CONEXIONES_COMUNICACIONES->WORKER_CONTROL_PLANE] P0 exclusivamente Servidores Universales: delegar a WORKER_CONTROL_PLANE auditoria del mecanismo canonico de perfiles SQL sellados READ_ONLY para habilitar consulta exacta de existencia (sin crear filas) de DOG HAUS en Sistema_Empresas y Soft Enterprise en Sistema_Tipos/Sistema_VersionesSistemas. Perfil actualmente no registrado; determinar ownership, contrato, permiso HRLectura y propuesta de cambio minimo seguro. No ejecuta SQL arbitrario ni muta registros.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
