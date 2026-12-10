@@ -1,0 +1,84 @@
+{
+  "base_sha": "59ba59381393c48f0544cf684b1a19c3ef4f1179",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-10T01:40:50Z",
+  "execution_base_sha": "59ba59381393c48f0544cf684b1a19c3ef4f1179",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-CONEXIONES_COMUNICACIONES-REPOSITORY_CONTRACT_AUDIT_BOUNDE-064557B573B2B22BD8D3",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-10T01:41:00Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "tools",
+            "connections": [],
+            "file_sha256": "83cb5cb584b9a255546b3e5fef701ba748a21055263aa96c8057ba16155c2a56",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "argparse",
+              "core.connections.edarsahub_readonly_repository",
+              "hashlib",
+              "json",
+              "os",
+              "pathlib",
+              "subprocess",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "edarsahub_sql_database",
+              "edarsahub_sql_host",
+              "migration_isolation_evidence_required",
+              "migration_production_endpoint_reference_required",
+              "migration_shared_production_target_forbidden",
+              "migration_writer_must_be_dedicated"
+            ],
+            "path": "tools/mirror_sync/sql_migration_development.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "83cb5cb584b9a255546b3e5fef701ba748a21055263aa96c8057ba16155c2a56",
+            "size_bytes": 7931,
+            "symbols": [
+              "MigrationContractError",
+              "build_child_env",
+              "execute_migration",
+              "main",
+              "resolve_migration_path",
+              "sha256_file",
+              "validate_request"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "59ba59381393c48f0544cf684b1a19c3ef4f1179",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 1,
+          "scanned_files": 2,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-10T01:40:50Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
