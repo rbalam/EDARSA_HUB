@@ -1,0 +1,194 @@
+{
+  "base_sha": "59ba59381393c48f0544cf684b1a19c3ef4f1179",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-10T01:34:27Z",
+  "execution_base_sha": "59ba59381393c48f0544cf684b1a19c3ef4f1179",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-7A88EC7B0515CB7BD72487D4",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-10T01:35:00Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "7864cbecc81dcb88f6b3cff5a3c3346a73f833a387082b5140ead047a56dffdd",
+            "helpers": [],
+            "imports": [
+              "modules.integrations_runtime"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "latency"
+            ],
+            "path": "backend/tests/test_integrations_runtime_health_transaction.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "7864cbecc81dcb88f6b3cff5a3c3346a73f833a387082b5140ead047a56dffdd",
+            "size_bytes": 2377,
+            "symbols": [
+              "FakeConnection",
+              "FakeCursor",
+              "__init__",
+              "close",
+              "commit",
+              "cursor",
+              "execute",
+              "failing_execute",
+              "fetchone",
+              "rollback",
+              "test_health_persistence_rolls_back_on_failure",
+              "test_health_persistence_uses_single_driver_owned_transaction"
+            ],
+            "tables_referenced": [
+              "Servidores_ConexionEstado"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "0070f2c8015d20d48f251e2b41cab03938493bb8ba13d4b2b5916dc114a70b63",
+            "helpers": [],
+            "imports": [
+              "modules.integrations_runtime.rest_retry",
+              "modules.integrations_runtime.rest_transport",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "retry"
+            ],
+            "path": "backend/tests/test_integrations_rest_retry.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "0070f2c8015d20d48f251e2b41cab03938493bb8ba13d4b2b5916dc114a70b63",
+            "size_bytes": 3700,
+            "symbols": [
+              "FakeClock",
+              "__init__",
+              "_run",
+              "clock",
+              "read",
+              "sleep",
+              "test_attempt_limit",
+              "test_budget_rejects_delay",
+              "test_invalid_limits",
+              "test_invalid_retry_after_metadata_does_not_retry",
+              "test_jitter",
+              "test_permanent_http_errors_not_retried",
+              "test_retry_after_beyond_budget_does_not_retry_early",
+              "test_retry_after_is_minimum_not_capped_by_local_backoff",
+              "test_security_failure_not_retried",
+              "test_transient_retry_and_capped_backoff"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.integrations_runtime",
+            "connections": [],
+            "file_sha256": "31251b61c96aaef6b86ef2a3065a2061359379102b0126dcadf7c9ec6a9cdf6e",
+            "helpers": [],
+            "imports": [
+              "math",
+              "random",
+              "rest_transport",
+              "time"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "retry",
+              "timeout"
+            ],
+            "path": "backend/modules/integrations_runtime/rest_retry.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "31251b61c96aaef6b86ef2a3065a2061359379102b0126dcadf7c9ec6a9cdf6e",
+            "size_bytes": 2142,
+            "symbols": [
+              "retry_rest_read"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.integrations_center",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "d4f238f9824b6cf68205c1acfa201414ae278ec532c66e9860e7e4ed16c885c5",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.sql_first.connection_factory",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "timeout",
+              "ultimosyncutc"
+            ],
+            "path": "backend/modules/integrations_center/repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "d4f238f9824b6cf68205c1acfa201414ae278ec532c66e9860e7e4ed16c885c5",
+            "size_bytes": 7509,
+            "symbols": [
+              "_id_key",
+              "_rows",
+              "get_catalogs",
+              "get_communications_summary",
+              "get_connection_enrichment",
+              "get_latest_health_map",
+              "get_sync_summary",
+              "get_universal_infra_summary"
+            ],
+            "tables_referenced": [
+              "Operativo_Notificaciones_Log",
+              "Servidores_ConexionEstado",
+              "Servidores_Conexiones",
+              "Sistema_Capacidades",
+              "Sistema_IdentificadoresExternos",
+              "Sistema_NotificacionesConfig",
+              "Sistema_Sync_Capacidades",
+              "Sistema_Sync_Catalogo",
+              "Sistema_Tipos",
+              "Sistema_VersionesSistemas",
+              "Sync_Control_Ejecuciones",
+              "Sync_Control_Evidencias",
+              "Unidades_Negocio"
+            ]
+          }
+        ],
+        "head_sha": "59ba59381393c48f0544cf684b1a19c3ef4f1179",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 4,
+          "scanned_files": 6,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-10T01:34:27Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
