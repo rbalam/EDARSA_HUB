@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "frontend/src/pages/Servidores.js",
+          "backend/modules/api_connections/",
+          "backend/core/server_registry.py"
+        ],
+        "search_terms": [
+          "ManagementPro",
+          "SoftEnterprise",
+          "tipo_sistema",
+          "system_type"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-CONEXIONES_COMUNICACIONES-REPOSITORY_CONTRACT_AUDIT_BOUNDE-7F8AEDADE65297CE2EBB",
+  "mode": "READ_ONLY",
+  "objective": "Auditar solo lectura catálogo de tipo de sistema del formulario nueva conexión API, verificar soporte Soft Enterprise frente a ManagementPro y reportar contratos frontend/backend sin modificar.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
