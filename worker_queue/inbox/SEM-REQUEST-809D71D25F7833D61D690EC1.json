@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 3,
+        "paths": [
+          "backend/tests/test_finanzas_cxp_certificacion_e2e_30_m4.py",
+          "backend/tests/test_cxp_payment_idempotency_migration_contract.py",
+          "backend/tests/test_cxp_payment_executor_repository.py"
+        ],
+        "search_terms": [
+          "S30",
+          "rollback",
+          "idempotency",
+          "concurren",
+          "synthetic",
+          "isolation"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-809D71D25F7833D61D690EC1",
+  "mode": "READ_ONLY",
+  "objective": "Identificar exclusivamente las pruebas y contratos existentes que deben reutilizarse para el caso físico pendiente S30 y validación de idempotencia forward/rollback de pagos en EDARSAHUB_QA. Vincular requisitos a los handoffs existentes HO-BOSQASTRESS-FINANZASCXP-33BB9F9F61577F14 y HO-FINANZASCXP-WORKERCONTROLP-DF168AF117920541; no repetir ejecución de suites, no ejecutar carga ni SQL, no modificar código ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FINANZAS_CXP",
+    "conflict_domains": [
+      "FINANZAS_CXP"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
