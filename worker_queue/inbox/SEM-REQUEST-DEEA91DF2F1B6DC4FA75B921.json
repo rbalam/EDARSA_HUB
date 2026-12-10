@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 12,
+        "paths": [
+          "backend/modules/auth/service.py",
+          "backend/tests/test_usuarios_permissions_backend_p0.py"
+        ],
+        "search_terms": [
+          "rollback",
+          "commit",
+          "finally",
+          "update_user_permissions",
+          "Usuario_AlmacenesAsignacion",
+          "Activo",
+          "ModificadoPor"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-DEEA91DF2F1B6DC4FA75B921",
+  "mode": "READ_ONLY",
+  "objective": "Frente paralelo posterior a R4: auditar contrato de atomicidad y reversión de PUT permisos de Usuarios en backend/modules/auth/service.py junto con pruebas herméticas de backend/tests/test_usuarios_permissions_backend_p0.py. Verificar commit, rollback, cierre de conexión y riesgo de asignaciones parciales tras interrupción E2E; no acceder a BD ni modificar código, no duplicar la auditoría PublicUUID ni ejecutar E2E de AGY.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
