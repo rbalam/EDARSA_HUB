@@ -1,0 +1,90 @@
+{
+  "base_sha": "59ba59381393c48f0544cf684b1a19c3ef4f1179",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-10T03:09:35Z",
+  "execution_base_sha": "59ba59381393c48f0544cf684b1a19c3ef4f1179",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-9374101D32C6CB81B6A745EB",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-10T03:10:51Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "tools",
+            "connections": [],
+            "file_sha256": "d35f557bae04608a36170167a2f20e969ff79c325312b23d8dd0b66d68608ae2",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "hashlib",
+              "importlib",
+              "json",
+              "os",
+              "pathlib",
+              "re",
+              "subprocess",
+              "sys",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "backend_process_identity",
+              "reconcile",
+              "unauthorized_local_dependencies"
+            ],
+            "path": "tools/mirror_sync/worker_runtime_fingerprint.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "d35f557bae04608a36170167a2f20e969ff79c325312b23d8dd0b66d68608ae2",
+            "size_bytes": 30314,
+            "symbols": [
+              "RuntimeFingerprintError",
+              "_check_dependency_paths_clean",
+              "_compute_mcp_backend_tree_identity",
+              "_git",
+              "_inspect_proc_identity",
+              "_load_registered_capabilities",
+              "_read",
+              "_safe_rev",
+              "build_mcp_runtime_convergence_report",
+              "build_runtime_fingerprint",
+              "diagnose_capability_failure",
+              "diagnose_mcp_backend_runtime",
+              "expected_generation",
+              "load_semantic_capability_catalog_module",
+              "verify_live_mcp_backend_process_identity"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "59ba59381393c48f0544cf684b1a19c3ef4f1179",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 1,
+          "scanned_files": 5,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-10T03:09:34Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
