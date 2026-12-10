@@ -27,6 +27,7 @@ import { toast } from 'sonner';
 // Componentes/lógica CANÓNICOS compartidos con Análisis (Reportes.js) — regla de centralización
 import DetalleProductoModal from '../components/compras/DetalleProductoModal';
 import ComprasNativoE2ETab from '../components/compras/ComprasNativoE2ETab';
+import EnterpriseTabLabel from '../components/navigation/EnterpriseTabLabel';
 import { useDetalleProducto } from '../hooks/useDetalleProducto';
 import { fechaMinimaInventarios, filtrarInventariosFinales } from '../lib/inventarioSelectorUtils';
 import { ExportButtons } from '../portal-inteligencia/components/ExportButtons';
@@ -3545,9 +3546,9 @@ export default function Compras() {
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="grid w-full grid-cols-6 mb-4">
-          <TabsTrigger value="operacion-nativa" className="flex items-center gap-2">
+          <TabsTrigger value="operacion-nativa" className="flex items-center gap-2" data-enterprise-tab-id="compras.dashboard.operacion-nativa">
             <Package className="h-4 w-4" />
-            Operacion Nativa
+            <EnterpriseTabLabel tabId="compras.dashboard.operacion-nativa">Operación Nativa</EnterpriseTabLabel>
           </TabsTrigger>
           <TabsTrigger value="dashboard" className="flex items-center gap-2">
             <BarChart3 className="h-4 w-4" />
