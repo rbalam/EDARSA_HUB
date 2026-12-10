@@ -1,6 +1,6 @@
 import logger from '../services/logger';
 // FASE AUTH-SECURITY-01 / FASE 4.1: getToken eliminado, auth viaja en cookie httpOnly
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import api from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Plus, Trash2, User, Shield, Eye, Settings, Server, Building2, Warehouse, Edit, Key, Lock, CheckCircle2, XCircle, RefreshCw, Layers, X, Check, Mail, Phone, Clock, ExternalLink, Search, ChevronDown, ChevronUp, FileText } from 'lucide-react';
+import { Plus, Trash2, User, Shield, Eye, Settings, Server, Building2, Warehouse, Edit, Key, Lock, CheckCircle2, XCircle, RefreshCw, Layers, X, Check, Mail, Phone, Clock, ExternalLink, Search, ChevronDown, ChevronUp, FileText, AlertTriangle, ShieldAlert, FolderTree, Briefcase, Info, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
 // FASE 12: Componente de Bitácora RBAC (solo lectura)
 import BitacoraRBAC from '@/components/admin/BitacoraRBAC';
@@ -32,8 +32,30 @@ const Usuarios = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [permissionsDialogOpen, setPermissionsDialogOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
-  const [sucursalesMap, setSucursalesMap] = useState({});
-  const [departamentosMap, setDepartamentosMap] = useState({});
+  // Estados explícitos de catálogos por servidor: idle | loading | loaded | empty | unauthorized | error
+  const [sucursalesCatalog, setSucursalesCatalog] = useState({});
+  const [almacenesCatalog, setAlmacenesCatalog] = useState({});
+  const [departamentosCatalog, setDepartamentosCatalog] = useState({});
+  const [scopeCatalogMeta, setScopeCatalogMeta] = useState({
+    source: 'legacy',
+    status: 'idle',
+    httpStatus: null,
+    errorMessage: '',
+    grupos: [],
+    corporativos: [],
+    empresas: [],
+    serverRelations: {},
+  });
+  const [permissionsViewMode, setPermissionsViewMode] = useState('servidor');
+  const [permissionsSearch, setPermissionsSearch] = useState('');
+  const [savingPermissions, setSavingPermissions] = useState(false);
+  const [permissionsSaveError, setPermissionsSaveError] = useState('');
+  const [confirmPermissionsSave, setConfirmPermissionsSave] = useState(false);
+  const [permissionsInitialSnapshot, setPermissionsInitialSnapshot] = useState({
+    allowed_servers: [],
+    allowed_sucursales: {},
+    allowed_warehouses: {},
+  });
 
   // ============= ESTADOS ROLES =============
   const [roles, setRoles] = useState([]);
@@ -506,28 +528,346 @@ const Usuarios = () => {
     });
   };
 
-  // ============= FUNCIONES USUARIOS =============
-  const loadSucursalesForServer = async (serverId) => {
-    if (sucursalesMap[serverId]) return; // Ya cargadas
+  // ============= FUNCIONES USUARIOS (P0 ALCANCE OPERATIVO) =============
+  const extractApiErrorDetail = (error, fallbackMessage) => {
+    const detail = error?.response?.data?.detail;
+    if (typeof detail === 'string' && detail.trim()) {
+      return detail.trim();
+    }
+    if (detail && typeof detail === 'object') {
+      const base = detail.message || fallbackMessage;
+      const blocked = Array.isArray(detail.blocked_keys) && detail.blocked_keys.length
+        ? ` (campos bloqueados: ${detail.blocked_keys.join(', ')})`
+        : '';
+      const unknown = Array.isArray(detail.unknown_keys) && detail.unknown_keys.length
+        ? ` (campos no soportados: ${detail.unknown_keys.join(', ')})`
+        : '';
+      return `${base}${blocked}${unknown}`;
+    }
+    return fallbackMessage;
+  };
+
+  const formatPermissionsSaveError = (error) => {
+    const status = error?.response?.status;
+    const detailMsg = extractApiErrorDetail(error, '');
+    if (status === 401) {
+      return 'Su sesión expiró o no está autenticada. Inicie sesión nuevamente.';
+    }
+    if (status === 403) {
+      return detailMsg || 'No tiene autorización RBAC efectiva para modificar el alcance de este usuario.';
+    }
+    if (status === 404) {
+      return detailMsg || 'El usuario o recurso ya no existe o está inactivo. Actualice la pantalla.';
+    }
+    if (status === 400 || status === 422) {
+      return detailMsg || 'Los permisos enviados no son válidos. Revise la selección e intente nuevamente.';
+    }
+    if (status >= 500) {
+      return detailMsg
+        ? `Error del servidor al guardar permisos: ${detailMsg}`
+        : 'Error interno en SQL Server al guardar permisos. No se aplicaron cambios parciales; intente nuevamente.';
+    }
+    return detailMsg || 'No se pudieron guardar los permisos por un error de conexión. Intente nuevamente.';
+  };
+
+  const normalizeScopeSnapshot = (raw) => {
+    const seenServers = new Set();
+    const allowedServers = [];
+    for (const rawSrv of (raw?.allowed_servers || [])) {
+      const id = String(rawSrv || '').trim();
+      const key = id.toLowerCase();
+      if (id && !seenServers.has(key)) {
+        seenServers.add(key);
+        allowedServers.push(id);
+      }
+    }
+    const allowedSucursales = {};
+    for (const [srvId, list] of Object.entries(raw?.allowed_sucursales || {})) {
+      const cleanSrv = String(srvId || '').trim();
+      if (!cleanSrv) continue;
+      const items = Array.from(new Set((Array.isArray(list) ? list : []).map((x) => String(x || '').trim()).filter(Boolean)));
+      if (items.length > 0) allowedSucursales[cleanSrv] = items;
+    }
+    const allowedWarehouses = {};
+    for (const [srvId, list] of Object.entries(raw?.allowed_warehouses || {})) {
+      const cleanSrv = String(srvId || '').trim();
+      if (!cleanSrv) continue;
+      const items = Array.from(new Set((Array.isArray(list) ? list : []).map((x) => String(x || '').trim()).filter(Boolean)));
+      if (items.length > 0) allowedWarehouses[cleanSrv] = items;
+    }
+    return {
+      allowed_servers: allowedServers,
+      allowed_sucursales: allowedSucursales,
+      allowed_warehouses: allowedWarehouses,
+    };
+  };
+
+  const getServerMapKey = (mapObj, serverId) => {
+    if (!mapObj || !serverId) return null;
+    if (Object.prototype.hasOwnProperty.call(mapObj, serverId)) return serverId;
+    const targetLower = String(serverId).toLowerCase();
+    return Object.keys(mapObj).find((k) => String(k).toLowerCase() === targetLower) || null;
+  };
+
+  const isServerIdSelected = (allowedList, serverId) => {
+    const targetLower = String(serverId || '').toLowerCase();
+    return (allowedList || []).some((id) => String(id || '').toLowerCase() === targetLower);
+  };
+
+  const getSelectedCodesForServer = (mapObj, serverId) => {
+    const key = getServerMapKey(mapObj, serverId);
+    return key ? (mapObj[key] || []) : [];
+  };
+
+  const loadSucursalesForServer = async (serverId, { force = false } = {}) => {
+    const existing = sucursalesCatalog[serverId];
+    if (!force && existing && (existing.status === 'loaded' || existing.status === 'empty' || existing.status === 'loading')) {
+      return;
+    }
+    setSucursalesCatalog((prev) => ({
+      ...prev,
+      [serverId]: { status: 'loading', items: prev[serverId]?.items || [], httpStatus: null, message: '', source: 'servers-sucursales' },
+    }));
     try {
       const response = await api.get(`/servers/${serverId}/sucursales`);
-      const data = Array.isArray(response.data) ? response.data : [];
-      setSucursalesMap(prev => ({ ...prev, [serverId]: data }));
+      const raw = Array.isArray(response.data) ? response.data : [];
+      const items = raw
+        .map((suc) => {
+          const code = String(suc?.id ?? suc?.codigo ?? '').trim();
+          if (!code) return null;
+          return {
+            id: code,
+            codigo: String(suc?.codigo ?? code).trim(),
+            nombre: suc?.nombre_visible || suc?.nombre || code,
+          };
+        })
+        .filter(Boolean);
+      setSucursalesCatalog((prev) => ({
+        ...prev,
+        [serverId]: {
+          status: items.length > 0 ? 'loaded' : 'empty',
+          items,
+          httpStatus: response.status || 200,
+          message: items.length === 0 ? 'Sin sucursales configuradas en EDARSAHUB para este servidor.' : '',
+          source: 'servers-sucursales',
+        },
+      }));
     } catch (error) {
+      const httpStatus = error?.response?.status || null;
       logger.error(`Error loading sucursales for ${serverId}:`, error);
-      setSucursalesMap(prev => ({ ...prev, [serverId]: [] }));
+      const isUnauthorized = httpStatus === 401 || httpStatus === 403;
+      setSucursalesCatalog((prev) => ({
+        ...prev,
+        [serverId]: {
+          status: isUnauthorized ? 'unauthorized' : 'error',
+          items: [],
+          httpStatus,
+          message: isUnauthorized
+            ? extractApiErrorDetail(error, 'Sin autorización efectiva para consultar sucursales de este servidor.')
+            : extractApiErrorDetail(error, `Error al cargar sucursales${httpStatus ? ` (HTTP ${httpStatus})` : ''}.`),
+          source: 'servers-sucursales',
+        },
+      }));
     }
   };
 
-  const loadDepartamentosForServer = async (serverId) => {
-    if (departamentosMap[serverId]) return;
+  const loadAlmacenesForServer = async (serverId, { force = false } = {}) => {
+    const existing = almacenesCatalog[serverId];
+    if (!force && existing && (existing.status === 'loaded' || existing.status === 'empty' || existing.status === 'loading')) {
+      return;
+    }
+    setAlmacenesCatalog((prev) => ({
+      ...prev,
+      [serverId]: { status: 'loading', items: prev[serverId]?.items || [], httpStatus: null, message: '', source: 'servers-almacenes' },
+    }));
+    try {
+      // Almacenes físicos de Inventarios (NO confundir con departamentos)
+      const response = await api.get(`/servers/${serverId}/almacenes`);
+      const raw = Array.isArray(response.data) ? response.data : [];
+      const items = raw
+        .map((alm) => {
+          const codigo = String(alm?.codigo ?? alm?.id ?? '').trim();
+          if (!codigo) return null;
+          return {
+            codigo,
+            nombre: alm?.nombre || alm?.descripcion || codigo,
+            tipo: alm?.tipo || 'ALMACEN_FISICO',
+            sucursal_id: alm?.sucursal_id || null,
+          };
+        })
+        .filter(Boolean);
+      setAlmacenesCatalog((prev) => ({
+        ...prev,
+        [serverId]: {
+          status: items.length > 0 ? 'loaded' : 'empty',
+          items,
+          httpStatus: response.status || 200,
+          message: items.length === 0 ? 'Sin almacenes físicos sincronizados en EDARSAHUB para este servidor.' : '',
+          source: 'servers-almacenes',
+        },
+      }));
+    } catch (error) {
+      const httpStatus = error?.response?.status || null;
+      logger.error(`Error loading almacenes for ${serverId}:`, error);
+      const isUnauthorized = httpStatus === 401 || httpStatus === 403;
+      setAlmacenesCatalog((prev) => ({
+        ...prev,
+        [serverId]: {
+          status: isUnauthorized ? 'unauthorized' : 'error',
+          items: [],
+          httpStatus,
+          message: isUnauthorized
+            ? extractApiErrorDetail(error, 'Sin autorización efectiva para consultar almacenes de este servidor.')
+            : extractApiErrorDetail(error, `Error al cargar almacenes${httpStatus ? ` (HTTP ${httpStatus})` : ''}.`),
+          source: 'servers-almacenes',
+        },
+      }));
+    }
+  };
+
+  const loadDepartamentosForServer = async (serverId, { force = false } = {}) => {
+    const existing = departamentosCatalog[serverId];
+    if (!force && existing && (existing.status === 'loaded' || existing.status === 'empty' || existing.status === 'loading')) {
+      return;
+    }
+    setDepartamentosCatalog((prev) => ({
+      ...prev,
+      [serverId]: { status: 'loading', items: prev[serverId]?.items || [], httpStatus: null, message: '' },
+    }));
     try {
       const response = await api.get(`/servers/${serverId}/departamentos`);
-      const data = Array.isArray(response.data) ? response.data : [];
-      setDepartamentosMap(prev => ({ ...prev, [serverId]: data }));
+      const raw = Array.isArray(response.data) ? response.data : [];
+      const items = raw
+        .map((dep) => {
+          const codigo = String(dep?.codigo ?? '').trim();
+          if (!codigo) return null;
+          return { codigo, descripcion: dep?.descripcion || codigo };
+        })
+        .filter(Boolean);
+      setDepartamentosCatalog((prev) => ({
+        ...prev,
+        [serverId]: {
+          status: items.length > 0 ? 'loaded' : 'empty',
+          items,
+          httpStatus: response.status || 200,
+          message: items.length === 0 ? 'Sin departamentos configurados para este servidor.' : '',
+        },
+      }));
     } catch (error) {
+      const httpStatus = error?.response?.status || null;
       logger.error(`Error loading departamentos for ${serverId}:`, error);
-      setDepartamentosMap(prev => ({ ...prev, [serverId]: [] }));
+      const isUnauthorized = httpStatus === 401 || httpStatus === 403;
+      setDepartamentosCatalog((prev) => ({
+        ...prev,
+        [serverId]: {
+          status: isUnauthorized ? 'unauthorized' : 'error',
+          items: [],
+          httpStatus,
+          message: isUnauthorized
+            ? 'Sin autorización para consultar departamentos de este servidor.'
+            : extractApiErrorDetail(error, 'Error al cargar departamentos.'),
+        },
+      }));
+    }
+  };
+
+  const loadAdminScopeCatalog = async ({ forceLegacyFallback = false } = {}) => {
+    setScopeCatalogMeta((prev) => ({ ...prev, status: 'loading', errorMessage: '', httpStatus: null }));
+    if (!estructuraData) {
+      loadEstructura();
+    }
+    try {
+      const response = await api.get('/admin-sql/users/scope-catalog');
+      const data = response.data || {};
+      const nextSuc = {};
+      const nextAlm = {};
+      const relations = {};
+      for (const srv of (data.servers || [])) {
+        const sid = String(srv.id || '').trim();
+        if (!sid) continue;
+        const sucItems = (srv.sucursales || []).map((s) => ({
+          id: String(s.id ?? s.codigo ?? '').trim(),
+          codigo: String(s.codigo ?? s.id ?? '').trim(),
+          nombre: s.nombre || s.codigo || s.id,
+        })).filter((s) => s.id);
+        nextSuc[sid] = {
+          status: sucItems.length > 0 ? 'loaded' : 'empty',
+          items: sucItems,
+          httpStatus: 200,
+          message: sucItems.length === 0 ? 'Sin sucursales configuradas en EDARSAHUB para este servidor.' : '',
+          source: 'admin-scope-catalog',
+        };
+        const almItems = (srv.almacenes || []).map((a) => ({
+          codigo: String(a.codigo ?? a.id ?? '').trim(),
+          nombre: a.nombre || a.descripcion || a.codigo || a.id,
+          tipo: a.tipo || 'ALMACEN_FISICO',
+          sucursal_id: a.sucursal_id || null,
+        })).filter((a) => a.codigo);
+        nextAlm[sid] = {
+          status: almItems.length > 0 ? 'loaded' : 'empty',
+          items: almItems,
+          httpStatus: 200,
+          message: almItems.length === 0 ? 'Sin almacenes físicos configurados en EDARSAHUB para este servidor.' : '',
+          source: 'admin-scope-catalog',
+        };
+        relations[sid] = {
+          empresa_ids: Array.isArray(srv.empresa_ids) ? srv.empresa_ids : (srv.empresa_id != null ? [srv.empresa_id] : []),
+          empresas: Array.isArray(srv.empresas) ? srv.empresas : [],
+          grupo_id: srv.grupo_id ?? null,
+          grupo_nombre: srv.grupo_nombre ?? null,
+          corporativo_id: srv.corporativo_id ?? null,
+          corporativo_nombre: srv.corporativo_nombre ?? null,
+        };
+      }
+      setSucursalesCatalog((prev) => ({ ...prev, ...nextSuc }));
+      setAlmacenesCatalog((prev) => ({ ...prev, ...nextAlm }));
+      setScopeCatalogMeta({
+        source: 'canonical',
+        status: 'loaded',
+        httpStatus: 200,
+        errorMessage: '',
+        grupos: Array.isArray(data.grupos) ? data.grupos : [],
+        corporativos: Array.isArray(data.corporativos) ? data.corporativos : [],
+        empresas: Array.isArray(data.empresas) ? data.empresas : [],
+        serverRelations: relations,
+      });
+      return true;
+    } catch (error) {
+      const httpStatus = error?.response?.status || null;
+      if (httpStatus === 401 || httpStatus === 403) {
+        // Fail-closed: nunca evadir denegación RBAC con fallback
+        setScopeCatalogMeta((prev) => ({
+          ...prev,
+          source: 'canonical',
+          status: 'unauthorized',
+          httpStatus,
+          errorMessage: extractApiErrorDetail(error, 'Sin autorización RBAC para consultar el catálogo de alcance asignable.'),
+        }));
+        return false;
+      }
+      if (httpStatus === 404 || forceLegacyFallback) {
+        setScopeCatalogMeta((prev) => ({
+          ...prev,
+          source: 'legacy',
+          status: 'loaded',
+          httpStatus: httpStatus || 404,
+          errorMessage: '',
+        }));
+        for (const server of servers) {
+          loadSucursalesForServer(server.id, { force: true });
+          loadAlmacenesForServer(server.id, { force: true });
+          loadDepartamentosForServer(server.id, { force: true });
+        }
+        return true;
+      }
+      setScopeCatalogMeta((prev) => ({
+        ...prev,
+        source: 'canonical',
+        status: 'error',
+        httpStatus,
+        errorMessage: extractApiErrorDetail(error, 'Error al cargar el catálogo de alcance asignable.'),
+      }));
+      return false;
     }
   };
 
@@ -599,85 +939,467 @@ const Usuarios = () => {
 
   const openPermissionsDialog = async (user) => {
     logger.log('Abriendo permisos para:', user.name);
-    setSelectedUser(user);
-    setPermissionsData({
+    const normalized = normalizeScopeSnapshot({
       allowed_servers: user.allowed_servers || [],
       allowed_sucursales: user.allowed_sucursales || {},
-      allowed_warehouses: user.allowed_warehouses || {}
+      allowed_warehouses: user.allowed_warehouses || {},
     });
-
-    // Abrir el diálogo primero
+    setSelectedUser(user);
+    setPermissionsData(normalized);
+    setPermissionsInitialSnapshot(normalized);
+    setPermissionsSaveError('');
+    setConfirmPermissionsSave(false);
+    setPermissionsSearch('');
     setPermissionsDialogOpen(true);
 
-    // Luego cargar sucursales y departamentos en background
-    for (const server of servers) {
-      loadSucursalesForServer(server.id);
-      loadDepartamentosForServer(server.id);
+    await loadAdminScopeCatalog();
+  };
+
+  const getUnverifiedSelectedCatalogs = useCallback(() => {
+    const issues = [];
+    if (scopeCatalogMeta.status === 'loading' || scopeCatalogMeta.status === 'error' || scopeCatalogMeta.status === 'unauthorized') {
+      issues.push({
+        serverId: '__catalog__',
+        serverName: 'Catálogo de alcance asignable',
+        resource: 'catálogo',
+        status: scopeCatalogMeta.status,
+        message: scopeCatalogMeta.errorMessage || 'Catálogo aún no verificado.',
+      });
     }
+    for (const srvId of (permissionsData.allowed_servers || [])) {
+      const srvObj = servers.find((s) => String(s.id).toLowerCase() === String(srvId).toLowerCase());
+      const srvName = srvObj?.name || srvId;
+      const sucState = sucursalesCatalog[srvObj?.id || srvId];
+      const almState = almacenesCatalog[srvObj?.id || srvId];
+      if (sucState && ['loading', 'error', 'unauthorized'].includes(sucState.status)) {
+        issues.push({
+          serverId: srvObj?.id || srvId,
+          serverName: srvName,
+          resource: 'sucursales',
+          status: sucState.status,
+          message: sucState.message || 'Catálogo de sucursales no verificado.',
+        });
+      }
+      if (almState && ['loading', 'error', 'unauthorized'].includes(almState.status)) {
+        issues.push({
+          serverId: srvObj?.id || srvId,
+          serverName: srvName,
+          resource: 'almacenes',
+          status: almState.status,
+          message: almState.message || 'Catálogo de almacenes no verificado.',
+        });
+      }
+    }
+    return issues;
+  }, [permissionsData.allowed_servers, servers, sucursalesCatalog, almacenesCatalog, scopeCatalogMeta]);
+
+  const retryFailedCatalogs = async () => {
+    setPermissionsSaveError('');
+    if (scopeCatalogMeta.source === 'canonical' && scopeCatalogMeta.status !== 'loaded') {
+      await loadAdminScopeCatalog();
+      return;
+    }
+    const targetServers = servers.filter((srv) => {
+      const sucSt = sucursalesCatalog[srv.id]?.status;
+      const almSt = almacenesCatalog[srv.id]?.status;
+      return !sucSt || ['error', 'unauthorized'].includes(sucSt) || !almSt || ['error', 'unauthorized'].includes(almSt);
+    });
+    await Promise.all(
+      targetServers.map(async (srv) => {
+        await Promise.all([
+          loadSucursalesForServer(srv.id, { force: true }),
+          loadAlmacenesForServer(srv.id, { force: true }),
+        ]);
+      })
+    );
+  };
+
+  const buildSanitizedPermissionsPayload = () => {
+    const clean = normalizeScopeSnapshot(permissionsData);
+    const activeServerKeys = new Set(clean.allowed_servers.map((id) => id.toLowerCase()));
+    const filteredSuc = {};
+    for (const [srvId, list] of Object.entries(clean.allowed_sucursales)) {
+      if (activeServerKeys.has(srvId.toLowerCase()) && list.length > 0) {
+        filteredSuc[srvId] = list;
+      }
+    }
+    const filteredWh = {};
+    for (const [srvId, list] of Object.entries(clean.allowed_warehouses)) {
+      if (activeServerKeys.has(srvId.toLowerCase()) && list.length > 0) {
+        filteredWh[srvId] = list;
+      }
+    }
+    return {
+      allowed_servers: clean.allowed_servers,
+      allowed_sucursales: filteredSuc,
+      allowed_warehouses: filteredWh,
+    };
+  };
+
+  const computePermissionsDiff = useCallback(() => {
+    const before = normalizeScopeSnapshot(permissionsInitialSnapshot);
+    const after = normalizeScopeSnapshot(permissionsData);
+    const beforeSrv = new Set(before.allowed_servers.map((x) => x.toLowerCase()));
+    const afterSrv = new Set(after.allowed_servers.map((x) => x.toLowerCase()));
+    const serversAdded = after.allowed_servers.filter((x) => !beforeSrv.has(x.toLowerCase())).length;
+    const serversRemoved = before.allowed_servers.filter((x) => !afterSrv.has(x.toLowerCase())).length;
+
+    const flattenMap = (m) => {
+      const s = new Set();
+      for (const [k, vals] of Object.entries(m || {})) {
+        for (const v of (vals || [])) s.add(`${k.toLowerCase()}::${String(v).toLowerCase()}`);
+      }
+      return s;
+    };
+    const bSuc = flattenMap(before.allowed_sucursales);
+    const aSuc = flattenMap(after.allowed_sucursales);
+    const bWh = flattenMap(before.allowed_warehouses);
+    const aWh = flattenMap(after.allowed_warehouses);
+
+    const sucursalesAdded = [...aSuc].filter((x) => !bSuc.has(x)).length;
+    const sucursalesRemoved = [...bSuc].filter((x) => !aSuc.has(x)).length;
+    const almacenesAdded = [...aWh].filter((x) => !bWh.has(x)).length;
+    const almacenesRemoved = [...bWh].filter((x) => !aWh.has(x)).length;
+    const hasChanges = (serversAdded + serversRemoved + sucursalesAdded + sucursalesRemoved + almacenesAdded + almacenesRemoved) > 0;
+    return {
+      serversAdded,
+      serversRemoved,
+      sucursalesAdded,
+      sucursalesRemoved,
+      almacenesAdded,
+      almacenesRemoved,
+      hasChanges,
+    };
+  }, [permissionsInitialSnapshot, permissionsData]);
+
+  const requestSavePermissions = () => {
+    if (!selectedUser) return;
+    setPermissionsSaveError('');
+    if (!canEditUser(selectedUser)) {
+      const msg = 'No tiene permiso efectivo para modificar el alcance de este usuario.';
+      setPermissionsSaveError(msg);
+      toast.error(msg);
+      return;
+    }
+    const unverified = getUnverifiedSelectedCatalogs();
+    if (unverified.length > 0) {
+      const msg = `No se puede guardar mientras existan catálogos sin verificar o con error (${unverified.length}). Reintente la carga antes de guardar.`;
+      setPermissionsSaveError(msg);
+      toast.error(msg);
+      return;
+    }
+    setConfirmPermissionsSave(true);
   };
 
   const savePermissions = async () => {
     if (!selectedUser) return;
+    setPermissionsSaveError('');
     if (!canEditUser(selectedUser)) {
-      toast.error('No tiene permiso efectivo para modificar alcance de este usuario');
+      const msg = 'No tiene permiso efectivo para modificar el alcance de este usuario.';
+      setPermissionsSaveError(msg);
+      toast.error(msg);
       return;
     }
+    const unverified = getUnverifiedSelectedCatalogs();
+    if (unverified.length > 0) {
+      const msg = `Guardado bloqueado (fail-closed): ${unverified.length} catálogo(s) de servidores seleccionados no están verificados.`;
+      setPermissionsSaveError(msg);
+      toast.error(msg);
+      return;
+    }
+
+    const targetUserId = selectedUser.public_uuid || selectedUser.PublicUUID || selectedUser.id;
+    const payload = buildSanitizedPermissionsPayload();
+    setSavingPermissions(true);
     try {
-      await api.put(`/users/${selectedUser.id}/permissions`, permissionsData);
-      toast.success('Permisos guardados correctamente');
+      await api.put(`/users/${targetUserId}/permissions`, payload);
+      const totalSuc = Object.values(payload.allowed_sucursales).reduce((acc, l) => acc + l.length, 0);
+      const totalWh = Object.values(payload.allowed_warehouses).reduce((acc, l) => acc + l.length, 0);
+      toast.success(
+        `Permisos guardados: ${payload.allowed_servers.length} servidor(es), ${totalSuc} sucursal(es), ${totalWh} almacén(es).`
+      );
+      setConfirmPermissionsSave(false);
       setPermissionsDialogOpen(false);
-      loadUsers();
+      await loadUsers();
     } catch (error) {
-      toast.error('Error al guardar permisos');
+      const message = formatPermissionsSaveError(error);
+      setPermissionsSaveError(message);
+      toast.error(message);
+    } finally {
+      setSavingPermissions(false);
     }
   };
 
   const toggleServer = (serverId) => {
-    const current = [...permissionsData.allowed_servers];
-    const idx = current.indexOf(serverId);
-    if (idx > -1) {
-      current.splice(idx, 1);
-      // También quitar sucursales y almacenes de ese servidor
-      const newSuc = { ...permissionsData.allowed_sucursales };
-      const newWh = { ...permissionsData.allowed_warehouses };
-      delete newSuc[serverId];
-      delete newWh[serverId];
-      setPermissionsData({ ...permissionsData, allowed_servers: current, allowed_sucursales: newSuc, allowed_warehouses: newWh });
-    } else {
-      current.push(serverId);
-      setPermissionsData({ ...permissionsData, allowed_servers: current });
-    }
+    setConfirmPermissionsSave(false);
+    setPermissionsData((prev) => {
+      const exists = isServerIdSelected(prev.allowed_servers, serverId);
+      if (exists) {
+        const nextServers = prev.allowed_servers.filter((id) => String(id).toLowerCase() !== String(serverId).toLowerCase());
+        const newSuc = { ...prev.allowed_sucursales };
+        const newWh = { ...prev.allowed_warehouses };
+        const sucKey = getServerMapKey(newSuc, serverId);
+        const whKey = getServerMapKey(newWh, serverId);
+        if (sucKey) delete newSuc[sucKey];
+        if (whKey) delete newWh[whKey];
+        return { ...prev, allowed_servers: nextServers, allowed_sucursales: newSuc, allowed_warehouses: newWh };
+      }
+      return { ...prev, allowed_servers: [...prev.allowed_servers, serverId] };
+    });
   };
 
   const toggleSucursal = (serverId, sucursalId) => {
-    const currentList = permissionsData.allowed_sucursales[serverId] || [];
-    const idx = currentList.indexOf(sucursalId);
-    let newList;
-    if (idx > -1) {
-      newList = currentList.filter(s => s !== sucursalId);
-    } else {
-      newList = [...currentList, sucursalId];
-    }
-    setPermissionsData({
-      ...permissionsData,
-      allowed_sucursales: { ...permissionsData.allowed_sucursales, [serverId]: newList }
+    setConfirmPermissionsSave(false);
+    setPermissionsData((prev) => {
+      const key = getServerMapKey(prev.allowed_sucursales, serverId) || serverId;
+      const currentList = prev.allowed_sucursales[key] || [];
+      const exists = currentList.includes(sucursalId);
+      const newList = exists ? currentList.filter((s) => s !== sucursalId) : [...currentList, sucursalId];
+      const nextServers = isServerIdSelected(prev.allowed_servers, serverId)
+        ? prev.allowed_servers
+        : [...prev.allowed_servers, serverId];
+      return {
+        ...prev,
+        allowed_servers: nextServers,
+        allowed_sucursales: { ...prev.allowed_sucursales, [key]: newList },
+      };
     });
   };
 
-  const toggleDepartamento = (serverId, codigo) => {
-    const currentList = permissionsData.allowed_warehouses[serverId] || [];
-    const idx = currentList.indexOf(codigo);
-    let newList;
-    if (idx > -1) {
-      newList = currentList.filter(d => d !== codigo);
-    } else {
-      newList = [...currentList, codigo];
-    }
-    setPermissionsData({
-      ...permissionsData,
-      allowed_warehouses: { ...permissionsData.allowed_warehouses, [serverId]: newList }
+  const toggleAlmacen = (serverId, codigo) => {
+    setConfirmPermissionsSave(false);
+    setPermissionsData((prev) => {
+      const key = getServerMapKey(prev.allowed_warehouses, serverId) || serverId;
+      const currentList = prev.allowed_warehouses[key] || [];
+      const exists = currentList.includes(codigo);
+      const newList = exists ? currentList.filter((d) => d !== codigo) : [...currentList, codigo];
+      const nextServers = isServerIdSelected(prev.allowed_servers, serverId)
+        ? prev.allowed_servers
+        : [...prev.allowed_servers, serverId];
+      return {
+        ...prev,
+        allowed_servers: nextServers,
+        allowed_warehouses: { ...prev.allowed_warehouses, [key]: newList },
+      };
     });
   };
+
+  // ============= RESOLUCIÓN CANÓNICA DE 4 VISTAS Y SELECCIÓN MASIVA =============
+  const serverHierarchyMap = useMemo(() => {
+    const empresaById = new Map();
+    for (const emp of (scopeCatalogMeta.empresas || [])) {
+      if (emp?.id != null) empresaById.set(Number(emp.id), emp);
+    }
+    for (const emp of (estructuraData?.empresas || [])) {
+      if (emp?.id != null && !empresaById.has(Number(emp.id))) {
+        empresaById.set(Number(emp.id), {
+          id: Number(emp.id),
+          codigo: emp.codigo || '',
+          nombre: emp.nombre || `Empresa ${emp.id}`,
+        });
+      }
+    }
+
+    const mappedEmpresasByServer = new Map();
+    for (const m of (mapeoData?.mapeos || [])) {
+      const sid = String(m?.server_id || '').toLowerCase();
+      if (!sid || m?.empresa_id == null) continue;
+      if (!mappedEmpresasByServer.has(sid)) mappedEmpresasByServer.set(sid, new Set());
+      mappedEmpresasByServer.get(sid).add(Number(m.empresa_id));
+    }
+
+    const out = {};
+    for (const srv of servers) {
+      const sid = String(srv.id || '').trim();
+      const sidLow = sid.toLowerCase();
+      const canonicalRel = scopeCatalogMeta.serverRelations?.[sid] || null;
+      const empIdSet = new Set();
+      if (srv.EmpresaID != null) empIdSet.add(Number(srv.EmpresaID));
+      if (srv.empresa_id != null) empIdSet.add(Number(srv.empresa_id));
+      for (const eid of (canonicalRel?.empresa_ids || [])) {
+        if (eid != null) empIdSet.add(Number(eid));
+      }
+      for (const eid of (mappedEmpresasByServer.get(sidLow) || [])) {
+        empIdSet.add(Number(eid));
+      }
+      const empresas = Array.from(empIdSet).map((eid) => {
+        const meta = empresaById.get(eid) || (canonicalRel?.empresas || []).find((e) => Number(e.id) === eid);
+        return {
+          id: eid,
+          codigo: meta?.codigo || String(eid),
+          nombre: meta?.nombre || `Empresa #${eid}`,
+        };
+      });
+      // Grupo y Corporativo son entidades distintas; nunca inventar jerarquías ni duplicar Empresa.
+      out[sid] = {
+        empresas,
+        grupo: canonicalRel?.grupo_id != null
+          ? { id: String(canonicalRel.grupo_id), nombre: canonicalRel.grupo_nombre || `Grupo ${canonicalRel.grupo_id}` }
+          : null,
+        corporativo: canonicalRel?.corporativo_id != null
+          ? { id: String(canonicalRel.corporativo_id), nombre: canonicalRel.corporativo_nombre || `Corporativo ${canonicalRel.corporativo_id}` }
+          : null,
+      };
+    }
+    return out;
+  }, [servers, scopeCatalogMeta, estructuraData, mapeoData]);
+
+  const filteredPermissionServers = useMemo(() => {
+    const q = permissionsSearch.trim().toLowerCase();
+    if (!q) return servers;
+    return servers.filter((srv) => {
+      const rel = serverHierarchyMap[srv.id] || {};
+      const sucItems = sucursalesCatalog[srv.id]?.items || [];
+      const almItems = almacenesCatalog[srv.id]?.items || [];
+      return (
+        String(srv.name || '').toLowerCase().includes(q) ||
+        String(srv.system_type || '').toLowerCase().includes(q) ||
+        (rel.empresas || []).some((e) => String(e.nombre || '').toLowerCase().includes(q) || String(e.codigo || '').toLowerCase().includes(q)) ||
+        String(rel.grupo?.nombre || '').toLowerCase().includes(q) ||
+        String(rel.corporativo?.nombre || '').toLowerCase().includes(q) ||
+        sucItems.some((s) => String(s.nombre || '').toLowerCase().includes(q) || String(s.id || '').toLowerCase().includes(q)) ||
+        almItems.some((a) => String(a.nombre || '').toLowerCase().includes(q) || String(a.codigo || '').toLowerCase().includes(q))
+      );
+    });
+  }, [servers, permissionsSearch, serverHierarchyMap, sucursalesCatalog, almacenesCatalog]);
+
+  const permissionViewGroups = useMemo(() => {
+    const list = filteredPermissionServers;
+    if (permissionsViewMode === 'servidor') {
+      return list.map((srv) => ({
+        key: `srv:${srv.id}`,
+        kind: 'servidor',
+        title: srv.name,
+        subtitle: srv.system_type || 'Servidor',
+        isCanonicalEntity: true,
+        servers: [srv],
+      }));
+    }
+
+    const bucketMap = new Map();
+    const pushBucket = (key, meta, srv) => {
+      if (!bucketMap.has(key)) {
+        bucketMap.set(key, { ...meta, servers: [] });
+      }
+      const bucket = bucketMap.get(key);
+      if (!bucket.servers.some((x) => x.id === srv.id)) {
+        bucket.servers.push(srv);
+      }
+    };
+
+    for (const srv of list) {
+      const rel = serverHierarchyMap[srv.id] || { empresas: [], grupo: null, corporativo: null };
+      if (permissionsViewMode === 'grupo') {
+        if (rel.grupo) {
+          pushBucket(`grupo:${rel.grupo.id}`, { key: `grupo:${rel.grupo.id}`, kind: 'grupo', title: rel.grupo.nombre, subtitle: 'Grupo canónico', isCanonicalEntity: true }, srv);
+        } else {
+          pushBucket('grupo:__unassigned__', { key: 'grupo:__unassigned__', kind: 'grupo', title: 'Sin grupo canónico asignado', subtitle: 'No se inventan grupos inexistentes en SQL', isCanonicalEntity: false }, srv);
+        }
+      } else if (permissionsViewMode === 'corporativo') {
+        if (rel.corporativo) {
+          pushBucket(`corp:${rel.corporativo.id}`, { key: `corp:${rel.corporativo.id}`, kind: 'corporativo', title: rel.corporativo.nombre, subtitle: 'Corporativo canónico', isCanonicalEntity: true }, srv);
+        } else {
+          pushBucket('corp:__unassigned__', { key: 'corp:__unassigned__', kind: 'corporativo', title: 'Sin corporativo canónico asignado', subtitle: 'Entidad Corporativo independiente de Grupo; sin jerarquías sintéticas', isCanonicalEntity: false }, srv);
+        }
+      } else if (permissionsViewMode === 'empresa') {
+        if (rel.empresas && rel.empresas.length > 0) {
+          for (const emp of rel.empresas) {
+            pushBucket(`emp:${emp.id}`, { key: `emp:${emp.id}`, kind: 'empresa', title: emp.nombre, subtitle: `Empresa · ${emp.codigo}`, isCanonicalEntity: true }, srv);
+          }
+        } else {
+          pushBucket('emp:__unassigned__', { key: 'emp:__unassigned__', kind: 'empresa', title: 'Sin empresa asignada', subtitle: 'Servidores técnicos o compartidos sin EmpresaID directo', isCanonicalEntity: false }, srv);
+        }
+      }
+    }
+    return Array.from(bucketMap.values());
+  }, [filteredPermissionServers, permissionsViewMode, serverHierarchyMap]);
+
+  const isServerEligibleForBulk = useCallback((serverId) => {
+    if (scopeCatalogMeta.status === 'unauthorized' || scopeCatalogMeta.status === 'error') return false;
+    const sucSt = sucursalesCatalog[serverId]?.status;
+    const almSt = almacenesCatalog[serverId]?.status;
+    return sucSt !== 'unauthorized' && almSt !== 'unauthorized';
+  }, [scopeCatalogMeta.status, sucursalesCatalog, almacenesCatalog]);
+
+  const bulkSetScopeForServers = (targetServers, { selectServers, selectSucursales, selectAlmacenes }) => {
+    setConfirmPermissionsSave(false);
+    const eligible = targetServers.filter((srv) => isServerEligibleForBulk(srv.id));
+    setPermissionsData((prev) => {
+      const nextServers = [...prev.allowed_servers];
+      const nextSuc = { ...prev.allowed_sucursales };
+      const nextWh = { ...prev.allowed_warehouses };
+
+      for (const srv of eligible) {
+        const sid = srv.id;
+        const already = isServerIdSelected(nextServers, sid);
+
+        if (selectServers === true && !already) {
+          nextServers.push(sid);
+        } else if (selectServers === false && already) {
+          const idx = nextServers.findIndex((id) => String(id).toLowerCase() === String(sid).toLowerCase());
+          if (idx > -1) nextServers.splice(idx, 1);
+          const sKey = getServerMapKey(nextSuc, sid);
+          const wKey = getServerMapKey(nextWh, sid);
+          if (sKey) delete nextSuc[sKey];
+          if (wKey) delete nextWh[wKey];
+          continue;
+        }
+
+        if (selectSucursales !== undefined) {
+          const sucEntry = sucursalesCatalog[sid];
+          if (sucEntry?.status === 'loaded') {
+            const sKey = getServerMapKey(nextSuc, sid) || sid;
+            if (selectSucursales) {
+              if (!isServerIdSelected(nextServers, sid)) nextServers.push(sid);
+              nextSuc[sKey] = sucEntry.items.map((x) => x.id);
+            } else {
+              nextSuc[sKey] = [];
+            }
+          }
+        }
+
+        if (selectAlmacenes !== undefined) {
+          const almEntry = almacenesCatalog[sid];
+          if (almEntry?.status === 'loaded') {
+            const wKey = getServerMapKey(nextWh, sid) || sid;
+            if (selectAlmacenes) {
+              if (!isServerIdSelected(nextServers, sid)) nextServers.push(sid);
+              nextWh[wKey] = almEntry.items.map((x) => x.codigo);
+            } else {
+              nextWh[wKey] = [];
+            }
+          }
+        }
+      }
+
+      return {
+        allowed_servers: nextServers,
+        allowed_sucursales: nextSuc,
+        allowed_warehouses: nextWh,
+      };
+    });
+  };
+
+  const permissionsCounts = useMemo(() => {
+    const eligibleServers = servers.filter((srv) => isServerEligibleForBulk(srv.id));
+    let eligibleSuc = 0;
+    let eligibleAlm = 0;
+    for (const srv of eligibleServers) {
+      if (sucursalesCatalog[srv.id]?.status === 'loaded') eligibleSuc += sucursalesCatalog[srv.id].items.length;
+      if (almacenesCatalog[srv.id]?.status === 'loaded') eligibleAlm += almacenesCatalog[srv.id].items.length;
+    }
+    const selectedServers = permissionsData.allowed_servers.length;
+    const selectedSuc = Object.values(permissionsData.allowed_sucursales || {}).reduce((a, l) => a + (Array.isArray(l) ? l.length : 0), 0);
+    const selectedAlm = Object.values(permissionsData.allowed_warehouses || {}).reduce((a, l) => a + (Array.isArray(l) ? l.length : 0), 0);
+    return {
+      selectedServers,
+      eligibleServers: eligibleServers.length,
+      selectedSuc,
+      eligibleSuc,
+      selectedAlm,
+      eligibleAlm,
+    };
+  }, [servers, sucursalesCatalog, almacenesCatalog, permissionsData, isServerEligibleForBulk]);
 
   const resetForm = () => {
     setFormData({
@@ -1840,99 +2562,514 @@ const Usuarios = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Dialog para permisos */}
-      <Dialog open={permissionsDialogOpen} onOpenChange={setPermissionsDialogOpen}>
-        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+      {/* Dialog para permisos de alcance operativo (P0) */}
+      <Dialog
+        open={permissionsDialogOpen}
+        onOpenChange={(open) => {
+          setPermissionsDialogOpen(open);
+          if (!open) {
+            setConfirmPermissionsSave(false);
+            setPermissionsSaveError('');
+          }
+        }}
+      >
+        <DialogContent className="max-w-4xl max-h-[88vh] overflow-y-auto" data-testid="permissions-scope-dialog">
           <DialogHeader>
-            <DialogTitle>Permisos de {selectedUser?.name}</DialogTitle>
-            <DialogDescription>Configura los servidores, sucursales y almacenes que puede ver este usuario</DialogDescription>
+            <DialogTitle className="flex items-center gap-2">
+              <Shield className="h-5 w-5 text-zinc-700" />
+              Alcance Operativo de {selectedUser?.name}
+            </DialogTitle>
+            <DialogDescription>
+              Asigna servidores, sucursales y almacenes físicos de Inventarios dentro de tu alcance RBAC autorizado.
+              <span className="block text-xs text-zinc-500 mt-1" data-testid="permissions-user-traceability">
+                UsuarioID: {selectedUser?.usuario_id ?? selectedUser?.UsuarioID ?? selectedUser?.id ?? 'N/A'}
+                {' · '}
+                PublicUUID: {selectedUser?.public_uuid || selectedUser?.PublicUUID || 'No disponible'}
+                {' · '}
+                Rol: {selectedUser?.role || 'N/A'}
+              </span>
+            </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-6 py-4">
-            {servers.length === 0 ? (
-              <p className="text-zinc-500">No hay servidores configurados</p>
-            ) : (
-              servers.map((server) => {
-                const isServerSelected = permissionsData.allowed_servers.includes(server.id);
-                const serverSucursales = sucursalesMap[server.id] || [];
-                const serverDepartamentos = departamentosMap[server.id] || [];
+          {/* Barra de conteos y aviso de Inventarios */}
+          <div className="space-y-3 border-b pb-3">
+            <div className="grid grid-cols-3 gap-2 text-xs" data-testid="permissions-counts-bar">
+              <div className="bg-zinc-50 border rounded p-2">
+                <span className="text-zinc-500 block">Servidores</span>
+                <span className="font-semibold text-zinc-900">
+                  {permissionsCounts.selectedServers} / {permissionsCounts.eligibleServers} elegibles
+                </span>
+              </div>
+              <div className="bg-purple-50 border border-purple-100 rounded p-2">
+                <span className="text-purple-600 block">Sucursales</span>
+                <span className="font-semibold text-purple-900">
+                  {permissionsCounts.selectedSuc} / {permissionsCounts.eligibleSuc} elegibles
+                </span>
+              </div>
+              <div className="bg-blue-50 border border-blue-100 rounded p-2">
+                <span className="text-blue-600 block">Almacenes (Inventarios)</span>
+                <span className="font-semibold text-blue-900">
+                  {permissionsCounts.selectedAlm} / {permissionsCounts.eligibleAlm} elegibles
+                </span>
+              </div>
+            </div>
 
-                return (
-                  <div key={server.id} className="border rounded-lg p-4">
-                    <div className="flex items-center gap-3 mb-3">
-                      <Checkbox
-                        id={`srv-${server.id}`}
-                        checked={isServerSelected}
-                        onCheckedChange={() => toggleServer(server.id)}
-                      />
-                      <label htmlFor={`srv-${server.id}`} className="cursor-pointer flex items-center gap-2 font-medium">
-                        <Server className="h-4 w-4" />
-                        {server.name}
-                        <Badge variant="outline" className="text-xs">{server.system_type}</Badge>
-                      </label>
-                    </div>
+            <div className="flex items-start gap-2 bg-sky-50 border border-sky-200 rounded p-2 text-xs text-sky-800" data-testid="inventarios-scope-notice">
+              <Info className="h-4 w-4 shrink-0 mt-0.5" />
+              <span>
+                Los almacenes asignados aplican al alcance de visibilidad en Inventarios (<code>Usuario_AlmacenesAsignacion</code>).
+                Seleccionar un almacén no genera movimientos de inventario ni altera existencias.
+              </span>
+            </div>
 
-                    {isServerSelected && (
-                      <div className="ml-6 space-y-4">
-                        {/* Sucursales */}
-                        {serverSucursales.length > 0 && (
-                          <div className="bg-purple-50 p-3 rounded">
-                            <div className="flex items-center gap-2 mb-2 text-sm font-medium text-purple-700">
-                              <Building2 className="h-4 w-4" />
-                              Sucursales (vacío = todas)
-                            </div>
-                            <div className="grid grid-cols-2 md:grid-cols-3 gap-2 max-h-32 overflow-y-auto">
-                              {serverSucursales.map((suc) => (
-                                <div key={suc.id} className="flex items-center gap-2">
-                                  <Checkbox
-                                    id={`suc-${server.id}-${suc.id}`}
-                                    checked={(permissionsData.allowed_sucursales[server.id] || []).includes(suc.id)}
-                                    onCheckedChange={() => toggleSucursal(server.id, suc.id)}
-                                  />
-                                  <label htmlFor={`suc-${server.id}-${suc.id}`} className="text-xs cursor-pointer">
-                                    {suc.nombre || suc.id}
-                                  </label>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
+            {/* 4 vistas independientes: Grupo != Corporativo != Empresa != Servidor */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-1" role="tablist" aria-label="Vistas de alcance operativo">
+                {[
+                  { id: 'grupo', label: 'Ver por Grupo', icon: FolderTree },
+                  { id: 'corporativo', label: 'Ver por Corporativo', icon: Briefcase },
+                  { id: 'empresa', label: 'Ver por Empresa', icon: Building2 },
+                  { id: 'servidor', label: 'Ver por Servidor', icon: Server },
+                ].map(({ id, label, icon: ViewIcon }) => (
+                  <Button
+                    key={id}
+                    type="button"
+                    size="sm"
+                    variant={permissionsViewMode === id ? 'default' : 'outline'}
+                    onClick={() => setPermissionsViewMode(id)}
+                    data-testid={`permissions-view-${id}`}
+                    className="text-xs h-8"
+                  >
+                    <ViewIcon className="h-3.5 w-3.5 mr-1" />
+                    {label}
+                  </Button>
+                ))}
+              </div>
+              <div className="relative min-w-[200px] flex-1 max-w-xs">
+                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400" />
+                <Input
+                  value={permissionsSearch}
+                  onChange={(e) => setPermissionsSearch(e.target.value)}
+                  placeholder="Filtrar servidor, sucursal o almacén..."
+                  className="pl-8 h-8 text-xs"
+                  data-testid="permissions-search-input"
+                />
+              </div>
+            </div>
 
-                        {/* Departamentos/Almacenes */}
-                        {serverDepartamentos.length > 0 && (
-                          <div className="bg-blue-50 p-3 rounded">
-                            <div className="flex items-center gap-2 mb-2 text-sm font-medium text-blue-700">
-                              <Warehouse className="h-4 w-4" />
-                              Departamentos (vacío = todos)
-                            </div>
-                            <div className="grid grid-cols-2 md:grid-cols-3 gap-2 max-h-32 overflow-y-auto">
-                              {serverDepartamentos.map((dep) => (
-                                <div key={dep.codigo} className="flex items-center gap-2">
-                                  <Checkbox
-                                    id={`dep-${server.id}-${dep.codigo}`}
-                                    checked={(permissionsData.allowed_warehouses[server.id] || []).includes(dep.codigo)}
-                                    onCheckedChange={() => toggleDepartamento(server.id, dep.codigo)}
-                                  />
-                                  <label htmlFor={`dep-${server.id}-${dep.codigo}`} className="text-xs cursor-pointer">
-                                    {dep.descripcion || dep.codigo}
-                                  </label>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    )}
+            {/* Selección masiva respetando alcance RBAC */}
+            <div className="flex flex-wrap items-center gap-1.5 bg-zinc-50 border rounded p-2" data-testid="permissions-bulk-toolbar">
+              <span className="text-xs font-medium text-zinc-600 mr-1">Selección masiva (elegibles):</span>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-7 text-xs"
+                onClick={() => bulkSetScopeForServers(filteredPermissionServers, { selectServers: true, selectSucursales: true, selectAlmacenes: true })}
+                data-testid="bulk-select-all"
+              >
+                Todo elegible
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-7 text-xs"
+                onClick={() => bulkSetScopeForServers(filteredPermissionServers, { selectServers: false })}
+                data-testid="bulk-deselect-all"
+              >
+                Limpiar todo
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-7 text-xs"
+                onClick={() => bulkSetScopeForServers(filteredPermissionServers, { selectServers: true })}
+                data-testid="bulk-select-servers"
+              >
+                Todos los servidores
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-7 text-xs"
+                onClick={() => bulkSetScopeForServers(filteredPermissionServers, { selectSucursales: true })}
+                data-testid="bulk-select-sucursales"
+              >
+                Todas las sucursales
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-7 text-xs"
+                onClick={() => bulkSetScopeForServers(filteredPermissionServers, { selectAlmacenes: true })}
+                data-testid="bulk-select-almacenes"
+              >
+                Todos los almacenes
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="h-7 text-xs ml-auto"
+                onClick={retryFailedCatalogs}
+                data-testid="retry-all-catalogs-button"
+              >
+                <RotateCcw className="h-3.5 w-3.5 mr-1" />
+                Reintentar catálogos
+              </Button>
+            </div>
+
+            {/* Alerta explícita de error o falta de autorización del catálogo principal */}
+            {scopeCatalogMeta.status === 'unauthorized' && (
+              <div className="flex items-start gap-2 bg-red-50 border border-red-200 rounded p-3 text-xs text-red-800" data-testid="scope-catalog-unauthorized">
+                <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" />
+                <div className="flex-1">
+                  <p className="font-semibold">Sin autorización para consultar el catálogo de alcance</p>
+                  <p>{scopeCatalogMeta.errorMessage}</p>
+                </div>
+              </div>
+            )}
+
+            {scopeCatalogMeta.status === 'error' && (
+              <div className="flex items-start justify-between gap-2 bg-amber-50 border border-amber-200 rounded p-3 text-xs text-amber-900" data-testid="scope-catalog-error">
+                <div className="flex items-start gap-2">
+                  <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-semibold">Error HTTP al cargar el catálogo de alcance</p>
+                    <p>{scopeCatalogMeta.errorMessage}</p>
                   </div>
-                );
-              })
+                </div>
+                <Button type="button" size="sm" variant="outline" className="h-7 text-xs" onClick={() => loadAdminScopeCatalog()}>
+                  Reintentar
+                </Button>
+              </div>
+            )}
+
+            {permissionsSaveError && (
+              <div className="flex items-start gap-2 bg-red-50 border border-red-200 rounded p-3 text-xs text-red-800" data-testid="permissions-save-error">
+                <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                <span>{permissionsSaveError}</span>
+              </div>
             )}
           </div>
 
+          <div className="space-y-4 py-2">
+            {servers.length === 0 ? (
+              <p className="text-zinc-500 text-sm">No hay servidores configurados en EDARSAHUB.</p>
+            ) : permissionViewGroups.length === 0 ? (
+              <p className="text-zinc-500 text-sm">Ningún servidor coincide con el filtro actual.</p>
+            ) : (
+              permissionViewGroups.map((group) => (
+                <div key={group.key} className="border rounded-lg p-3 space-y-3 bg-white" data-testid={`permission-group-${group.kind}`}>
+                  {permissionsViewMode !== 'servidor' && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
+                      <div>
+                        <p className="text-sm font-semibold text-zinc-800 flex items-center gap-2">
+                          {group.title}
+                          <Badge variant="outline" className="text-[11px]">{group.servers.length} servidor(es)</Badge>
+                        </p>
+                        <p className="text-xs text-zinc-500">{group.subtitle}</p>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className="h-7 text-xs"
+                          onClick={() => bulkSetScopeForServers(group.servers, { selectServers: true, selectSucursales: true, selectAlmacenes: true })}
+                          data-testid={`group-select-all-${group.key}`}
+                        >
+                          Seleccionar todo el bloque
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className="h-7 text-xs"
+                          onClick={() => bulkSetScopeForServers(group.servers, { selectServers: false })}
+                          data-testid={`group-deselect-all-${group.key}`}
+                        >
+                          Deseleccionar bloque
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="space-y-3">
+                    {group.servers.map((server) => {
+                      const isServerSelected = isServerIdSelected(permissionsData.allowed_servers, server.id);
+                      const selectedSucs = getSelectedCodesForServer(permissionsData.allowed_sucursales, server.id);
+                      const selectedAlms = getSelectedCodesForServer(permissionsData.allowed_warehouses, server.id);
+                      const sucEntry = sucursalesCatalog[server.id] || { status: 'idle', items: [], message: '' };
+                      const almEntry = almacenesCatalog[server.id] || { status: 'idle', items: [], message: '' };
+                      const depEntry = departamentosCatalog[server.id] || { status: 'idle', items: [], message: '' };
+                      const rel = serverHierarchyMap[server.id] || { empresas: [] };
+
+                      return (
+                        <div key={`${group.key}-${server.id}`} className="border rounded-lg p-3 bg-zinc-50/40" data-testid={`server-scope-card-${server.id}`}>
+                          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                            <div className="flex items-center gap-3">
+                              <Checkbox
+                                id={`srv-${group.key}-${server.id}`}
+                                checked={isServerSelected}
+                                onCheckedChange={() => toggleServer(server.id)}
+                              />
+                              <label htmlFor={`srv-${group.key}-${server.id}`} className="cursor-pointer flex flex-wrap items-center gap-2 font-medium text-sm">
+                                <Server className="h-4 w-4 text-zinc-600" />
+                                {server.name}
+                                <Badge variant="outline" className="text-xs">{server.system_type}</Badge>
+                                {(rel.empresas || []).map((emp) => (
+                                  <Badge key={emp.id} variant="outline" className="text-[11px] bg-indigo-50 text-indigo-700 border-indigo-200">
+                                    {emp.nombre}
+                                  </Badge>
+                                ))}
+                              </label>
+                            </div>
+                            <div className="flex items-center gap-2 text-xs text-zinc-500">
+                              <span>{selectedSucs.length} suc.</span>
+                              <span>·</span>
+                              <span>{selectedAlms.length} alm.</span>
+                            </div>
+                          </div>
+
+                          {isServerSelected && (
+                            <div className="ml-6 space-y-3 mt-2">
+                              {/* Sucursales con estados explícitos */}
+                              <div className="bg-purple-50/80 border border-purple-100 p-3 rounded" data-testid={`sucursales-panel-${server.id}`}>
+                                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                  <div className="flex items-center gap-2 text-xs font-semibold text-purple-800">
+                                    <Building2 className="h-4 w-4" />
+                                    Sucursales ({selectedSucs.length} / {sucEntry.items.length} seleccionadas)
+                                  </div>
+                                  <div className="flex items-center gap-1.5">
+                                    {sucEntry.status === 'loaded' && (
+                                      <>
+                                        <Button
+                                          type="button"
+                                          size="sm"
+                                          variant="ghost"
+                                          className="h-6 px-2 text-[11px] text-purple-800"
+                                          onClick={() => bulkSetScopeForServers([server], { selectSucursales: true })}
+                                        >
+                                          Todas
+                                        </Button>
+                                        <Button
+                                          type="button"
+                                          size="sm"
+                                          variant="ghost"
+                                          className="h-6 px-2 text-[11px] text-purple-800"
+                                          onClick={() => bulkSetScopeForServers([server], { selectSucursales: false })}
+                                        >
+                                          Ninguna
+                                        </Button>
+                                      </>
+                                    )}
+                                    {(sucEntry.status === 'error' || sucEntry.status === 'unauthorized') && (
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        className="h-6 px-2 text-[11px]"
+                                        onClick={() => loadSucursalesForServer(server.id, { force: true })}
+                                        data-testid={`retry-sucursales-${server.id}`}
+                                      >
+                                        <RotateCcw className="h-3 w-3 mr-1" />
+                                        Reintentar
+                                      </Button>
+                                    )}
+                                  </div>
+                                </div>
+
+                                {sucEntry.status === 'loading' && (
+                                  <p className="text-xs text-purple-700 flex items-center gap-1.5" data-testid={`sucursales-loading-${server.id}`}>
+                                    <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                                    Cargando sucursales desde EDARSAHUB...
+                                  </p>
+                                )}
+                                {sucEntry.status === 'unauthorized' && (
+                                  <p className="text-xs text-red-700 flex items-center gap-1.5" data-testid={`sucursales-unauthorized-${server.id}`}>
+                                    <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
+                                    Sin autorización (HTTP {sucEntry.httpStatus || 403}): {sucEntry.message}
+                                  </p>
+                                )}
+                                {sucEntry.status === 'error' && (
+                                  <p className="text-xs text-amber-800 flex items-center gap-1.5" data-testid={`sucursales-error-${server.id}`}>
+                                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                                    Error HTTP ({sucEntry.httpStatus || 'red'}): {sucEntry.message}
+                                  </p>
+                                )}
+                                {sucEntry.status === 'empty' && (
+                                  <p className="text-xs text-zinc-600" data-testid={`sucursales-empty-${server.id}`}>
+                                    Catálogo vacío: {sucEntry.message}
+                                  </p>
+                                )}
+                                {sucEntry.status === 'loaded' && (
+                                  <div className="grid grid-cols-2 md:grid-cols-3 gap-2 max-h-36 overflow-y-auto">
+                                    {sucEntry.items.map((suc) => (
+                                      <div key={suc.id} className="flex items-center gap-2">
+                                        <Checkbox
+                                          id={`suc-${group.key}-${server.id}-${suc.id}`}
+                                          checked={selectedSucs.includes(suc.id)}
+                                          onCheckedChange={() => toggleSucursal(server.id, suc.id)}
+                                        />
+                                        <label htmlFor={`suc-${group.key}-${server.id}-${suc.id}`} className="text-xs cursor-pointer">
+                                          {suc.nombre || suc.id}
+                                        </label>
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+
+                              {/* Almacenes Físicos (Inventarios) — entidad separada de Departamentos */}
+                              <div className="bg-blue-50/80 border border-blue-100 p-3 rounded" data-testid={`almacenes-panel-${server.id}`}>
+                                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                  <div className="flex items-center gap-2 text-xs font-semibold text-blue-800">
+                                    <Warehouse className="h-4 w-4" />
+                                    Almacenes Físicos · Inventarios ({selectedAlms.length} / {almEntry.items.length} seleccionados)
+                                  </div>
+                                  <div className="flex items-center gap-1.5">
+                                    {almEntry.status === 'loaded' && (
+                                      <>
+                                        <Button
+                                          type="button"
+                                          size="sm"
+                                          variant="ghost"
+                                          className="h-6 px-2 text-[11px] text-blue-800"
+                                          onClick={() => bulkSetScopeForServers([server], { selectAlmacenes: true })}
+                                        >
+                                          Todos
+                                        </Button>
+                                        <Button
+                                          type="button"
+                                          size="sm"
+                                          variant="ghost"
+                                          className="h-6 px-2 text-[11px] text-blue-800"
+                                          onClick={() => bulkSetScopeForServers([server], { selectAlmacenes: false })}
+                                        >
+                                          Ninguno
+                                        </Button>
+                                      </>
+                                    )}
+                                    {(almEntry.status === 'error' || almEntry.status === 'unauthorized') && (
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        className="h-6 px-2 text-[11px]"
+                                        onClick={() => loadAlmacenesForServer(server.id, { force: true })}
+                                        data-testid={`retry-almacenes-${server.id}`}
+                                      >
+                                        <RotateCcw className="h-3 w-3 mr-1" />
+                                        Reintentar
+                                      </Button>
+                                    )}
+                                  </div>
+                                </div>
+
+                                {almEntry.status === 'loading' && (
+                                  <p className="text-xs text-blue-700 flex items-center gap-1.5" data-testid={`almacenes-loading-${server.id}`}>
+                                    <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                                    Cargando almacenes físicos desde EDARSAHUB...
+                                  </p>
+                                )}
+                                {almEntry.status === 'unauthorized' && (
+                                  <p className="text-xs text-red-700 flex items-center gap-1.5" data-testid={`almacenes-unauthorized-${server.id}`}>
+                                    <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
+                                    Sin autorización (HTTP {almEntry.httpStatus || 403}): {almEntry.message}
+                                  </p>
+                                )}
+                                {almEntry.status === 'error' && (
+                                  <p className="text-xs text-amber-800 flex items-center gap-1.5" data-testid={`almacenes-error-${server.id}`}>
+                                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                                    Error HTTP ({almEntry.httpStatus || 'red'}): {almEntry.message}
+                                  </p>
+                                )}
+                                {almEntry.status === 'empty' && (
+                                  <p className="text-xs text-zinc-600" data-testid={`almacenes-empty-${server.id}`}>
+                                    Catálogo vacío: {almEntry.message}
+                                  </p>
+                                )}
+                                {almEntry.status === 'loaded' && (
+                                  <div className="grid grid-cols-2 md:grid-cols-3 gap-2 max-h-36 overflow-y-auto">
+                                    {almEntry.items.map((alm) => (
+                                      <div key={alm.codigo} className="flex items-center gap-2">
+                                        <Checkbox
+                                          id={`alm-${group.key}-${server.id}-${alm.codigo}`}
+                                          checked={selectedAlms.includes(alm.codigo)}
+                                          onCheckedChange={() => toggleAlmacen(server.id, alm.codigo)}
+                                        />
+                                        <label htmlFor={`alm-${group.key}-${server.id}-${alm.codigo}`} className="text-xs cursor-pointer">
+                                          {alm.nombre} <span className="text-zinc-400">({alm.codigo})</span>
+                                        </label>
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+
+                                {depEntry.status === 'loaded' && depEntry.items.length > 0 && (
+                                  <p className="text-[11px] text-zinc-500 mt-2 border-t border-blue-100 pt-1">
+                                    Departamentos informativos ({depEntry.items.length}): entidad separada de almacenes físicos.
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Confirmación explícita de cambios antes de persistir en SQL */}
+          {confirmPermissionsSave && (() => {
+            const diff = computePermissionsDiff();
+            return (
+              <div className="bg-amber-50 border border-amber-300 rounded-lg p-3 text-xs space-y-2" data-testid="permissions-save-confirmation">
+                <p className="font-semibold text-amber-900">
+                  Confirmar actualización de alcance operativo para {selectedUser?.name}
+                </p>
+                <p className="text-amber-800">
+                  Servidores: +{diff.serversAdded} / -{diff.serversRemoved} ·
+                  Sucursales: +{diff.sucursalesAdded} / -{diff.sucursalesRemoved} ·
+                  Almacenes: +{diff.almacenesAdded} / -{diff.almacenesRemoved}
+                  {!diff.hasChanges && ' (sin cambios respecto al estado cargado)'}
+                </p>
+                <div className="flex justify-end gap-2">
+                  <Button type="button" size="sm" variant="outline" onClick={() => setConfirmPermissionsSave(false)} disabled={savingPermissions}>
+                    Revisar
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={savePermissions}
+                    disabled={savingPermissions}
+                    className="bg-zinc-900 text-zinc-50"
+                    data-testid="confirm-save-permissions-button"
+                  >
+                    {savingPermissions ? 'Guardando...' : 'Confirmar y Guardar en SQL'}
+                  </Button>
+                </div>
+              </div>
+            );
+          })()}
+
           <DialogFooter>
-            <Button variant="outline" onClick={() => setPermissionsDialogOpen(false)}>Cancelar</Button>
-            <Button onClick={savePermissions} className="bg-zinc-900 text-zinc-50" data-testid="save-permissions-button">
-              Guardar Permisos
+            <Button variant="outline" onClick={() => setPermissionsDialogOpen(false)} disabled={savingPermissions}>Cancelar</Button>
+            <Button
+              onClick={requestSavePermissions}
+              disabled={savingPermissions}
+              className="bg-zinc-900 text-zinc-50"
+              data-testid="save-permissions-button"
+            >
+              {savingPermissions ? 'Guardando...' : 'Guardar Permisos'}
             </Button>
           </DialogFooter>
         </DialogContent>
