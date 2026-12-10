@@ -1,0 +1,65 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/modules/inventarios/",
+          "backend/modules/compras/schemas.py",
+          "frontend/src/services/localDB.js",
+          "frontend/src/services/syncManager.js",
+          "frontend/src/lib/inventarioSelectorUtils.js",
+          "frontend/src/pages/Reportes.js",
+          "backend/tests/test_inventarios_fisicos_resumable_staging_contract.py"
+        ],
+        "search_terms": [
+          "captura",
+          "conteo",
+          "sesion",
+          "session_id",
+          "barcode",
+          "codigo_barras",
+          "idempotency",
+          "idempotencia",
+          "offline",
+          "cantidad",
+          "confirmar",
+          "ProductosParaCapturaRequest",
+          "inventario_fisico",
+          "folio_inventario",
+          "run_id",
+          "staging",
+          "indexedDB",
+          "localDB"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-E92FFFC00991EB9B8367D69E",
+  "mode": "READ_ONLY",
+  "objective": "Resolver exclusivamente la evidencia solicitada por el handoff existente HO-INVENTARIOS-INVENTARIOSFIS-CE3A3E0C8E834208 (Gate 2 captura, sin asumir dispositivo Muñeca). Reutilizar Gate 1 certificado SEM-INVENTARIOS-REPOSITORY_CONTRACT_AUDIT_BOUNDE-5BAF82D2A8563797235F: su barrido transversal no acredita contrato concreto de sesión, captura, identificación, cantidad, confirmación, deduplicación u offline. Localizar contratos existentes únicamente en las rutas acotadas de inventarios, selector, cliente offline, esquema de captura y pruebas de staging. Distinguir captura operativa de sincronización de origen, almacenamiento local genérico y referencias a otros dominios. Devolver rutas, símbolos, endpoints, pruebas y brechas; no modificar código, SQL, permisos o datos, no repetir auditorías de Mongo, reportes ni cargos; no tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INVENTARIOS_FISICOS",
+    "conflict_domains": [
+      "INVENTARIOS_FISICOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
