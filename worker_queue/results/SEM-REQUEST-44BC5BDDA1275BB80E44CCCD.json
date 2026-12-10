@@ -1,0 +1,133 @@
+{
+  "base_sha": "59ba59381393c48f0544cf684b1a19c3ef4f1179",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-10T01:25:52Z",
+  "execution_base_sha": "59ba59381393c48f0544cf684b1a19c3ef4f1179",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-44BC5BDDA1275BB80E44CCCD",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-10T01:26:00Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "9b3bcf1cc2de5d843eadd4eb0c2e8435aa00346e9ae8ef23e81ac7a4b40fc27b",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "resolver_pk"
+            ],
+            "path": "backend/tests/test_iscam_detail_unit_scope_r12.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/ventas-periodos/productos"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "9b3bcf1cc2de5d843eadd4eb0c2e8435aa00346e9ae8ef23e81ac7a4b40fc27b",
+            "size_bytes": 1172,
+            "symbols": [
+              "sec",
+              "test_comandas_usa_uuid_unidad",
+              "test_cuentas_detalle_usa_uuid_unidad",
+              "test_ventas_drill_usa_uuid_unidad"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "518d5e8ab2daf1e2e2e914475ca7371920f9b9e7c734b395a8c4affea3d2c487",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "ventas_periodos"
+            ],
+            "path": "backend/tests/test_iscam_ventas_periodos_runtime_v2_contract_r2c.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "518d5e8ab2daf1e2e2e914475ca7371920f9b9e7c734b395a8c4affea3d2c487",
+            "size_bytes": 1065,
+            "symbols": [
+              "_block",
+              "test_iscam_ventas_periodos_keeps_public_response_contract",
+              "test_iscam_ventas_periodos_reuses_exact_executive_contract"
+            ],
+            "tables_referenced": [
+              "Sync_Sales",
+              "vw_Comercial_KPIs_Diarios_v2_Runtime"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "fa2307bca7079c22cbe2e60cb7f4df23a07ee136409752712702015305ed182c",
+            "helpers": [],
+            "imports": [
+              "modules.inteligencia_comercial",
+              "pathlib",
+              "pytest"
+            ],
+            "integrations": [
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "query_softrestaurant_ventas_cerradas_dia",
+              "resolver_pk",
+              "source",
+              "sync_comercial_edarsahub",
+              "ventas_periodos"
+            ],
+            "path": "backend/tests/test_iscam_ventas_periodos_executive_parity_r3.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "fa2307bca7079c22cbe2e60cb7f4df23a07ee136409752712702015305ed182c",
+            "size_bytes": 3337,
+            "symbols": [
+              "_desglose",
+              "fake_resumen",
+              "test_iscam_never_mixes_dia_actual_into_closed_period",
+              "test_iscam_uses_acumulado_cerrado_and_exact_service_metrics",
+              "test_softrestaurant_closed_sales_period_is_assigned_by_apertura_not_cierre"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "59ba59381393c48f0544cf684b1a19c3ef4f1179",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 3,
+          "scanned_files": 3,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-10T01:25:52Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
