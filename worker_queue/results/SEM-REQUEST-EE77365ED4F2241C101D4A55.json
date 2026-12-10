@@ -1,0 +1,110 @@
+{
+  "base_sha": "1533b7ea0acacd733589f10057b25d15b090e08c",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-10T06:33:27Z",
+  "execution_base_sha": "1533b7ea0acacd733589f10057b25d15b090e08c",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-EE77365ED4F2241C101D4A55",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-10T06:37:20Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "6f693e63f9ed26752a182219d835b3c9faacc43b38a6676465d5b17cf0e068c7",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "finanzas.tesoreria-cxp.subtabs"
+            ],
+            "path": "frontend/src/components/finanzas/FinanzasTesoreriaCxP.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "6f693e63f9ed26752a182219d835b3c9faacc43b38a6676465d5b17cf0e068c7",
+            "size_bytes": 41330,
+            "symbols": [],
+            "tables_referenced": [
+              "Proveedor_CuentasBancarias"
+            ]
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "bd1cd8ab990199f13ce76b0ec54a382c8e2ead156a61f428f9f83cae8bb6ec42",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro",
+              "sap",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "compras.dashboard.operacion-nativa"
+            ],
+            "path": "frontend/src/pages/Compras.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "bd1cd8ab990199f13ce76b0ec54a382c8e2ead156a61f428f9f83cae8bb6ec42",
+            "size_bytes": 177687,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "32f8eefa5f317fabd5408e19d3c1b26fb5b7a2591ea1a399a5960cfd5b58685e",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "compras.dashboard.operacion-nativa",
+              "finanzas.tesoreria-cxp.subtabs"
+            ],
+            "path": "frontend/src/config/enterpriseTabRegistry.json",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "32f8eefa5f317fabd5408e19d3c1b26fb5b7a2591ea1a399a5960cfd5b58685e",
+            "size_bytes": 1332,
+            "symbols": [],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "1533b7ea0acacd733589f10057b25d15b090e08c",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 3,
+          "scanned_files": 3,
+          "skipped_sensitive": 0
+        },
+        "truncated": true
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-10T06:33:26Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
