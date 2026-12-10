@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 45,
+        "paths": [
+          "tools/mirror_sync/worker_result_semantic_extract.py",
+          "tools/mirror_sync/worker_result_detail_read.py",
+          "backend/tests/test_worker_result_semantic_extract_contract.py",
+          "backend/tests/test_worker_result_detail_read.py"
+        ],
+        "search_terms": [
+          "RESULT_READ_FAILED",
+          "SOURCE_RESULT_READER_BRIDGE_REQUIRED",
+          "worker_results",
+          "worker_queue",
+          "gate3_allowed",
+          "source_job_id",
+          "get_job_status"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-E34DAF9CFCEEEBBE0A18C35B",
+  "mode": "READ_ONLY",
+  "objective": "Diagnostico independiente READ_ONLY de ownership WORKER_CONTROL_PLANE: localizar contratos y ruta de lectura que causaron RESULT_READ_FAILED/SOURCE_RESULT_READER_BRIDGE_REQUIRED en SEM-REQUEST-5F6D769DDFA2ED3AE81EAD1B cuando intentó WORKER_RESULT_SEMANTIC_EXTRACT sobre SEM-REQUEST-93D466696E3A7736C58B3A76 certificado. Identificar incompatibilidad de campos Gate3 con auditoría Scheduler; no repetir job fallido, no nuevos workers, no modificar fuentes, SQL, ni Producción. Evidencia para reparar handoff preexistente HO-CONEXIONESCOMU-SCHEDULER-5D421BEE772681B4.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
