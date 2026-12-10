@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "fcb1eb83d96dcacab7094ae64525aefb41a76f6c",
-  "generated_at_utc": "2026-12-10T23:26:13Z",
+  "generated_at_utc": "2026-12-10T23:27:46Z",
   "history": {
     "done_total_local": 3687,
     "pending_total_local": 0,
@@ -16,37 +16,31 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 2822,
+      "age_seconds": 2915,
       "job_id": "FRENTE6-QA-SERVUNIV-CERT-RBAC-R2-FCB1EB83-R1",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 493,
+      "age_seconds": 587,
       "job_id": "SEM-REQUEST-0CCD94B959E569A0BE5DD629",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3430,
+      "age_seconds": 3524,
       "job_id": "SEM-REQUEST-1EF153F1E50FFEE4416736D1",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3363,
+      "age_seconds": 3457,
       "job_id": "SEM-REQUEST-2880506F573767035E553FB4",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3516,
-      "job_id": "SEM-REQUEST-9D7972AD7A85AFD6D3CA02FE",
-      "reason": null,
-      "state": "RESULT_READY"
-    },
-    {
-      "age_seconds": 3300,
+      "age_seconds": 3393,
       "job_id": "SEM-REQUEST-DAB4B92C292D31A7336E5A32",
       "reason": null,
       "state": "RESULT_READY"
@@ -60,14 +54,14 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 6,
+  "queue_result_ready_recent": 5,
   "queue_running": 0,
   "remote_development_sha": "fcb1eb83d96dcacab7094ae64525aefb41a76f6c",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-10T23:25:59Z",
-    "last_receive_utc": "2026-12-10T23:25:54Z",
+    "last_cycle_utc": "2026-12-10T23:27:36Z",
+    "last_receive_utc": "2026-12-10T23:27:31Z",
     "last_terminal_utc": "2026-12-10T23:17:59Z",
     "pid": "87",
     "runtime_fingerprint": {
@@ -79,18 +73,22 @@
       "expected_generation": "20261117-universal-job-worker-lifecycle-v4",
       "generation_aligned": true,
       "mcp_backend_process_identity": {
-        "backend": null,
+        "backend": {
+          "alive": false,
+          "attested_starttime_ticks": 5632845,
+          "cmdline_match": false,
+          "cwd_canonical": false,
+          "live_starttime_ticks": null,
+          "pid": 745
+        },
         "mcp": null,
         "production_touched": false,
-        "reason": "UNAUTHORIZED_LOCAL_DEPENDENCIES_PRESENT",
+        "reason": "BACKEND_PROCESS_NOT_RUNNING",
         "schema": "edarsahub.mcp-backend-process-verification.v1",
-        "status": "UNAUTHORIZED_LOCAL_DEPENDENCIES",
-        "unauthorized_local_dependencies": [
-          "backend/core/server_registry.py",
-          "backend/server.py"
-        ],
+        "status": "STALE_OR_MISMATCHED_BACKEND_MCP_PROCESS",
+        "unauthorized_local_dependencies": [],
         "verified": false,
-        "workspace_clean_for_identity_paths": false
+        "workspace_clean_for_identity_paths": true
       },
       "mcp_backend_runtime_verified": false,
       "mcp_backend_tree_aligned": false,
