@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/costos_margenes/configuracion_repository.py",
+          "backend/modules/costos_margenes/routes.py",
+          "backend/modules/costos_margenes/schemas.py",
+          "frontend/src/pages/comercial/CostosMargenes.jsx",
+          "backend/tests/test_costos_margenes_configuracion_repository.py",
+          "backend/tests/test_costos_margenes_configuracion_usuario_write.py",
+          "backend/tests/test_costos_margenes_endpoint_config_usuario_rbac.py",
+          "backend/tests/test_costos_margenes_catalogo_server_scope.py",
+          "backend/tests/test_costos_margenes_domain_ownership.py",
+          "backend/tests/test_comercial_pricing_guardrails.py"
+        ],
+        "search_terms": [
+          "configuracion",
+          "usuario",
+          "margen"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-248D2E02FF63F44AA7B71D11",
+  "mode": "READ_ONLY",
+  "objective": "Auditar de forma puntual y READ_ONLY las fuentes y pruebas exactas de configuración personal de Costos y Márgenes contra el HEAD vigente de Desarrollo. Obtener hashes actuales y contratos para preparar un alcance de consentimiento exacto. No modificar archivos ni consultar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_MARGENES",
+    "conflict_domains": [
+      "FIN_MARGENES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
