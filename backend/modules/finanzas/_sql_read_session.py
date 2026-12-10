@@ -26,11 +26,16 @@ _TABLE_EXISTS_SQL = "SELECT CASE WHEN OBJECT_ID(%s, 'U') IS NOT NULL THEN 1 ELSE
 
 def _exec_on_conn(conn: Any, sql: str, params: Any = None) -> List[Dict[str, Any]]:
     cur = conn.cursor()
-    cur.execute(sql, params if params is not None else ())
-    if not cur.description:
-        return []
-    cols = [d[0] for d in cur.description]
-    return [dict(zip(cols, row)) for row in cur.fetchall()]
+    try:
+        cur.execute(sql, params if params is not None else ())
+        if not cur.description:
+            return []
+        cols = [d[0] for d in cur.description]
+        return [dict(zip(cols, row)) for row in cur.fetchall()]
+    finally:
+        close_fn = getattr(cur, "close", None)
+        if callable(close_fn):
+            close_fn()
 
 
 def _prefetch_tables_on_conn(

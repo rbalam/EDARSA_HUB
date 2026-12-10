@@ -1,8 +1,11 @@
 from pathlib import Path
 
 
-TARGET = Path(
-    "/app/backend/modules/finanzas/cuentas_por_pagar.py"
+TARGET = (
+    Path(__file__).resolve().parents[1]
+    / "modules"
+    / "finanzas"
+    / "cuentas_por_pagar.py"
 )
 
 

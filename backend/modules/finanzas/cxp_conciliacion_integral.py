@@ -211,6 +211,12 @@ def get_conciliacion_integral_11_dominios(
     hoy: Optional[date] = None,
 ) -> Dict[str, Any]:
     """Ejecuta conciliación integral read-only sobre los 11 dominios canónicos."""
+    dom_filter = str(dominio_filtro or "").strip().upper() or None
+    if dom_filter and dom_filter not in DOMINIOS_CONCILIACION_11:
+        raise HTTPException(
+            status_code=400,
+            detail=f"dominio '{dom_filter}' inválido. Valores permitidos: {', '.join(DOMINIOS_CONCILIACION_11)}",
+        )
     with shared_read_connection(
         fetch_fn=fetch_all_dict,
         default_fetch_fn=_DEFAULT_FETCH_ALL_DICT,
@@ -220,7 +226,7 @@ def get_conciliacion_integral_11_dominios(
             unidad_negocio_pk=unidad_negocio_pk,
             unidades_permitidas=unidades_permitidas,
             solo_discrepancias=solo_discrepancias,
-            dominio_filtro=dominio_filtro,
+            dominio_filtro=dom_filter,
             hoy=hoy,
         )
 
@@ -254,14 +260,18 @@ def _get_conciliacion_integral_11_dominios_impl(
         monto_evaluado: Decimal = Decimal("0.00"),
         detalle: Optional[Dict[str, Any]] = None,
     ) -> None:
-        estado = (
-            "SIN_TABLA_CANONICA"
-            if not disponible
-            else ("CONCILIADO" if discrepancias == 0 else "CON_DISCREPANCIAS")
-        )
+        if not disponible:
+            estado = "SIN_TABLA_CANONICA"
+        elif discrepancias > 0:
+            estado = "CON_DISCREPANCIAS"
+        elif int(registros_evaluados) <= 0:
+            estado = "DISPONIBLE_SIN_MOVIMIENTOS"
+        else:
+            estado = "CONCILIADO"
         resumen_dominios[dom] = {
             "dominio": dom,
             "disponible": disponible,
+            "conciliacion_efectiva": bool(disponible and int(registros_evaluados) > 0 and int(discrepancias) == 0),
             "estado": estado,
             "registros_evaluados": int(registros_evaluados),
             "conciliados": int(conciliados),
@@ -839,6 +849,8 @@ def _get_conciliacion_integral_11_dominios_impl(
         "resumen": {
             "total_dominios": len(DOMINIOS_CONCILIACION_11),
             "dominios_disponibles": sum(1 for d in dominios_list if d["disponible"]),
+            "dominios_con_datos": sum(1 for d in dominios_list if d["disponible"] and d["registros_evaluados"] > 0),
+            "dominios_sin_movimientos": sum(1 for d in dominios_list if d["estado"] == "DISPONIBLE_SIN_MOVIMIENTOS"),
             "dominios_conciliados": sum(1 for d in dominios_list if d["estado"] == "CONCILIADO"),
             "dominios_con_discrepancias": sum(1 for d in dominios_list if d["discrepancias"] > 0),
             "total_discrepancias": total_disc,

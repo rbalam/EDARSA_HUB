@@ -306,3 +306,265 @@ def test_m4_perf_optimizations_preserve_equivalence_and_eliminate_redundant_call
     p1.evaluar_excepciones_financieras(None, None)
     assert calls["pres"] == 1
     assert calls["fondos"] == 1
+
+
+def test_m4_accepts_gzip_rfc9110_negotiation_and_equivalence(monkeypatch):
+    import asyncio
+    import gzip
+    import json
+
+    assert cxp._accepts_gzip(None) is False
+    assert cxp._accepts_gzip("") is False
+    assert cxp._accepts_gzip("gzip") is True
+    assert cxp._accepts_gzip("deflate, gzip") is True
+    assert cxp._accepts_gzip("x-gzip") is True
+    assert cxp._accepts_gzip("gzip;q=1.0") is True
+    assert cxp._accepts_gzip("gzip;q=0") is False
+    assert cxp._accepts_gzip("gzip; q=0.000") is False
+    assert cxp._accepts_gzip("gzip;q=0, *;q=1") is False
+    assert cxp._accepts_gzip("br, *;q=0.5") is True
+    assert cxp._accepts_gzip("*;q=0") is False
+    assert cxp._accepts_gzip("identity;q=1, gzip;q=0.5") is False
+    assert cxp._accepts_gzip("identity;q=0.5, gzip;q=0.8") is True
+    assert cxp._accepts_gzip("notgzip") is False
+    assert cxp._accepts_gzip("gzip;q=invalid") is False
+
+    sample_rows = [
+        {
+            "CxpSyncID": 201,
+            "HashOrigen": "c" * 64,
+            "ProveedorID": "P10",
+            "ProveedorNombre": "Prov Diez",
+            "ProveedorRFC": "XAXX010101000",
+            "TipoProveedor": "A",
+            "TipoProveedorNombre": "ALIMENTOS",
+            "UnidadNegocio": "U01",
+            "UnidadNegocioIDCanonica": UNIT_A,
+            "UnidadNegocioCodigoCanonico": "U01",
+            "UnidadNegocioNombreCanonico": "Unidad 1",
+            "FolioEntrada": "E10",
+            "FolioFactura": "F10",
+            "FechaVencimiento": "2026-11-01",
+            "DiasVencido": 5,
+            "MontoOriginal": 1000.0,
+            "MontoPagado": 0.0,
+            "Saldo": 1000.0,
+            "DecisionPagoCanonica": 0,
+            "ImporteAPagarCanonico": 0.0,
+            "EstadoAutorizacionPago": "SIN_DECISION",
+        }
+    ]
+    monkeypatch.setattr(cxp, "_cxp_rows_canonico", lambda *a, **kw: sample_rows)
+    monkeypatch.setattr(cxp, "resolve_finanzas_unit_filter", lambda *a, **kw: (None, [UNIT_A]))
+
+    plain = asyncio.run(cxp.listar_facturas_pendientes(accept_encoding="gzip;q=0", current_user={"_sql_usuario_id": 8}))
+    assert isinstance(plain, dict)
+
+    gz = asyncio.run(cxp.listar_facturas_pendientes(accept_encoding="x-gzip;q=0.9", current_user={"_sql_usuario_id": 8}))
+    assert gz.headers.get("Content-Encoding") == "gzip"
+    assert gz.headers.get("Vary") == "Accept-Encoding"
+    assert json.loads(gzip.decompress(gz.body).decode("utf-8")) == plain
+
+
+def test_m4_sql_read_session_closes_cursors_on_success_and_error_and_isolates_threads(monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from contextlib import contextmanager
+    from modules.finanzas import _sql_read_session as srs
+
+    events = []
+
+    class FakeCursor:
+        def __init__(self, conn_id, fail=False):
+            self.conn_id = conn_id
+            self.fail = fail
+            self.closed = False
+            self.description = [("ok",)]
+
+        def execute(self, sql, params=()):
+            if self.fail:
+                raise RuntimeError("boom-sql")
+
+        def fetchall(self):
+            return [(self.conn_id,)]
+
+        def close(self):
+            self.closed = True
+            events.append(("cursor_closed", self.conn_id))
+
+    class FakeConn:
+        def __init__(self, conn_id, fail=False):
+            self.conn_id = conn_id
+            self.fail = fail
+            self.cursors = []
+            self.closed = False
+
+        def cursor(self):
+            c = FakeCursor(self.conn_id, fail=self.fail)
+            self.cursors.append(c)
+            return c
+
+        def close(self):
+            self.closed = True
+            events.append(("conn_closed", self.conn_id))
+
+    counter = {"n": 0}
+    conns = []
+
+    @contextmanager
+    def fake_sql_connection():
+        counter["n"] += 1
+        cid = counter["n"]
+        c = FakeConn(cid, fail=(cid == 2))
+        conns.append(c)
+        try:
+            yield c
+        finally:
+            c.close()
+
+    monkeypatch.setattr(srs, "sql_connection", fake_sql_connection)
+    sentinel = object()
+
+    with srs.shared_read_connection(fetch_fn=sentinel, default_fetch_fn=sentinel):
+        out = srs.query_all("SELECT 1", (), fetch_fn=sentinel, default_fetch_fn=sentinel)
+        assert out == [{"ok": 1}]
+    assert conns[0].closed is True
+    assert all(cur.closed for cur in conns[0].cursors)
+
+    try:
+        with srs.shared_read_connection(fetch_fn=sentinel, default_fetch_fn=sentinel):
+            srs.query_all("SELECT 1", (), fetch_fn=sentinel, default_fetch_fn=sentinel)
+        assert False, "Debe propagar excepcion"
+    except RuntimeError as exc:
+        assert "boom-sql" in str(exc)
+    assert conns[1].closed is True
+    assert all(cur.closed for cur in conns[1].cursors)
+    assert srs._ACTIVE_CONN.get() is None
+
+    def worker(idx):
+        with srs.shared_read_connection(fetch_fn=sentinel, default_fetch_fn=sentinel) as c:
+            res = srs.query_all("SELECT 1", (), fetch_fn=sentinel, default_fetch_fn=sentinel)
+            return c.conn_id, res[0]["ok"]
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(worker, range(4)))
+    assert len({cid for cid, _ in results}) == 4
+    assert all(cid == ok_val for cid, ok_val in results)
+
+
+def test_m4_sql_pagination_deterministic_totals_rbac_and_no_duplicates(monkeypatch):
+    from contextlib import contextmanager
+    from modules.finanzas import _sql_read_session as srs
+
+    dataset = [
+        {"CxpSyncID": 10, "HashOrigen": "1" * 64, "ProveedorID": "P1", "ProveedorNombre": "Alpha", "ProveedorRFC": "RFC1", "TipoProveedor": "A", "TipoProveedorNombre": "ALIMENTOS", "UnidadNegocio": "U1", "UnidadNegocioIDCanonica": UNIT_A, "UnidadNegocioCodigoCanonico": "U1", "UnidadNegocioNombreCanonico": "Unidad 1", "FolioEntrada": "E1", "FolioFactura": "F1", "FechaVencimiento": "2026-11-01", "DiasVencido": 15, "MontoOriginal": 1000.0, "MontoPagado": 0.0, "Saldo": 1000.0, "DecisionPagoCanonica": 0, "ImporteAPagarCanonico": 0.0, "EstadoAutorizacionPago": "SIN_DECISION", "FechaSync": "2026-12-09 20:00:00"},
+        {"CxpSyncID": 20, "HashOrigen": "2" * 64, "ProveedorID": "P2", "ProveedorNombre": "Beta", "ProveedorRFC": "RFC2", "TipoProveedor": "B", "TipoProveedorNombre": "BEBIDAS", "UnidadNegocio": "U1", "UnidadNegocioIDCanonica": UNIT_A, "UnidadNegocioCodigoCanonico": "U1", "UnidadNegocioNombreCanonico": "Unidad 1", "FolioEntrada": "E2", "FolioFactura": "F2", "FechaVencimiento": "2026-11-02", "DiasVencido": 5, "MontoOriginal": 1000.0, "MontoPagado": 0.0, "Saldo": 1000.0, "DecisionPagoCanonica": 0, "ImporteAPagarCanonico": 0.0, "EstadoAutorizacionPago": "SIN_DECISION", "FechaSync": "2026-12-09 20:00:00"},
+        {"CxpSyncID": 30, "HashOrigen": "3" * 64, "ProveedorID": "P3", "ProveedorNombre": "Gamma", "ProveedorRFC": "RFC3", "TipoProveedor": "A", "TipoProveedorNombre": "ALIMENTOS", "UnidadNegocio": "U1", "UnidadNegocioIDCanonica": UNIT_A, "UnidadNegocioCodigoCanonico": "U1", "UnidadNegocioNombreCanonico": "Unidad 1", "FolioEntrada": "E3", "FolioFactura": "F3", "FechaVencimiento": "2026-12-20", "DiasVencido": 0, "MontoOriginal": 500.0, "MontoPagado": 100.0, "Saldo": 400.0, "DecisionPagoCanonica": 0, "ImporteAPagarCanonico": 0.0, "EstadoAutorizacionPago": "SIN_DECISION", "FechaSync": "2026-12-09 20:00:00"},
+    ]
+    executed_sqls = []
+    cursors_created = []
+
+    class FakeCursor:
+        def __init__(self):
+            self.description = None
+            self._rows = []
+            self.closed = False
+
+        def execute(self, sql, params=()):
+            executed_sqls.append((sql, params))
+            up = sql.upper()
+            if "OBJECT_ID" in up:
+                self.description = [("listo",)]
+                self._rows = [(0,)]
+            elif "GROUP BY" in up:
+                self.description = [("tipo_proveedor",), ("cantidad_facturas",), ("subtotal_saldo",), ("subtotal_importe",), ("subtotal_pagado",), ("cantidad_vencidas",), ("total_a_pagar",), ("facturas_con_decision",)]
+                self._rows = [("A", 2, 1400.0, 1500.0, 100.0, 1, 0.0, 0), ("B", 1, 1000.0, 1000.0, 0.0, 1, 0.0, 0)]
+            elif "COUNT_BIG(*)" in up:
+                self.description = [("cantidad_facturas",), ("total_saldo",), ("total_importe",), ("total_pagado",), ("cantidad_vencidas",), ("facturas_con_pago_parcial",), ("total_a_pagar",), ("facturas_con_decision",), ("total_proveedores",), ("ultima_sync",)]
+                self._rows = [(3, 2400.0, 2500.0, 100.0, 2, 1, 0.0, 0, 3, "2026-12-09 20:00:00")]
+            elif "OFFSET %S ROWS FETCH NEXT %S ROWS ONLY" in up:
+                offset, fetch_n = int(params[-2]), int(params[-1])
+                ordered = sorted(dataset, key=lambda r: (-r["Saldo"], r["CxpSyncID"]))
+                sl = ordered[offset:offset + fetch_n]
+                cols = list(dataset[0].keys())
+                self.description = [(c,) for c in cols]
+                self._rows = [tuple(r[c] for c in cols) for r in sl]
+            else:
+                self.description = []
+                self._rows = []
+
+        def fetchall(self):
+            return self._rows
+
+        def close(self):
+            self.closed = True
+
+    class FakeConn:
+        def cursor(self):
+            c = FakeCursor()
+            cursors_created.append(c)
+            return c
+
+        def close(self):
+            pass
+
+    @contextmanager
+    def fake_sql_conn():
+        c = FakeConn()
+        try:
+            yield c
+        finally:
+            c.close()
+
+    monkeypatch.setattr(srs, "sql_connection", fake_sql_conn)
+
+    p1_res = cxp._cxp_listar_canonico(None, None, False, unidades_permitidas=[UNIT_A], page=1, page_size=2)
+    p2_res = cxp._cxp_listar_canonico(None, None, False, unidades_permitidas=[UNIT_A], page=2, page_size=2)
+
+    assert p1_res["totales"] == p2_res["totales"]
+    assert p1_res["totales"]["total_saldo"] == 2400.0
+    assert p1_res["totales"]["total_facturas"] == 3
+    assert p1_res["paginacion"]["totales_alcance"] == "GLOBAL"
+    assert p1_res["paginacion"]["proveedores_subtotales_alcance"] == "PAGINA"
+    assert p1_res["paginacion"]["subtotales_globales_por_categoria"]["A"]["subtotal_saldo"] == 1400.0
+    assert p1_res["paginacion"]["subtotales_globales_por_categoria"]["B"]["subtotal_saldo"] == 1000.0
+    assert all(g["alcance_subtotales"] == "PAGINA" for g in p1_res["proveedores"])
+
+    ids_p1 = [f["factura_sync_id"] for g in p1_res["proveedores"] for f in g["facturas"]]
+    ids_p2 = [f["factura_sync_id"] for g in p2_res["proveedores"] for f in g["facturas"]]
+    assert ids_p1 == [10, 20]
+    assert ids_p2 == [30]
+    assert set(ids_p1).isdisjoint(set(ids_p2))
+    assert sorted(ids_p1 + ids_p2) == [10, 20, 30]
+    assert all(c.closed for c in cursors_created)
+    # Verify deterministic ORDER BY and RBAC unit filter present in SQL queries
+    page_queries = [sql for sql, _ in executed_sqls if "OFFSET %s ROWS FETCH NEXT %s ROWS ONLY" in sql]
+    assert len(page_queries) == 2
+    assert all("ORDER BY c.Saldo DESC, c.CxpSyncID ASC" in q for q in page_queries)
+    assert all("CONVERT(varchar(36), u.id) IN (%s)" in q for q in page_queries)
+
+
+def test_m4_conciliacion_distingue_disponibilidad_de_conciliacion_efectiva(monkeypatch):
+    def fake_fetch(sql, params=None):
+        s = sql.upper()
+        if "OBJECT_ID(" in s:
+            return [{"ok": 1}]
+        if "FROM DBO.FINANZAS_CXP_SYNC S" in s:
+            return [{
+                "CxpSyncID": 100, "FolioFactura": "F-1", "ProveedorNombre": "Prov A",
+                "SyncOriginal": Decimal("1000.00"), "SyncSaldo": Decimal("1000.00"),
+                "FechaSync": date(2026, 12, 9), "unidad_codigo": "U01",
+                "CuentaPorPagarID": None, "CxpOriginal": None, "CxpPagado": None,
+            }]
+        return []
+
+    monkeypatch.setattr(conc, "fetch_all_dict", fake_fetch)
+    res = conc.get_conciliacion_integral_11_dominios(unidad_negocio_pk=UNIT_A, unidades_permitidas=[UNIT_A], hoy=date(2026, 12, 9))
+    assert res["resumen"]["dominios_disponibles"] == 11
+    assert res["resumen"]["dominios_con_datos"] == 2  # CUENTAS_POR_PAGAR + MPRO_SYNC
+    assert res["resumen"]["dominios_conciliados"] == 2
+    assert res["resumen"]["dominios_sin_movimientos"] == 9
+    by_dom = {d["dominio"]: d for d in res["dominios"]}
+    assert by_dom["PAGOS"]["estado"] == "DISPONIBLE_SIN_MOVIMIENTOS"
+    assert by_dom["PAGOS"]["conciliacion_efectiva"] is False
+    assert by_dom["CUENTAS_POR_PAGAR"]["estado"] == "CONCILIADO"
+    assert by_dom["CUENTAS_POR_PAGAR"]["conciliacion_efectiva"] is True

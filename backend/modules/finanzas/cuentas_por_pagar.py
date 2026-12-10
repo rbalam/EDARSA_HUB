@@ -251,7 +251,7 @@ _CXP_SYNC_COLS_COMPACT = (
 )
 
 
-def _cxp_rows_canonico(
+def _cxp_build_where(
     unidad_negocio_pk=None,
     tipo=None,
     solo_vencidas=False,
@@ -262,7 +262,6 @@ def _cxp_rows_canonico(
     cxp_sync_ids=None,
     hash_origen=None,
     hash_origenes=None,
-    include_wide_columns: bool = True,
 ):
     where = ["c.Activo=1", "c.Saldo>0", "ISNULL(c.EsDemo,0)=0"]
     params = []
@@ -313,6 +312,35 @@ def _cxp_rows_canonico(
     if solo_vencidas:
         where.append("c.DiasVencido>0")
 
+    return where, params
+
+
+def _cxp_rows_canonico(
+    unidad_negocio_pk=None,
+    tipo=None,
+    solo_vencidas=False,
+    proveedor_id=None,
+    fecha_corte=None,
+    unidades_permitidas=None,
+    cxp_sync_id=None,
+    cxp_sync_ids=None,
+    hash_origen=None,
+    hash_origenes=None,
+    include_wide_columns: bool = True,
+):
+    where, params = _cxp_build_where(
+        unidad_negocio_pk=unidad_negocio_pk,
+        tipo=tipo,
+        solo_vencidas=solo_vencidas,
+        proveedor_id=proveedor_id,
+        fecha_corte=fecha_corte,
+        unidades_permitidas=unidades_permitidas,
+        cxp_sync_id=cxp_sync_id,
+        cxp_sync_ids=cxp_sync_ids,
+        hash_origen=hash_origen,
+        hash_origenes=hash_origenes,
+    )
+
     sync_cols = _CXP_SYNC_COLS_FULL if include_wide_columns else _CXP_SYNC_COLS_COMPACT
     emp_select = (
         ", emp.EmpresaID AS EmpresaIDCanonica, emp.CodigoEmpresa AS EmpresaCodigoCanonico, "
@@ -342,7 +370,7 @@ def _cxp_rows_canonico(
             "  ON UPPER(LTRIM(RTRIM(c.UnidadNegocio))) = UPPER(LTRIM(RTRIM(u.codigo))) "
             " AND ISNULL(u.activo, 1) = 1 "
             f"{emp_join}{decision_join} {fiscal_join} "
-            "WHERE " + " AND ".join(where) + " ORDER BY c.Saldo DESC"
+            "WHERE " + " AND ".join(where) + " ORDER BY c.Saldo DESC, c.CxpSyncID ASC"
         )
         return _q(sql, tuple(params))
 
@@ -1323,7 +1351,230 @@ def _cxp_factura_dict(r, current_user=None, auth_visibility_map=None):
         "requiere_autorizacion_pago": decision and estado_autorizacion != 'AUTORIZADO',
         "fecha_decision_pago": str(fecha_decision)[:19] if fecha_decision else None,
         "fuente": r.get('Fuente'),
-        **auth_vis,
+        "autorizacion_id": auth_vis.get("autorizacion_id"),
+        "estado_autorizacion_canonica": auth_vis.get("estado_autorizacion_canonica"),
+        "modo_autorizacion": auth_vis.get("modo_autorizacion"),
+        "nivel_actual": auth_vis.get("nivel_actual"),
+        "nivel_final_requerido": auth_vis.get("nivel_final_requerido"),
+        "usuario_autorizador_id": auth_vis.get("usuario_autorizador_id"),
+        "nivel_autorizacion": auth_vis.get("nivel_autorizacion"),
+        "resultado_detalle": auth_vis.get("resultado_detalle"),
+        "es_autorizador_actual": bool(auth_vis.get("es_autorizador_actual", False)),
+        "es_solicitante_actual": bool(auth_vis.get("es_solicitante_actual", False)),
+        "bloqueo_segregacion_funciones": bool(auth_vis.get("bloqueo_segregacion_funciones", False)),
+        "autorizacion_desactualizada_monto": bool(auth_vis.get("autorizacion_desactualizada_monto", False)),
+        "puede_resolver_autorizacion": bool(auth_vis.get("puede_resolver_autorizacion", False)),
+    }
+
+
+def _build_proveedores_groups(facturas_slice, *, paginated: bool = False):
+    nombres = {'A': 'ALIMENTOS', 'B': 'BEBIDAS', 'X': 'OTROS'}
+    tipos = {}
+    for f in facturas_slice:
+        t = f['tipo_proveedor']
+        if t not in tipos:
+            group = {
+                "proveedor_id": t,
+                "proveedor_nombre": f"{t} - {nombres.get(t, 'OTROS')}",
+                "proveedor_rfc": "",
+                "cantidad_facturas": 0,
+                "subtotal_importe": 0.0,
+                "subtotal_pagado": 0.0,
+                "subtotal_saldo": 0.0,
+                "subtotal_a_pagar": 0.0,
+                "cantidad_vencidas": 0,
+                "facturas": [],
+            }
+            if paginated:
+                group["alcance_subtotales"] = "PAGINA"
+            tipos[t] = group
+        g = tipos[t]
+        g["facturas"].append(f)
+        g["cantidad_facturas"] += 1
+        g["subtotal_importe"] += f["importe_original"]
+        g["subtotal_pagado"] += f["monto_pagado"]
+        g["subtotal_saldo"] += f["saldo"]
+        if f["decision_pago"]:
+            g["subtotal_a_pagar"] += f["importe_a_pagar"]
+        if f["dias_vencida"] > 0:
+            g["cantidad_vencidas"] += 1
+    for g in tipos.values():
+        g["subtotal_importe"] = round(g["subtotal_importe"], 2)
+        g["subtotal_pagado"] = round(g["subtotal_pagado"], 2)
+        g["subtotal_saldo"] = round(g["subtotal_saldo"], 2)
+        g["subtotal_a_pagar"] = round(g["subtotal_a_pagar"], 2)
+    return [tipos[t] for t in ['A', 'B', 'X'] if t in tipos]
+
+
+def _cxp_listar_sql_paginado(
+    unidad_negocio_pk,
+    tipo,
+    solo_vencidas,
+    solo_decision_pago,
+    proveedor_id,
+    fecha_corte,
+    unidades_permitidas,
+    current_user,
+    p_num: int,
+    p_size: int,
+):
+    where, params = _cxp_build_where(
+        unidad_negocio_pk=unidad_negocio_pk,
+        tipo=tipo,
+        solo_vencidas=solo_vencidas,
+        proveedor_id=proveedor_id,
+        fecha_corte=fecha_corte,
+        unidades_permitidas=unidades_permitidas,
+    )
+    with shared_read_connection(
+        fetch_fn=fetch_all_dict,
+        default_fetch_fn=_DEFAULT_FETCH_ALL_DICT,
+    ):
+        decision_ready = _cxp_decisiones_schema_ready()
+        decision_select, decision_join = _cxp_decision_projection()
+        fiscal_select, fiscal_join = _cxp_fiscal_projection()
+
+        if solo_decision_pago:
+            if decision_ready:
+                where.append("ISNULL(d.DecisionPago, 0) = 1")
+            else:
+                where.append("1=0")
+
+        where_sql = " AND ".join(where)
+        base_from = (
+            "FROM dbo.Finanzas_CxP_Sync c "
+            "INNER JOIN dbo.Unidades_Negocio u "
+            "  ON UPPER(LTRIM(RTRIM(c.UnidadNegocio))) = UPPER(LTRIM(RTRIM(u.codigo))) "
+            " AND ISNULL(u.activo, 1) = 1 "
+            f"{decision_join} "
+        )
+        if decision_ready:
+            dec_total_expr = (
+                "ISNULL(SUM(CASE WHEN ISNULL(d.DecisionPago, 0) = 1 "
+                "THEN CAST(ISNULL(d.ImporteAPagar, 0) AS DECIMAL(18,2)) ELSE 0 END), 0) AS total_a_pagar, "
+                "ISNULL(SUM(CASE WHEN ISNULL(d.DecisionPago, 0) = 1 THEN 1 ELSE 0 END), 0) AS facturas_con_decision"
+            )
+        else:
+            dec_total_expr = "CAST(0 AS DECIMAL(18,2)) AS total_a_pagar, 0 AS facturas_con_decision"
+
+        agg_sql = (
+            "SELECT "
+            "COUNT_BIG(*) AS cantidad_facturas, "
+            "ISNULL(SUM(CAST(c.Saldo AS DECIMAL(18,2))), 0) AS total_saldo, "
+            "ISNULL(SUM(CAST(ISNULL(c.MontoOriginal, 0) AS DECIMAL(18,2))), 0) AS total_importe, "
+            "ISNULL(SUM(CAST(ISNULL(c.MontoPagado, 0) AS DECIMAL(18,2))), 0) AS total_pagado, "
+            "ISNULL(SUM(CASE WHEN ISNULL(c.DiasVencido, 0) > 0 THEN 1 ELSE 0 END), 0) AS cantidad_vencidas, "
+            "ISNULL(SUM(CASE WHEN ISNULL(c.MontoPagado, 0) > 0 AND c.Saldo > 0 THEN 1 ELSE 0 END), 0) AS facturas_con_pago_parcial, "
+            f"{dec_total_expr}, "
+            "COUNT(DISTINCT NULLIF(LOWER(LTRIM(RTRIM(COALESCE("
+            "NULLIF(LTRIM(RTRIM(CAST(c.ProveedorID AS NVARCHAR(200)))), N''), "
+            "c.ProveedorNombre, N'')))), N'')) AS total_proveedores, "
+            "MAX(c.FechaSync) AS ultima_sync "
+            f"{base_from}WHERE {where_sql}"
+        )
+        agg_rows = _q(agg_sql, tuple(params))
+        agg = agg_rows[0] if agg_rows else {}
+
+        cat_sql = (
+            "SELECT "
+            "ISNULL(NULLIF(LTRIM(RTRIM(c.TipoProveedor)), ''), 'X') AS tipo_proveedor, "
+            "COUNT_BIG(*) AS cantidad_facturas, "
+            "ISNULL(SUM(CAST(c.Saldo AS DECIMAL(18,2))), 0) AS subtotal_saldo, "
+            "ISNULL(SUM(CAST(ISNULL(c.MontoOriginal, 0) AS DECIMAL(18,2))), 0) AS subtotal_importe, "
+            "ISNULL(SUM(CAST(ISNULL(c.MontoPagado, 0) AS DECIMAL(18,2))), 0) AS subtotal_pagado, "
+            "ISNULL(SUM(CASE WHEN ISNULL(c.DiasVencido, 0) > 0 THEN 1 ELSE 0 END), 0) AS cantidad_vencidas, "
+            f"{dec_total_expr} "
+            f"{base_from}WHERE {where_sql} "
+            "GROUP BY ISNULL(NULLIF(LTRIM(RTRIM(c.TipoProveedor)), ''), 'X')"
+        )
+        cat_rows = _q(cat_sql, tuple(params))
+
+        cantidad_facturas = int(agg.get("cantidad_facturas") or 0)
+        start = (p_num - 1) * p_size
+        raw_rows: List[Dict[str, Any]] = []
+        if cantidad_facturas > 0 and start < cantidad_facturas:
+            emp_select = (
+                ", emp.EmpresaID AS EmpresaIDCanonica, emp.CodigoEmpresa AS EmpresaCodigoCanonico, "
+                "emp.NombreEmpresa AS EmpresaNombreCanonico "
+            )
+            emp_join = (
+                "LEFT JOIN dbo.Sistema_Empresas emp "
+                "  ON UPPER(LTRIM(RTRIM(emp.CodigoEmpresa))) = UPPER(LTRIM(RTRIM(u.codigo))) "
+                " AND ISNULL(emp.Activo, 1) = 1 "
+            )
+            page_sql = (
+                f"SELECT {_CXP_SYNC_COLS_FULL}, CONVERT(varchar(36), u.id) AS UnidadNegocioIDCanonica, "
+                "u.codigo AS UnidadNegocioCodigoCanonico, u.nombre AS UnidadNegocioNombreCanonico"
+                f"{emp_select}{decision_select} {fiscal_select} "
+                "FROM dbo.Finanzas_CxP_Sync c "
+                "INNER JOIN dbo.Unidades_Negocio u "
+                "  ON UPPER(LTRIM(RTRIM(c.UnidadNegocio))) = UPPER(LTRIM(RTRIM(u.codigo))) "
+                " AND ISNULL(u.activo, 1) = 1 "
+                f"{emp_join}{decision_join} {fiscal_join} "
+                f"WHERE {where_sql} "
+                "ORDER BY c.Saldo DESC, c.CxpSyncID ASC "
+                "OFFSET %s ROWS FETCH NEXT %s ROWS ONLY"
+            )
+            raw_rows = _q(page_sql, tuple(params) + (start, p_size))
+        auth_map = _cxp_batch_authorization_visibility(raw_rows, current_user)
+
+    facturas_slice = [_cxp_factura_dict(r, current_user, auth_map) for r in raw_rows]
+    provs = _build_proveedores_groups(facturas_slice, paginated=True)
+
+    nombres = {'A': 'ALIMENTOS', 'B': 'BEBIDAS', 'X': 'OTROS'}
+    cat_globals = {}
+    cats_seen = set()
+    for cr in cat_rows:
+        t = str(cr.get("tipo_proveedor") or "X").strip() or "X"
+        cats_seen.add(t)
+        cat_globals[t] = {
+            "categoria": f"{t} - {nombres.get(t, 'OTROS')}",
+            "cantidad_facturas": int(cr.get("cantidad_facturas") or 0),
+            "subtotal_importe": round(float(cr.get("subtotal_importe") or 0), 2),
+            "subtotal_pagado": round(float(cr.get("subtotal_pagado") or 0), 2),
+            "subtotal_saldo": round(float(cr.get("subtotal_saldo") or 0), 2),
+            "subtotal_a_pagar": round(float(cr.get("total_a_pagar") or 0), 2),
+            "cantidad_vencidas": int(cr.get("cantidad_vencidas") or 0),
+        }
+
+    ultima_sync_raw = agg.get("ultima_sync")
+    ultima_sync = str(ultima_sync_raw)[:19] if ultima_sync_raw else None
+    total_a_pagar = round(float(agg.get("total_a_pagar") or 0), 2)
+    totales = {
+        "total_saldo": round(float(agg.get("total_saldo") or 0), 2),
+        "total_importe": round(float(agg.get("total_importe") or 0), 2),
+        "total_pagado": round(float(agg.get("total_pagado") or 0), 2),
+        "total_a_pagar": total_a_pagar,
+        "total_decision_pago": total_a_pagar,
+        "total_proveedores": int(agg.get("total_proveedores") or 0),
+        "total_categorias": len([c for c in ['A', 'B', 'X'] if c in cats_seen]),
+        "total_facturas": cantidad_facturas,
+        "cantidad_facturas": cantidad_facturas,
+        "cantidad_vencidas": int(agg.get("cantidad_vencidas") or 0),
+        "facturas_con_pago_parcial": int(agg.get("facturas_con_pago_parcial") or 0),
+        "facturas_con_decision": int(agg.get("facturas_con_decision") or 0),
+        "ultima_sincronizacion": ultima_sync,
+    }
+    total_pages = max(1, (cantidad_facturas + p_size - 1) // p_size) if cantidad_facturas else 1
+    paginacion = {
+        "page": p_num,
+        "page_size": p_size,
+        "total_facturas": cantidad_facturas,
+        "total_pages": total_pages,
+        "returned_facturas": len(facturas_slice),
+        "has_next": (start + p_size) < cantidad_facturas,
+        "orden": "Saldo DESC, CxpSyncID ASC",
+        "totales_alcance": "GLOBAL",
+        "proveedores_subtotales_alcance": "PAGINA",
+        "subtotales_globales_por_categoria": cat_globals,
+    }
+    return {
+        "fuente": "CANONICO_EDARSAHUB",
+        "proveedores": provs,
+        "ultima_sincronizacion": ultima_sync,
+        "total_facturas": cantidad_facturas,
+        "totales": totales,
+        "paginacion": paginacion,
     }
 
 
@@ -1339,6 +1590,27 @@ def _cxp_listar_canonico(
     page: Optional[int] = None,
     page_size: Optional[int] = None,
 ):
+    is_paginated = isinstance(page, int) or isinstance(page_size, int)
+    if (
+        is_paginated
+        and _cxp_rows_canonico is _DEFAULT_CXP_ROWS_CANONICO
+        and fetch_all_dict is _DEFAULT_FETCH_ALL_DICT
+    ):
+        p_num = max(1, int(page or 1))
+        p_size = max(1, min(int(page_size or 200), 500))
+        return _cxp_listar_sql_paginado(
+            unidad_negocio_pk,
+            tipo,
+            solo_vencidas,
+            solo_decision_pago,
+            proveedor_id,
+            fecha_corte,
+            unidades_permitidas,
+            current_user,
+            p_num,
+            p_size,
+        )
+
     with shared_read_connection(
         fetch_fn=fetch_all_dict,
         default_fetch_fn=_DEFAULT_FETCH_ALL_DICT,
@@ -1367,16 +1639,35 @@ def _cxp_listar_canonico(
     tot_parcial = 0
     tot_decision = 0
     cats_seen = set()
+    cat_globals = {}
     for f in facturas:
-        cats_seen.add(f['tipo_proveedor'])
+        t = f['tipo_proveedor']
+        cats_seen.add(t)
         tot_importe += f["importe_original"]
         tot_pagado += f["monto_pagado"]
         tot_saldo += f["saldo"]
+        if t not in cat_globals:
+            cat_globals[t] = {
+                "categoria": f"{t} - {nombres.get(t, 'OTROS')}",
+                "cantidad_facturas": 0,
+                "subtotal_importe": 0.0,
+                "subtotal_pagado": 0.0,
+                "subtotal_saldo": 0.0,
+                "subtotal_a_pagar": 0.0,
+                "cantidad_vencidas": 0,
+            }
+        cg = cat_globals[t]
+        cg["cantidad_facturas"] += 1
+        cg["subtotal_importe"] += f["importe_original"]
+        cg["subtotal_pagado"] += f["monto_pagado"]
+        cg["subtotal_saldo"] += f["saldo"]
         if f["decision_pago"]:
             tot_a_pagar += f["importe_a_pagar"]
             tot_decision += 1
+            cg["subtotal_a_pagar"] += f["importe_a_pagar"]
         if f["dias_vencida"] > 0:
             tot_vencidas += 1
+            cg["cantidad_vencidas"] += 1
         if f["tiene_pago_parcial"]:
             tot_parcial += 1
         prov_key = str(f.get("proveedor_id") or f.get("proveedor_nombre") or "").strip().lower()
@@ -1385,10 +1676,15 @@ def _cxp_listar_canonico(
         fsync = f.get("fecha_sync")
         if fsync and (ultima_sync is None or fsync > ultima_sync):
             ultima_sync = fsync
+    for cg in cat_globals.values():
+        cg["subtotal_importe"] = round(cg["subtotal_importe"], 2)
+        cg["subtotal_pagado"] = round(cg["subtotal_pagado"], 2)
+        cg["subtotal_saldo"] = round(cg["subtotal_saldo"], 2)
+        cg["subtotal_a_pagar"] = round(cg["subtotal_a_pagar"], 2)
     cantidad_facturas = len(facturas)
     paginacion = None
     facturas_slice = facturas
-    if isinstance(page, int) or isinstance(page_size, int):
+    if is_paginated:
         p_num = max(1, int(page or 1))
         p_size = max(1, min(int(page_size or 200), 500))
         start = (p_num - 1) * p_size
@@ -1401,25 +1697,12 @@ def _cxp_listar_canonico(
             "total_pages": total_pages,
             "returned_facturas": len(facturas_slice),
             "has_next": (start + p_size) < cantidad_facturas,
+            "orden": "Saldo DESC, CxpSyncID ASC",
+            "totales_alcance": "GLOBAL",
+            "proveedores_subtotales_alcance": "PAGINA",
+            "subtotales_globales_por_categoria": cat_globals,
         }
-    tipos = {}
-    for f in facturas_slice:
-        t = f['tipo_proveedor']
-        if t not in tipos:
-            tipos[t] = {"proveedor_id": t, "proveedor_nombre": f"{t} - {nombres.get(t, 'OTROS')}",
-                        "proveedor_rfc": "", "cantidad_facturas": 0, "subtotal_importe": 0.0,
-                        "subtotal_pagado": 0.0, "subtotal_saldo": 0.0, "subtotal_a_pagar": 0.0,
-                        "cantidad_vencidas": 0, "facturas": []}
-        g = tipos[t]
-        g["facturas"].append(f); g["cantidad_facturas"] += 1
-        g["subtotal_importe"] += f["importe_original"]
-        g["subtotal_pagado"] += f["monto_pagado"]
-        g["subtotal_saldo"] += f["saldo"]
-        if f["decision_pago"]:
-            g["subtotal_a_pagar"] += f["importe_a_pagar"]
-        if f["dias_vencida"] > 0:
-            g["cantidad_vencidas"] += 1
-    provs = [tipos[t] for t in ['A', 'B', 'X'] if t in tipos]
+    provs = _build_proveedores_groups(facturas_slice, paginated=is_paginated)
     total_a_pagar = round(tot_a_pagar, 2)
     totales = {
         "total_saldo": round(tot_saldo, 2),
@@ -2331,6 +2614,65 @@ class AutorizarDecisionPago(BaseModel):
 # ENDPOINTS
 # ============================================================================
 
+def _parse_qvalue(raw_q: str) -> Optional[float]:
+    val = raw_q.strip()
+    if not val:
+        return None
+    try:
+        q = float(val)
+    except ValueError:
+        return None
+    if q < 0.0 or q > 1.0 or q != q:
+        return None
+    return q
+
+
+def _accepts_gzip(accept_encoding: Optional[str]) -> bool:
+    """Evaluate HTTP Accept-Encoding strictly per RFC 9110 (supports q=0, x-gzip, *, identity)."""
+    if not isinstance(accept_encoding, str) or not accept_encoding.strip():
+        return False
+    gzip_q: Optional[float] = None
+    wildcard_q: Optional[float] = None
+    identity_q: Optional[float] = None
+    for part in accept_encoding.split(","):
+        item = part.strip()
+        if not item:
+            continue
+        segments = [seg.strip() for seg in item.split(";")]
+        coding = segments[0].lower()
+        if not coding:
+            continue
+        q = 1.0
+        valid = True
+        for param in segments[1:]:
+            if not param:
+                continue
+            if "=" not in param:
+                valid = False
+                break
+            k, v = param.split("=", 1)
+            if k.strip().lower() == "q":
+                parsed = _parse_qvalue(v)
+                if parsed is None:
+                    valid = False
+                    break
+                q = parsed
+        if not valid:
+            continue
+        if coding in ("gzip", "x-gzip"):
+            gzip_q = q if gzip_q is None else max(gzip_q, q)
+        elif coding == "*":
+            wildcard_q = q if wildcard_q is None else max(wildcard_q, q)
+        elif coding == "identity":
+            identity_q = q if identity_q is None else max(identity_q, q)
+    effective_gzip = gzip_q if gzip_q is not None else wildcard_q
+    if effective_gzip is None or effective_gzip <= 0.0:
+        return False
+    if identity_q is not None and identity_q > effective_gzip:
+        return False
+    return True
+
+
 @router.get("")
 async def listar_facturas_pendientes(
     sucursal_id: Optional[str] = None,  # Deprecated: usar unidad_negocio_pk
@@ -2371,7 +2713,7 @@ async def listar_facturas_pendientes(
         page=page if isinstance(page, int) else None,
         page_size=page_size if isinstance(page_size, int) else None,
     )
-    if isinstance(accept_encoding, str) and "gzip" in accept_encoding.lower():
+    if _accepts_gzip(accept_encoding):
         def _json_default(v):
             if isinstance(v, Decimal):
                 return int(v) if v == int(v) else float(v)
