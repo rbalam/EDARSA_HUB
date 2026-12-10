@@ -1,0 +1,57 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/fase2_operativo/repositories/base_repository.py",
+          "backend/modules/fase2_operativo/repositories/workflow_repository.py",
+          "backend/modules/fase2_operativo/repositories/tarea_repository.py",
+          "backend/modules/fase2_operativo/repositories/sql_base_repository.py",
+          "backend/modules/fase2_operativo/repositories/justificacion_repository.py",
+          "backend/modules/fase2_operativo/repositories/detalle_diferencias_repository.py",
+          "backend/core/mongo_stub.py"
+        ],
+        "search_terms": [
+          "MongoClient",
+          "pymongo",
+          "get_stub_database",
+          "is_stub_database",
+          "SQLBaseRepository",
+          "get_sql_repository",
+          "get_sql_connection",
+          "collection",
+          "base_repository",
+          "sql_first"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-CAE915A4920344057D32E6D5",
+  "mode": "READ_ONLY",
+  "objective": "Auditoría READ_ONLY definitiva de rutas reales de conexión del dominio INVENTARIOS_FISICOS para eliminar únicamente dependencia operativa Mongo demostrada. Inspeccionar símbolos de construcción y selección en base_repository.py, workflow_repository.py, tarea_repository.py, sql_base_repository.py, mongo_stub.py, justificacion_repository.py y detalle_diferencias_repository.py. Buscar imports/calls reales de MongoClient, pymongo.MongoClient, get_database/get_collection, get_stub_database, is_stub_database, collection access, y comparar con SQLBaseRepository/get_sql_repository/get_sql_connection. Determinar por cada método create/read/update/delete qué clase base se instancia por defecto, si existe fallback a Mongo, y qué compatibilidad histórica requiere preservar. Entregar call graph y evidencia exacta por archivo/método; clasificar: OPERATIVO_MONGO, SQL_ONLY, STUB_COMPATIBILITY o LEGACY_UNUSED. No modificar código ni SQL, no borrar dependencias globales, no tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INVENTARIOS_FISICOS",
+    "conflict_domains": [
+      "INVENTARIOS_FISICOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
