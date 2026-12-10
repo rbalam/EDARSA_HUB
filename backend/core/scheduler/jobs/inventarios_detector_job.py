@@ -144,13 +144,8 @@ class InventariosDetectorJob:
     - Índice único por clave de idempotencia
     """
     
-    def __init__(self, db, config: Optional[dict] = None):
-        # Asegurar que db nunca sea None - usar StubDatabase
-        if db is None:
-            from core.mongo_stub import get_stub_database
-            db = get_stub_database()
-            logger.info("[INVENTARIOS_DETECTOR] Usando StubDatabase")
-        
+    def __init__(self, db=None, config: Optional[dict] = None):
+        # M4 Frente A: SQL-only sin dependencia ni fallback a core.mongo_stub
         self.db = db
         self.config = config or {}
         self.job_logger = get_job_logger()
@@ -174,10 +169,40 @@ class InventariosDetectorJob:
             self.max_inventarios_por_ejecucion = 20
     
     def _is_stub_db(self) -> bool:
-        """Detecta si self.db es StubDatabase."""
+        """Detecta si no se inyectó handle legacy (modo SQL-only estándar)."""
         if self.db is None:
             return True
         return hasattr(self.db, '_collections') and self.db.__class__.__name__ == 'StubDatabase'
+
+    def _email_ya_enviado_sql(self, alerta_id: str) -> bool:
+        """Verifica idempotencia persistente en Operativo_Notificaciones_Log."""
+        if not alerta_id:
+            return False
+        conn = None
+        try:
+            from core.sql_first.db import get_sql_connection
+            conn = get_sql_connection()
+            cur = conn.cursor(as_dict=True)
+            cur.execute(
+                """
+                SELECT TOP 1 NotificacionID
+                FROM dbo.Operativo_Notificaciones_Log
+                WHERE TipoEvento = 'INVENTARIO_ANALISIS_AUTO_EMAIL'
+                  AND Estado = 'enviado'
+                  AND (WorkflowID = %s OR MetadatosJSON LIKE %s)
+                """,
+                (alerta_id, f'%"{alerta_id}"%'),
+            )
+            return cur.fetchone() is not None
+        except Exception as exc:
+            logger.debug(f"[INVENTARIOS_DETECTOR] Verificación SQL idempotencia omitida: {exc}")
+            return False
+        finally:
+            if conn is not None:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
     
     async def run(self, manual: bool = False, server_id_filter: str = None):
         """
@@ -872,8 +897,8 @@ class InventariosDetectorJob:
             if sent_keys is None:
                 sent_keys = set()
                 self._sent_email_keys = sent_keys
-            if alerta['id'] in sent_keys:
-                logger.info(f"[INVENTARIOS_DETECTOR] Email ya enviado en ejecución actual (idempotente): {alerta['id']}")
+            if alerta['id'] in sent_keys or self._email_ya_enviado_sql(alerta['id']):
+                logger.info(f"[INVENTARIOS_DETECTOR] Email ya enviado (idempotente): {alerta['id']}")
                 return
 
             result = await send_critical_alert_email(alerta, attachments=attachments)
@@ -891,7 +916,7 @@ class InventariosDetectorJob:
                     workflow_id=workflow_id or alerta['id'],
                     tarea_id=None,
                     asunto=alerta['titulo'],
-                    mensaje=f"Folio {inv.clave.folio_inventario}: {len(productos_diferencia)} diferencias ()",
+                    mensaje=f"Folio {inv.clave.folio_inventario}: {len(productos_diferencia)} diferencias (${valor_total:,.2f})",
                     destinatario=dest_label,
                     estado='enviado' if (isinstance(result, dict) and result.get('success')) else 'fallido',
                     metadata={

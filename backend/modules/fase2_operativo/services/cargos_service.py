@@ -103,23 +103,12 @@ class CargosService:
         "ADMIN": 4,
     }
 
-    def __init__(self, db):
-        self.db = db
-        self._is_stub = self._check_is_stub(db)
-        self.cargos_repo = CargosEconomicosRepository(db)
-        self.log_repo = CargosLogRepository(db)
-        self.responsabilidad_repo = ResponsabilidadRepository(db)
-        self.workflow_repo = WorkflowRepository(db)
-
-    def _check_is_stub(self, db) -> bool:
-        """Verifica si estamos usando StubDatabase."""
-        if db is None:
-            return True
-        try:
-            from core.mongo_stub import StubDatabase
-            return isinstance(db, StubDatabase)
-        except ImportError:
-            return False
+    def __init__(self, db=None):
+        self.db = None
+        self.cargos_repo = CargosEconomicosRepository(None)
+        self.log_repo = CargosLogRepository(None)
+        self.responsabilidad_repo = ResponsabilidadRepository(None)
+        self.workflow_repo = WorkflowRepository(None)
 
     # ==================== ELEGIBILIDAD ====================
 
