@@ -534,6 +534,92 @@ async def update_user_permissions(user_id: str, permissions: Dict, current_user:
     if "allowed_warehouses" in permissions and not isinstance(permissions.get("allowed_warehouses") or {}, dict):
         raise HTTPException(status_code=400, detail="allowed_warehouses debe ser un objeto por servidor")
 
+    def _dedupe_codes(items: Any, field_name: str) -> List[str]:
+        if items is None:
+            return []
+        if not isinstance(items, list):
+            raise HTTPException(
+                status_code=400,
+                detail=f"{field_name} debe contener listas de códigos válidos",
+            )
+        deduped: List[str] = []
+        seen: set[str] = set()
+        for raw in items:
+            if isinstance(raw, (dict, list, bool)):
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Valor inválido en {field_name}",
+                )
+            val = str(raw or "").strip()
+            if not val:
+                continue
+            low = val.lower()
+            if low not in seen:
+                seen.add(low)
+                deduped.append(val)
+        return deduped
+
+    def _normalize_server_map(raw_map: Any, field_name: str) -> Dict[str, List[str]]:
+        if raw_map is None:
+            return {}
+        if not isinstance(raw_map, dict):
+            raise HTTPException(
+                status_code=400,
+                detail=f"{field_name} debe ser un objeto por servidor",
+            )
+        merged: Dict[str, List[str]] = {}
+        seen_by_srv: Dict[str, set[str]] = {}
+        canonical_key: Dict[str, str] = {}
+        for raw_srv, raw_codes in raw_map.items():
+            srv = str(raw_srv or "").strip()
+            if not srv:
+                continue
+            codes = _dedupe_codes(raw_codes, field_name)
+            low_srv = srv.lower()
+            key = canonical_key.setdefault(low_srv, srv)
+            bucket = merged.setdefault(key, [])
+            seen = seen_by_srv.setdefault(low_srv, set())
+            for code in codes:
+                low_code = code.lower()
+                if low_code not in seen:
+                    seen.add(low_code)
+                    bucket.append(code)
+        return merged
+
+    normalized_servers = (
+        _dedupe_codes(permissions.get("allowed_servers"), "allowed_servers")
+        if "allowed_servers" in permissions
+        else None
+    )
+    normalized_sucursales = (
+        _normalize_server_map(permissions.get("allowed_sucursales"), "allowed_sucursales")
+        if "allowed_sucursales" in permissions
+        else None
+    )
+    normalized_warehouses = (
+        _normalize_server_map(permissions.get("allowed_warehouses"), "allowed_warehouses")
+        if "allowed_warehouses" in permissions
+        else None
+    )
+
+    # Consistencia: si se envía allowed_servers, no permitir sucursales/almacenes
+    # para servidores no incluidos en allowed_servers.
+    if normalized_servers is not None:
+        allowed_srv_low = {s.lower() for s in normalized_servers}
+        orphan_servers: List[str] = []
+        for mapping in (normalized_sucursales or {}, normalized_warehouses or {}):
+            for srv_key, codes in mapping.items():
+                if codes and srv_key.lower() not in allowed_srv_low and srv_key not in orphan_servers:
+                    orphan_servers.append(srv_key)
+        if orphan_servers:
+            raise HTTPException(
+                status_code=400,
+                detail={
+                    "message": "No se pueden asignar sucursales o almacenes para servidores fuera de allowed_servers",
+                    "orphan_servers": orphan_servers,
+                },
+            )
+
     # RBAC primero; fallback legacy temporal por compatibilidad.
     tiene_permiso_rbac = await verificar_permiso_rbac(current_user, "SISTEMA_USUARIOS_EDITAR")
     if not tiene_permiso_rbac:
@@ -566,13 +652,19 @@ async def update_user_permissions(user_id: str, permissions: Dict, current_user:
             detail="No tiene alcance para modificar este usuario",
         )
 
+    actor_role_code = str(current_user.get("role_code") or "").strip().upper()
+    actor_is_superadmin = (
+        _get_role_level(current_user.get("role", "")) >= 100
+        or actor_role_code in {"SUPERADMIN", "SUPERADMINISTRADOR"}
+    )
+
     conn = None
 
     try:
         conn = get_edarsahub_pymssql_connection(timeout=30, login_timeout=10)
         cursor = conn.cursor()
 
-        # Resolver UsuarioID SQL: aceptar tanto UsuarioID numérico como PublicUUID.
+        # Resolver UsuarioID SQL objetivo: aceptar tanto UsuarioID numérico como PublicUUID.
         ident = str(user_id)
         cursor.execute("""
             SELECT UsuarioID
@@ -586,13 +678,247 @@ async def update_user_permissions(user_id: str, permissions: Dict, current_user:
         if not row:
             raise HTTPException(status_code=404, detail="Usuario no encontrado en SQL")
 
-        usuario_id_sql = row[0]
-        modificado_por = None
+        usuario_id_sql = int(row[0])
 
-        # 1. ACTUALIZAR SERVIDORES
-        if "allowed_servers" in permissions:
-            allowed_servers = permissions["allowed_servers"] or []
+        # Resolver UsuarioID SQL del actor para trazabilidad CreadoPor / ModificadoPor.
+        actor_usuario_id = None
+        for key in ("_sql_usuario_id", "usuario_id", "UsuarioID"):
+            raw_actor_id = current_user.get(key)
+            if raw_actor_id is not None and not isinstance(raw_actor_id, bool):
+                try:
+                    parsed_id = int(str(raw_actor_id).strip())
+                    if parsed_id > 0:
+                        actor_usuario_id = parsed_id
+                        break
+                except (TypeError, ValueError):
+                    pass
 
+        if actor_usuario_id is None and current_user.get("email"):
+            cursor.execute("""
+                SELECT TOP 1 UsuarioID
+                FROM Usuario_Catalogo
+                WHERE LOWER(Email) = LOWER(%s)
+                  AND Activo = 1
+            """, (str(current_user.get("email")).strip(),))
+            actor_row = cursor.fetchone()
+            if actor_row and actor_row[0] is not None:
+                try:
+                    actor_usuario_id = int(actor_row[0])
+                except (TypeError, ValueError):
+                    actor_usuario_id = None
+
+        # Anti-escalamiento: un administrador no SuperAdmin requiere identidad SQL verificable
+        # y no puede auto-modificar su propio alcance operativo.
+        if not actor_is_superadmin:
+            if actor_usuario_id is None:
+                raise HTTPException(
+                    status_code=403,
+                    detail="Identidad SQL del actor requerida para validar alcance RBAC",
+                )
+            if actor_usuario_id == usuario_id_sql:
+                raise HTTPException(
+                    status_code=403,
+                    detail="Anti-escalamiento RBAC: no puede modificar su propio alcance operativo",
+                )
+
+        # Validación fail-closed de TODOS los servidores referenciados antes de escribir.
+        requested_servers: List[str] = []
+        requested_servers_seen: set[str] = set()
+        for srv_candidate in (normalized_servers or []):
+            low = srv_candidate.lower()
+            if low not in requested_servers_seen:
+                requested_servers_seen.add(low)
+                requested_servers.append(srv_candidate)
+        for mapping in (normalized_sucursales or {}, normalized_warehouses or {}):
+            for srv_candidate, codes in mapping.items():
+                if not codes:
+                    continue
+                low = srv_candidate.lower()
+                if low not in requested_servers_seen:
+                    requested_servers_seen.add(low)
+                    requested_servers.append(srv_candidate)
+
+        canonical_server_ids: Dict[str, str] = {}
+        invalid_servers: List[str] = []
+        for srv_uuid in requested_servers:
+            cursor.execute("""
+                SELECT id
+                FROM Servidores_Conexiones
+                WHERE LOWER(CAST(id AS VARCHAR(36))) = %s AND activo = 1
+            """, (srv_uuid.lower(),))
+            srv_row = cursor.fetchone()
+            if srv_row and srv_row[0] is not None:
+                canonical_server_ids[srv_uuid.lower()] = str(srv_row[0]).strip()
+            else:
+                invalid_servers.append(srv_uuid)
+
+        if invalid_servers:
+            raise HTTPException(
+                status_code=400,
+                detail={
+                    "message": "Uno o más servidores no existen o están inactivos",
+                    "invalid_servers": invalid_servers,
+                },
+            )
+
+        # Anti-escalamiento RBAC de alcance para administradores no SuperAdmin:
+        # no pueden otorgar servidores, sucursales ni almacenes fuera de su alcance autorizado.
+        if not actor_is_superadmin and requested_servers:
+            cursor.execute("""
+                SELECT DISTINCT EmpresaID
+                FROM (
+                    SELECT EmpresaID
+                    FROM dbo.Usuario_EmpresasAsignacion
+                    WHERE UsuarioID = %s AND ISNULL(Activo, 1) = 1 AND EmpresaID IS NOT NULL
+                    UNION
+                    SELECT EmpresaID
+                    FROM dbo.Usuario_RolesContexto
+                    WHERE UsuarioID = %s AND ISNULL(Activo, 1) = 1 AND EmpresaID IS NOT NULL
+                ) emp
+            """, (actor_usuario_id, actor_usuario_id))
+            actor_empresas = {
+                int(r[0]) for r in (cursor.fetchall() or []) if r and r[0] is not None
+            }
+
+            cursor.execute("""
+                SELECT DISTINCT LOWER(CAST(ServidorID AS VARCHAR(36)))
+                FROM dbo.Usuario_ServidoresAsignacion
+                WHERE UsuarioID = %s AND ISNULL(Activo, 1) = 1
+            """, (actor_usuario_id,))
+            actor_servers = {
+                str(r[0]).strip().lower() for r in (cursor.fetchall() or []) if r and r[0]
+            }
+
+            if not actor_empresas and not actor_servers:
+                raise HTTPException(
+                    status_code=403,
+                    detail="Anti-escalamiento RBAC: el actor no posee alcance asignable verificable",
+                )
+
+            unauthorized_servers: List[str] = []
+            for srv_uuid in requested_servers:
+                low_srv = srv_uuid.lower()
+                cursor.execute("""
+                    SELECT DISTINCT EmpresaID
+                    FROM (
+                        SELECT EmpresaID
+                        FROM dbo.Servidores_Conexiones
+                        WHERE LOWER(CAST(id AS VARCHAR(36))) = %s AND EmpresaID IS NOT NULL
+                        UNION
+                        SELECT EmpresaID
+                        FROM dbo.Sistema_EmpresasServidores
+                        WHERE LOWER(CAST(ServidorID AS VARCHAR(36))) = %s AND ISNULL(Activo, 1) = 1 AND EmpresaID IS NOT NULL
+                        UNION
+                        SELECT s.EmpresaID
+                        FROM dbo.Sistema_SucursalServidorMapeo m
+                        INNER JOIN dbo.Sistema_Sucursales s
+                            ON s.SucursalID = m.SucursalID AND ISNULL(s.Activo, 1) = 1
+                        WHERE LOWER(CAST(m.ServidorID AS VARCHAR(36))) = %s AND ISNULL(m.Activo, 1) = 1 AND s.EmpresaID IS NOT NULL
+                    ) se
+                """, (low_srv, low_srv, low_srv))
+                srv_empresas = {
+                    int(r[0]) for r in (cursor.fetchall() or []) if r and r[0] is not None
+                }
+                if low_srv not in actor_servers and not (srv_empresas and (srv_empresas & actor_empresas)):
+                    unauthorized_servers.append(srv_uuid)
+
+            if unauthorized_servers:
+                raise HTTPException(
+                    status_code=403,
+                    detail={
+                        "message": "Anti-escalamiento RBAC: servidor fuera del alcance autorizado del actor",
+                        "unauthorized_servers": unauthorized_servers,
+                    },
+                )
+
+            # Verificar que sucursales solicitadas no pertenezcan a empresas ajenas al actor.
+            for srv_uuid, codes in (normalized_sucursales or {}).items():
+                if not codes:
+                    continue
+                low_srv = srv_uuid.lower()
+                cursor.execute("""
+                    SELECT DISTINCT
+                        LOWER(LTRIM(RTRIM(COALESCE(NULLIF(m.SucursalOrigenID, ''), s.CodigoSucursal)))) AS Codigo,
+                        s.EmpresaID
+                    FROM dbo.Sistema_SucursalServidorMapeo m
+                    INNER JOIN dbo.Sistema_Sucursales s
+                        ON s.SucursalID = m.SucursalID AND ISNULL(s.Activo, 1) = 1
+                    WHERE LOWER(CAST(m.ServidorID AS VARCHAR(36))) = %s
+                      AND ISNULL(m.Activo, 1) = 1
+                    UNION
+                    SELECT DISTINCT
+                        LOWER(LTRIM(RTRIM(CodigoSucursalSistema))) AS Codigo,
+                        EmpresaID
+                    FROM dbo.Sistema_EmpresasServidores
+                    WHERE LOWER(CAST(ServidorID AS VARCHAR(36))) = %s
+                      AND ISNULL(Activo, 1) = 1
+                      AND NULLIF(LTRIM(RTRIM(CodigoSucursalSistema)), '') IS NOT NULL
+                """, (low_srv, low_srv))
+                branch_companies: Dict[str, set[int]] = {}
+                for r in (cursor.fetchall() or []):
+                    if r and r[0] and r[1] is not None:
+                        branch_companies.setdefault(str(r[0]).strip().lower(), set()).add(int(r[1]))
+
+                unauthorized_suc = [
+                    code
+                    for code in codes
+                    if code.lower() in branch_companies
+                    and not (branch_companies[code.lower()] & actor_empresas)
+                ]
+                if unauthorized_suc:
+                    raise HTTPException(
+                        status_code=403,
+                        detail={
+                            "message": "Anti-escalamiento RBAC: sucursal fuera del alcance corporativo del actor",
+                            "server_id": canonical_server_ids.get(low_srv, srv_uuid),
+                            "unauthorized_sucursales": unauthorized_suc,
+                        },
+                    )
+
+            # Verificar que almacenes físicos solicitados no pertenezcan a empresas ajenas al actor.
+            for srv_uuid, codes in (normalized_warehouses or {}).items():
+                if not codes:
+                    continue
+                low_srv = srv_uuid.lower()
+                cursor.execute("""
+                    SELECT DISTINCT
+                        LOWER(LTRIM(RTRIM(a.CodigoAlmacen))) AS Codigo,
+                        a.EmpresaID
+                    FROM dbo.Inventario_Almacenes a
+                    INNER JOIN dbo.Sistema_SucursalServidorMapeo m
+                        ON m.SucursalID = a.SucursalID AND ISNULL(m.Activo, 1) = 1
+                    WHERE LOWER(CAST(m.ServidorID AS VARCHAR(36))) = %s
+                      AND ISNULL(a.Activo, 1) = 1
+                      AND a.EmpresaID IS NOT NULL
+                """, (low_srv,))
+                wh_companies: Dict[str, set[int]] = {}
+                for r in (cursor.fetchall() or []):
+                    if r and r[0] and r[1] is not None:
+                        wh_companies.setdefault(str(r[0]).strip().lower(), set()).add(int(r[1]))
+
+                unauthorized_wh = [
+                    code
+                    for code in codes
+                    if code.lower() in wh_companies
+                    and not (wh_companies[code.lower()] & actor_empresas)
+                ]
+                if unauthorized_wh:
+                    raise HTTPException(
+                        status_code=403,
+                        detail={
+                            "message": "Anti-escalamiento RBAC: almacén fuera del alcance corporativo del actor",
+                            "server_id": canonical_server_ids.get(low_srv, srv_uuid),
+                            "unauthorized_warehouses": unauthorized_wh,
+                        },
+                    )
+
+        modificado_por = actor_usuario_id
+        creado_por = actor_usuario_id
+        updated_fields: List[str] = []
+
+        # 1. ACTUALIZAR SERVIDORES (deduplicados, validados y con trazabilidad)
+        if normalized_servers is not None:
+            updated_fields.append("allowed_servers")
             cursor.execute("""
                 UPDATE Usuario_ServidoresAsignacion
                 SET Activo = 0, FechaModificacion = GETDATE(), ModificadoPor = %s,
@@ -600,31 +926,17 @@ async def update_user_permissions(user_id: str, permissions: Dict, current_user:
                 WHERE UsuarioID = %s AND Activo = 1
             """, (modificado_por, usuario_id_sql))
 
-            for server_uuid in allowed_servers:
-                if not server_uuid:
-                    continue
-
-                server_uuid = str(server_uuid).strip()
-
+            for server_uuid in normalized_servers:
+                canonical_sid = canonical_server_ids[server_uuid.lower()]
                 cursor.execute("""
-                    SELECT id
-                    FROM Servidores_Conexiones
-                    WHERE LOWER(CAST(id AS VARCHAR(36))) = %s AND activo = 1
-                """, (server_uuid.lower(),))
+                    INSERT INTO Usuario_ServidoresAsignacion
+                    (UsuarioID, ServidorID, LegacyMongoValue, Activo, FechaCreacion, CreadoPor, Observaciones)
+                    VALUES (%s, %s, %s, 1, GETDATE(), %s, 'RBAC-SCOPE-E-HARDENED: Escritura SQL productiva')
+                """, (usuario_id_sql, canonical_sid, canonical_sid, creado_por))
 
-                if cursor.fetchone():
-                    cursor.execute("""
-                        INSERT INTO Usuario_ServidoresAsignacion
-                        (UsuarioID, ServidorID, LegacyMongoValue, Activo, FechaCreacion, Observaciones)
-                        VALUES (%s, %s, %s, 1, GETDATE(), 'RBAC-SCOPE-E-HARDENED: Escritura SQL productiva')
-                    """, (usuario_id_sql, server_uuid, server_uuid))
-                else:
-                    logging.warning(f"[RBAC-SCOPE-E-HARDENED] Servidor no encontrado: {server_uuid}")
-
-        # 2. ACTUALIZAR SUCURSALES
-        if "allowed_sucursales" in permissions:
-            allowed_sucursales = permissions["allowed_sucursales"] or {}
-
+        # 2. ACTUALIZAR SUCURSALES (deduplicadas, validadas y con trazabilidad)
+        if normalized_sucursales is not None:
+            updated_fields.append("allowed_sucursales")
             cursor.execute("""
                 UPDATE Usuario_SucursalesAsignacion
                 SET Activo = 0, FechaModificacion = GETDATE(), ModificadoPor = %s,
@@ -632,34 +944,20 @@ async def update_user_permissions(user_id: str, permissions: Dict, current_user:
                 WHERE UsuarioID = %s AND Activo = 1
             """, (modificado_por, usuario_id_sql))
 
-            for server_uuid, sucursales in allowed_sucursales.items():
-                if not server_uuid:
+            for server_uuid, sucursales in normalized_sucursales.items():
+                if not sucursales:
                     continue
+                canonical_sid = canonical_server_ids[server_uuid.lower()]
+                for suc_codigo in sucursales:
+                    cursor.execute("""
+                        INSERT INTO Usuario_SucursalesAsignacion
+                        (UsuarioID, ServidorID, SucursalCodigo, LegacyMongoValue, Activo, FechaCreacion, CreadoPor, Observaciones)
+                        VALUES (%s, %s, %s, %s, 1, GETDATE(), %s, 'RBAC-SCOPE-E-HARDENED: Escritura SQL productiva')
+                    """, (usuario_id_sql, canonical_sid, suc_codigo, suc_codigo, creado_por))
 
-                server_uuid = str(server_uuid).strip()
-
-                cursor.execute("""
-                    SELECT id
-                    FROM Servidores_Conexiones
-                    WHERE LOWER(CAST(id AS VARCHAR(36))) = %s AND activo = 1
-                """, (server_uuid.lower(),))
-
-                if cursor.fetchone():
-                    for suc_codigo in (sucursales or []):
-                        if suc_codigo:
-                            suc_codigo = str(suc_codigo).strip()
-                            cursor.execute("""
-                                INSERT INTO Usuario_SucursalesAsignacion
-                                (UsuarioID, ServidorID, SucursalCodigo, LegacyMongoValue, Activo, FechaCreacion, Observaciones)
-                                VALUES (%s, %s, %s, %s, 1, GETDATE(), 'RBAC-SCOPE-E-HARDENED: Escritura SQL productiva')
-                            """, (usuario_id_sql, server_uuid, suc_codigo, suc_codigo))
-                else:
-                    logging.warning(f"[RBAC-SCOPE-E-HARDENED] Servidor no encontrado para sucursales: {server_uuid}")
-
-        # 3. ACTUALIZAR ALMACENES
-        if "allowed_warehouses" in permissions:
-            allowed_warehouses = permissions["allowed_warehouses"] or {}
-
+        # 3. ACTUALIZAR ALMACENES (deduplicados, validados y con trazabilidad)
+        if normalized_warehouses is not None:
+            updated_fields.append("allowed_warehouses")
             cursor.execute("""
                 UPDATE Usuario_AlmacenesAsignacion
                 SET Activo = 0, FechaModificacion = GETDATE(), ModificadoPor = %s,
@@ -667,37 +965,28 @@ async def update_user_permissions(user_id: str, permissions: Dict, current_user:
                 WHERE UsuarioID = %s AND Activo = 1
             """, (modificado_por, usuario_id_sql))
 
-            for server_uuid, almacenes in allowed_warehouses.items():
-                if not server_uuid:
+            for server_uuid, almacenes in normalized_warehouses.items():
+                if not almacenes:
                     continue
-
-                server_uuid = str(server_uuid).strip()
-
-                cursor.execute("""
-                    SELECT id
-                    FROM Servidores_Conexiones
-                    WHERE LOWER(CAST(id AS VARCHAR(36))) = %s AND activo = 1
-                """, (server_uuid.lower(),))
-
-                if cursor.fetchone():
-                    for alm_codigo in (almacenes or []):
-                        if alm_codigo:
-                            alm_codigo = str(alm_codigo).strip()
-                            cursor.execute("""
-                                INSERT INTO Usuario_AlmacenesAsignacion
-                                (UsuarioID, ServidorID, AlmacenCodigo, LegacyMongoValue, Activo, FechaCreacion, Observaciones)
-                                VALUES (%s, %s, %s, %s, 1, GETDATE(), 'RBAC-SCOPE-E-HARDENED: Escritura SQL productiva')
-                            """, (usuario_id_sql, server_uuid, alm_codigo, alm_codigo))
-                else:
-                    logging.warning(f"[RBAC-SCOPE-E-HARDENED] Servidor no encontrado para almacenes: {server_uuid}")
+                canonical_sid = canonical_server_ids[server_uuid.lower()]
+                for alm_codigo in almacenes:
+                    cursor.execute("""
+                        INSERT INTO Usuario_AlmacenesAsignacion
+                        (UsuarioID, ServidorID, AlmacenCodigo, LegacyMongoValue, Activo, FechaCreacion, CreadoPor, Observaciones)
+                        VALUES (%s, %s, %s, %s, 1, GETDATE(), %s, 'RBAC-SCOPE-E-HARDENED: Escritura SQL productiva')
+                    """, (usuario_id_sql, canonical_sid, alm_codigo, alm_codigo, creado_por))
 
         conn.commit()
 
         logging.info(
             f"[RBAC-SCOPE-E-HARDENED] Alcance actualizado en SQL para usuario {user_id} "
-            f"por {current_user.get('email')}"
+            f"por {current_user.get('email')} (actor_usuario_id={actor_usuario_id})"
         )
-        return {"message": "Alcance operativo actualizado"}
+        return {
+            "message": "Alcance operativo actualizado",
+            "updated_fields": updated_fields,
+            "actor_usuario_id": actor_usuario_id,
+        }
 
     except HTTPException:
         if conn:

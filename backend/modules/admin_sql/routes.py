@@ -219,6 +219,16 @@ async def get_users(
     WHERE ISNULL(Activo, 1) = 1
     """)
 
+    # Obtener asignaciones de almacenes físicos
+    almacenes = execute_query("""
+    SELECT
+        CAST(UsuarioID AS NVARCHAR(100)) AS UsuarioID,
+        CAST(ServidorID AS NVARCHAR(100)) AS ServidorID,
+        AlmacenCodigo
+    FROM Usuario_AlmacenesAsignacion
+    WHERE ISNULL(Activo, 1) = 1
+    """)
+
     # Obtener roles contextuales desde dbo.Usuario_RolesContexto y empresas desde dbo.Usuario_EmpresasAsignacion
     try:
         roles_ctx_rows = execute_query("""
@@ -251,25 +261,43 @@ async def get_users(
     except Exception:
         empresas_rows = []
 
-    # Mapear servidores por usuario
-    map_serv = {}
-    for s in servidores:
-        uid = str(s.get("UsuarioID", ""))
-        if uid:
-            map_serv.setdefault(uid, []).append(str(s.get("ServidorID", "")))
+    # Mapear servidores por usuario (deduplicado sin alterar orden)
+    map_serv: Dict[str, List[str]] = {}
+    map_serv_seen: Dict[str, set] = {}
+    for s in servidores or []:
+        uid = str(s.get("UsuarioID", "") or "").strip()
+        sid = str(s.get("ServidorID", "") or "").strip()
+        if uid and sid:
+            seen = map_serv_seen.setdefault(uid, set())
+            if sid.lower() not in seen:
+                seen.add(sid.lower())
+                map_serv.setdefault(uid, []).append(sid)
 
     # Mapear sucursales por usuario y servidor.
     # El PUT /users/{id}/permissions espera:
     # allowed_sucursales = { servidor_id: [sucursal_codigo, ...] }
-    map_suc = {}
-    for s in sucursales:
-        uid = str(s.get("UsuarioID", "") or "")
-        sid = str(s.get("ServidorID", "") or "")
-        codigo = str(s.get("SucursalCodigo", "") or "")
+    map_suc: Dict[str, Dict[str, List[str]]] = {}
+    for s in sucursales or []:
+        uid = str(s.get("UsuarioID", "") or "").strip()
+        sid = str(s.get("ServidorID", "") or "").strip()
+        codigo = str(s.get("SucursalCodigo", "") or "").strip()
         if uid and sid and codigo:
             map_suc.setdefault(uid, {}).setdefault(sid, [])
             if codigo not in map_suc[uid][sid]:
                 map_suc[uid][sid].append(codigo)
+
+    # Mapear almacenes físicos por usuario y servidor desde Usuario_AlmacenesAsignacion.
+    # El PUT /users/{id}/permissions espera:
+    # allowed_warehouses = { servidor_id: [almacen_codigo, ...] }
+    map_alm: Dict[str, Dict[str, List[str]]] = {}
+    for a in almacenes or []:
+        uid = str(a.get("UsuarioID", "") or "").strip()
+        sid = str(a.get("ServidorID", "") or "").strip()
+        codigo = str(a.get("AlmacenCodigo", "") or "").strip()
+        if uid and sid and codigo:
+            map_alm.setdefault(uid, {}).setdefault(sid, [])
+            if codigo not in map_alm[uid][sid]:
+                map_alm[uid][sid].append(codigo)
 
     map_roles_ctx: Dict[str, List[Dict[str, Any]]] = {}
     map_empresas: Dict[str, set] = {}
@@ -342,7 +370,7 @@ async def get_users(
         u["allowed_servers"] = map_serv.get(uid, [])
         allowed_sucursales = map_suc.get(uid, {})
         u["allowed_sucursales"] = allowed_sucursales
-        u["allowed_warehouses"] = {}
+        u["allowed_warehouses"] = map_alm.get(uid, {})
         u["sucursales"] = [
             codigo
             for codigos in allowed_sucursales.values()
@@ -375,6 +403,297 @@ async def get_users(
         result_users.append(u)
 
     return result_users
+
+
+@router.get("/users/scope-catalog")
+async def get_users_scope_catalog(
+    current_user: dict = Depends(get_current_user),
+):
+    """
+    Catálogo canónico de alcance asignable para Seguridad -> Usuarios -> Permisos.
+
+    Reglas canónicas:
+    - 100% EDARSAHUB SQL (sin conexiones LIVE a POS externos).
+    - Autorización por RBAC de asignación (menú Usuarios / administración),
+      sin confundir con el acceso operativo del actor en Usuario_ServidoresAsignacion.
+    - Aislamiento corporativo fail-closed para administradores con alcance por empresa;
+      SUPERADMIN recibe el catálogo global activo.
+    - Almacenes físicos exclusivamente desde dbo.Inventario_Almacenes.
+    - Nunca inventa entidades Grupo ni Corporativo (devuelve listas vacías y nulls
+      mientras no exista catálogo SQL canónico).
+    """
+    actor = require_users_menu_access(current_user)
+    actor_id_raw = actor.get("usuario_id") or actor.get("UsuarioID")
+    actor_id_int = (
+        int(actor_id_raw)
+        if actor_id_raw is not None and not isinstance(actor_id_raw, bool) and str(actor_id_raw).strip().isdigit()
+        else None
+    )
+    actor_is_global = es_superadmin(actor)
+
+    actor_empresas: set[int] = set()
+    if not actor_is_global:
+        if actor_id_int is None:
+            raise HTTPException(
+                status_code=403,
+                detail="Identidad SQL del actor requerida para consultar el catálogo de alcance asignable",
+            )
+        actor_emp_rows = execute_query(
+            """
+            SELECT DISTINCT EmpresaID
+            FROM (
+                SELECT EmpresaID
+                FROM dbo.Usuario_EmpresasAsignacion
+                WHERE UsuarioID = %s AND ISNULL(Activo, 1) = 1 AND EmpresaID IS NOT NULL
+                UNION
+                SELECT EmpresaID
+                FROM dbo.Usuario_RolesContexto
+                WHERE UsuarioID = %s AND ISNULL(Activo, 1) = 1 AND EmpresaID IS NOT NULL
+            ) emp
+            """,
+            (actor_id_int, actor_id_int),
+        )
+        actor_empresas = {
+            int(r["EmpresaID"])
+            for r in (actor_emp_rows or [])
+            if r.get("EmpresaID") is not None
+        }
+        if not actor_empresas:
+            raise HTTPException(
+                status_code=403,
+                detail="Sin alcance corporativo asignado para consultar el catálogo de alcance",
+            )
+
+    empresas_rows = execute_query("""
+    SELECT
+        EmpresaID,
+        CodigoEmpresa,
+        NombreEmpresa,
+        NombreComercial
+    FROM dbo.Sistema_Empresas
+    WHERE ISNULL(Activo, 1) = 1
+    ORDER BY NombreEmpresa, EmpresaID
+    """)
+
+    servers_rows = execute_query("""
+    SELECT
+        CAST(id AS NVARCHAR(100)) AS id,
+        nombre,
+        system_type,
+        tipo_conexion,
+        EmpresaID
+    FROM dbo.Servidores_Conexiones
+    WHERE ISNULL(activo, 1) = 1
+    ORDER BY nombre
+    """)
+
+    emp_srv_rows = execute_query("""
+    SELECT
+        EmpresaID,
+        CAST(ServidorID AS NVARCHAR(100)) AS ServidorID,
+        CodigoSucursalSistema,
+        NombreSucursalSistema
+    FROM dbo.Sistema_EmpresasServidores
+    WHERE ISNULL(Activo, 1) = 1
+    ORDER BY Prioridad, EmpresaServidorID
+    """)
+
+    suc_map_rows = execute_query("""
+    SELECT
+        m.SucursalID,
+        CAST(m.ServidorID AS NVARCHAR(100)) AS ServidorID,
+        m.SucursalOrigenID,
+        s.CodigoSucursal,
+        s.NombreSucursal,
+        s.EmpresaID
+    FROM dbo.Sistema_SucursalServidorMapeo m
+    INNER JOIN dbo.Sistema_Sucursales s
+        ON s.SucursalID = m.SucursalID
+       AND ISNULL(s.Activo, 1) = 1
+    WHERE ISNULL(m.Activo, 1) = 1
+    ORDER BY s.NombreSucursal, m.MapeoID
+    """)
+
+    almacenes_rows = execute_query("""
+    SELECT
+        AlmacenID,
+        EmpresaID,
+        SucursalID,
+        CodigoAlmacen,
+        NombreAlmacen,
+        TipoAlmacen,
+        ISNULL(PermiteCompras, 0) AS PermiteCompras,
+        ISNULL(PermiteVentas, 0) AS PermiteVentas
+    FROM dbo.Inventario_Almacenes
+    WHERE ISNULL(Activo, 1) = 1
+    ORDER BY CodigoAlmacen, NombreAlmacen
+    """)
+
+    empresas_by_id: Dict[int, Dict[str, Any]] = {}
+    for row in empresas_rows or []:
+        eid_raw = row.get("EmpresaID")
+        if eid_raw is None:
+            continue
+        eid = int(eid_raw)
+        if not actor_is_global and eid not in actor_empresas:
+            continue
+        empresas_by_id[eid] = {
+            "id": eid,
+            "codigo": str(row.get("CodigoEmpresa") or "").strip(),
+            "nombre": str(row.get("NombreEmpresa") or "").strip(),
+            "nombre_comercial": str(row.get("NombreComercial") or "").strip() or None,
+        }
+
+    # Indexar almacenes físicos por SucursalID y por EmpresaID
+    almacenes_by_sucursal: Dict[int, List[Dict[str, Any]]] = {}
+    almacenes_by_empresa: Dict[int, List[Dict[str, Any]]] = {}
+    for row in almacenes_rows or []:
+        codigo = str(row.get("CodigoAlmacen") or "").strip()
+        if not codigo:
+            continue
+        eid = int(row["EmpresaID"]) if row.get("EmpresaID") is not None else None
+        sid_suc = int(row["SucursalID"]) if row.get("SucursalID") is not None else None
+        if not actor_is_global and eid is not None and eid not in actor_empresas:
+            continue
+        item = {
+            "id": codigo,
+            "almacen_id": row.get("AlmacenID"),
+            "codigo": codigo,
+            "nombre": str(row.get("NombreAlmacen") or codigo).strip(),
+            "tipo": str(row.get("TipoAlmacen") or "ALMACEN_FISICO").strip(),
+            "sucursal_id": sid_suc,
+            "empresa_id": eid,
+            "permite_compras": bool(row.get("PermiteCompras", False)),
+            "permite_ventas": bool(row.get("PermiteVentas", False)),
+        }
+        if sid_suc is not None:
+            almacenes_by_sucursal.setdefault(sid_suc, []).append(item)
+        if eid is not None:
+            almacenes_by_empresa.setdefault(eid, []).append(item)
+
+    # Indexar relaciones servidor -> empresas y servidor -> sucursales
+    srv_empresas: Dict[str, set[int]] = {}
+    srv_sucursales: Dict[str, List[Dict[str, Any]]] = {}
+    srv_suc_seen: Dict[str, set[str]] = {}
+    srv_sucursal_ids: Dict[str, set[int]] = {}
+
+    for row in suc_map_rows or []:
+        sid_low = str(row.get("ServidorID") or "").strip().lower()
+        if not sid_low:
+            continue
+        eid = int(row["EmpresaID"]) if row.get("EmpresaID") is not None else None
+        if not actor_is_global and (eid is None or eid not in actor_empresas):
+            continue
+        if eid is not None:
+            srv_empresas.setdefault(sid_low, set()).add(eid)
+        suc_id = int(row["SucursalID"]) if row.get("SucursalID") is not None else None
+        if suc_id is not None:
+            srv_sucursal_ids.setdefault(sid_low, set()).add(suc_id)
+        codigo = str(row.get("SucursalOrigenID") or row.get("CodigoSucursal") or "").strip()
+        nombre = str(row.get("NombreSucursal") or codigo).strip()
+        if codigo:
+            seen = srv_suc_seen.setdefault(sid_low, set())
+            if codigo.lower() not in seen:
+                seen.add(codigo.lower())
+                srv_sucursales.setdefault(sid_low, []).append({
+                    "id": codigo,
+                    "codigo": codigo,
+                    "nombre": nombre,
+                    "sucursal_id": suc_id,
+                    "empresa_id": eid,
+                })
+
+    for row in emp_srv_rows or []:
+        sid_low = str(row.get("ServidorID") or "").strip().lower()
+        if not sid_low:
+            continue
+        eid = int(row["EmpresaID"]) if row.get("EmpresaID") is not None else None
+        if not actor_is_global and (eid is None or eid not in actor_empresas):
+            continue
+        if eid is not None:
+            srv_empresas.setdefault(sid_low, set()).add(eid)
+        codigo = str(row.get("CodigoSucursalSistema") or "").strip()
+        nombre = str(row.get("NombreSucursalSistema") or codigo).strip()
+        if codigo:
+            seen = srv_suc_seen.setdefault(sid_low, set())
+            if codigo.lower() not in seen:
+                seen.add(codigo.lower())
+                srv_sucursales.setdefault(sid_low, []).append({
+                    "id": codigo,
+                    "codigo": codigo,
+                    "nombre": nombre,
+                    "sucursal_id": None,
+                    "empresa_id": eid,
+                })
+
+    catalog_servers: List[Dict[str, Any]] = []
+    for srv in servers_rows or []:
+        srv_id = str(srv.get("id") or "").strip()
+        if not srv_id:
+            continue
+        sid_low = srv_id.lower()
+        emp_ids = set(srv_empresas.get(sid_low, set()))
+        direct_eid = int(srv["EmpresaID"]) if srv.get("EmpresaID") is not None else None
+        if direct_eid is not None and (actor_is_global or direct_eid in actor_empresas):
+            emp_ids.add(direct_eid)
+
+        if not actor_is_global and not (emp_ids & actor_empresas):
+            continue
+
+        sorted_emp_ids = sorted(eid for eid in emp_ids if eid in empresas_by_id or actor_is_global)
+        server_empresas_objs = [
+            empresas_by_id[eid] for eid in sorted_emp_ids if eid in empresas_by_id
+        ]
+
+        # Almacenes físicos desde dbo.Inventario_Almacenes por SucursalID mapeada (o EmpresaID)
+        alm_list: List[Dict[str, Any]] = []
+        alm_seen: set[str] = set()
+        mapped_suc_ids = sorted(srv_sucursal_ids.get(sid_low, set()))
+        if mapped_suc_ids:
+            for suc_id in mapped_suc_ids:
+                for alm in almacenes_by_sucursal.get(suc_id, []):
+                    key = f"{alm['codigo'].lower()}::{alm.get('sucursal_id')}"
+                    if key not in alm_seen:
+                        alm_seen.add(key)
+                        alm_list.append(alm)
+        else:
+            for eid in sorted_emp_ids:
+                for alm in almacenes_by_empresa.get(eid, []):
+                    key = f"{alm['codigo'].lower()}::{alm.get('sucursal_id')}"
+                    if key not in alm_seen:
+                        alm_seen.add(key)
+                        alm_list.append(alm)
+
+        catalog_servers.append({
+            "id": srv_id,
+            "name": str(srv.get("nombre") or srv_id).strip(),
+            "nombre": str(srv.get("nombre") or srv_id).strip(),
+            "system_type": srv.get("system_type"),
+            "tipo_conexion": srv.get("tipo_conexion"),
+            "empresa_id": direct_eid if (direct_eid in sorted_emp_ids) else (sorted_emp_ids[0] if sorted_emp_ids else None),
+            "empresa_ids": sorted_emp_ids,
+            "empresas": server_empresas_objs,
+            "grupo_id": None,
+            "grupo_nombre": None,
+            "corporativo_id": None,
+            "corporativo_nombre": None,
+            "sucursales": srv_sucursales.get(sid_low, []),
+            "almacenes": alm_list,
+        })
+
+    return {
+        "servers": catalog_servers,
+        "empresas": list(empresas_by_id.values()),
+        "grupos": [],
+        "corporativos": [],
+        "metadata": {
+            "source": "EDARSAHUB_SQL_CANONICAL",
+            "live_pos_queries": False,
+            "scope_mode": "GLOBAL_SUPERADMIN" if actor_is_global else "SCOPED_COMPANY_ADMIN",
+            "warehouses_source": "dbo.Inventario_Almacenes",
+            "invented_hierarchy": False,
+        },
+    }
 
 
 @router.patch("/users/{user_id}/toggle-activo")
