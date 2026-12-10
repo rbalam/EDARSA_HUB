@@ -1,0 +1,78 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "import ComprasNativoE2ETab from '../components/compras/ComprasNativoE2ETab';",
+      "path": "frontend/src/pages/Compras.js",
+      "replacement": "import ComprasNativoE2ETab from '../components/compras/ComprasNativoE2ETab';\nimport EnterpriseTabLabel from '../components/navigation/EnterpriseTabLabel';",
+      "source_sha256": "d3f833708bbe19bdada0eefe394047248d0e7a4f3248fa075e584617ec6c4ec9",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "          <TabsTrigger value=\"operacion-nativa\" className=\"flex items-center gap-2\">\n            <Package className=\"h-4 w-4\" />\n            Operacion Nativa\n          </TabsTrigger>",
+      "path": "frontend/src/pages/Compras.js",
+      "replacement": "          <TabsTrigger value=\"operacion-nativa\" className=\"flex items-center gap-2\" data-enterprise-tab-id=\"compras.dashboard.operacion-nativa\">\n            <Package className=\"h-4 w-4\" />\n            <EnterpriseTabLabel tabId=\"compras.dashboard.operacion-nativa\">Operación Nativa</EnterpriseTabLabel>\n          </TabsTrigger>",
+      "source_sha256": "9aa00930f021fefa4b78d68b8d903af6638e8b7a7de5078b0cee0841c30789bc",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    {\n      \"id\": \"finanzas.tesoreria-cxp.subtabs\",\n      \"groupId\": \"finanzas-rentabilidad\",\n      \"sectionId\": \"tesoreria-bancos\",\n      \"label\": \"Tesorería CxP\",\n      \"parentScreen\": \"finanzas.dashboard\",\n      \"parentRoute\": \"/finanzas\",\n      \"order\": 10,\n      \"status\": \"active\",\n      \"releasedAt\": \"2026-12-08\"\n    }\n  ]",
+      "path": "frontend/src/config/enterpriseTabRegistry.json",
+      "replacement": "    {\n      \"id\": \"finanzas.tesoreria-cxp.subtabs\",\n      \"groupId\": \"finanzas-rentabilidad\",\n      \"sectionId\": \"tesoreria-bancos\",\n      \"label\": \"Tesorería CxP\",\n      \"parentScreen\": \"finanzas.dashboard\",\n      \"parentRoute\": \"/finanzas\",\n      \"order\": 10,\n      \"status\": \"active\",\n      \"releasedAt\": \"2026-12-08\"\n    },\n    {\n      \"id\": \"compras.dashboard.operacion-nativa\",\n      \"groupId\": \"operaciones-abasto\",\n      \"sectionId\": \"compras\",\n      \"label\": \"Operación Nativa\",\n      \"parentScreen\": \"compras.dashboard\",\n      \"parentRoute\": \"/compras\",\n      \"order\": 10,\n      \"status\": \"active\",\n      \"releasedAt\": \"2026-12-09\"\n    }\n  ]",
+      "source_sha256": "da99210dc5a523a948ccc97959ae5badc76b674811bfbf8f02f926e339548cdd",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"Contract test for HO-FINANZASCXP-COMPRAS-DCEC1BD0CC14FFD2 Enterprise Tab identity.\"\"\"\nimport json\nimport subprocess\nfrom pathlib import Path\n\nROOT = Path(__file__).resolve().parents[2]\nREG = ROOT / \"frontend/src/config/enterpriseTabRegistry.json\"\nPAGE = ROOT / \"frontend/src/pages/Compras.js\"\nGUARDIAN = ROOT / \"frontend/scripts/validate_enterprise_navigation.js\"\n\n\ndef test_compras_operacion_nativa_tab_registered_canonically():\n    data = json.loads(REG.read_text(encoding=\"utf-8\"))\n    tabs = data[\"tabs\"]\n    by_id = {item[\"id\"]: item for item in tabs}\n    assert len(by_id) == len(tabs)\n    entry = by_id[\"compras.dashboard.operacion-nativa\"]\n    assert entry[\"groupId\"] == \"operaciones-abasto\"\n    assert entry[\"sectionId\"] == \"compras\"\n    assert entry[\"parentScreen\"] == \"compras.dashboard\"\n    assert entry[\"parentRoute\"] == \"/compras\"\n    assert entry[\"status\"] == \"active\"\n    assert entry[\"releasedAt\"] == \"2026-12-09\"\n    assert not entry.get(\"legacy\")\n\n\ndef test_compras_page_declares_enterprise_tab_id_and_guardian_passes():\n    src = PAGE.read_text(encoding=\"utf-8\")\n    assert \"import EnterpriseTabLabel from '../components/navigation/EnterpriseTabLabel';\" in src\n    assert 'data-enterprise-tab-id=\"compras.dashboard.operacion-nativa\"' in src\n    assert '<EnterpriseTabLabel tabId=\"compras.dashboard.operacion-nativa\">' in src\n    assert '<TabsContent value=\"operacion-nativa\">' in src\n\n    proc = subprocess.run([\"node\", str(GUARDIAN)], capture_output=True, text=True, check=False)\n    assert proc.returncode == 0, f\"Enterprise Navigation Guardian failed: {proc.stdout}\\n{proc.stderr}\"\n    assert \"ENTERPRISE_NAVIGATION_GUARDIAN=PASS\" in proc.stdout\n",
+      "path": "backend/tests/test_compras_operacion_nativa_enterprise_tab_contract.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-COMPRAS-OPERACION-NATIVA-ENTERPRISE-TAB-R3-D0BD0172",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_compras_operacion_nativa_enterprise_tab_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_compras_nativo_e2e_p0.py",
+        "backend/tests/test_compras_operacion_nativa_enterprise_tab_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-6444F4B29344AFB0A353CAD3",
+  "mode": "MUTATION",
+  "objective": "Resolver HO-FINANZASCXP-COMPRAS-DCEC1BD0CC14FFD2 sobre HEAD d0bd017266: identidad canonica compras.dashboard.operacion-nativa y ENTERPRISE_NAVIGATION_GUARDIAN=PASS global. Sin SQL ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMPRAS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "COMPRAS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
