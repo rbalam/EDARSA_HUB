@@ -4,97 +4,103 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "59ba59381393c48f0544cf684b1a19c3ef4f1179",
-  "generated_at_utc": "2026-12-10T03:16:07Z",
+  "generated_at_utc": "2026-12-10T03:17:34Z",
   "history": {
-    "done_total_local": 3575,
+    "done_total_local": 3576,
     "pending_total_local": 0,
     "processing_total_local": 0,
     "rejected_total_local": 1523,
-    "results_total_local": 2151
+    "results_total_local": 2152
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 1174,
+      "age_seconds": 79,
+      "job_id": "SEM-REQUEST-083E946D917C04E8963D761A",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 1261,
       "job_id": "SEM-REQUEST-3A3A815E52EEB7D4A6B2B8F0",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 538,
+      "age_seconds": 625,
       "job_id": "SEM-REQUEST-3C946646CBFAE6248DC96129",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 469,
+      "age_seconds": 556,
       "job_id": "SEM-REQUEST-515F90E11045CE08315A531C",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 394,
+      "age_seconds": 481,
       "job_id": "SEM-REQUEST-5E63C99FB238B0EFA332ADBA",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2333,
+      "age_seconds": 2420,
       "job_id": "SEM-REQUEST-71E43CE3CE22E7CC3C6DA81D",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 392,
+      "age_seconds": 479,
       "job_id": "SEM-REQUEST-9374101D32C6CB81B6A745EB",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 535,
+      "age_seconds": 622,
       "job_id": "SEM-REQUEST-96FF775D7A0F85915CC82013",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 248,
+      "age_seconds": 335,
       "job_id": "SEM-REQUEST-B59F271FF9086E2D773B2461",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3227,
+      "age_seconds": 3314,
       "job_id": "SEM-REQUEST-C4E5B5983B8508F7042610FA",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 210,
+      "age_seconds": 297,
       "job_id": "SEM-REQUEST-E8E63996035C9DE731121A30",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2264,
+      "age_seconds": 2351,
       "job_id": "SEM-REQUEST-F65E2757632BBD2A09F180E0",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2459,
+      "age_seconds": 2547,
       "job_id": "SEM-REQUEST-FF9A6DF2151C7A0AAEDC7D3C",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1445,
+      "age_seconds": 1532,
       "job_id": "SEM-WORKER_CONTROL_PLANE-AUTONOMOUS_ENGINEERING_SELF_DIAG-8FC633D4FF849A0D0201",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1185,
+      "age_seconds": 1272,
       "job_id": "SEM-WORKER_RUNTIME_CONVERGENCE-AUTONOMOUS_ENGINEERING_SELF_DIAG-D06EC81F66DE6C7D9448",
       "reason": null,
       "state": "RESULT_READY"
@@ -108,15 +114,15 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 14,
+  "queue_result_ready_recent": 15,
   "queue_running": 0,
   "remote_development_sha": "59ba59381393c48f0544cf684b1a19c3ef4f1179",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-10T03:15:59Z",
-    "last_receive_utc": "2026-12-10T03:15:54Z",
-    "last_terminal_utc": "2026-12-10T03:12:36Z",
+    "last_cycle_utc": "2026-12-10T03:17:16Z",
+    "last_receive_utc": "2026-12-10T03:17:11Z",
+    "last_terminal_utc": "2026-12-10T03:16:14Z",
     "pid": "87",
     "runtime_fingerprint": {
       "active_mcp_backend_tree_sha": "5354cd3889d365ea4b42a2aa553793d4a3f2b2d6b08e0da3386987b044b8f1db",
