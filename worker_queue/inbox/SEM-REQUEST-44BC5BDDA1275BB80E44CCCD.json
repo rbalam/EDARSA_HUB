@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/tests/test_iscam_detail_unit_scope_r12.py",
+          "backend/tests/test_iscam_ventas_periodos_runtime_v2_contract_r2c.py",
+          "backend/tests/test_iscam_ventas_periodos_executive_parity_r3.py"
+        ],
+        "search_terms": [
+          "resolver_pk",
+          "resolver_codigo",
+          "ventas_periodos",
+          "QUERY_SOFTRESTAURANT_VENTAS_CERRADAS_DIA",
+          "source",
+          "sync_comercial_edarsahub"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-44BC5BDDA1275BB80E44CCCD",
+  "mode": "READ_ONLY",
+  "objective": "Ejecutar la capacidad READ_ONLY ya asignada del handoff HO-BOSCERTIFICATI-COMERCIALANALY-F0FE7AD7E28E4C58. Recuperar evidencia de los tres contratos ISCAM y localizar sus referencias canónicas para reconciliar las cinco pruebas históricas sin cambiar código, pruebas ni producción. No declarar recuperación de pytest con esta lectura.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
