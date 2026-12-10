@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 22,
+        "paths": [
+          "backend/core/server_registry.py",
+          "backend/tests/test_servidores_menu_rbac_contract.py",
+          "frontend/src/pages/Servidores.js"
+        ],
+        "search_terms": [
+          "Servidores_Conexiones_Log",
+          "updated_at",
+          "updated_by",
+          "loadCoreAuditLog",
+          "get_core_audit_log",
+          "audit_core_action",
+          "rollback",
+          "SQL_ONLY"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-5977CBEECE68B08CFEABECFD",
+  "mode": "READ_ONLY",
+  "objective": "SERVIDORES UNIVERSALES exclusivamente, frente paralelo independiente AGY Alta P0/SEC_RBAC, continuación read-only del contrato de trazabilidad y recuperación de configuración sin duplicar dbo.Servidores_Conexiones_Log ya existente. Revisar desde archivos permitidos si server_registry UPDATE/DELETE registra cambios en bitácora SQL, si el frontend Historial CORE es sólo CORE y no datos/servidores API, qué pruebas de auditoría/rollback se verifican. Backend/api/admin_core_connections.py fue examinado por lector GitHub y usa audit_core_action no bloqueante con truncado de accion 20 y GETDATE. No leer backend/api por restricción del Worker. Sin cambios, Live, Prod ni SQL shared.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
