@@ -26,6 +26,7 @@ import ResponsabilidadPendientesPanel from './ResponsabilidadPendientesPanel';
 import AlertasBanner from './AlertasBanner';
 import WorkflowList from './WorkflowList';
 import TareaList from './TareaList';
+import WorkflowDetailDrawer from './WorkflowDetailDrawer';
 import {
   getDashboardResumen,
   getDashboardAlertas,
@@ -71,6 +72,7 @@ const OperativoDashboard = () => {
   
   const [mostrarFiltros, setMostrarFiltros] = useState(false);
   const [ultimaActualizacion, setUltimaActualizacion] = useState(null);
+  const [selectedWorkflowId, setSelectedWorkflowId] = useState(null);
 
   // ============================================
   // FUNCIONES DE CARGA
@@ -230,7 +232,7 @@ const OperativoDashboard = () => {
             Dashboard Operativo
           </h1>
           <p className="text-sm text-zinc-500 mt-1">
-            CAB-003 | Gestión de Inventarios - Fase 2A
+            Seguimiento de Inventarios Físicos · Diferencias, Justificaciones, Auditoría y Responsabilidad
           </p>
         </div>
         
@@ -334,12 +336,13 @@ const OperativoDashboard = () => {
                 data-testid="filtro-estado-workflow"
               >
                 <option value="">Todos</option>
-                <option value="pendiente">Pendiente</option>
-                <option value="en_proceso">En Proceso</option>
-                <option value="en_revision">En Revisión</option>
-                <option value="completado">Completado</option>
-                <option value="escalado">Escalado</option>
-                <option value="cancelado">Cancelado</option>
+                <option value="PENDIENTE_ASIGNACION">Pendiente de Asignación</option>
+                <option value="EN_REVISION">En Revisión</option>
+                <option value="PENDIENTE_JUSTIFICACION">Pendiente de Justificación</option>
+                <option value="JUSTIFICADO">Justificado</option>
+                <option value="EN_AUDITORIA">En Auditoría</option>
+                <option value="ESCALADO">Escalado</option>
+                <option value="CERRADO">Cerrado</option>
               </select>
             </div>
 
@@ -409,30 +412,42 @@ const OperativoDashboard = () => {
 
       {/* Grid de Workflows y Tareas */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <WorkflowList 
+        <WorkflowList
           workflows={workflows}
           loading={loadingWorkflows}
           error={errorWorkflows}
           onRefresh={cargarWorkflows}
+          onWorkflowClick={(wf) => setSelectedWorkflowId(wf.id || wf._id)}
           emptyMessage={
-            hayFiltrosActivos 
-              ? 'No hay workflows que coincidan con los filtros' 
+            hayFiltrosActivos
+              ? 'No hay workflows que coincidan con los filtros'
               : 'No hay workflows disponibles'
           }
         />
-        
-        <TareaList 
+
+        <TareaList
           tareas={tareas}
           loading={loadingTareas}
           error={errorTareas}
           onRefresh={cargarTareas}
+          onTareaClick={(t) => {
+            if (t?.workflow_id) setSelectedWorkflowId(t.workflow_id);
+          }}
           emptyMessage={
-            hayFiltrosActivos 
-              ? 'No hay tareas que coincidan con los filtros' 
+            hayFiltrosActivos
+              ? 'No hay tareas que coincidan con los filtros'
               : 'No hay tareas disponibles'
           }
         />
       </div>
+
+      {selectedWorkflowId && (
+        <WorkflowDetailDrawer
+          workflowId={selectedWorkflowId}
+          onClose={() => setSelectedWorkflowId(null)}
+          onUpdated={cargarTodo}
+        />
+      )}
     </div>
   );
 };

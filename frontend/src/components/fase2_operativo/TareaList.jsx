@@ -50,19 +50,30 @@ const estadoConfig = {
 
 const tipoConfig = {
   justificacion: { label: 'Justificación', color: 'text-purple-600' },
+  justificar: { label: 'Justificación', color: 'text-purple-600' },
   revision: { label: 'Revisión', color: 'text-blue-600' },
+  revisar: { label: 'Revisión', color: 'text-blue-600' },
   aprobacion: { label: 'Aprobación', color: 'text-green-600' },
   auditoria: { label: 'Auditoría', color: 'text-orange-600' },
+  auditar: { label: 'Auditoría', color: 'text-orange-600' },
+  escalar: { label: 'Escalamiento', color: 'text-red-600' },
+};
+
+const normalizeTareaEstado = (raw) => {
+  const norm = String(raw || '').trim().toLowerCase();
+  if (norm === 'en_progreso') return 'en_proceso';
+  return norm;
 };
 
 const EstadoBadge = ({ estado, vencida }) => {
+  const norm = normalizeTareaEstado(estado);
   // Si está vencida, mostrar estado especial
-  const efectivo = vencida && estado !== 'completada' && estado !== 'cancelada' 
-    ? 'vencida' 
-    : estado;
-  
+  const efectivo = vencida && norm !== 'completada' && norm !== 'cancelada'
+    ? 'vencida'
+    : norm;
+
   const config = estadoConfig[efectivo] || {
-    label: efectivo,
+    label: estado || 'Sin estado',
     icon: ClipboardList,
     bgColor: 'bg-zinc-100',
     textColor: 'text-zinc-800',
@@ -92,8 +103,10 @@ const TareaRow = ({ tarea, onClick }) => {
       })
     : '-';
 
-  const isVencida = tarea.vencida || (fechaLimite && fechaLimite < new Date() && tarea.estado === 'pendiente');
-  const tipoInfo = tipoConfig[tarea.tipo] || { label: tarea.tipo, color: 'text-zinc-600' };
+  const estadoNorm = normalizeTareaEstado(tarea.estado_tarea || tarea.estado);
+  const tipoKey = String(tarea.tipo_tarea || tarea.tipo || '').trim().toLowerCase();
+  const isVencida = tarea.vencida || (fechaLimite && fechaLimite < new Date() && estadoNorm === 'pendiente');
+  const tipoInfo = tipoConfig[tipoKey] || { label: tarea.titulo || tarea.tipo_tarea || tarea.tipo || 'Tarea', color: 'text-zinc-600' };
 
   return (
     <tr 
@@ -110,7 +123,7 @@ const TareaRow = ({ tarea, onClick }) => {
         </span>
       </td>
       <td className="px-4 py-3">
-        <EstadoBadge estado={tarea.estado} vencida={isVencida} />
+        <EstadoBadge estado={tarea.estado_tarea || tarea.estado} vencida={isVencida} />
       </td>
       <td className="px-4 py-3 text-sm text-zinc-600">
         {tarea.usuario_asignado_nombre || tarea.usuario_asignado_id ? (
