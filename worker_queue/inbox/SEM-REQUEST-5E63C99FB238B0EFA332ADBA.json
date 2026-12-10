@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/modules/worker_mcp/",
+          "backend/core/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "SQL_READONLY_PROFILE_AUDIT",
+          "UNIVERSAL_BANKING_SCHEMA_METADATA",
+          "CONTABILIDAD_GENERAL",
+          "HRLectura",
+          "profile_code"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-5E63C99FB238B0EFA332ADBA",
+  "mode": "READ_ONLY",
+  "objective": "Resolver en un solo diagnostico READ_ONLY los handoffs financieros pendientes HO-FINANZAS-WORKERCONTROLP-AB7B530BD7650F94 y HO-FINANZAS-WORKERCONTROLP-61AD1738ED4D0919: localizar perfiles SQL_READONLY_PROFILE_AUDIT existentes para CONTABILIDAD_GENERAL y UNIVERSAL_BANKING_SCHEMA_METADATA, registrar evidencia de cobertura de metadatos, requerimientos de autorizacion y bloqueos; verificar que no se duplique perfil y devolver plan minimo al dominio FINANZAS. No modificar codigo, SQL, secretos ni Produccion; no considerar check generico como certificacion SQL.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
