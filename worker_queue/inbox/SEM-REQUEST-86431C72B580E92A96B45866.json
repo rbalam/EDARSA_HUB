@@ -1,0 +1,39 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "isolation": "HERMETIC_READONLY",
+      "paths": [
+        "backend/tests/test_bos_v1_commercial_fallback_integrity.py",
+        "backend/tests/test_bos_v1_unit_guardrail.py",
+        "backend/tests/test_bos_v1_unit_guardrail_full.py"
+      ],
+      "type": "pytest"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-86431C72B580E92A96B45866",
+  "mode": "READ_ONLY",
+  "objective": "Validar regresión arquitectónica diferencial sobre HEAD convergido 59ba59381393c48f0544cf684b1a19c3ef4f1179 posterior al último fallo de guardrail SEM-REQUEST-977D8E9503965E830324CB8C y a nuevas integraciones de Desarrollo. Ejecutar exclusivamente suite fija hermética; comparar resultados con 4 PASS/1 FAIL previo, no repetir auditorías ni cambiar guardrails. Sin SQL, red o Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS.V1.QUALITY",
+    "conflict_domains": [
+      "BOS.V1.QUALITY"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
