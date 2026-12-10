@@ -1,0 +1,211 @@
+{
+  "base_sha": "33ed17039762e6231bfd3d5f12ab74741339fb4f",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-10T19:07:44Z",
+  "execution_base_sha": "33ed17039762e6231bfd3d5f12ab74741339fb4f",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-F764B97FF76BAA480258B72B",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-10T19:07:52Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "tools",
+            "connections": [],
+            "file_sha256": "d35f557bae04608a36170167a2f20e969ff79c325312b23d8dd0b66d68608ae2",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "hashlib",
+              "importlib",
+              "json",
+              "os",
+              "pathlib",
+              "re",
+              "subprocess",
+              "sys",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "def",
+              "import",
+              "load_semantic_capability_catalog_module"
+            ],
+            "path": "tools/mirror_sync/worker_runtime_fingerprint.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "d35f557bae04608a36170167a2f20e969ff79c325312b23d8dd0b66d68608ae2",
+            "size_bytes": 30314,
+            "symbols": [
+              "RuntimeFingerprintError",
+              "_check_dependency_paths_clean",
+              "_compute_mcp_backend_tree_identity",
+              "_git",
+              "_inspect_proc_identity",
+              "_load_registered_capabilities",
+              "_read",
+              "_safe_rev",
+              "build_mcp_runtime_convergence_report",
+              "build_runtime_fingerprint",
+              "diagnose_capability_failure",
+              "diagnose_mcp_backend_runtime",
+              "expected_generation",
+              "load_semantic_capability_catalog_module",
+              "verify_live_mcp_backend_process_identity"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "47623ef8c9a5ff10a55c9513db22aca5da7becac9eb85f9b30720bdb3e230df5",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "pathlib",
+              "subprocess",
+              "sys",
+              "tools.mirror_sync"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "assert",
+              "def",
+              "import"
+            ],
+            "path": "backend/tests/test_worker_autoconvergence_disjoint_dirty.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "47623ef8c9a5ff10a55c9513db22aca5da7becac9eb85f9b30720bdb3e230df5",
+            "size_bytes": 9817,
+            "symbols": [
+              "P",
+              "_init_repo_with_remote",
+              "_push_upstream_commit",
+              "fake_run",
+              "test_01_porcelain_parser_and_prefix_overlap_helpers",
+              "test_02_preserve_and_fast_forward_advances_disjoint_dirty_and_preserves_staged_change",
+              "test_03_preserve_and_fast_forward_fails_closed_on_overlapping_dirty_path",
+              "test_04_converge_runtime_permanently_disjoint_vs_overlapping_dirty",
+              "unexpected_worker_restart"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "a21370dbe618e30bf1dede45b7ac71715f322306fc18d2ee8d57bfbfd540fed0",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "ast",
+              "fastapi",
+              "modules.worker_ingress",
+              "pathlib",
+              "pytest",
+              "subprocess",
+              "sys",
+              "tools.mirror_sync"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "assert",
+              "def",
+              "import",
+              "load_semantic_capability_catalog_module"
+            ],
+            "path": "backend/tests/test_worker_runtime_convergence_gate_b1.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a21370dbe618e30bf1dede45b7ac71715f322306fc18d2ee8d57bfbfd540fed0",
+            "size_bytes": 12623,
+            "symbols": [
+              "deny",
+              "test_aap04_handoff_catalog_failure_is_closed",
+              "test_aap04_isolated_registry_and_lazy_http_import",
+              "test_build_mcp_runtime_convergence_report_detects_missing_runtime_capability",
+              "test_diagnose_capability_failure_differentiates_all_8_classes",
+              "test_gate_m4_capability_catalog_and_mcp_docstring_full_parity",
+              "test_gate_m4_convergence_report_fails_closed_when_catalog_unavailable",
+              "test_gate_m4_convergence_report_loads_catalog_standalone",
+              "test_gate_m4_preserves_capability_restrictions_fail_closed",
+              "test_runtime_convergence_route_enforces_rbac_scope",
+              "unavailable"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "b2394366b732a41a00378e6f95416d70b41c68246d39e76ec75373c9b415d216",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "pathlib",
+              "tools.mirror_sync.git_divergence_guard"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "assert",
+              "def",
+              "import"
+            ],
+            "path": "backend/tests/test_worker_three_properties_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "b2394366b732a41a00378e6f95416d70b41c68246d39e76ec75373c9b415d216",
+            "size_bytes": 7707,
+            "symbols": [
+              "test_convergence_doctor_is_canonical_guard_subcommand",
+              "test_property_1_intake_is_independent_and_fast",
+              "test_property_2_self_heal_is_safe_not_age_only",
+              "test_property_3_terminal_result_pipeline_is_mandatory",
+              "test_property_3b_terminal_success_moves_processing_to_done",
+              "test_remote_health_exposes_runtime_and_blocking_state",
+              "test_submit_convergence_dirty_worktree_blocks",
+              "test_submit_convergence_divergence_blocks",
+              "test_submit_convergence_equal_refs_passes",
+              "test_submit_convergence_mirror_ahead_blocks",
+              "test_submit_convergence_mirror_ancestor_is_safe_fast_forward",
+              "test_submit_convergence_never_uses_destructive_git_commands",
+              "test_submit_publisher_uses_canonical_convergence_preflight",
+              "text"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "c650dc58e6dad578c7f66f2af287f125400e0b05",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 4,
+          "scanned_files": 4,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-10T19:07:42Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
