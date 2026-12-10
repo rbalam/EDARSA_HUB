@@ -1,0 +1,68 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 35,
+        "paths": [
+          "backend/modules/integrations_center/routes.py",
+          "backend/modules/integrations_center/service.py",
+          "backend/modules/integrations_center/communications_routes.py",
+          "backend/modules/integrations_center/api_factory_service.py",
+          "backend/modules/sistema/menu_service.py",
+          "backend/modules/auth/routes.py",
+          "backend/core/connection_resolver.py",
+          "backend/tests/test_integrations_center_gate5b.py",
+          "backend/tests/test_integrations_center_communications_gate5d.py",
+          "backend/tests/test_servidores_menu_rbac_contract.py",
+          "frontend/src/pages/Layout.js",
+          "frontend/src/pages/Servidores.js",
+          "frontend/src/App.js",
+          "frontend/src/components/RdpImportPreview.jsx"
+        ],
+        "search_terms": [
+          "integrations-center",
+          "router",
+          "connections",
+          "communications",
+          "SERVIDORES_VER",
+          "NOTIFICACIONES_VER",
+          "menu-permissions",
+          "Servidores",
+          "api-factory",
+          "health",
+          "Sistema_ModulosMenus",
+          "connection_type",
+          "TabsTrigger",
+          "overview"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-9D7972AD7A85AFD6D3CA02FE",
+  "mode": "READ_ONLY",
+  "objective": "EDARSAHUB BOS CONEXIONES_COMUNICACIONES — Macro Gate U1 READ_ONLY: reconcile original Centro Unificado de Comunicaciones y Conexiones V1.2 / Menú Universal de Conexiones with CURRENT canonical Gate5B facade, Gate5D communications, existing /servidores page and SQL canonical menu; no new menus, no new DB tables, workers or connections. Report bounded gap matrix: existing SQL/API/RDP/API Factory tabs, health, communications; administrative UX separation provider-neutral; API/backend menu permissions, SUPERADMIN SERVIDORES_VER effective identity discrepancy in Preview; ownership and safe minimal next gate for frontend integration. DO NOT repeat Gate5B, RDP audit or SEC_RBAC R2; DO NOT modify AGY 6 fronts: Servidores.js, backend/server.py, server_registry.py, api_connections modules, catalogos routes. Only READ_ONLY inspection, no SQL DML, LIVE, production, credentials. Deliver precise gap matrix and acceptance tests.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
