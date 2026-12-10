@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/core/object_storage.py",
+          "backend/core/sql_first/db.py",
+          "backend/tests/conftest.py"
+        ],
+        "search_terms": [
+          "object_storage",
+          "transaction",
+          "rollback",
+          "sandbox",
+          "synthetic_tenant",
+          "isolated_sql",
+          "test_database",
+          "fixture",
+          "mock_storage"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-EF1F8B813F7F6F4B99A1C31D",
+  "mode": "READ_ONLY",
+  "objective": "Néstor V1.0 — frente independiente de certificación operativa: verificar contratos existentes de almacenamiento documental y fixtures SQL aislados para diseñar pruebas E2E con datos sintéticos y rollback, sin escrituras en base compartida ni notificaciones reales. No tocar paquete AGY ni repetir auditoría de navegación.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CATALOGO_AMPLIADO_NOTIFICATIONS",
+    "conflict_domains": [
+      "CATALOGO_AMPLIADO_NOTIFICATIONS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
