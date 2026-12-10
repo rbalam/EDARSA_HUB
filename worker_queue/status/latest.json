@@ -4,43 +4,49 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "fcb1eb83d96dcacab7094ae64525aefb41a76f6c",
-  "generated_at_utc": "2026-12-10T23:17:37Z",
+  "generated_at_utc": "2026-12-10T23:19:03Z",
   "history": {
-    "done_total_local": 3686,
+    "done_total_local": 3687,
     "pending_total_local": 0,
     "processing_total_local": 0,
     "rejected_total_local": 1533,
-    "results_total_local": 2272
+    "results_total_local": 2273
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 2306,
+      "age_seconds": 2392,
       "job_id": "FRENTE6-QA-SERVUNIV-CERT-RBAC-R2-FCB1EB83-R1",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2915,
-      "job_id": "SEM-REQUEST-1EF153F1E50FFEE4416736D1",
-      "reason": null,
-      "state": "RESULT_READY"
-    },
-    {
-      "age_seconds": 2848,
-      "job_id": "SEM-REQUEST-2880506F573767035E553FB4",
+      "age_seconds": 63,
+      "job_id": "SEM-REQUEST-0CCD94B959E569A0BE5DD629",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
       "age_seconds": 3000,
+      "job_id": "SEM-REQUEST-1EF153F1E50FFEE4416736D1",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 2933,
+      "job_id": "SEM-REQUEST-2880506F573767035E553FB4",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 3086,
       "job_id": "SEM-REQUEST-9D7972AD7A85AFD6D3CA02FE",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2784,
+      "age_seconds": 2870,
       "job_id": "SEM-REQUEST-DAB4B92C292D31A7336E5A32",
       "reason": null,
       "state": "RESULT_READY"
@@ -54,15 +60,15 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 5,
+  "queue_result_ready_recent": 6,
   "queue_running": 0,
   "remote_development_sha": "fcb1eb83d96dcacab7094ae64525aefb41a76f6c",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-10T23:17:28Z",
-    "last_receive_utc": "2026-12-10T23:17:23Z",
-    "last_terminal_utc": "2026-12-10T22:39:11Z",
+    "last_cycle_utc": "2026-12-10T23:18:41Z",
+    "last_receive_utc": "2026-12-10T23:18:59Z",
+    "last_terminal_utc": "2026-12-10T23:17:59Z",
     "pid": "87",
     "runtime_fingerprint": {
       "active_mcp_backend_tree_sha": "5354cd3889d365ea4b42a2aa553793d4a3f2b2d6b08e0da3386987b044b8f1db",
