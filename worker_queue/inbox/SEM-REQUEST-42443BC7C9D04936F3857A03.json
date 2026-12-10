@@ -1,0 +1,54 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 16,
+        "paths": [
+          "backend/modules/sistema/menu_service.py",
+          "backend/core/rbac_helper_sql.py",
+          "backend/core/rbac/middleware.py",
+          "frontend/src/config/enterpriseNavigationRegistry.js"
+        ],
+        "search_terms": [
+          "obtener_menus_usuario",
+          "Sistema_ModulosMenus",
+          "Usuario_PermisosRolModulo",
+          "Usuario_Modulos",
+          "has_full_access",
+          "get_current_user",
+          "Activo",
+          "permission",
+          "empresa",
+          "enterprise"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-42443BC7C9D04936F3857A03",
+  "mode": "READ_ONLY",
+  "objective": "Néstor R2 — certificación diferencial del contrato de activación y visibilidad efectiva del menú Gobierno Corporativo para usuarios autorizados. Recuperar exclusivamente las interfaces existentes de MenuService, jerarquía de permisos SQL y navegación frontend, para determinar los criterios de aceptación RBAC de la migración preparada por AGY. Verificar coherencia entre identidad canónica del menú, permisos de rol, alcance empresarial y desactivación, sin otorgar permisos ni ejecutar SQL. No repetir consultas de existencia del menú, auditoría de almacenamiento, QA o Guardian; no modificar ni reservar archivos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CATALOGO_AMPLIADO_NOTIFICATIONS",
+    "conflict_domains": [
+      "CATALOGO_AMPLIADO_NOTIFICATIONS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
