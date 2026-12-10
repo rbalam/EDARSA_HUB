@@ -1,0 +1,67 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "            for b in res_f3.bloqueos:\n                if b not in bloqueos:",
+      "path": "backend/modules/compras/native_e2e_service.py",
+      "replacement": "            # Propuesta informativa por linea; no es una orden ni una aprobacion.\n            # El transito es saldo pendiente, no promesa de llegada en fecha.\n            if len(res_f3.lineas) != len(detalle_cobertura):\n                raise ErrorPoliticaComprasNativo(\"REPOSICION_CONTRATO_LINEAS_INCONSISTENTE\")\n            for detalle, resultado_linea in zip(detalle_cobertura, res_f3.lineas):\n                if detalle[\"codigo_producto\"] != resultado_linea.sku_codigo:\n                    raise ErrorPoliticaComprasNativo(\"REPOSICION_CONTRATO_SKU_INCONSISTENTE\")\n                detalle[\"reposicion_canonica\"] = {\n                    \"fuente\": \"policy_rules.evaluar_politica_compra\",\n                    \"alcance\": \"INFORMATIVA_POR_LINEA_NO_AUTORIZA\",\n                    \"cantidad_sugerida_base\": str(resultado_linea.cantidad_sugerida),\n                    \"punto_reorden_base\": str(resultado_linea.punto_reorden),\n                    \"demanda_objetivo_base\": str(resultado_linea.demanda_objetivo),\n                    \"dias_cobertura\": resultado_linea.dias_cobertura_aplicados,\n                    \"lead_time_dias\": resultado_linea.lead_time_dias,\n                }\n            for b in res_f3.bloqueos:\n                if b not in bloqueos:",
+      "source_sha256": "03bde425e7287047ed8cfba98dcbf3732933d431bb49715d2aaed928bd061f97",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_r3_integracion_efectiva_frente3_fail_closed():",
+      "path": "backend/tests/test_compras_nativo_e2e_p0.py",
+      "replacement": "def test_reposicion_canonica_informativa_reutiliza_motor_frente3(monkeypatch):\n    svc, repo = _build_service()\n    monkeypatch.setattr(repo, \"obtener_en_transito\", lambda **_: Decimal(\"30\"))\n    ped, _ = svc.crear_pedido(_pedido_canonico_100kg(\"PED-REPOSICION-001\"), USER_SOLICITANTE)\n    aud = svc.auditar_y_evaluar_presupuesto(\n        ped.pedido_compra_id,\n        AuditoriaPresupuestoRequest(row_ver_esperado=ped.row_ver, dias_cobertura_objetivo=10, lead_time_dias=2),\n        USER_AUDITOR,\n    )\n    reposicion = aud.pedido.auditoria_detalle[\"cobertura\"][0][\"reposicion_canonica\"]\n    assert reposicion[\"fuente\"] == \"policy_rules.evaluar_politica_compra\"\n    assert reposicion[\"alcance\"] == \"INFORMATIVA_POR_LINEA_NO_AUTORIZA\"\n    assert Decimal(reposicion[\"cantidad_sugerida_base\"]) == Decimal(\"270\")\n    assert Decimal(reposicion[\"punto_reorden_base\"]) == Decimal(\"50\")\n    assert Decimal(reposicion[\"demanda_objetivo_base\"]) == Decimal(\"300\")\n    assert reposicion[\"lead_time_dias\"] == 2\n    assert reposicion[\"dias_cobertura\"] == 10\n    assert aud.pedido.estatus_id == EstatusPedidoCompra.POR_AUTORIZAR\n    assert aud.pedido.lineas[0].cantidad == Decimal(\"100\")\n    assert not repo.ordenes\n\n\ndef test_r3_integracion_efectiva_frente3_fail_closed():",
+      "source_sha256": "707664ba51eaf687524d32dfe66b38dee6c654a64b722eb33bfff5fa74135706",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-COMPRAS-ABASTO-REPOSICION-CANONICA-ADVISORY-R1-20261210",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/compras/native_e2e_service.py",
+        "backend/tests/test_compras_nativo_e2e_p0.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_compras_nativo_e2e_p0.py",
+        "backend/tests/test_compras_sql_profile_and_pytest_suite_contract.py",
+        "backend/tests/test_operativo_compras_scope.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-B604F18513B0FA3388780F10",
+  "mode": "MUTATION",
+  "objective": "Abastecimiento inteligente fase A: conservar en auditoría nativa la reposición, reorden y demanda objetivo ya calculadas por evaluar_politica_compra, con procedencia y carácter informativo por línea. No duplicar cálculo ni autorizar automáticamente. Preservar presupuestos y R3. Prueba sintética de tránsito y lead time; independiente de AGY. EOQ y condiciones proveedor pendientes.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMPRAS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "COMPRAS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
