@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "include_handoff_triage": true
+      },
+      "type": "autonomous_engineering_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-71E43CE3CE22E7CC3C6DA81D",
+  "mode": "READ_ONLY",
+  "objective": "Servidores Universales 12 P0 cierre funcional: diagnóstico autónomo READ_ONLY nuevo del incidente activo UNAUTHORIZED_LOCAL_DEPENDENCIES_PRESENT bajo WORKER_CONTROL_PLANE, incluyendo triage de handoff existente HO-CONEXIONESCOMU-WORKERCONTROLP-7D46F111142A0CAE, evitar duplicar jobs certificados y sin alterar archivos Toast, Scheduler, Centro Control o backend/server.py. Determinar capacidad/incident_id oficial para reconciliar entorno Preview sin tocar SQL/Producción y sin ejecutar tests LIVE, y retornar bloqueo preciso al owner para desbloquear certificación del interruptor Visible en Operaciones.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
