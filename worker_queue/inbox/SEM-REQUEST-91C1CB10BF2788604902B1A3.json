@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "source_job_id": "SEM-REQUEST-5F6D769DDFA2ED3AE81EAD1B"
+      },
+      "type": "worker_maintenance_history_readonly"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-91C1CB10BF2788604902B1A3",
+  "mode": "READ_ONLY",
+  "objective": "Recuperar Maintenance History canónico de incidente Scheduler SEM-REQUEST-5F6D769DDFA2ED3AE81EAD1B que quedó BLOCKED por RESULT_PATH_NOT_FOUND_AT_COMMIT y semántica Gate 3; verificar si Repair Planner/Execution Bridge/Capability Registry ya asociaron reparación certificada para no duplicar handoff ni reparar a ciegas. READ_ONLY sin escribir SQL/Producción, paralelo a AGY dashboard.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_REPAIR_KNOWLEDGE_LOOP",
+    "conflict_domains": [
+      "WORKER_REPAIR_KNOWLEDGE_LOOP"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
