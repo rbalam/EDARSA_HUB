@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/modules/sistema/menu_service.py",
+          "backend/modules/sistema/menu_routes.py",
+          "backend/modules/auth/routes.py"
+        ],
+        "search_terms": [
+          "obtener_menus_current_user",
+          "obtener_permisos_usuario",
+          "MENU_PERMISSION_MAP",
+          "tablero_ejecutivo",
+          "comercial",
+          "permissions_flat",
+          "RolesContexto"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-96F118BAD0E59688EB513DB1",
+  "mode": "READ_ONLY",
+  "objective": "P0 incident Tesoreria Cienfuegos user reactivated but Comercial and Ejecutivo dashboards absent: audit disagreement risk between canonical SQL menu service and auth menu permissions, identity active and company scope, with exact paths. Read-only source contract only. No assigning permissions, no user enumeration or SQL DML; identify required SQL evidence to localize incident.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
