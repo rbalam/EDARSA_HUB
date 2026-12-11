@@ -1,0 +1,55 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "frontend/src/pages/Servidores.js",
+          "frontend/src/pages/Layout.js",
+          "frontend/src/App.js",
+          "backend/modules/auth/routes.py",
+          "backend/core/rbac_sql/service.py",
+          "backend/core/auth/sql_user_identity.py",
+          "backend/tests/test_auth_effective_permissions_superadmin_servidores_p0.py"
+        ],
+        "search_terms": [
+          "acceso",
+          "servidor",
+          "SERVIDORES_VER",
+          "SISTEMA_SERVIDORES_VER",
+          "get_effective_permissions",
+          "menu-permissions",
+          "superadmin",
+          "UsuarioID"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-20FA352DDCCCE5E1B20AC908",
+  "mode": "READ_ONLY",
+  "objective": "P0 diagnostico DIFERENCIAL NUEVO: usuario autenticado con rol visual SUPERADMINISTRADOR aun recibe mensaje literal 'no tienes acceso a este servidor' despues de SEC_RBAC effective-permissions commit 3525f90b y Frontend db04886e. Localizar origen exacto del mensaje, guard/ruta y requisito SERVIDORES_VER, distinguir bloqueo del menu versus servidor individual, detectar contradiccion con maxima autoridad validada UsuarioID SQL; devolver ruta de arreglo minimo, no modificar codigo ni SQL, no repetir auditoria historica SEC_RBAC.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
