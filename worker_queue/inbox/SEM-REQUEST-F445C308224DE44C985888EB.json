@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/modules/auth/service.py",
+          "backend/modules/auth/routes.py",
+          "backend/modules/auth/repository.py",
+          "backend/tests/test_usuarios_permissions_backend_p0.py"
+        ],
+        "search_terms": [
+          "register_user",
+          "create_token",
+          "create_user",
+          "validate_and_get_session",
+          "login_user",
+          "activo",
+          "resolve_sql_user_identity"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F445C308224DE44C985888EB",
+  "mode": "READ_ONLY",
+  "objective": "Independent P0 security gap audit while AGY implements user readiness in other worktree: trace self-registration /auth/register through token issuance and login/session guards to ensure no account becomes operable without canonical SQL role/company/scope validation; check only source contract and test coverage, no code change, no writes to shared DB or Production, distinct from user admin create/reactivate and frontend reviews already certified.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
