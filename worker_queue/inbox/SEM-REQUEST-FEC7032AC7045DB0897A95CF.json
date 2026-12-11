@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-93D466696E3A7736C58B3A76"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-FEC7032AC7045DB0897A95CF",
+  "mode": "READ_ONLY",
+  "objective": "On existing Scheduler Gate3 semantic-blocker handoff HO-CONEXIONESCOMU-WORKERCONTROLP-4F83E1262872E18F, verify direct official sanitized terminal detail of certified source job SEM-REQUEST-93D466696E3A7736C58B3A76 via registered WORKER_RESULT_DETAIL_READ. Identify whether detailed source evidence is accessible without using incompatible Gate3 extract; READ_ONLY no new bridge, mutation, SQL writes or duplicate handoff.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
