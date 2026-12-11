@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/modules/api_connections/repository.py",
+          "backend/modules/api_connections/assignment_repository.py"
+        ],
+        "search_terms": [
+          "sync_all_to_mongo_cache",
+          "sql_first",
+          "Sistema_EmpresasServidores",
+          "Servidores_Conexiones",
+          "create_api_connection",
+          "update_api_connection",
+          "list_api_connections_sql",
+          "mongo"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-41922A1410C9B0E9C07F207F",
+  "mode": "READ_ONLY",
+  "objective": "Auditoría focalizada NUEVA de contrato SQL canónico en Conexiones API y cache Mongo legado: identificar en backend/modules/api_connections/repository.py y assignment_repository.py el alcance de sync_all_to_mongo_cache, create/update/list SQL-first, y punto de homologación EmpresaID / Servidores_Conexiones, sin implementar ni convertir Mongo en fuente operativa. Evidencia para normalización posterior a ownership; no SQL LIVE writes ni producción. Independiente de AGY.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
