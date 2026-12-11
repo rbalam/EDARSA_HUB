@@ -1,0 +1,182 @@
+{
+  "base_sha": "027b51929bebe8063c938ce0e0c82edd5aca2551",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-11T19:24:01Z",
+  "execution_base_sha": "027b51929bebe8063c938ce0e0c82edd5aca2551",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-D91576E360A5C7C772F96108",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-11T19:24:16Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "cfb47a1c1cb83b13c5938bde704b44f98da5f4ff9c7757e7705df58403c69d69",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "canexecute",
+              "issuperadmin",
+              "permissions_flat",
+              "servidores_ejecutar"
+            ],
+            "path": "frontend/src/pages/servidoresUtils.js",
+            "rbac_contracts": [
+              "Sistema_RBAC"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "cfb47a1c1cb83b13c5938bde704b44f98da5f4ff9c7757e7705df58403c69d69",
+            "size_bytes": 26906,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "063295fe70775b0c6e068eb69a494b6f3e62fa03f19baad275fb6c20c09a823c",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro",
+              "sap",
+              "softrestaurant",
+              "vtiger"
+            ],
+            "matched_terms": [
+              "canexecute",
+              "issuperadmin",
+              "permissions_flat",
+              "servidores_ejecutar",
+              "test-connection"
+            ],
+            "path": "frontend/src/pages/Servidores.test.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "063295fe70775b0c6e068eb69a494b6f3e62fa03f19baad275fb6c20c09a823c",
+            "size_bytes": 77875,
+            "symbols": [],
+            "tables_referenced": [
+              "Servidores_ConexionEstado"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.api_connections",
+            "connections": [],
+            "file_sha256": "138f268b4997acb540488b8e6bc50a2a6655991dd3b3e479a260daf864395987",
+            "helpers": [],
+            "imports": [
+              "assignment_repository",
+              "core.auth.sql_user_identity",
+              "core.corporate_filters.service",
+              "core.rbac.middleware",
+              "core.rbac_sql.runtime",
+              "core.rbac_sql.service",
+              "core.unidades_service",
+              "fastapi",
+              "fastapi.security",
+              "json",
+              "logging",
+              "modules.consultas_sql.validator",
+              "modules.integrations_runtime.rest_transport",
+              "pydantic",
+              "repository",
+              "time",
+              "typing",
+              "universal_test_routes",
+              "urllib.parse"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "servidores_ejecutar"
+            ],
+            "path": "backend/modules/api_connections/routes.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [
+              "/check-duplicate",
+              "/sync-cache",
+              "/test",
+              "/test-query-draft",
+              "/{api_id}",
+              "/{api_id}/assignments",
+              "/{api_id}/assignments/{empresa_id}/{rol_conexion}",
+              "/{api_id}/replication-policy",
+              "/{api_id}/test",
+              "/{api_id}/test-query"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "138f268b4997acb540488b8e6bc50a2a6655991dd3b3e479a260daf864395987",
+            "size_bytes": 32631,
+            "symbols": [
+              "ApiConnectionCreate",
+              "ApiConnectionUpdate",
+              "ApiOperationalAssignmentRequest",
+              "ApiReplicationPolicyRequest",
+              "TestConnectionRequest",
+              "TestQueryDraftRequest",
+              "TestQueryRequest",
+              "_enforce_api_connection_scope",
+              "_enforce_empresa_scope",
+              "_filter_api_connections_for_user",
+              "_raise_api_value_error",
+              "_resolve_verified_usuario_id",
+              "check_dup",
+              "create_api",
+              "create_or_reactivate_api_assignment",
+              "delete_api",
+              "get_api",
+              "get_current_user",
+              "get_replication_policy",
+              "list_api_assignments",
+              "list_apis",
+              "put_replication_policy",
+              "remove_api_assignment",
+              "set_verify_token",
+              "sync_to_mongo",
+              "test_connection",
+              "test_connection_by_id",
+              "test_query_by_connection",
+              "test_query_draft",
+              "update_api"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "027b51929bebe8063c938ce0e0c82edd5aca2551",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 3,
+          "scanned_files": 4,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-11T19:24:01Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
