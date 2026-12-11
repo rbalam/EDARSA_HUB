@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 16,
+        "paths": [
+          "backend/modules/auth/service.py",
+          "backend/modules/admin_sql/routes.py",
+          "backend/tests/test_usuarios_permissions_backend_p0.py"
+        ],
+        "search_terms": [
+          "create_user_admin",
+          "register_user",
+          "toggle_user_activo",
+          "Usuario_RolesAsignacion",
+          "Usuario_EmpresasAsignacion",
+          "active",
+          "Activo"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-DAA06DA4463ED61E7665A2E7",
+  "mode": "READ_ONLY",
+  "objective": "New SEC_RBAC P0 user lifecycle guard requirement: no user may be created ACTIVE or reactivated unless canonical SQL identity active, role and permissions, scoped company and required branches/servers/warehouses are valid; allow INACTIVE draft onboarding, reject unsafe activation atomically with precise user-facing reason; preserve ADMIN/SUPERADMIN least privilege, no invalidation of existing sessions on activation, avoid duplicated validators; audit current create_user_admin/register_user/toggle_user_activo and tests, no mutation or Production.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
