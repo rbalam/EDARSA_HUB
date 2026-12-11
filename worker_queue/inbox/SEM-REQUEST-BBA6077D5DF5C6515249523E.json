@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 18,
+        "paths": [
+          "backend/core/rbac/middleware.py",
+          "backend/core/rbac_helper_sql.py",
+          "backend/tests/test_permissions_v5.py",
+          "backend/tests/test_sucursales_permissions.py"
+        ],
+        "search_terms": [
+          "RBACDependency",
+          "es_admin",
+          "require_permission",
+          "HTTPException",
+          "monkeypatch"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-BBA6077D5DF5C6515249523E",
+  "mode": "READ_ONLY",
+  "objective": "Independent SEC_RBAC P0 regression coverage audit for legacy middleware database outage behavior. Determine fail-open risk when role ADMIN or SUPERADMIN and SQL access raises exceptions. READ_ONLY source and tests only; no mutations while AGY works.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
