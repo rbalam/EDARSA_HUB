@@ -1,0 +1,181 @@
+{
+  "base_sha": "db04886e190c6b6ba1425a2d4a56437724a84ab3",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-11T01:14:08Z",
+  "execution_base_sha": "db04886e190c6b6ba1425a2d4a56437724a84ab3",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-3FBB0593B64F0A98CD638B73",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-11T01:14:15Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "7bb7fe35755d71dd3ebfcbf42508d3019fd650df4afc362d3a92d4c1043b9dcf",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "api",
+              "asyncio",
+              "core",
+              "core.connections",
+              "core.secret_manager",
+              "cryptography.fernet",
+              "datetime",
+              "fastapi",
+              "httpx",
+              "importlib.util",
+              "json",
+              "modules.api_connections",
+              "modules.integrations_center",
+              "modules.integrations_runtime",
+              "modules.sync_historicos",
+              "pathlib",
+              "pytest",
+              "sys",
+              "threading",
+              "time",
+              "typing",
+              "unittest.mock",
+              "uuid"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "404",
+              "hidden",
+              "visible_en_operaciones"
+            ],
+            "path": "backend/tests/test_servidores_universal_m4_e2e_security_hermetic.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "7bb7fe35755d71dd3ebfcbf42508d3019fd650df4afc362d3a92d4c1043b9dcf",
+            "size_bytes": 47349,
+            "symbols": [
+              "SyntheticHealthConnection",
+              "SyntheticSqlStore",
+              "TestMacroloteASqlDevIsolationFailClosed",
+              "TestMacroloteBE2ESyntheticLifecycle",
+              "TestMacroloteCSecurityFailClosed",
+              "TestMacroloteDContractsDatesPerformanceTraceability",
+              "__init__",
+              "_base_dev_env",
+              "_ephemeral_synthetic_fernet_key",
+              "_load_sql_migration_dev_module",
+              "_wire_synthetic_server_registry",
+              "close",
+              "commit",
+              "cursor",
+              "execute",
+              "fail_probe",
+              "fake_check_dup",
+              "fake_exec",
+              "fake_execute_sql_write",
+              "fake_get_after",
+              "fake_get_by_id",
+              "fake_list_sql",
+              "fake_require_op_mapping",
+              "fetchone",
+              "open_conn",
+              "open_synth_conn",
+              "raise_sql_error",
+              "resolve_synth_cfg",
+              "rollback",
+              "seed_core_connection",
+              "test_b10_multi_tenant_permissions_and_isolation",
+              "test_b1_b2_b3_b4_b5_b9_datasource_full_synthetic_lifecycle",
+              "test_b6_b7_b8_simulated_probe_health_persistence_and_history",
+              "test_c1_sin_permiso_rejected_fail_closed",
+              "test_c2_empresa_equivocada_denied_fail_closed",
+              "test_c3_sucursal_equivocada_denied_fail_closed",
+              "test_c4_identificador_inexistente_returns_not_found",
+              "test_c5_conexion_core_protegida_against_create_edit_delete_and_leak",
+              "test_c6_reintento_duplicado_rejected_for_api_local",
+              "test_c7_escrituras_concurrentes_health_serializable_no_duplicates",
+              "test_c8_fallo_transaccional_rolls_back_and_fails_closed",
+              "test_d1_dates_utc_normalization_and_iso8601_audit_contract",
+              "test_d2_traceability_redacts_secrets_and_bounds_columns",
+              "test_d3_reasonable_performance_50_synthetic_connections",
+              "test_d4_frontend_universal_servers_contract_no_mongo_and_canonical_routes",
+              "test_hrlectura_and_canonical_writer_fallback_are_forbidden",
+              "test_preview_without_prod_reference_and_isolation_evidence_fails_closed",
+              "test_shared_prod_host_and_database_is_strictly_forbidden",
+              "worker"
+            ],
+            "tables_referenced": [
+              "SERVIDORES_CONEXIONESTADO"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "fe41310822229f0e96f33732ad5da0f762c7bcd2a10aa02f0af30128546c6828",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "ast",
+              "asyncio",
+              "core",
+              "core.auth.sql_user_identity",
+              "core.rbac_sql.service",
+              "pathlib",
+              "typing"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "visible_en_operaciones"
+            ],
+            "path": "backend/tests/test_servidores_core_scope_hardening_m4.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "fe41310822229f0e96f33732ad5da0f762c7bcd2a10aa02f0af30128546c6828",
+            "size_bytes": 7667,
+            "symbols": [
+              "_seg",
+              "test_branch_and_empresa_scope_filtering_in_server_registry",
+              "test_server_py_hardening_contracts_ping_delete_draft_and_legacy_id",
+              "test_server_registry_delete_idempotent_legacy_id_and_core_protection",
+              "test_sql_row_to_server_dict_preserves_canonical_empresa_id_and_safe_visibility"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "db04886e190c6b6ba1425a2d4a56437724a84ab3",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 2,
+          "scanned_files": 5,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-11T01:14:08Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
