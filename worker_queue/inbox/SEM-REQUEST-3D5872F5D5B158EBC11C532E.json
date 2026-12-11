@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/modules/comercial/routes.py",
+          "backend/modules/comercial_v2/routes.py",
+          "backend/tests/test_auth_effective_permissions_superadmin_servidores_p0.py"
+        ],
+        "search_terms": [
+          "HTTPException",
+          "except",
+          "TABLERO_EJECUTIVO_VER",
+          "COMERCIAL_VER",
+          "get_all",
+          "permisos"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-3D5872F5D5B158EBC11C532E",
+  "mode": "READ_ONLY",
+  "objective": "P0 isolated code contract audit for Commercial executive dashboard explicit functional permission gate and broad exception swallowing HTTP 403. Contrast COMERCIAL_VER and TABLERO_EJECUTIVO_VER endpoints, design negative regression requirements for nonexistent permission and failed SQL. Distinct from prior inter-company scope audit; READ_ONLY only, no changes, no shared SQL, no AGY overlapping mutations.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
