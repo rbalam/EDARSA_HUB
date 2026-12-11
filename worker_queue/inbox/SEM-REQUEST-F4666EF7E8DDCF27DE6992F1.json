@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 75,
+        "paths": [
+          "backend/tests/test_servidores_universal_m4_e2e_security_hermetic.py",
+          "backend/tests/test_servers_crud_explicit_rbac_contract.py",
+          "backend/modules/api_connections/routes.py",
+          "backend/modules/api_connections/repository.py",
+          "backend/core/server_registry.py"
+        ],
+        "search_terms": [
+          "visible_en_operaciones",
+          "sql_scope_verified",
+          "servers-configured",
+          "list_operational_servers",
+          "create_server",
+          "update_server",
+          "test_connection",
+          "mock"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F4666EF7E8DDCF27DE6992F1",
+  "mode": "READ_ONLY",
+  "objective": "Gate E2E hermetico P0: verificar de forma READ_ONLY los contratos y pruebas existentes de POST/PUT GET servidores SQL, visible_en_operaciones default false, dashboard servers-configured filtro operativo, guardado sin LIVE, validacion sql_scope_verified y RBAC fail-closed; identificar assertion de pruebas de regresion sin conexiones ni escritura SQL. Scope distinto a auditorias anteriores: revisar tests backend, rutas API y repositorio de conexiones.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
