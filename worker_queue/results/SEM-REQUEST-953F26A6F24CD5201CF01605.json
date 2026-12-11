@@ -1,0 +1,73 @@
+{
+  "base_sha": "bca858ba2ffb57e64c5c223c16cd4ea89cff58f1",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_SQL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-11T00:32:32Z",
+  "execution_base_sha": "bca858ba2ffb57e64c5c223c16cd4ea89cff58f1",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-953F26A6F24CD5201CF01605",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-11T00:32:36Z",
+  "quality_gate": "PASS",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "sql_readonly_evidence": {
+    "checks": [
+      {
+        "connection": "readonly_sql_connection:default",
+        "evidence": [
+          {
+            "columns": [
+              "target_name",
+              "expected_port",
+              "matched_connections",
+              "connection_active",
+              "configured_database",
+              "access_configured",
+              "port_matches",
+              "transport"
+            ],
+            "name": "doghaus_catalog_connection_state",
+            "row_count_returned": 2,
+            "rows": [
+              [
+                "DOGHAUS",
+                8017,
+                "0",
+                null,
+                null,
+                null,
+                null,
+                null
+              ],
+              [
+                "DOGHAUS BACKOFFICE",
+                8018,
+                "1",
+                1,
+                null,
+                1,
+                1,
+                "HTTP"
+              ]
+            ],
+            "truncated": false
+          }
+        ],
+        "mode": "READ_ONLY_SQL",
+        "status": "PASS"
+      }
+    ]
+  },
+  "started_at_utc": "2026-12-11T00:32:31Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente auditorias SQL de solo lectura mediante la conexion canonica HRLectura, materializo todos los entregables requeridos y no modifico repositorio, base ni Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
