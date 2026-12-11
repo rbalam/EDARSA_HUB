@@ -232,6 +232,18 @@ def _sql_row_to_server_dict(row: Dict, source: str = "EDARSAHUB_SQL") -> Dict:
     categorias_parsed = _parse_json_field(row.get('categorias'))
     departamentos_parsed = _parse_json_field(row.get('departamentos'))
     
+    # Resolver EmpresaID canónico (int) con compatibilidad legacy empresa_id
+    raw_empresa_id = row.get('EmpresaID') if row.get('EmpresaID') is not None else row.get('empresa_id')
+    empresa_id_int = None
+    if raw_empresa_id not in (None, '', 0, '0'):
+        try:
+            candidate_eid = int(raw_empresa_id)
+            if candidate_eid > 0:
+                empresa_id_int = candidate_eid
+        except (TypeError, ValueError):
+            empresa_id_int = None
+    empresa_id_str = str(raw_empresa_id).strip() if raw_empresa_id not in (None, '') else None
+
     return {
         'id': str(row.get('id', '')),
         'mongodb_id': str(row.get('mongodb_id', '')) if row.get('mongodb_id') else None,
@@ -247,11 +259,12 @@ def _sql_row_to_server_dict(row: Dict, source: str = "EDARSAHUB_SQL") -> Dict:
         'api_url': row.get('api_url', ''),
         'api_key': row.get('api_key_encrypted', ''),  # Se enmascara después
         'active': bool(row.get('activo', False)),
-        'visible_en_operaciones': bool(row.get('visible_en_operaciones', True)),
+        'visible_en_operaciones': bool(row.get('visible_en_operaciones', False)),
         'visible_en_listado': bool(row.get('visible_en_listado', True)),
         'es_editable_ui': bool(row.get('es_editable_ui', True)),
         'es_eliminable_ui': bool(row.get('es_eliminable_ui', True)),
-        'empresa_id': str(row.get('empresa_id', '')) if row.get('empresa_id') else None,
+        'EmpresaID': empresa_id_int,
+        'empresa_id': empresa_id_str,
         # FIX 2026-05: Garantizar lista vacía si NULL (Pydantic requiere List, no None)
         'sucursales': sucursales_parsed if isinstance(sucursales_parsed, list) else [],
         'categorias': categorias_parsed if isinstance(categorias_parsed, list) else [],
@@ -502,33 +515,165 @@ async def list_servers(
     return servers
 
 
+def _resolve_sql_rbac_scope_for_user(user: Dict) -> Optional[Dict]:
+    """
+    Resuelve el alcance canónico del usuario desde dbo.Usuario_Catalogo + RBACSQLService.
+    Nunca autoriza por etiquetas de rol en texto (user['role']).
+    Retorna:
+      - {'global': True} si SQL RBAC confirma rol SUPERADMIN activo
+      - {'global': False, 'allowed_ids': set, 'branch_map': dict, 'allowed_empresas': set} si SQL RBAC resolvió scope
+      - {'global': False, 'error': True} si la identidad SQL existe pero falló RBACSQLService (fail-closed)
+      - None si no existe identidad SQL resoluble en el contexto actual
+    """
+    try:
+        from core.auth.sql_user_identity import resolve_sql_user_identity
+        from core.rbac_sql.service import RBACSQLService
+    except Exception:
+        return None
+
+    try:
+        identity = resolve_sql_user_identity(user)
+    except Exception:
+        return {'global': False, 'error': True}
+
+    if not identity or not identity.get('activo', False) or identity.get('usuario_id') is None:
+        return None
+
+    usuario_id = int(identity['usuario_id'])
+    try:
+        if RBACSQLService._has_superadmin_role(usuario_id):
+            return {'global': True}
+
+        allowed_ids = {
+            str(r.get('ServidorID') or r.get('server_id') or '').strip().lower()
+            for r in (RBACSQLService.get_servidores(usuario_id) or [])
+            if isinstance(r, dict) and str(r.get('ServidorID') or r.get('server_id') or '').strip()
+        }
+        allowed_empresas = {
+            str(r.get('EmpresaID') or r.get('empresa_id') or '').strip()
+            for r in (RBACSQLService.get_empresas(usuario_id) or [])
+            if isinstance(r, dict) and str(r.get('EmpresaID') or r.get('empresa_id') or '').strip()
+        }
+        branch_map: Dict[str, set] = {}
+        for row in (RBACSQLService.get_sucursales(usuario_id) or []):
+            if not isinstance(row, dict):
+                continue
+            sid = str(row.get('ServidorID') or row.get('server_id') or '').strip().lower()
+            branch = str(row.get('SucursalCodigo') or row.get('sucursal_codigo') or '').strip().lower()
+            if sid and branch:
+                branch_map.setdefault(sid, set()).add(branch)
+
+        return {
+            'global': False,
+            'allowed_ids': allowed_ids,
+            'branch_map': branch_map,
+            'allowed_empresas': allowed_empresas,
+        }
+    except Exception as exc:
+        logger.warning(f"[SERVER_REGISTRY][RBAC_SQL_ERROR] Fail-closed para UsuarioID={usuario_id}: {type(exc).__name__}")
+        return {'global': False, 'error': True}
+
+
 def filter_servers_by_user_permissions(servers: List[Dict], user: Dict) -> List[Dict]:
     """
-    Filtra servidores según los permisos del usuario.
-    
-    - SuperAdministrador/Administrador: Ve todos los servidores
-    - Otros: Solo ve servidores en allowed_servers
+    Filtra servidores según el alcance canónico del usuario (fail-closed).
+
+    - Nunca autoriza por etiquetas de rol en texto (p. ej. 'SuperAdministrador' o 'Administrador').
+    - Prioriza identidad y alcance canónico desde SQL RBAC (resolve_sql_user_identity + RBACSQLService).
+    - Si un llamador interno pasa alcance explícito ya resuelto (allowed_servers / empresas_ids /
+      sucursales_por_server) sin sesión SQL directa, aplica la intersección fail-closed; sin alcance
+      verificado devuelve lista vacía.
     """
     if not user:
         return servers
-    
-    role = user.get('role', '')
-    
-    # Roles con acceso completo (FASE 3B.2: Corregido para usar nombre correcto)
-    if role in ['SuperAdministrador', 'Administrador']:
-        return servers
-    
-    # Roles limitados: filtrar por allowed_servers
-    allowed_ids = set(user.get('allowed_servers', []))
-    
-    if not allowed_ids:
-        logger.warning(f"[SERVER_REGISTRY][RBAC] Usuario {user.get('email')} sin servidores permitidos")
+
+    if not isinstance(user, dict):
         return []
-    
-    filtered = [s for s in servers if s.get('id') in allowed_ids or s.get('mongodb_id') in allowed_ids]
-    
+
+    sql_scope = _resolve_sql_rbac_scope_for_user(user)
+    if sql_scope is not None:
+        if sql_scope.get('error'):
+            return []
+        if sql_scope.get('global') is True:
+            return servers
+        allowed_ids = sql_scope.get('allowed_ids', set())
+        branch_map = sql_scope.get('branch_map', {})
+        allowed_empresas = sql_scope.get('allowed_empresas', set())
+    else:
+        if user.get('sql_scope_verified') is True and user.get('tiene_acceso_global') is True:
+            return servers
+
+        allowed_ids = {
+            str(sid).strip().lower()
+            for sid in (user.get('allowed_servers') or [])
+            if sid is not None and str(sid).strip()
+        }
+        raw_branch_map = user.get('sucursales_por_server') or {}
+        branch_map = {
+            str(k).strip().lower(): {
+                str(b).strip().lower()
+                for b in (v or [])
+                if b is not None and str(b).strip()
+            }
+            for k, v in raw_branch_map.items()
+            if k is not None and str(k).strip() and v
+        }
+        allowed_empresas = {
+            str(eid).strip()
+            for eid in (user.get('empresas_ids') or [])
+            if eid is not None and str(eid).strip()
+        }
+
+    if not allowed_ids and not branch_map and not allowed_empresas:
+        logger.warning(f"[SERVER_REGISTRY][RBAC] Usuario {user.get('email')} sin servidores/empresas/sucursales permitidos")
+        return []
+
+    filtered = []
+    for s in servers:
+        sid = str(s.get('id') or '').strip().lower()
+        mid = str(s.get('mongodb_id') or '').strip().lower()
+        server_keys = {k for k in (sid, mid) if k}
+
+        id_allowed = bool(server_keys & allowed_ids)
+        matched_branch_keys = server_keys & set(branch_map.keys())
+        branch_allowed = False
+        if matched_branch_keys:
+            allowed_branches = set()
+            for k in matched_branch_keys:
+                allowed_branches |= branch_map[k]
+            server_branches = s.get('sucursales')
+            if isinstance(server_branches, list) and server_branches:
+                normalized_srv_branches = set()
+                for sb in server_branches:
+                    if isinstance(sb, dict):
+                        for field in ('id', 'codigo', 'sucursal_origen_id'):
+                            if sb.get(field) is not None:
+                                normalized_srv_branches.add(str(sb.get(field)).strip().lower())
+                    elif sb is not None:
+                        normalized_srv_branches.add(str(sb).strip().lower())
+                branch_allowed = bool(normalized_srv_branches & allowed_branches)
+            else:
+                branch_allowed = True
+
+        raw_eid = s.get('EmpresaID') if s.get('EmpresaID') is not None else s.get('empresa_id')
+        empresa_allowed = bool(
+            allowed_empresas
+            and raw_eid is not None
+            and str(raw_eid).strip() in allowed_empresas
+        )
+
+        # Si el usuario tiene restricción de sucursales para este servidor, exigir coincidencia de sucursal
+        if matched_branch_keys and not branch_allowed:
+            continue
+        # Si el usuario tiene restricción de empresa y el servidor declara empresa distinta, denegar
+        if allowed_empresas and raw_eid is not None and str(raw_eid).strip() not in allowed_empresas:
+            continue
+
+        if id_allowed or branch_allowed or empresa_allowed:
+            filtered.append(s)
+
     logger.debug(f"[SERVER_REGISTRY][RBAC] Filtrados {len(filtered)}/{len(servers)} servidores para {user.get('email')}")
-    
+
     return filtered
 
 
@@ -578,14 +723,10 @@ async def resolve_server_context(
     if server.get('warnings'):
         context['warnings'].extend(server['warnings'])
     
-    # Verificar permisos si hay usuario
+    # Verificar permisos si hay usuario usando filtro canónico fail-closed
     if user:
-        role = user.get('role', '')
-        # FASE 3B.2: Corregido para usar nombre correcto del rol
-        if role not in ['SuperAdministrador', 'Administrador']:
-            allowed = set(user.get('allowed_servers', []))
-            if server.get('id') not in allowed and server.get('mongodb_id') not in allowed:
-                context['errors'].append('No tiene permisos para acceder a este servidor')
+        if not filter_servers_by_user_permissions([server], user):
+            context['errors'].append('No tiene permisos para acceder a este servidor')
     
     return context
 
@@ -645,7 +786,8 @@ def get_decrypted_credentials(server: Dict) -> Dict:
 async def get_server_connection_info(
     server_id: str,
     db=None,
-    user: Optional[Dict] = None
+    user: Optional[Dict] = None,
+    include_inactive: bool = False,
 ) -> Optional[Dict]:
     """
     Obtiene información de conexión de un servidor con secretos descifrados.
@@ -659,25 +801,31 @@ async def get_server_connection_info(
         server_id: ID del servidor
         db: Conexión MongoDB (opcional)
         user: Usuario para validar permisos (opcional)
+        include_inactive: Incluir registros inactivos (solo para diagnósticos técnicos administrativos)
         
     Returns:
         Dict con información de conexión incluyendo credenciales descifradas,
         o None si no se encuentra el servidor
     """
     # Obtener servidor sin enmascarar
-    server = await get_server_by_id(server_id, db=db, mask_secrets=False)
+    if include_inactive:
+        server = await get_server_by_id(
+            server_id,
+            db=db,
+            mask_secrets=False,
+            include_inactive=True,
+        )
+    else:
+        server = await get_server_by_id(server_id, db=db, mask_secrets=False)
     
     if not server:
         return None
     
-    # Validar permisos si hay usuario
+    # Validar permisos si hay usuario usando filtro canónico fail-closed
     if user:
-        role = user.get('role', '')
-        if role not in ['SuperAdministrador', 'Administrador']:
-            allowed = set(user.get('allowed_servers', []))
-            if server.get('id') not in allowed and server.get('mongodb_id') not in allowed:
-                logger.warning(f"[SERVER_REGISTRY][ACCESS_DENIED] Usuario sin permisos para servidor {server_id}")
-                return None
+        if not filter_servers_by_user_permissions([server], user):
+            logger.warning(f"[SERVER_REGISTRY][ACCESS_DENIED] Usuario sin permisos para servidor {server_id}")
+            return None
     
     # Obtener credenciales descifradas
     credentials = get_decrypted_credentials(server)
@@ -862,6 +1010,25 @@ __all__ = [
 # FASE 3B.1: FUNCIONES DE ESCRITURA SQL-FIRST
 # ============================================================================
 
+def _encrypt_secret_fail_closed(raw_value: Optional[str]) -> str:
+    """
+    Cifra un secreto usando secret_manager en modo fail-closed.
+    Rechaza almacenamiento en texto plano si SERVER_SECRET_KEY no está disponible o falla el cifrado.
+    """
+    if not raw_value:
+        return ""
+    from core.secret_manager import encrypt_secret, is_encrypted_secret
+
+    if is_encrypted_secret(raw_value):
+        return raw_value
+    encrypted = encrypt_secret(raw_value)
+    if not encrypted or encrypted == raw_value:
+        raise RuntimeError("SECRET_ENCRYPTION_FAILED")
+    if not is_encrypted_secret(encrypted) and not str(encrypted).startswith("ENC:"):
+        raise RuntimeError("SECRET_ENCRYPTION_FAILED")
+    return encrypted
+
+
 def validate_server_payload(payload: Dict, mode: str = "create") -> Dict:
     """
     Valida el payload de un servidor antes de crear/actualizar.
@@ -878,7 +1045,12 @@ def validate_server_payload(payload: Dict, mode: str = "create") -> Dict:
     """
     errors = []
     warnings = []
-    
+    payload = dict(payload)
+
+    for str_field in ('name', 'nombre', 'host', 'database', 'database_name', 'username', 'system_type'):
+        if isinstance(payload.get(str_field), str):
+            payload[str_field] = payload[str_field].strip()
+
     # Campos requeridos para crear
     if mode == "create":
         if not (payload.get('name') or payload.get('nombre')):
@@ -886,13 +1058,24 @@ def validate_server_payload(payload: Dict, mode: str = "create") -> Dict:
         for field in ('system_type', 'host'):
             if not payload.get(field):
                 errors.append(f"Campo requerido faltante: {field}")
-    
-    # Normalizar system_type
+
+    # Validar puerto si se proporciona
+    if 'port' in payload and payload.get('port') is not None:
+        try:
+            port_int = int(payload['port'])
+            if not (1 <= port_int <= 65535):
+                errors.append("El puerto debe estar entre 1 y 65535")
+            else:
+                payload['port'] = port_int
+        except (TypeError, ValueError):
+            errors.append("El puerto debe ser un número entero válido")
+
+    # Normalizar system_type sin exigir homologación previa (ej. SOFT_ENTERPRISE, MPRO, SOFTRESTAURANT)
     system_type = payload.get('system_type', '')
     if system_type:
         normalized = normalize_system_type(system_type)
         if normalized == 'UNKNOWN':
-            warnings.append(f"system_type '{system_type}' no reconocido, se guardará como UNKNOWN")
+            warnings.append(f"system_type '{system_type}' registrado sin homologación previa (normalizado: UNKNOWN)")
         payload['system_type_normalized'] = normalized
     elif mode == "create":
         errors.append("system_type es requerido")
@@ -1022,11 +1205,18 @@ async def create_server(
     )
     """
     
-    # FASE 3C: Cifrar secretos antes de guardar
-    from core.secret_manager import encrypt_secret
-    
-    password_to_store = encrypt_secret(payload.get('password', '')) if payload.get('password') else ''
-    api_key_to_store = encrypt_secret(payload.get('api_key', '')) if payload.get('api_key') else ''
+    # FASE 3C / P0: Cifrar secretos fail-closed antes de guardar (nunca almacenar texto plano)
+    try:
+        password_to_store = _encrypt_secret_fail_closed(payload.get('password', ''))
+        api_key_to_store = _encrypt_secret_fail_closed(payload.get('api_key', ''))
+    except Exception as enc_exc:
+        logger.error(f"[SERVER_REGISTRY][CREATE_ENCRYPT_ERROR] {type(enc_exc).__name__}")
+        return {
+            'success': False,
+            'error': 'No se pudo cifrar las credenciales del servidor. Verifica la configuración de cifrado.',
+            'config_origin': None,
+            'sync_status': 'SECRET_ENCRYPTION_ERROR'
+        }
     
     params = (
         server_id,
@@ -1218,21 +1408,35 @@ async def update_server(
                     update_values.append(json_value)
                     processed_sql_fields.add(sql_field)
     
-    # FASE 3C: Password solo si viene explícito y no enmascarado
-    from core.secret_manager import should_preserve_existing_secret, encrypt_secret
-    
+    # FASE 3C / P0: Password solo si viene explícito y no enmascarado (cifrado fail-closed)
+    from core.secret_manager import should_preserve_existing_secret
+
     if 'password' in payload:
         if not should_preserve_existing_secret(payload['password']):
-            # Cifrar nuevo password
-            encrypted_pwd = encrypt_secret(payload['password'])
+            try:
+                encrypted_pwd = _encrypt_secret_fail_closed(payload['password'])
+            except Exception as enc_exc:
+                logger.error(f"[SERVER_REGISTRY][UPDATE_ENCRYPT_ERROR] {type(enc_exc).__name__}")
+                return {
+                    'success': False,
+                    'error': 'No se pudo cifrar las credenciales del servidor. Verifica la configuración de cifrado.',
+                    'sync_status': 'SECRET_ENCRYPTION_ERROR'
+                }
             update_fields.append("password_encrypted = %s")
             update_values.append(encrypted_pwd)
-    
-    # FASE 3C: API Key solo si viene explícito y no enmascarado
+
+    # FASE 3C / P0: API Key solo si viene explícito y no enmascarado (cifrado fail-closed)
     if 'api_key' in payload:
         if not should_preserve_existing_secret(payload['api_key']):
-            # Cifrar nueva api_key
-            encrypted_api = encrypt_secret(payload['api_key'])
+            try:
+                encrypted_api = _encrypt_secret_fail_closed(payload['api_key'])
+            except Exception as enc_exc:
+                logger.error(f"[SERVER_REGISTRY][UPDATE_ENCRYPT_ERROR] {type(enc_exc).__name__}")
+                return {
+                    'success': False,
+                    'error': 'No se pudo cifrar las credenciales del servidor. Verifica la configuración de cifrado.',
+                    'sync_status': 'SECRET_ENCRYPTION_ERROR'
+                }
             update_fields.append("api_key_encrypted = %s")
             update_values.append(encrypted_api)
     
@@ -1321,42 +1525,57 @@ async def delete_server(
     """
     logger.info(f"[SERVER_REGISTRY][DELETE_SQL_START] {'Desactivando' if soft_delete else 'Eliminando'} servidor: {server_id}")
     
-    # Verificar que existe en SQL
-    existing = _get_server_by_id_from_sql(server_id)
+    # Verificar que existe en SQL (incluyendo inactivos para soft-delete idempotente y resolución de ID legado)
+    existing = _get_server_by_id_from_sql(server_id, include_inactive=True)
     if not existing:
         return {
             'success': False,
             'error': f'Servidor {server_id} no encontrado',
             'sync_status': 'NOT_FOUND'
         }
-    
+
+    canonical_id = str(existing.get('id') or server_id).strip()
+
     # Protección CORE
-    if existing.get('tipo_conexion') == 'CORE':
+    if existing.get('tipo_conexion') == 'CORE' or existing.get('es_eliminable_ui') is False:
         return {
             'success': False,
             'error': 'No se puede eliminar conexión tipo CORE',
             'sync_status': 'PROTECTED'
         }
-    
-    # Ejecutar en SQL
+
+    # Idempotencia de soft_delete: si ya está inactivo, evitar escritura redundante
+    if soft_delete and existing.get('active') is False:
+        return {
+            'success': True,
+            'id': canonical_id,
+            'action': 'soft_delete',
+            'already_inactive': True,
+            'config_origin': 'EDARSAHUB_SQL',
+            'sync_status': 'SQL_ONLY',
+            'warnings': [],
+            'message': 'Servidor ya desactivado'
+        }
+
+    # Ejecutar en SQL usando identificador canónico y legado
     now = datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S')
-    
+
     if soft_delete:
         query = """
         UPDATE Servidores_Conexiones
         SET activo = 0, updated_at = %s
         WHERE CAST(id AS VARCHAR(50)) = %s OR mongodb_id = %s
         """
-        params = (now, server_id, server_id)
+        params = (now, canonical_id, server_id)
     else:
         query = """
         DELETE FROM Servidores_Conexiones
         WHERE CAST(id AS VARCHAR(50)) = %s OR mongodb_id = %s
         """
-        params = (server_id, server_id)
-    
+        params = (canonical_id, server_id)
+
     sql_success = _execute_sql_write(query, params)
-    
+
     if not sql_success:
         logger.error("[SERVER_REGISTRY][DELETE_SQL_ERROR] Falló eliminación en SQL")
         return {
@@ -1364,15 +1583,15 @@ async def delete_server(
             'error': 'Error al eliminar servidor en base de datos principal',
             'sync_status': 'SQL_ERROR'
         }
-    
-    logger.info(f"[SERVER_REGISTRY][DELETE_SQL_SUCCESS] Servidor {'desactivado' if soft_delete else 'eliminado'} en SQL: {server_id}")
+
+    logger.info(f"[SERVER_REGISTRY][DELETE_SQL_SUCCESS] Servidor {'desactivado' if soft_delete else 'eliminado'} en SQL: {canonical_id}")
     sync_status = 'SQL_ONLY'
     sync_warnings = []
     sync_mongo = False
 
     return {
         'success': True,
-        'id': server_id,
+        'id': canonical_id,
         'action': 'soft_delete' if soft_delete else 'hard_delete',
         'config_origin': 'EDARSAHUB_SQL',
         'sync_status': sync_status,

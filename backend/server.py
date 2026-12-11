@@ -285,12 +285,32 @@ init_security(None)  # MongoDB eliminado
 # FASE 6-8: HELPER DE VALIDACIÓN RBAC CENTRALIZADA
 # ============================================================================
 
+def _is_verified_sql_superadmin(current_user: Optional[Dict]) -> bool:
+    """
+    Verifica en SQL RBAC canónico (dbo.Usuario_Catalogo + dbo.Usuario_RolesAsignacion)
+    si el usuario autenticado tiene rol SUPERADMIN activo.
+    Nunca autoriza por etiquetas de rol en texto (p. ej. current_user['role']).
+    """
+    if not isinstance(current_user, dict):
+        return False
+    try:
+        from core.auth.sql_user_identity import resolve_sql_user_identity
+        from core.rbac_sql.service import RBACSQLService
+
+        identity = resolve_sql_user_identity(current_user)
+        if not identity or not identity.get("activo", False) or identity.get("usuario_id") is None:
+            return False
+        return bool(RBACSQLService._has_superadmin_role(int(identity["usuario_id"])))
+    except Exception:
+        return False
+
+
 async def validate_server_access_unified(current_user: Dict, server_id: str) -> UserAccessContext:
     """
     Validación unificada de acceso a servidor usando resolve_user_access_context().
 
     FASE 6-8: Esta función es la ÚNICA que debe usarse para validar acceso a servidores.
-    NUNCA confía en parámetros del frontend.
+    NUNCA confía en parámetros del frontend ni en etiquetas de rol en texto.
 
     Args:
         current_user: Usuario autenticado
@@ -304,18 +324,55 @@ async def validate_server_access_unified(current_user: Dict, server_id: str) -> 
     """
     context = await resolve_user_access_context(current_user)
 
-    if has_server_access(context, server_id):
+    if _is_verified_sql_superadmin(current_user):
         return context
 
-    # Scope BRANCH canónico: un usuario puede tener acceso efectivo a una
-    # sucursal de este servidor sin una fila explícita en
-    # Usuario_ServidoresAsignacion. Para endpoints administrativos que ya
-    # exigen SERVIDORES_VER/EDITAR, reconocer ese mismo ServidorID evita el
-    # falso 403 unidad/sucursal -> servidor sin ampliar a otros servidores.
-    server_key = str(server_id or "").strip().lower()
-    branch_scope = context.sucursales_por_server.get(server_key, [])
-    if branch_scope:
-        return context
+    raw_id = str(server_id or "").strip()
+    if raw_id:
+        if has_server_access(context, raw_id):
+            return context
+
+        # Scope BRANCH canónico: un usuario puede tener acceso efectivo a una
+        # sucursal de este servidor sin una fila explícita en
+        # Usuario_ServidoresAsignacion. Para endpoints administrativos que ya
+        # exigen SERVIDORES_VER/EDITAR, reconocer ese mismo ServidorID evita el
+        # falso 403 unidad/sucursal -> servidor sin ampliar a otros servidores.
+        server_key = raw_id.lower()
+        branch_scope = context.sucursales_por_server.get(server_key, [])
+        if branch_scope:
+            return context
+
+        # Resolución uniforme de identificadores históricos (p. ej. mongodb_id) al UUID canónico
+        # y validación de alcance por empresa cuando no existe restricción más estrecha de sucursal.
+        try:
+            from core.server_registry import get_server_by_id as _resolve_registry_server
+            resolved = await _resolve_registry_server(
+                raw_id,
+                db=db,
+                mask_secrets=True,
+                include_inactive=True,
+            )
+            canonical_id = str((resolved or {}).get("id") or "").strip()
+            if canonical_id and canonical_id.lower() != raw_id.lower():
+                if has_server_access(context, canonical_id):
+                    return context
+                canonical_branch_scope = context.sucursales_por_server.get(canonical_id.lower(), [])
+                if canonical_branch_scope:
+                    return context
+            resolved_eid = (
+                (resolved or {}).get("EmpresaID")
+                if (resolved or {}).get("EmpresaID") is not None
+                else (resolved or {}).get("empresa_id")
+            )
+            if (
+                resolved_eid not in (None, "", 0, "0")
+                and canonical_id
+                and not context.sucursales_por_server.get(canonical_id.lower())
+                and has_empresa_access(context, str(resolved_eid))
+            ):
+                return context
+        except Exception:
+            pass
 
     logging.warning(
         f"[RBAC-DENEGADO] Usuario {current_user.get('email')} "
@@ -1344,8 +1401,10 @@ class Server(BaseModel):
     query_ventas: Optional[Dict] = None  # Consulta para obtener ventas
     query_movimientos: Optional[Dict] = None  # Consulta para obtener movimientos/entradas
     queries_configured: bool = False  # Si todas las consultas están configuradas y validadas
-    visible_en_operaciones: bool = True  # Si se muestra en dashboards y menús operativos
+    visible_en_operaciones: bool = False  # Si se muestra en dashboards y menús operativos
     active: bool = True
+    empresa_id: Optional[Any] = None
+    EmpresaID: Optional[int] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     # ============ CLASIFICACIÓN DE CONEXIÓN (2026-04-20) ============
     # Permite separar conexiones CORE (cerebro del sistema) de DATA_SOURCE (fuentes externas)
@@ -1373,14 +1432,25 @@ class ServerCreate(BaseModel):
     tipos_movimiento: List[str] = []
     categorias: List[str] = []
     departamentos: List[str] = []
-    visible_en_operaciones: bool = True  # Por defecto visible
+    visible_en_operaciones: bool = False  # Seguro por defecto hasta homologación/alcance
     active: bool = True
     activo: Optional[bool] = None
     empresa_id: Optional[int] = None
+    test_before_save: bool = False
     # Consultas SQL opcionales (se pueden configurar después)
     query_inventario: Optional[Dict] = None
     query_ventas: Optional[Dict] = None
     query_movimientos: Optional[Dict] = None
+
+
+class ServerTechnicalTestRequest(BaseModel):
+    host: str
+    port: int = 1433
+    database: str
+    username: str
+    password: Optional[str] = None
+    server_id: Optional[str] = None
+    system_type: Optional[str] = None
 
 
 class QueryValidationRequest(BaseModel):
@@ -1920,31 +1990,206 @@ async def send_email_with_attachment(recipient_emails: List[str], subject: str, 
 
 # ============= SERVERS =============
 
+def _sanitize_sql_diagnostic_message(raw: str, secret_values: tuple = ()) -> str:
+    """Elimina cualquier patrón potencial de secreto antes de exponer diagnósticos técnicos."""
+    import re
+    text = str(raw or "").strip()
+    for secret in secret_values or ():
+        secret_str = str(secret or "")
+        if secret_str and len(secret_str) >= 3:
+            text = text.replace(secret_str, "[PROTEGIDO]")
+    text = re.sub(
+        r"(password|passwd|pwd|api[_-]?key|secret|token)\s*([=:])\s*([^\s;,}\"']+)",
+        r"\1\2[PROTEGIDO]",
+        text,
+        flags=re.IGNORECASE,
+    )
+    return text[:240]
+
+
+def _classify_sql_diagnostic(
+    raw_error: str,
+    error_type: Optional[str] = None,
+    secret_values: tuple = (),
+) -> tuple[str, str]:
+    """Devuelve (status_code_semantico, mensaje_especifico) para pruebas técnicas SQL."""
+    lower = str(raw_error or "").lower()
+    et = str(error_type or "").lower()
+    if "cooldown" in lower or et == "cooldown":
+        return "cooldown", "El servidor está en pausa temporal (cooldown) por fallos recientes de conectividad."
+    if (
+        "login failed" in lower
+        or "authentication" in lower
+        or "18456" in lower
+        or "inicio de sesion" in lower
+        or "inicio de sesión" in lower
+        or "invalid credentials" in lower
+        or "credenciales inválidas" in lower
+        or "credenciales invalidas" in lower
+        or et == "auth"
+    ):
+        return "auth_error", "Autenticación rechazada por SQL Server (usuario o contraseña inválidos)."
+    if (
+        "cannot open database" in lower
+        or ("database" in lower and "does not exist" in lower)
+        or "4060" in lower
+    ):
+        return "database_error", "No se pudo abrir la base de datos especificada en el servidor SQL."
+    if "timed out" in lower or "timeout" in lower or "tiempo de espera" in lower or et == "timeout":
+        return "timeout", "Tiempo de espera agotado al conectar con SQL Server (verifica red, VPN o firewall)."
+    if (
+        "name or service not known" in lower
+        or "nodename nor servname" in lower
+        or "getaddrinfo" in lower
+        or "unknown server" in lower
+        or "temporary failure in name resolution" in lower
+        or "could not resolve" in lower
+        or et == "dns"
+    ):
+        return "dns_error", "No se pudo resolver el host del servidor SQL (error DNS o nombre inválido)."
+    if (
+        "unable to connect" in lower
+        or "adaptive server is unavailable" in lower
+        or "connection refused" in lower
+        or "unavailable" in lower
+        or "no route to host" in lower
+        or "network is unreachable" in lower
+        or et in {"connection", "network"}
+    ):
+        return "unreachable", "No se pudo alcanzar el servidor SQL (host/puerto inaccesible o servicio detenido)."
+    return "error", _sanitize_sql_diagnostic_message(raw_error, secret_values=secret_values) or "No se pudo establecer conexión con el servidor SQL."
+
+
+@api_router.post("/servers/test-connection")
+async def test_sql_server_draft_connection(
+    req: ServerTechnicalTestRequest,
+    current_user: Dict = Depends(get_current_user),
+    _rbac: dict = Depends(require_explicit_permission("SERVIDORES_EJECUTAR")),
+):
+    """
+    Prueba técnica de conectividad SQL (borrador o edición) sin exigir homologación previa.
+    Respeta RBAC explícito SERVIDORES_EJECUTAR y nunca devuelve secretos.
+    """
+    from core.db import sql_health_check
+    from core.server_registry import get_server_connection_info
+
+    host = str(req.host or "").strip()
+    database = str(req.database or "").strip()
+    username = str(req.username or "").strip()
+    password = req.password or ""
+
+    if not host or not database or not username:
+        raise HTTPException(status_code=400, detail="Host, base de datos y usuario son obligatorios para la prueba técnica.")
+    if not (1 <= int(req.port) <= 65535):
+        raise HTTPException(status_code=400, detail="El puerto debe estar entre 1 y 65535.")
+
+    if not password and req.server_id:
+        from core.server_registry import get_server_by_id as _get_srv_meta
+        existing_meta = await _get_srv_meta(
+            req.server_id,
+            db=db,
+            mask_secrets=True,
+            include_inactive=True,
+        )
+        canonical_srv_id = (
+            str(existing_meta.get("id") or req.server_id).strip()
+            if existing_meta
+            else str(req.server_id).strip()
+        )
+        # Validar alcance RBAC fail-closed ANTES de descifrar credenciales
+        await validate_server_access_unified(current_user, canonical_srv_id)
+        if not existing_meta:
+            raise HTTPException(status_code=404, detail="Servidor no encontrado para reutilizar credenciales guardadas.")
+        if existing_meta.get("tipo_conexion") == "CORE" or existing_meta.get("es_editable_ui") is False:
+            raise HTTPException(status_code=403, detail="No se pueden reutilizar credenciales de una conexión CORE en prueba borrador.")
+        try:
+            existing = await get_server_connection_info(canonical_srv_id, db=db, include_inactive=True)
+        except TypeError as type_err:
+            if "include_inactive" not in str(type_err):
+                raise
+            existing = await get_server_connection_info(canonical_srv_id, db=db)
+        if not existing:
+            raise HTTPException(status_code=404, detail="Servidor no encontrado para reutilizar credenciales guardadas.")
+        password = existing.get("password") or ""
+
+    if not password:
+        raise HTTPException(status_code=400, detail="Ingresa la contraseña para ejecutar la prueba técnica de conexión.")
+
+    health = sql_health_check(host, int(req.port), database, username, password)
+    safe_recommendations = [
+        _sanitize_sql_diagnostic_message(rec, secret_values=(password,))
+        for rec in (health.get("recommendations") or [])
+    ]
+    if health.get("healthy"):
+        latency_ms = health.get("latency_ms")
+        return {
+            "success": True,
+            "status": "connected",
+            "error_code": None,
+            "latency_ms": latency_ms,
+            "message": f"Conexión SQL exitosa en {latency_ms}ms",
+            "recommendations": safe_recommendations,
+            "homologation_required": False,
+        }
+
+    status_code, specific_msg = _classify_sql_diagnostic(
+        health.get("error") or "",
+        health.get("error_type"),
+        secret_values=(password,),
+    )
+    return {
+        "success": False,
+        "status": status_code,
+        "error_code": status_code.upper(),
+        "latency_ms": health.get("latency_ms"),
+        "message": specific_msg,
+        "recommendations": safe_recommendations,
+        "homologation_required": False,
+    }
+
+
 @api_router.post("/servers")
 async def create_server(server_data: ServerCreate, current_user: Dict = Depends(get_current_user), _rbac: dict = Depends(require_explicit_permission("SERVIDORES_CREAR"))):
     """
     FASE 3B.1: Crea servidor en EDARSAHUB SQL primero, NO sincroniza a MongoDB.
 
     - SQL es la fuente principal
-    - MongoDB no se usa en flujo productivo
-    - No existe sync Mongo en flujo productivo
-
-    RBAC: Requiere permiso explícito SERVIDORES_CREAR.
+    - Permite registro técnico sin homologación previa ni conectividad inmediata obligatoria
+    - Si test_before_save=True, valida conectividad con diagnóstico específico
+    - RBAC: Requiere permiso explícito SERVIDORES_CREAR.
     """
-    # FASE 3B.2: Validación RBAC corregida - permitir SuperAdministrador y Administrador
-
     from core.server_registry import create_server as registry_create_server
+    from core.db import sql_health_check
 
-    # FASE 3B.2: Test connection opcional para servidores de prueba
-    # Si host es 127.0.0.1 o TEST_*, saltar validación de conexión
-    skip_connection_test = (
-        server_data.host in ['127.0.0.1', 'localhost', '0.0.0.0'] or
-        server_data.name.startswith('TEST_')
-    )
+    # Validar alcance de empresa fail-closed cuando se especifica empresa_id
+    if server_data.empresa_id is not None and not _is_verified_sql_superadmin(current_user):
+        access_ctx = await resolve_user_access_context(current_user)
+        if not has_empresa_access(access_ctx, str(server_data.empresa_id)):
+            raise HTTPException(
+                status_code=403,
+                detail="No tiene acceso a la empresa seleccionada para crear este servidor",
+            )
 
-    if not skip_connection_test:
-        if not test_sql_connection(server_data.host, server_data.port, server_data.database, server_data.username, server_data.password):
-            raise HTTPException(status_code=400, detail="No se pudo conectar al servidor")
+    connectivity_tested = False
+    if server_data.test_before_save:
+        connectivity_tested = True
+        health = sql_health_check(
+            server_data.host,
+            server_data.port,
+            server_data.database,
+            server_data.username,
+            server_data.password,
+        )
+        if not health.get("healthy"):
+            status_code, specific_msg = _classify_sql_diagnostic(
+                health.get("error") or "",
+                health.get("error_type"),
+                secret_values=(server_data.password,),
+            )
+            raise HTTPException(
+                status_code=400,
+                detail=f"[{status_code.upper()}] {specific_msg}",
+            )
 
     # Preparar payload
     payload = server_data.model_dump()
@@ -1958,8 +2203,15 @@ async def create_server(server_data: ServerCreate, current_user: Dict = Depends(
     )
 
     if not result.get('success'):
+        sync_status = result.get('sync_status')
+        if sync_status == 'PROTECTED':
+            http_status = 403
+        elif sync_status in {'SQL_ERROR', 'SECRET_ENCRYPTION_ERROR'}:
+            http_status = 503
+        else:
+            http_status = 400
         raise HTTPException(
-            status_code=400,
+            status_code=http_status,
             detail=result.get('error', 'Error al crear servidor')
         )
 
@@ -1972,6 +2224,8 @@ async def create_server(server_data: ServerCreate, current_user: Dict = Depends(
         'config_origin': result['config_origin'],
         'sync_status': result['sync_status'],
         'warnings': result.get('warnings', []),
+        'homologation_status': 'NOT_ASSESSED',
+        'connectivity_tested': connectivity_tested,
         'message': 'Servidor creado exitosamente'
     }
 
@@ -2094,6 +2348,18 @@ async def update_server(server_id: str, server_data: Dict, current_user: Dict = 
     if str(server_data.get("tipo_conexion") or "").strip().upper() == "CORE":
         raise HTTPException(status_code=403, detail="No se puede cambiar el tipo de conexión a CORE desde UI")
 
+    # Validar alcance de empresa si se intenta asignar o reasignar empresa_id / EmpresaID
+    requested_empresa = server_data.get("EmpresaID")
+    if requested_empresa is None:
+        requested_empresa = server_data.get("empresa_id")
+    if requested_empresa not in (None, "", 0, "0") and not _is_verified_sql_superadmin(current_user):
+        access_ctx = await resolve_user_access_context(current_user)
+        if not has_empresa_access(access_ctx, str(requested_empresa)):
+            raise HTTPException(
+                status_code=403,
+                detail="No tiene acceso a la empresa destino para este servidor",
+            )
+
     # La selección configurada por el usuario es autoridad para MPRO y SR.
     # Guardar exactamente los códigos seleccionados (incluidos AJUSTES).
     if "tipos_movimiento" in server_data:
@@ -2118,7 +2384,7 @@ async def update_server(server_id: str, server_data: Dict, current_user: Dict = 
             status_code = 404
         elif sync_status == 'PROTECTED':
             status_code = 403
-        elif sync_status == 'SQL_ERROR':
+        elif sync_status in {'SQL_ERROR', 'SECRET_ENCRYPTION_ERROR'}:
             status_code = 503
         else:
             status_code = 400
@@ -2149,10 +2415,41 @@ async def delete_server(server_id: str, current_user: Dict = Depends(get_current
     """
     # FASE 3B.2: Validación RBAC corregida - permitir SuperAdministrador y Administrador
 
-    from core.server_registry import delete_server as registry_delete_server, get_server_by_id
+    from core.server_registry import (
+        ServerRegistrySQLError,
+        delete_server as registry_delete_server,
+        get_server_by_id,
+    )
 
-    # Verificar que existe y obtener datos para validación CORE
-    existing = await get_server_by_id(server_id, db=db, mask_secrets=True)
+    # Lectura previa canónica en SQL (incluyendo inactivos para idempotencia y resolución de ID legado)
+    try:
+        existing = await get_server_by_id(
+            server_id,
+            db=db,
+            mask_secrets=True,
+            include_inactive=True,
+            raise_on_error=True,
+        )
+    except ServerRegistrySQLError as exc:
+        logger.error(
+            "[SERVER_REGISTRY][DELETE_PRE_READ_SQL_ERROR] server_id=%s error=%s",
+            server_id,
+            exc,
+        )
+        raise HTTPException(
+            status_code=503,
+            detail="Error al consultar el servidor en la base de datos principal",
+        )
+
+    canonical_server_id = (
+        str(existing.get("id") or server_id).strip()
+        if existing
+        else str(server_id or "").strip()
+    )
+
+    # Validar alcance RBAC fail-closed (empresa/unidad/sucursal/servidor) sobre el ID canónico
+    await validate_server_access_unified(current_user, canonical_server_id)
+
     if not existing:
         raise HTTPException(status_code=404, detail="Servidor no encontrado")
 
@@ -2163,9 +2460,9 @@ async def delete_server(server_id: str, current_user: Dict = Depends(get_current
             detail="Esta conexión es del sistema central (CORE) y no puede ser eliminada desde la interfaz"
         )
 
-    # Eliminar usando registry (SQL-first, soft delete)
+    # Eliminar usando registry (SQL-first, soft delete) con identificador canónico
     result = await registry_delete_server(
-        server_id=server_id,
+        server_id=canonical_server_id,
         db=db,
         user=current_user,
         sync_mongo=False,  # P5: MongoDB sync deshabilitado
@@ -2484,85 +2781,131 @@ def _sql_get_inventario_diferencias_cache(cache_key: Dict) -> Optional[Dict]:
 
 
 @api_router.get("/servers/{server_id}/ping")
-async def ping_server(server_id: str, credentials: HTTPAuthorizationCredentials = Depends(security)):
+async def ping_server(
+    server_id: str,
+    current_user: Dict = Depends(get_current_user),
+    _rbac: dict = Depends(require_explicit_permission("SERVIDORES_EJECUTAR")),
+):
     """
-    Prueba la conexión a un servidor SQL Server.
-    Retorna información de estado y tiempo de respuesta.
-
-    CONEXIONES-SQL-EDARSAHUB-01 / SUBFASE C / LOTE 2:
-    Migrado de db.servers.find_one() a server_registry.get_server_connection_info()
-    para usar EDARSAHUB SQL como fuente primaria.
+    Prueba técnica de conexión a un servidor SQL Server registrado (sin exigir homologación previa).
+    Requiere permiso explícito SERVIDORES_EJECUTAR y alcance validado ANTES de descifrar credenciales.
+    Retorna diagnóstico específico, tiempo de respuesta y persiste evidencia de salud.
     """
-    from core.server_registry import get_server_connection_info
+    from core.server_registry import get_server_by_id, get_server_connection_info
 
-    verify_token(credentials.credentials)
+    # Resolver identificador canónico y validar alcance fail-closed ANTES de descifrar credenciales
+    existing = await get_server_by_id(
+        server_id,
+        db=db,
+        mask_secrets=True,
+        include_inactive=True,
+    )
+    canonical_server_id = (
+        str(existing.get("id") or server_id).strip()
+        if existing
+        else str(server_id or "").strip()
+    )
+    await validate_server_access_unified(current_user, canonical_server_id)
 
-    # ANTES: server = decrypt_server_secrets(await db.servers.find_one({"id": server_id}))
-    # AHORA: Usar registry que prioriza EDARSAHUB SQL
-    server = await get_server_connection_info(server_id, db=db)
+    try:
+        server = await get_server_connection_info(canonical_server_id, db=db, include_inactive=True)
+    except TypeError as type_err:
+        if "include_inactive" not in str(type_err):
+            raise
+        server = await get_server_connection_info(canonical_server_id, db=db)
 
     if not server:
-        logging.warning(f"[PING_SERVER] Servidor no encontrado via registry. ID={server_id}")
+        logging.warning(f"[PING_SERVER] Servidor no encontrado via registry. ID={canonical_server_id}")
         raise HTTPException(status_code=404, detail="Servidor no encontrado")
 
     logging.debug(f"[PING_SERVER] Servidor obtenido via registry. Origin={server.get('config_origin', 'UNKNOWN')}")
 
     import time
-    start_time = time.time()
+    start_time = time.monotonic()
 
     try:
-        # Intentar conexión
+        # raise_on_error=True evita falsos positivos "connected" cuando falla la conexión SQL
         result = execute_sql_query(
             server['host'], server['port'], server['database'],
             server['username'], server['password'],
-            "SELECT 1 as ping, GETDATE() as server_time, @@VERSION as version"
+            "SELECT 1 as ping, GETDATE() as server_time, @@VERSION as version",
+            timeout_seconds=15,
+            raise_on_error=True,
         )
 
-        elapsed_time = round((time.time() - start_time) * 1000, 2)  # ms
+        elapsed_time = round((time.monotonic() - start_time) * 1000, 2)  # ms
 
-        if result and len(result) > 0:
-            server_time = result[0].get('server_time', '')
-            version = result[0].get('version', '')[:100]  # Primeros 100 chars
+        if not result:
+            raise RuntimeError("SQL Server no devolvió filas en la prueba de conectividad.")
 
-            # Guardar estado como online en tabla canónica SQL
-            _sql_upsert_servidor_status(server_id, True, int(elapsed_time))
+        server_time = result[0].get('server_time', '')
+        version = result[0].get('version', '')[:100]  # Primeros 100 chars
 
-            return {
-                "status": "connected",
-                "server_name": server['name'],
-                "response_time_ms": elapsed_time,
-                "server_time": str(server_time) if server_time else None,
-                "version": version,
-                "message": f"Conexión exitosa en {elapsed_time}ms"
-            }
-        else:
-            return {
-                "status": "connected",
-                "server_name": server['name'],
-                "response_time_ms": elapsed_time,
-                "message": "Conexión exitosa (sin datos)"
-            }
+        # Persistir evidencia en tablas canónicas sin alterar estado de homologación
+        try:
+            _sql_upsert_servidor_status(canonical_server_id, True, int(round(elapsed_time)))
+        except Exception as status_exc:
+            logging.warning(f"[PING_SERVER] No se pudo actualizar Servidores_Status: {type(status_exc).__name__}")
+        health_persisted = False
+        try:
+            from modules.integrations_runtime.health import persist_connection_health
+            persist_connection_health(
+                canonical_server_id,
+                success=True,
+                latency_ms=int(round(elapsed_time)),
+                error_code=None,
+                error_message=None,
+            )
+            health_persisted = True
+        except Exception as health_exc:
+            logging.warning(f"[PING_SERVER] No se pudo persistir Servidores_ConexionEstado: {type(health_exc).__name__}")
+
+        return {
+            "status": "connected",
+            "error_code": None,
+            "server_name": server['name'],
+            "response_time_ms": elapsed_time,
+            "server_time": str(server_time) if server_time else None,
+            "version": version,
+            "health_persisted": health_persisted,
+            "homologation_required": False,
+            "message": f"Conexión exitosa en {elapsed_time}ms"
+        }
 
     except Exception as e:
-        elapsed_time = round((time.time() - start_time) * 1000, 2)
-        error_msg = str(e)
+        elapsed_time = round((time.monotonic() - start_time) * 1000, 2)
+        status, specific_msg = _classify_sql_diagnostic(
+            str(e),
+            secret_values=(server.get('password') or '',),
+        )
+        error_code = status.upper()
 
-        # Guardar estado como offline en tabla canónica SQL
-        _sql_upsert_servidor_status(server_id, False, None)
-
-        # Determinar tipo de error
-        if "Unable to connect" in error_msg or "unavailable" in error_msg.lower():
-            status = "unreachable"
-        elif "Login failed" in error_msg or "authentication" in error_msg.lower():
-            status = "auth_error"
-        else:
-            status = "error"
+        try:
+            _sql_upsert_servidor_status(canonical_server_id, False, None)
+        except Exception as status_exc:
+            logging.warning(f"[PING_SERVER] No se pudo actualizar Servidores_Status: {type(status_exc).__name__}")
+        health_persisted = False
+        try:
+            from modules.integrations_runtime.health import persist_connection_health
+            persist_connection_health(
+                canonical_server_id,
+                success=False,
+                latency_ms=int(round(elapsed_time)),
+                error_code=error_code,
+                error_message=specific_msg,
+            )
+            health_persisted = True
+        except Exception as health_exc:
+            logging.warning(f"[PING_SERVER] No se pudo persistir Servidores_ConexionEstado: {type(health_exc).__name__}")
 
         return {
             "status": status,
+            "error_code": error_code,
             "server_name": server['name'],
             "response_time_ms": elapsed_time,
-            "message": error_msg[:200]
+            "health_persisted": health_persisted,
+            "homologation_required": False,
+            "message": specific_msg,
         }
 
 # ============= QUERIES =============

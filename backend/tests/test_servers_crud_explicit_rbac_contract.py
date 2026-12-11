@@ -110,14 +110,15 @@ def test_update_delete_conservan_core_guard():
     assert "es_eliminable_ui" in delete
 
 
-def test_bypass_test_local_no_se_modifica_en_este_parche():
+def test_bypass_test_local_eliminado_y_alta_desacoplada():
     source = _segment("create_server")
 
-    assert "skip_connection_test" in source
-    assert "'127.0.0.1'" in source
-    assert "'localhost'" in source
-    assert "'0.0.0.0'" in source
-    assert "startswith('TEST_')" in source
+    assert "skip_connection_test" not in source
+    assert "'127.0.0.1'" not in source
+    assert "'localhost'" not in source
+    assert "'0.0.0.0'" not in source
+    assert "startswith('TEST_')" not in source
+    assert "test_before_save" in source
 
 def test_server_access_accepts_exact_branch_scope_without_global_bypass():
     source = _source()
