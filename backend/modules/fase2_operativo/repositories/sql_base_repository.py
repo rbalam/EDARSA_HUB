@@ -103,7 +103,25 @@ FIELD_MAPPING = {
         "descripcion": "Descripcion",
         "vencida": "Vencida",
         "estado_sla": "EstadoSLA",
+        "fecha_ultima_actualizacion": "FechaActualizacion",
+        "fecha_asignacion": "FechaAsignacion",
+        "es_reasignacion": "EsReasignacion",
         "server_id": "ServerID",  # Puede no existir, manejar con cuidado
+    },
+    "Workflow_DetalleDiferencias": {
+        "id": "DetalleID",
+        "_id": "DetalleID",
+        "detalle_id": "DetalleID",
+        "workflow_id": "WorkflowID",
+        "producto_id": "CodigoProducto",
+        "codigo_producto": "CodigoProducto",
+        "nombre_producto": "NombreProducto",
+        "diferencia_cantidad": "DiferenciaCantidad",
+        "diferencia_valor": "DiferenciaCosto",
+        "diferencia_costo": "DiferenciaCosto",
+        "estado_justificacion": "EstadoJustificacion",
+        "requiere_justificacion_completa": "RequiereJustificacionCompleta",
+        "fecha_creacion": "FechaCreacion",
     },
     "Operativo_Notificaciones_Log": {
         "id": "NotificacionID",
@@ -111,21 +129,78 @@ FIELD_MAPPING = {
         "tipo_evento": "TipoEvento",
         "workflow_id": "WorkflowID",
         "tarea_id": "TareaID",
+        "destinatario": "Destinatario",
+        "destinatario_email": "DestinatarioEmail",
+        "asunto": "Titulo",
+        "titulo": "Titulo",
+        "mensaje": "Mensaje",
         "estado": "Estado",
+        "canal": "Canal",
         "fecha_envio": "FechaEnvio",
+        "fecha_leido": "FechaLeido",
+        "error": "ErrorMensaje",
+        "error_mensaje": "ErrorMensaje",
+        "metadata": "MetadatosJSON",
+        "metadatos": "MetadatosJSON",
     },
     "Workflow_Justificaciones": {
         "id": "JustificacionID",
         "_id": "JustificacionID",
         "workflow_id": "WorkflowID",
+        "diferencia_id": "DetalleID",
+        "detalle_id": "DetalleID",
+        "codigo_producto": "CodigoProducto",
+        "tipo_justificacion": "TipoJustificacion",
+        "texto_justificacion": "Descripcion",
+        "descripcion": "Descripcion",
+        "cantidad_justificada": "CantidadJustificada",
+        "valor_justificado": "ValorJustificado",
+        "evidencia_url": "EvidenciaURL",
+        "evidencia_documental": "EvidenciaURL",
+        "usuario_justificador_id": "UsuarioID",
+        "usuario_id": "UsuarioID",
+        "usuario_nombre": "UsuarioNombre",
         "estado": "Estado",
         "fecha_creacion": "FechaCreacion",
+        "fecha_justificacion": "FechaCreacion",
+        "fecha_revision": "FechaRevision",
+        "revisado_por_id": "RevisadoPorID",
+        "comentarios": "Comentarios",
     },
     "Workflow_DecisionesAuditoria": {
         "id": "DecisionID",
         "_id": "DecisionID",
         "workflow_id": "WorkflowID",
+        "tipo_decision": "TipoDecision",
+        "decision": "Decision",
+        "comentarios_auditor": "Comentario",
+        "comentario": "Comentario",
+        "usuario_auditor_id": "UsuarioID",
+        "usuario_id": "UsuarioID",
+        "usuario_nombre": "UsuarioNombre",
+        "ciclo_auditoria": "CicloAuditoria",
+        "accion_siguiente": "AccionSiguiente",
         "fecha_decision": "FechaDecision",
+        "metadatos": "MetadatosJSON",
+        "metadata": "MetadatosJSON",
+    },
+    "Operativo_HistorialAsignaciones": {
+        "id": "HistorialID",
+        "_id": "HistorialID",
+        "tarea_id": "TareaID",
+        "workflow_id": "WorkflowID",
+        "usuario_anterior_id": "UsuarioAnteriorID",
+        "usuario_anterior_nombre": "UsuarioAnteriorNombre",
+        "usuario_nuevo_id": "UsuarioNuevoID",
+        "usuario_nuevo_nombre": "UsuarioNuevoNombre",
+        "cambiado_por_id": "AsignadoPorID",
+        "asignado_por_id": "AsignadoPorID",
+        "asignado_por_nombre": "AsignadoPorNombre",
+        "tipo_asignacion": "TipoAsignacion",
+        "motivo_cambio": "Motivo",
+        "motivo": "Motivo",
+        "fecha_cambio": "FechaAsignacion",
+        "fecha_asignacion": "FechaAsignacion",
     },
     "Operativo_ResponsabilidadEconomica": {
         "id": "ResponsabilidadID",
@@ -142,6 +217,7 @@ FIELD_MAPPING = {
         "estado": "Estado",
         "excede_minimo": "ExcedeMinimo",
         "umbral_minimo": "UmbralMinimo",
+        "cargo_minimo_configurado_mxn": "UmbralMinimo",
         "fecha_calculo": "FechaCalculo",
         "fecha_creacion": "FechaCalculo",
         "fecha_actualizacion": "FechaUltimaActualizacion",
@@ -371,7 +447,7 @@ class SQLBaseRepository:
         # Crear mapeo inverso SQL → MongoDB
         inverse_map = {}
         for mongo_key, sql_key in self._field_map.items():
-            inverse_map[sql_key.lower()] = mongo_key
+            inverse_map.setdefault(sql_key.lower(), mongo_key)
         
         result = {}
         for key, value in row.items():
@@ -400,72 +476,66 @@ class SQLBaseRepository:
         return re.sub('([a-z0-9])([A-Z])', r'\1_\2', s1).lower()
     
     def _build_where_clause(self, filters: Dict) -> Tuple[str, List]:
-        """
-        Construye cláusula WHERE desde filtros estilo MongoDB.
-        
-        Returns:
-            Tuple[str, List]: (cláusula WHERE, lista de parámetros)
-        """
-        if not filters:
+        """Translate supported filters without silently widening their scope."""
+        if filters is None or filters == {}:
             return "", []
-        
+        if not isinstance(filters, dict):
+            raise ValueError("SQL_REPOSITORY_INVALID_FILTER")
+
         conditions = []
         params = []
-        
-        # Cache de columnas existentes para esta tabla
-        existing_columns = self._get_table_columns()
-        
+        existing_columns = {c.upper() for c in self._get_table_columns()}
+        comparison_ops = {
+            "$eq": "=", "$ne": "!=", "$gt": ">", "$gte": ">=",
+            "$lt": "<", "$lte": "<=",
+        }
+
         for key, value in filters.items():
+            if not isinstance(key, str) or not key:
+                raise ValueError("SQL_REPOSITORY_INVALID_FILTER_FIELD")
             sql_field = self._map_field(key)
-            
-            # Verificar si el campo existe en la tabla
-            if sql_field.upper() not in [c.upper() for c in existing_columns]:
-                logger.warning(f"[SQL_REPO] Campo '{sql_field}' no existe en {self.table_name}, omitiendo filtro")
-                continue
-            
+            if sql_field.upper() not in existing_columns:
+                raise ValueError("SQL_REPOSITORY_UNKNOWN_FILTER_FIELD")
+
             if isinstance(value, dict):
-                # Operadores MongoDB
+                if not value:
+                    raise ValueError("SQL_REPOSITORY_EMPTY_FILTER_OPERATOR")
                 for op, val in value.items():
-                    if op == "$eq":
-                        conditions.append(f"{sql_field} = %s")
+                    if op in comparison_ops:
+                        conditions.append(f"{sql_field} {comparison_ops[op]} %s")
                         params.append(val)
-                    elif op == "$ne":
-                        conditions.append(f"{sql_field} != %s")
-                        params.append(val)
-                    elif op == "$gt":
-                        conditions.append(f"{sql_field} > %s")
-                        params.append(val)
-                    elif op == "$gte":
-                        conditions.append(f"{sql_field} >= %s")
-                        params.append(val)
-                    elif op == "$lt":
-                        conditions.append(f"{sql_field} < %s")
-                        params.append(val)
-                    elif op == "$lte":
-                        conditions.append(f"{sql_field} <= %s")
-                        params.append(val)
-                    elif op == "$in":
-                        if val:  # Solo si hay valores
-                            placeholders = ", ".join(["%s"] * len(val))
-                            conditions.append(f"{sql_field} IN ({placeholders})")
-                            params.extend(val)
-                    elif op == "$nin":
-                        if val:  # Solo si hay valores
-                            placeholders = ", ".join(["%s"] * len(val))
-                            conditions.append(f"{sql_field} NOT IN ({placeholders})")
-                            params.extend(val)
+                    elif op in ("$in", "$nin"):
+                        if not isinstance(val, (list, tuple)):
+                            raise ValueError("SQL_REPOSITORY_INVALID_FILTER_VALUES")
+                        if not val:
+                            if op == "$in":
+                                conditions.append("1 = 0")
+                                continue
+                            raise ValueError("SQL_REPOSITORY_EMPTY_NIN_FILTER")
+                        placeholders = ", ".join(["%s"] * len(val))
+                        operator = "IN" if op == "$in" else "NOT IN"
+                        conditions.append(f"{sql_field} {operator} ({placeholders})")
+                        params.extend(val)
                     elif op == "$regex":
                         conditions.append(f"{sql_field} LIKE %s")
                         params.append(f"%{val}%")
+                    else:
+                        raise ValueError("SQL_REPOSITORY_UNSUPPORTED_FILTER_OPERATOR")
             elif value is None:
                 conditions.append(f"{sql_field} IS NULL")
             else:
                 conditions.append(f"{sql_field} = %s")
                 params.append(value)
-        
-        where_clause = " AND ".join(conditions)
+
+        return " AND ".join(conditions), params
+
+    def _require_mutation_where(self, filters: Dict) -> Tuple[str, List]:
+        """Refuse unscoped writes before opening a mutation connection."""
+        where_clause, params = self._build_where_clause(filters)
+        if not where_clause:
+            raise ValueError("SQL_REPOSITORY_MUTATION_FILTER_REQUIRED")
         return where_clause, params
-    
+
     def _get_table_columns(self) -> List[str]:
         """Obtiene la lista de columnas de la tabla."""
         if hasattr(self, '_cached_columns'):
@@ -521,20 +591,39 @@ class SQLBaseRepository:
         if "id" not in data and "_id" not in data:
             data["id"] = self._generate_id()
         
-        # Agregar timestamps
+        existing_columns = {c.upper() for c in self._get_table_columns()}
         now = self._get_timestamp()
-        data["fecha_creacion"] = now
-        data["fecha_ultima_actualizacion"] = now
-        
-        # Mapear campos
+        if not existing_columns or self._map_field("fecha_creacion").upper() in existing_columns:
+            data.setdefault("fecha_creacion", now)
+        if not existing_columns or self._map_field("fecha_ultima_actualizacion").upper() in existing_columns:
+            data.setdefault("fecha_ultima_actualizacion", now)
+        if "_id" not in data and "id" in data:
+            data["_id"] = data["id"]
+
+        # Mapear campos respetando columnas reales de la tabla SQL
         sql_data = {}
+        optional_legacy_skip = {"umbral_aplicado", "requiere_accion_adicional"}
         for key, value in data.items():
+            if key == "_id" and "id" in data:
+                continue
             sql_field = self._map_field(key)
-            if isinstance(value, dict) or isinstance(value, list):
-                sql_data[sql_field + "JSON"] = json.dumps(value)
-            elif isinstance(value, datetime):
-                sql_data[sql_field] = value
+            if isinstance(value, (dict, list)):
+                if sql_field.upper().endswith("JSON"):
+                    target_col = sql_field
+                elif existing_columns and (sql_field + "JSON").upper() in existing_columns:
+                    target_col = sql_field + "JSON"
+                elif existing_columns and sql_field.upper() in existing_columns:
+                    target_col = sql_field
+                else:
+                    target_col = sql_field + "JSON"
+                if existing_columns and target_col.upper() not in existing_columns:
+                    if key in optional_legacy_skip:
+                        continue
+                sql_data[target_col] = json.dumps(value, default=str)
             else:
+                if existing_columns and sql_field.upper() not in existing_columns:
+                    if key in optional_legacy_skip:
+                        continue
                 sql_data[sql_field] = value
         
         # Construir INSERT
@@ -618,42 +707,66 @@ class SQLBaseRepository:
     
     async def update(self, id: str, data: Dict[str, Any]) -> Optional[Dict]:
         """
-        Actualiza un registro por su ID.
+        Actualiza un registro por su ID verificando alcance y rowcount antes de commit.
         """
-        # Agregar timestamp de actualización
-        data["fecha_ultima_actualizacion"] = self._get_timestamp()
-        
-        # Mapear campos
+        if not isinstance(id, str) or not id.strip():
+            raise ValueError("SQL_REPOSITORY_UPDATE_ID_REQUIRED")
+        if not isinstance(data, dict) or not data:
+            raise ValueError("SQL_REPOSITORY_UPDATE_DATA_REQUIRED")
+
+        existing_columns = {c.upper() for c in self._get_table_columns()}
+        payload = dict(data)
+        if not existing_columns or self._map_field("fecha_ultima_actualizacion").upper() in existing_columns:
+            payload["fecha_ultima_actualizacion"] = self._get_timestamp()
+
         set_parts = []
         params = []
-        for key, value in data.items():
+        for key, value in payload.items():
             sql_field = self._map_field(key)
-            if isinstance(value, dict) or isinstance(value, list):
-                set_parts.append(f"{sql_field}JSON = %s")
-                params.append(json.dumps(value))
+            if isinstance(value, (dict, list)):
+                if sql_field.upper().endswith("JSON"):
+                    target_col = sql_field
+                elif existing_columns and (sql_field + "JSON").upper() in existing_columns:
+                    target_col = sql_field + "JSON"
+                elif existing_columns and sql_field.upper() in existing_columns:
+                    target_col = sql_field
+                else:
+                    target_col = sql_field + "JSON"
+                set_parts.append(f"{target_col} = %s")
+                params.append(json.dumps(value, default=str))
             else:
                 set_parts.append(f"{sql_field} = %s")
                 params.append(value)
-        
+
         id_field = self._get_id_field_name()
         params.append(id)
-        
         sql = f"UPDATE {self.table_name} SET {', '.join(set_parts)} WHERE {id_field} = %s"
-        
+
+        conn = self._get_connection()
+        cursor = None
         try:
-            conn = self._get_connection()
             cursor = conn.cursor(as_dict=True)
             cursor.execute(sql, params)
+            affected = cursor.rowcount
+            if affected == 0:
+                conn.rollback()
+                return None
+            if affected != 1:
+                raise RuntimeError("SQL_REPOSITORY_UPDATE_UNEXPECTED_ROWCOUNT")
+            cursor.execute(f"SELECT * FROM {self.table_name} WHERE {id_field} = %s", (id,))
+            row = cursor.fetchone()
             conn.commit()
-            cursor.close()
-            conn.close()
-            
-            # Retornar el registro actualizado
-            return await self.get_by_id(id)
-            
+            return self._row_to_dict(row)
         except Exception as e:
+            conn.rollback()
             logger.error(f"[SQL_REPO] Error UPDATE en {self.table_name}: {e}")
             raise
+        finally:
+            try:
+                if cursor is not None:
+                    cursor.close()
+            finally:
+                conn.close()
     
     async def delete(self, id: str) -> bool:
         """
@@ -876,7 +989,7 @@ class SQLBaseRepository:
         # Extraer datos de $set si existe
         data = update.get("$set", update)
         
-        where_clause, where_params = self._build_where_clause(filters)
+        where_clause, where_params = self._require_mutation_where(filters)
         
         # Construir SET
         set_parts = []
@@ -890,23 +1003,30 @@ class SQLBaseRepository:
                 set_parts.append(f"{sql_field} = %s")
                 set_params.append(value)
         
-        sql = f"UPDATE {self.table_name} SET {', '.join(set_parts)} WHERE {where_clause}"
+        if not set_parts:
+            raise ValueError("SQL_REPOSITORY_UPDATE_DATA_REQUIRED")
+        sql = f"UPDATE TOP (1) {self.table_name} SET {', '.join(set_parts)} WHERE {where_clause}"
         params = set_params + where_params
-        
+
+        conn = self._get_connection()
+        cursor = None
         try:
-            conn = self._get_connection()
             cursor = conn.cursor(as_dict=True)
             cursor.execute(sql, params)
             affected = cursor.rowcount
+            if affected not in (0, 1):
+                raise RuntimeError("SQL_REPOSITORY_UPDATE_ONE_UNEXPECTED_ROWCOUNT")
             conn.commit()
-            cursor.close()
-            conn.close()
-            
             return affected
-            
-        except Exception as e:
-            logger.error(f"[SQL_REPO] Error update_one en {self.table_name}: {e}")
+        except Exception:
+            conn.rollback()
             raise
+        finally:
+            try:
+                if cursor is not None:
+                    cursor.close()
+            finally:
+                conn.close()
     
     def count_documents(self, filters: Dict = None, limit: int = None) -> int:
         """
@@ -919,7 +1039,7 @@ class SQLBaseRepository:
         Elimina un documento que coincida con los filtros.
         Versión síncrona para compatibilidad con MongoDB.
         """
-        where_clause, params = self._build_where_clause(filters)
+        where_clause, params = self._require_mutation_where(filters)
         
         sql = f"DELETE TOP(1) FROM {self.table_name}"
         if where_clause:
@@ -946,7 +1066,7 @@ class SQLBaseRepository:
         Versión síncrona para compatibilidad con MongoDB.
         """
         data = update.get("$set", update)
-        where_clause, where_params = self._build_where_clause(filters)
+        where_clause, where_params = self._require_mutation_where(filters)
         
         set_parts = []
         set_params = []
@@ -991,7 +1111,7 @@ class SQLBaseRepository:
         Versión síncrona para compatibilidad con MongoDB.
         """
         data = update.get("$set", update)
-        where_clause, where_params = self._build_where_clause(filters)
+        where_clause, where_params = self._require_mutation_where(filters)
         
         # Primero obtener el documento actual si return_document=True
         if return_document:
@@ -1011,35 +1131,39 @@ class SQLBaseRepository:
                 set_parts.append(f"{sql_field} = %s")
                 set_params.append(value)
         
-        sql_update = f"UPDATE {self.table_name} SET {', '.join(set_parts)}"
-        if where_clause:
-            sql_update += f" WHERE {where_clause}"
+        if not set_parts:
+            raise ValueError("SQL_REPOSITORY_UPDATE_DATA_REQUIRED")
+        sql_update = f"UPDATE TOP (1) {self.table_name} SET {', '.join(set_parts)} WHERE {where_clause}"
         params = set_params + where_params
-        
+
+        conn = self._get_connection()
+        cursor = None
         try:
-            conn = self._get_connection()
             cursor = conn.cursor(as_dict=True)
-            
-            # Ejecutar UPDATE
             cursor.execute(sql_update, params)
-            conn.commit()
-            
-            # Retornar documento actualizado
+            affected = cursor.rowcount
+            if affected == 0:
+                conn.rollback()
+                return None
+            if affected != 1:
+                raise RuntimeError("SQL_REPOSITORY_FIND_AND_UPDATE_UNEXPECTED_ROWCOUNT")
             if return_document:
                 cursor.execute(sql_select, where_params)
                 row = cursor.fetchone()
                 result = self._row_to_dict(row)
             else:
                 result = None
-            
-            cursor.close()
-            conn.close()
-            
+            conn.commit()
             return result
-            
-        except Exception as e:
-            logger.error(f"[SQL_REPO] Error find_one_and_update en {self.table_name}: {e}")
+        except Exception:
+            conn.rollback()
             raise
+        finally:
+            try:
+                if cursor is not None:
+                    cursor.close()
+            finally:
+                conn.close()
     
     def aggregate(self, pipeline: List[Dict]) -> List[Dict]:
         """

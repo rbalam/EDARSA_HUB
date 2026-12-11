@@ -27,8 +27,16 @@ from .repository import (
     delete_api_connection,
     sync_all_to_mongo_cache,
     test_api_connection_health,
-    check_duplicate_api
+    check_duplicate_api,
+    get_api_replication_policy,
+    update_api_replication_policy,
 )
+from .assignment_repository import (
+    list_api_operational_assignments,
+    upsert_api_operational_assignment,
+    deactivate_api_operational_assignment,
+)
+from core.rbac.middleware import require_explicit_permission
 
 router = APIRouter(prefix="/api-connections", tags=["API Connections"])
 security = HTTPBearer()
@@ -43,11 +51,7 @@ class ApiConnectionCreate(BaseModel):
     url: str = Field(..., description="URL del endpoint API (único)")
     api_key: Optional[str] = Field(None, description="API Key para autenticación")
     tipo: str = Field("MPRO", description="Tipo de sistema (MPRO, SoftRestaurant)")
-    servidor_padre: Optional[str] = Field(None, description="Host del servidor padre en nube")
-    servidor_padre_id: Optional[str] = Field(None, description="ID del servidor padre")
-    sucursal_destino: Optional[str] = Field(None, description="Nombre de la sucursal destino")
-    hora_replica: str = Field("04:00", description="Hora de réplica diaria (HH:MM)")
-    solo_ventas_dia: bool = Field(True, description="Solo obtener ventas del día actual")
+    solo_ventas_dia: bool = Field(True, description="Compatibilidad de lectura; la relación operativa se administra por assignments")
     activo: bool = Field(True, description="Si la conexión está activa")
     visible_en_operaciones: bool = Field(False, description="Visible en módulo Operaciones")
 
@@ -57,13 +61,25 @@ class ApiConnectionUpdate(BaseModel):
     url: Optional[str] = None
     api_key: Optional[str] = None
     tipo: Optional[str] = None
-    servidor_padre: Optional[str] = None
-    servidor_padre_id: Optional[str] = None
-    sucursal_destino: Optional[str] = None
-    hora_replica: Optional[str] = None
     solo_ventas_dia: Optional[bool] = None
     activo: Optional[bool] = None
     visible_en_operaciones: Optional[bool] = None
+
+
+class ApiOperationalAssignmentRequest(BaseModel):
+    empresa_id: int
+    rol_conexion: str = Field("VENTAS_DIA_API_LOCAL")
+    numero_sucursal_sistema: Optional[int] = None
+    codigo_sucursal_sistema: Optional[str] = None
+    nombre_sucursal_sistema: Optional[str] = None
+    prioridad: int = Field(1, ge=1)
+    es_principal: bool = True
+
+
+class ApiReplicationPolicyRequest(BaseModel):
+    enabled: bool
+    cutoff_time: str = Field(..., pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    timezone: str = Field(..., min_length=1)
 
 
 class TestConnectionRequest(BaseModel):
@@ -103,19 +119,166 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(securit
     return _verify_token(credentials.credentials)
 
 
+def _resolve_verified_usuario_id(user: Optional[dict]) -> Optional[int]:
+    """Resuelve UsuarioID SQL canónico únicamente desde el email verificado."""
+    from core.auth.sql_user_identity import resolve_sql_usuario_id
+    email = (user or {}).get("email")
+    if not isinstance(email, str) or not email.strip():
+        return None
+    try:
+        return resolve_sql_usuario_id({"email": email.strip()})
+    except Exception:
+        return None
+
+
+def _enforce_empresa_scope(user: Optional[dict], empresa_id: int) -> None:
+    """Valida alcance de empresa fail-closed (SUPERADMIN conserva autoridad máxima)."""
+    from core.rbac_sql.runtime import can_access_empresa_sql
+    from core.rbac_sql.service import RBACSQLService
+    usuario_id = _resolve_verified_usuario_id(user)
+    if not usuario_id:
+        raise HTTPException(status_code=403, detail="Sin permiso para acceder a esta empresa")
+    try:
+        if RBACSQLService._has_superadmin_role(usuario_id):
+            return
+        if can_access_empresa_sql(usuario_id, empresa_id):
+            return
+    except Exception:
+        pass
+    raise HTTPException(status_code=403, detail="Sin permiso para acceder a esta empresa")
+
+
+async def _enforce_api_connection_scope(
+    user: Optional[dict],
+    api_id: str,
+    *,
+    allow_unassigned_empresa: bool = False,
+) -> dict:
+    """Valida identidad SQL y alcance empresa/servidor antes de leer o mutar una API_LOCAL."""
+    from core.rbac_sql.runtime import can_access_empresa_sql, can_access_servidor_sql
+    from core.rbac_sql.service import RBACSQLService
+    from .universal_test_routes import (
+        API_CONNECTION_ACCESS_DENIED_DETAIL,
+        API_CONNECTION_MISSING_EMPRESAID_DETAIL,
+        get_api_connection_raw_for_auth,
+    )
+
+    connection_raw = get_api_connection_raw_for_auth(api_id)
+    if connection_raw is None:
+        raise HTTPException(status_code=404, detail="Conexión API no encontrada")
+
+    usuario_id = _resolve_verified_usuario_id(user)
+    if not usuario_id:
+        raise HTTPException(status_code=403, detail=API_CONNECTION_ACCESS_DENIED_DETAIL)
+
+    canonical_id = str(connection_raw.get("id") or api_id).strip()
+    try:
+        if RBACSQLService._has_superadmin_role(usuario_id):
+            return connection_raw
+    except Exception:
+        raise HTTPException(status_code=403, detail=API_CONNECTION_ACCESS_DENIED_DETAIL)
+
+    candidate_empresa_ids = []
+    if connection_raw.get("EmpresaID") is not None:
+        candidate_empresa_ids.append(connection_raw["EmpresaID"])
+    else:
+        try:
+            for item in list_api_operational_assignments(canonical_id) or []:
+                eid = item.get("empresa_id")
+                if eid is not None and eid not in candidate_empresa_ids:
+                    candidate_empresa_ids.append(eid)
+        except Exception:
+            candidate_empresa_ids = []
+
+    if candidate_empresa_ids:
+        try:
+            if any(can_access_empresa_sql(usuario_id, eid) for eid in candidate_empresa_ids):
+                return connection_raw
+        except Exception:
+            pass
+        raise HTTPException(status_code=403, detail=API_CONNECTION_ACCESS_DENIED_DETAIL)
+
+    if allow_unassigned_empresa:
+        try:
+            if can_access_servidor_sql(usuario_id, canonical_id):
+                return connection_raw
+        except Exception:
+            pass
+        raise HTTPException(status_code=403, detail=API_CONNECTION_ACCESS_DENIED_DETAIL)
+
+    raise HTTPException(status_code=409, detail=API_CONNECTION_MISSING_EMPRESAID_DETAIL)
+
+
+async def _filter_api_connections_for_user(apis: list, user: Optional[dict]) -> list:
+    """Filtra listado de conexiones API según alcance SQL canónico (fail-closed)."""
+    from core.rbac_sql.service import RBACSQLService
+    usuario_id = _resolve_verified_usuario_id(user)
+    if not usuario_id:
+        return []
+    try:
+        if RBACSQLService._has_superadmin_role(usuario_id):
+            return apis
+        allowed_empresas = {
+            str(r.get("EmpresaID")).strip()
+            for r in (RBACSQLService.get_empresas(usuario_id) or [])
+            if r.get("EmpresaID") is not None
+        }
+        allowed_servers = {
+            str(r.get("ServidorID")).strip().lower()
+            for r in (RBACSQLService.get_servidores(usuario_id) or [])
+            if r.get("ServidorID")
+        }
+        branch_servers = {
+            str(r.get("ServidorID")).strip().lower()
+            for r in (RBACSQLService.get_sucursales(usuario_id) or [])
+            if r.get("ServidorID")
+        }
+        scoped_servers = allowed_servers | branch_servers
+    except Exception:
+        return []
+
+    filtered = []
+    for api in apis or []:
+        aid = str(api.get("id") or "").strip().lower()
+        mid = str(api.get("mongodb_id") or "").strip().lower()
+        if (aid and aid in scoped_servers) or (mid and mid in scoped_servers):
+            filtered.append(api)
+            continue
+        raw_eid = api.get("EmpresaID") if api.get("EmpresaID") is not None else api.get("empresa_id")
+        if raw_eid is not None and str(raw_eid).strip() in allowed_empresas:
+            filtered.append(api)
+            continue
+        if aid and allowed_empresas:
+            try:
+                assignments = list_api_operational_assignments(str(api.get("id")))
+                if any(
+                    str(item.get("empresa_id")).strip() in allowed_empresas
+                    for item in (assignments or [])
+                    if item.get("empresa_id") is not None
+                ):
+                    filtered.append(api)
+            except Exception:
+                continue
+    return filtered
+
+
 # ============================================================================
 # ENDPOINTS - LECTURA (DESDE EDARSAHUB SQL)
 # ============================================================================
 
 @router.get("")
-async def list_apis(credentials: HTTPAuthorizationCredentials = Depends(security)):
+async def list_apis(
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    _rbac: dict = Depends(require_explicit_permission("SERVIDORES_VER")),
+):
     """
-    Lista todas las conexiones API activas.
+    Lista las conexiones API activas dentro del alcance del usuario.
     FUENTE: EDARSAHUB SQL (autoritativa).
     """
-    get_current_user(credentials)
+    user = get_current_user(credentials)
     try:
         apis = await list_api_connections()
+        apis = await _filter_api_connections_for_user(apis, user)
         return {
             "success": True,
             "data": apis,
@@ -134,14 +297,21 @@ async def list_apis(credentials: HTTPAuthorizationCredentials = Depends(security
 async def check_dup(
     name: str = None,
     url: str = None,
-    credentials: HTTPAuthorizationCredentials = Depends(security)
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    _rbac: dict = Depends(require_explicit_permission("SERVIDORES_VER")),
 ):
     """Verifica si existe una conexión con el mismo nombre o URL."""
     get_current_user(credentials)
     if not name and not url:
         raise HTTPException(status_code=400, detail="Proporciona name o url")
 
-    duplicate = check_duplicate_api(name or '', url or '')
+    try:
+        duplicate = check_duplicate_api(name or '', url or '')
+    except RuntimeError:
+        raise HTTPException(
+            status_code=503,
+            detail="No se pudo verificar duplicados en EDARSAHUB SQL",
+        )
     return {
         "exists": duplicate is not None,
         "duplicate": duplicate
@@ -149,14 +319,22 @@ async def check_dup(
 
 
 @router.get("/{api_id}")
-async def get_api(api_id: str, credentials: HTTPAuthorizationCredentials = Depends(security)):
+async def get_api(
+    api_id: str,
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    _rbac: dict = Depends(require_explicit_permission("SERVIDORES_VER")),
+):
     """
-    Obtiene una conexión API por ID.
+    Obtiene una conexión API por ID tras validar alcance RBAC.
     FUENTE: EDARSAHUB SQL (autoritativa).
     """
-    get_current_user(credentials)
+    user = get_current_user(credentials)
     try:
-        api = await get_api_connection(api_id)
+        connection_raw = await _enforce_api_connection_scope(
+            user, api_id, allow_unassigned_empresa=True
+        )
+        canonical_id = str(connection_raw.get("id") or api_id).strip()
+        api = await get_api_connection(canonical_id)
         if not api:
             raise HTTPException(status_code=404, detail="Conexión API no encontrada en EDARSAHUB SQL")
         return {"success": True, "data": api, "source": "EDARSAHUB_SQL"}
@@ -169,17 +347,148 @@ async def get_api(api_id: str, credentials: HTTPAuthorizationCredentials = Depen
 
 
 # ============================================================================
+# ASIGNACIONES OPERATIVAS OPCIONALES
+# ============================================================================
+
+@router.get("/{api_id}/assignments")
+async def list_api_assignments(
+    api_id: str,
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    _rbac: dict = Depends(require_explicit_permission("SERVIDORES_VER")),
+):
+    user = get_current_user(credentials)
+    connection_raw = await _enforce_api_connection_scope(
+        user, api_id, allow_unassigned_empresa=True
+    )
+    canonical_id = str(connection_raw.get("id") or api_id).strip()
+    return {
+        "success": True,
+        "data": list_api_operational_assignments(canonical_id),
+        "source": "SISTEMA_EMPRESASSERVIDORES",
+    }
+
+
+@router.post("/{api_id}/assignments")
+async def create_or_reactivate_api_assignment(
+    api_id: str,
+    data: ApiOperationalAssignmentRequest,
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    _rbac: dict = Depends(require_explicit_permission("SERVIDORES_EDITAR")),
+):
+    user = get_current_user(credentials)
+    _enforce_empresa_scope(user, data.empresa_id)
+    connection_raw = await _enforce_api_connection_scope(
+        user, api_id, allow_unassigned_empresa=True
+    )
+    canonical_id = str(connection_raw.get("id") or api_id).strip()
+    assignment = upsert_api_operational_assignment(
+        canonical_id,
+        **data.model_dump(),
+    )
+    return {"success": True, "data": assignment}
+
+
+@router.delete("/{api_id}/assignments/{empresa_id}/{rol_conexion}")
+async def remove_api_assignment(
+    api_id: str,
+    empresa_id: int,
+    rol_conexion: str,
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    _rbac: dict = Depends(require_explicit_permission("SERVIDORES_EDITAR")),
+):
+    user = get_current_user(credentials)
+    _enforce_empresa_scope(user, empresa_id)
+    connection_raw = await _enforce_api_connection_scope(
+        user, api_id, allow_unassigned_empresa=True
+    )
+    canonical_id = str(connection_raw.get("id") or api_id).strip()
+    changed = deactivate_api_operational_assignment(
+        canonical_id,
+        empresa_id=empresa_id,
+        rol_conexion=rol_conexion,
+    )
+    return {"success": True, "changed": changed}
+
+
+# ============================================================================
+# POLITICA DE REPLICA API_LOCAL
+# ============================================================================
+
+@router.get("/{api_id}/replication-policy")
+async def get_replication_policy(
+    api_id: str,
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    _rbac: dict = Depends(require_explicit_permission("SERVIDORES_VER")),
+):
+    user = get_current_user(credentials)
+    connection_raw = await _enforce_api_connection_scope(
+        user, api_id, allow_unassigned_empresa=True
+    )
+    canonical_id = str(connection_raw.get("id") or api_id).strip()
+    try:
+        return {
+            "success": True,
+            "data": get_api_replication_policy(canonical_id),
+            "source": "API_CONNECTION_CONFIG",
+        }
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Conexión API no encontrada")
+
+
+@router.put("/{api_id}/replication-policy")
+async def put_replication_policy(
+    api_id: str,
+    data: ApiReplicationPolicyRequest,
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    _rbac: dict = Depends(require_explicit_permission("SERVIDORES_EDITAR")),
+):
+    user = get_current_user(credentials)
+    connection_raw = await _enforce_api_connection_scope(
+        user, api_id, allow_unassigned_empresa=True
+    )
+    canonical_id = str(connection_raw.get("id") or api_id).strip()
+    try:
+        policy = await update_api_replication_policy(
+            canonical_id,
+            data.model_dump(),
+            updated_by=user.get("email", "system"),
+        )
+        return {"success": True, "data": policy}
+    except ValueError as exc:
+        code = str(exc)
+        if code == "API_LOCAL_NOT_FOUND":
+            raise HTTPException(status_code=404, detail="Conexión API no encontrada")
+        raise HTTPException(status_code=400, detail="Política de réplica inválida")
+
+
+# ============================================================================
 # ENDPOINTS - ESCRITURA (PRIMERO EDARSAHUB SQL, LUEGO CACHÉ)
 # ============================================================================
+
+def _raise_api_value_error(exc: ValueError) -> None:
+    """Traduce ValueError de dominio a HTTP 404/409/400 con mensaje específico seguro."""
+    raw = str(exc or "").strip()
+    if raw.startswith("NOT_FOUND:") or "no encontrada" in raw.lower():
+        clean = raw.split(":", 1)[1].strip() if ":" in raw else raw
+        raise HTTPException(status_code=404, detail=clean or "Conexión API no encontrada")
+    if raw.startswith("DUPLICATE_") or "ya existe una conexión" in raw.lower():
+        clean = raw.split(":", 1)[1].strip() if raw.startswith("DUPLICATE_") and ":" in raw else raw
+        raise HTTPException(status_code=409, detail=clean or "Ya existe una conexión API con esos datos")
+    if raw.startswith("VALIDATION_ERROR:"):
+        clean = raw.split(":", 1)[1].strip()
+        raise HTTPException(status_code=400, detail=clean or "Datos de conexión API inválidos")
+    raise HTTPException(status_code=400, detail=raw[:220] if raw else "Datos de conexión API inválidos")
+
 
 @router.post("")
 async def create_api(
     data: ApiConnectionCreate,
-    credentials: HTTPAuthorizationCredentials = Depends(security)
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    _rbac: dict = Depends(require_explicit_permission("SERVIDORES_CREAR")),
 ):
     """
-    Crea una nueva conexión API.
-    DESTINO: EDARSAHUB SQL (autoritativo), luego caché MongoDB.
+    Crea una nueva conexión API sin exigir homologación previa.
+    DESTINO: EDARSAHUB SQL (autoritativo).
     """
     user = get_current_user(credentials)
     try:
@@ -191,14 +500,25 @@ async def create_api(
             "success": True,
             "data": api,
             "message": "Conexión API creada en EDARSAHUB SQL",
-            "source": "EDARSAHUB_SQL"
+            "source": "EDARSAHUB_SQL",
+            "homologation_status": "NOT_ASSESSED",
         }
     except ValueError as e:
-        # Duplicado u otro error de validación
-        raise HTTPException(status_code=400, detail="Error interno del servidor")
+        _raise_api_value_error(e)
     except RuntimeError as e:
-        # Error de base de datos
-        raise HTTPException(status_code=503, detail=f"Error guardando en EDARSAHUB SQL")
+        # Cifrado fail-closed o error de base de datos sin exponer secretos
+        msg = str(e or "")
+        if msg.startswith("SECRET_ENCRYPTION_FAILED:"):
+            raise HTTPException(
+                status_code=503,
+                detail="No se pudo cifrar la credencial de forma segura; almacenamiento rechazado.",
+            )
+        if msg.startswith("DUPLICATE_CHECK_FAILED:"):
+            raise HTTPException(
+                status_code=503,
+                detail="No se pudo verificar duplicados en EDARSAHUB SQL.",
+            )
+        raise HTTPException(status_code=503, detail="Error guardando en EDARSAHUB SQL")
     except Exception as e:
         logging.error(f"[API_CONNECTIONS] Error creando: {e}")
         raise HTTPException(status_code=500, detail="Error interno del servidor")
@@ -208,13 +528,18 @@ async def create_api(
 async def update_api(
     api_id: str,
     data: ApiConnectionUpdate,
-    credentials: HTTPAuthorizationCredentials = Depends(security)
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    _rbac: dict = Depends(require_explicit_permission("SERVIDORES_EDITAR")),
 ):
     """
-    Actualiza una conexión API existente.
-    DESTINO: EDARSAHUB SQL (autoritativo), luego caché MongoDB.
+    Actualiza una conexión API existente tras validar permiso SERVIDORES_EDITAR y alcance.
+    DESTINO: EDARSAHUB SQL (autoritativo).
     """
     user = get_current_user(credentials)
+    connection_raw = await _enforce_api_connection_scope(
+        user, api_id, allow_unassigned_empresa=True
+    )
+    canonical_id = str(connection_raw.get("id") or api_id).strip()
 
     try:
         # Filtrar solo campos proporcionados
@@ -223,7 +548,7 @@ async def update_api(
             raise HTTPException(status_code=400, detail="No se proporcionaron campos para actualizar")
 
         api = await update_api_connection(
-            api_id,
+            canonical_id,
             update_data,
             updated_by=user.get('email', 'system')
         )
@@ -233,32 +558,55 @@ async def update_api(
             "message": "Conexión API actualizada en EDARSAHUB SQL",
             "source": "EDARSAHUB_SQL"
         }
+    except HTTPException:
+        raise
     except ValueError as e:
-        raise HTTPException(status_code=400, detail="Error interno del servidor")
+        _raise_api_value_error(e)
     except RuntimeError as e:
-        raise HTTPException(status_code=503, detail=f"Error actualizando en EDARSAHUB SQL")
+        msg = str(e or "")
+        if msg.startswith("SECRET_ENCRYPTION_FAILED:"):
+            raise HTTPException(
+                status_code=503,
+                detail="No se pudo cifrar la credencial de forma segura; almacenamiento rechazado.",
+            )
+        if msg.startswith("DUPLICATE_CHECK_FAILED:"):
+            raise HTTPException(
+                status_code=503,
+                detail="No se pudo verificar duplicados en EDARSAHUB SQL.",
+            )
+        raise HTTPException(status_code=503, detail="Error actualizando en EDARSAHUB SQL")
     except Exception as e:
         logging.error(f"[API_CONNECTIONS] Error actualizando: {e}")
         raise HTTPException(status_code=500, detail="Error interno del servidor")
 
 
 @router.delete("/{api_id}")
-async def delete_api(api_id: str, credentials: HTTPAuthorizationCredentials = Depends(security)):
+async def delete_api(
+    api_id: str,
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    _rbac: dict = Depends(require_explicit_permission("SERVIDORES_ELIMINAR")),
+):
     """
-    Elimina (soft delete) una conexión API.
+    Elimina (soft delete) una conexión API tras validar SERVIDORES_ELIMINAR y alcance.
     DESTINO: EDARSAHUB SQL (autoritativo).
     """
     user = get_current_user(credentials)
+    connection_raw = await _enforce_api_connection_scope(
+        user, api_id, allow_unassigned_empresa=True
+    )
+    canonical_id = str(connection_raw.get("id") or api_id).strip()
 
     try:
-        await delete_api_connection(api_id, deleted_by=user.get('email', 'system'))
+        await delete_api_connection(canonical_id, deleted_by=user.get('email', 'system'))
         return {
             "success": True,
             "message": "Conexión API eliminada de EDARSAHUB SQL",
             "source": "EDARSAHUB_SQL"
         }
+    except HTTPException:
+        raise
     except ValueError as e:
-        raise HTTPException(status_code=404, detail="Error interno del servidor")
+        raise HTTPException(status_code=404, detail="Conexión API no encontrada")
     except RuntimeError as e:
         raise HTTPException(status_code=503, detail=f"Error eliminando en EDARSAHUB SQL")
     except Exception as e:
@@ -273,9 +621,10 @@ async def delete_api(api_id: str, credentials: HTTPAuthorizationCredentials = De
 @router.post("/test")
 async def test_connection(
     data: TestConnectionRequest,
-    credentials: HTTPAuthorizationCredentials = Depends(security)
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    _rbac: dict = Depends(require_explicit_permission("SERVIDORES_EJECUTAR")),
 ):
-    """Prueba la conexión a una URL de API."""
+    """Prueba una URL ad-hoc solo con permiso explícito SERVIDORES_EJECUTAR."""
     get_current_user(credentials)
     result = await test_api_connection_health(url=data.url, api_key=data.api_key)
     return result
@@ -284,19 +633,50 @@ async def test_connection(
 @router.post("/{api_id}/test")
 async def test_connection_by_id(
     api_id: str,
-    credentials: HTTPAuthorizationCredentials = Depends(security)
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    _rbac: dict = Depends(require_explicit_permission("SERVIDORES_EJECUTAR")),
 ):
     """
-    Prueba la conexión de una API existente por ID.
-    Lee configuración de EDARSAHUB SQL.
+    Prueba de conectividad de una API existente por ID.
+    Valida permiso SERVIDORES_EJECUTAR y alcance EmpresaID antes de leer secretos.
     """
-    get_current_user(credentials)
-    result = await test_api_connection_health(api_id=api_id)
+    user = get_current_user(credentials)
+    from core.rbac_sql.service import RBACSQLService
+    from .universal_test_routes import (
+        get_api_connection_raw_for_auth,
+        get_api_connection_access_result,
+    )
+    connection_raw = get_api_connection_raw_for_auth(api_id)
+    if connection_raw is None:
+        raise HTTPException(status_code=404, detail="Conexión API no encontrada")
+
+    # SUPERADMIN puede ejecutar diagnóstico técnico previo a asignación operativa/homologación;
+    # cualquier otro rol exige validación estricta de alcance EmpresaID fail-closed.
+    usuario_id = _resolve_verified_usuario_id(user)
+    is_superadmin = False
+    if usuario_id:
+        try:
+            is_superadmin = bool(RBACSQLService._has_superadmin_role(usuario_id))
+        except Exception:
+            is_superadmin = False
+
+    if not is_superadmin:
+        access = await get_api_connection_access_result(user, connection_raw)
+        if not access.get("allowed"):
+            raise HTTPException(
+                status_code=access.get("status_code", 403),
+                detail=access.get("detail", "Acceso denegado"),
+            )
+    canonical_id = str(connection_raw.get("id") or api_id).strip()
+    result = await test_api_connection_health(api_id=canonical_id)
     return result
 
 
 @router.post("/sync-cache")
-async def sync_to_mongo(credentials: HTTPAuthorizationCredentials = Depends(security)):
+async def sync_to_mongo(
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    _rbac: dict = Depends(require_explicit_permission("SERVIDORES_VER")),
+):
     """
     Mantiene compatibilidad del endpoint de conexiones API.
 
@@ -326,7 +706,8 @@ async def sync_to_mongo(credentials: HTTPAuthorizationCredentials = Depends(secu
 async def test_query_by_connection(
     api_id: str,
     data: TestQueryRequest,
-    credentials: HTTPAuthorizationCredentials = Depends(security)
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    _rbac: dict = Depends(require_explicit_permission("SERVIDORES_EJECUTAR")),
 ):
     """
     Prueba una consulta SQL contra una conexión API existente.
@@ -344,19 +725,38 @@ async def test_query_by_connection(
     """
     user = get_current_user(credentials)
 
+    # Validar SQL identity, RBAC y EmpresaID ANTES de descifrar credenciales o consultar.
+    from .universal_test_routes import (
+        get_api_connection_raw_for_auth,
+        get_api_connection_access_result,
+    )
+    connection_raw = get_api_connection_raw_for_auth(api_id)
+    if connection_raw is None:
+        raise HTTPException(status_code=404, detail="Conexión API no encontrada")
+    access = await get_api_connection_access_result(user, connection_raw)
+    if not access.get("allowed"):
+        raise HTTPException(
+            status_code=access.get("status_code", 403),
+            detail=access.get("detail", "Acceso denegado"),
+        )
+    if not connection_raw.get("activo"):
+        raise HTTPException(status_code=409, detail="Conexión API inactiva")
+
+    canonical_id = str(connection_raw.get("id") or api_id).strip()
+
     # Importar función de ejecución
     from .repository import execute_test_query
 
     try:
         result = await execute_test_query(
-            api_id=api_id,
+            api_id=canonical_id,
             sql_query=data.sql_query,
             timeout=data.timeout,
             executed_by=user.get('email', 'anonymous')
         )
 
         # Agregar metadata
-        result['connection_id'] = api_id
+        result['connection_id'] = canonical_id
         result['tipo_uso'] = data.tipo_uso
         result['nombre_consulta'] = data.nombre_consulta
 
@@ -370,106 +770,78 @@ async def test_query_by_connection(
 @router.post("/test-query-draft")
 async def test_query_draft(
     data: TestQueryDraftRequest,
-    credentials: HTTPAuthorizationCredentials = Depends(security)
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    _rbac: dict = Depends(require_explicit_permission("SERVIDORES_EJECUTAR")),
 ):
-    """
-    Prueba una consulta SQL sin conexión guardada (para alta nueva).
+    """Read-only draft test using the bounded public HTTPS transport.
 
-    Requiere URL y opcionalmente API key.
-
-    SEGURIDAD:
-    - Valida SQL (solo SELECT permitido)
-    - No guarda credenciales
-    - Registra auditoría
+    No private/intranet destination is admitted by the canonical transport.
+    Enterprise private egress requires a separately authorized SQL policy.
     """
+    import json
     import time
-    import requests
+    from urllib.parse import urlsplit
     from modules.consultas_sql.validator import get_validator
+    from modules.integrations_runtime.rest_transport import (
+        get_rest_bytes, RestHTTPError, RestTransportError,
+    )
 
-    user = get_current_user(credentials)
-
-    # 1. Validar SQL
-    validator = get_validator()
-    validation = validator.validate_sql_text(data.sql_query, strict_mode=True)
-
+    get_current_user(credentials)
+    validation = get_validator().validate_sql_text(data.sql_query, strict_mode=True)
     if not validation.is_valid:
-        errors = [e['message'] for e in validation.errors]
         return {
-            "success": False,
-            "error": "SQL no válido",
-            "validation_errors": errors,
-            "sql_blocked": True
+            "success": False, "error": "SQL no válido",
+            "validation_errors": [item["message"] for item in validation.errors],
+            "sql_blocked": True,
         }
-
-    # 2. Ejecutar consulta
-    start_time = time.time()
 
     try:
-        headers = {"x-api-key": data.api_key} if data.api_key else {}
+        parsed = urlsplit(data.url)
+        if (parsed.scheme != "https" or not parsed.hostname
+                or parsed.username is not None or parsed.password is not None
+                or parsed.query or parsed.fragment or parsed.port not in (None, 443)):
+            raise ValueError("Invalid HTTPS URL")
+        origin, path = "https://" + parsed.netloc, parsed.path or "/"
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=403, detail="Destino API no permitido")
 
-        response = requests.get(
-            data.url,
-            headers=headers,
-            params={"sql": data.sql_query},
-            timeout=data.timeout
+    started = time.monotonic()
+    try:
+        body = get_rest_bytes(
+            origin, path, allowed_hosts={parsed.hostname.lower()},
+            timeout=data.timeout, max_response_bytes=65536,
+            api_key=data.api_key, query={"sql": data.sql_query},
         )
-
-        elapsed_ms = round((time.time() - start_time) * 1000, 2)
-
-        if response.status_code == 200:
-            try:
-                response_data = response.json()
-
-                rows = []
-                columns = []
-
-                if isinstance(response_data, list):
-                    rows = response_data[:20]
-                    if rows and isinstance(rows[0], dict):
-                        columns = list(rows[0].keys())
-                elif isinstance(response_data, dict):
-                    if 'data' in response_data:
-                        rows = response_data['data'][:20] if isinstance(response_data['data'], list) else []
-                    elif 'results' in response_data:
-                        rows = response_data['results'][:20] if isinstance(response_data['results'], list) else []
-                    if rows and isinstance(rows[0], dict):
-                        columns = list(rows[0].keys())
-
-                return {
-                    "success": True,
-                    "status_code": 200,
-                    "response_time_ms": elapsed_ms,
-                    "rows_count": len(rows),
-                    "columns": columns,
-                    "preview_data": rows,
-                    "message": f"Consulta ejecutada ({len(rows)} filas)"
-                }
-
-            except Exception:
-                return {
-                    "success": True,
-                    "status_code": 200,
-                    "response_time_ms": elapsed_ms,
-                    "message": "Respuesta no es JSON válido"
-                }
-        else:
-            return {
-                "success": False,
-                "status_code": response.status_code,
-                "response_time_ms": elapsed_ms,
-                "error": f"HTTP {response.status_code}"
-            }
-
-    except requests.exceptions.Timeout:
+    except ValueError:
+        raise HTTPException(status_code=403, detail="Destino API no permitido")
+    except RestHTTPError as exc:
         return {
-            "success": False,
-            "error": f"Timeout ({data.timeout}s)"
+            "success": False, "status_code": exc.status_code,
+            "response_time_ms": round((time.monotonic() - started) * 1000, 2),
+            "error": f"HTTP {exc.status_code}",
         }
-    except requests.exceptions.ConnectionError:
+    except RestTransportError:
+        return {"success": False, "error": "Conexión rechazada por política de seguridad"}
+
+    elapsed_ms = round((time.monotonic() - started) * 1000, 2)
+    try:
+        result = json.loads(body)
+    except (UnicodeDecodeError, ValueError):
         return {
-            "success": False,
-            "error": "Sin conexión a la API"
+            "success": True, "status_code": 200, "response_time_ms": elapsed_ms,
+            "message": "Respuesta no es JSON válido",
         }
-    except Exception as e:
-        logging.error(f"[API_CONNECTIONS][TEST-QUERY-DRAFT] Error: {e}")
-        raise HTTPException(status_code=500, detail="Error ejecutando consulta")
+    if isinstance(result, list):
+        rows = result[:20]
+    elif isinstance(result, dict):
+        value = result.get("data", result.get("results", []))
+        rows = value[:20] if isinstance(value, list) else []
+    else:
+        rows = []
+    return {
+        "success": True, "status_code": 200, "response_time_ms": elapsed_ms,
+        "rows_count": len(rows),
+        "columns": list(rows[0].keys()) if rows and isinstance(rows[0], dict) else [],
+        "preview_data": rows,
+        "message": f"Consulta ejecutada ({len(rows)} filas)",
+    }

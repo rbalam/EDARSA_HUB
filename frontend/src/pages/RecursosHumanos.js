@@ -7,6 +7,7 @@
  */
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import logger from '../services/logger';
 import api from '../lib/api';
 import { getSessionUser } from '../services/authStorage';
@@ -44,8 +45,37 @@ import { isAdminRole } from '../lib/roleUtils';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || '';
 
+const VALID_RRHH_TABS = new Set([
+  'dashboard',
+  'colaboradores',
+  'incidencias',
+  'nomina',
+  'asistencia',
+  'reclutamiento',
+  'catalogos',
+]);
+
 export default function RecursosHumanos() {
-  const [activeTab, setActiveTab] = useState('dashboard');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialTabParam = searchParams.get('tab');
+  const [activeTab, setActiveTab] = useState(
+    VALID_RRHH_TABS.has(initialTabParam) ? initialTabParam : 'dashboard'
+  );
+
+  useEffect(() => {
+    const tabParam = searchParams.get('tab');
+    if (tabParam && VALID_RRHH_TABS.has(tabParam) && tabParam !== activeTab) {
+      setActiveTab(tabParam);
+    }
+  }, [searchParams, activeTab]);
+
+  const handleTabChange = useCallback((nextTab) => {
+    if (!VALID_RRHH_TABS.has(nextTab)) return;
+    setActiveTab(nextTab);
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.set('tab', nextTab);
+    setSearchParams(nextParams, { replace: true });
+  }, [searchParams, setSearchParams]);
   const [loading, setLoading] = useState(false);
   
   // Data states
@@ -267,7 +297,7 @@ export default function RecursosHumanos() {
   const loadColaboradores = useCallback(async () => {
     try {
       setLoading(true);
-      let url = `/api/rrhh/colaboradores?page=${page}&limit=50`;
+      let url = `/rrhh/colaboradores?page=${page}&limit=50`;
       if (filtroSucursal) url += `&sucursal_id=${filtroSucursal}`;
       if (filtroBuscar) url += `&buscar=${encodeURIComponent(filtroBuscar)}`;
       
@@ -285,7 +315,7 @@ export default function RecursosHumanos() {
   const loadIncidencias = useCallback(async () => {
     try {
       setLoading(true);
-      let url = `/api/rrhh/incidencias?page=1&limit=100`;
+      let url = `/rrhh/incidencias?page=1&limit=100`;
       if (filtroSucursal) url += `&sucursal_id=${filtroSucursal}`;
       
       const data = await fetchWithAuth(url);
@@ -301,7 +331,7 @@ export default function RecursosHumanos() {
   const loadFlujos = useCallback(async () => {
     try {
       setLoading(true);
-      let url = `/api/rrhh/nominas/flujo`;
+      let url = `/rrhh/nominas/flujo`;
       if (filtroSucursal) url += `?sucursal_id=${filtroSucursal}`;
       
       const data = await fetchWithAuth(url);
@@ -1154,7 +1184,7 @@ export default function RecursosHumanos() {
   const renderDashboard = () => (
     <RhDashboard 
       dashboard={dashboard} 
-      onTabChange={setActiveTab}
+      onTabChange={handleTabChange}
     />
   );
 
@@ -1253,7 +1283,9 @@ export default function RecursosHumanos() {
   );
 
   // FASE 4E: Asistencia extraído a componente separado
-  const renderAsistencia = () => <RhAsistencia />;
+  const renderAsistencia = () => (
+    <RhAsistencia sucursales={sucursales} />
+  );
 
   // ===================== FUNCIONES RECLUTAMIENTO - FASE 5 =====================
   
@@ -1409,7 +1441,7 @@ export default function RecursosHumanos() {
           return (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => handleTabChange(tab.id)}
               className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all ${
                 activeTab === tab.id 
                   ? 'bg-zinc-900 text-white' 

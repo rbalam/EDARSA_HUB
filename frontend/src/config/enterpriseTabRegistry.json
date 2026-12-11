@@ -1,4 +1,48 @@
 {
   "version": 1,
-  "tabs": []
+  "tabs": [
+    {
+      "id": "sistema.servidores.api-factory",
+      "groupId": "plataforma-integraciones",
+      "sectionId": "datos-infraestructura",
+      "label": "API Factory",
+      "parentScreen": "sistema.servidores",
+      "parentRoute": "/servidores",
+      "order": 40,
+      "status": "active",
+      "releasedAt": "2026-10-19"
+    },
+    {
+      "id": "sistema.servidores.remote-access",
+      "groupId": "plataforma-integraciones",
+      "sectionId": "datos-infraestructura",
+      "label": "Acceso remoto",
+      "parentScreen": "sistema.servidores",
+      "parentRoute": "/servidores",
+      "order": 50,
+      "status": "comingSoon"
+    },
+    {
+      "id": "finanzas.tesoreria-cxp.subtabs",
+      "groupId": "finanzas-rentabilidad",
+      "sectionId": "tesoreria-bancos",
+      "label": "Tesorería CxP",
+      "parentScreen": "finanzas.dashboard",
+      "parentRoute": "/finanzas",
+      "order": 10,
+      "status": "active",
+      "releasedAt": "2026-12-08"
+    },
+    {
+      "id": "compras.dashboard.operacion-nativa",
+      "groupId": "operaciones-abasto",
+      "sectionId": "compras",
+      "label": "Operación Nativa",
+      "parentScreen": "compras.dashboard",
+      "parentRoute": "/compras",
+      "order": 10,
+      "status": "active",
+      "releasedAt": "2026-12-09"
+    }
+  ]
 }

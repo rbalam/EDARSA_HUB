@@ -158,28 +158,17 @@ class OperativoService:
         diferencia_id: str,
         texto_justificacion: str,
         usuario_justificador_id: str,
-        evidencia_documental: Optional[Dict] = None
+        evidencia_documental: Optional[Dict] = None,
+        cantidad_justificada: Optional[float] = None,
     ) -> Dict[str, Any]:
-        """
-        Registra una justificación y verifica si el workflow está completo.
-        
-        Args:
-            workflow_id: ID del workflow
-            diferencia_id: ID de la diferencia
-            texto_justificacion: Texto de justificación
-            usuario_justificador_id: Usuario que justifica
-            evidencia_documental: Evidencia opcional
-            
-        Returns:
-            Dict con justificación y estado de completitud
-        """
-        # Registrar justificación
+        """Registra una justificación parcial o total y verifica completitud del workflow."""
         justificacion = await self.justificacion_service.registrar_justificacion(
             workflow_id=workflow_id,
             diferencia_id=diferencia_id,
             texto_justificacion=texto_justificacion,
             usuario_justificador_id=usuario_justificador_id,
-            evidencia_documental=evidencia_documental
+            evidencia_documental=evidencia_documental,
+            cantidad_justificada=cantidad_justificada,
         )
         
         # Verificar si está completamente justificado
@@ -240,7 +229,21 @@ class OperativoService:
             workflow_id=workflow_id,
             tipo_tarea=TipoTarea.AUDITAR
         )
-        
+
+        try:
+            from .notification_service import get_notification_service
+            notif_svc = get_notification_service(self.db)
+            await notif_svc.registrar_evento_workflow(
+                tipo_evento="JUSTIFICACION_ENVIADA_AUDITORIA",
+                workflow_id=workflow_id,
+                tarea_id=tarea_auditoria.get("id") or tarea_auditoria.get("_id"),
+                asunto="Aclaraciones completas enviadas a auditoría",
+                mensaje=f"Workflow {workflow_id} enviado a auditoría con {estado.get('justificadas', 0)} justificaciones.",
+                metadata={"tarea_origen_id": tarea_id, "justificadas": estado.get("justificadas", 0)},
+            )
+        except Exception:
+            pass
+
         return {
             "workflow": workflow,
             "tarea_auditoria": tarea_auditoria
@@ -271,53 +274,79 @@ class OperativoService:
         Returns:
             Dict con decisión, workflow actualizado y posible nueva tarea
         """
-        # Registrar decisión
+        # Guard de idempotencia: evitar doble cierre o reproceso sobre tarea completada
+        tarea_actual = await self.tarea_service.obtener_tarea_por_id(tarea_id)
+        estado_tarea_previo = str((tarea_actual or {}).get("estado_tarea") or "PENDIENTE").upper()
+        if estado_tarea_previo in ("COMPLETADA", "CANCELADA"):
+            raise FlujoInvalidoError("La tarea de auditoría ya fue completada o cancelada")
+
+        justificaciones_wf = await self.justificacion_service.obtener_justificaciones_workflow(workflow_id)
+
+        # Registrar decisión con validación de segregación de funciones
         decision_doc = await self.auditoria_service.registrar_decision(
             workflow_id=workflow_id,
             decision=decision,
             comentarios_auditor=comentarios,
             usuario_auditor_id=auditor_id,
-            requiere_accion_adicional=requiere_accion
+            requiere_accion_adicional=requiere_accion,
+            justificaciones_workflow=justificaciones_wf,
         )
-        
-        # Completar tarea de auditoría
+
+        # Completar tarea de auditoría y transicionar con rollback compensatorio ante fallo
         await self.tarea_service.completar_tarea(tarea_id)
-        
+
         resultado = {
             "decision": decision_doc,
             "workflow": None,
             "nueva_tarea": None
         }
-        
-        # Actualizar estado según decisión
-        if decision == DecisionAuditoria.APROBADO:
-            resultado["workflow"] = await self.workflow_service.cambiar_estado(
-                workflow_id,
-                EstadoWorkflow.CERRADO
-            )
-            
-        elif decision == DecisionAuditoria.RECHAZADO:
-            resultado["workflow"] = await self.workflow_service.cambiar_estado(
-                workflow_id,
-                EstadoWorkflow.CERRADO
-            )
-            
-        elif decision == DecisionAuditoria.DEVUELTO_PARA_CORRECCION:
-            # Incrementar ciclo
-            await self.workflow_service.incrementar_ciclo(workflow_id)
-            
-            # Volver a PENDIENTE_JUSTIFICACION
-            resultado["workflow"] = await self.workflow_service.cambiar_estado(
-                workflow_id,
-                EstadoWorkflow.PENDIENTE_JUSTIFICACION
-            )
-            
-            # Crear nueva tarea de justificación
-            resultado["nueva_tarea"] = await self.tarea_service.crear_tarea(
+
+        try:
+            if decision == DecisionAuditoria.APROBADO:
+                resultado["workflow"] = await self.workflow_service.cambiar_estado(
+                    workflow_id,
+                    EstadoWorkflow.CERRADO
+                )
+
+            elif decision == DecisionAuditoria.RECHAZADO:
+                resultado["workflow"] = await self.workflow_service.cambiar_estado(
+                    workflow_id,
+                    EstadoWorkflow.CERRADO
+                )
+
+            elif decision == DecisionAuditoria.DEVUELTO_PARA_CORRECCION:
+                await self.workflow_service.incrementar_ciclo(workflow_id)
+                resultado["workflow"] = await self.workflow_service.cambiar_estado(
+                    workflow_id,
+                    EstadoWorkflow.PENDIENTE_JUSTIFICACION
+                )
+                resultado["nueva_tarea"] = await self.tarea_service.crear_tarea(
+                    workflow_id=workflow_id,
+                    tipo_tarea=TipoTarea.JUSTIFICAR
+                )
+        except Exception:
+            try:
+                await self.tarea_service.tarea_repo.actualizar_estado(tarea_id, estado_tarea_previo)
+            except Exception:
+                pass
+            raise
+
+        try:
+            from .notification_service import get_notification_service
+            notif_svc = get_notification_service(self.db)
+            evento = "WORKFLOW_CERRADO" if decision in (DecisionAuditoria.APROBADO, DecisionAuditoria.RECHAZADO) else "AUDITORIA_DEVUELTA_CORRECCION"
+            await notif_svc.registrar_evento_workflow(
+                tipo_evento=evento,
                 workflow_id=workflow_id,
-                tipo_tarea=TipoTarea.JUSTIFICAR
+                tarea_id=tarea_id,
+                asunto=f"Decisión de auditoría: {decision.value}",
+                mensaje=comentarios.strip()[:400],
+                destinatario=str(auditor_id),
+                metadata={"decision": decision.value, "requiere_accion": bool(requiere_accion)},
             )
-        
+        except Exception:
+            pass
+
         return resultado
     
     # === OPERACIONES DE ESCALAMIENTO ===

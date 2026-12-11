@@ -512,41 +512,67 @@ async def actualizar_configuracion_sla(clave: str, valor: Any) -> bool:
 # CONFIG ASIGNACIONES
 # =============================================================================
 
-async def obtener_config_asignacion(server_id: str, almacen_id: str) -> Optional[Dict]:
+async def obtener_config_asignacion(
+    server_id: str,
+    almacen_id: str,
+    unidad_negocio_id: Optional[str] = None,
+) -> Optional[Dict]:
     """
-    Obtiene la configuración de asignación para un servidor/almacén.
-    Busca primero específico, luego general.
+    Obtiene la configuración de asignación para un servidor/unidad/almacén.
+    Busca primero específico, luego general (vacío/NULL/'todos').
     """
-    query = """
+    where_unidad = ""
+    params_list = [server_id]
+    if unidad_negocio_id:
+        where_unidad = " AND (UnidadNegocioID = %s OR UnidadNegocioID IS NULL OR UnidadNegocioID = '')"
+        params_list.append(str(unidad_negocio_id))
+    params_list.extend([almacen_id, almacen_id])
+
+    query = f"""
         SELECT TOP 1
-            ConfigID as ID, ServerID as ServerID, AlmacenID as AlmacenID,
-            UsuarioResponsableID as usuario_responsable_id, Prioridad as Prioridad
+            ConfigID as id,
+            ConfigID as ID,
+            ServerID as ServerID,
+            UnidadNegocioID as unidad_negocio_id,
+            AlmacenID as AlmacenID,
+            UsuarioResponsableID as usuario_responsable_id,
+            UsuarioResponsableNombre as usuario_responsable_nombre,
+            UsuarioResponsableEmail as usuario_responsable_email,
+            Prioridad as Prioridad
         FROM Config_Asignaciones
         WHERE ServerID = %s
-          AND (AlmacenID = %s OR AlmacenID = '')
-          AND Activa = 1
-        ORDER BY 
+          {where_unidad}
+          AND (AlmacenID = %s OR AlmacenID = '' OR AlmacenID IS NULL OR LOWER(LTRIM(RTRIM(AlmacenID))) = 'todos')
+          AND ISNULL(Activa, 0) = 1
+        ORDER BY
             CASE WHEN AlmacenID = %s THEN 0 ELSE 1 END,
             Prioridad DESC
     """
-    params = (server_id, almacen_id, almacen_id)
-    
-    rows = await _execute_sql_async(query, params)
+    rows = await _execute_sql_async(query, tuple(params_list))
     return rows[0] if rows else None
 
 
 async def obtener_usuario_por_id(usuario_id: str) -> Optional[Dict]:
-    """Obtiene un usuario desde la tabla Usuarios."""
+    """Obtiene un usuario activo desde la tabla canónica dbo.Usuario_Catalogo."""
+    uid = str(usuario_id or '').strip()
+    if not uid:
+        return None
     query = """
-        SELECT 
+        SELECT TOP 1
             CAST(UsuarioID AS VARCHAR(50)) as id,
             NombreCompleto as name,
             Email as email
-        FROM Usuarios
-        WHERE UsuarioID = %s OR MongoLegacyID = %s
-          AND Activo = 1
+        FROM dbo.Usuario_Catalogo
+        WHERE (
+            CAST(UsuarioID AS VARCHAR(50)) = %s
+            OR CodigoUsuario = %s
+            OR Email = %s
+            OR Username = %s
+            OR CONVERT(VARCHAR(50), PublicUUID) = %s
+        )
+          AND ISNULL(Activo, 0) = 1
     """
-    rows = await _execute_sql_async(query, (usuario_id, usuario_id))
+    rows = await _execute_sql_async(query, (uid, uid, uid, uid, uid))
     return rows[0] if rows else None
 
 

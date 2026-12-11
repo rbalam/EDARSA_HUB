@@ -260,16 +260,23 @@ class ExcelService:
             cell.alignment = Alignment(horizontal='center')
             cell.border = self.THIN_BORDER
         
-        # Escribir datos
+        # Escribir datos con paridad exacta frente a pantalla y detalle canónico
         for row_num, dif in enumerate(diferencias, 2):
-            # Mapear campos de la DB a las columnas del Excel
+            cant_sistema = dif.get(
+                "inv_teorico_cantidad",
+                dif.get("existencia_teorica", dif.get("cantidad_sistema", 0)),
+            )
+            cant_fisica = dif.get(
+                "inv_final_cantidad",
+                dif.get("existencia_fisica", dif.get("cantidad_fisica", 0)),
+            )
             row_data = [
-                dif.get("id", ""),
+                dif.get("id", dif.get("detalle_id", "")),
                 dif.get("codigo_producto", dif.get("producto_id", "")),
                 dif.get("nombre_producto", dif.get("descripcion_producto", "")),
                 dif.get("unidad", dif.get("unidad_medida", "")),
-                dif.get("inv_teorico_cantidad", dif.get("cantidad_sistema", 0)),
-                dif.get("inv_final_cantidad", dif.get("cantidad_fisica", 0)),
+                cant_sistema,
+                cant_fisica,
                 dif.get("diferencia_cantidad", 0),
                 dif.get("costo_unitario", dif.get("precio_unitario", 0)),
                 dif.get("diferencia_costo", dif.get("diferencia_valor", 0)),
@@ -332,15 +339,28 @@ class ExcelService:
             cell.alignment = Alignment(horizontal='center')
             cell.border = self.THIN_BORDER
         
-        # Escribir datos
+        # Escribir datos preservando texto_justificacion y evidencia documental real
         for row_num, just in enumerate(justificaciones, 2):
+            evidencia_val = just.get("evidencia_adjunta")
+            if not evidencia_val:
+                ev_doc = just.get("evidencia_documental")
+                if isinstance(ev_doc, dict):
+                    evidencia_val = ev_doc.get("url") or ev_doc.get("ruta") or ev_doc.get("archivo") or "Sí"
+                elif ev_doc:
+                    evidencia_val = str(ev_doc)
+                else:
+                    evidencia_val = "No"
+            motivo_val = just.get("motivo") or (
+                "Parcial" if just.get("es_parcial") else "Total"
+            )
+            desc_val = just.get("descripcion") or just.get("texto_justificacion", "")
             row_data = [
                 just.get("id", ""),
                 just.get("diferencia_id", ""),
                 just.get("tipo_justificacion", ""),
-                just.get("motivo", ""),
-                just.get("descripcion", ""),
-                just.get("evidencia_adjunta", "No"),
+                motivo_val,
+                desc_val,
+                evidencia_val,
                 just.get("usuario_justificador_id", ""),
                 self._formatear_fecha(just.get("fecha_justificacion"))
             ]

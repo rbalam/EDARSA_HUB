@@ -1,0 +1,152 @@
+"""V1.0 Authorized Master Data Onboarding R3 (Clientes y Proveedores) — EDARSAHUB BOS.
+
+100% SQL-First, atomic, restart-safe, zero-duplication orchestration over canonical EDARSAHUB tables & services:
+- Clientes: reuses CRMComercialService contract & dbo.CRM_ClientesSolicitudesAlta / Historial / Cliente_Catalogo
+  with concurrency-safe transactional sp_getapplock + UPDLOCK/HOLDLOCK folio generation (SOL-######, zero COUNT(*)+1).
+- Proveedores: reuses canonical dbo.Proveedor_Catalogo / Documentos / CuentasBancarias / Bancos / Integracion
+  with concurrency-safe transactional sp_getapplock + IDENTITY-derived codes (PROV-######, zero MAX(ProveedorID)+1).
+- Authorizations, Mis Tareas & Communications: reuses exact canonical signatures of dbo.sp_Usuario_CrearAutorizacion,
+  dbo.sp_Usuario_ResolverAutorizacion, dbo.Usuario_Autorizaciones, dbo.Sistema_Tareas (closing obsolete tasks),
+  modules.fin_document_edition.integrations, and core.communications.
+- Full ACID atomicity (single transactional unit of work with rollback on any error), full SQL restart recovery
+  (recuperar_expediente), persistent per-destination idempotency by (expediente, version_hash, destino),
+  and safe partial-execution recovery.
+- Fiscal & banking document security: vault path/extension/SHA-256 guards, Banxico CLABE checksum & bank validation,
+  duplicate RFC/CLABE checks, masking in logs/notifications/projections, and RBAC document access control.
+- Director General mandatory for Proveedores via Gobierno_PersonaVinculo + Gobierno_PersonaEmpresaRol +
+  Usuario_MatrizAutorizacion + RBAC SQL (NEVER equates DIRECCION or SUPERADMIN, zero auto-roles/permissions),
+  aligned with HO-INTEGRACIONES-SECRBAC-26DA0A4611E88272 / SEM-REQUEST-092E897B533760A1524B78D9.
+- External SoftRestaurant & ManagementPro adapters fail-closed until DBA lab accreditation + R3 schema + homologation + write auth.
+"""
+from __future__ import annotations
+
+from .authority_policy import (
+    ActorAutenticadoSQL,
+    AuthorityPolicyError,
+    CanonicalSQLAuthorityProvider,
+    DG_FACULTAD_HANDOFF_REF,
+    EvidenciaAutorizacionDefinitiva,
+    NombramientoGobiernoCorporativo,
+    ProveedorAutoridadSQL,
+    RegistroMatrizAutorizacion,
+    revalidar_vigencia_autorizacion_pre_ejecucion,
+    verificar_acceso_documentacion_sensible,
+    verificar_auditor,
+    verificar_autoridad_definitiva,
+    verificar_ejecutor,
+    verificar_solicitante,
+)
+from .contracts import (
+    ALLOWED_DOCUMENT_EXTENSIONS,
+    ALLOWED_VAULT_PREFIXES,
+    CANONICAL_TABLES_REUSED,
+    CRM_SQL_ESTATUS_TO_ESTADO,
+    ESTADO_TO_CRM_SQL_ESTATUS,
+    CatalogoDinamicoSnapshot,
+    CuentaBancariaProveedorAlta,
+    DocumentoAdjuntoAlta,
+    EstadoIntegracionDestino,
+    EstadoSolicitudAlta,
+    ExpedienteAltaCanonico,
+    IntencionNotificacionAlta,
+    ObservacionAuditoria,
+    PayloadAltaCliente,
+    PayloadAltaProveedor,
+    ResultadoIntegracionExterna,
+    SistemaDestinoAlta,
+    TipoAltaMaestra,
+    V1_ALLOWED_ONBOARDING_TYPES,
+    compute_payload_version_hash,
+    enmascarar_clabe,
+    enmascarar_cuenta,
+    enmascarar_ruta_documento,
+    proyectar_expediente_seguro,
+    validar_clabe_banxico,
+    validar_ruta_documento_segura,
+)
+from .external_adapters import (
+    AdaptadorAltaExterna,
+    ContextoEscrituraExterna,
+    ExternalAdapterBlockedError,
+    ManagementProAltaAdapter,
+    RegistroAdaptadoresAlta,
+    SoftRestaurantAltaAdapter,
+    construir_registro_adaptadores_v1,
+)
+from .service import OnboardingWorkflowError, ServicioAltasAutorizadasV1
+from .sql_repositories import (
+    CanonicalCoreSQLRunner,
+    CatalogosSQLDinamicos,
+    ClienteCRMWorkflowBridge,
+    ConcurrencyConflictError,
+    DuplicateMasterDataError,
+    ProveedorCanonicoSQLBridge,
+    PuenteAutorizacionesOficialSQL,
+    PuenteNotificacionesOficial,
+    PuenteTareasOficialSQL,
+    RepositorioAltasSQLCanonico,
+    SQLTransactionContext,
+)
+
+__all__ = [
+    "ALLOWED_DOCUMENT_EXTENSIONS",
+    "ALLOWED_VAULT_PREFIXES",
+    "ActorAutenticadoSQL",
+    "AdaptadorAltaExterna",
+    "AuthorityPolicyError",
+    "CANONICAL_TABLES_REUSED",
+    "CRM_SQL_ESTATUS_TO_ESTADO",
+    "CanonicalCoreSQLRunner",
+    "CanonicalSQLAuthorityProvider",
+    "CatalogoDinamicoSnapshot",
+    "CatalogosSQLDinamicos",
+    "ClienteCRMWorkflowBridge",
+    "ConcurrencyConflictError",
+    "ContextoEscrituraExterna",
+    "CuentaBancariaProveedorAlta",
+    "DG_FACULTAD_HANDOFF_REF",
+    "DocumentoAdjuntoAlta",
+    "DuplicateMasterDataError",
+    "ESTADO_TO_CRM_SQL_ESTATUS",
+    "EstadoIntegracionDestino",
+    "EstadoSolicitudAlta",
+    "EvidenciaAutorizacionDefinitiva",
+    "ExpedienteAltaCanonico",
+    "ExternalAdapterBlockedError",
+    "IntencionNotificacionAlta",
+    "ManagementProAltaAdapter",
+    "NombramientoGobiernoCorporativo",
+    "ObservacionAuditoria",
+    "OnboardingWorkflowError",
+    "PayloadAltaCliente",
+    "PayloadAltaProveedor",
+    "ProveedorAutoridadSQL",
+    "ProveedorCanonicoSQLBridge",
+    "PuenteAutorizacionesOficialSQL",
+    "PuenteNotificacionesOficial",
+    "PuenteTareasOficialSQL",
+    "RegistroAdaptadoresAlta",
+    "RegistroMatrizAutorizacion",
+    "RepositorioAltasSQLCanonico",
+    "ResultadoIntegracionExterna",
+    "SQLTransactionContext",
+    "ServicioAltasAutorizadasV1",
+    "SistemaDestinoAlta",
+    "SoftRestaurantAltaAdapter",
+    "TipoAltaMaestra",
+    "V1_ALLOWED_ONBOARDING_TYPES",
+    "compute_payload_version_hash",
+    "construir_registro_adaptadores_v1",
+    "enmascarar_clabe",
+    "enmascarar_cuenta",
+    "enmascarar_ruta_documento",
+    "proyectar_expediente_seguro",
+    "revalidar_vigencia_autorizacion_pre_ejecucion",
+    "validar_clabe_banxico",
+    "validar_ruta_documento_segura",
+    "verificar_acceso_documentacion_sensible",
+    "verificar_auditor",
+    "verificar_autoridad_definitiva",
+    "verificar_ejecutor",
+    "verificar_solicitante",
+]

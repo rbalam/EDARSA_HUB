@@ -27,6 +27,52 @@ COMPRAS_CREAR = "COMPRAS_FACT_CREAR"
 COMPRAS_EJECUTAR = "COMPRAS_FACT_EJECUTAR"
 COMPRAS_CONFIGURAR = "COMPRAS_FACT_CONFIGURAR"
 COMPRAS_GESTIONAR = "COMPRAS_FACT_GESTIONAR"
+COMPRAS_AUTORIZAR = "COMPRAS_FACT_AUTORIZAR"
+COMPRAS_APROBAR = "COMPRAS_FACT_APROBAR"
+COMPRAS_OC_VER = "COMPRAS_OC_VER"
+
+# Permisos operativos nativos diferenciados por funcion (R2 — nunca inferidos desde COMPRAS_FACT_*)
+COMPRAS_NATIVO_VER = "COMPRAS_VER"
+COMPRAS_PEDIDO_SOLICITAR = "COMPRAS_PEDIDO_SOLICITAR"
+COMPRAS_PEDIDO_AUDITAR = "COMPRAS_PEDIDO_AUDITAR"
+COMPRAS_PEDIDO_AUTORIZAR = "COMPRAS_PEDIDO_AUTORIZAR"
+COMPRAS_OC_EMITIR = "COMPRAS_OC_EMITIR"
+COMPRAS_OC_ENVIAR = "COMPRAS_OC_ENVIAR"
+COMPRAS_RECEPCION_REGISTRAR = "COMPRAS_RECEPCION_REGISTRAR"
+
+COMPRAS_NATIVO_ROLE_PERMISSIONS: Dict[str, str] = {
+    "consulta": COMPRAS_NATIVO_VER,
+    "solicitante": COMPRAS_PEDIDO_SOLICITAR,
+    "auditor": COMPRAS_PEDIDO_AUDITAR,
+    "autorizador": COMPRAS_PEDIDO_AUTORIZAR,
+    "comprador": COMPRAS_OC_EMITIR,
+    "envio_portal": COMPRAS_OC_ENVIAR,
+    "almacenista": COMPRAS_RECEPCION_REGISTRAR,
+}
+
+_INVOICING_ONLY_PERMISSION_PREFIX = "COMPRAS_FACT_"
+
+
+def is_invoicing_only_permission(permission_code: str) -> bool:
+    """Devuelve True si el permiso pertenece al dominio de facturacion y no al flujo nativo."""
+    return _normalize(permission_code).upper().startswith(_INVOICING_ONLY_PERMISSION_PREFIX)
+
+
+def require_compras_native_permission(
+    current_user: Mapping[str, Any],
+    permission_code: str,
+) -> Dict[str, Any]:
+    """Exige permiso operativo nativo diferenciado; prohibe inferir desde COMPRAS_FACT_*."""
+    normalized = _normalize(permission_code).upper()
+    if not normalized or is_invoicing_only_permission(normalized):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=(
+                "Permiso operativo nativo invalido: no se permite inferir "
+                "permisos de Compras o Recepcion desde facturacion."
+            ),
+        )
+    return require_compras_permission(current_user, normalized)
 
 
 def _normalize(value: Any) -> str:

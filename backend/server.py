@@ -9,6 +9,13 @@ if hasattr(sys.stdout, 'reconfigure'):
     except Exception:
         pass
 
+# DEPLOY-FIX: asegurar que el repo-root (/app) esté en sys.path para que
+# imports como `tools.mirror_sync` resuelvan cuando uvicorn corre desde /app/backend
+# (en producción no hay PYTHONPATH=/app como en el supervisor local).
+_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
+
 # ==============================================================================
 # CARGA DE VARIABLES DE ENTORNO - DEBE ESTAR ANTES DE CUALQUIER OTRO IMPORT
 # ==============================================================================
@@ -82,12 +89,6 @@ import jwt
 import pymssql
 import pytds  # Biblioteca alternativa para conexiones SQL Server problemáticas
 import io
-from openpyxl import Workbook
-from openpyxl.styles import Font, PatternFill, Alignment
-from reportlab.lib.pagesizes import letter, landscape
-from reportlab.lib import colors
-from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph
-from reportlab.lib.styles import getSampleStyleSheet
 from sendgrid import SendGridAPIClient
 from sendgrid.helpers.mail import Mail, Attachment
 import base64
@@ -119,6 +120,29 @@ logger.info("[DB] Sistema funcionando 100% SQL Server - MongoDB ELIMINADO (usand
 
 app = FastAPI(title="EDARSA HUB API")
 api_router = APIRouter(prefix="/api")
+
+# PRODUCTION QUALITY / FOTO FINISH - bounded context canónico
+# SQL-first, RBAC explícito y sin dependencia LIVE.
+from modules.production_quality import router as production_quality_router
+api_router.include_router(production_quality_router)
+
+# CAVAS CORPORATIVAS GATE 5 - API backend B2B separada y RBAC SQL explicito
+from modules.cavas_corporativas.routes import router as cavas_corporativas_router
+api_router.include_router(cavas_corporativas_router)
+
+# CATALOGO AMPLIADO GATE 4 - Gobierno corporativo SQL-first
+from modules.catalogo_ampliado.routes import router as catalogo_ampliado_router
+api_router.include_router(catalogo_ampliado_router)
+
+# TABLAJERIA - Operaciones / Produccion
+# Router existente con prefijo propio /api/tablajeria; se monta directo en app para evitar /api/api.
+from modules.tablajeria.routes import router as tablajeria_router
+app.include_router(tablajeria_router)
+
+# TABLAJERIA - Operaciones / Produccion
+# Router existente con prefijo propio /api/tablajeria; se monta directo en app para evitar /api/api.
+from modules.tablajeria.routes import router as tablajeria_router
+app.include_router(tablajeria_router)
 
 # Montar archivos estáticos para descargas
 STATIC_DIR = ROOT_DIR / "static"
@@ -159,6 +183,7 @@ async def global_exception_handler(request: Request, exc: Exception):
 # HEALTH CHECK GENERAL (Monitoreo de Infraestructura)
 # ==========================================
 @app.get("/api/health")
+@app.get("/health")
 async def health_check():
     """
     Endpoint de salud vital. La infraestructura (Docker/Kubernetes) hará ping aquí.
@@ -166,72 +191,33 @@ async def health_check():
     """
     return {"status": "operativo", "sistema": "EDARSA HUB", "version": "1.0"}
 
-
-@app.get("/health")
-async def root_health_check():
-    """Alias de salud para probes de infraestructura."""
-    return {"status": "operativo", "sistema": "EDARSA HUB", "version": "1.0"}
-
 # ==========================================
 # ENDPOINTS FALLBACK TABLERO EJECUTIVO (EDARSA HUB)
-# Garantizan respuesta aunque SQL Server esté caído
+# Sin datos canónicos disponibles, devolver indisponibilidad explícita.
 # ==========================================
+
+def _commercial_fallback_unavailable():
+    raise HTTPException(
+        status_code=503,
+        detail={
+            "success": False,
+            "code": "COMMERCIAL_DATA_UNAVAILABLE",
+            "message": "Datos comerciales no disponibles. Consulte el tablero sincronizado cuando se restablezca el servicio.",
+        },
+    )
+
 
 @app.get("/api/comercial/tablero-ejecutivo-fallback")
 async def tablero_ejecutivo_fallback():
-    """
-    Endpoint fallback con datos EDARSA mockeados.
-    Usado cuando SQL Server no responde.
-    """
-    return {
-        "success": True,
-        "timestamp": datetime.now(timezone.utc).isoformat(),
-        "periodo": {"mes": 5, "anio": 2026, "dias_transcurridos": 30, "dias_mes": 31},
-        "totales": {
-            "ventas": 15710000,
-            "pax": 15008,
-            "cheques": 5223,
-            "cheque_promedio": 3010,
-            "pax_prom": 1050,
-            "proyeccion": 16809700,
-            "var_vs_mes_ant": 1.9,
-            "var_vs_año_ant": 9.6
-        },
-        "unidades": [
-            {"id": "cienfuegos", "unidad": "CIENFUEGOS", "ventas": 4130000, "proyeccion": 4410000, "var_vs_mes_ant": 8.8, "var_vs_año_ant": -14.5, "pax": 3177, "cheques": 1052, "cheque_promedio": 3926, "pax_promedio": 1300, "data_status": "DATA_OK"},
-            {"id": "merida", "unidad": "130° MERIDA", "ventas": 3570000, "proyeccion": 3820000, "var_vs_mes_ant": -12.7, "var_vs_año_ant": -15.6, "pax": 2314, "cheques": 794, "cheque_promedio": 4496, "pax_promedio": 1543, "data_status": "DATA_OK"},
-            {"id": "queretaro", "unidad": "130° QUERETARO", "ventas": 3460000, "proyeccion": 3700000, "var_vs_mes_ant": 4.5, "var_vs_año_ant": -0.9, "pax": 2067, "cheques": 704, "cheque_promedio": 4915, "pax_promedio": 1674, "data_status": "DATA_OK"},
-            {"id": "estelar", "unidad": "LA ESTELAR", "ventas": 2470000, "proyeccion": 2640000, "var_vs_mes_ant": 2.3, "var_vs_año_ant": None, "pax": 4520, "cheques": 1658, "cheque_promedio": 1490, "pax_promedio": 546, "data_status": "DATA_OK"},
-            {"id": "origen", "unidad": "ORIGEN", "ventas": 2070000, "proyeccion": 2220000, "var_vs_mes_ant": 15.6, "var_vs_año_ant": 16.6, "pax": 2930, "cheques": 1015, "cheque_promedio": 2039, "pax_promedio": 706, "data_status": "DATA_OK"}
-        ],
-        "_fallback": True
-    }
+    """Compatibilidad de ruta sin métricas simuladas."""
+    _commercial_fallback_unavailable()
+
 
 @app.get("/api/v2/comercial/dashboard-fallback")
 async def dashboard_comercial_v2_fallback():
-    """
-    Endpoint V2 fallback con datos EDARSA mockeados.
-    """
-    return {
-        "success": True,
-        "data": {
-            "consolidatedSales": 15710000,
-            "growthMonth": 1.9,
-            "growthYear": 9.6,
-            "paxTotal": 15008,
-            "paxAvg": 1050,
-            "tickets": 5223,
-            "ticketAvg": 3010,
-            "units": [
-                {"id": "cienfuegos", "name": "CIENFUEGOS", "sales": 4130000, "projection": 4410000, "growthMonth": 8.8, "growthYear": -14.5, "pax": 3177, "tickets": 1052},
-                {"id": "merida", "name": "130° MERIDA", "sales": 3570000, "projection": 3820000, "growthMonth": -12.7, "growthYear": -15.6, "pax": 2314, "tickets": 794},
-                {"id": "queretaro", "name": "130° QUERETARO", "sales": 3460000, "projection": 3700000, "growthMonth": 4.5, "growthYear": -0.9, "pax": 2067, "tickets": 704},
-                {"id": "estelar", "name": "LA ESTELAR", "sales": 2470000, "projection": 2640000, "growthMonth": 2.3, "growthYear": None, "pax": 4520, "tickets": 1658},
-                {"id": "origen", "name": "ORIGEN", "sales": 2070000, "projection": 2220000, "growthMonth": 15.6, "growthYear": 16.6, "pax": 2930, "tickets": 1015}
-            ]
-        },
-        "_fallback": True
-    }
+    """Compatibilidad de ruta sin métricas simuladas."""
+    _commercial_fallback_unavailable()
+
 
 # ============= SEGURIDAD Y AUTENTICACIÓN =============
 #
@@ -299,12 +285,32 @@ init_security(None)  # MongoDB eliminado
 # FASE 6-8: HELPER DE VALIDACIÓN RBAC CENTRALIZADA
 # ============================================================================
 
+def _is_verified_sql_superadmin(current_user: Optional[Dict]) -> bool:
+    """
+    Verifica en SQL RBAC canónico (dbo.Usuario_Catalogo + dbo.Usuario_RolesAsignacion)
+    si el usuario autenticado tiene rol SUPERADMIN activo.
+    Nunca autoriza por etiquetas de rol en texto (p. ej. current_user['role']).
+    """
+    if not isinstance(current_user, dict):
+        return False
+    try:
+        from core.auth.sql_user_identity import resolve_sql_user_identity
+        from core.rbac_sql.service import RBACSQLService
+
+        identity = resolve_sql_user_identity(current_user)
+        if not identity or not identity.get("activo", False) or identity.get("usuario_id") is None:
+            return False
+        return bool(RBACSQLService._has_superadmin_role(int(identity["usuario_id"])))
+    except Exception:
+        return False
+
+
 async def validate_server_access_unified(current_user: Dict, server_id: str) -> UserAccessContext:
     """
     Validación unificada de acceso a servidor usando resolve_user_access_context().
 
     FASE 6-8: Esta función es la ÚNICA que debe usarse para validar acceso a servidores.
-    NUNCA confía en parámetros del frontend.
+    NUNCA confía en parámetros del frontend ni en etiquetas de rol en texto.
 
     Args:
         current_user: Usuario autenticado
@@ -318,8 +324,55 @@ async def validate_server_access_unified(current_user: Dict, server_id: str) -> 
     """
     context = await resolve_user_access_context(current_user)
 
-    if has_server_access(context, server_id):
+    if _is_verified_sql_superadmin(current_user):
         return context
+
+    raw_id = str(server_id or "").strip()
+    if raw_id:
+        if has_server_access(context, raw_id):
+            return context
+
+        # Scope BRANCH canónico: un usuario puede tener acceso efectivo a una
+        # sucursal de este servidor sin una fila explícita en
+        # Usuario_ServidoresAsignacion. Para endpoints administrativos que ya
+        # exigen SERVIDORES_VER/EDITAR, reconocer ese mismo ServidorID evita el
+        # falso 403 unidad/sucursal -> servidor sin ampliar a otros servidores.
+        server_key = raw_id.lower()
+        branch_scope = context.sucursales_por_server.get(server_key, [])
+        if branch_scope:
+            return context
+
+        # Resolución uniforme de identificadores históricos (p. ej. mongodb_id) al UUID canónico
+        # y validación de alcance por empresa cuando no existe restricción más estrecha de sucursal.
+        try:
+            from core.server_registry import get_server_by_id as _resolve_registry_server
+            resolved = await _resolve_registry_server(
+                raw_id,
+                db=db,
+                mask_secrets=True,
+                include_inactive=True,
+            )
+            canonical_id = str((resolved or {}).get("id") or "").strip()
+            if canonical_id and canonical_id.lower() != raw_id.lower():
+                if has_server_access(context, canonical_id):
+                    return context
+                canonical_branch_scope = context.sucursales_por_server.get(canonical_id.lower(), [])
+                if canonical_branch_scope:
+                    return context
+            resolved_eid = (
+                (resolved or {}).get("EmpresaID")
+                if (resolved or {}).get("EmpresaID") is not None
+                else (resolved or {}).get("empresa_id")
+            )
+            if (
+                resolved_eid not in (None, "", 0, "0")
+                and canonical_id
+                and not context.sucursales_por_server.get(canonical_id.lower())
+                and has_empresa_access(context, str(resolved_eid))
+            ):
+                return context
+        except Exception:
+            pass
 
     logging.warning(
         f"[RBAC-DENEGADO] Usuario {current_user.get('email')} "
@@ -718,6 +771,10 @@ init_sync_receiver(None)  # MongoDB eliminado
 init_kpis_repository(None)  # MongoDB eliminado
 api_router.include_router(sync_receiver_router)
 
+# RRR - atribucion determinista cliente <-> venta (Gate 4E)
+from modules.rrr.routes import router as rrr_attribution_router
+api_router.include_router(rrr_attribution_router)
+
 # ============================================================================
 # MÓDULO API CONNECTIONS: CRUD de conexiones a APIs locales
 # ============================================================================
@@ -811,9 +868,8 @@ async def admin_cache_cleanup(
     Args:
         max_age_hours: Máximo de horas para considerar un cache como expirado (default 24h)
     """
-    # Verificar rol de administrador
-    user_role = current_user.get("role", "")
-    if user_role not in ["SuperAdministrador", "Administrador", "Supervisor"]:
+    # Verificar rol de administrador o supervisor (canónico SQL + legacy)
+    if not es_supervisor_o_superior(current_user):
         raise HTTPException(status_code=403, detail="Solo administradores pueden limpiar cache")
 
     result = await cleanup_expired_cache(max_age_hours)
@@ -837,9 +893,7 @@ async def admin_sync_compras_manual(
     Returns:
         Resultado de la sincronización con detalles por servidor
     """
-    # Verificar rol de administrador
-    user_role = current_user.get("role", "")
-    if user_role not in ["SuperAdministrador", "Administrador"]:
+    if not es_admin(current_user):
         raise HTTPException(status_code=403, detail="Solo administradores pueden ejecutar sincronización")
 
     from core.scheduler.jobs.sync_compras_job import run_sync_compras_job
@@ -859,8 +913,7 @@ async def admin_sync_compras_force_unlock(
     Fuerza la liberación de locks de sincronización de compras atascados.
     Uso: cuando un sync falló y dejó el lock activo.
     """
-    user_role = current_user.get("role", "")
-    if user_role not in ["SuperAdministrador", "Administrador"]:
+    if not es_admin(current_user):
         raise HTTPException(status_code=403, detail="Solo administradores pueden liberar locks")
 
     from datetime import datetime
@@ -917,8 +970,7 @@ async def admin_sync_compras_table_counts(
     Retorna conteos de tablas de sincronización Compras/Inventarios en EDARSAHUB.
     Útil para verificar si el sync está llenando las tablas correctamente.
     """
-    user_role = current_user.get("role", "")
-    if user_role not in ["SuperAdministrador", "Administrador"]:
+    if not es_admin(current_user):
         raise HTTPException(status_code=403, detail="Solo administradores")
 
 
@@ -970,8 +1022,7 @@ async def admin_sync_compras_validate_columns(
     Valida que existan las columnas esperadas en las tablas de sincronización.
     Compara INFORMATION_SCHEMA.COLUMNS con los campos usados por los MERGE.
     """
-    user_role = current_user.get("role", "")
-    if user_role not in ["SuperAdministrador", "Administrador"]:
+    if not es_admin(current_user):
         raise HTTPException(status_code=403, detail="Solo administradores")
 
 
@@ -1350,8 +1401,10 @@ class Server(BaseModel):
     query_ventas: Optional[Dict] = None  # Consulta para obtener ventas
     query_movimientos: Optional[Dict] = None  # Consulta para obtener movimientos/entradas
     queries_configured: bool = False  # Si todas las consultas están configuradas y validadas
-    visible_en_operaciones: bool = True  # Si se muestra en dashboards y menús operativos
+    visible_en_operaciones: bool = False  # Si se muestra en dashboards y menús operativos
     active: bool = True
+    empresa_id: Optional[Any] = None
+    EmpresaID: Optional[int] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     # ============ CLASIFICACIÓN DE CONEXIÓN (2026-04-20) ============
     # Permite separar conexiones CORE (cerebro del sistema) de DATA_SOURCE (fuentes externas)
@@ -1379,11 +1432,25 @@ class ServerCreate(BaseModel):
     tipos_movimiento: List[str] = []
     categorias: List[str] = []
     departamentos: List[str] = []
-    visible_en_operaciones: bool = True  # Por defecto visible
+    visible_en_operaciones: bool = False  # Seguro por defecto hasta homologación/alcance
+    active: bool = True
+    activo: Optional[bool] = None
+    empresa_id: Optional[int] = None
+    test_before_save: bool = False
     # Consultas SQL opcionales (se pueden configurar después)
     query_inventario: Optional[Dict] = None
     query_ventas: Optional[Dict] = None
     query_movimientos: Optional[Dict] = None
+
+
+class ServerTechnicalTestRequest(BaseModel):
+    host: str
+    port: int = 1433
+    database: str
+    username: str
+    password: Optional[str] = None
+    server_id: Optional[str] = None
+    system_type: Optional[str] = None
 
 
 class QueryValidationRequest(BaseModel):
@@ -1643,6 +1710,8 @@ def generate_excel(data: List[Dict], filename: str = "reporte.xlsx", metadata: D
     Incluye encabezados con información del servidor, fechas y KPIs visuales.
     Los datos se ordenan por Diferencia_Costo de mayor negativa a mayor positiva.
     """
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill, Alignment
     from openpyxl.styles import Border, Side, NamedStyle
     from openpyxl.formatting.rule import CellIsRule
     from openpyxl.utils import get_column_letter
@@ -1828,6 +1897,10 @@ def generate_excel(data: List[Dict], filename: str = "reporte.xlsx", metadata: D
     return output.getvalue()
 
 def generate_pdf(data: List[Dict], filename: str = "reporte.pdf") -> bytes:
+    from reportlab.lib.pagesizes import letter, landscape
+    from reportlab.lib import colors
+    from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph
+    from reportlab.lib.styles import getSampleStyleSheet
     buffer = io.BytesIO()
     doc = SimpleDocTemplate(buffer, pagesize=landscape(letter))
     elements = []
@@ -1917,31 +1990,206 @@ async def send_email_with_attachment(recipient_emails: List[str], subject: str, 
 
 # ============= SERVERS =============
 
+def _sanitize_sql_diagnostic_message(raw: str, secret_values: tuple = ()) -> str:
+    """Elimina cualquier patrón potencial de secreto antes de exponer diagnósticos técnicos."""
+    import re
+    text = str(raw or "").strip()
+    for secret in secret_values or ():
+        secret_str = str(secret or "")
+        if secret_str and len(secret_str) >= 3:
+            text = text.replace(secret_str, "[PROTEGIDO]")
+    text = re.sub(
+        r"(password|passwd|pwd|api[_-]?key|secret|token)\s*([=:])\s*([^\s;,}\"']+)",
+        r"\1\2[PROTEGIDO]",
+        text,
+        flags=re.IGNORECASE,
+    )
+    return text[:240]
+
+
+def _classify_sql_diagnostic(
+    raw_error: str,
+    error_type: Optional[str] = None,
+    secret_values: tuple = (),
+) -> tuple[str, str]:
+    """Devuelve (status_code_semantico, mensaje_especifico) para pruebas técnicas SQL."""
+    lower = str(raw_error or "").lower()
+    et = str(error_type or "").lower()
+    if "cooldown" in lower or et == "cooldown":
+        return "cooldown", "El servidor está en pausa temporal (cooldown) por fallos recientes de conectividad."
+    if (
+        "login failed" in lower
+        or "authentication" in lower
+        or "18456" in lower
+        or "inicio de sesion" in lower
+        or "inicio de sesión" in lower
+        or "invalid credentials" in lower
+        or "credenciales inválidas" in lower
+        or "credenciales invalidas" in lower
+        or et == "auth"
+    ):
+        return "auth_error", "Autenticación rechazada por SQL Server (usuario o contraseña inválidos)."
+    if (
+        "cannot open database" in lower
+        or ("database" in lower and "does not exist" in lower)
+        or "4060" in lower
+    ):
+        return "database_error", "No se pudo abrir la base de datos especificada en el servidor SQL."
+    if "timed out" in lower or "timeout" in lower or "tiempo de espera" in lower or et == "timeout":
+        return "timeout", "Tiempo de espera agotado al conectar con SQL Server (verifica red, VPN o firewall)."
+    if (
+        "name or service not known" in lower
+        or "nodename nor servname" in lower
+        or "getaddrinfo" in lower
+        or "unknown server" in lower
+        or "temporary failure in name resolution" in lower
+        or "could not resolve" in lower
+        or et == "dns"
+    ):
+        return "dns_error", "No se pudo resolver el host del servidor SQL (error DNS o nombre inválido)."
+    if (
+        "unable to connect" in lower
+        or "adaptive server is unavailable" in lower
+        or "connection refused" in lower
+        or "unavailable" in lower
+        or "no route to host" in lower
+        or "network is unreachable" in lower
+        or et in {"connection", "network"}
+    ):
+        return "unreachable", "No se pudo alcanzar el servidor SQL (host/puerto inaccesible o servicio detenido)."
+    return "error", _sanitize_sql_diagnostic_message(raw_error, secret_values=secret_values) or "No se pudo establecer conexión con el servidor SQL."
+
+
+@api_router.post("/servers/test-connection")
+async def test_sql_server_draft_connection(
+    req: ServerTechnicalTestRequest,
+    current_user: Dict = Depends(get_current_user),
+    _rbac: dict = Depends(require_explicit_permission("SERVIDORES_EJECUTAR")),
+):
+    """
+    Prueba técnica de conectividad SQL (borrador o edición) sin exigir homologación previa.
+    Respeta RBAC explícito SERVIDORES_EJECUTAR y nunca devuelve secretos.
+    """
+    from core.db import sql_health_check
+    from core.server_registry import get_server_connection_info
+
+    host = str(req.host or "").strip()
+    database = str(req.database or "").strip()
+    username = str(req.username or "").strip()
+    password = req.password or ""
+
+    if not host or not database or not username:
+        raise HTTPException(status_code=400, detail="Host, base de datos y usuario son obligatorios para la prueba técnica.")
+    if not (1 <= int(req.port) <= 65535):
+        raise HTTPException(status_code=400, detail="El puerto debe estar entre 1 y 65535.")
+
+    if not password and req.server_id:
+        from core.server_registry import get_server_by_id as _get_srv_meta
+        existing_meta = await _get_srv_meta(
+            req.server_id,
+            db=db,
+            mask_secrets=True,
+            include_inactive=True,
+        )
+        canonical_srv_id = (
+            str(existing_meta.get("id") or req.server_id).strip()
+            if existing_meta
+            else str(req.server_id).strip()
+        )
+        # Validar alcance RBAC fail-closed ANTES de descifrar credenciales
+        await validate_server_access_unified(current_user, canonical_srv_id)
+        if not existing_meta:
+            raise HTTPException(status_code=404, detail="Servidor no encontrado para reutilizar credenciales guardadas.")
+        if existing_meta.get("tipo_conexion") == "CORE" or existing_meta.get("es_editable_ui") is False:
+            raise HTTPException(status_code=403, detail="No se pueden reutilizar credenciales de una conexión CORE en prueba borrador.")
+        try:
+            existing = await get_server_connection_info(canonical_srv_id, db=db, include_inactive=True)
+        except TypeError as type_err:
+            if "include_inactive" not in str(type_err):
+                raise
+            existing = await get_server_connection_info(canonical_srv_id, db=db)
+        if not existing:
+            raise HTTPException(status_code=404, detail="Servidor no encontrado para reutilizar credenciales guardadas.")
+        password = existing.get("password") or ""
+
+    if not password:
+        raise HTTPException(status_code=400, detail="Ingresa la contraseña para ejecutar la prueba técnica de conexión.")
+
+    health = sql_health_check(host, int(req.port), database, username, password)
+    safe_recommendations = [
+        _sanitize_sql_diagnostic_message(rec, secret_values=(password,))
+        for rec in (health.get("recommendations") or [])
+    ]
+    if health.get("healthy"):
+        latency_ms = health.get("latency_ms")
+        return {
+            "success": True,
+            "status": "connected",
+            "error_code": None,
+            "latency_ms": latency_ms,
+            "message": f"Conexión SQL exitosa en {latency_ms}ms",
+            "recommendations": safe_recommendations,
+            "homologation_required": False,
+        }
+
+    status_code, specific_msg = _classify_sql_diagnostic(
+        health.get("error") or "",
+        health.get("error_type"),
+        secret_values=(password,),
+    )
+    return {
+        "success": False,
+        "status": status_code,
+        "error_code": status_code.upper(),
+        "latency_ms": health.get("latency_ms"),
+        "message": specific_msg,
+        "recommendations": safe_recommendations,
+        "homologation_required": False,
+    }
+
+
 @api_router.post("/servers")
 async def create_server(server_data: ServerCreate, current_user: Dict = Depends(get_current_user), _rbac: dict = Depends(require_explicit_permission("SERVIDORES_CREAR"))):
     """
     FASE 3B.1: Crea servidor en EDARSAHUB SQL primero, NO sincroniza a MongoDB.
 
     - SQL es la fuente principal
-    - MongoDB no se usa en flujo productivo
-    - No existe sync Mongo en flujo productivo
-
-    RBAC: Requiere permiso explícito SERVIDORES_CREAR.
+    - Permite registro técnico sin homologación previa ni conectividad inmediata obligatoria
+    - Si test_before_save=True, valida conectividad con diagnóstico específico
+    - RBAC: Requiere permiso explícito SERVIDORES_CREAR.
     """
-    # FASE 3B.2: Validación RBAC corregida - permitir SuperAdministrador y Administrador
-
     from core.server_registry import create_server as registry_create_server
+    from core.db import sql_health_check
 
-    # FASE 3B.2: Test connection opcional para servidores de prueba
-    # Si host es 127.0.0.1 o TEST_*, saltar validación de conexión
-    skip_connection_test = (
-        server_data.host in ['127.0.0.1', 'localhost', '0.0.0.0'] or
-        server_data.name.startswith('TEST_')
-    )
+    # Validar alcance de empresa fail-closed cuando se especifica empresa_id
+    if server_data.empresa_id is not None and not _is_verified_sql_superadmin(current_user):
+        access_ctx = await resolve_user_access_context(current_user)
+        if not has_empresa_access(access_ctx, str(server_data.empresa_id)):
+            raise HTTPException(
+                status_code=403,
+                detail="No tiene acceso a la empresa seleccionada para crear este servidor",
+            )
 
-    if not skip_connection_test:
-        if not test_sql_connection(server_data.host, server_data.port, server_data.database, server_data.username, server_data.password):
-            raise HTTPException(status_code=400, detail="No se pudo conectar al servidor")
+    connectivity_tested = False
+    if server_data.test_before_save:
+        connectivity_tested = True
+        health = sql_health_check(
+            server_data.host,
+            server_data.port,
+            server_data.database,
+            server_data.username,
+            server_data.password,
+        )
+        if not health.get("healthy"):
+            status_code, specific_msg = _classify_sql_diagnostic(
+                health.get("error") or "",
+                health.get("error_type"),
+                secret_values=(server_data.password,),
+            )
+            raise HTTPException(
+                status_code=400,
+                detail=f"[{status_code.upper()}] {specific_msg}",
+            )
 
     # Preparar payload
     payload = server_data.model_dump()
@@ -1955,8 +2203,15 @@ async def create_server(server_data: ServerCreate, current_user: Dict = Depends(
     )
 
     if not result.get('success'):
+        sync_status = result.get('sync_status')
+        if sync_status == 'PROTECTED':
+            http_status = 403
+        elif sync_status in {'SQL_ERROR', 'SECRET_ENCRYPTION_ERROR'}:
+            http_status = 503
+        else:
+            http_status = 400
         raise HTTPException(
-            status_code=400,
+            status_code=http_status,
             detail=result.get('error', 'Error al crear servidor')
         )
 
@@ -1969,6 +2224,8 @@ async def create_server(server_data: ServerCreate, current_user: Dict = Depends(
         'config_origin': result['config_origin'],
         'sync_status': result['sync_status'],
         'warnings': result.get('warnings', []),
+        'homologation_status': 'NOT_ASSESSED',
+        'connectivity_tested': connectivity_tested,
         'message': 'Servidor creado exitosamente'
     }
 
@@ -1993,7 +2250,7 @@ async def get_servers(current_user: Dict = Depends(get_current_user), _rbac: dic
         allow_mongo_fallback=False,  # P5: Fallback MongoDB deshabilitado
         filter_active=True,
         filter_visible_listado=True,
-        exclude_core=False,
+        exclude_core=True,
         mask_secrets=True
     )
 
@@ -2041,10 +2298,42 @@ async def update_server(server_id: str, server_data: Dict, current_user: Dict = 
     """
     # FASE 3B.2: Validación RBAC corregida - permitir SuperAdministrador y Administrador
 
-    from core.server_registry import update_server as registry_update_server, get_server_by_id
+    from core.server_registry import (
+        ServerRegistrySQLError,
+        get_server_by_id,
+        update_server as registry_update_server,
+    )
 
-    # Verificar que el servidor existe (también verifica protección CORE via registry)
-    existing = await get_server_by_id(server_id, db=db, mask_secrets=False)
+    # Lectura previa canónica en SQL (incluyendo inactivos).
+    # Nunca convertir errores SQL en None ni en falsos HTTP 404.
+    try:
+        existing = await get_server_by_id(
+            server_id,
+            db=db,
+            mask_secrets=False,
+            include_inactive=True,
+            raise_on_error=True,
+        )
+    except ServerRegistrySQLError as exc:
+        logger.error(
+            "[SERVER_REGISTRY][UPDATE_PRE_READ_SQL_ERROR] server_id=%s error=%s",
+            server_id,
+            exc,
+        )
+        raise HTTPException(
+            status_code=503,
+            detail="Error al consultar el servidor en la base de datos principal",
+        )
+
+    canonical_server_id = (
+        str(existing.get("id") or server_id).strip()
+        if existing
+        else str(server_id or "").strip()
+    )
+
+    # Validar alcance RBAC fail-closed (empresa/unidad/sucursal/servidor) sobre el ID canónico
+    await validate_server_access_unified(current_user, canonical_server_id)
+
     if not existing:
         raise HTTPException(status_code=404, detail="Servidor no encontrado")
 
@@ -2056,12 +2345,33 @@ async def update_server(server_id: str, server_data: Dict, current_user: Dict = 
         )
 
     # Prevenir que desde UI se cambie a tipo CORE
-    if server_data.get("tipo_conexion") == "CORE":
+    if str(server_data.get("tipo_conexion") or "").strip().upper() == "CORE":
         raise HTTPException(status_code=403, detail="No se puede cambiar el tipo de conexión a CORE desde UI")
 
-    # Actualizar usando registry (SQL-first)
+    # Validar alcance de empresa si se intenta asignar o reasignar empresa_id / EmpresaID
+    requested_empresa = server_data.get("EmpresaID")
+    if requested_empresa is None:
+        requested_empresa = server_data.get("empresa_id")
+    if requested_empresa not in (None, "", 0, "0") and not _is_verified_sql_superadmin(current_user):
+        access_ctx = await resolve_user_access_context(current_user)
+        if not has_empresa_access(access_ctx, str(requested_empresa)):
+            raise HTTPException(
+                status_code=403,
+                detail="No tiene acceso a la empresa destino para este servidor",
+            )
+
+    # La selección configurada por el usuario es autoridad para MPRO y SR.
+    # Guardar exactamente los códigos seleccionados (incluidos AJUSTES).
+    if "tipos_movimiento" in server_data:
+        from core.inventarios.movement_filter_config import normalize_movement_codes
+        server_data = dict(server_data)
+        server_data["tipos_movimiento"] = normalize_movement_codes(
+            server_data.get("tipos_movimiento") or []
+        )
+
+    # Actualizar usando registry (SQL-first) con el identificador canónico resuelto
     result = await registry_update_server(
-        server_id=server_id,
+        server_id=canonical_server_id,
         payload=server_data,
         db=db,
         user=current_user,
@@ -2069,7 +2379,15 @@ async def update_server(server_id: str, server_data: Dict, current_user: Dict = 
     )
 
     if not result.get('success'):
-        status_code = 404 if result.get('sync_status') == 'NOT_FOUND' else 400
+        sync_status = result.get('sync_status')
+        if sync_status == 'NOT_FOUND':
+            status_code = 404
+        elif sync_status == 'PROTECTED':
+            status_code = 403
+        elif sync_status in {'SQL_ERROR', 'SECRET_ENCRYPTION_ERROR'}:
+            status_code = 503
+        else:
+            status_code = 400
         raise HTTPException(
             status_code=status_code,
             detail=result.get('error', 'Error al actualizar servidor')
@@ -2097,10 +2415,41 @@ async def delete_server(server_id: str, current_user: Dict = Depends(get_current
     """
     # FASE 3B.2: Validación RBAC corregida - permitir SuperAdministrador y Administrador
 
-    from core.server_registry import delete_server as registry_delete_server, get_server_by_id
+    from core.server_registry import (
+        ServerRegistrySQLError,
+        delete_server as registry_delete_server,
+        get_server_by_id,
+    )
 
-    # Verificar que existe y obtener datos para validación CORE
-    existing = await get_server_by_id(server_id, db=db, mask_secrets=True)
+    # Lectura previa canónica en SQL (incluyendo inactivos para idempotencia y resolución de ID legado)
+    try:
+        existing = await get_server_by_id(
+            server_id,
+            db=db,
+            mask_secrets=True,
+            include_inactive=True,
+            raise_on_error=True,
+        )
+    except ServerRegistrySQLError as exc:
+        logger.error(
+            "[SERVER_REGISTRY][DELETE_PRE_READ_SQL_ERROR] server_id=%s error=%s",
+            server_id,
+            exc,
+        )
+        raise HTTPException(
+            status_code=503,
+            detail="Error al consultar el servidor en la base de datos principal",
+        )
+
+    canonical_server_id = (
+        str(existing.get("id") or server_id).strip()
+        if existing
+        else str(server_id or "").strip()
+    )
+
+    # Validar alcance RBAC fail-closed (empresa/unidad/sucursal/servidor) sobre el ID canónico
+    await validate_server_access_unified(current_user, canonical_server_id)
+
     if not existing:
         raise HTTPException(status_code=404, detail="Servidor no encontrado")
 
@@ -2111,9 +2460,9 @@ async def delete_server(server_id: str, current_user: Dict = Depends(get_current
             detail="Esta conexión es del sistema central (CORE) y no puede ser eliminada desde la interfaz"
         )
 
-    # Eliminar usando registry (SQL-first, soft delete)
+    # Eliminar usando registry (SQL-first, soft delete) con identificador canónico
     result = await registry_delete_server(
-        server_id=server_id,
+        server_id=canonical_server_id,
         db=db,
         user=current_user,
         sync_mongo=False,  # P5: MongoDB sync deshabilitado
@@ -2160,9 +2509,9 @@ def _sql_upsert_servidor_status(server_id: str, is_online: bool, response_time_m
             """, (1 if is_online else 0, response_time_ms, server_id))
         else:
             cur.execute("""
-                INSERT INTO dbo.Servidores_Status (StatusID, ServerID, IsOnline, ResponseTimeMs, LastCheck)
-                VALUES (%s, %s, %s, %s, GETDATE())
-            """, (_sql_next_id(cur, "Servidores_Status", "StatusID"), server_id, 1 if is_online else 0, response_time_ms))
+                INSERT INTO dbo.Servidores_Status (ServerID, IsOnline, ResponseTimeMs, LastCheck)
+                VALUES (%s, %s, %s, GETDATE())
+            """, (server_id, 1 if is_online else 0, response_time_ms))
         conn.commit()
     finally:
         conn.close()
@@ -2432,85 +2781,131 @@ def _sql_get_inventario_diferencias_cache(cache_key: Dict) -> Optional[Dict]:
 
 
 @api_router.get("/servers/{server_id}/ping")
-async def ping_server(server_id: str, credentials: HTTPAuthorizationCredentials = Depends(security)):
+async def ping_server(
+    server_id: str,
+    current_user: Dict = Depends(get_current_user),
+    _rbac: dict = Depends(require_explicit_permission("SERVIDORES_EJECUTAR")),
+):
     """
-    Prueba la conexión a un servidor SQL Server.
-    Retorna información de estado y tiempo de respuesta.
-
-    CONEXIONES-SQL-EDARSAHUB-01 / SUBFASE C / LOTE 2:
-    Migrado de db.servers.find_one() a server_registry.get_server_connection_info()
-    para usar EDARSAHUB SQL como fuente primaria.
+    Prueba técnica de conexión a un servidor SQL Server registrado (sin exigir homologación previa).
+    Requiere permiso explícito SERVIDORES_EJECUTAR y alcance validado ANTES de descifrar credenciales.
+    Retorna diagnóstico específico, tiempo de respuesta y persiste evidencia de salud.
     """
-    from core.server_registry import get_server_connection_info
+    from core.server_registry import get_server_by_id, get_server_connection_info
 
-    verify_token(credentials.credentials)
+    # Resolver identificador canónico y validar alcance fail-closed ANTES de descifrar credenciales
+    existing = await get_server_by_id(
+        server_id,
+        db=db,
+        mask_secrets=True,
+        include_inactive=True,
+    )
+    canonical_server_id = (
+        str(existing.get("id") or server_id).strip()
+        if existing
+        else str(server_id or "").strip()
+    )
+    await validate_server_access_unified(current_user, canonical_server_id)
 
-    # ANTES: server = decrypt_server_secrets(await db.servers.find_one({"id": server_id}))
-    # AHORA: Usar registry que prioriza EDARSAHUB SQL
-    server = await get_server_connection_info(server_id, db=db)
+    try:
+        server = await get_server_connection_info(canonical_server_id, db=db, include_inactive=True)
+    except TypeError as type_err:
+        if "include_inactive" not in str(type_err):
+            raise
+        server = await get_server_connection_info(canonical_server_id, db=db)
 
     if not server:
-        logging.warning(f"[PING_SERVER] Servidor no encontrado via registry. ID={server_id}")
+        logging.warning(f"[PING_SERVER] Servidor no encontrado via registry. ID={canonical_server_id}")
         raise HTTPException(status_code=404, detail="Servidor no encontrado")
 
     logging.debug(f"[PING_SERVER] Servidor obtenido via registry. Origin={server.get('config_origin', 'UNKNOWN')}")
 
     import time
-    start_time = time.time()
+    start_time = time.monotonic()
 
     try:
-        # Intentar conexión
+        # raise_on_error=True evita falsos positivos "connected" cuando falla la conexión SQL
         result = execute_sql_query(
             server['host'], server['port'], server['database'],
             server['username'], server['password'],
-            "SELECT 1 as ping, GETDATE() as server_time, @@VERSION as version"
+            "SELECT 1 as ping, GETDATE() as server_time, @@VERSION as version",
+            timeout_seconds=15,
+            raise_on_error=True,
         )
 
-        elapsed_time = round((time.time() - start_time) * 1000, 2)  # ms
+        elapsed_time = round((time.monotonic() - start_time) * 1000, 2)  # ms
 
-        if result and len(result) > 0:
-            server_time = result[0].get('server_time', '')
-            version = result[0].get('version', '')[:100]  # Primeros 100 chars
+        if not result:
+            raise RuntimeError("SQL Server no devolvió filas en la prueba de conectividad.")
 
-            # Guardar estado como online en tabla canónica SQL
-            _sql_upsert_servidor_status(server_id, True, int(elapsed_time))
+        server_time = result[0].get('server_time', '')
+        version = result[0].get('version', '')[:100]  # Primeros 100 chars
 
-            return {
-                "status": "connected",
-                "server_name": server['name'],
-                "response_time_ms": elapsed_time,
-                "server_time": str(server_time) if server_time else None,
-                "version": version,
-                "message": f"Conexión exitosa en {elapsed_time}ms"
-            }
-        else:
-            return {
-                "status": "connected",
-                "server_name": server['name'],
-                "response_time_ms": elapsed_time,
-                "message": "Conexión exitosa (sin datos)"
-            }
+        # Persistir evidencia en tablas canónicas sin alterar estado de homologación
+        try:
+            _sql_upsert_servidor_status(canonical_server_id, True, int(round(elapsed_time)))
+        except Exception as status_exc:
+            logging.warning(f"[PING_SERVER] No se pudo actualizar Servidores_Status: {type(status_exc).__name__}")
+        health_persisted = False
+        try:
+            from modules.integrations_runtime.health import persist_connection_health
+            persist_connection_health(
+                canonical_server_id,
+                success=True,
+                latency_ms=int(round(elapsed_time)),
+                error_code=None,
+                error_message=None,
+            )
+            health_persisted = True
+        except Exception as health_exc:
+            logging.warning(f"[PING_SERVER] No se pudo persistir Servidores_ConexionEstado: {type(health_exc).__name__}")
+
+        return {
+            "status": "connected",
+            "error_code": None,
+            "server_name": server['name'],
+            "response_time_ms": elapsed_time,
+            "server_time": str(server_time) if server_time else None,
+            "version": version,
+            "health_persisted": health_persisted,
+            "homologation_required": False,
+            "message": f"Conexión exitosa en {elapsed_time}ms"
+        }
 
     except Exception as e:
-        elapsed_time = round((time.time() - start_time) * 1000, 2)
-        error_msg = str(e)
+        elapsed_time = round((time.monotonic() - start_time) * 1000, 2)
+        status, specific_msg = _classify_sql_diagnostic(
+            str(e),
+            secret_values=(server.get('password') or '',),
+        )
+        error_code = status.upper()
 
-        # Guardar estado como offline en tabla canónica SQL
-        _sql_upsert_servidor_status(server_id, False, None)
-
-        # Determinar tipo de error
-        if "Unable to connect" in error_msg or "unavailable" in error_msg.lower():
-            status = "unreachable"
-        elif "Login failed" in error_msg or "authentication" in error_msg.lower():
-            status = "auth_error"
-        else:
-            status = "error"
+        try:
+            _sql_upsert_servidor_status(canonical_server_id, False, None)
+        except Exception as status_exc:
+            logging.warning(f"[PING_SERVER] No se pudo actualizar Servidores_Status: {type(status_exc).__name__}")
+        health_persisted = False
+        try:
+            from modules.integrations_runtime.health import persist_connection_health
+            persist_connection_health(
+                canonical_server_id,
+                success=False,
+                latency_ms=int(round(elapsed_time)),
+                error_code=error_code,
+                error_message=specific_msg,
+            )
+            health_persisted = True
+        except Exception as health_exc:
+            logging.warning(f"[PING_SERVER] No se pudo persistir Servidores_ConexionEstado: {type(health_exc).__name__}")
 
         return {
             "status": status,
+            "error_code": error_code,
             "server_name": server['name'],
             "response_time_ms": elapsed_time,
-            "message": error_msg[:200]
+            "health_persisted": health_persisted,
+            "homologation_required": False,
+            "message": specific_msg,
         }
 
 # ============= QUERIES =============
@@ -2833,7 +3228,67 @@ async def get_tipos_movimiento(server_id: str, current_user: Dict = Depends(get_
 
     logging.info(f"[GET_TIPOS_MOVIMIENTO] Servidor obtenido. Origin={server.get('config_origin', 'UNKNOWN')}, Name={server.get('name', 'N/A')}")
 
-    # EDARSAHUB-FIRST: Leer tipos_movimiento desde EDARSAHUB
+    # MPRO: mostrar catálogo completo desde el catálogo canónico DB-driven
+    # Inventario_ConceptoMapeoOrigen. La configuración guardada es selección,
+    # NO debe limitar las opciones visibles del modal.
+    if is_mpro_system(server.get('system_type')):
+        conn = None
+        try:
+            conn = get_edarsahub_pymssql_connection(timeout=15, login_timeout=10)
+            cursor = conn.cursor(as_dict=True)
+            cursor.execute("""
+                SELECT
+                    m.ConceptoOrigen AS codigo,
+                    m.Descripcion AS descripcion_mapeo,
+                    tm.Naturaleza AS naturaleza
+                FROM dbo.Inventario_ConceptoMapeoOrigen m
+                LEFT JOIN dbo.Inventario_TipoMovimiento tm
+                    ON tm.TipoMovimientoID=m.TipoMovimientoID
+                WHERE UPPER(m.SystemType)='MPRO'
+                  AND ISNULL(m.Activo,1)=1
+                ORDER BY m.ConceptoOrigen
+            """)
+            result = []
+            for row in cursor.fetchall() or []:
+                codigo = str(row.get("codigo") or "").strip()
+                if not codigo:
+                    continue
+                descripcion = str(row.get("descripcion_mapeo") or "").strip()
+                # El seed histórico guarda "MPRO <codigo> <desc> -> CANON".
+                # Mostrar en UI sólo la descripción fuente, conservando el catálogo DB.
+                if descripcion:
+                    prefix = f"MPRO {codigo} "
+                    if descripcion.upper().startswith(prefix.upper()):
+                        descripcion = descripcion[len(prefix):]
+                    if " -> " in descripcion:
+                        descripcion = descripcion.rsplit(" -> ", 1)[0].strip()
+                naturaleza = str(row.get("naturaleza") or "").strip().upper()
+                result.append({
+                    "codigo": codigo,
+                    "descripcion": descripcion or codigo,
+                    "tipo": "EN" if naturaleza in ("E","EN","ENTRADA") else "SA",
+                    "autorizado_analisis": True,
+                })
+            if result:
+                logging.info(
+                    "[GET_TIPOS_MOVIMIENTO][MPRO] catalogo=%s seleccionados=%s",
+                    len(result),
+                    len(server.get("tipos_movimiento") or []),
+                )
+                return result
+        except Exception as exc:
+            logging.warning(
+                "[GET_TIPOS_MOVIMIENTO][MPRO] catálogo canónico no disponible: %s",
+                str(exc)[:180],
+            )
+        finally:
+            if conn is not None:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
+
+    # EDARSAHUB-FIRST: selección configurada (SoftRestaurant / fallback MPRO)
     tipos_edarsahub = server.get('tipos_movimiento', [])
 
     if tipos_edarsahub:
@@ -3404,9 +3859,10 @@ async def get_sucursales(server_id: str, include_hidden: bool = False, current_u
             }
         ]
 
+    is_sql_superadmin = _is_verified_sql_superadmin(current_user)
     context = await resolve_user_access_context(current_user)
 
-    if not has_server_access(context, server_id):
+    if not is_sql_superadmin and not has_server_access(context, server_id):
         logging.warning(
             "[RBAC-SUCURSALES] Usuario %s sin acceso al servidor %s",
             current_user.get("email"),
@@ -3417,7 +3873,7 @@ async def get_sucursales(server_id: str, include_hidden: bool = False, current_u
             detail="No tiene acceso a este servidor",
         )
 
-    if context.tiene_acceso_global:
+    if is_sql_superadmin or context.tiene_acceso_global:
         sucursales_filtradas = sucursales_raw
     else:
         server_key = server_id.lower()
@@ -3480,9 +3936,10 @@ async def get_almacenes(server_id: str, sucursal_id: Optional[str] = None, sucur
     from core.server_registry import get_server_connection_info
 
     # FASE 8: Validar acceso y obtener contexto
+    is_sql_superadmin = _is_verified_sql_superadmin(current_user)
     context = await resolve_user_access_context(current_user)
 
-    if not has_server_access(context, server_id):
+    if not is_sql_superadmin and not has_server_access(context, server_id):
         logging.warning(f"[RBAC-ALMACENES] {current_user.get('email')} sin acceso a servidor {server_id}")
         raise HTTPException(status_code=403, detail="No tiene acceso a este servidor")
 
@@ -3877,12 +4334,11 @@ async def get_unidades_negocio(
         logging.info(f"[UNIDADES_NEGOCIO] Obtenidas {len(unidades_sql)} unidades desde EDARSAHUB SQL")
 
         # ============================================================================
-        # APLICAR RBAC: Filtrar por permisos del usuario
+        # APLICAR RBAC: Filtrar por scope canónico SQL
         # ============================================================================
         user_role = (current_user.get('role') or '').strip()
 
-        # SuperAdministrador y Administrador ven todas las unidades
-        # (se aceptan tanto los nombres visibles como los códigos canónicos RBAC)
+        # SuperAdministrador y Administrador conservan acceso global.
         is_admin_global = (
             user_role in ['SuperAdministrador', 'Administrador']
             or user_role.upper() in ['SUPERADMIN', 'ADMIN', 'ADMINISTRADOR']
@@ -3890,19 +4346,31 @@ async def get_unidades_negocio(
         if is_admin_global:
             unidades_filtradas = unidades_sql
         else:
-            # Otros roles: filtrar por empresas permitidas
-            empresas_permitidas = await get_user_empresas_permitidas(current_user)
-            allowed_servers = set(current_user.get('allowed_servers', []))
+            from core.auth.sql_user_identity import resolve_sql_usuario_id
+            from core.rbac_sql.service import RBACSQLService
 
-            # Filtrar unidades cuyos server_id estén en allowed_servers
-            # o cuyo ID esté en empresas_permitidas (para compatibilidad)
+            usuario_id = resolve_sql_usuario_id(current_user)
+            unidades_scope = (
+                RBACSQLService.get_unidades(usuario_id)
+                if usuario_id
+                else []
+            )
+            unidades_ids = {
+                str(row.get('UnidadNegocioID') or '').strip().lower()
+                for row in (unidades_scope or [])
+                if str(row.get('UnidadNegocioID') or '').strip()
+            }
+
             unidades_filtradas = [
                 u for u in unidades_sql
-                if u.get('server_id') in allowed_servers or u.get('id') in empresas_permitidas
+                if str(u.get('id') or '').strip().lower() in unidades_ids
             ]
 
             if not unidades_filtradas:
-                logging.warning(f"[UNIDADES_NEGOCIO] Usuario {current_user.get('email')} sin unidades permitidas")
+                logging.warning(
+                    f"[UNIDADES_NEGOCIO] Usuario {current_user.get('email')} "
+                    "sin unidades efectivas en RBAC canónico"
+                )
 
         # ============================================================================
         # CONSTRUIR RESPUESTA
@@ -3969,9 +4437,10 @@ async def get_almacenes_softrestaurant(
     from core.server_registry import get_server_connection_info
 
     # FASE 8: Validar acceso y obtener contexto
+    is_sql_superadmin = _is_verified_sql_superadmin(current_user)
     context = await resolve_user_access_context(current_user)
 
-    if not has_server_access(context, server_id):
+    if not is_sql_superadmin and not has_server_access(context, server_id):
         logging.warning(f"[RBAC-ALMACENES-SR] {current_user.get('email')} sin acceso a servidor {server_id}")
         raise HTTPException(status_code=403, detail="No tiene acceso a este servidor")
 
@@ -4043,9 +4512,10 @@ async def get_inventarios_list(
     from core.server_registry import get_server_connection_info
 
     # FASE 8: Validar acceso y obtener contexto
+    is_sql_superadmin = _is_verified_sql_superadmin(current_user)
     context = await resolve_user_access_context(current_user)
 
-    if not has_server_access(context, server_id):
+    if not is_sql_superadmin and not has_server_access(context, server_id):
         logging.warning(f"[RBAC-INVENTARIOS-LIST] {current_user.get('email')} sin acceso a servidor {server_id}")
         raise HTTPException(status_code=403, detail="No tiene acceso a este servidor")
 
@@ -4169,9 +4639,10 @@ async def get_insumos_pendientes(
 
 
     # FASE 8: Validar acceso y obtener contexto
+    is_sql_superadmin = _is_verified_sql_superadmin(current_user)
     context = await resolve_user_access_context(current_user)
 
-    if not has_server_access(context, server_id):
+    if not is_sql_superadmin and not has_server_access(context, server_id):
         logging.warning(f"[RBAC-PENDIENTES] {current_user.get('email')} sin acceso a servidor {server_id}")
         raise HTTPException(status_code=403, detail="No tiene acceso a este servidor")
 
@@ -4492,6 +4963,7 @@ async def get_report_filters(server_id: str, current_user: Dict = Depends(get_cu
 # Referencia a la función del endpoint para uso externo
 # Esta variable se asigna después de definir el endpoint
 _inventory_analysis_endpoint_ref = None
+_inventory_analysis_internal_ref = None
 
 from core.inventarios.sql_error_policy import (
     classify_inventory_sql_error as _classify_inventory_sql_error,
@@ -4520,14 +4992,106 @@ async def generate_inventory_analysis(report_params: Dict, current_user: Dict = 
     from core.server_registry import get_server_connection_info
     from core.inventarios.contracts import build_normalized_inventory_request
 
-    from core.corporate_filters.request_resolver import canonical_server_id
+    from core.corporate_filters.request_resolver import (
+        canonical_server_id,
+        resolve_authorized_unidad_scope,
+    )
 
-    server_id = str(canonical_server_id(report_params.get('server_id')) or '').strip()
+    unidad_token = str(
+        report_params.get('unidad')
+        or report_params.get('unidad_id')
+        or ''
+    ).strip()
+    unidad_scope = None
+
+    if unidad_token:
+        unidad_scope = await resolve_authorized_unidad_scope(
+            current_user,
+            "OPERACIONES_VER",
+            unidad_token,
+        )
+        if unidad_scope.access_denied or not unidad_scope.server_id:
+            logging.warning(
+                "[RBAC-INVENTORY-ANALYSIS] Usuario=%s unidad=%s denegada reason=%s",
+                current_user.get("email"),
+                unidad_token,
+                unidad_scope.denial_reason,
+            )
+            raise HTTPException(
+                status_code=403,
+                detail="No tiene acceso a esta unidad de negocio",
+            )
+
+        server_id = str(unidad_scope.server_id).strip()
+        report_params['server_id'] = server_id
+        report_params['unidad'] = (
+            unidad_scope.unidad_codigo
+            or unidad_token
+        )
+
+        # En servidores compartidos (MPRO) la sucursal proviene siempre
+        # del catálogo canónico, nunca del frontend.
+        if unidad_scope.sucursal_origen_id:
+            report_params['sucursal_id'] = str(
+                unidad_scope.sucursal_origen_id
+            ).strip()
+
+        # Se conserva el contexto existente únicamente para restricciones
+        # adicionales de almacén. La autorización principal ya ocurrió
+        # por unidad canónica + OPERACIONES_VER.
+        access_context = await resolve_user_access_context(current_user)
+    else:
+        # Compatibilidad temporal para consumidores legacy que aún envían
+        # server_id directo. No ampliar este camino para servidores compartidos.
+        server_id = str(
+            canonical_server_id(report_params.get('server_id'))
+            or ''
+        ).strip()
+        if not server_id:
+            raise HTTPException(
+                status_code=400,
+                detail='unidad o server_id es requerido',
+            )
+        report_params['server_id'] = server_id
+        access_context = await validate_server_access_unified(
+            current_user,
+            server_id,
+        )
+
+    return await _execute_canonical_inventory_analysis_internal(
+        report_params,
+        server_id=server_id,
+        unidad_scope=unidad_scope,
+        access_context=access_context,
+    )
+
+
+async def _execute_canonical_inventory_analysis_internal(
+    report_params: Dict,
+    *,
+    server_id: str,
+    unidad_scope: Any = None,
+    access_context: Any = None,
+):
+    """Ejecuta el análisis canónico NO-LIVE tras resolución de alcance (sin ruta HTTP)."""
+    from core.server_registry import get_server_connection_info
+    from core.inventarios.contracts import build_normalized_inventory_request
+
+    server_id = str(server_id or '').strip()
     if not server_id:
-        raise HTTPException(status_code=400, detail='server_id es requerido')
-    report_params['server_id'] = server_id
-    access_context = await validate_server_access_unified(current_user, server_id)
-    normalized_request = build_normalized_inventory_request(report_params, server_id)
+        raise HTTPException(status_code=400, detail='unidad o server_id es requerido')
+
+    unidad_token = str(
+        report_params.get('unidad')
+        or report_params.get('unidad_id')
+        or (getattr(unidad_scope, 'unidad_codigo', '') if unidad_scope is not None else '')
+        or ''
+    ).strip()
+
+    normalized_request = build_normalized_inventory_request(
+        report_params,
+        server_id,
+    )
 
     sucursal_id_param = normalized_request.sucursal_id_param
     sucursal = normalized_request.sucursal
@@ -4609,6 +5173,29 @@ async def generate_inventory_analysis(report_params: Dict, current_user: Dict = 
 
         selected_almacenes = []
 
+        # Regla canónica SoftRestaurant:
+        # almacenes tipo Presentaciones (tipo=2 / unidad_natural=presentaciones)
+        # NO descargan ventas. Si hay mezcla con al menos un almacén de consumo,
+        # las ventas se aplican una sola vez al conjunto.
+        selected_warehouse_items = list(almacenes or [])
+        soft_sales_enabled = True
+        if selected_warehouse_items:
+            def _is_presentation_warehouse(item):
+                if not isinstance(item, dict):
+                    return False
+                unidad_natural = _as_text(item.get('unidad_natural')).lower()
+                tipo_value = item.get('tipo', item.get('tipo_almacen', item.get('almacen_tipo')))
+                try:
+                    tipo_num = int(tipo_value)
+                except (TypeError, ValueError):
+                    tipo_num = None
+                return unidad_natural == 'presentaciones' or tipo_num == 2
+
+            soft_sales_enabled = any(
+                not _is_presentation_warehouse(item)
+                for item in selected_warehouse_items
+            )
+
         def _append_almacen_candidate(value):
             value_text = _as_text(value)
             if value_text and value_text not in selected_almacenes:
@@ -4624,7 +5211,8 @@ async def generate_inventory_analysis(report_params: Dict, current_user: Dict = 
         elif almacen:
             _append_almacen_candidate(almacen)
 
-        selected_almacenes = _compras_almacenes_scope(access_context, server_id, selected_almacenes)
+        if access_context is not None:
+            selected_almacenes = _compras_almacenes_scope(access_context, server_id, selected_almacenes)
         folios_all = list(dict.fromkeys([*lista_folios_ini, *lista_folios_fin]))
         folio_placeholders = ",".join(["%s"] * len(folios_all))
 
@@ -4930,23 +5518,40 @@ WHERE t._rn = 1
 
             detail_rows = _fetch_inventory_detail_rows(detail_filters, detail_params, "almacen")
 
-            if not detail_rows and (almacen_ids or almacen_names):
+            detail_folios = {
+                _as_text(row.get("folio"))
+                for row in detail_rows
+                if _as_text(row.get("folio"))
+            }
+            missing_detail_folios = [
+                folio for folio in folios_all
+                if _as_text(folio) not in detail_folios
+            ]
+
+            if missing_detail_folios and (almacen_ids or almacen_names):
                 folio_only_filters = [
                     "server_id = %s",
                     f"folio IN ({folio_placeholders})",
                     "sync_status IN ('ACTIVE', 'REPLACED')",
                 ]
                 folio_only_params = [server_id, *folios_all]
-                detail_rows = _fetch_inventory_detail_rows(
+                folio_rows = _fetch_inventory_detail_rows(
                     folio_only_filters,
                     folio_only_params,
                     "folio",
                 )
-                if detail_rows:
+                folio_coverage = {
+                    _as_text(row.get("folio"))
+                    for row in folio_rows
+                    if _as_text(row.get("folio"))
+                }
+                if all(_as_text(f) in folio_coverage for f in folios_all):
+                    detail_rows = folio_rows
                     logging.warning(
-                        "[SOFT-CANONICAL-NOLIVE] detalle recuperado por folio sin filtro de almacen; server_id=%s folios=%s almacenes=%s",
+                        "[SOFT-CANONICAL-NOLIVE] detalle recuperado por folio para completar cobertura; server_id=%s folios=%s faltaban=%s almacenes=%s",
                         server_id,
                         folios_all,
+                        missing_detail_folios,
                         sorted(almacen_ids or almacen_names),
                     )
 
@@ -4990,116 +5595,43 @@ WHERE t._rn = 1
                 if folio in fin_set:
                     inv_final[codigo] = inv_final.get(codigo, 0.0) + cantidad
 
-            movimientos = {}
-            movement_params = [server_id, period_start, period_end]
-            movement_filters = [
-                "server_id = %s",
-                "fecha >= %s",
-                "fecha <= %s",
-                "sync_status = 'ACTIVE'",
-                "ISNULL(idconcepto, '') NOT IN ('', 'SPV', 'SCP', 'SCS')",
-                _soft_date_only_final_day_guard("fecha"),
-            ]
-            movement_params.extend([period_end, period_end])
-            if almacen_ids:
-                ids = sorted(almacen_ids)
-                movement_filters.append(f"almacen_id IN ({','.join(['%s'] * len(ids))})")
-                movement_params.extend(ids)
-            elif almacen_names:
-                names = sorted(almacen_names)
-                movement_filters.append(f"almacen IN ({','.join(['%s'] * len(names))})")
-                movement_params.extend(names)
+            from core.inventarios.analysis_soft_sources import (
+                fetch_soft_activity_canonical,
+            )
 
-            try:
-                m_exec_started = perf_counter()
-                cursor.execute(
-                    f"""
-SELECT
-    codigo_producto,
-    SUM(cantidad) AS cantidad
-FROM Compras_Inventarios_Movimientos_Sync
-WHERE {' AND '.join(movement_filters)}
-GROUP BY codigo_producto
-""",
-                    tuple(movement_params),
-                )
-                m_exec_ms = int((perf_counter() - m_exec_started) * 1000)
-                m_fetch_started = perf_counter()
-                movimientos = {
-                    _as_text(row.get('codigo_producto')): _as_float(row.get('cantidad'))
-                    for row in cursor.fetchall()
-                    if _as_text(row.get('codigo_producto'))
-                }
-                m_fetch_ms = int((perf_counter() - m_fetch_started) * 1000)
-                logging.info(
-                    "[INV-STAGE] stage=MOVIMIENTOS execute_ms=%s fetch_ms=%s rows=%s classification=OK",
-                    m_exec_ms,
-                    m_fetch_ms,
-                    len(movimientos),
-                )
-            except Exception as mov_error:
-                mov_class = _classify_inventory_sql_error(mov_error)
-                logging.exception(
-                    "[INV-STAGE] stage=MOVIMIENTOS classification=%s error_type=%s",
-                    mov_class,
-                    type(mov_error).__name__,
-                )
-                raise
+            scope_unidad_codigo = (
+                unidad_scope.unidad_codigo
+                if unidad_scope is not None
+                else _as_text(unidad_token)
+            )
+            scope_sucursal_origen = (
+                unidad_scope.sucursal_origen_id
+                if unidad_scope is not None
+                else _as_text(report_params.get("sucursal_id"))
+            )
+            activity_warehouses = sorted(almacen_ids or almacen_names)
 
-            ventas = {}
-            sales_params = [server_id, sales_start, sales_end]
-            sales_filters = [
-                "server_id = %s",
-                "fecha >= %s",
-                "fecha <= %s",
-                "sync_status = 'ACTIVE'",
-                "ISNULL(idconcepto, '') IN ('SPV', 'SCP', 'SCS')",
-                _soft_date_only_final_day_guard("fecha"),
-            ]
-            sales_params.extend([sales_end, sales_end])
-            if almacen_ids:
-                ids = sorted(almacen_ids)
-                sales_filters.append(f"almacen_id IN ({','.join(['%s'] * len(ids))})")
-                sales_params.extend(ids)
-            elif almacen_names:
-                names = sorted(almacen_names)
-                sales_filters.append(f"almacen IN ({','.join(['%s'] * len(names))})")
-                sales_params.extend(names)
-
-            try:
-                s_exec_started = perf_counter()
-                cursor.execute(
-                    f"""
-SELECT
-    codigo_producto,
-    SUM(cantidad) AS cantidad
-FROM Compras_Inventarios_Movimientos_Sync
-WHERE {' AND '.join(sales_filters)}
-GROUP BY codigo_producto
-""",
-                    tuple(sales_params),
-                )
-                s_exec_ms = int((perf_counter() - s_exec_started) * 1000)
-                s_fetch_started = perf_counter()
-                ventas = {
-                    _as_text(row.get('codigo_producto')): abs(_as_float(row.get('cantidad')))
-                    for row in cursor.fetchall()
-                    if _as_text(row.get('codigo_producto'))
-                }
-                s_fetch_ms = int((perf_counter() - s_fetch_started) * 1000)
-                logging.info(
-                    "[INV-STAGE] stage=VENTAS execute_ms=%s fetch_ms=%s rows=%s classification=OK",
-                    s_exec_ms,
-                    s_fetch_ms,
-                    len(ventas),
-                )
-            except Exception as sales_error:
-                sales_class = _classify_inventory_sql_error(sales_error)
-                logging.warning(
-                    "[INV-STAGE] stage=VENTAS classification=%s error_type=%s",
-                    sales_class,
-                    type(sales_error).__name__,
-                )
+            movimientos, ventas = fetch_soft_activity_canonical(
+                cursor,
+                server_id=server_id,
+                unidad_codigo=scope_unidad_codigo,
+                sucursal_origen_id=scope_sucursal_origen,
+                movement_start=period_start,
+                movement_end=period_end,
+                sales_start=sales_start,
+                sales_end=sales_end,
+                warehouses=activity_warehouses,
+                visible_product_codes=sorted(productos.keys()),
+                include_sales=soft_sales_enabled,
+                selected_movement_codes=server.get("tipos_movimiento") or [],
+            )
+            logging.info(
+                "[SOFT-CANONICAL-NOLIVE] actividad canonica movimientos=%s ventas=%s unidad=%s sales_enabled=%s",
+                len(movimientos),
+                len(ventas),
+                scope_unidad_codigo,
+                soft_sales_enabled,
+            )
 
             all_codes = sorted(set(productos.keys()) | set(inv_inicial.keys()) | set(inv_final.keys()) | set(movimientos.keys()) | set(ventas.keys()))
             catalogo_productos = {}
@@ -5673,7 +6205,7 @@ GROUP BY Codigo
                     'Producto': prod.get('Producto') or f'Producto {codigo}',
                     'Unidad': prod.get('Unidad') or 'PZA',
                     'Rendimiento': _as_float(prod.get('Rendimiento')) or 1,
-                    'tipo_almacen': 1,
+                    'tipo_almacen': 1 if soft_sales_enabled else 2,
                     'Costo_Unitario': round(costo, 4),
                     'Inv_Inicial_Cantidad': round(inv_ini_qty, 4),
                     'Inv_Inicial_Costo': round(inv_ini_qty * costo, 2),
@@ -5702,7 +6234,23 @@ GROUP BY Codigo
                 len(movimientos),
                 len(ventas),
             )
-            return {"data": results, "count": len(results), "source": "EDARSAHUB_SQL_CANONICAL"}
+            return {
+                "data": results,
+                "count": len(results),
+                "source": "EDARSAHUB_SQL_CANONICAL",
+                "detalle_ventanas": {
+                    "movimientos": {
+                        "fecha_inicio": period_start.isoformat(sep=" "),
+                        "fecha_fin": period_end.isoformat(sep=" "),
+                    },
+                    "ventas": {
+                        "fecha_inicio": sales_start.isoformat(sep=" "),
+                        "fecha_fin": sales_end.isoformat(sep=" "),
+                        "habilitado": soft_sales_enabled,
+                    },
+                    "almacenes": activity_warehouses,
+                },
+            }
         except HTTPException:
             raise
         except Exception as error:
@@ -5725,17 +6273,63 @@ GROUP BY Codigo
             return await _generate_soft_inventory_analysis_canonical()
 
         if is_mpro_system(server.get('system_type')):
-            raise HTTPException(
-                status_code=503,
-                detail={
-                    "code": "INVENTORY_ANALYSIS_CANONICAL_PENDING",
-                    "message": (
-                        "Análisis de inventario MPRO pendiente de fuente canónica EDARSAHUB. "
-                        "Por regla NO-LIVE no se consulta POS en vivo."
-                    ),
-                    "source": "EDARSAHUB_SQL_CANONICAL",
-                },
+            if unidad_scope is None:
+                raise HTTPException(
+                    status_code=400,
+                    detail={
+                        "code": "MPRO_CANONICAL_UNIT_REQUIRED",
+                        "message": (
+                            "ManagementPro requiere unidad canónica para "
+                            "desambiguar sucursal sin mezclar datos."
+                        ),
+                        "source": "EDARSAHUB_SQL_CANONICAL",
+                    },
+                )
+
+            from core.inventarios.analysis_mpro_canonical import (
+                MproInventoryAnalysisSourceError,
+                generate_mpro_inventory_analysis_canonical,
             )
+
+            logging.info(
+                "[MPRO-CANONICAL-NOLIVE] unidad=%s server=%s sucursal=%s "
+                "folios_ini=%s folios_fin=%s",
+                unidad_scope.unidad_codigo,
+                server_id,
+                unidad_scope.sucursal_origen_id,
+                lista_folios_ini,
+                lista_folios_fin,
+            )
+            try:
+                return generate_mpro_inventory_analysis_canonical(
+                    server_id=server_id,
+                    unidad_pk=unidad_scope.unidad_pk,
+                    unidad_codigo=unidad_scope.unidad_codigo,
+                    sucursal_origen_id=unidad_scope.sucursal_origen_id,
+                    folios_iniciales=lista_folios_ini,
+                    folios_finales=lista_folios_fin,
+                    fecha_ini=fecha_ini,
+                    fecha_fin=fecha_fin,
+                    almacenes=almacenes or ([almacen] if almacen else []),
+                    selected_movement_codes=server.get("tipos_movimiento") or [],
+                    categorias=filtro_categorias_frontend,
+                    familias=filtro_familias_frontend,
+                    subfamilias=filtro_subfamilias_frontend,
+                )
+            except MproInventoryAnalysisSourceError as source_error:
+                logging.warning(
+                    "[MPRO-CANONICAL-NOLIVE] source_error code=%s message=%s",
+                    source_error.code,
+                    source_error.message,
+                )
+                raise HTTPException(
+                    status_code=source_error.status_code,
+                    detail={
+                        "code": source_error.code,
+                        "message": source_error.message,
+                        "source": "EDARSAHUB_SQL_CANONICAL",
+                    },
+                )
 
         raise HTTPException(
             status_code=400,
@@ -5750,6 +6344,7 @@ GROUP BY Codigo
 
 # CAB-003 Fase 1A: Asignar referencia para uso desde Core Service
 _inventory_analysis_endpoint_ref = generate_inventory_analysis
+_inventory_analysis_internal_ref = _execute_canonical_inventory_analysis_internal
 
 
 def _report_detalle_float(value) -> float:
@@ -6313,9 +6908,10 @@ async def export_comparativo_inventarios(request: ComparativoInventariosRequest,
         raise HTTPException(status_code=400, detail="server_id es requerido")
 
     # FASE 8: Validar acceso y obtener contexto
+    is_sql_superadmin = _is_verified_sql_superadmin(current_user)
     context = await resolve_user_access_context(current_user)
 
-    if not has_server_access(context, server_id):
+    if not is_sql_superadmin and not has_server_access(context, server_id):
         logging.warning(f"[RBAC-EXPORT-INV] {current_user.get('email')} sin acceso a servidor {server_id}")
         raise HTTPException(status_code=403, detail="No tiene acceso a este servidor")
 
@@ -6737,66 +7333,17 @@ async def debug_test_connection(params: Dict, current_user: Dict = Depends(get_c
         }
 
 
-# ============= ENDPOINT TEMPORAL: Diagnóstico tipos_movimiento =============
-# FASE T3.4-B4 DIAGNÓSTICO - Este endpoint es TEMPORAL y debe eliminarse después
+# ============= ENDPOINT TEMPORAL DESHABILITADO (POLITICA NO-LIVE / RBAC P0) =============
 @api_router.get("/debug/tipos-movimiento-live/{server_id}")
-async def debug_tipos_movimiento_live(server_id: str, current_user: Dict = Depends(get_current_user)):
-    """
-    TEMPORAL: Obtiene tipos de movimiento con descripción desde BD viva.
-    Para diagnóstico de enriquecimiento de datos en EDARSAHUB.
-    """
-    from core.server_registry import get_server_connection_info
-
-    server = await get_server_connection_info(server_id, db=db)
-
-    if not server:
-        raise HTTPException(status_code=404, detail="Servidor no encontrado")
-
-    try:
-        if is_mpro_system(server.get('system_type')):
-            query = """
-                SELECT
-                    Tm_Cve_Tipo_Movimiento as codigo,
-                    Tm_Descripcion as descripcion,
-                    Tm_Tipo as tipo
-                FROM Tipo_Movimiento
-                WHERE Es_Cve_Estado <> 'BA'
-                ORDER BY Tm_Cve_Tipo_Movimiento
-            """
-        elif is_softrestaurant_system(server.get('system_type')):
-            query = """
-                SELECT
-                    idconcepto as codigo,
-                    descripcion,
-                    CASE WHEN tipo = 1 THEN 'EN' ELSE 'SA' END as tipo
-                FROM conceptos
-                ORDER BY idconcepto
-            """
-        else:
-            return {"error": "Sistema no soportado", "system_type": server.get('system_type')}
-
-        results = execute_sql_query(
-            server['host'],
-            server['port'],
-            server['database'],
-            server['username'],
-            server['password'],
-            query
-        )
-
-        return {
-            "server_name": server.get('name'),
-            "system_type": server.get('system_type'),
-            "source": "BD_VIVA",
-            "total": len(results),
-            "tipos": results
-        }
-    except Exception as e:
-        return {
-            "server_name": server.get('name'),
-            "error": str(e)[:500],
-            "source": "BD_VIVA_ERROR"
-        }
+async def debug_tipos_movimiento_live(
+    server_id: str,
+    current_user: Dict = Depends(require_explicit_permission("RBAC_ADMIN")),
+):
+    """Endpoint temporal LIVE deshabilitado permanentemente (fail-closed, NO-LIVE)."""
+    raise HTTPException(
+        status_code=410,
+        detail="Endpoint temporal LIVE deshabilitado por politica NO-LIVE. Use dbo.Inventario_TipoMovimiento en EDARSAHUB.",
+    )
 
 @api_router.post("/debug/test-queries")
 async def debug_test_queries(params: Dict, current_user: Dict = Depends(get_current_user)):
@@ -7365,15 +7912,19 @@ async def get_dashboard_servers(current_user: Dict = Depends(get_current_user)):
     from core.server_registry import list_servers
     all_servers = await list_servers(db=db, prefer_sql=True)
 
-    # Filtrar solo los activos y con queries configuradas
+    # Filtrar solo los activos, con queries configuradas y visibles en operaciones (fail-closed)
     servers = []
     for s in all_servers:
-        if s.get("active", True) and s.get("queries_configured", False):
+        if (
+            s.get("active", True)
+            and s.get("queries_configured", False)
+            and bool(s.get("visible_en_operaciones", False))
+        ):
             servers.append({
                 "id": s.get("id"),
                 "name": s.get("name"),
                 "system_type": s.get("system_type"),
-                "visible_en_operaciones": s.get("visible_en_operaciones", True),
+                "visible_en_operaciones": True,
                 "config_origin": s.get("config_origin", "Unknown")
             })
 
@@ -7528,9 +8079,10 @@ async def validate_server_access_by_empresa(server_id: str, credentials: HTTPAut
     logging.debug(f"[VALIDATE_SERVER_ACCESS] Servidor obtenido via registry. Origin={server.get('config_origin', 'UNKNOWN')}")
 
     # FASE 6-8: Validar acceso usando función centralizada
+    is_sql_superadmin = _is_verified_sql_superadmin(user)
     context = await resolve_user_access_context(user)
 
-    if not has_server_access(context, server_id):
+    if not is_sql_superadmin and not has_server_access(context, server_id):
         logging.warning(
             f"[RBAC-DENEGADO] Usuario {user.get('email')} "
             f"sin acceso a servidor {server_id}. "
@@ -10186,6 +10738,47 @@ async def limpiar_inventarios_provisionales(
         raise HTTPException(status_code=500, detail=str(e))
 
 
+async def _resolve_detalle_producto_scope(request, current_user):
+    """Autoriza drilldown por unidad canónica para SoftRestaurant y MPRO."""
+    from core.corporate_filters.request_resolver import (
+        canonical_server_id,
+        resolve_authorized_unidad_scope,
+        resolve_unidad_simple,
+    )
+    from core.user_access_context import resolve_user_access_context, has_server_access
+    from modules.compras.access import require_compras_permission, COMPRAS_VER
+
+    token = str(request.server_id or "").strip()
+    unidad, matched_by = resolve_unidad_simple(token)
+
+    if matched_by == "unidad" and unidad:
+        scope = await resolve_authorized_unidad_scope(
+            current_user,
+            COMPRAS_VER,
+            token,
+        )
+        if scope.access_denied or not scope.server_id:
+            raise HTTPException(
+                status_code=403,
+                detail="No tiene acceso a esta unidad de negocio.",
+            )
+        request.server_id = str(scope.server_id).strip()
+        if scope.sucursal_origen_id:
+            request.sucursal = str(scope.sucursal_origen_id).strip()
+        return scope
+
+    # Compatibilidad legacy: server_id directo mantiene validación estricta.
+    request.server_id = canonical_server_id(token)
+    require_compras_permission(current_user, COMPRAS_VER)
+    access_context = await resolve_user_access_context(current_user)
+    if not has_server_access(access_context, request.server_id):
+        raise HTTPException(
+            status_code=403,
+            detail="No tiene acceso a esta unidad de negocio.",
+        )
+    return None
+
+
 @api_router.post("/compras/detalle-movimientos")
 async def obtener_detalle_movimientos_post(request: DetalleMovimientosRequest, current_user: Dict = Depends(get_current_user)):
     """
@@ -10200,23 +10793,14 @@ async def obtener_detalle_movimientos_post(request: DetalleMovimientosRequest, c
     print("Fecha final:", request.fecha_fin)
     print("Server ID:", request.server_id)
 
-    # CANONICAL-UNIDAD: acepta unidad canónica o server_id legacy (detalle-movimientos).
-    from core.corporate_filters.request_resolver import canonical_server_id
-    request.server_id = canonical_server_id(request.server_id)
+    # Unidad canónica + RBAC SQL para ambos motores; legacy conserva server_id estricto.
+    detalle_scope = await _resolve_detalle_producto_scope(request, current_user)
 
     # FASE T3.2: Migrado de db.servers a server_registry (EDARSAHUB)
     from core.server_registry import get_server_connection_info
     server = await get_server_connection_info(request.server_id, db=db)
     if not server:
         raise HTTPException(status_code=404, detail="Servidor no encontrado")
-
-    # RBAC: alcance por servidor/unidad y permiso funcional de Compras.
-    from core.user_access_context import resolve_user_access_context, has_server_access
-    from modules.compras.access import require_compras_permission, COMPRAS_VER
-    require_compras_permission(current_user, COMPRAS_VER)
-    access_context = await resolve_user_access_context(current_user)
-    if not has_server_access(access_context, request.server_id):
-        raise HTTPException(status_code=403, detail="No tiene acceso a esta unidad de negocio.")
 
     # =====================================================================
     # NO-LIVE: el detalle de movimientos se lee EXCLUSIVAMENTE de las tablas
@@ -10243,10 +10827,45 @@ async def obtener_detalle_movimientos_post(request: DetalleMovimientosRequest, c
     logging.info(f"[DETALLE_MOV][NO-LIVE] server={request.server_id} sys={system_type} codigo='{codigo_limpio}' "
                  f"fechas={request.fecha_inicio}..{request.fecha_fin} almacenes={almacenes_limpios}")
 
-    try:
-        if is_softrestaurant_system(server.get('system_type')):
-            return _obtener_detalle_softrestaurant_canonico(request, solo_ventas=False)
+    if is_softrestaurant_system(server.get('system_type')):
+        if detalle_scope is None:
+            raise HTTPException(status_code=400, detail="SoftRestaurant requiere unidad canónica para el desglose.")
+        conn = None
+        try:
+            from core.inventarios.analysis_soft_sources import get_soft_movement_detail
+            conn = get_edarsahub_pymssql_connection(timeout=30, login_timeout=15)
+            cursor = conn.cursor(as_dict=True)
+            result = get_soft_movement_detail(
+                cursor,
+                server_id=request.server_id,
+                unidad_codigo=detalle_scope.unidad_codigo,
+                sucursal_origen_id=detalle_scope.sucursal_origen_id,
+                componente_codigo=codigo_limpio,
+                fecha_ini=request.fecha_inicio,
+                fecha_fin=request.fecha_fin,
+                warehouses=almacenes_limpios,
+                selected_movement_codes=server.get("tipos_movimiento") or [],
+            )
+            return {
+                "movimientos": result["rows"],
+                "totales": result["totales"],
+                "source": "EDARSAHUB_SQL_CANONICAL",
+            }
+        except HTTPException:
+            raise
+        except Exception as exc:
+            logging.exception("[DETALLE_MOV][SOFT-CANONICAL] Error")
+            return {
+                "movimientos": [],
+                "totales": {"entradas": 0, "salidas": 0, "neto": 0},
+                "error": f"Error al obtener movimientos SoftRestaurant: {str(exc)[:120]}",
+            }
+        finally:
+            if conn is not None:
+                conn.close()
 
+    try:
+        # MPRO conserva la ruta de movimientos existente, sin alterar sus reglas.
         conn = get_edarsahub_pymssql_connection(timeout=20, login_timeout=15)
         cursor = conn.cursor(as_dict=True)
 
@@ -10268,20 +10887,52 @@ async def obtener_detalle_movimientos_post(request: DetalleMovimientosRequest, c
         # 2) Detalle de movimientos canónico (NO-LIVE).
         prod_ph = ", ".join(["%s"] * len(producto_ids))
         params = list(producto_ids) + [request.fecha_inicio, request.fecha_fin]
+        filtro_scope = ""
+        if detalle_scope is not None:
+            from core.inventarios.resolver_canonico import resolver_empresa_id, resolver_sucursal_id
+
+            empresa_scope = resolver_empresa_id(detalle_scope.unidad_codigo)
+            sucursal_scope = resolver_sucursal_id(
+                request.server_id,
+                detalle_scope.sucursal_origen_id,
+            )
+            if not empresa_scope.resuelto or not sucursal_scope.resuelto:
+                conn.close()
+                raise HTTPException(
+                    status_code=400,
+                    detail="No se pudo resolver Empresa/Sucursal canónica para el drilldown.",
+                )
+            filtro_scope = " AND m.EmpresaID = %s AND m.SucursalID = %s "
+            params += [int(empresa_scope.canonical_id), int(sucursal_scope.canonical_id)]
+
         filtro_almacen = ""
         if almacenes_limpios:
             alm_ph = ", ".join(["%s"] * len(almacenes_limpios))
-            filtro_almacen = f" AND al.CodigoAlmacen IN ({alm_ph}) "
-            params += almacenes_limpios
+            # Paridad con el reporte MPRO: aceptar id canónico, código
+            # o nombre visible, sin mezclar otras unidades/sucursales.
+            filtro_almacen = (
+                f" AND (CONVERT(varchar(50), al.AlmacenID) IN ({alm_ph}) "
+                f"OR al.CodigoAlmacen IN ({alm_ph}) OR al.NombreAlmacen IN ({alm_ph})) "
+            )
+            params.extend(almacenes_limpios)
+            params.extend(almacenes_limpios)
+            params.extend(almacenes_limpios)
+
+        from core.inventarios.movement_filter_config import movement_origin_sql_filter
+        origin_filter, origin_params = movement_origin_sql_filter(
+            server.get("tipos_movimiento") or []
+        )
+        params.extend(origin_params)
 
         query = f"""
-        SELECT TOP 1000
+        SELECT
             m.FechaMovimiento AS fecha,
             tm.Codigo AS concepto,
             tm.Descripcion AS descripcion_concepto,
             d.Cantidad AS cantidad,
             al.NombreAlmacen AS almacen,
             ISNULL(m.FolioReferencia, '') AS referencia,
+            ISNULL(m.ReferenciaTipo, '') AS referencia_tipo,
             tm.Naturaleza AS tipo
         FROM dbo.Inventario_MovimientosDetalle d
         INNER JOIN dbo.Inventario_Movimientos m ON m.MovimientoID = d.MovimientoID
@@ -10290,26 +10941,49 @@ async def obtener_detalle_movimientos_post(request: DetalleMovimientosRequest, c
         WHERE d.ProductoID IN ({prod_ph})
           AND m.FechaMovimiento >= CAST(%s AS DATE)
           AND m.FechaMovimiento < DATEADD(DAY, 1, CAST(%s AS DATE))
+          {filtro_scope}
           {filtro_almacen}
+          AND ({origin_filter})
+          AND ISNULL(m.Activo,1)=1
         ORDER BY m.FechaMovimiento DESC
         """
         cursor.execute(query, tuple(params))
         for r in cursor.fetchall():
             cantidad = float(r['cantidad'] or 0)
             tipo = (r['tipo'] or 'S').upper()
+            concepto_visible = r['concepto'] or ''
+            descripcion_visible = r['descripcion_concepto'] or ''
+
+            if is_mpro_system(server.get('system_type')):
+                referencia_tipo = str(r.get('referencia_tipo') or '')
+                if referencia_tipo.startswith('MOVIMIENTO_POS|'):
+                    from core.inventarios.mpro_movement_policy import (
+                        MPRO_INVENTORY_MOVEMENT_POLICY,
+                    )
+                    codigo_origen = referencia_tipo.split('|', 1)[1].strip()
+                    if codigo_origen:
+                        concepto_visible = codigo_origen
+                        policy_item = MPRO_INVENTORY_MOVEMENT_POLICY.get(codigo_origen)
+                        if policy_item:
+                            descripcion_visible = policy_item.get('descripcion') or descripcion_visible
+
             movimientos.append({
                 "fecha": r['fecha'].isoformat() if hasattr(r['fecha'], 'isoformat') else str(r['fecha']),
-                "concepto": r['concepto'] or '',
-                "descripcion": r['descripcion_concepto'] or '',
-                "cantidad": cantidad if tipo == 'E' else -cantidad,
+                "concepto": concepto_visible,
+                "descripcion": descripcion_visible,
+                "cantidad": cantidad if tipo in ('E', 'EN', 'ENTRADA') else -cantidad,
                 "almacen": r['almacen'] or '',
                 "referencia": str(r['referencia'] or ''),
                 "tipo": tipo
             })
-            if tipo == 'E':
+            if tipo in ('E', 'EN', 'ENTRADA'):
                 totales["entradas"] += cantidad
             else:
                 totales["salidas"] += cantidad
+
+        # VENTAS es una columna separada. No añadir reclasificaciones sintéticas
+        # al detalle de MOVIMIENTOS: su suma debe coincidir con el ledger filtrado.
+
         conn.close()
 
         totales["neto"] = totales["entradas"] - totales["salidas"]
@@ -10452,40 +11126,152 @@ async def obtener_detalle_consumos_post(request: DetalleConsumosRequest, current
     UNIFICACIÓN CANÓNICA (Fase B): utiliza fuentes sincronizadas en EDARSAHUB.
     La fecha inicial proviene del inventario inicial (la envía el frontend en fecha_inicio).
     """
-    # CANONICAL-UNIDAD: acepta unidad canónica o server_id legacy.
-    from core.corporate_filters.request_resolver import canonical_server_id
-    request.server_id = canonical_server_id(request.server_id)
+    # Unidad canónica + RBAC SQL para ambos motores.
+    detalle_scope = await _resolve_detalle_producto_scope(request, current_user)
 
     from core.server_registry import get_server_connection_info
     server = await get_server_connection_info(request.server_id, db=db)
     if not server:
         raise HTTPException(status_code=404, detail="Servidor no encontrado")
 
-    # RBAC: alcance por servidor/unidad y permiso funcional de Compras.
-    from core.user_access_context import resolve_user_access_context, has_server_access
-    from modules.compras.access import require_compras_permission, COMPRAS_VER
-    require_compras_permission(current_user, COMPRAS_VER)
-    access_context = await resolve_user_access_context(current_user)
-    if not has_server_access(access_context, request.server_id):
-        raise HTTPException(status_code=403, detail="No tiene acceso a esta unidad de negocio.")
-
     if is_softrestaurant_system(server.get('system_type')):
+        if detalle_scope is None:
+            raise HTTPException(status_code=400, detail="SoftRestaurant requiere unidad canónica para el desglose.")
+        conn = None
         try:
-            return _obtener_detalle_softrestaurant_canonico(request, solo_ventas=True)
+            from core.inventarios.analysis_soft_sources import get_soft_sales_consumption_detail
+            conn = get_edarsahub_pymssql_connection(timeout=30, login_timeout=15)
+            cursor = conn.cursor(as_dict=True)
+            detail = get_soft_sales_consumption_detail(
+                cursor,
+                unidad_codigo=detalle_scope.unidad_codigo,
+                server_id=request.server_id,
+                componente_codigo=request.codigo,
+                fecha_ini=request.fecha_inicio,
+                fecha_fin=request.fecha_fin,
+            )
+            rows = []
+            for item in detail.get("rows") or []:
+                consumo = float(item.get("cantidad_consumo") or 0)
+                fecha = item.get("fecha")
+                rows.append({
+                    "fecha": fecha.isoformat() if hasattr(fecha, "isoformat") else str(fecha or ""),
+                    "concepto": "VENTA",
+                    "descripcion": f"Consumo por venta {item.get('producto_venta') or ''}".strip(),
+                    "cantidad": -consumo,
+                    "almacen": "",
+                    "referencia": str(item.get("producto_venta") or ""),
+                    "tipo": "S",
+                })
+            total = float(detail.get("total") or 0)
+            return {
+                "consumos": rows,
+                "movimientos": rows,
+                "totales": {"total": total, "entradas": 0, "salidas": total, "neto": -total},
+                "source": "EDARSAHUB_SQL_CANONICAL",
+            }
+        except HTTPException:
+            raise
+        except Exception as exc:
+            logging.exception("[DETALLE_CONSUMOS][SOFT-CANONICAL] Error")
+            return {"consumos": [], "movimientos": [],
+                    "totales": {"total": 0, "entradas": 0, "salidas": 0, "neto": 0},
+                    "error": f"Error al obtener ventas SoftRestaurant: {str(exc)[:120]}"}
+        finally:
+            if conn is not None:
+                conn.close()
+
+    if is_mpro_system(server.get('system_type')):
+        if detalle_scope is None:
+            return {
+                "consumos": [],
+                "movimientos": [],
+                "totales": {"total": 0, "entradas": 0, "salidas": 0, "neto": 0},
+                "source": "EDARSAHUB_SQL_CANONICAL",
+                "error": "MPRO requiere unidad canónica para el detalle de ventas.",
+            }
+
+        warehouse_ids = {
+            str(value or "").strip().zfill(4)
+            for value in (request.almacenes or [])
+            if str(value or "").strip()
+        }
+        sales_enabled = (not warehouse_ids) or ("0001" in warehouse_ids)
+        if not sales_enabled:
+            return {
+                "consumos": [],
+                "movimientos": [],
+                "totales": {"total": 0, "entradas": 0, "salidas": 0, "neto": 0},
+                "source": "EDARSAHUB_SQL_CANONICAL",
+            }
+
+        conn = None
+        try:
+            from core.inventarios.analysis_mpro_canonical import (
+                get_mpro_sales_consumption_detail,
+            )
+
+            conn = get_edarsahub_pymssql_connection(timeout=20, login_timeout=15)
+            cursor = conn.cursor(as_dict=True)
+            detail = get_mpro_sales_consumption_detail(
+                cursor,
+                unidad_codigo=detalle_scope.unidad_codigo,
+                server_id=request.server_id,
+                componente_codigo=request.codigo,
+                fecha_ini=request.fecha_inicio,
+                fecha_fin=request.fecha_fin,
+            )
+            rows = []
+            for item in detail.get("rows") or []:
+                consumo = abs(float(item.get("cantidad_consumo") or 0))
+                rows.append({
+                    "fecha": (
+                        item.get("fecha").isoformat()
+                        if hasattr(item.get("fecha"), "isoformat")
+                        else str(item.get("fecha") or "")
+                    ),
+                    "concepto": "VENTA",
+                    "descripcion": f"Consumo por venta {item.get('producto_venta') or ''}".strip(),
+                    "cantidad": -consumo,
+                    "almacen": "0001",
+                    "referencia": str(item.get("producto_venta") or ""),
+                    "tipo": "S",
+                })
+
+            total = abs(float(detail.get("total") or 0))
+            return {
+                "consumos": rows,
+                "movimientos": rows,
+                "totales": {
+                    "total": total,
+                    "entradas": 0,
+                    "salidas": total,
+                    "neto": -total,
+                },
+                "source": "EDARSAHUB_SQL_CANONICAL",
+            }
         except Exception as e:
-            logging.error(f"[DETALLE_CONSUMOS][SOFT-CANONICAL] Error: {e}")
-            return {"consumos": [], "movimientos": [], "totales": {"total": 0, "entradas": 0, "salidas": 0, "neto": 0},
-                    "error": f"Error al obtener consumos: {str(e)[:100]}"}
+            logging.error(f"[DETALLE_CONSUMOS][MPRO-CANONICAL] Error: {e}")
+            return {
+                "consumos": [],
+                "movimientos": [],
+                "totales": {"total": 0, "entradas": 0, "salidas": 0, "neto": 0},
+                "source": "EDARSAHUB_SQL_CANONICAL",
+                "error": f"Error al obtener ventas MPRO: {str(e)[:120]}",
+            }
+        finally:
+            if conn is not None:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
 
     return {
         "consumos": [],
         "movimientos": [],
         "totales": {"total": 0, "entradas": 0, "salidas": 0, "neto": 0},
-        "source": "EDARSAHUB_SQL_CANONICAL_PENDING",
-        "error": (
-            "Detalle canónico de consumos para este sistema pendiente de sincronización. "
-            "Por regla NO-LIVE no se consulta POS en vivo."
-        ),
+        "source": "EDARSAHUB_SQL_CANONICAL",
+        "error": "Sistema no soportado para detalle de ventas.",
     }
 
 
@@ -12271,7 +13057,7 @@ import os
 from datetime import datetime
 
 # Directorio para almacenar evidencias
-EVIDENCIAS_DIR = "/app/uploads/evidencias"
+EVIDENCIAS_DIR = os.environ.get("EDARSAHUB_EVIDENCIAS_DIR", "/app/uploads/evidencias")
 os.makedirs(EVIDENCIAS_DIR, exist_ok=True)
 
 # Modelos Pydantic para Informes de Auditoría
@@ -14894,7 +15680,7 @@ async def obtener_pendientes_unificados(
 
     # ===== SCOPE POR UNIDAD / PERMISOS =====
     # Admin/SuperAdmin ven todas las unidades. Roles operativos solo sus servers permitidos.
-    from core.security import es_admin as _es_admin, es_superadmin as _es_superadmin, get_user_empresas_permitidas
+    from core.security import es_admin as _es_admin, es_superadmin as _es_superadmin
     is_admin_view = _es_admin(current_user) or _es_superadmin(current_user)
     allowed_servers = set()
     if not is_admin_view:
@@ -16323,8 +17109,24 @@ async def retirar_perfil_usuario(
 app.include_router(api_router)
 
 # WORKER: endpoint autenticado de runtime wake
-from modules.worker_runtime_wake.routes import router as worker_runtime_wake_router
+# Runtime reload marker 2026-09-20: fuerza recarga Preview sin cambio funcional; Produccion fuera de alcance.
+from modules.worker_runtime_wake.routes import (
+    router as worker_runtime_wake_router,
+    ensure_worker_runtime_on_preview_startup,
+)
 app.include_router(worker_runtime_wake_router, prefix="/api")
+
+# Universal Worker Remote Canonical Ingress (global)
+from modules.worker_ingress.routes import router as worker_ingress_router
+app.include_router(worker_ingress_router, prefix="/api")
+
+# Existing MCP gateway: routes already include /api/mcp (no additional prefix).
+from modules.worker_mcp.gateway_router import router as worker_mcp_gateway_router
+app.include_router(worker_mcp_gateway_router)
+
+# EDARSAHUB Universal Worker Console (Fase 1, solo lectura)
+from modules.worker_console.routes import router as worker_console_router
+app.include_router(worker_console_router, prefix="/api")
 
 # FASE6: health canónico V1.0 (SQL-First / NO-LIVE) -> /api/health/v1
 app.include_router(health_v1_router, prefix="/api")
@@ -16388,6 +17190,13 @@ from api.admin_scheduler_resync import router as admin_resync_router
 app.include_router(admin_resync_router, tags=["Admin - Scheduler Resync"])
 logger.info("Consola Admin Scheduler Resync registrada")
 
+# ============= SINCRONIZACION HISTORICA DE TABLAS =============
+# Modulo canonico metadata-driven. La API solo planifica/persiste/encola;
+# la ejecucion real pertenece al WORKER UNIVERSAL V1.2.
+from modules.sync_historicos.routes import router as sync_historical_router
+app.include_router(sync_historical_router)
+logger.info("Sincronizacion Historica de Tablas registrada")
+
 # ============= LIMPIEZA DE CACHÉ PREVIEW =============
 # P0-CACHE-PREVIEW: Limpieza automática de cachés en modo preview
 from api.admin_cache import router as admin_cache_router
@@ -16424,13 +17233,15 @@ from modules.rentabilidad.routes import router as rentabilidad_router
 from modules.alertas_estrategicas.routes import router as alertas_estrategicas_router
 from core.sql_first.db import get_sql_connection
 from core.sql_first.connection_factory import get_edarsahub_pymssql_connection, get_external_sql_connection, get_edarsahub_connection
-# Inicializar RBAC (sembrar permisos y roles si no existen)
-try:
-    rbac_service = RBACService(db)  # MongoDB ELIMINADO - StubDatabase para compatibilidad
-    rbac_service.ensure_initialized()
-    logger.info("RBAC Service inicializado (SQL Server)")
-except Exception as e:
-    logger.warning(f"Error inicializando RBAC: {e}")
+def _initialize_rbac_runtime() -> None:
+    """Inicializa RBAC en runtime, nunca durante el import del módulo."""
+    try:
+        rbac_service = RBACService(db)
+        rbac_service.ensure_initialized()
+        logger.info("RBAC Service inicializado (SQL Server)")
+    except Exception as e:
+        logger.warning(f"Error inicializando RBAC: {e}")
+
 app.include_router(rbac_router, prefix="/api/v2", tags=["RBAC"])
 
 # ============= COMERCIAL V2 - ENDPOINTS AISLADOS =============
@@ -16764,31 +17575,128 @@ except Exception as e:
 
 
 # =============================================================================
-# P0 - TRIGGER HTTP PRODUCTIVO PARA VENTAS DEL DIA
+# PRODUCCION - TRIGGER HTTP EXTERNO PARA INVENTARIOS/COMPRAS
 # =============================================================================
 try:
-    from modules.scheduler_trigger.routes import router as scheduler_trigger_router
-    app.include_router(scheduler_trigger_router)
+    from modules.scheduler_trigger_inventarios.routes import (
+        router as inventory_scheduler_trigger_router,
+    )
+    app.include_router(inventory_scheduler_trigger_router)
+    logger.info("Inventory scheduler HTTP trigger router registrado")
+except Exception as e:
+    logger.warning(
+        "Error registrando Inventory scheduler HTTP trigger router: %s",
+        e,
+    )
+
+# Production-only Scheduler HTTP trigger. El router falla cerrado fuera de PRODUCTION_WEB.
+try:
+    from modules.scheduler_trigger.routes import router as production_scheduler_trigger_router
+    app.include_router(production_scheduler_trigger_router)
     logger.info("Production scheduler HTTP trigger router registrado")
 except Exception as e:
-    logger.warning(f"Error registrando scheduler HTTP trigger router: {e}")
+    logger.warning(f"Error registrando production scheduler HTTP trigger router: {e}")
 
 
 # =============================================================================
-# UNIVERSAL WORKER - WAKE INTERNO CANONICO
+# PREVIEW - TRIGGER HTTP EXTERNO PARA SINCRONIZADORES COMERCIALES
 # =============================================================================
 try:
-    from modules.worker_runtime_wake.routes import router as worker_runtime_wake_router
-    app.include_router(worker_runtime_wake_router, prefix="/api")
-    logger.info("Universal Worker wake router registrado")
+    from modules.scheduler_trigger_preview.routes import (
+        router as preview_scheduler_trigger_router,
+    )
+    app.include_router(preview_scheduler_trigger_router)
+    logger.info("Preview commercial scheduler HTTP trigger router registrado")
 except Exception as e:
-    logger.warning(f"Error registrando Universal Worker wake router: {e}")
+    logger.warning(
+        "Error registrando Preview commercial scheduler HTTP trigger router: %s",
+        e,
+    )
 
 
-# Startup: ownership explicito del Scheduler.
+# UNIVERSAL WORKER: el router se registra una sola vez arriba.
+# El arranque del backend actua como frontera local de auto-recuperacion del Worker.
+
+
+# Startup: recuperar Worker y aplicar ownership explicito del Scheduler.
 @app.on_event("startup")
 async def startup_scheduler():
-    """Aplica ownership del scheduler y despierta Ventas del Dia en Live."""
+    """Recupera el Worker y arranca APScheduler solo si la politica lo permite."""
+    _initialize_rbac_runtime()
+
+    try:
+        worker_runtime_state = ensure_worker_runtime_on_preview_startup()
+        logger.info(f"Universal Worker startup self-heal: {worker_runtime_state}")
+    except Exception as e:
+        logger.warning(f"Universal Worker startup self-heal no disponible: {e}")
+
+    # PREVIEW commercial ownership cutover:
+    # GitHub Actions is the default external owner. The legacy internal wakes
+    # remain available only through an explicit rollback flag.
+    try:
+        from modules.scheduler_runtime.policy import (
+            should_start_preview_commercial_internal_owner,
+        )
+
+        if should_start_preview_commercial_internal_owner():
+            from modules.scheduler_runtime.preview_sales_wake import (
+                start_preview_sales_wake,
+            )
+            from modules.scheduler_runtime.preview_closed_sales_wake import (
+                start_preview_closed_sales_wake,
+            )
+
+            preview_sales_wake_state = start_preview_sales_wake(db)
+            preview_closed_sales_wake_state = start_preview_closed_sales_wake(db)
+            logger.warning(
+                "Preview commercial internal owner enabled "
+                "open=%s closed=%s",
+                preview_sales_wake_state,
+                preview_closed_sales_wake_state,
+            )
+        else:
+            logger.warning(
+                "Preview commercial internal owner disabled; "
+                "external owner is authoritative"
+            )
+    except Exception as e:
+        logger.error(
+            "Preview commercial owner policy unavailable: %s",
+            e,
+        )
+
+    try:
+        from modules.scheduler_trigger.wake_loop import (
+            start_production_sales_wake,
+        )
+
+        production_sales_wake_state = start_production_sales_wake(db)
+        logger.warning(
+            "Production Ventas del Dia wake state=%s",
+            production_sales_wake_state,
+        )
+    except Exception as e:
+        logger.error(
+            "Production Ventas del Dia wake no disponible: %s",
+            e,
+        )
+
+    try:
+        from modules.scheduler_runtime.preview_scoped_scheduler import (
+            start_preview_scoped_scheduler,
+        )
+
+        preview_scoped_scheduler_state = await start_preview_scoped_scheduler(db)
+        logger.warning(
+            "Preview scoped scheduler state=%s",
+            preview_scoped_scheduler_state,
+        )
+    except Exception as e:
+        logger.error(
+            "Preview scoped scheduler no disponible: %s",
+            e,
+        )
+
     try:
         from modules.scheduler_runtime.policy import (
             runtime_policy_snapshot,
@@ -16800,7 +17708,7 @@ async def startup_scheduler():
         if should_start_embedded_scheduler():
             from core.scheduler import start_scheduler
 
-            await start_scheduler(db)
+            await start_scheduler(db)  # SQL-only; StubDatabase conserva firmas legacy
             logger.warning(
                 "Scheduler embebido iniciado environment=%s role=%s legacy_fallback=%s",
                 policy.get("environment"),
@@ -16820,32 +17728,45 @@ async def startup_scheduler():
         logger.error(f"Error evaluando/iniciando scheduler: {e}")
         # Fail-closed para roles invalidos; el backend web debe continuar disponible.
 
-    try:
-        from modules.scheduler_trigger.wake_loop import (
-            start_internal_wake_loop,
-        )
-
-        wake_state = start_internal_wake_loop()
-        logger.warning(
-            "Production internal wake state: %s",
-            wake_state,
-        )
-    except Exception as e:
-        logger.error(f"Error iniciando production internal wake: {e}")
-
 # Shutdown: Detener scheduler
 @app.on_event("shutdown")
 async def shutdown_scheduler():
-    """Detiene scheduler y wake loop limpiamente."""
+    """Detiene el scheduler y el wake acotado de Preview limpiamente."""
     try:
-        from modules.scheduler_trigger.wake_loop import (
-            stop_internal_wake_loop,
+        from modules.scheduler_runtime.preview_sales_wake import (
+            stop_preview_sales_wake,
         )
 
-        await stop_internal_wake_loop()
-        logger.info("Production internal wake detenido correctamente")
+        await stop_preview_sales_wake()
     except Exception as e:
-        logger.error(f"Error deteniendo production internal wake: {e}")
+        logger.error(
+            "Error deteniendo Preview Ventas del Dia wake: %s",
+            e,
+        )
+
+    try:
+        from modules.scheduler_runtime.preview_closed_sales_wake import (
+            stop_preview_closed_sales_wake,
+        )
+
+        await stop_preview_closed_sales_wake()
+    except Exception as e:
+        logger.error(
+            "Error deteniendo Preview Ventas Cerradas wake: %s",
+            e,
+        )
+
+    try:
+        from modules.scheduler_trigger.wake_loop import (
+            stop_production_sales_wake,
+        )
+
+        await stop_production_sales_wake()
+    except Exception as e:
+        logger.error(
+            "Error deteniendo Production Ventas del Dia wake: %s",
+            e,
+        )
 
     try:
         from core.scheduler import stop_scheduler

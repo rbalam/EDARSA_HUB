@@ -50,3 +50,48 @@ def test_comercial_ui_no_pinta_ticket_como_pax_promedio():
     assert "data.resumen.pax_promedio ?? data.resumen.consumo_promedio_global" in source
     assert "data.resumen.pax_total ?? data.resumen.total_comensales" in source
     assert "data.resumen.ventas_total ?? data.resumen.venta_total" in source
+
+
+def test_costos_margenes_ui_uses_effective_margin_and_has_no_fixed_margin_thresholds():
+    source = _source(FRONTEND / "comercial/CostosMargenes.jsx")
+
+    for token in (
+        "margenSimuladoPct < 20",
+        "margen_porcentaje < 20",
+        "margen_porcentaje < 35",
+        "margenObjetivo: 0.35",
+        "value={filters.margenObjetivo}",
+        '<option value="0.25">25%</option>',
+        '<option value="0.30">30%</option>',
+        '<option value="0.35">35%</option>',
+        '<option value="0.40">40%</option>',
+        '<option value="0.45">45%</option>',
+        "margen_simulado_porcentaje < 20",
+    ):
+        assert token not in source
+
+    assert "const getMarginStatus = (actual, efectivo)" in source
+    assert "producto.margen_efectivo" in source
+    assert "p.margen_efectivo" in source
+    assert "SIN_CONFIGURAR" in source
+    assert "SIN_DATOS" in source
+    assert "producto.precio_sin_impuestos" in source
+    assert "producto.tasa_impuesto" in source
+
+
+def test_costos_margenes_configuracion_personal_ui_usa_contratos_canonicos():
+    source = _source(FRONTEND / "comercial/CostosMargenes.jsx")
+
+    assert "TabConfiguracionMargenPersonal" in source
+    assert "'/costos-margenes/productos?'" in source
+    assert "'/costos-margenes/configuracion/usuario?unidad='" in source
+    assert "configuracion_efectiva" in source
+    assert "configuracion?.fuentes" in source
+    assert "USUARIO" in source
+    assert "UNIDAD" in source
+    assert "EMPRESA" in source
+    assert "{ [campo]: null }" in source
+    assert "err.response?.status === 403" in source
+    assert "Acceso denegado" in source
+    assert "Guardar mi configuración" in source
+    assert "Restaurar herencia" in source

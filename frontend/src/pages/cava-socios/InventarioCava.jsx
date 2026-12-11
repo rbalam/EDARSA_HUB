@@ -151,8 +151,6 @@ function InventarioCavaContent() {
   const [hojaFisico, setHojaFisico] = useState([]);
   const [conteosFisicos, setConteosFisicos] = useState({});
   const [loadingFisico, setLoadingFisico] = useState(false);
-  const [savingFisico, setSavingFisico] = useState(false);
-  const [fisicoSuccess, setFisicoSuccess] = useState(null);
   const [observacionesAuditoria, setObservacionesAuditoria] = useState('Auditoría física quincenal de cavas');
 
   const [globalError, setGlobalError] = useState(null);
@@ -234,7 +232,7 @@ function InventarioCavaContent() {
       items.forEach(item => {
         initialMap[item.botella_id] = {
           botella_id: item.botella_id,
-          nivel_fisico_pct: item.nivel_teorico_pct || 100,
+          nivel_fisico_pct: item.nivel_teorico_pct ?? 100,
           encontrada: true,
           observaciones: ''
         };
@@ -356,27 +354,6 @@ function InventarioCavaContent() {
         [field]: value
       }
     }));
-  };
-
-  const handleAplicarAuditoriaFisica = async () => {
-    const list = Object.values(conteosFisicos);
-    if (!list.length) return;
-
-    setSavingFisico(true);
-    setFisicoSuccess(null);
-    try {
-      const res = await api.post(`/cava-socios/inventario-fisico/aplicar?unidad_negocio_pk=${encodeURIComponent(unidadNegocioPk)}`, {
-        conteos: list,
-        observaciones_generales: observacionesAuditoria
-      });
-      setFisicoSuccess(res.data?.mensaje || 'Ajustes físicos conciliados y aplicados al Kardex exitosamente.');
-      fetchHojaFisico();
-    } catch (err) {
-      console.error('Error aplicando ajustes físicos:', err);
-      alert(err?.response?.data?.detail || 'Error aplicando auditoría física');
-    } finally {
-      setSavingFisico(false);
-    }
   };
 
   // Handlers Consumo y Etiqueta
@@ -1050,27 +1027,29 @@ function InventarioCavaContent() {
                     Auditoría e Inventario Físico de Cavas
                   </CardTitle>
                   <CardDescription>
-                    Compara el conteo físico real en casillero contra el stock teórico esperado y genera ajustes automáticos al Kardex.
+                    Compara el conteo físico con el inventario registrado para revisar diferencias.
                   </CardDescription>
                 </div>
                 <div className="flex items-center gap-2">
                   <Button variant="outline" size="sm" onClick={() => window.print()} className="gap-1.5">
                     <Printer className="h-4 w-4" /> Imprimir Hoja de Conteo
                   </Button>
-                  <Button size="sm" onClick={handleAplicarAuditoriaFisica} disabled={savingFisico || !hojaFisico.length} className="bg-amber-600 hover:bg-amber-700 text-white gap-1.5">
-                    <Save className="h-4 w-4" />
-                    {savingFisico ? 'Conciliando...' : 'Conciliar y Aplicar Ajustes'}
+                  <Button size="sm" onClick={() => navigate('/cava-socios/auditoria-ciega')} className="bg-amber-600 hover:bg-amber-700 text-white gap-1.5">
+                    <ClipboardCheck className="h-4 w-4" />
+                    Abrir auditoría ciega
                   </Button>
                 </div>
               </div>
             </CardHeader>
             <CardContent className="p-6 space-y-6">
-              {fisicoSuccess && (
-                <div className="p-4 rounded-xl bg-green-50 text-green-800 border border-green-200 flex items-center gap-2">
-                  <CheckCircle2 className="h-5 w-5 text-green-600 flex-shrink-0" />
-                  <span>{fisicoSuccess}</span>
-                </div>
-              )}
+              <div role="status" className="p-4 rounded-xl bg-amber-50 text-amber-900 border border-amber-200 flex items-start gap-2">
+                <AlertCircle className="h-5 w-5 flex-shrink-0" />
+                <p>
+                  Esta hoja es de revisión: los conteos y las observaciones no se guardan y se pierden al salir o actualizar.
+                  {' '}Los ajustes automáticos están deshabilitados. Las diferencias requieren investigación y aprobación operativa.
+                  {' '}Puedes imprimir la hoja o abrir la auditoría ciega para revisar diferencias sin modificar el inventario.
+                </p>
+              </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
@@ -1110,7 +1089,7 @@ function InventarioCavaContent() {
                       {hojaFisico.map((row) => {
                         const conteo = conteosFisicos[row.botella_id] || {};
                         const nivelFisico = conteo.encontrada ? (parseFloat(conteo.nivel_fisico_pct) || 0) : 0;
-                        const nivelTeorico = parseFloat(row.nivel_teorico_pct) || 100;
+                        const nivelTeorico = parseFloat(row.nivel_teorico_pct ?? 100);
                         const diffPct = nivelFisico - nivelTeorico;
                         const diffPz = (diffPct / 100.0).toFixed(2);
 

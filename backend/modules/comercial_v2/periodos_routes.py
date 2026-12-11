@@ -370,7 +370,9 @@ def _consultar_periodos_agregados(
     """Agrega exclusivamente los meses/años solicitados.
 
     No usa rangos continuos para selecciones discontinuas.
-    No incorpora el overlay del día operativo vigente.
+    Lee el KPI base persistido, nunca la vista Runtime con overlay.
+    No aplica un nuevo criterio de cierre operativo: ese corte pertenece
+    al contrato canonico compartido.
     """
     where_unidades = _unidades_runtime_where_sql(unidades)
     where_periodos = _periodos_where_sql(periodos, "k")
@@ -385,9 +387,11 @@ def _consultar_periodos_agregados(
         SUM(ISNULL(k.propinas_total, 0)) AS propinas_total,
         SUM(ISNULL(k.tickets_total, 0)) AS tickets_total,
         SUM(ISNULL(k.pax_total, 0)) AS pax_total
-    FROM vw_Comercial_KPIs_Diarios_v2_Runtime AS k
+    FROM dbo.Comercial_KPIs_Diarios_v2 AS k
     WHERE {where_unidades}
       AND {where_periodos}
+      AND ISNULL(k.activo, 1) = 1
+      AND ISNULL(k.es_demo, 0) = 0
     """
 
     query_unidades = f"""
@@ -403,9 +407,11 @@ def _consultar_periodos_agregados(
         SUM(ISNULL(k.propinas_total, 0)) AS propinas_total,
         SUM(ISNULL(k.tickets_total, 0)) AS tickets_total,
         SUM(ISNULL(k.pax_total, 0)) AS pax_total
-    FROM vw_Comercial_KPIs_Diarios_v2_Runtime AS k
+    FROM dbo.Comercial_KPIs_Diarios_v2 AS k
     WHERE {where_unidades}
       AND {where_periodos}
+      AND ISNULL(k.activo, 1) = 1
+      AND ISNULL(k.es_demo, 0) = 0
     GROUP BY k.unidad_negocio_pk
     ORDER BY ventas_total DESC
     """
@@ -465,7 +471,7 @@ async def obtener_periodos_agregados(
             "periodos_seleccionados": periodos,
             "overlay_dia_actual_incluido": False,
             "trazabilidad": {
-                "fuente": "vw_Comercial_KPIs_Diarios_v2_Runtime",
+                "fuente": "Comercial_KPIs_Diarios_v2",
                 "campo_temporal": "fecha_operacion",
                 "sql_vivo": False,
                 "mongodb": False,

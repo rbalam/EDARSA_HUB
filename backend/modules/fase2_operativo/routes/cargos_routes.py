@@ -50,6 +50,7 @@ from ..schemas.cargos_schemas import (
     ElegibilidadCargoResponse,
 )
 from ..db_utils import get_database
+from ..access import require_cargo_workflow_scope, get_cargos_query_scope
 
 # RBAC - Fase 2D
 from core.rbac.middleware import require_permission, require_explicit_permission
@@ -85,6 +86,24 @@ def _get_authenticated_cargos_actor(current_user: dict):
     return usuario_id, usuario_rol
 
 
+
+
+async def _require_cargo_object_scope(service, current_user, permission_code, *, cargo_id=None, responsabilidad_id=None):
+    """Valida referencias persistidas antes de exponer o modificar un objeto."""
+    if cargo_id is not None:
+        record = await service.cargos_repo.get_by_id(cargo_id)
+    elif responsabilidad_id is not None:
+        record = await service._obtener_responsabilidad(responsabilidad_id)
+    else:
+        record = None
+    if not record or not record.get("workflow_id"):
+        raise HTTPException(status_code=403, detail="No tiene alcance para este registro.")
+    workflow = await service.workflow_repo.get_by_id(record["workflow_id"])
+    if not workflow or str(workflow.get("id") or workflow.get("_id") or "") != str(record["workflow_id"]):
+        raise HTTPException(status_code=403, detail="No tiene alcance para este registro.")
+    await require_cargo_workflow_scope(current_user, permission_code, workflow, record)
+
+
 # ==================== CREACIÓN ====================
 
 @router.post(
@@ -100,10 +119,11 @@ async def crear_propuesta_cargo(
 ):
     """
     Crea una propuesta de cargo económico.
-    
+
     Requiere que la responsabilidad esté en estado APROBADO
     y no tenga controversia activa, exoneración, ni cargo previo.
     """
+    await _require_cargo_object_scope(service, current_user, "CARGOS_CREAR", responsabilidad_id=request.responsabilidad_id)
     try:
         usuario_id, usuario_rol = _get_authenticated_cargos_actor(current_user)
         resultado = await service.crear_propuesta_cargo(
@@ -136,11 +156,13 @@ async def listar_cargos(
     workflow_id: Optional[str] = Query(None, description="Filtrar por workflow"),
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=200),
-    current_user: dict = Depends(require_permission("CARGOS_VER")),
+    current_user: dict = Depends(require_explicit_permission("CARGOS_VER")),
     service: CargosService = Depends(get_cargos_service)
 ):
     """Lista cargos económicos con filtros opcionales."""
+    scope = await get_cargos_query_scope(current_user, "CARGOS_VER")
     resultado = await service.listar_cargos(
+        scope=scope,
         estatus=estatus,
         sucursal_id=sucursal_id,
         responsable_id=responsable_id,
@@ -161,11 +183,12 @@ async def listar_cargos(
     description="Lista cargos pendientes de autorización. Requiere permiso CARGOS_VER."
 )
 async def obtener_pendientes(
-    current_user: dict = Depends(require_permission("CARGOS_VER")),
+    current_user: dict = Depends(require_explicit_permission("CARGOS_VER")),
     service: CargosService = Depends(get_cargos_service)
 ):
     """Obtiene cargos pendientes de autorización."""
-    return await service.obtener_pendientes_autorizacion()
+    scope = await get_cargos_query_scope(current_user, "CARGOS_VER")
+    return await service.obtener_pendientes_autorizacion(scope=scope)
 
 
 @router.get(
@@ -175,11 +198,12 @@ async def obtener_pendientes(
     description="Lista cargos que han sido aplicados. Requiere permiso CARGOS_VER."
 )
 async def obtener_aplicados(
-    current_user: dict = Depends(require_permission("CARGOS_VER")),
+    current_user: dict = Depends(require_explicit_permission("CARGOS_VER")),
     service: CargosService = Depends(get_cargos_service)
 ):
     """Obtiene cargos aplicados."""
-    return await service.obtener_aplicados()
+    scope = await get_cargos_query_scope(current_user, "CARGOS_VER")
+    return await service.obtener_aplicados(scope=scope)
 
 
 @router.get(
@@ -189,11 +213,12 @@ async def obtener_aplicados(
     description="Obtiene métricas agregadas de cargos económicos. Requiere permiso CARGOS_VER."
 )
 async def obtener_metricas(
-    current_user: dict = Depends(require_permission("CARGOS_VER")),
+    current_user: dict = Depends(require_explicit_permission("CARGOS_VER")),
     service: CargosService = Depends(get_cargos_service)
 ):
     """Obtiene métricas agregadas de cargos."""
-    return await service.obtener_metricas()
+    scope = await get_cargos_query_scope(current_user, "CARGOS_VER")
+    return await service.obtener_metricas(scope=scope)
 
 
 @router.get(
@@ -204,18 +229,19 @@ async def obtener_metricas(
 )
 async def evaluar_elegibilidad(
     responsabilidad_id: str,
-    current_user: dict = Depends(require_permission("CARGOS_VER")),
+    current_user: dict = Depends(require_explicit_permission("CARGOS_VER")),
     service: CargosService = Depends(get_cargos_service)
 ):
     """
     Evalúa si una responsabilidad es elegible para generar cargo.
-    
+
     Criterios:
     - Estado APROBADO
     - Sin controversia activa
     - Sin exoneración
     - Sin cargo previo activo
     """
+    await _require_cargo_object_scope(service, current_user, "CARGOS_VER", responsabilidad_id=responsabilidad_id)
     return await service.evaluar_elegibilidad(responsabilidad_id)
 
 
@@ -227,10 +253,11 @@ async def evaluar_elegibilidad(
 )
 async def obtener_cargo(
     cargo_id: str,
-    current_user: dict = Depends(require_permission("CARGOS_VER")),
+    current_user: dict = Depends(require_explicit_permission("CARGOS_VER")),
     service: CargosService = Depends(get_cargos_service)
 ):
     """Obtiene un cargo por su ID."""
+    await _require_cargo_object_scope(service, current_user, "CARGOS_VER", cargo_id=cargo_id)
     try:
         return await service.obtener_cargo(cargo_id)
     except CargoNoEncontradoError as e:
@@ -245,10 +272,11 @@ async def obtener_cargo(
 )
 async def obtener_log_cargo(
     cargo_id: str,
-    current_user: dict = Depends(require_permission("CARGOS_VER")),
+    current_user: dict = Depends(require_explicit_permission("CARGOS_VER")),
     service: CargosService = Depends(get_cargos_service)
 ):
     """Obtiene el historial de log de un cargo."""
+    await _require_cargo_object_scope(service, current_user, "CARGOS_VER", cargo_id=cargo_id)
     try:
         return await service.obtener_log_cargo(cargo_id)
     except CargoNoEncontradoError as e:
@@ -271,12 +299,13 @@ async def autorizar_cargo(
 ):
     """
     Autoriza un cargo pendiente.
-    
+
     Validaciones:
     - Cargo debe estar en estado PENDIENTE
     - Usuario debe tener rol suficiente según monto
     - Requiere permiso CARGOS_AUTORIZAR
     """
+    await _require_cargo_object_scope(service, current_user, "CARGOS_AUTORIZAR", cargo_id=cargo_id)
     try:
         usuario_id, usuario_rol = _get_authenticated_cargos_actor(current_user)
         return await service.autorizar_cargo(
@@ -308,11 +337,12 @@ async def aplicar_cargo(
 ):
     """
     Aplica formalmente un cargo autorizado.
-    
+
     Este es el punto de no retorno. El cargo queda registrado
     para integración con nómina/ERP.
     Requiere permiso CARGOS_APLICAR.
     """
+    await _require_cargo_object_scope(service, current_user, "CARGOS_APLICAR", cargo_id=cargo_id)
     try:
         usuario_id, usuario_rol = _get_authenticated_cargos_actor(current_user)
         return await service.aplicar_cargo(
@@ -344,10 +374,11 @@ async def rechazar_cargo(
 ):
     """
     Rechaza un cargo pendiente.
-    
+
     El cargo no procedía según la evaluación.
     Requiere permiso CARGOS_RECHAZAR.
     """
+    await _require_cargo_object_scope(service, current_user, "CARGOS_RECHAZAR", cargo_id=cargo_id)
     try:
         usuario_id, usuario_rol = _get_authenticated_cargos_actor(current_user)
         return await service.rechazar_cargo(
@@ -379,12 +410,13 @@ async def revertir_cargo(
 ):
     """
     Revierte un cargo ya aplicado.
-    
+
     Operación crítica que requiere:
     - Motivo detallado (mínimo 20 caracteres)
     - Rol GERENTE_OPS o superior
     - Permiso CARGOS_REVERTIR
     """
+    await _require_cargo_object_scope(service, current_user, "CARGOS_REVERTIR", cargo_id=cargo_id)
     try:
         usuario_id, usuario_rol = _get_authenticated_cargos_actor(current_user)
         return await service.revertir_cargo(
@@ -416,10 +448,11 @@ async def cancelar_cargo(
 ):
     """
     Cancela un cargo antes de ser aplicado.
-    
+
     Solo válido para cargos en estado PENDIENTE o AUTORIZADO.
     Requiere permiso CARGOS_CANCELAR.
     """
+    await _require_cargo_object_scope(service, current_user, "CARGOS_CANCELAR", cargo_id=cargo_id)
     try:
         usuario_id, usuario_rol = _get_authenticated_cargos_actor(current_user)
         return await service.cancelar_cargo(

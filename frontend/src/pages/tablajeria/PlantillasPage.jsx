@@ -17,7 +17,125 @@ import {
 import api from '@/lib/api';
 import { toast } from 'sonner';
 
-export default function PlantillasPage() {
+
+function PlantillaNueva({ done, cancel }) {
+  const [empresas, setEmpresas] = useState([]);
+  const [unidades, setUnidades] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [v, setV] = useState({empresa_id:'',unidad_negocio_pk:'',codigo_plantilla:'',nombre_plantilla:'',insumo_base_codigo:'',insumo_base_nombre:'',cantidad_base_estandar:''});
+  const fresh = () => ({producto_derivado_codigo:'',producto_derivado_nombre:'',tipo_derivado:'PRINCIPAL',cantidad_esperada:'',modo_costo:'PROPORCIONAL',costo_fijo_unitario:''});
+  const [rows, setRows] = useState([fresh()]);
+  useEffect(() => {
+    let active = true;
+    Promise.all([api.get('/empresas'),api.get('/unidades-negocio')]).then(([e,u]) => {
+      if (!active) return;
+      const companies = e.data?.empresas || e.data;
+      const units = u.data?.unidades || u.data;
+      setEmpresas(Array.isArray(companies)?companies:[]);
+      setUnidades(Array.isArray(units)?units:[]);
+    }).catch(() => toast.error('No se pudo cargar el contexto de empresas y unidades'));
+    return () => { active = false; };
+  }, []);
+  const update = (name,val) => setV(old => ({...old,[name]:val}));
+  const updateRow = (idx,name,val) => setRows(old => old.map((x,i) => i===idx?{...x,[name]:val}:x));
+  const kg = x => Math.round(Number(x)*1000);
+  const base = kg(v.cantidad_base_estandar);
+  const total = rows.reduce((sum,x) => sum+(Number.isFinite(kg(x.cantidad_esperada))?kg(x.cantidad_esperada):0),0);
+  const balanced = Number.isFinite(base)&&base>0&&total===base;
+  const input = (label,key,more={}) => <label className="block text-sm font-medium" key={key}>{label}<Input required aria-label={label} value={v[key]} onChange={e=>update(key,e.target.value)} {...more}/></label>;
+  const save = async e => {
+    e.preventDefault();
+    if (!v.empresa_id || !balanced) { toast.error('Seleccione empresa y cuadre kilos'); return; }
+    const used=new Set(),baseCode=v.insumo_base_codigo.trim().toUpperCase();
+    for (const r of rows) {
+      const code=r.producto_derivado_codigo.trim().toUpperCase();
+      if (!code || !r.producto_derivado_nombre.trim() || !Number.isFinite(Number(r.cantidad_esperada)) || Number(r.cantidad_esperada)<=0
+          || code===baseCode || used.has(code)) {toast.error('Revise códigos únicos y cantidades positivas');return;}
+      used.add(code);
+      if (r.modo_costo==='FIJO' && (r.costo_fijo_unitario==='' || Number(r.costo_fijo_unitario)<0 || !Number.isFinite(Number(r.costo_fijo_unitario)))) {
+        toast.error('El costo fijo requiere importe unitario válido');return;
+      }
+      if (r.tipo_derivado==='MERMA' && r.modo_costo!=='CERO') {toast.error('Merma debe usar costo cero');return;}
+    }
+    setBusy(true);
+    try {
+      const detalles=rows.map((r,i)=>({
+        producto_derivado_codigo:r.producto_derivado_codigo.trim(),
+        producto_derivado_nombre:r.producto_derivado_nombre.trim(),
+        cantidad_esperada:Number(r.cantidad_esperada),
+        tipo_derivado:r.tipo_derivado,unidad_derivado_codigo:'KG',orden_visual:i,
+        costo_fijo:r.modo_costo==='FIJO',
+        costo_fijo_unitario:r.modo_costo==='FIJO'?Number(r.costo_fijo_unitario):null,
+        prorratea_costo:r.modo_costo==='PROPORCIONAL',
+        es_merma:r.tipo_derivado==='MERMA',es_inventariable:r.tipo_derivado!=='MERMA'
+      }));
+      await api.post('/tablajeria/plantillas',{...v,unidad_negocio_pk:v.unidad_negocio_pk||null,
+        unidad_base_codigo:'KG',cantidad_base_estandar:Number(v.cantidad_base_estandar),regla_costeo:'PROPORCIONAL',detalles});
+      toast.success('Plantilla guardada en borrador');
+      done();
+    } catch(error) {toast.error(error.response?.data?.detail||'Error al guardar plantilla');}
+    finally {setBusy(false);}
+  };
+  return <Card data-testid="tablajeria-plantilla-editor"><CardHeader><CardTitle>Capturar plantilla base → derivados</CardTitle></CardHeader><CardContent>
+    <form className="space-y-4" onSubmit={save}>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <label className="text-sm font-medium">Empresa
+          <select required className="w-full border rounded p-2" value={v.empresa_id} onChange={e=>update('empresa_id',e.target.value)}>
+            <option value="">Seleccionar empresa</option>
+            {empresas.map(e=><option key={e.EmpresaID||e.id} value={e.EmpresaID||e.id}>{e.NombreComercial||e.nombre||e.Nombre}</option>)}
+          </select>
+        </label>
+        <label className="text-sm font-medium">Unidad de negocio
+          <select className="w-full border rounded p-2" value={v.unidad_negocio_pk} onChange={e=>update('unidad_negocio_pk',e.target.value)}>
+            <option value="">Seleccionar unidad</option>
+            {unidades.map(u=><option key={u.unidad_negocio_pk||u.id} value={u.unidad_negocio_pk||u.id}>{u.unidad_negocio_nombre||u.nombre||u.codigo}</option>)}
+          </select>
+        </label>
+        {input('Código de plantilla','codigo_plantilla')}
+        {input('Nombre de plantilla','nombre_plantilla')}
+        {input('Código de insumo base','insumo_base_codigo')}
+        {input('Nombre de insumo base','insumo_base_nombre')}
+        {input('Insumo base (kg)','cantidad_base_estandar',{type:'number',min:'0.001',step:'0.001'})}
+      </div>
+      <h3 className="font-semibold">Derivados, merma y costo</h3>
+      {rows.map((r,i)=><fieldset className="border rounded p-3 space-y-2" key={i}>
+        <legend className="font-medium">Derivado {i+1}</legend>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+          <label className="text-sm">Código<Input required value={r.producto_derivado_codigo} onChange={e=>updateRow(i,'producto_derivado_codigo',e.target.value)}/></label>
+          <label className="text-sm">Nombre<Input required value={r.producto_derivado_nombre} onChange={e=>updateRow(i,'producto_derivado_nombre',e.target.value)}/></label>
+          <label className="text-sm">Peso (kg)<Input required type="number" min="0.001" step="0.001" value={r.cantidad_esperada} onChange={e=>updateRow(i,'cantidad_esperada',e.target.value)}/></label>
+          <label className="text-sm">Tipo
+            <select className="w-full border rounded p-2" value={r.tipo_derivado} onChange={e=>setRows(old=>old.map((x,n)=>n===i?{...x,tipo_derivado:e.target.value,modo_costo:e.target.value==='MERMA'?'CERO':x.modo_costo}:x))}>
+              <option value="PRINCIPAL">Principal</option><option value="SUBPRODUCTO">Subproducto</option><option value="MERMA">Merma</option>
+            </select>
+          </label>
+          <label className="text-sm">Regla de costo
+            <select className="w-full border rounded p-2" value={r.modo_costo} onChange={e=>updateRow(i,'modo_costo',e.target.value)}>
+              <option value="PROPORCIONAL">Proporcional por kg</option><option value="FIJO">Fijo por kg, sin prorrateo</option><option value="CERO">Cero, sin prorrateo</option>
+            </select>
+          </label>
+          {r.modo_costo==='FIJO'&&<label className="text-sm">Costo fijo unitario
+            <Input type="number" required min="0" step="0.01" value={r.costo_fijo_unitario} onChange={e=>updateRow(i,'costo_fijo_unitario',e.target.value)}/>
+          </label>}
+        </div>
+        {rows.length>1&&<Button type="button" variant="outline" onClick={()=>setRows(old=>old.filter((_,n)=>n!==i))}>Quitar derivado</Button>}
+      </fieldset>)}
+      <Button type="button" variant="outline" onClick={()=>setRows(old=>[...old,fresh()])}>Agregar derivado / merma</Button>
+      <p role="status" className={balanced?'text-green-700':'text-amber-700'}>Balance: {Number(v.cantidad_base_estandar||0).toFixed(3)} kg de origen; {(total/1000).toFixed(3)} kg de derivados y merma; diferencia {((Number.isFinite(base)?base:0)-total)/1000} kg.</p>
+      <div className="flex gap-2"><Button type="submit" disabled={busy||!balanced}>{busy?'Guardando...':'Guardar plantilla'}</Button><Button type="button" variant="outline" onClick={cancel}>Cancelar</Button></div>
+    </form>
+  </CardContent></Card>;
+}
+export default function TablajeriaPlantillasRoot() {
+  const [editing,setEditing]=useState(false);
+  const [version,setVersion]=useState(0);
+  return <div className="space-y-3">
+    <div className="flex justify-end p-2"><Button onClick={()=>setEditing(b=>!b)}>{editing?'Cerrar captura':'Nueva plantilla'}</Button></div>
+    {editing&&<PlantillaNueva done={()=>{setEditing(false);setVersion(v=>v+1);}} cancel={()=>setEditing(false)}/>}
+    <PlantillasPage key={version}/>
+  </div>;
+}
+function PlantillasPage() {
   const [plantillas, setPlantillas] = useState([]);
   const [loading, setLoading] = useState(true);
   const [total, setTotal] = useState(0);

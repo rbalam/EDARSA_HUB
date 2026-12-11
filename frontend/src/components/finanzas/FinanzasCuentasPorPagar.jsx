@@ -100,6 +100,8 @@ export default function FinanzasCuentasPorPagar({
   onTogglePagoProveedor,
   formatCurrency,
   reagruparCxPPorProveedores,
+  consultationOnly = false,
+  onIrADecisionPago = null,
   // FASE 1 CxP: Prop para ocultar filtro Sucursal visualmente
   // La lógica interna de sucursal_id se mantiene para compatibilidad legacy
   hideSucursalFilter = false
@@ -185,38 +187,95 @@ export default function FinanzasCuentasPorPagar({
     );
   }, [proveedoresExtraidos, cxpProveedores, cxpBusquedaProveedor]);
 
-  // Memoizar cálculo de totales
+  // Totales: prioriza fuente autoritativa del backend (cxpData.totales) con fallback consistente
   const totales = useMemo(() => {
-    if (!cxpData?.proveedores) return { total_saldo: 0, total_importe: 0, total_a_pagar: 0, facturas_marcadas: 0, total_vencidas: 0 };
-    
+    const empty = {
+      total_saldo: 0,
+      total_importe: 0,
+      total_pagado: 0,
+      total_a_pagar: 0,
+      facturas_marcadas: 0,
+      total_vencidas: 0,
+      total_facturas: 0,
+      total_proveedores: 0,
+      facturas_con_pago_parcial: 0,
+    };
+    if (!cxpData?.proveedores) return empty;
+
     let total_saldo = 0;
     let total_importe = 0;
+    let total_pagado = 0;
     let total_a_pagar = 0;
     let facturas_marcadas = 0;
     let total_vencidas = 0;
-    
+    let total_facturas = 0;
+    let facturas_con_pago_parcial = 0;
+    const uniqueProveedores = new Set();
+
     cxpData.proveedores.forEach(proveedorOCategoria => {
       (proveedorOCategoria.facturas || []).forEach(factura => {
         const saldo = parseFloat(factura.saldo) || 0;
-        const importe = parseFloat(factura.importe_original || factura.importe_total) || 0;
-        
+        const importe = parseFloat(factura.importe_original ?? factura.importe_total) || 0;
+        const pagado = parseFloat(factura.monto_pagado) || 0;
+
+        total_facturas += 1;
         total_saldo += saldo;
         total_importe += importe;
-        
+        total_pagado += pagado;
+        if (pagado > 0 && saldo > 0) {
+          facturas_con_pago_parcial += 1;
+        }
+        const provKey = String(factura.proveedor_id || factura.proveedor_nombre || '').trim().toLowerCase();
+        if (provKey) uniqueProveedores.add(provKey);
+
         if (factura.decision_pago === true) {
           const importeAPagar = parseFloat(factura.importe_a_pagar) || saldo;
           total_a_pagar += importeAPagar;
           facturas_marcadas += 1;
         }
-        
-        if (parseInt(factura.dias_vencida) > 0) {
+
+        if (parseInt(factura.dias_vencida, 10) > 0) {
           total_vencidas += 1;
         }
       });
     });
-    
-    return { total_saldo, total_importe, total_a_pagar, facturas_marcadas, total_vencidas };
-  }, [cxpData?.proveedores]);
+
+    const backendTotales = cxpData?.totales || {};
+    return {
+      total_saldo: backendTotales.total_saldo ?? total_saldo,
+      total_importe: backendTotales.total_importe ?? total_importe,
+      total_pagado: backendTotales.total_pagado ?? total_pagado,
+      total_a_pagar: backendTotales.total_a_pagar ?? total_a_pagar,
+      facturas_marcadas: backendTotales.facturas_con_decision ?? facturas_marcadas,
+      total_vencidas: backendTotales.cantidad_vencidas ?? total_vencidas,
+      total_facturas: backendTotales.total_facturas ?? backendTotales.cantidad_facturas ?? total_facturas,
+      total_proveedores: backendTotales.total_proveedores ?? uniqueProveedores.size,
+      facturas_con_pago_parcial: backendTotales.facturas_con_pago_parcial ?? facturas_con_pago_parcial,
+    };
+  }, [cxpData]);
+
+  const ultimaSincronizacion =
+    cxpResumen?.resumen?.ultima_sincronizacion ||
+    cxpResumen?.ultima_sincronizacion ||
+    cxpData?.totales?.ultima_sincronizacion ||
+    cxpData?.ultima_sincronizacion ||
+    null;
+
+  const [facturaDetalle, setFacturaDetalle] = useState(null);
+
+  const formatEstadoFiscal = (estado) => {
+    const labels = {
+      SIN_CFDI_VINCULADO: 'Sin CFDI',
+      CFDI_VINCULADO: 'CFDI vinculado',
+      DESCARGADO_XML: 'XML recibido',
+      DESCARGADO_XML_PDF: 'XML + PDF',
+      CONCILIADO: 'Conciliado',
+      CANCELADO_SAT: 'Cancelado SAT',
+      XML_INVALIDO: 'XML inválido',
+      DIFERENCIAS: 'Con diferencias',
+    };
+    return labels[estado] ?? (estado || 'Sin CFDI');
+  };
   
   const antiguedad = cxpResumen?.antiguedad || {};
 
@@ -338,6 +397,7 @@ export default function FinanzasCuentasPorPagar({
         <table className="w-full text-xs">
           <thead className="bg-zinc-50">
             <tr>
+              <th className="text-left p-2 font-medium text-zinc-600">Unidad / Empresa</th>
               <th className="text-left p-2 font-medium text-zinc-600">Folio Entrada</th>
               <th className="text-left p-2 font-medium text-zinc-600">Folio Factura</th>
               <th className="text-center p-2 font-medium text-zinc-600">F. Entrada</th>
@@ -345,9 +405,11 @@ export default function FinanzasCuentasPorPagar({
               <th className="text-center p-2 font-medium text-zinc-600">Días Venc.</th>
               <th className="text-left p-2 font-medium text-zinc-600">Referencia</th>
               <th className="text-right p-2 font-medium text-zinc-600">Importe</th>
+              <th className="text-right p-2 font-medium text-zinc-600">Pagado</th>
               <th className="text-right p-2 font-medium text-zinc-600">Saldo</th>
+              <th className="text-center p-2 font-medium text-zinc-600">Estado</th>
               <th 
-                className={`text-center p-2 font-medium cursor-pointer select-none transition-colors rounded ${
+                className={`text-center p-2 font-medium cursor-pointer select-none transition-colors rounded ${consultationOnly ? 'hidden' : ''} ${
                   todasMarcadas 
                     ? 'bg-green-100 text-green-700 hover:bg-green-200' 
                     : algunaMarcada 
@@ -364,23 +426,32 @@ export default function FinanzasCuentasPorPagar({
                 Pagar
                 {todasMarcadas && <CheckCircle2 className="h-3 w-3 inline ml-1" />}
               </th>
-              <th className="text-right p-2 font-medium text-zinc-600">Importe a Pagar</th>
-              <th className="text-center p-2 font-medium text-zinc-600">Docs</th>
+              <th className={`text-right p-2 font-medium text-zinc-600 ${consultationOnly ? 'hidden' : ''}`}>Importe a Pagar</th>
+              <th className="text-center p-2 font-medium text-zinc-600">Detalle</th>
             </tr>
           </thead>
           <tbody>
             {proveedor.facturas.map((factura, idx) => {
               const facturaKey = getFacturaId(factura);
               const saldoFactura = getFacturaSaldo(factura);
+              const montoPagado = parseFloat(factura.monto_pagado) || 0;
               const importeAPagar = getFacturaImporteAPagar(factura);
               const editorPagoAbierto = Boolean(pagoParcialOpen[facturaKey]);
               const estadoAutorizacion = factura.estado_autorizacion_pago || (
                 factura.decision_pago ? 'PENDIENTE_AUTORIZACION' : 'SIN_DECISION'
               );
               const estadoLabel = formatEstadoAutorizacion(estadoAutorizacion);
+              const estadoFinanciero = factura.estado_financiero || (factura.dias_vencida > 0 ? 'VENCIDA' : 'VIGENTE');
+              const estadoFiscal = factura.estado_fiscal || 'SIN_CFDI_VINCULADO';
 
               return (
               <tr key={facturaKey || idx} className={`border-b hover:bg-zinc-50 ${factura.dias_vencida > 0 ? 'bg-red-50' : ''}`}>
+                <td className="p-2 text-zinc-700">
+                  <div className="font-medium leading-tight">{factura.sucursal_nombre || proveedor.sucursal || '-'}</div>
+                  {factura.empresa_nombre && factura.empresa_nombre !== factura.sucursal_nombre && (
+                    <div className="text-[10px] text-zinc-500">{factura.empresa_nombre}</div>
+                  )}
+                </td>
                 <td className="p-2 font-mono text-zinc-700">{factura.folio_entrada || '-'}</td>
                 <td className="p-2 font-mono text-zinc-700">{factura.folio_factura || '-'}</td>
                 <td className="p-2 text-center text-zinc-600">{factura.fecha_entrada?.split('T')[0] || '-'}</td>
@@ -394,8 +465,39 @@ export default function FinanzasCuentasPorPagar({
                   {factura.referencia || factura.observaciones || '-'}
                 </td>
                 <td className="p-2 text-right font-mono">{formatCurrency(factura.importe_original || factura.importe_total || 0)}</td>
-                <td className="p-2 text-right font-mono font-bold">{formatCurrency(factura.saldo)}</td>
+                <td className="p-2 text-right font-mono text-zinc-600">
+                  {montoPagado > 0 ? (
+                    <span className="text-blue-700 font-medium" title="Pago parcial aplicado">
+                      {formatCurrency(montoPagado)}
+                    </span>
+                  ) : '-'}
+                </td>
+                <td className="p-2 text-right font-mono font-bold">
+                  <div>{formatCurrency(factura.saldo)}</div>
+                  {factura.moneda && (
+                    <div className="text-[10px] font-normal text-zinc-400">{factura.moneda}</div>
+                  )}
+                </td>
                 <td className="p-2 text-center">
+                  <div className="flex flex-col items-center gap-0.5">
+                    <span className={`inline-flex rounded border px-1.5 py-0.5 text-[10px] leading-none font-medium ${
+                      estadoFinanciero === 'VENCIDA'
+                        ? 'bg-red-50 text-red-700 border-red-200'
+                        : 'bg-green-50 text-green-700 border-green-200'
+                    }`}>
+                      {estadoFinanciero === 'VENCIDA' ? 'Vencida' : 'Vigente'}
+                    </span>
+                    <span className="inline-flex rounded border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 text-[10px] leading-none text-zinc-600">
+                      Fiscal: {formatEstadoFiscal(estadoFiscal)}
+                    </span>
+                    {consultationOnly && estadoLabel && (
+                      <span className={`inline-flex rounded border px-1.5 py-0.5 text-[10px] leading-none ${getEstadoPagoClass(estadoAutorizacion)}`}>
+                        {estadoLabel}
+                      </span>
+                    )}
+                  </div>
+                </td>
+                <td className={`p-2 text-center ${consultationOnly ? 'hidden' : ''}`}>
                   <button
                     type="button"
                     onClick={(e) => { e.stopPropagation(); handlePagoToggleClick(factura); }}
@@ -414,7 +516,7 @@ export default function FinanzasCuentasPorPagar({
                     ) : null}
                   </button>
                 </td>
-                <td className="p-2 text-right font-mono">
+                <td className={`p-2 text-right font-mono ${consultationOnly ? 'hidden' : ''}`}>
                   {editorPagoAbierto ? (
                     <div className="min-w-[190px] space-y-1">
                       <div className="flex items-center justify-end gap-1">
@@ -513,29 +615,43 @@ export default function FinanzasCuentasPorPagar({
                     </div>
                   ) : '-'}
                 </td>
-                <td className="p-2">
-                  <div className="flex items-center justify-center gap-1">
-                    <button className="p-1 hover:bg-zinc-200 rounded" title="PDF Factura">
-                      <FileText className="h-4 w-4 text-red-500" />
-                    </button>
-                    <button className="p-1 hover:bg-zinc-200 rounded" title="XML">
-                      <File className="h-4 w-4 text-green-600" />
-                    </button>
-                    <button className="p-1 hover:bg-zinc-200 rounded" title="Entrada Sistema">
-                      <FileSpreadsheet className="h-4 w-4 text-blue-500" />
-                    </button>
-                  </div>
+                <td className="p-2 text-center">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setFacturaDetalle({
+                        ...factura,
+                        proveedor_nombre: factura.proveedor_nombre || proveedor.proveedor_nombre,
+                        proveedor_rfc: factura.proveedor_rfc || proveedor.proveedor_rfc,
+                        sucursal_nombre: factura.sucursal_nombre || proveedor.sucursal,
+                      });
+                    }}
+                    className="inline-flex items-center gap-1 rounded border border-zinc-200 bg-white px-2 py-1 text-[11px] text-zinc-700 hover:bg-zinc-100"
+                    title="Ver detalle documental y fiscal"
+                    data-testid={`cxp-ver-detalle-${facturaKey || idx}`}
+                  >
+                    <FileText className="h-3.5 w-3.5 text-blue-600" />
+                    Detalle
+                  </button>
                 </td>
               </tr>
               );
             })}
             {/* Subtotal del proveedor */}
             <tr className="bg-zinc-200 font-bold">
-              <td colSpan={6} className="p-2 text-right text-xs">SUBTOTAL {proveedor.proveedor_nombre}:</td>
+              <td colSpan={7} className="p-2 text-right text-xs">SUBTOTAL {proveedor.proveedor_nombre}:</td>
               <td className="p-2 text-right font-mono">{formatCurrency(proveedor.subtotal_importe)}</td>
+              <td className="p-2 text-right font-mono text-blue-700">
+                {formatCurrency(
+                  proveedor.subtotal_pagado ??
+                  proveedor.facturas.reduce((sum, f) => sum + (parseFloat(f.monto_pagado) || 0), 0)
+                )}
+              </td>
               <td className="p-2 text-right font-mono">{formatCurrency(proveedor.subtotal_saldo)}</td>
               <td className="p-2"></td>
-              <td className="p-2 text-right font-mono text-green-700">{formatCurrency(proveedor.facturas.reduce((sum, f) => sum + (f.decision_pago ? (parseFloat(f.importe_a_pagar) || parseFloat(f.saldo) || 0) : 0), 0))}</td>
+              <td className={`p-2 ${consultationOnly ? 'hidden' : ''}`}></td>
+              <td className={`p-2 text-right font-mono text-green-700 ${consultationOnly ? 'hidden' : ''}`}>{formatCurrency(proveedor.facturas.reduce((sum, f) => sum + (f.decision_pago ? (parseFloat(f.importe_a_pagar) || parseFloat(f.saldo) || 0) : 0), 0))}</td>
               <td className="p-2"></td>
             </tr>
           </tbody>
@@ -580,6 +696,28 @@ export default function FinanzasCuentasPorPagar({
 
   return (
     <div className="space-y-4" data-testid="cxp-container">
+      {consultationOnly && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-blue-100 bg-blue-50/70 px-4 py-2.5 text-xs text-blue-900" data-testid="cxp-consulta-banner">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="font-semibold">Consulta de Cuentas por Pagar (Solo lectura · SQL EDARSAHUB)</span>
+            {ultimaSincronizacion && (
+              <span className="text-blue-700">Última sincronización: {ultimaSincronizacion}</span>
+            )}
+          </div>
+          {typeof onIrADecisionPago === 'function' && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onIrADecisionPago}
+              className="h-7 bg-white text-xs text-blue-700 border-blue-200 hover:bg-blue-100"
+              data-testid="cxp-ir-decision-pago-btn"
+            >
+              Ir a Decisión de Pago
+            </Button>
+          )}
+        </div>
+      )}
       {/* Filtros - FASE 3.2: Unidad de Negocio */}
       <Card>
         <CardContent className="p-4">
@@ -705,23 +843,25 @@ export default function FinanzasCuentasPorPagar({
                 />
                 Solo vencidas
               </label>
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={cxpSoloDecision}
-                  onChange={(e) => onSoloDecisionChange(e.target.checked)}
-                  className="rounded"
-                  data-testid="cxp-solo-decision"
-                />
-                Con decisión
-              </label>
+              {!consultationOnly && (
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={cxpSoloDecision}
+                    onChange={(e) => onSoloDecisionChange(e.target.checked)}
+                    className="rounded"
+                    data-testid="cxp-solo-decision"
+                  />
+                  Con decisión
+                </label>
+              )}
             </div>
             <div className="flex gap-2">
               <Button onClick={onFiltrar} disabled={loading} className="flex-1" data-testid="cxp-filtrar-btn">
                 <RefreshCw className={`h-4 w-4 mr-1 ${loading ? 'animate-spin' : ''}`} />
                 Filtrar
               </Button>
-              <Button variant="outline" onClick={onExportarCSV} data-testid="cxp-exportar-btn">
+              <Button variant="outline" onClick={onExportarCSV} aria-label="Exportar cuentas por pagar a CSV" data-testid="cxp-exportar-btn">
                 <Download className="h-4 w-4" />
               </Button>
             </div>
@@ -730,7 +870,7 @@ export default function FinanzasCuentasPorPagar({
       </Card>
       
       {/* Acciones Masivas */}
-      {(cxpData?.proveedores || []).length > 0 && (
+      {!consultationOnly && (cxpData?.proveedores || []).length > 0 && (
         <div className="flex items-center justify-between bg-zinc-100 rounded-lg p-3" data-testid="cxp-acciones-masivas">
           <div className="flex items-center gap-4 text-sm">
             <span className="text-zinc-600">
@@ -1029,17 +1169,125 @@ export default function FinanzasCuentasPorPagar({
                   <p className="text-xl font-bold">{formatCurrency(totales.total_importe)}</p>
                 </div>
                 <div>
-                  <p className="text-xs text-zinc-400">Total Saldo</p>
+                  <p className="text-xs text-zinc-400">Total Pagado</p>
+                  <p className="text-xl font-bold text-blue-300">{formatCurrency(totales.total_pagado)}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-zinc-400">Saldo Insoluto</p>
                   <p className="text-xl font-bold">{formatCurrency(totales.total_saldo)}</p>
                 </div>
-                <div className="bg-green-600 rounded-lg px-4 py-2">
-                  <p className="text-xs text-green-200">TOTAL A PAGAR</p>
-                  <p className="text-2xl font-bold">{formatCurrency(totales.total_a_pagar)}</p>
-                </div>
+                {!consultationOnly && (
+                  <div className="bg-green-600 rounded-lg px-4 py-2">
+                    <p className="text-xs text-green-200">TOTAL A PAGAR</p>
+                    <p className="text-2xl font-bold">{formatCurrency(totales.total_a_pagar)}</p>
+                  </div>
+                )}
               </div>
             </div>
           </CardContent>
         </Card>
+      )}
+
+      {/* Detalle documental de solo lectura */}
+      {facturaDetalle && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Detalle documental de cuenta por pagar"
+          data-testid="cxp-detalle-modal"
+          onClick={() => setFacturaDetalle(null)}
+        >
+          <div
+            className="w-full max-w-xl rounded-xl bg-white p-6 shadow-xl border space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between border-b pb-3">
+              <div>
+                <h3 className="text-base font-bold text-zinc-900">Detalle Documental CxP</h3>
+                <p className="text-xs text-zinc-500">
+                  {facturaDetalle.proveedor_nombre || 'Proveedor'} {facturaDetalle.proveedor_rfc ? `· ${facturaDetalle.proveedor_rfc}` : ''}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setFacturaDetalle(null)}
+                aria-label="Cerrar detalle documental"
+                className="rounded p-1 text-zinc-500 hover:bg-zinc-100"
+                data-testid="cxp-detalle-cerrar-btn"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div>
+                <p className="text-zinc-500">Empresa / Unidad</p>
+                <p className="font-medium text-zinc-800">
+                  {facturaDetalle.empresa_nombre || facturaDetalle.sucursal_nombre || '-'}
+                  {facturaDetalle.sucursal_nombre && facturaDetalle.empresa_nombre && facturaDetalle.empresa_nombre !== facturaDetalle.sucursal_nombre
+                    ? ` · ${facturaDetalle.sucursal_nombre}`
+                    : ''}
+                </p>
+              </div>
+              <div>
+                <p className="text-zinc-500">Fuente canónica</p>
+                <p className="font-medium text-zinc-800">{facturaDetalle.fuente || 'EDARSAHUB SQL'}</p>
+              </div>
+              <div>
+                <p className="text-zinc-500">Folio Entrada</p>
+                <p className="font-mono text-zinc-800">{facturaDetalle.folio_entrada || '-'}</p>
+              </div>
+              <div>
+                <p className="text-zinc-500">Folio Factura</p>
+                <p className="font-mono text-zinc-800">{facturaDetalle.folio_factura || '-'}</p>
+              </div>
+              <div>
+                <p className="text-zinc-500">Fecha Entrada / Vencimiento</p>
+                <p className="text-zinc-800">
+                  {facturaDetalle.fecha_entrada?.split('T')[0] || '-'} · {facturaDetalle.fecha_vencimiento || '-'}
+                </p>
+              </div>
+              <div>
+                <p className="text-zinc-500">Días vencidos</p>
+                <p className={`font-bold ${facturaDetalle.dias_vencida > 0 ? 'text-red-600' : 'text-green-600'}`}>
+                  {facturaDetalle.dias_vencida > 0 ? `${facturaDetalle.dias_vencida} días` : 'Al corriente'}
+                </p>
+              </div>
+              <div>
+                <p className="text-zinc-500">Importe Original ({facturaDetalle.moneda || 'MXN'})</p>
+                <p className="font-mono font-medium text-zinc-800">{formatCurrency(facturaDetalle.importe_original || facturaDetalle.importe_total || 0)}</p>
+              </div>
+              <div>
+                <p className="text-zinc-500">Monto Pagado (Parcial)</p>
+                <p className="font-mono font-medium text-blue-700">{formatCurrency(facturaDetalle.monto_pagado || 0)}</p>
+              </div>
+              <div>
+                <p className="text-zinc-500">Saldo Insoluto</p>
+                <p className="font-mono font-bold text-zinc-900">{formatCurrency(facturaDetalle.saldo || 0)}</p>
+              </div>
+              <div>
+                <p className="text-zinc-500">Referencia</p>
+                <p className="text-zinc-800">{facturaDetalle.referencia || '-'}</p>
+              </div>
+              <div>
+                <p className="text-zinc-500">Estado Financiero / Autorización</p>
+                <p className="font-medium text-zinc-800">
+                  {facturaDetalle.estado_financiero || (facturaDetalle.dias_vencida > 0 ? 'VENCIDA' : 'VIGENTE')}
+                  {facturaDetalle.estado_autorizacion_pago && facturaDetalle.estado_autorizacion_pago !== 'SIN_DECISION'
+                    ? ` · ${formatEstadoAutorizacion(facturaDetalle.estado_autorizacion_pago)}`
+                    : ''}
+                </p>
+              </div>
+              <div>
+                <p className="text-zinc-500">Estado Fiscal (CFDI)</p>
+                <p className="font-medium text-zinc-800">
+                  {formatEstadoFiscal(facturaDetalle.estado_fiscal || 'SIN_CFDI_VINCULADO')}
+                  {facturaDetalle.cfdi_uuid ? ` · ${facturaDetalle.cfdi_uuid}` : ''}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

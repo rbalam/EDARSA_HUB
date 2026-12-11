@@ -192,6 +192,12 @@ export async function completarTarea(tareaId) {
   });
 }
 
+export async function marcarTareaEnProgreso(tareaId) {
+  return apiRequest(`${API_V2}/tareas/${tareaId}/en-progreso`, {
+    method: 'PATCH',
+  });
+}
+
 export async function getHistorialTarea(tareaId) {
   return apiRequest(`${API_V2}/tareas/${tareaId}/historial`);
 }
@@ -205,13 +211,20 @@ export async function getJustificaciones(params = {}) {
   if (params.workflow_id) queryParams.append('workflow_id', params.workflow_id);
   if (params.diferencia_id) queryParams.append('diferencia_id', params.diferencia_id);
   if (params.tipo) queryParams.append('tipo', params.tipo);
-  
+
   const query = queryParams.toString();
   return apiRequest(`${API_V2}/justificaciones${query ? `?${query}` : ''}`);
 }
 
 export async function getJustificacionesWorkflow(workflowId) {
   return apiRequest(`${API_V2}/justificaciones/workflow/${workflowId}`);
+}
+
+export async function registrarJustificacion(payload) {
+  return apiRequest(`${API_V2}/justificaciones`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
 }
 
 export async function verificarJustificacionesWorkflow(workflowId) {
@@ -232,12 +245,83 @@ export async function getAuditoriaPendientes() {
   return apiRequest(`${API_V2}/auditoria/pendientes`);
 }
 
+export async function getDecisionesWorkflow(workflowId) {
+  return apiRequest(`${API_V2}/auditoria/workflow/${workflowId}/decisiones`);
+}
+
 export async function getUltimaDecision(workflowId) {
   return apiRequest(`${API_V2}/auditoria/workflow/${workflowId}/ultima-decision`);
 }
 
 export async function getResumenAuditoria() {
   return apiRequest(`${API_V2}/auditoria/resumen`);
+}
+
+export async function registrarDecisionAuditoria(payload) {
+  return apiRequest(`${API_V2}/auditoria/decisiones`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function procesarDecisionAuditoria(tareaId, payload) {
+  const q = new URLSearchParams({ tarea_id: String(tareaId) }).toString();
+  return apiRequest(`${API_V2}/auditoria/decisiones/procesar?${q}`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+// ============================================
+// DOCUMENTOS Y NOTIFICACIONES (M4 Frente B/D)
+// ============================================
+
+export async function getHistorialDocumentos(params = {}) {
+  const queryParams = new URLSearchParams();
+  if (params.workflow_id) queryParams.append('workflow_id', params.workflow_id);
+  if (params.tipo) queryParams.append('tipo', params.tipo);
+  if (params.limit) queryParams.append('limit', params.limit);
+  const query = queryParams.toString();
+  return apiRequest(`${API_V2}/documentos/historial${query ? `?${query}` : ''}`);
+}
+
+export async function descargarDocumentoWorkflow(workflowId, tipo) {
+  const ext = tipo === 'excel' ? 'xlsx' : 'pdf';
+  const response = await authedFetch(`${API_V2}/documentos/workflow/${workflowId}/${tipo}`);
+  if (!response.ok) {
+    const errData = await response.json().catch(() => ({}));
+    throw new Error(errData.detail || `Error al descargar archivo ${tipo.toUpperCase()}`);
+  }
+  const blob = await response.blob();
+  const url = window.URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  const cd = response.headers.get('Content-Disposition');
+  let filename = `workflow_${workflowId}.${ext}`;
+  if (cd) {
+    const match = cd.match(/filename=([^;]+)/i);
+    if (match) filename = match[1].replace(/"/g, '').trim();
+  }
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  if (a.parentNode) a.parentNode.removeChild(a);
+  window.URL.revokeObjectURL(url);
+  return { filename };
+}
+
+export async function getNotificationStatus() {
+  return apiRequest(`${API_V2}/notificaciones/status`);
+}
+
+export async function getNotificationLog(params = {}) {
+  const queryParams = new URLSearchParams();
+  if (params.workflow_id) queryParams.append('workflow_id', params.workflow_id);
+  if (params.tipo_evento) queryParams.append('tipo_evento', params.tipo_evento);
+  if (params.estado) queryParams.append('estado', params.estado);
+  if (params.limit) queryParams.append('limit', params.limit);
+  const query = queryParams.toString();
+  return apiRequest(`${API_V2}/notificaciones/log${query ? `?${query}` : ''}`);
 }
 
 // ============================================

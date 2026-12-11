@@ -596,25 +596,27 @@ def query_listar_colaboradores(
     estatus: Optional[str] = None,
     buscar: Optional[str] = None,
     page: int = 1,
-    limit: int = 50
+    limit: int = 50,
+    allowed_sucursal_ids: Optional[List[int]] = None,
 ) -> Dict[str, Any]:
     """
-    Lista colaboradores con filtros y paginación.
-    
-    PARÁMETROS NATIVOS: sucursal_id, puesto_id (enteros validados)
-    ESCAPE NECESARIO: estatus, buscar (strings en cláusula LIKE)
-    
-    Nota: SQL Server no soporta parámetros en LIKE con comodines,
-    por lo que usamos escape_sql_string() solo para 'buscar'.
+    Lista colaboradores con filtros, aislamiento RBAC por sucursal y paginación.
     """
     conditions = ["1=1"]
-    
+
+    if allowed_sucursal_ids is not None:
+        safe_allowed = sorted({int(x) for x in allowed_sucursal_ids if int(x) > 0})
+        if not safe_allowed:
+            return {"datos": [], "total": 0, "page": 1, "limit": limit, "pages": 1}
+        in_list = ",".join(str(x) for x in safe_allowed)
+        conditions.append(f"c.SucursalID IN ({in_list})")
+
     # Parámetros enteros (seguros, validados como int)
     if sucursal_id is not None:
-        try:
-            conditions.append(f"c.SucursalID = {int(sucursal_id)}")
-        except (ValueError, TypeError):
-            pass
+        suc_int = int(sucursal_id)
+        if suc_int <= 0:
+            raise ValueError("INVALID_SUCURSAL_ID")
+        conditions.append(f"c.SucursalID = {suc_int}")
     
     if puesto_id is not None:
         try:
@@ -1024,30 +1026,33 @@ def query_listar_incidencias(
     fecha_hasta: Optional[str] = None,
     sucursal_id: Optional[int] = None,
     page: int = 1,
-    limit: int = 50
+    limit: int = 50,
+    allowed_sucursal_ids: Optional[List[int]] = None,
 ) -> Dict[str, Any]:
     """
-    Lista incidencias con filtros y paginación.
-    
-    PARÁMETROS NATIVOS: colaborador_id, sucursal_id (enteros validados)
-    ESCAPE NECESARIO: tipo (string), fechas (formato validado por Pydantic)
-    
-    Nota: Las fechas ya vienen validadas en formato YYYY-MM-DD por el schema.
+    Lista incidencias con filtros, aislamiento RBAC por sucursal y paginación.
     """
     conditions = ["1=1"]
-    
+
+    if allowed_sucursal_ids is not None:
+        safe_allowed = sorted({int(x) for x in allowed_sucursal_ids if int(x) > 0})
+        if not safe_allowed:
+            return {"datos": [], "total": 0, "page": 1, "limit": limit}
+        in_list = ",".join(str(x) for x in safe_allowed)
+        conditions.append(f"c.SucursalID IN ({in_list})")
+
     # Filtros con validación de enteros (seguros)
     if colaborador_id is not None:
-        try:
-            conditions.append(f"i.ColaboradorID = {int(colaborador_id)}")
-        except (ValueError, TypeError):
-            pass
-    
+        col_int = int(colaborador_id)
+        if col_int <= 0:
+            raise ValueError("INVALID_COLABORADOR_ID")
+        conditions.append(f"i.ColaboradorID = {col_int}")
+
     if sucursal_id is not None:
-        try:
-            conditions.append(f"c.SucursalID = {int(sucursal_id)}")
-        except (ValueError, TypeError):
-            pass
+        suc_int = int(sucursal_id)
+        if suc_int <= 0:
+            raise ValueError("INVALID_SUCURSAL_ID")
+        conditions.append(f"c.SucursalID = {suc_int}")
     
     # Tipo de incidencia (escapado)
     if tipo:
@@ -1255,7 +1260,8 @@ def query_listar_asistencias(
     fecha_desde: Optional[str] = None,
     fecha_hasta: Optional[str] = None,
     page: int = 1,
-    limit: int = 100
+    limit: int = 100,
+    allowed_sucursal_ids: Optional[List[int]] = None,
 ) -> Dict[str, Any]:
     """
     Lista registros del reloj checador con filtros y paginación.
@@ -1269,6 +1275,12 @@ def query_listar_asistencias(
             RH_Cat_Sucursales, RH_Cat_Puestos
     """
     conditions = ["1=1"]
+    if allowed_sucursal_ids is not None:
+        allowed = sorted({int(x) for x in allowed_sucursal_ids if int(x) > 0})
+        if not allowed:
+            conditions.append("1=0")
+        else:
+            conditions.append("c.SucursalID IN (" + ",".join(str(x) for x in allowed) + ")")
     
     # Filtros con validación de enteros (seguros - casting a int)
     if colaborador_id is not None:
@@ -1343,7 +1355,8 @@ def query_registrar_asistencia(
     server: Dict,
     colaborador_id: int,
     tipo_registro: str,
-    geolocalizacion: Optional[str] = None
+    geolocalizacion: Optional[str] = None,
+    allowed_sucursal_ids: Optional[List[int]] = None,
 ) -> Dict[str, Any]:
     """
     Registra una entrada o salida en el reloj checador.
@@ -1357,19 +1370,29 @@ def query_registrar_asistencia(
     
     Tabla: RH_Reloj_Checador
     """
+    allowed = None
+    if allowed_sucursal_ids is not None:
+        try:
+            allowed = sorted({int(x) for x in allowed_sucursal_ids if int(x) > 0})
+        except (ValueError, TypeError):
+            return {"success": False, "error_code": "COLABORADOR_NO_AUTORIZADO"}
+        if not allowed:
+            return {"success": False, "error_code": "COLABORADOR_NO_AUTORIZADO"}
+    scope_where = ""
+    scope_params = ()
+    if allowed is not None:
+        scope_where = " AND c.SucursalID IN (" + ",".join("%s" for _ in allowed) + ")"
+        scope_params = tuple(allowed)
     query = """
-        INSERT INTO RH_Reloj_Checador 
+        INSERT INTO RH_Reloj_Checador
         (ColaboradorID, Tipo_Registro, FechaHora, Geolocalizacion, Validado_Gerencia)
         OUTPUT INSERTED.CheckID
-        VALUES (%s, %s, GETDATE(), %s, 0)
-    """
-    
-    params = (
-        int(colaborador_id),
-        tipo_registro,
-        geolocalizacion  # Puede ser None, SQL lo manejará como NULL
-    )
-    
+        SELECT c.ColaboradorID, %s, GETDATE(), %s, 0
+        FROM RH_Colaboradores_Expediente AS c
+        WHERE c.ColaboradorID = %s AND c.Colaborador_Activo = 1
+    """ + scope_where
+    params = (tipo_registro, geolocalizacion, int(colaborador_id)) + scope_params
+
     result = execute_hub_query_params(server, query, params)
     
     if result and len(result) > 0:
@@ -1381,34 +1404,42 @@ def query_registrar_asistencia(
     return {
         "success": False,
         "check_id": None,
-        "error": "No se pudo registrar la asistencia"
+        "error_code": "COLABORADOR_NO_AUTORIZADO"
     }
 
 
-def query_validar_asistencia(server: Dict, check_id: int) -> Dict[str, Any]:
-    """
-    Valida un registro de asistencia (gerencia).
-    
-    PARÁMETROS NATIVOS: check_id (entero validado)
-    
-    Establece Validado_Gerencia = 1 para el registro.
-    
-    Tabla: RH_Reloj_Checador
-    """
+def query_validar_asistencia(server: Dict, check_id: int, allowed_sucursal_ids: Optional[List[int]] = None) -> Dict[str, Any]:
+    """Actualiza únicamente un registro de asistencia dentro del alcance del gerente."""
     try:
-        id_safe = int(check_id)
-    except (ValueError, TypeError):
-        return {"success": False, "error": "ID de registro inválido"}
-    
+        identifier = int(check_id)
+        if identifier <= 0:
+            return {"success": False, "error": "ID invalido"}
+    except (TypeError, ValueError):
+        return {"success": False, "error": "ID invalido"}
+    allowed = None
+    if allowed_sucursal_ids is not None:
+        try:
+            allowed = sorted({int(x) for x in allowed_sucursal_ids if int(x) > 0})
+        except (TypeError, ValueError):
+            return {"success": False, "error": "Alcance RH invalido"}
+        if not allowed:
+            return {"success": False, "error": "Sin sucursales autorizadas"}
+    scope = ""
+    parameters = (identifier,)
+    if allowed is not None:
+        scope = " AND c.SucursalID IN (" + ",".join("%s" for _ in allowed) + ")"
+        parameters += tuple(allowed)
     query = """
-        UPDATE RH_Reloj_Checador
-        SET Validado_Gerencia = 1
-        WHERE CheckID = %s
-    """
-    
-    execute_hub_query_params(server, query, (id_safe,))
-    
-    return {"success": True}
+        UPDATE r SET Validado_Gerencia = 1
+        OUTPUT INSERTED.CheckID
+        FROM RH_Reloj_Checador AS r
+        INNER JOIN RH_Colaboradores_Expediente AS c ON c.ColaboradorID = r.ColaboradorID
+        WHERE r.CheckID = %s
+    """ + scope
+    rows = execute_hub_query_params(server, query, parameters)
+    if rows and any(row.get("CheckID") is not None for row in rows):
+        return {"success": True}
+    return {"success": False, "error": "Registro inexistente o fuera de alcance"}
 
 
 

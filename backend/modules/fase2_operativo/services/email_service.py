@@ -64,24 +64,20 @@ class EmailService:
                 
                 self._provider = EmailSMTPProvider(config)
                 
-                # Inicializar sincrónicamente (verificar config)
-                import asyncio
-                try:
-                    loop = asyncio.get_event_loop()
-                    if loop.is_running():
-                        # Ya hay un loop corriendo, crear tarea
-                        asyncio.create_task(self._provider.initialize())
-                    else:
-                        loop.run_until_complete(self._provider.initialize())
-                except RuntimeError:
-                    # No hay loop, crear uno
-                    asyncio.run(self._provider.initialize())
-                    
             except Exception as e:
                 logger.error(f"Error inicializando EmailSMTPProvider: {e}")
                 self._provider = None
         
         return self._provider
+
+    async def _ensure_provider_ready(self):
+        """Asegura inicialización asíncrona completa del provider SMTP antes de enviar."""
+        provider = self._get_provider()
+        if provider is None:
+            return None
+        if not getattr(provider, "_initialized", False):
+            await provider.initialize()
+        return provider
     
     def is_configured(self) -> bool:
         """Verifica si el servicio está configurado correctamente."""
@@ -98,16 +94,6 @@ class EmailService:
     ) -> Dict:
         """
         Envía un email.
-        
-        Args:
-            destinatario: Email del destinatario principal
-            asunto: Asunto del email
-            contenido_html: Contenido HTML del email
-            destinatarios_cc: Lista opcional de CC
-            metadata: Metadata adicional para logging
-        
-        Returns:
-            Dict con resultado: {success, message, status_code, error}
         """
         resultado = {
             "success": False,
@@ -140,7 +126,7 @@ class EmailService:
             return resultado
         
         try:
-            provider = self._get_provider()
+            provider = await self._ensure_provider_ready()
             
             if not provider or not provider.is_available():
                 resultado["error"] = "Provider SMTP no disponible"

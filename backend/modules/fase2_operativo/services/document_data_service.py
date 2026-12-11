@@ -37,34 +37,23 @@ class DocumentDataService:
     
     Es la ÚNICA fuente de datos para Excel y PDF.
     
-    MIGRACIÓN SQL SERVER (Mayo 2026):
-    - Operaciones de MongoDB pasan por StubDatabase sin fallar
+    ARQUITECTURA SQL-ONLY (M4 Frente A):
+    - Todo acceso opera exclusivamente sobre EDARSAHUB SQL Server.
     """
-    
-    def __init__(self, db):
+
+    def __init__(self, db=None):
         """
-        Inicializa el servicio con conexión a BD.
-        
+        Inicializa el servicio con repositorios SQL-only.
+
         Args:
-            db: Instancia de la base de datos MongoDB
+            db: Parámetro legacy ignorado (SQL-only).
         """
-        self.db = db
-        self._is_stub = self._check_is_stub(db)
-        self.workflow_repo = WorkflowRepository(db)
-        self.detalle_repo = DetalleDiferenciasRepository(db)
-        self.justificacion_repo = JustificacionRepository(db)
-        self.auditoria_repo = AuditoriaRepository(db)
-        self.tarea_repo = TareaRepository(db)
-    
-    def _check_is_stub(self, db) -> bool:
-        """Verifica si estamos usando StubDatabase."""
-        if db is None:
-            return True
-        try:
-            from core.mongo_stub import StubDatabase
-            return isinstance(db, StubDatabase)
-        except ImportError:
-            return False
+        self.db = None
+        self.workflow_repo = WorkflowRepository(None)
+        self.detalle_repo = DetalleDiferenciasRepository(None)
+        self.justificacion_repo = JustificacionRepository(None)
+        self.auditoria_repo = AuditoriaRepository(None)
+        self.tarea_repo = TareaRepository(None)
     
     async def _obtener_workflow_por_uuid(self, workflow_id: str) -> Optional[Dict]:
         """
@@ -168,16 +157,25 @@ class DocumentDataService:
         Returns:
             Dict con resumen ejecutivo
         """
-        # Calcular métricas de diferencias
+        # Calcular métricas de diferencias (normalizando id/detalle_id/_id sin alterar la diferencia física original)
+        def _norm_id(obj: Dict) -> str:
+            return str(obj.get("id") or obj.get("detalle_id") or obj.get("_id") or "").strip()
+
+        just_por_dif: Dict[str, List[Dict]] = {}
+        for j in justificaciones:
+            jid = str(j.get("diferencia_id") or j.get("detalle_id") or "").strip()
+            if jid:
+                just_por_dif.setdefault(jid, []).append(j)
+
         total_diferencias = len(diferencias)
         diferencias_con_justificacion = sum(
-            1 for d in diferencias 
-            if any(j.get("diferencia_id") == d.get("id") for j in justificaciones)
+            1 for d in diferencias
+            if _norm_id(d) and _norm_id(d) in just_por_dif
         )
-        
+
         # Calcular valor total de diferencias (usar diferencia_costo si existe)
         valor_total = sum(
-            d.get("diferencia_costo", d.get("diferencia_valor", 0)) or 0 
+            float(d.get("diferencia_costo", d.get("diferencia_valor", 0)) or 0)
             for d in diferencias
         )
         
@@ -234,37 +232,52 @@ class DocumentDataService:
         Returns:
             Lista de diferencias enriquecidas
         """
-        # Crear índice de justificaciones por diferencia_id
-        justificaciones_por_diferencia = {}
+        # Crear índice de justificaciones por diferencia_id normalizado
+        justificaciones_por_diferencia: Dict[str, List[Dict]] = {}
         for j in justificaciones:
-            dif_id = j.get("diferencia_id")
+            dif_id = str(j.get("diferencia_id") or j.get("detalle_id") or "").strip()
             if dif_id:
-                if dif_id not in justificaciones_por_diferencia:
-                    justificaciones_por_diferencia[dif_id] = []
-                justificaciones_por_diferencia[dif_id].append(j)
-        
-        # Enriquecer cada diferencia
+                justificaciones_por_diferencia.setdefault(dif_id, []).append(j)
+
+        # Enriquecer cada diferencia preservando la diferencia física original inmutable
         resultado = []
         for dif in diferencias:
-            dif_id = dif.get("id")
+            dif_id = str(dif.get("id") or dif.get("detalle_id") or dif.get("_id") or "").strip()
             dif_enriquecida = {**dif}
-            
-            # Agregar info de justificación
+
             just_list = justificaciones_por_diferencia.get(dif_id, [])
             dif_enriquecida["justificaciones"] = just_list
             dif_enriquecida["tiene_justificacion"] = len(just_list) > 0
             dif_enriquecida["cantidad_justificaciones"] = len(just_list)
-            
-            # Calcular estado de justificación
+
+            dif_orig_qty = float(dif.get("diferencia_cantidad") or 0)
+            dif_orig_val = float(dif.get("diferencia_costo", dif.get("diferencia_valor", 0)) or 0)
+            qty_justificada = sum(float(j.get("cantidad_justificada") or 0) for j in just_list)
+            val_justificado = sum(float(j.get("valor_justificado") or 0) for j in just_list)
+            if just_list and qty_justificada == 0 and dif_orig_qty != 0:
+                qty_justificada = dif_orig_qty
+                val_justificado = dif_orig_val
+
+            dif_enriquecida["cantidad_justificada_total"] = round(qty_justificada, 4)
+            dif_enriquecida["valor_justificado_total"] = round(val_justificado, 2)
+            dif_enriquecida["cantidad_pendiente_justificar"] = round(dif_orig_qty - qty_justificada, 4)
+            dif_enriquecida["valor_pendiente_justificar"] = round(dif_orig_val - val_justificado, 2)
+            dif_enriquecida["justificacion_completa"] = (
+                abs(dif_orig_qty) > 0 and abs(qty_justificada) + 1e-6 >= abs(dif_orig_qty)
+            ) or (abs(dif_orig_qty) == 0 and len(just_list) > 0)
+
             if just_list:
-                # Tomar la última justificación
-                ultima = max(just_list, key=lambda x: x.get("fecha_justificacion", ""))
+                ultima = max(just_list, key=lambda x: str(x.get("fecha_justificacion") or ""))
                 dif_enriquecida["tipo_justificacion"] = ultima.get("tipo_justificacion")
-                dif_enriquecida["motivo_justificacion"] = ultima.get("motivo")
+                dif_enriquecida["motivo_justificacion"] = (
+                    ultima.get("motivo")
+                    or ultima.get("texto_justificacion")
+                    or ultima.get("descripcion")
+                )
             else:
                 dif_enriquecida["tipo_justificacion"] = None
                 dif_enriquecida["motivo_justificacion"] = None
-            
+
             resultado.append(dif_enriquecida)
         
         return resultado

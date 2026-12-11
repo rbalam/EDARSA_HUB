@@ -42,15 +42,14 @@ class AuditoriaProgramadaService:
     """
     Servicio para gestión de auditorías programadas (sync).
     
-    MIGRACIÓN SQL SERVER (Mayo 2026):
-    - Operaciones críticas migradas a SQL
-    - MongoDB pasa por StubDatabase
+    ARQUITECTURA SQL-ONLY (M4 Frente A):
+    - Operación exclusiva sobre EDARSAHUB SQL Server
+    - Sin dependencia de MongoDB ni core.mongo_stub
     """
-    
-    def __init__(self, db):
-        self.db = db
-        self._is_stub = self._check_is_stub(db)
-        self.repo = AuditoriaProgramadaRepository(db)
+
+    def __init__(self, db=None):
+        self.db = None
+        self.repo = AuditoriaProgramadaRepository(None)
 
     def _scope(
         self,
@@ -83,16 +82,7 @@ class AuditoriaProgramadaService:
             "sucursal_nombre": unit.get("nombre") or unit.get("unidad_negocio_nombre"),
         }
     
-    def _check_is_stub(self, db) -> bool:
-        """Verifica si estamos usando StubDatabase."""
-        if db is None:
-            return True
-        try:
-            from core.mongo_stub import StubDatabase
-            return isinstance(db, StubDatabase)
-        except ImportError:
-            return False
-    
+
     def crear(
         self,
         data: AuditoriaProgramadaCreate,

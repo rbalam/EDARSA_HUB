@@ -15,7 +15,9 @@ from ..services.notification_service import get_notification_service
 from ..services.email_service import get_email_service
 
 # RBAC - Fase 3.1
-from core.security import get_current_user
+from core.rbac.middleware import require_explicit_permission
+from ..access import require_workflow_object_scope, filter_records_by_workflow_scope
+from ..services.workflow_service import WorkflowService
 
 logger = logging.getLogger(__name__)
 
@@ -24,7 +26,7 @@ router = APIRouter(prefix="/notificaciones", tags=["Notificaciones"])
 
 @router.get("/status")
 async def get_notification_status(
-    current_user: Dict[str, Any] = Depends(get_current_user)
+    current_user: Dict[str, Any] = Depends(require_explicit_permission("NOTIFICACIONES_VER"))
 ):
     """
     Obtiene el estado del servicio de notificaciones.
@@ -47,7 +49,7 @@ async def get_notification_log(
     workflow_id: Optional[str] = None,
     estado: Optional[str] = None,
     limit: int = Query(default=50, le=200),
-    current_user: Dict[str, Any] = Depends(get_current_user)
+    current_user: Dict[str, Any] = Depends(require_explicit_permission("NOTIFICACIONES_VER"))
 ):
     """
     Obtiene el log de notificaciones enviadas.
@@ -61,6 +63,9 @@ async def get_notification_log(
     if tipo_evento:
         where.append("TipoEvento = %s"); params.append(tipo_evento)
     if workflow_id:
+        from ..db_utils import get_database
+        _wf_not = await WorkflowService(get_database()).obtener_workflow_completo(workflow_id)
+        await require_workflow_object_scope(current_user, "NOTIFICACIONES_VER", _wf_not)
         where.append("WorkflowID = %s"); params.append(workflow_id)
     if estado:
         where.append("Estado = %s"); params.append(estado)
@@ -91,12 +96,25 @@ async def get_notification_log(
         logger.error(f"[NOTIF_LOG] Error SQL: {e}")
         total, items = 0, []
 
+    if not workflow_id and items:
+        from ..db_utils import get_database
+        wf_svc = WorkflowService(get_database())
+        wf_map = {}
+        for row in items:
+            wid = str(row.get("workflow_id") or "").strip()
+            if wid and wid not in wf_map:
+                wf_map[wid] = await wf_svc.obtener_workflow_completo(wid)
+        scoped_items = filter_records_by_workflow_scope(
+            current_user, "NOTIFICACIONES_VER", items, workflows_by_id=wf_map
+        )
+        return {"items": scoped_items, "total": len(scoped_items)}
+
     return {"items": items, "total": total}
 
 
 @router.post("/verificar-vencidas")
 async def verificar_tareas_vencidas(
-    current_user: Dict[str, Any] = Depends(get_current_user)
+    current_user: Dict[str, Any] = Depends(require_explicit_permission("SEGURIDAD_CONFIGURAR"))
 ):
     """
     Verifica tareas vencidas y envía notificaciones.
@@ -108,17 +126,6 @@ async def verificar_tareas_vencidas(
     """
     from ..db_utils import get_database
     db = get_database()
-    
-    if db is None:
-        logger.info("[NOTIF] verificar-vencidas: almacén operativo deprecado (NO-MONGO). Use el módulo SLA.")
-        return {
-            "tareas_verificadas": 0,
-            "notificaciones_enviadas": 0,
-            "errores": 0,
-            "detalles": [],
-            "mensaje": "Detección de vencidas migrada al módulo SLA (SQL-First)."
-        }
-    
     notification_service = get_notification_service(db)
     
     ahora = datetime.now(timezone.utc)
@@ -262,7 +269,7 @@ async def verificar_tareas_vencidas(
 @router.post("/test-email")
 async def test_email(
     destinatario: str = Query(..., description="Email de destino para prueba"),
-    current_user: Dict[str, Any] = Depends(get_current_user)
+    current_user: Dict[str, Any] = Depends(require_explicit_permission("SEGURIDAD_CONFIGURAR"))
 ):
     """
     Envía un email de prueba para verificar la configuración.
@@ -275,7 +282,7 @@ async def test_email(
             "message": "Servicio de email no configurado",
             "configured": False,
             "enabled": email_service.enabled,
-            "api_key_present": bool(email_service.api_key)
+            "smtp_configured": bool(email_service.smtp_host and email_service.smtp_user and email_service.smtp_password)
         }
     
     resultado = await email_service.enviar_email(

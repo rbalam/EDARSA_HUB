@@ -272,6 +272,8 @@ class ResponsabilidadService:
         datos_registro = {
             "id": registro_id,
             "workflow_id": workflow_id,
+            "server_id": workflow.get("server_id"),
+            "sucursal_nombre": workflow.get("sucursal_nombre"),
             "tarea_id": None,  # Se puede asociar después si aplica
             "procesado_id": workflow.get("procesado_id", ""),
             "sucursal_id": workflow.get("sucursal_id", self._extraer_sucursal(workflow)),
