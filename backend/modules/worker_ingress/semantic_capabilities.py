@@ -2482,6 +2482,15 @@ register_sql_readonly_profile(
         ),
     )
 )
+# Exact sealed audit scope; expected names and ports are verification criteria, not routing configuration.
+register_sql_readonly_profile(
+    SqlReadonlyProfile(
+        profile_code="DOGHAUS_CONNECTION_CATALOG_READONLY",
+        description="Auditoria acotada del catalogo DOGHAUS: unicidad, estado, puerto esperado y presencia de configuracion; sin valores de secretos ni acceso a origen.",
+        bounded_contexts=("DOGHAUS",),
+        queries=({"name": "doghaus_catalog_connection_state", "sql": "WITH requested AS (SELECT CAST('DOGHAUS' AS nvarchar(120)) AS target_name, 8017 AS expected_port UNION ALL SELECT 'DOGHAUS BACKOFFICE',8018), matched AS (SELECT r.target_name,s.id AS connection_id FROM requested r JOIN dbo.Servidores_Conexiones s ON UPPER(LTRIM(RTRIM(s.nombre)))=r.target_name UNION SELECT r.target_name,s.id FROM requested r JOIN dbo.Unidades_Negocio u ON UPPER(LTRIM(RTRIM(u.nombre)))=r.target_name JOIN dbo.Servidores_Conexiones s ON TRY_CONVERT(uniqueidentifier,u.server_id)=s.id), catalog AS (SELECT r.target_name,r.expected_port,s.id AS connection_id,s.activo,s.database_name,CASE WHEN DATALENGTH(s.api_key_encrypted)>0 THEN 1 ELSE 0 END AS access_configured,t.transport,CASE WHEN a.authority NOT LIKE '%@%' AND RIGHT(a.authority,LEN(CONVERT(varchar(5),r.expected_port))+1)=':'+CONVERT(varchar(5),r.expected_port) THEN 1 ELSE 0 END AS port_matches FROM requested r LEFT JOIN matched m ON m.target_name=r.target_name LEFT JOIN dbo.Servidores_Conexiones s ON s.id=m.connection_id CROSS APPLY (SELECT LTRIM(RTRIM(COALESCE(s.api_url,''))) AS url_text) p CROSS APPLY (SELECT CASE WHEN LOWER(LEFT(p.url_text,8))='https://' THEN 'HTTPS' WHEN LOWER(LEFT(p.url_text,7))='http://' THEN 'HTTP' ELSE 'UNKNOWN' END AS transport,CASE WHEN LOWER(LEFT(p.url_text,8))='https://' THEN SUBSTRING(p.url_text,9,8000) WHEN LOWER(LEFT(p.url_text,7))='http://' THEN SUBSTRING(p.url_text,8,8000) ELSE '' END AS authority_tail) t CROSS APPLY (SELECT LEFT(t.authority_tail,PATINDEX('%[/?#]%',t.authority_tail+'/')-1) AS authority) a WHERE DB_NAME()='EDARSAHUB' AND SUSER_SNAME()='HRLectura' AND USER_NAME()='HRLectura') SELECT target_name,expected_port,COUNT_BIG(connection_id) AS matched_connections,CASE WHEN COUNT_BIG(connection_id)=1 THEN MAX(CONVERT(int,activo)) END AS connection_active,CASE WHEN COUNT_BIG(connection_id)=1 THEN MAX(database_name) END AS configured_database,CASE WHEN COUNT_BIG(connection_id)=1 THEN MAX(access_configured) END AS access_configured,CASE WHEN COUNT_BIG(connection_id)=1 THEN MAX(port_matches) END AS port_matches,CASE WHEN COUNT_BIG(connection_id)=1 THEN MAX(transport) END AS transport FROM catalog GROUP BY target_name,expected_port ORDER BY expected_port"},),
+    )
+)
 register_sql_readonly_profile(
     SqlReadonlyProfile(
         profile_code="WORKER_OPERATIONS_STATE_SUMMARY",

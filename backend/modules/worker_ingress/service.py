@@ -745,6 +745,12 @@ def build_semantic_job(
             "confirm_sql_migration": True,
             "confirm_use_existing_sql_writer": False,
         })
+    if capability_code == "SQL_READONLY_PROFILE_AUDIT" and any(
+        check.get("profile_code") == "DOGHAUS_CONNECTION_CATALOG_READONLY"
+        for check in raw_job["checks"] if isinstance(check, Mapping)
+    ):
+        # Reuse the existing administrator/domain check before dispatch.
+        assert_status_read_access(job_id, current_user=current_user, payload=raw_job)
     canonical = canonicalize_job(raw_job)
     return gate_chain_publisher.validate_template(canonical)
 
