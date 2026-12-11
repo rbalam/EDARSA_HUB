@@ -7912,15 +7912,19 @@ async def get_dashboard_servers(current_user: Dict = Depends(get_current_user)):
     from core.server_registry import list_servers
     all_servers = await list_servers(db=db, prefer_sql=True)
 
-    # Filtrar solo los activos y con queries configuradas
+    # Filtrar solo los activos, con queries configuradas y visibles en operaciones (fail-closed)
     servers = []
     for s in all_servers:
-        if s.get("active", True) and s.get("queries_configured", False):
+        if (
+            s.get("active", True)
+            and s.get("queries_configured", False)
+            and bool(s.get("visible_en_operaciones", False))
+        ):
             servers.append({
                 "id": s.get("id"),
                 "name": s.get("name"),
                 "system_type": s.get("system_type"),
-                "visible_en_operaciones": s.get("visible_en_operaciones", True),
+                "visible_en_operaciones": True,
                 "config_origin": s.get("config_origin", "Unknown")
             })
 
