@@ -1,0 +1,403 @@
+{
+  "base_sha": "027b51929bebe8063c938ce0e0c82edd5aca2551",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-11T01:30:03Z",
+  "execution_base_sha": "027b51929bebe8063c938ce0e0c82edd5aca2551",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-FEC7032AC7045DB0897A95CF",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-11T01:30:13Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [],
+        "certification": "CERTIFIED_READ_ONLY",
+        "evidence_availability": {
+          "autonomous_engineering_evidence": "NOT_APPLICABLE",
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "qa_stress_evidence": "NOT_APPLICABLE",
+          "repository_contract_evidence": "COMPLETE",
+          "sql_readonly_evidence": "NOT_APPLICABLE",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "COMPLETE",
+        "evidence_summary": {
+          "check_count": 1,
+          "entries_returned": 5,
+          "matched_files": 5,
+          "scanned_files": 5,
+          "skipped_sensitive": 0
+        },
+        "evidence_truncated": false,
+        "failed_checks": [],
+        "files_changed": [],
+        "percent_complete": 100,
+        "production_touched": false,
+        "quality_gate": "PASS",
+        "repository_contract_evidence": {
+          "checks": [
+            {
+              "evidence": [
+                {
+                  "candidate_ownership": "backend.core.scheduler",
+                  "connections": [
+                    "get_sql_connection",
+                    "sql_first"
+                  ],
+                  "file_sha256": "debaf270c7f6bb1f2b2fe36739d39a3db3d48cc4c138739e4c1e13dfc9859a47",
+                  "helpers": [
+                    "get_sql_connection"
+                  ],
+                  "imports": [
+                    "asyncio",
+                    "core.config.edarsahub_config",
+                    "core.secret_manager",
+                    "core.sql_first.connection_factory",
+                    "core.sql_first.db",
+                    "datetime",
+                    "json",
+                    "logging",
+                    "modules.compras.sync_service",
+                    "modules.integrations_runtime.sync_ledger",
+                    "os",
+                    "pymssql",
+                    "typing",
+                    "uuid",
+                    "zoneinfo"
+                  ],
+                  "integrations": [
+                    "mpro",
+                    "softrestaurant"
+                  ],
+                  "matched_terms": [
+                    "enrich_sync_start",
+                    "mark_sync_finished",
+                    "run_id",
+                    "server_id",
+                    "sync_control_ejecuciones",
+                    "syncrunid"
+                  ],
+                  "path": "backend/core/scheduler/jobs/sync_compras_job.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [
+                    "APScheduler",
+                    "scheduler"
+                  ],
+                  "sha256": "debaf270c7f6bb1f2b2fe36739d39a3db3d48cc4c138739e4c1e13dfc9859a47",
+                  "size_bytes": 40101,
+                  "symbols": [
+                    "_acquire_sync_lock",
+                    "_coerce_mx_datetime",
+                    "_core_inventory_sync_steps",
+                    "_execute_inventory_sql_with_timeout",
+                    "_execute_sql_with_timeout",
+                    "_extended_sync_steps",
+                    "_get_servers_to_sync",
+                    "_inventory_movements_only_scope",
+                    "_inventory_query_timeout_seconds",
+                    "_is_sync_compras_execution_enabled",
+                    "_release_sync_lock",
+                    "_sync_compras_extended_enabled",
+                    "_sync_compras_lock_timeout_minutes",
+                    "_sync_compras_scope",
+                    "_sync_compras_system_filter",
+                    "_system_allowed_by_sync_filter",
+                    "execute_sync_compras",
+                    "get_job_config",
+                    "run_sync_compras_job"
+                  ],
+                  "tables_referenced": [
+                    "Sync_Control_Ejecuciones"
+                  ]
+                },
+                {
+                  "candidate_ownership": "backend.core.scheduler",
+                  "connections": [
+                    "sql_first"
+                  ],
+                  "file_sha256": "caa28352570e7f95d56a0d5ede76b4630b2ae1c095ab1bb11fd055b485fc7f18",
+                  "helpers": [],
+                  "imports": [
+                    "asyncio",
+                    "core.config.edarsahub_config",
+                    "core.db",
+                    "core.secret_manager",
+                    "core.sql_first.connection_factory",
+                    "datetime",
+                    "logging",
+                    "modules.compras.eventos_compras",
+                    "modules.integrations_runtime.sync_ledger",
+                    "os",
+                    "platform",
+                    "pymssql",
+                    "signal",
+                    "typing",
+                    "uuid",
+                    "zoneinfo"
+                  ],
+                  "integrations": [
+                    "mpro",
+                    "softrestaurant"
+                  ],
+                  "matched_terms": [
+                    "enrich_sync_start",
+                    "mark_sync_finished",
+                    "run_id",
+                    "server_id",
+                    "sync_control_ejecuciones",
+                    "syncrunid"
+                  ],
+                  "path": "backend/core/scheduler/jobs/detect_nuevos_compras_job.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [
+                    "APScheduler",
+                    "scheduler"
+                  ],
+                  "sha256": "caa28352570e7f95d56a0d5ede76b4630b2ae1c095ab1bb11fd055b485fc7f18",
+                  "size_bytes": 14855,
+                  "symbols": [
+                    "_acquire_detect_lock",
+                    "_execute_with_timeout",
+                    "_get_servers_for_detection",
+                    "_release_detect_lock",
+                    "execute_detect_nuevos",
+                    "get_job_config",
+                    "run_detect_nuevos_job",
+                    "timeout_handler"
+                  ],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "backend.core.scheduler",
+                  "connections": [
+                    "get_sql_connection",
+                    "sql_first"
+                  ],
+                  "file_sha256": "1d7a1d91153d695139691a943a96c16ac302f1d13197dbe58f9dee896b6c8c71",
+                  "helpers": [
+                    "get_sql_connection"
+                  ],
+                  "imports": [
+                    "asyncio",
+                    "core.empresa_resolver",
+                    "core.secret_manager",
+                    "core.sql_first.db",
+                    "core.unidades_service",
+                    "core.utils.operational_window",
+                    "datetime",
+                    "decimal",
+                    "logging",
+                    "modules.comercial_v2.repository_comercial_edarsahub",
+                    "modules.comercial_v2.schemas",
+                    "modules.comercial_v2.sync_comercial_edarsahub",
+                    "modules.comercial_v2.ticket_snapshot",
+                    "modules.integrations_runtime.sync_ledger",
+                    "os",
+                    "pytz",
+                    "requests",
+                    "typing",
+                    "uuid",
+                    "zoneinfo"
+                  ],
+                  "integrations": [
+                    "mpro",
+                    "softrestaurant"
+                  ],
+                  "matched_terms": [
+                    "atomic",
+                    "enrich_sync_start",
+                    "mark_sync_finished",
+                    "run_id",
+                    "server_id",
+                    "sync_control_ejecuciones",
+                    "syncrunid"
+                  ],
+                  "path": "backend/core/scheduler/jobs/sync_comercial_abiertas_v2_job.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [
+                    "scheduler"
+                  ],
+                  "sha256": "1d7a1d91153d695139691a943a96c16ac302f1d13197dbe58f9dee896b6c8c71",
+                  "size_bytes": 84261,
+                  "symbols": [
+                    "_acquire_sync_lock_sync",
+                    "_coerce_mx_datetime",
+                    "_execute_query_via_api_local",
+                    "_get_api_local_config",
+                    "_get_existing_ventas_dia",
+                    "_get_unidades_from_edarsahub",
+                    "_merge_mpro_summary_detail_rows",
+                    "_prefer_real_mpro_detail_rows",
+                    "_release_sync_lock_sync",
+                    "_summarize_mpro_ticket_rows",
+                    "execute_sync_comercial_abiertas_v2",
+                    "is_real",
+                    "run_sync_comercial_abiertas_v2_manual",
+                    "select_mpro_closed_sales",
+                    "totals"
+                  ],
+                  "tables_referenced": [
+                    "Comercial_Ventas_Dia_Abiertas_v2",
+                    "Servidores_Conexiones",
+                    "Sync_Control_Ejecuciones",
+                    "Unidades_Negocio"
+                  ]
+                },
+                {
+                  "candidate_ownership": "backend.modules.sync_historicos",
+                  "connections": [
+                    "get_sql_connection",
+                    "sql_first"
+                  ],
+                  "file_sha256": "05550f0840131e8376a72fb2bdb04812d3945c3772d0b32f9b39956d14f73fe5",
+                  "helpers": [
+                    "get_sql_connection"
+                  ],
+                  "imports": [
+                    "__future__",
+                    "api.admin_scheduler_resync",
+                    "asyncio",
+                    "comercial_detail_adapter",
+                    "core.sql_first.db",
+                    "datetime",
+                    "json",
+                    "logging_service",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "atomic",
+                    "conexionid",
+                    "parent",
+                    "run_id",
+                    "server_id",
+                    "sync_control_ejecuciones",
+                    "syncrunid",
+                    "unidadnegocioid"
+                  ],
+                  "path": "backend/modules/sync_historicos/atomic_executor.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [
+                    "scheduler"
+                  ],
+                  "sha256": "05550f0840131e8376a72fb2bdb04812d3945c3772d0b32f9b39956d14f73fe5",
+                  "size_bytes": 16713,
+                  "symbols": [
+                    "HistoricalAtomicExecutionError",
+                    "_execute_comercial_ventas_cerradas",
+                    "_execute_comercial_ventas_detalle",
+                    "_finish",
+                    "_json_object",
+                    "_load_atomic_context",
+                    "_transition_to_running",
+                    "_utcnow",
+                    "execute_atomic_unit",
+                    "execute_atomic_unit_sync",
+                    "registered_atomic_handlers"
+                  ],
+                  "tables_referenced": [
+                    "Servidores_Conexiones",
+                    "Sistema_Capacidades",
+                    "Sistema_Sync_Capacidades",
+                    "Sistema_Sync_Catalogo",
+                    "Sistema_Tipos",
+                    "Sync_Control_Ejecuciones",
+                    "Unidades_Negocio"
+                  ]
+                },
+                {
+                  "candidate_ownership": "backend.modules.sync_historicos",
+                  "connections": [
+                    "get_sql_connection",
+                    "sql_first"
+                  ],
+                  "file_sha256": "a2c725989c21307e1751b10dda4d65133a75ae18cc0bc8a86fada631e00b7d27",
+                  "helpers": [
+                    "get_sql_connection"
+                  ],
+                  "imports": [
+                    "__future__",
+                    "atomic_executor",
+                    "core.sql_first.db",
+                    "datetime",
+                    "json",
+                    "logging_service",
+                    "time",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "atomic",
+                    "conexionid",
+                    "parent",
+                    "sync_control_ejecuciones",
+                    "syncrunid",
+                    "unidadnegocioid"
+                  ],
+                  "path": "backend/modules/sync_historicos/parent_executor.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "sha256": "a2c725989c21307e1751b10dda4d65133a75ae18cc0bc8a86fada631e00b7d27",
+                  "size_bytes": 12614,
+                  "symbols": [
+                    "HistoricalParentExecutionError",
+                    "_cancel_pending_children",
+                    "_children",
+                    "_clear_retry_at",
+                    "_control_requested",
+                    "_json_object",
+                    "_load_parent",
+                    "_progress",
+                    "_retry_delay",
+                    "_set_parent_status",
+                    "_set_retry_at",
+                    "_utcnow",
+                    "execute_parent_job"
+                  ],
+                  "tables_referenced": [
+                    "Sync_Control_Ejecuciones"
+                  ]
+                }
+              ],
+              "head_sha": "e15c1511f2f545e3d4649fbd785fbb2116dfca13",
+              "mode": "READ_ONLY_REPOSITORY",
+              "status": "PASS",
+              "summary": {
+                "matched_files": 5,
+                "scanned_files": 5,
+                "skipped_sensitive": 0
+              },
+              "truncated": false
+            }
+          ]
+        },
+        "result_status": "READ_ONLY_COMPLETE",
+        "source_completed_at_utc": "2026-12-10T06:46:55Z",
+        "source_job_id": "SEM-REQUEST-93D466696E3A7736C58B3A76",
+        "source_terminal": true,
+        "tests": "PASS",
+        "work_completion": "COMPLETE"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-11T01:30:02Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
