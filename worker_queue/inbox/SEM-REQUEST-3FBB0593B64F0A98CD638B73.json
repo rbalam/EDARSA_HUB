@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 45,
+        "paths": [
+          "backend/tests/test_servidores_universal_m4_e2e_security_hermetic.py",
+          "backend/tests/test_servers_crud_explicit_rbac_contract.py",
+          "backend/tests/test_servidores_core_scope_hardening_m4.py",
+          "backend/tests/test_server_registry_sql_listing_contract.py",
+          "backend/tests/test_server_registry_inactive_update.py"
+        ],
+        "search_terms": [
+          "servers-configured",
+          "visible_en_operaciones",
+          "list_operational_servers",
+          "404",
+          "toggle",
+          "dashboard",
+          "hidden"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-3FBB0593B64F0A98CD638B73",
+  "mode": "READ_ONLY",
+  "objective": "P0 QA GAP COVERAGE ONLY, NO CODE CHANGE: identify which backend tests specifically assert GET /dashboard/servers-configured excludes visible_en_operaciones=false while hidden server remains administrable and PUT toggle does not return HTTP404. Audit ONLY existing regression TEST files (not implementation or previously audited dashboards). Return explicit presence/absence of assertions, exact owner and minimal hermetic test plan; no SQL shared writes, no SEC_RBAC.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
