@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-F02282E2E543009369954DDC"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-CD6798365C5FB97CAEDFB337",
+  "mode": "READ_ONLY",
+  "objective": "Resolver evidencia de handoff entrante existente HO-MASTERDATA-CONEXIONESCOMU-C1346CC01E3F5756 mediante lectura canónica detallada del resultado de su source job CERTIFIED_READ_ONLY SEM-REQUEST-F02282E2E543009369954DDC, extraer criterios/metadatos de contratos de integración sin duplicar auditorías ni mutar código SQL/Producción. Frente independiente de AGY.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
