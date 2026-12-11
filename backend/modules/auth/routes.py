@@ -78,8 +78,9 @@ from core.refresh_tokens import (
 from modules.auth import service
 from modules.auth import context_service
 from modules.auth.schemas import User, UserCreate, UserLogin, MODULOS_DISPONIBLES
+from core.auth.sql_user_identity import resolve_sql_user_identity
+from core.rbac_sql.service import RBACSQLService
 from core.user_access_context import resolve_user_access_context
-from core.rbac.service import get_user_permissions as get_rbac_user_permissions
 
 # Router sin prefix - se agregará en server.py como /api
 router = APIRouter(tags=["auth"])
@@ -705,81 +706,233 @@ def _build_menu_permissions(
     return menu
 
 
+def _extract_scope_ids(rows, *keys) -> List[str]:
+    values: List[str] = []
+    for row in rows or []:
+        if isinstance(row, dict):
+            resolved = None
+            for key in keys:
+                candidate = row.get(key)
+                if candidate not in (None, ""):
+                    resolved = candidate
+                    break
+        else:
+            resolved = row
+        if resolved is None:
+            continue
+        text = str(resolved).strip()
+        if text:
+            values.append(text)
+    return list(dict.fromkeys(values))
+
+
+def _group_sucursales_por_server(rows) -> Dict[str, List[str]]:
+    grouped: Dict[str, List[str]] = {}
+    for row in rows or []:
+        if not isinstance(row, dict):
+            continue
+        server_id = row.get("ServidorID") or row.get("server_id")
+        branch = row.get("SucursalCodigo") or row.get("sucursal_codigo")
+        if not server_id or not branch:
+            continue
+        server_key = str(server_id).strip().lower()
+        branch_val = str(branch).strip()
+        if not server_key or not branch_val:
+            continue
+        bucket = grouped.setdefault(server_key, [])
+        if branch_val not in bucket:
+            bucket.append(branch_val)
+    return grouped
+
+
 async def _build_effective_permissions_payload(current_user: Dict) -> Dict:
-    context = await resolve_user_access_context(current_user)
+    """
+    Construye el payload de permisos efectivos exclusivamente desde identidad y
+    RBAC SQL canónicos (fail-closed):
+    - Identidad: resolve_sql_user_identity (dbo.Usuario_Catalogo, Activo=1)
+    - Roles, alcance y permisos: RBACSQLService (dbo.Usuario_RolesAsignacion,
+      dbo.Usuario_Roles, dbo.Usuario_PermisosRolModulo, respetando denegaciones explícitas)
+    - Contexto adicional: RBACContextService (dbo.Usuario_RolesContexto)
+    Nunca deriva permisos desde texto legacy del frontend ni silencia caídas SQL.
+    """
+    import logging
 
-    db = service.repo.get_db()
-    rbac_payload = get_rbac_user_permissions(db, current_user)
+    if not isinstance(current_user, dict):
+        raise HTTPException(
+            status_code=403,
+            detail={
+                "error": "IDENTIDAD_NO_RESUELTA",
+                "error_code": "SQL_IDENTITY_UNRESOLVED",
+                "mensaje": "No se pudo verificar una identidad SQL activa para la sesión actual.",
+            },
+        )
 
-    permisos_originales = list(rbac_payload.get("permisos", []) or [])
-    raw_uid = current_user.get("usuario_id") if current_user.get("usuario_id") is not None else current_user.get("UsuarioID")
     try:
-        canonical_uid = int(raw_uid) if raw_uid is not None and not isinstance(raw_uid, bool) else None
-    except Exception:
-        canonical_uid = None
-    canonical_puuid = (
-        current_user.get("public_uuid")
-        or current_user.get("PublicUUID")
-        or (str(context.user_id) if context.user_id and "-" in str(context.user_id) else None)
-    )
+        identity = resolve_sql_user_identity(current_user)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logging.error("[AUTH] Error resolviendo identidad SQL canónica: %s", type(exc).__name__)
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "error": "BACKEND_NO_DISPONIBLE",
+                "error_code": "RBAC_BACKEND_UNAVAILABLE",
+                "mensaje": "No fue posible verificar la identidad SQL en este momento. Intenta nuevamente.",
+            },
+        )
 
-    roles_contexto = []
-    if canonical_uid is not None:
-        try:
-            from core.rbac_sql.service import RBACSQLService
-            sql_perms = RBACSQLService.get_effective_permissions(canonical_uid) or []
-            for sp in sql_perms:
-                if sp and sp not in permisos_originales:
-                    permisos_originales.append(sp)
-        except Exception:
-            pass
-        try:
-            from modules.rbac_context_sql.context_service import RBACContextService
-            ctx_info = RBACContextService().get_user_context(current_user)
-            if isinstance(ctx_info, dict):
-                roles_contexto = list(ctx_info.get("roles_contexto") or [])
-                for p in ctx_info.get("permisos_efectivos") or []:
-                    code = p.get("CodigoPermiso") or p.get("codigo_permiso")
-                    if code and code not in permisos_originales:
-                        permisos_originales.append(code)
-        except Exception:
-            roles_contexto = []
+    if not identity or not identity.get("activo", False) or identity.get("usuario_id") is None:
+        raise HTTPException(
+            status_code=403,
+            detail={
+                "error": "IDENTIDAD_NO_RESUELTA",
+                "error_code": "SQL_IDENTITY_UNRESOLVED",
+                "mensaje": "No se pudo verificar una identidad SQL activa para la sesión actual.",
+            },
+        )
+
+    canonical_uid = int(identity["usuario_id"])
+    canonical_puuid = identity.get("public_uuid") or (
+        current_user.get("public_uuid") or current_user.get("PublicUUID")
+    )
+    canonical_email = identity.get("email") or current_user.get("email") or ""
+    canonical_user_id = str(canonical_puuid or current_user.get("id") or canonical_uid)
+
+    enriched_user = {
+        **current_user,
+        "id": canonical_user_id,
+        "usuario_id": canonical_uid,
+        "UsuarioID": canonical_uid,
+        "_sql_usuario_id": canonical_uid,
+        "public_uuid": str(canonical_puuid) if canonical_puuid else None,
+        "PublicUUID": str(canonical_puuid) if canonical_puuid else None,
+        "email": canonical_email,
+    }
+
+    try:
+        canonical_ctx = RBACSQLService.build_context(canonical_uid) or {}
+        sql_perms = RBACSQLService.get_effective_permissions(canonical_uid) or []
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logging.error(
+            "[AUTH] Error consultando RBAC SQL canónico para UsuarioID=%s: %s",
+            canonical_uid,
+            type(exc).__name__,
+        )
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "error": "BACKEND_NO_DISPONIBLE",
+                "error_code": "RBAC_BACKEND_UNAVAILABLE",
+                "mensaje": "No fue posible consultar los permisos efectivos en SQL Server. Intenta nuevamente.",
+            },
+        )
+
+    permisos_originales: List[str] = []
+    for sp in sql_perms:
+        if sp and sp not in permisos_originales:
+            permisos_originales.append(sp)
+
+    roles_contexto: List[Dict] = []
+    try:
+        from modules.rbac_context_sql.context_service import RBACContextService
+        ctx_info = RBACContextService().get_user_context(enriched_user)
+        if isinstance(ctx_info, dict):
+            roles_contexto = list(ctx_info.get("roles_contexto") or [])
+            for p in ctx_info.get("permisos_efectivos") or []:
+                code = p.get("CodigoPermiso") or p.get("codigo_permiso")
+                if code and code not in permisos_originales:
+                    permisos_originales.append(code)
+    except Exception as exc:
+        logging.warning(
+            "[AUTH] Error consultando RBACContextService para UsuarioID=%s: %s",
+            canonical_uid,
+            type(exc).__name__,
+        )
+        roles_contexto = []
 
     permisos_flat = _normalize_permission_codes(permisos_originales)
     permissions_by_module = _group_permissions_by_module(permisos_flat)
 
+    system_role_codes = {
+        "SUPERADMIN",
+        "ADMIN",
+        "DIRECCION",
+        "GERENTE_OPS",
+        "SUPERVISOR",
+        "AUDITOR",
+        "OPERADOR",
+        "VISOR",
+    }
     roles = []
-    for role in rbac_payload.get("roles", []) or []:
+    for role in canonical_ctx.get("roles") or []:
+        if not isinstance(role, dict):
+            continue
+        codigo = str(role.get("CodigoRol") or role.get("codigo") or "").strip()
+        if not codigo:
+            continue
+        nivel = int(role.get("NivelJerarquia") or role.get("nivel_jerarquia") or 0)
+        rol_id = role.get("RolID") if role.get("RolID") is not None else role.get("rol_id")
         roles.append({
-            "rol_id": role.get("id"),
-            "codigo": role.get("nombre"),
-            "nombre": role.get("descripcion") or role.get("nombre"),
-            "nivel_jerarquia": role.get("nivel_jerarquia", 0),
-            "es_sistema": role.get("es_sistema", False),
-            "activo": role.get("activo", True),
+            "rol_id": str(rol_id) if rol_id is not None else None,
+            "codigo": codigo,
+            "nombre": role.get("NombreRol") or role.get("nombre") or codigo,
+            "nivel_jerarquia": nivel,
+            "es_sistema": bool(role.get("EsRolSistema", codigo.upper() in system_role_codes)),
+            "activo": True,
         })
 
+    empresas_ids = _extract_scope_ids(
+        canonical_ctx.get("empresas"),
+        "EmpresaID",
+        "empresa_id",
+        "id",
+    )
+    servers_ids = _extract_scope_ids(
+        canonical_ctx.get("servidores"),
+        "ServidorID",
+        "server_id",
+        "id",
+    )
+    unidades_ids = _extract_scope_ids(
+        canonical_ctx.get("unidades_negocio"),
+        "UnidadNegocioID",
+        "unidad_id",
+        "id",
+    )
+    sucursales_por_server = _group_sucursales_por_server(
+        canonical_ctx.get("sucursales")
+    )
+    fuente_acceso = (
+        "RBAC"
+        if (empresas_ids or servers_ids or sucursales_por_server or unidades_ids)
+        else "SIN_ACCESO"
+    )
+
     return {
-        "user_id": context.user_id,
+        "identity_resolved": True,
+        "user_id": canonical_user_id,
         "usuario_id": canonical_uid,
-        "public_uuid": canonical_puuid,
-        "email": context.email,
+        "public_uuid": str(canonical_puuid) if canonical_puuid else None,
+        "email": canonical_email,
         "role_legacy": current_user.get("role"),
-        "source": "RBAC_SQL_CANONICAL_WITH_LEGACY_COMPAT",
+        "source": "RBAC_SQL_CANONICAL",
         "roles": roles,
         "roles_contexto": roles_contexto,
         "permissions": permissions_by_module,
         "permissions_flat": permisos_flat,
         "scope": {
-            "tiene_acceso_global": context.tiene_acceso_global,
-            "fuente_acceso": context.fuente_acceso,
-            "empresas_ids": context.empresas_ids,
-            "empresa_default_id": context.empresa_default_id,
-            "servers_ids": context.servers_ids,
-            "almacenes_por_server": context.almacenes_por_server,
-            "sucursales_por_server": context.sucursales_por_server,
-            "empresas_count": len(context.empresas_ids),
-            "servers_count": len(context.servers_ids),
+            "tiene_acceso_global": False,
+            "fuente_acceso": fuente_acceso,
+            "empresas_ids": empresas_ids,
+            "empresa_default_id": empresas_ids[0] if empresas_ids else None,
+            "servers_ids": servers_ids,
+            "almacenes_por_server": {},
+            "sucursales_por_server": sucursales_por_server,
+            "empresas_count": len(empresas_ids),
+            "servers_count": len(servers_ids),
         },
     }
 
