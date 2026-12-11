@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 32,
+        "paths": [
+          "frontend/src/pages/servidoresUtils.js",
+          "frontend/src/pages/Servidores.test.jsx",
+          "backend/modules/api_connections/routes.py",
+          "backend/tests/test_servidores_menu_rbac_contract.py"
+        ],
+        "search_terms": [
+          "canExecute",
+          "SERVIDORES_EJECUTAR",
+          "isSuperAdmin",
+          "RBACExplicitDependency",
+          "test-connection",
+          "permissions_flat"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-D91576E360A5C7C772F96108",
+  "mode": "READ_ONLY",
+  "objective": "QA contract differential AFTER certified P0 SUPERADMIN commit 027b519: trace frontend canExecute for SUPERADMIN vs backend enforce SERVIDORES_EJECUTAR and existing hermetic coverage; identify frontend UI showing executable action while canonical SQL role lacks permission, recommend fail-closed patch without touching active AGY files. Target frontend/src/pages/servidoresUtils.js and frontend/src/pages/Servidores.test.jsx plus backend/modules/api_connections/routes.py and backend/tests/test_servidores_menu_rbac_contract.py. READ_ONLY metadata, no code changes, no SQL writes, no Production.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
