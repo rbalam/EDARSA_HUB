@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 50,
+        "paths": [
+          "backend/server.py",
+          "backend/core/server_registry.py",
+          "backend/tests/test_servidores_universal_m4_e2e_security_hermetic.py"
+        ],
+        "search_terms": [
+          "servers-configured",
+          "list_operational_servers",
+          "visible_en_operaciones",
+          "sql_scope_verified"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-5B2A0E42FAB5BFABC5940D50",
+  "mode": "READ_ONLY",
+  "objective": "Auditar SOLO nuevos pendientes de contrato en Desarrollo despues de SQL R2 certificado: determinar fuga de servidores ocultos en GET /api/dashboard/servers-configured y list_operational_servers vs visible_en_operaciones, y dos fixtures hermeticas sql_scope_verified, ownership y parche minimo propuesto. No editar archivos, no SQL, no repetir gates certificados ni tocar Frontend R3B.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
