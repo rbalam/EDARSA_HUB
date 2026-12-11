@@ -1,0 +1,127 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "            }\n        ]\n\n    context = await resolve_user_access_context(current_user)\n\n    if not has_server_access(context, server_id):\n        logging.warning(\n            \"[RBAC-SUCURSALES] Usuario %s sin acceso al servidor %s\",\n            current_user.get(\"email\"),\n",
+      "path": "backend/server.py",
+      "replacement": "            }\n        ]\n\n    is_sql_superadmin = _is_verified_sql_superadmin(current_user)\n    context = await resolve_user_access_context(current_user)\n\n    if not is_sql_superadmin and not has_server_access(context, server_id):\n        logging.warning(\n            \"[RBAC-SUCURSALES] Usuario %s sin acceso al servidor %s\",\n            current_user.get(\"email\"),\n",
+      "source_sha256": "393418e07976cf184e1a42c1a04b398576920558966b0c59e1970f430bc3b085",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            detail=\"No tiene acceso a este servidor\",\n        )\n\n    if context.tiene_acceso_global:\n        sucursales_filtradas = sucursales_raw\n    else:\n        server_key = server_id.lower()\n",
+      "path": "backend/server.py",
+      "replacement": "            detail=\"No tiene acceso a este servidor\",\n        )\n\n    if is_sql_superadmin or context.tiene_acceso_global:\n        sucursales_filtradas = sucursales_raw\n    else:\n        server_key = server_id.lower()\n",
+      "source_sha256": "5e273be158da385ef5999cb37c25528c12c8ee91520605a4b05dd914537b334c",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    from core.server_registry import get_server_connection_info\n\n    # FASE 8: Validar acceso y obtener contexto\n    context = await resolve_user_access_context(current_user)\n\n    if not has_server_access(context, server_id):\n        logging.warning(f\"[RBAC-ALMACENES] {current_user.get('email')} sin acceso a servidor {server_id}\")\n        raise HTTPException(status_code=403, detail=\"No tiene acceso a este servidor\")\n\n",
+      "path": "backend/server.py",
+      "replacement": "    from core.server_registry import get_server_connection_info\n\n    # FASE 8: Validar acceso y obtener contexto\n    is_sql_superadmin = _is_verified_sql_superadmin(current_user)\n    context = await resolve_user_access_context(current_user)\n\n    if not is_sql_superadmin and not has_server_access(context, server_id):\n        logging.warning(f\"[RBAC-ALMACENES] {current_user.get('email')} sin acceso a servidor {server_id}\")\n        raise HTTPException(status_code=403, detail=\"No tiene acceso a este servidor\")\n\n",
+      "source_sha256": "69fdd3e55a05976916201e8eedd864e5b3f9a06a09b1565300f3577935a7228f",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    from core.server_registry import get_server_connection_info\n\n    # FASE 8: Validar acceso y obtener contexto\n    context = await resolve_user_access_context(current_user)\n\n    if not has_server_access(context, server_id):\n        logging.warning(f\"[RBAC-ALMACENES-SR] {current_user.get('email')} sin acceso a servidor {server_id}\")\n        raise HTTPException(status_code=403, detail=\"No tiene acceso a este servidor\")\n\n",
+      "path": "backend/server.py",
+      "replacement": "    from core.server_registry import get_server_connection_info\n\n    # FASE 8: Validar acceso y obtener contexto\n    is_sql_superadmin = _is_verified_sql_superadmin(current_user)\n    context = await resolve_user_access_context(current_user)\n\n    if not is_sql_superadmin and not has_server_access(context, server_id):\n        logging.warning(f\"[RBAC-ALMACENES-SR] {current_user.get('email')} sin acceso a servidor {server_id}\")\n        raise HTTPException(status_code=403, detail=\"No tiene acceso a este servidor\")\n\n",
+      "source_sha256": "4a45099792acc4b752e822da096db1e8deb2042066acc2aebd352bcd53ff5506",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    from core.server_registry import get_server_connection_info\n\n    # FASE 8: Validar acceso y obtener contexto\n    context = await resolve_user_access_context(current_user)\n\n    if not has_server_access(context, server_id):\n        logging.warning(f\"[RBAC-INVENTARIOS-LIST] {current_user.get('email')} sin acceso a servidor {server_id}\")\n        raise HTTPException(status_code=403, detail=\"No tiene acceso a este servidor\")\n\n",
+      "path": "backend/server.py",
+      "replacement": "    from core.server_registry import get_server_connection_info\n\n    # FASE 8: Validar acceso y obtener contexto\n    is_sql_superadmin = _is_verified_sql_superadmin(current_user)\n    context = await resolve_user_access_context(current_user)\n\n    if not is_sql_superadmin and not has_server_access(context, server_id):\n        logging.warning(f\"[RBAC-INVENTARIOS-LIST] {current_user.get('email')} sin acceso a servidor {server_id}\")\n        raise HTTPException(status_code=403, detail=\"No tiene acceso a este servidor\")\n\n",
+      "source_sha256": "7847d9fd94c73ee5c58b33e92e919ed03f924ce9ae00a006a60ff48e8d26850c",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "\n\n    # FASE 8: Validar acceso y obtener contexto\n    context = await resolve_user_access_context(current_user)\n\n    if not has_server_access(context, server_id):\n        logging.warning(f\"[RBAC-PENDIENTES] {current_user.get('email')} sin acceso a servidor {server_id}\")\n        raise HTTPException(status_code=403, detail=\"No tiene acceso a este servidor\")\n\n",
+      "path": "backend/server.py",
+      "replacement": "\n\n    # FASE 8: Validar acceso y obtener contexto\n    is_sql_superadmin = _is_verified_sql_superadmin(current_user)\n    context = await resolve_user_access_context(current_user)\n\n    if not is_sql_superadmin and not has_server_access(context, server_id):\n        logging.warning(f\"[RBAC-PENDIENTES] {current_user.get('email')} sin acceso a servidor {server_id}\")\n        raise HTTPException(status_code=403, detail=\"No tiene acceso a este servidor\")\n\n",
+      "source_sha256": "977ac774ebc306da4f6c5eec4a03f2266697ff641d624074b5666d1eeb1330c7",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        raise HTTPException(status_code=400, detail=\"server_id es requerido\")\n\n    # FASE 8: Validar acceso y obtener contexto\n    context = await resolve_user_access_context(current_user)\n\n    if not has_server_access(context, server_id):\n        logging.warning(f\"[RBAC-EXPORT-INV] {current_user.get('email')} sin acceso a servidor {server_id}\")\n        raise HTTPException(status_code=403, detail=\"No tiene acceso a este servidor\")\n\n",
+      "path": "backend/server.py",
+      "replacement": "        raise HTTPException(status_code=400, detail=\"server_id es requerido\")\n\n    # FASE 8: Validar acceso y obtener contexto\n    is_sql_superadmin = _is_verified_sql_superadmin(current_user)\n    context = await resolve_user_access_context(current_user)\n\n    if not is_sql_superadmin and not has_server_access(context, server_id):\n        logging.warning(f\"[RBAC-EXPORT-INV] {current_user.get('email')} sin acceso a servidor {server_id}\")\n        raise HTTPException(status_code=403, detail=\"No tiene acceso a este servidor\")\n\n",
+      "source_sha256": "30158123c909f542a5812df6096ee3d7d99c3b2b831ab0e5f9fe8521bea4baad",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    logging.debug(f\"[VALIDATE_SERVER_ACCESS] Servidor obtenido via registry. Origin={server.get('config_origin', 'UNKNOWN')}\")\n\n    # FASE 6-8: Validar acceso usando función centralizada\n    context = await resolve_user_access_context(user)\n\n    if not has_server_access(context, server_id):\n        logging.warning(\n            f\"[RBAC-DENEGADO] Usuario {user.get('email')} \"\n            f\"sin acceso a servidor {server_id}. \"\n",
+      "path": "backend/server.py",
+      "replacement": "    logging.debug(f\"[VALIDATE_SERVER_ACCESS] Servidor obtenido via registry. Origin={server.get('config_origin', 'UNKNOWN')}\")\n\n    # FASE 6-8: Validar acceso usando función centralizada\n    is_sql_superadmin = _is_verified_sql_superadmin(user)\n    context = await resolve_user_access_context(user)\n\n    if not is_sql_superadmin and not has_server_access(context, server_id):\n        logging.warning(\n            f\"[RBAC-DENEGADO] Usuario {user.get('email')} \"\n            f\"sin acceso a servidor {server_id}. \"\n",
+      "source_sha256": "bcd51716a58ad5f7b5a8ea69f80864bce321f654e2919b5faaf5b46795ca7aba",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    assert res_core[\"success\"] is False\n    assert res_core[\"sync_status\"] == \"PROTECTED\"\n    assert writes == []\n",
+      "path": "backend/tests/test_servidores_core_scope_hardening_m4.py",
+      "replacement": "    assert res_core[\"success\"] is False\n    assert res_core[\"sync_status\"] == \"PROTECTED\"\n    assert writes == []\n\n\ndef test_server_endpoints_superadmin_sql_canonical_and_spoof_fail_closed(monkeypatch):\n    from types import SimpleNamespace\n    from unittest.mock import AsyncMock\n    import pytest\n    from fastapi import HTTPException\n    import core.auth.sql_user_identity as sql_id\n    from core.rbac_sql.service import RBACSQLService\n    import server as srv\n\n    # Verificar contrato AST en los 7 guards restantes de backend/server.py\n    source = SERVER_PY.read_text(encoding=\"utf-8\")\n    tree = ast.parse(source)\n    for fn_name in (\n        \"get_sucursales\",\n        \"get_almacenes\",\n        \"get_almacenes_softrestaurant\",\n        \"get_inventarios_list\",\n        \"get_insumos_pendientes\",\n        \"export_comparativo_inventarios\",\n        \"validate_server_access_by_empresa\",\n    ):\n        seg = None\n        for node in ast.walk(tree):\n            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == fn_name:\n                seg = ast.get_source_segment(source, node)\n                break\n        assert seg is not None, fn_name\n        assert \"_is_verified_sql_superadmin(\" in seg, f\"{fn_name} debe verificar SUPERADMIN SQL canónico\"\n        assert \"has_server_access(context, server_id)\" in seg\n\n    # Runtime hermético de get_sucursales:\n    monkeypatch.setattr(\n        server_registry,\n        \"get_server_connection_info\",\n        AsyncMock(return_value={\"id\": SRV_EMP10_UUID, \"name\": \"SQL Emp10\", \"config_origin\": \"EDARSAHUB_SQL\"}),\n    )\n    monkeypatch.setattr(\n        srv,\n        \"_derive_sucursales_from_sync\",\n        lambda sid: [{\"id\": \"0021\", \"codigo\": \"0021\", \"nombre\": \"Sucursal 21\"}],\n    )\n    monkeypatch.setattr(\n        srv,\n        \"resolve_user_access_context\",\n        AsyncMock(\n            return_value=SimpleNamespace(\n                tiene_acceso_global=False,\n                fuente_acceso=\"SIN_ACCESO\",\n                servers_ids=[],\n                empresas_ids=[],\n                sucursales_por_server={},\n            )\n        ),\n    )\n\n    # 1. Etiqueta falsa role=\"SuperAdministrador\" SIN identidad SQL -> 403 fail-closed\n    monkeypatch.setattr(sql_id, \"resolve_sql_user_identity\", lambda u: None)\n    with pytest.raises(HTTPException) as exc_spoof:\n        asyncio.run(\n            srv.get_sucursales(\n                SRV_EMP10_UUID,\n                include_hidden=True,\n                current_user={\"email\": \"spoof@synthetic.invalid\", \"role\": \"SuperAdministrador\"},\n            )\n        )\n    assert exc_spoof.value.status_code == 403\n    assert exc_spoof.value.detail == \"No tiene acceso a este servidor\"\n\n    # 2. SUPERADMIN resuelto en SQL RBAC canónico -> 200 con sucursales (sin depender de etiqueta role)\n    monkeypatch.setattr(\n        sql_id,\n        \"resolve_sql_user_identity\",\n        lambda u: {\"usuario_id\": 8, \"activo\": True} if (u or {}).get(\"email\") == \"rbalam@synthetic.invalid\" else None,\n    )\n    monkeypatch.setattr(RBACSQLService, \"_has_superadmin_role\", staticmethod(lambda uid: uid == 8))\n    sucursales = asyncio.run(\n        srv.get_sucursales(\n            SRV_EMP10_UUID,\n            include_hidden=True,\n            current_user={\"email\": \"rbalam@synthetic.invalid\", \"role\": \"Usuario\"},\n        )\n    )\n    assert isinstance(sucursales, list) and len(sucursales) == 1\n    assert sucursales[0][\"codigo\"] == \"0021\"\n",
+      "source_sha256": "fe41310822229f0e96f33732ad5da0f762c7bcd2a10aa02f0af30128546c6828",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-CYC-SERVUNIV-SUPERADMIN-SERVER-ACCESS-P0-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/server.py",
+        "backend/tests/test_servidores_core_scope_hardening_m4.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_auth_effective_permissions_superadmin_servidores_p0.py",
+        "backend/tests/test_server_sucursales_rbac_canonical.py",
+        "backend/tests/test_servers_crud_explicit_rbac_contract.py",
+        "backend/tests/test_servidores_core_scope_hardening_m4.py",
+        "backend/tests/test_servidores_menu_rbac_contract.py",
+        "backend/tests/test_servidores_sql_registro_diagnostico_salud_f3.py",
+        "backend/tests/test_servidores_universal_sec_rbac_m4.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-FA50083F92AF221355314659",
+  "mode": "MUTATION",
+  "objective": "P0 Acceso SuperAdministrador a Servidores (handoff HO-CONEXIONESCOMU-SECRBAC-6AD52AC34258B4C1): corregir en backend/server.py los 7 guards restantes que devolvian HTTP 403 'No tiene acceso a este servidor' para SUPERADMIN SQL canonico (get_sucursales, get_almacenes, get_almacenes_softrestaurant, get_inventarios_list, get_insumos_pendientes, export_comparativo_inventarios y validate_server_access_by_empresa), reutilizando _is_verified_sql_superadmin (resolve_sql_user_identity + RBACSQLService._has_superadmin_role) sin confiar en etiquetas de rol y preservando denegacion fail-closed para roles no autorizados, con pruebas hermeticas en test_servidores_core_scope_hardening_m4.py.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
