@@ -49,18 +49,63 @@ PERM_SISTEMAS_AUTORIZAR = "CATALOGOS_SISTEMAS_AUTORIZAR"
 PERM_SISTEMAS_EDITAR = "CATALOGOS_SISTEMAS_EDITAR"
 PERM_SISTEMAS_ACTIVAR = "CATALOGOS_SISTEMAS_ACTIVAR_INACTIVAR"
 
+def _normalize_sistema_codigo(raw_codigo: str, descripcion: str) -> str:
+    """Genera y normaliza un código seguro [A-Z0-9_] (máx. 20 chars) para Sistema_Catalogo."""
+    import re
+    import unicodedata
+
+    source = (raw_codigo or "").strip() or (descripcion or "").strip()
+    ascii_text = unicodedata.normalize("NFKD", source).encode("ascii", "ignore").decode("ascii")
+    cleaned = re.sub(r"[^A-Za-z0-9]+", "_", ascii_text.upper()).strip("_")
+    cleaned = re.sub(r"_+", "_", cleaned)
+    return cleaned[:20]
+
+
 def _tiene_permiso_sistemas(user: Dict, permiso: str) -> bool:
-    """Verifica si el usuario tiene un permiso específico de sistemas."""
-    # SuperAdmin y Administrador tienen todos los permisos
-    role = user.get('role', '')
-    if role in ['Administrador', 'SuperAdministrador']:
+    """Verifica si el usuario tiene un permiso específico de sistemas (RBAC SQL canónico, fail-closed)."""
+    if not isinstance(user, dict):
+        return False
+
+    # 1. Roles administrativos canónicos (SQL-First: SUPERADMIN / ADMIN / legacy)
+    role_norm = str(user.get("role") or "").strip().upper()
+    if role_norm in {"ADMINISTRADOR", "SUPERADMINISTRADOR", "ADMIN", "SUPERADMIN"}:
         return True
-    # Supervisor puede solicitar, crear y editar
-    if role == 'Supervisor' and permiso in [PERM_SISTEMAS_SOLICITAR, PERM_SISTEMAS_CREAR, PERM_SISTEMAS_EDITAR]:
+
+    try:
+        if es_admin(user):
+            return True
+    except Exception:
+        pass
+
+    # Compatibilidad acotada para Supervisor
+    if role_norm == "SUPERVISOR" and permiso in {
+        PERM_SISTEMAS_SOLICITAR,
+        PERM_SISTEMAS_CREAR,
+        PERM_SISTEMAS_EDITAR,
+    }:
         return True
-    # Verificar permisos específicos del usuario
-    permisos = user.get('permisos', []) or []
-    return permiso in permisos
+
+    # 2. Permisos explícitos presentes en el contexto del usuario
+    permisos = user.get("permisos") or user.get("permissions_flat") or []
+    if isinstance(permisos, (list, tuple, set)):
+        perm_set = {str(p or "").strip().upper() for p in permisos}
+        if permiso.upper() in perm_set:
+            return True
+
+    # 3. Verificación SQL RBAC canónica por email autenticado (fail-closed)
+    email = str(user.get("email") or "").strip()
+    if email:
+        try:
+            from core.auth.sql_user_identity import resolve_sql_usuario_id
+            from core.rbac_sql.runtime import can_access_permission_sql
+
+            usuario_id = resolve_sql_usuario_id({"email": email})
+            if usuario_id and can_access_permission_sql(usuario_id, permiso):
+                return True
+        except Exception:
+            return False
+
+    return False
 
 
 @router.get("/sistemas")
@@ -69,35 +114,38 @@ async def listar_sistemas(
 ):
     """
     Lista todos los tipos de sistema (activos, inactivos, pendientes, rechazados).
-    
+
     Usado por: Catálogos > Sistemas
     """
     from core.db import execute_sql_query
-    
+    from core.config.edarsahub_config import get_edarsahub_sql_config
+
     query = """
         SELECT SistemaID, Codigo, Descripcion, Activo, Estado,
                SolicitadoPorEmail, AutorizadoPorEmail,
                FechaSolicitud, FechaAutorizacion,
                FechaCreacion, FechaActualizacion
         FROM Sistema_Catalogo
-        ORDER BY 
-            CASE Estado 
-                WHEN 'PENDIENTE' THEN 1 
-                WHEN 'ACTIVO' THEN 2 
-                WHEN 'INACTIVO' THEN 3 
-                ELSE 4 
+        ORDER BY
+            CASE Estado
+                WHEN 'PENDIENTE' THEN 1
+                WHEN 'ACTIVO' THEN 2
+                WHEN 'INACTIVO' THEN 3
+                ELSE 4
             END,
             SistemaID
     """
-    
+
     try:
+        cfg = get_edarsahub_sql_config()
         rows = execute_sql_query(
-            os.getenv('EDARSAHUB_SQL_HOST'), 1433, 'EDARSAHUB', os.getenv('EDARSAHUB_SQL_USER'), os.getenv('EDARSAHUB_SQL_PASSWORD'),
-            query
+            cfg.host, cfg.port, cfg.database, cfg.user, cfg.password,
+            query,
+            raise_on_error=True,
         )
         return {"success": True, "data": rows or []}
-    except Exception as e:
-        return {"success": False, "error": str(e), "data": []}
+    except Exception:
+        return {"success": False, "error": "No se pudo consultar el catálogo de sistemas.", "data": []}
 
 
 @router.get("/sistemas/activos")
@@ -106,40 +154,48 @@ async def listar_sistemas_activos(
 ):
     """
     Lista solo tipos de sistema activos para poblar combos.
-    
-    Usado por: Modal Agregar/Editar Servidor
+
+    Usado por: Modal Agregar/Editar Servidor y Conexión API
     Filtra: Activo = 1 AND Estado = 'ACTIVO'
     """
     from core.db import execute_sql_query
-    
+    from core.config.edarsahub_config import get_edarsahub_sql_config
+
     query = """
         SELECT SistemaID, Codigo, Descripcion
         FROM Sistema_Catalogo
         WHERE Activo = 1 AND Estado = 'ACTIVO'
         ORDER BY Descripcion
     """
-    
+
+    # Determinar permisos del usuario para mostrar opción "+ Nuevo"
+    puede_crear = _tiene_permiso_sistemas(current_user, PERM_SISTEMAS_CREAR)
+    puede_solicitar = _tiene_permiso_sistemas(current_user, PERM_SISTEMAS_SOLICITAR)
+    permisos_payload = {
+        "puede_crear": puede_crear,
+        "puede_solicitar": puede_solicitar,
+        "mostrar_nuevo": puede_crear or puede_solicitar,
+    }
+
     try:
+        cfg = get_edarsahub_sql_config()
         rows = execute_sql_query(
-            os.getenv('EDARSAHUB_SQL_HOST'), 1433, 'EDARSAHUB', os.getenv('EDARSAHUB_SQL_USER'), os.getenv('EDARSAHUB_SQL_PASSWORD'),
-            query
+            cfg.host, cfg.port, cfg.database, cfg.user, cfg.password,
+            query,
+            raise_on_error=True,
         )
-        
-        # Determinar permisos del usuario para mostrar opción "+ Nuevo"
-        puede_crear = _tiene_permiso_sistemas(current_user, PERM_SISTEMAS_CREAR)
-        puede_solicitar = _tiene_permiso_sistemas(current_user, PERM_SISTEMAS_SOLICITAR)
-        
         return {
-            "success": True, 
+            "success": True,
             "data": rows or [],
-            "permisos": {
-                "puede_crear": puede_crear,
-                "puede_solicitar": puede_solicitar,
-                "mostrar_nuevo": puede_crear or puede_solicitar
-            }
+            "permisos": permisos_payload,
         }
-    except Exception as e:
-        return {"success": False, "error": str(e), "data": [], "permisos": {}}
+    except Exception:
+        return {
+            "success": False,
+            "error": "No se pudo consultar el catálogo de sistemas activos.",
+            "data": [],
+            "permisos": permisos_payload,
+        }
 
 
 @router.post("/sistemas/solicitar")
@@ -149,60 +205,67 @@ async def solicitar_sistema(
 ):
     """
     Solicita un nuevo tipo de sistema (queda PENDIENTE de autorización).
-    
+
     Requiere: CATALOGOS_SISTEMAS_SOLICITAR
     """
     from fastapi import HTTPException
-    from core.db import execute_sql_query
-    
+    from core.db import execute_sql_query_params
+    from core.config.edarsahub_config import get_edarsahub_sql_config
+
     if not _tiene_permiso_sistemas(current_user, PERM_SISTEMAS_SOLICITAR):
-        raise HTTPException(status_code=403, detail="Sin permisos para solicitar sistemas")
-    
-    descripcion = body.datos.get('Descripcion', '').strip()
-    
+        raise HTTPException(status_code=403, detail="Sin permisos para solicitar tipos de sistema")
+
+    descripcion = str(body.datos.get('Descripcion', '') or '').strip()
+    raw_codigo = str(body.datos.get('Codigo', '') or '').strip()
+
     if not descripcion:
-        raise HTTPException(status_code=400, detail="Descripción es obligatoria")
-    
-    # Generar código automático basado en descripción
-    codigo = descripcion.upper().replace(' ', '_')[:20]
-    
-    # Verificar duplicados
-    check_query = f"""
-        SELECT COUNT(*) as cnt FROM Sistema_Catalogo 
-        WHERE Descripcion = '{descripcion.replace("'", "''")}'
-    """
+        raise HTTPException(status_code=400, detail="La descripción del sistema es obligatoria")
+
+    codigo = _normalize_sistema_codigo(raw_codigo, descripcion)
+    if not codigo:
+        raise HTTPException(status_code=400, detail="La descripción debe contener al menos un carácter alfanumérico")
+
     try:
-        result = execute_sql_query(
-            os.getenv('EDARSAHUB_SQL_HOST'), 1433, 'EDARSAHUB', os.getenv('EDARSAHUB_SQL_USER'), os.getenv('EDARSAHUB_SQL_PASSWORD'),
-            check_query
+        cfg = get_edarsahub_sql_config()
+        result = execute_sql_query_params(
+            cfg.host, cfg.port, cfg.database, cfg.user, cfg.password,
+            "SELECT COUNT(*) AS cnt FROM Sistema_Catalogo WHERE UPPER(Codigo) = UPPER(%s) OR UPPER(Descripcion) = UPPER(%s)",
+            (codigo, descripcion),
+            raise_on_error=True,
         )
-        if result and result[0].get('cnt', 0) > 0:
-            raise HTTPException(status_code=400, detail="Ya existe un sistema con esa descripción")
-        
-        user_email = current_user.get('email', 'unknown')
-        
+        if result and int(result[0].get('cnt', 0)) > 0:
+            raise HTTPException(
+                status_code=409,
+                detail=f"Ya existe un tipo de sistema con el código '{codigo}' o la descripción '{descripcion}'",
+            )
+
+        user_email = str(current_user.get('email') or 'unknown').strip()
+
         # Insertar como PENDIENTE
-        insert_query = f"""
+        insert_res = execute_sql_query_params(
+            cfg.host, cfg.port, cfg.database, cfg.user, cfg.password,
+            """
             INSERT INTO Sistema_Catalogo (Codigo, Descripcion, Activo, Estado, SolicitadoPorEmail, FechaSolicitud)
-            OUTPUT INSERTED.SistemaID
-            VALUES ('{codigo}', '{descripcion.replace("'", "''")}', 0, 'PENDIENTE', '{user_email}', SYSDATETIME())
-        """
-        result = execute_sql_query(
-            os.getenv('EDARSAHUB_SQL_HOST'), 1433, 'EDARSAHUB', os.getenv('EDARSAHUB_SQL_USER'), os.getenv('EDARSAHUB_SQL_PASSWORD'),
-            insert_query
+            OUTPUT INSERTED.SistemaID, INSERTED.Codigo, INSERTED.Descripcion
+            VALUES (%s, %s, 0, 'PENDIENTE', %s, SYSDATETIME())
+            """,
+            (codigo, descripcion, user_email),
+            raise_on_error=True,
         )
-        nuevo_id = result[0].get('SistemaID') if result else None
-        
+        nuevo = insert_res[0] if insert_res else {}
+
         return {
-            "success": True, 
+            "success": True,
             "message": "Solicitud enviada para autorización",
-            "id": nuevo_id,
-            "estado": "PENDIENTE"
+            "id": nuevo.get('SistemaID'),
+            "codigo": nuevo.get('Codigo') or codigo,
+            "descripcion": nuevo.get('Descripcion') or descripcion,
+            "estado": "PENDIENTE",
         }
     except HTTPException:
         raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail="Error interno del servidor")
+    except Exception:
+        raise HTTPException(status_code=500, detail="Error interno al solicitar el tipo de sistema")
 
 
 @router.post("/sistemas")
@@ -211,69 +274,72 @@ async def crear_sistema(
     current_user: Dict = Depends(get_current_user)
 ):
     """
-    Crea un nuevo tipo de sistema directamente (ACTIVO).
-    
+    Crea un nuevo tipo de sistema directamente (ACTIVO) sin exigir homologación previa.
+
     Requiere: CATALOGOS_SISTEMAS_CREAR
     """
     from fastapi import HTTPException
-    from core.db import execute_sql_query
-    
+    from core.db import execute_sql_query_params
+    from core.config.edarsahub_config import get_edarsahub_sql_config
+
     if not _tiene_permiso_sistemas(current_user, PERM_SISTEMAS_CREAR):
-        raise HTTPException(status_code=403, detail="Sin permisos para crear sistemas")
-    
-    codigo = body.datos.get('Codigo', '').strip()
-    descripcion = body.datos.get('Descripcion', '').strip()
-    
+        raise HTTPException(status_code=403, detail="Sin permisos para crear tipos de sistema")
+
+    raw_codigo = str(body.datos.get('Codigo', '') or '').strip()
+    descripcion = str(body.datos.get('Descripcion', '') or '').strip()
+
     if not descripcion:
-        raise HTTPException(status_code=400, detail="Descripción es obligatoria")
-    
-    # Si no viene código, generarlo
+        raise HTTPException(status_code=400, detail="La descripción del sistema es obligatoria")
+
+    codigo = _normalize_sistema_codigo(raw_codigo, descripcion)
     if not codigo:
-        codigo = descripcion.upper().replace(' ', '_')[:20]
-    
-    # Verificar duplicados
-    check_query = f"""
-        SELECT COUNT(*) as cnt FROM Sistema_Catalogo 
-        WHERE Codigo = '{codigo}' OR Descripcion = '{descripcion.replace("'", "''")}'
-    """
+        raise HTTPException(status_code=400, detail="La descripción debe contener al menos un carácter alfanumérico")
+
     try:
-        result = execute_sql_query(
-            os.getenv('EDARSAHUB_SQL_HOST'), 1433, 'EDARSAHUB', os.getenv('EDARSAHUB_SQL_USER'), os.getenv('EDARSAHUB_SQL_PASSWORD'),
-            check_query
+        cfg = get_edarsahub_sql_config()
+        result = execute_sql_query_params(
+            cfg.host, cfg.port, cfg.database, cfg.user, cfg.password,
+            "SELECT COUNT(*) AS cnt FROM Sistema_Catalogo WHERE UPPER(Codigo) = UPPER(%s) OR UPPER(Descripcion) = UPPER(%s)",
+            (codigo, descripcion),
+            raise_on_error=True,
         )
-        if result and result[0].get('cnt', 0) > 0:
-            raise HTTPException(status_code=400, detail="Ya existe un sistema con ese código o descripción")
-        
-        user_email = current_user.get('email', 'unknown')
-        
+        if result and int(result[0].get('cnt', 0)) > 0:
+            raise HTTPException(
+                status_code=409,
+                detail=f"Ya existe un tipo de sistema con el código '{codigo}' o la descripción '{descripcion}'",
+            )
+
+        user_email = str(current_user.get('email') or 'unknown').strip()
+
         # Insertar como ACTIVO
-        insert_query = f"""
+        insert_res = execute_sql_query_params(
+            cfg.host, cfg.port, cfg.database, cfg.user, cfg.password,
+            """
             INSERT INTO Sistema_Catalogo (Codigo, Descripcion, Activo, Estado, SolicitadoPorEmail, FechaSolicitud, AutorizadoPorEmail, FechaAutorizacion)
             OUTPUT INSERTED.SistemaID, INSERTED.Codigo, INSERTED.Descripcion
-            VALUES ('{codigo}', '{descripcion.replace("'", "''")}', 1, 'ACTIVO', '{user_email}', SYSDATETIME(), '{user_email}', SYSDATETIME())
-        """
-        result = execute_sql_query(
-            os.getenv('EDARSAHUB_SQL_HOST'), 1433, 'EDARSAHUB', os.getenv('EDARSAHUB_SQL_USER'), os.getenv('EDARSAHUB_SQL_PASSWORD'),
-            insert_query
+            VALUES (%s, %s, 1, 'ACTIVO', %s, SYSDATETIME(), %s, SYSDATETIME())
+            """,
+            (codigo, descripcion, user_email, user_email),
+            raise_on_error=True,
         )
-        
-        if result:
-            nuevo = result[0]
+
+        if insert_res:
+            nuevo = insert_res[0]
             return {
-                "success": True, 
+                "success": True,
                 "message": "Sistema creado exitosamente",
                 "id": nuevo.get('SistemaID'),
                 "codigo": nuevo.get('Codigo'),
                 "descripcion": nuevo.get('Descripcion'),
-                "estado": "ACTIVO"
+                "estado": "ACTIVO",
+                "homologation_required": False,
             }
-        else:
-            raise HTTPException(status_code=500, detail="Error al crear sistema")
-            
+        raise HTTPException(status_code=500, detail="No se pudo confirmar la creación del tipo de sistema")
+
     except HTTPException:
         raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail="Error interno del servidor")
+    except Exception:
+        raise HTTPException(status_code=500, detail="Error interno al crear el tipo de sistema")
 
 
 @router.put("/sistemas/{sistema_id}")

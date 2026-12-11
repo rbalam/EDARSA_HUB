@@ -53,17 +53,91 @@ def _escape_sql(value: str) -> str:
     return str(value).replace("'", "''")
 
 
+_SENSITIVE_AUDIT_KEYS = (
+    'password',
+    'passwd',
+    'pwd',
+    'api_key',
+    'api_key_encrypted',
+    'password_encrypted',
+    'secret',
+    'token',
+    'authorization',
+)
+
+
+def _sanitize_audit_payload(payload: Optional[Dict]) -> Dict:
+    """Elimina secretos en texto claro antes de persistir en bitácora SQL."""
+    if not isinstance(payload, dict):
+        return {}
+    sanitized = {}
+    for k, v in payload.items():
+        key_lower = str(k or '').lower()
+        if any(marker in key_lower for marker in _SENSITIVE_AUDIT_KEYS):
+            sanitized[k] = '***REDACTED***' if v else ''
+        else:
+            sanitized[k] = v
+    return sanitized
+
+
+def _encrypt_api_key_fail_closed(raw_api_key: Optional[str]) -> Optional[str]:
+    """
+    Cifra api_key usando core.secret_manager en modo estrictamente fail-closed.
+
+    - Si viene vacío o enmascarado (***CONFIGURED***, ********, etc.) retorna None.
+    - Si falla el cifrado o SERVER_SECRET_KEY no está configurada (texto plano),
+      rechaza el almacenamiento sin exponer el secreto.
+    """
+    if raw_api_key is None:
+        return None
+    value = str(raw_api_key).strip()
+    if not value or value == '***CONFIGURED***':
+        return None
+
+    from core.secret_manager import (
+        encrypt_secret,
+        is_encrypted_secret,
+        should_preserve_existing_secret,
+    )
+
+    if should_preserve_existing_secret(value):
+        return None
+    if is_encrypted_secret(value):
+        return value
+
+    try:
+        encrypted = encrypt_secret(value)
+    except Exception as exc:
+        logging.error(
+            "[API_CONNECTIONS][SECRET] Falló cifrado de credencial (%s); almacenamiento rechazado",
+            type(exc).__name__,
+        )
+        raise RuntimeError(
+            "SECRET_ENCRYPTION_FAILED: No se pudo cifrar la credencial; almacenamiento rechazado."
+        ) from None
+
+    if not encrypted or not is_encrypted_secret(encrypted) or encrypted == value:
+        logging.error(
+            "[API_CONNECTIONS][SECRET] Cifrado no disponible o produjo texto plano; almacenamiento rechazado"
+        )
+        raise RuntimeError(
+            "SECRET_ENCRYPTION_FAILED: No se pudo cifrar la credencial; almacenamiento rechazado."
+        )
+
+    return encrypted
+
+
 def _log_operation(servidor_id: str, accion: str, datos_anteriores: Dict, datos_nuevos: Dict, usuario: str) -> bool:
     """
-    Registra operación en la bitácora Servidores_Conexiones_Log.
+    Registra operación en la bitácora Servidores_Conexiones_Log sin secretos.
     Retorna True si el log fue exitoso.
     """
     try:
-        datos_ant_json = json.dumps(datos_anteriores or {}, default=str)
-        datos_new_json = json.dumps(datos_nuevos or {}, default=str)
-        
+        datos_ant_json = json.dumps(_sanitize_audit_payload(datos_anteriores), default=str)
+        datos_new_json = json.dumps(_sanitize_audit_payload(datos_nuevos), default=str)
+
         query = f"""
-        INSERT INTO Servidores_Conexiones_Log 
+        INSERT INTO Servidores_Conexiones_Log
         (servidor_id, accion, datos_anteriores, datos_nuevos, usuario, fecha, ip_origen)
         VALUES (
             '{servidor_id}',
@@ -104,7 +178,7 @@ def _sql_row_to_api_dict(row: Dict) -> Dict:
         except Exception as e:
             logging.warning(f"[API_CONNECTIONS] Error descifrando API key: {e}")
             api_key_decrypted = ''  # No exponer el valor cifrado
-    
+
     # Parsear campos JSON
     def parse_json(val):
         if val is None:
@@ -115,11 +189,11 @@ def _sql_row_to_api_dict(row: Dict) -> Dict:
             return json.loads(val) if val else None
         except Exception:
             return None
-    
+
     # API-SEC1: NO exponer api_key descifrada en el listado
     # Solo indicar si existe o no
     api_key_masked = '***CONFIGURED***' if api_key_decrypted else ''
-    
+
     return {
         'id': str(row.get('id', '')),
         'name': row.get('nombre', ''),
@@ -158,7 +232,7 @@ def list_api_connections_sql(include_inactive: bool = False) -> List[Dict]:
         where_clause = "WHERE sc.tipo_conexion = 'API_LOCAL'"
         if not include_inactive:
             where_clause += " AND sc.activo = 1"
-        
+
         query = f"""
         SELECT
             sc.*,
@@ -236,28 +310,81 @@ async def get_api_connection(api_id: str) -> Optional[Dict]:
 
 def check_duplicate_api(name: str, url: str, exclude_id: str = None) -> Optional[Dict]:
     """
-    Verifica si ya existe una conexión API con el mismo nombre o URL.
-    Retorna la conexión duplicada si existe.
+    Verifica en modo fail-closed si ya existe una conexión API con el mismo nombre o URL.
+    Retorna la conexión duplicada si existe, None si no existe, o RuntimeError si falla SQL.
+    """
+    clean_name = str(name or '').strip()
+    clean_url = str(url or '').strip()
+    predicates = []
+    if clean_name:
+        predicates.append(f"LOWER(LTRIM(RTRIM(nombre))) = LOWER(N'{_escape_sql(clean_name)}')")
+    if clean_url:
+        predicates.append(f"LOWER(LTRIM(RTRIM(api_url))) = LOWER(N'{_escape_sql(clean_url)}')")
+    if not predicates:
+        return None
+
+    exclude_clause = f"AND CAST(id AS VARCHAR(50)) != '{_escape_sql(exclude_id)}'" if exclude_id else ""
+    query = f"""
+    SELECT id, nombre, api_url, activo FROM Servidores_Conexiones
+    WHERE tipo_conexion = 'API_LOCAL'
+      AND ({' OR '.join(predicates)})
+      {exclude_clause}
     """
     try:
-        exclude_clause = f"AND id != '{_escape_sql(exclude_id)}'" if exclude_id else ""
-        query = f"""
-        SELECT id, nombre, api_url FROM Servidores_Conexiones
-        WHERE tipo_conexion = 'API_LOCAL'
-          AND (nombre = N'{_escape_sql(name)}' OR api_url = N'{_escape_sql(url)}')
-          {exclude_clause}
-        """
         results = execute_sql_query(
             EDARSAHUB_CONFIG['host'], EDARSAHUB_CONFIG['port'],
             EDARSAHUB_CONFIG['database'], EDARSAHUB_CONFIG['username'],
-            EDARSAHUB_CONFIG['password'], query
+            EDARSAHUB_CONFIG['password'], query,
+            raise_on_error=True,
         )
         if results:
             return results[0]
         return None
     except Exception as e:
-        logging.error(f"[API_CONNECTIONS] Error verificando duplicados: {e}")
-        return None
+        logging.error("[API_CONNECTIONS] Error verificando duplicados en SQL (%s)", type(e).__name__)
+        raise RuntimeError(
+            "DUPLICATE_CHECK_FAILED: No se pudo verificar duplicados en EDARSAHUB SQL"
+        ) from None
+
+
+def _format_duplicate_api_error(duplicate: Dict, name: str, url: str) -> str:
+    dup_name = str(duplicate.get("nombre") or "").strip()
+    dup_url = str(duplicate.get("api_url") or "").strip()
+    is_inactive = duplicate.get("activo") in (0, False)
+    inactive_hint = " (la conexión existente está inactiva)" if is_inactive else ""
+    if dup_name and name and dup_name.lower() == name.strip().lower():
+        return f"DUPLICATE_API_NAME: Ya existe una conexión API con el nombre '{dup_name}'{inactive_hint}."
+    if dup_url and url and dup_url.lower() == url.strip().lower():
+        return f"DUPLICATE_API_URL: Ya existe una conexión API registrada con esa misma URL{inactive_hint}."
+    return f"DUPLICATE_API_CONNECTION: Ya existe una conexión API con nombre '{dup_name}' o URL duplicada{inactive_hint}."
+
+
+def _describe_api_local_error(error_code: str) -> str:
+    code = str(error_code or "").strip().upper()
+    mapping = {
+        "API_LOCAL_SERVER_NOT_FOUND": "No se encontró la conexión API en EDARSAHUB SQL.",
+        "API_LOCAL_CONNECTION_TYPE_REQUIRED": "La conexión indicada no es de tipo API_LOCAL.",
+        "API_LOCAL_SERVER_INACTIVE": "La conexión API está inactiva. Actívala para ejecutar pruebas técnicas.",
+        "API_LOCAL_URL_REQUIRED": "La conexión API no tiene una URL configurada.",
+        "API_LOCAL_KEY_REQUIRED": "Falta configurar la API Key para ejecutar la prueba técnica contra este endpoint.",
+        "API_LOCAL_TIMEOUT": "Tiempo de espera agotado al conectar con el endpoint API local.",
+        "API_LOCAL_OFFLINE": "No se pudo establecer conexión de red con el endpoint API local (servicio apagado, host inaccesible o puerto bloqueado).",
+        "API_LOCAL_INVALID_JSON": "El endpoint respondió HTTP 200 pero el cuerpo no es JSON válido.",
+        "API_LOCAL_INVALID_PAYLOAD": "La respuesta JSON del endpoint no cumple el formato esperado.",
+        "API_LOCAL_INVALID_DATA": "El campo de datos devuelto por el endpoint no es una lista válida.",
+        "API_LOCAL_ROWS_MUST_BE_OBJECTS": "Las filas devueltas por el endpoint deben ser objetos JSON.",
+        "API_LOCAL_HTTP_401_AUTH": "El endpoint rechazó la autenticación (HTTP 401). Verifica la API Key configurada.",
+        "API_LOCAL_HTTP_403_AUTH": "Acceso denegado por el endpoint remoto (HTTP 403). Verifica permisos o API Key.",
+        "API_LOCAL_HTTP_404_ENDPOINT": "Endpoint no encontrado (HTTP 404). Verifica la ruta configurada (por ejemplo /query).",
+        "API_LOCAL_HTTP_500_UPSTREAM_SQL_AUTH": "La API local respondió, pero falló la autenticación contra su SQL Server interno (HTTP 500).",
+        "API_LOCAL_HTTP_500_UPSTREAM_SQL_CONNECTIVITY": "La API local respondió, pero no logró conectarse a su SQL Server interno (HTTP 500).",
+        "API_LOCAL_HTTP_500_UPSTREAM_SQL_QUERY": "La API local respondió con error de consulta SQL interna (HTTP 500).",
+    }
+    if code in mapping:
+        return mapping[code]
+    if code.startswith("API_LOCAL_HTTP_"):
+        return f"El endpoint API local devolvió un error HTTP ({code})."
+    return f"No se pudo completar la prueba técnica ({code or 'API_LOCAL_ERROR'})."
 
 
 # ============================================================================
@@ -267,37 +394,43 @@ def check_duplicate_api(name: str, url: str, exclude_id: str = None) -> Optional
 async def create_api_connection(data: Dict, created_by: str = "system") -> Dict:
     """
     Crea una nueva conexión API.
-    
+
     FLUJO:
     1. Verificar duplicados en EDARSAHUB SQL
     2. Cifrar API key
     3. INSERT en EDARSAHUB SQL
     4. Registrar en bitácora
     5. Finalizar operación en EDARSAHUB SQL
-    
+
     Si EDARSAHUB SQL falla, NO se guarda nada.
     """
-    # 1. Verificar duplicados
-    duplicate = check_duplicate_api(data.get('name', ''), data.get('url', ''))
+    # 1. Validar campos básicos y verificar duplicados
+    clean_name = str(data.get('name') or '').strip()
+    clean_url = str(data.get('url') or '').strip()
+    raw_tipo = data.get('tipo') if 'tipo' in data else 'MPRO'
+    clean_tipo = str(raw_tipo or '').strip()
+    if not clean_name:
+        raise ValueError("VALIDATION_ERROR: El nombre de la conexión API es obligatorio.")
+    if not clean_url or not (clean_url.lower().startswith("http://") or clean_url.lower().startswith("https://")):
+        raise ValueError("VALIDATION_ERROR: La URL debe iniciar con http:// o https://.")
+    if not clean_tipo:
+        raise ValueError("VALIDATION_ERROR: Selecciona un tipo de sistema válido.")
+    data = {**data, 'name': clean_name, 'url': clean_url, 'tipo': clean_tipo}
+
+    duplicate = check_duplicate_api(clean_name, clean_url)
     if duplicate:
-        raise ValueError(f"Ya existe una conexión con nombre '{duplicate.get('nombre')}' o URL similar")
-    
-    # 2. Generar ID y cifrar API key
+        raise ValueError(_format_duplicate_api_error(duplicate, clean_name, clean_url))
+
+    # 2. Generar ID y cifrar API key (fail-closed: jamás guardar en texto claro)
     api_id = str(uuid.uuid4())
-    api_key = data.get('api_key', '')
-    api_key_encrypted = api_key
-    try:
-        from core.secret_manager import encrypt_secret
-        if api_key:
-            api_key_encrypted = encrypt_secret(api_key)
-    except Exception as e:
-        logging.warning(f"[API_CONNECTIONS] No se pudo cifrar API key: {e}")
-    
+    encrypted_key = _encrypt_api_key_fail_closed(data.get('api_key'))
+    api_key_encrypted = encrypted_key or ''
+
     # 3. Preparar datos.
     # API_LOCAL no reutiliza host/port/database_name/EmpresaID para semánticas
     # de negocio. La asignación operativa vive en Sistema_EmpresasServidores.
     config_json = json.dumps(data.get('config') or {})
-    
+
     # 4. INSERT en EDARSAHUB SQL
     insert_query = f"""
     INSERT INTO Servidores_Conexiones (
@@ -326,23 +459,24 @@ async def create_api_connection(data: Dict, created_by: str = "system") -> Dict:
         N'{_escape_sql(created_by)}'
     )
     """
-    
+
     try:
         execute_sql_query(
             EDARSAHUB_CONFIG['host'], EDARSAHUB_CONFIG['port'],
             EDARSAHUB_CONFIG['database'], EDARSAHUB_CONFIG['username'],
-            EDARSAHUB_CONFIG['password'], insert_query
+            EDARSAHUB_CONFIG['password'], insert_query,
+            raise_on_error=True,
         )
         logging.info(f"[API_CONNECTIONS] Conexión {api_id} creada en EDARSAHUB SQL")
     except Exception as e:
-        logging.error(f"[API_CONNECTIONS] Error INSERT en SQL: {e}")
-        raise RuntimeError(f"Error guardando en EDARSAHUB SQL: {e}")
-    
+        logging.error("[API_CONNECTIONS] Error INSERT en SQL (%s)", type(e).__name__)
+        raise RuntimeError("Error guardando en EDARSAHUB SQL") from None
+
     # 5. Registrar en bitácora
     _log_operation(api_id, 'CREATE', None, data, created_by)
-    
+
     # 6. Sin persistencia secundaria: SQL es fuente única
-    
+
     # 7. Retornar datos guardados
     return get_api_connection_sql(api_id)
 
@@ -350,7 +484,7 @@ async def create_api_connection(data: Dict, created_by: str = "system") -> Dict:
 async def update_api_connection(api_id: str, data: Dict, updated_by: str = "system") -> Optional[Dict]:
     """
     Actualiza una conexión API existente.
-    
+
     FLUJO:
     1. Verificar que existe en EDARSAHUB SQL
     2. Verificar duplicados (si cambia nombre/URL)
@@ -362,31 +496,31 @@ async def update_api_connection(api_id: str, data: Dict, updated_by: str = "syst
     # 1. Verificar que existe
     existing = get_api_connection_sql(api_id)
     if not existing:
-        raise ValueError(f"Conexión API {api_id} no encontrada")
-    
+        raise ValueError(f"NOT_FOUND: Conexión API {api_id} no encontrada")
+
     # 2. Verificar duplicados si cambia nombre o URL
-    new_name = data.get('name', existing['name'])
-    new_url = data.get('url', existing['url'])
+    new_name = str(data.get('name', existing['name']) or '').strip()
+    new_url = str(data.get('url', existing['url']) or '').strip()
+    if 'url' in data and (not new_url or not (new_url.lower().startswith("http://") or new_url.lower().startswith("https://"))):
+        raise ValueError("VALIDATION_ERROR: La URL debe iniciar con http:// o https://.")
+    if 'name' in data and not new_name:
+        raise ValueError("VALIDATION_ERROR: El nombre de la conexión API es obligatorio.")
     if new_name != existing['name'] or new_url != existing['url']:
         duplicate = check_duplicate_api(new_name, new_url, exclude_id=api_id)
         if duplicate:
-            raise ValueError(f"Ya existe una conexión con nombre o URL similar")
-    
-    # 3. Cifrar API key si se proporciona
+            raise ValueError(_format_duplicate_api_error(duplicate, new_name, new_url))
+
+    # 3. Cifrar API key si se proporciona (fail-closed; preserva existente si viene enmascarada)
     api_key_encrypted = None
-    if 'api_key' in data and data['api_key']:
-        try:
-            from core.secret_manager import encrypt_secret
-            api_key_encrypted = encrypt_secret(data['api_key'])
-        except Exception:
-            api_key_encrypted = data['api_key']
-    
+    if 'api_key' in data:
+        api_key_encrypted = _encrypt_api_key_fail_closed(data.get('api_key'))
+
     # 4. Construir UPDATE dinámico
     set_parts = []
     if 'name' in data:
-        set_parts.append(f"nombre = N'{_escape_sql(data['name'])}'")
+        set_parts.append(f"nombre = N'{_escape_sql(new_name)}'")
     if 'url' in data:
-        set_parts.append(f"api_url = N'{_escape_sql(data['url'])}'")
+        set_parts.append(f"api_url = N'{_escape_sql(new_url)}'")
     if api_key_encrypted:
         set_parts.append(f"api_key_encrypted = N'{_escape_sql(api_key_encrypted)}'")
     if 'tipo' in data:
@@ -414,40 +548,41 @@ async def update_api_connection(api_id: str, data: Dict, updated_by: str = "syst
     if 'config' in data:
         config_json = json.dumps(data['config'] or {})
         set_parts.append(f"sucursales = N'{_escape_sql(config_json)}'")
-    
+
     set_parts.append("updated_at = GETDATE()")
     set_parts.append(f"updated_by = N'{_escape_sql(updated_by)}'")
-    
+
     # 5. UPDATE en EDARSAHUB SQL
     update_query = f"""
     UPDATE Servidores_Conexiones
     SET {', '.join(set_parts)}
     WHERE id = '{_escape_sql(api_id)}'
     """
-    
+
     try:
         execute_sql_query(
             EDARSAHUB_CONFIG['host'], EDARSAHUB_CONFIG['port'],
             EDARSAHUB_CONFIG['database'], EDARSAHUB_CONFIG['username'],
-            EDARSAHUB_CONFIG['password'], update_query
+            EDARSAHUB_CONFIG['password'], update_query,
+            raise_on_error=True,
         )
         logging.info(f"[API_CONNECTIONS] Conexión {api_id} actualizada en EDARSAHUB SQL")
     except Exception as e:
-        logging.error(f"[API_CONNECTIONS] Error UPDATE en SQL: {e}")
-        raise RuntimeError(f"Error actualizando en EDARSAHUB SQL: {e}")
-    
+        logging.error("[API_CONNECTIONS] Error UPDATE en SQL (%s)", type(e).__name__)
+        raise RuntimeError("Error actualizando en EDARSAHUB SQL") from None
+
     # 6. Registrar en bitácora
     _log_operation(api_id, 'UPDATE', existing, data, updated_by)
-    
+
     # 7. Sin persistencia secundaria: SQL es fuente única
-    
+
     return get_api_connection_sql(api_id)
 
 
 async def delete_api_connection(api_id: str, deleted_by: str = "system") -> bool:
     """
     Elimina (soft delete) una conexión API.
-    
+
     FLUJO:
     1. Verificar que existe en EDARSAHUB SQL
     2. Soft delete en EDARSAHUB SQL (activo = 0)
@@ -458,28 +593,29 @@ async def delete_api_connection(api_id: str, deleted_by: str = "system") -> bool
     existing = get_api_connection_sql(api_id)
     if not existing:
         raise ValueError(f"Conexión API {api_id} no encontrada")
-    
+
     # 2. Soft delete en EDARSAHUB SQL
     delete_query = f"""
     UPDATE Servidores_Conexiones
     SET activo = 0, updated_at = GETDATE(), updated_by = N'{_escape_sql(deleted_by)}'
     WHERE id = '{_escape_sql(api_id)}'
     """
-    
+
     try:
         execute_sql_query(
             EDARSAHUB_CONFIG['host'], EDARSAHUB_CONFIG['port'],
             EDARSAHUB_CONFIG['database'], EDARSAHUB_CONFIG['username'],
-            EDARSAHUB_CONFIG['password'], delete_query
+            EDARSAHUB_CONFIG['password'], delete_query,
+            raise_on_error=True,
         )
         logging.info(f"[API_CONNECTIONS] Conexión {api_id} eliminada (soft) en EDARSAHUB SQL")
     except Exception as e:
-        logging.error(f"[API_CONNECTIONS] Error DELETE en SQL: {e}")
-        raise RuntimeError(f"Error eliminando en EDARSAHUB SQL: {e}")
-    
+        logging.error("[API_CONNECTIONS] Error DELETE en SQL (%s)", type(e).__name__)
+        raise RuntimeError("Error eliminando en EDARSAHUB SQL") from None
+
     # 3. Registrar en bitácora
     _log_operation(api_id, 'DELETE', existing, {'activo': False}, deleted_by)
-    
+
     return True
 
 
@@ -543,10 +679,23 @@ async def test_api_connection_health(api_id: str = None, url: str = None, api_ke
         try:
             config = await resolve_api_local_sync_config(api_id)
         except ApiLocalSyncError as exc:
-            return {"success": False, "error": str(exc)}
+            error_code = str(exc)
+            return {
+                "success": False,
+                "error": error_code,
+                "error_code": error_code,
+                "message": _describe_api_local_error(error_code),
+                "homologation_required": False,
+            }
     else:
         if not url:
-            return {"success": False, "error": "URL no proporcionada"}
+            return {
+                "success": False,
+                "error": "API_LOCAL_URL_REQUIRED",
+                "error_code": "API_LOCAL_URL_REQUIRED",
+                "message": _describe_api_local_error("API_LOCAL_URL_REQUIRED"),
+                "homologation_required": False,
+            }
         config = ApiLocalSyncConfig(
             server_id="adhoc",
             server_name="adhoc",
@@ -567,6 +716,7 @@ async def test_api_connection_health(api_id: str = None, url: str = None, api_ke
             "status_code": 200,
             "message": "Conexión exitosa",
             "response_time_ms": round((time.monotonic() - started) * 1000, 2),
+            "homologation_required": False,
         }
     except ApiLocalSyncError as exc:
         error_code = str(exc)
@@ -575,7 +725,10 @@ async def test_api_connection_health(api_id: str = None, url: str = None, api_ke
             "success": False,
             "status_code": int(match.group(1)) if match else None,
             "error": error_code,
+            "error_code": error_code,
+            "message": _describe_api_local_error(error_code),
             "response_time_ms": round((time.monotonic() - started) * 1000, 2),
+            "homologation_required": False,
         }
 
     # Gate 5C: solo una prueba asociada a ConexionID canonico persiste health.
