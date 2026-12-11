@@ -1,0 +1,237 @@
+{
+  "base_sha": "da3d7b2208c6e3b36264310cab970121123703c2",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-11T20:00:43Z",
+  "execution_base_sha": "da3d7b2208c6e3b36264310cab970121123703c2",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-5E991F23BFFDC12D67D29B22",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-11T20:01:01Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [],
+        "certification": "CERTIFIED_READ_ONLY",
+        "evidence_availability": {
+          "autonomous_engineering_evidence": "NOT_APPLICABLE",
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "qa_stress_evidence": "NOT_APPLICABLE",
+          "repository_contract_evidence": "COMPLETE",
+          "sql_readonly_evidence": "NOT_APPLICABLE",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "COMPLETE",
+        "evidence_summary": {
+          "check_count": 1,
+          "entries_returned": 3,
+          "matched_files": 3,
+          "scanned_files": 3,
+          "skipped_sensitive": 0
+        },
+        "evidence_truncated": false,
+        "failed_checks": [],
+        "files_changed": [],
+        "percent_complete": 100,
+        "production_touched": false,
+        "quality_gate": "PASS",
+        "repository_contract_evidence": {
+          "checks": [
+            {
+              "evidence": [
+                {
+                  "candidate_ownership": "backend.core.auth",
+                  "connections": [
+                    "get_sql_connection",
+                    "sql_first"
+                  ],
+                  "file_sha256": "1afdc4b8fdfa07bbe0d19d03791ac64f6def461aabd590aeecde496897c34af3",
+                  "helpers": [
+                    "get_sql_connection"
+                  ],
+                  "imports": [
+                    "core.sql_first.db",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "active",
+                    "activo",
+                    "fail",
+                    "publicuuid",
+                    "resolve_sql_user_identity"
+                  ],
+                  "path": "backend/core/auth/sql_user_identity.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [
+                    "scheduler"
+                  ],
+                  "sha256": "1afdc4b8fdfa07bbe0d19d03791ac64f6def461aabd590aeecde496897c34af3",
+                  "size_bytes": 10638,
+                  "symbols": [
+                    "SystemPrincipalResolutionError",
+                    "enrich_current_user_with_sql_id",
+                    "resolve_alertas_scheduler_current_user",
+                    "resolve_sql_user_identity",
+                    "resolve_sql_usuario_id",
+                    "resolve_system_principal_current_user"
+                  ],
+                  "tables_referenced": [
+                    "Usuario_Catalogo"
+                  ]
+                },
+                {
+                  "candidate_ownership": "backend",
+                  "connections": [],
+                  "file_sha256": "a1979f8ae0f9fe1c6b72182bf14a7e4249de6b1af90c2af863830a03df439ca5",
+                  "helpers": [],
+                  "imports": [
+                    "__future__",
+                    "asyncio",
+                    "core",
+                    "core.centro_control",
+                    "core.centro_control.websocket",
+                    "datetime",
+                    "fastapi",
+                    "fastapi.security",
+                    "fastapi.testclient",
+                    "jwt",
+                    "modules.auth",
+                    "os",
+                    "pathlib",
+                    "pytest",
+                    "starlette.websockets",
+                    "threading",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "active",
+                    "fail",
+                    "httpexception",
+                    "publicuuid"
+                  ],
+                  "path": "backend/tests/test_auth_session_revocation_p1_2.py",
+                  "rbac_contracts": [
+                    "get_current_user"
+                  ],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "sha256": "a1979f8ae0f9fe1c6b72182bf14a7e4249de6b1af90c2af863830a03df439ca5",
+                  "size_bytes": 30819,
+                  "symbols": [
+                    "InMemorySesionesDB",
+                    "__init__",
+                    "_fake_exec",
+                    "_fake_get_user_by_id",
+                    "_fake_get_user_sql_only",
+                    "_fake_login_user",
+                    "_now",
+                    "_returns_empty_list",
+                    "auth_env",
+                    "execute_atomic_rotation_sync",
+                    "execute_sql_async",
+                    "test_concurrent_refresh_rotation_is_atomic_and_rejects_second_caller",
+                    "test_concurrent_sessions_individual_logout_and_logout_all_preserves_mcp",
+                    "test_execute_sql_async_fetch_one_empty_returns_none_and_is_session_active_fail_closed",
+                    "test_expired_jwt_and_sql_error_fail_closed_in_get_current_user",
+                    "test_frontend_auth_clients_compatibility_contract",
+                    "test_legacy_token_without_sid_compatible_and_me_blocks_revoked_refresh_cookie",
+                    "test_login_valid_and_fail_closed_when_session_creation_fails",
+                    "test_logout_and_logout_all_fail_closed_on_sql_error",
+                    "test_logout_individual_immediate_revocation_and_me_does_not_remint",
+                    "test_logout_via_bearer_only_without_refresh_cookie_revokes_sid",
+                    "test_refresh_rotation_and_sequential_replay_revokes_entire_family",
+                    "test_static_no_insecure_python_hash_in_auth_routes",
+                    "test_websocket_p1_1_regression_rejects_revoked_session_and_accepts_active"
+                  ],
+                  "tables_referenced": [
+                    "Sesiones",
+                    "SesionesHistorico"
+                  ]
+                },
+                {
+                  "candidate_ownership": "backend.modules.auth",
+                  "connections": [
+                    "get_sql_connection"
+                  ],
+                  "file_sha256": "c34b6c0231702a1cc54845edb72273e43cf26efbd33bfd7cd219728d0f10e4fd",
+                  "helpers": [
+                    "get_sql_connection"
+                  ],
+                  "imports": [
+                    "core.corporate_filters.service",
+                    "core.db",
+                    "core.unidades_service",
+                    "datetime",
+                    "logging",
+                    "pymssql",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "activo",
+                    "publicuuid"
+                  ],
+                  "path": "backend/modules/auth/context_service.py",
+                  "rbac_contracts": [
+                    "Usuario_Roles"
+                  ],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "sha256": "c34b6c0231702a1cc54845edb72273e43cf26efbd33bfd7cd219728d0f10e4fd",
+                  "size_bytes": 15541,
+                  "symbols": [
+                    "_get_all_empresas_sql",
+                    "_get_empresa_by_uuid_sql",
+                    "_get_sql_connection",
+                    "_get_sucursales_by_empresa_sql",
+                    "_get_user_allowed_servers_sql",
+                    "_get_user_allowed_sucursales_sql",
+                    "_get_user_by_public_uuid",
+                    "_get_user_empresas_sql",
+                    "_get_user_role_sql",
+                    "get_empresas_disponibles",
+                    "get_user_context",
+                    "get_user_context_for_empresa"
+                  ],
+                  "tables_referenced": []
+                }
+              ],
+              "head_sha": "da3d7b2208c6e3b36264310cab970121123703c2",
+              "mode": "READ_ONLY_REPOSITORY",
+              "status": "PASS",
+              "summary": {
+                "matched_files": 3,
+                "scanned_files": 3,
+                "skipped_sensitive": 0
+              },
+              "truncated": false
+            }
+          ]
+        },
+        "result_status": "READ_ONLY_COMPLETE",
+        "source_completed_at_utc": "2026-12-11T19:58:32Z",
+        "source_job_id": "SEM-REQUEST-B73F0700FD536B55448E71F0",
+        "source_terminal": true,
+        "tests": "PASS",
+        "work_completion": "COMPLETE"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-11T20:00:43Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
