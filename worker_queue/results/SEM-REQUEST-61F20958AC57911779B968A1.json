@@ -1,0 +1,199 @@
+{
+  "base_sha": "027b51929bebe8063c938ce0e0c82edd5aca2551",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-11T19:34:41Z",
+  "execution_base_sha": "027b51929bebe8063c938ce0e0c82edd5aca2551",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-61F20958AC57911779B968A1",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-11T19:34:45Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "3311b1fa25e0a1e90e85d867b90f1f80dd797d9d680f28f6735a6aafbb3d3e37",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "fastapi",
+              "importlib.util",
+              "modules.admin_sql",
+              "modules.auth",
+              "os",
+              "pathlib",
+              "pytest",
+              "typing",
+              "unittest.mock"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "rollback",
+              "test_",
+              "usuario_empresasasignacion"
+            ],
+            "path": "backend/tests/test_usuarios_permissions_backend_p0.py",
+            "rbac_contracts": [
+              "Usuario_Roles",
+              "Usuario_RolesContexto"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "3311b1fa25e0a1e90e85d867b90f1f80dd797d9d680f28f6735a6aafbb3d3e37",
+            "size_bytes": 25912,
+            "symbols": [
+              "_ScopeAwareSQLConnection",
+              "_ScopeAwareSQLCursor",
+              "__init__",
+              "_make_scope_catalog_query_stub",
+              "close",
+              "commit",
+              "cursor",
+              "deny",
+              "execute",
+              "fake_execute_query",
+              "fetchall",
+              "fetchone",
+              "rollback",
+              "test_admin_sql_get_users_returns_allowed_warehouses_deduplicated",
+              "test_legacy_permissions_tests_import_conftest_cleanly",
+              "test_scope_catalog_scoped_admin_enforces_company_isolation_and_fail_closed",
+              "test_scope_catalog_superadmin_returns_canonical_warehouses_and_no_invented_hierarchy",
+              "test_update_permissions_blocks_scope_escalation_for_scoped_admin",
+              "test_update_permissions_deduplicates_and_records_creado_por_modificado_por",
+              "test_update_permissions_fails_closed_on_inactive_or_orphan_servers"
+            ],
+            "tables_referenced": [
+              "INVENTARIO_ALMACENES",
+              "Inventario_Almacenes",
+              "SERVIDORES_CONEXIONES",
+              "SISTEMA_EMPRESAS",
+              "SISTEMA_EMPRESASSERVIDORES",
+              "SISTEMA_SUCURSALSERV",
+              "SISTEMA_SUCURSALSERVEDOR",
+              "USUARIO_EMPRESASASIGNACION",
+              "USUARIO_SERVIDORESASIGNACION"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "f38427b247a46e353b39f1c99d09982718a61574ae20ec34c9cfe8a79b3af209",
+            "helpers": [],
+            "imports": [
+              "conftest",
+              "os",
+              "pytest",
+              "requests",
+              "tests.conftest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "test_"
+            ],
+            "path": "backend/tests/test_permissions_v5.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "f38427b247a46e353b39f1c99d09982718a61574ae20ec34c9cfe8a79b3af209",
+            "size_bytes": 8005,
+            "symbols": [
+              "TestLogin",
+              "TestPermissionsUpdate",
+              "TestServerPermissions",
+              "TestSucursalesPermissions",
+              "TestUsersEndpoint",
+              "admin_token",
+              "noxte_token",
+              "test_admin_login_success",
+              "test_admin_sees_3_servers",
+              "test_get_sucursales_for_managmentpro",
+              "test_get_users_requires_admin",
+              "test_invalid_login",
+              "test_noxte_login_success",
+              "test_noxte_sees_only_1_server",
+              "test_update_user_permissions_requires_admin"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "4f5600efb9d749b9b510e89e12a076e3eace7074bb59fa0bc09efc7917f8a59b",
+            "helpers": [],
+            "imports": [
+              "conftest",
+              "os",
+              "pytest",
+              "requests",
+              "tests.conftest"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "test_"
+            ],
+            "path": "backend/tests/test_sucursales_permissions.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "4f5600efb9d749b9b510e89e12a076e3eace7074bb59fa0bc09efc7917f8a59b",
+            "size_bytes": 11262,
+            "symbols": [
+              "TestExcelExport",
+              "TestLoginFunctionality",
+              "TestPermissionsEndpoint",
+              "TestSucursalesFiltering",
+              "TestSucursalesInfo",
+              "TestUsuariosPage",
+              "admin_headers",
+              "admin_token",
+              "test_admin_login_success",
+              "test_admin_sees_all_sucursales",
+              "test_excel_export_generates_file",
+              "test_excel_with_empty_data_returns_empty",
+              "test_restricted_user_sees_only_assigned_sucursales",
+              "test_sucursales_0021_and_0022_exist",
+              "test_test_user_login_success",
+              "test_update_permissions_with_allowed_sucursales",
+              "test_user_headers",
+              "test_user_token",
+              "test_users_list_returns_data"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "027b51929bebe8063c938ce0e0c82edd5aca2551",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 3,
+          "scanned_files": 3,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-11T19:34:41Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
