@@ -4,25 +4,37 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "027b51929bebe8063c938ce0e0c82edd5aca2551",
-  "generated_at_utc": "2026-12-11T19:30:35Z",
+  "generated_at_utc": "2026-12-11T19:32:12Z",
   "history": {
-    "done_total_local": 3710,
+    "done_total_local": 3712,
     "pending_total_local": 0,
     "processing_total_local": 0,
     "rejected_total_local": 1535,
-    "results_total_local": 2298
+    "results_total_local": 2300
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 145,
+      "age_seconds": 77,
+      "job_id": "SEM-REQUEST-2199E173A02043BA5B76FF81",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 75,
+      "job_id": "SEM-REQUEST-2D884B325C8FB3A323D89B4D",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 242,
       "job_id": "SEM-REQUEST-96F118BAD0E59688EB513DB1",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 393,
+      "age_seconds": 490,
       "job_id": "SEM-REQUEST-D91576E360A5C7C772F96108",
       "reason": null,
       "state": "RESULT_READY"
@@ -36,15 +48,15 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 2,
+  "queue_result_ready_recent": 4,
   "queue_running": 0,
   "remote_development_sha": "027b51929bebe8063c938ce0e0c82edd5aca2551",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-11T19:30:14Z",
-    "last_receive_utc": "2026-12-11T19:30:09Z",
-    "last_terminal_utc": "2026-12-11T19:28:09Z",
+    "last_cycle_utc": "2026-12-11T19:31:44Z",
+    "last_receive_utc": "2026-12-11T19:31:39Z",
+    "last_terminal_utc": "2026-12-11T19:30:56Z",
     "pid": "85",
     "runtime_fingerprint": {
       "active_mcp_backend_tree_sha": "9961e7437c5451a7fb5a959e8fd5e89f5b76f6c1bc9c12c4be099be957c58aeb",
