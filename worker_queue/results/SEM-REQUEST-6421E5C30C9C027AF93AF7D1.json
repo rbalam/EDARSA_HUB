@@ -1,0 +1,148 @@
+{
+  "base_sha": "db04886e190c6b6ba1425a2d4a56437724a84ab3",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-11T00:38:19Z",
+  "execution_base_sha": "db04886e190c6b6ba1425a2d4a56437724a84ab3",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-6421E5C30C9C027AF93AF7D1",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-11T00:38:40Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "8ba50b906b0ffecfd9600eae12edef86932263b87cb12cf26ff9988b69257286",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro",
+              "softrestaurant",
+              "vtiger"
+            ],
+            "matched_terms": [
+              "empresa",
+              "guardar",
+              "permission",
+              "sistema",
+              "sql",
+              "test",
+              "visible_en_operaciones"
+            ],
+            "path": "frontend/src/pages/Servidores.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "8ba50b906b0ffecfd9600eae12edef86932263b87cb12cf26ff9988b69257286",
+            "size_bytes": 285772,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "cfb47a1c1cb83b13c5938bde704b44f98da5f4ff9c7757e7705df58403c69d69",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "empresa",
+              "permission",
+              "sistema",
+              "sql",
+              "test"
+            ],
+            "path": "frontend/src/pages/servidoresUtils.js",
+            "rbac_contracts": [
+              "Sistema_RBAC"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "cfb47a1c1cb83b13c5938bde704b44f98da5f4ff9c7757e7705df58403c69d69",
+            "size_bytes": 26906,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "e8595fe163a8164eff1d8ccb20ce5f29fef47c15e18877987adc480629a581fc",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "empresa",
+              "test"
+            ],
+            "path": "frontend/src/components/servidores/ServidoresFilterBar.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "e8595fe163a8164eff1d8ccb20ce5f29fef47c15e18877987adc480629a581fc",
+            "size_bytes": 9967,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "063295fe70775b0c6e068eb69a494b6f3e62fa03f19baad275fb6c20c09a823c",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro",
+              "sap",
+              "softrestaurant",
+              "vtiger"
+            ],
+            "matched_terms": [
+              "empresa",
+              "guardar",
+              "permission",
+              "sistema",
+              "sql",
+              "test",
+              "visible_en_operaciones"
+            ],
+            "path": "frontend/src/pages/Servidores.test.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "063295fe70775b0c6e068eb69a494b6f3e62fa03f19baad275fb6c20c09a823c",
+            "size_bytes": 77875,
+            "symbols": [],
+            "tables_referenced": [
+              "Servidores_ConexionEstado"
+            ]
+          }
+        ],
+        "head_sha": "db04886e190c6b6ba1425a2d4a56437724a84ab3",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 4,
+          "scanned_files": 4,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-11T00:38:19Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
