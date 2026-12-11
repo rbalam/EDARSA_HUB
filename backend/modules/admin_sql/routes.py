@@ -722,7 +722,7 @@ async def toggle_user_activo(
         actor_id = actor_row["UsuarioID"]
 
         cur.execute("""
-            SELECT TOP 1 UsuarioID, PublicUUID, ISNULL(Activo, 1) AS Activo, Email
+            SELECT TOP 1 UsuarioID, PublicUUID, ISNULL(Activo, 1) AS Activo, Email, ISNULL(Bloqueado, 0) AS Bloqueado
             FROM dbo.Usuario_Catalogo WITH (UPDLOCK, HOLDLOCK)
             WHERE UsuarioID = TRY_CONVERT(INT, %s)
                OR LOWER(CAST(PublicUUID AS NVARCHAR(36))) = LOWER(%s)
@@ -779,6 +779,11 @@ async def toggle_user_activo(
                 raise HTTPException(status_code=403, detail="Usuario fuera del alcance corporativo")
 
         nuevo = 0 if bool(target["Activo"]) else 1
+        activation_readiness = None
+        if nuevo == 1:
+            from modules.auth.service import assert_user_activation_ready
+            activation_readiness = assert_user_activation_ready(cur, int(target_id), target_row=target)
+
         cur.execute(
             "UPDATE dbo.Usuario_Catalogo SET Activo = %s WHERE UsuarioID = %s",
             (nuevo, target_id),
@@ -795,11 +800,14 @@ async def toggle_user_activo(
             """, (str(target.get("PublicUUID") or ""), str(target_id)))
             sesiones_revocadas = len(cur.fetchall() or [])
         conn.commit()
-        return {
+        response = {
             "success": True, "id": str(target_id), "email": target["Email"],
             "activo": bool(nuevo), "active": bool(nuevo),
             "sesiones_revocadas": sesiones_revocadas,
         }
+        if activation_readiness is not None:
+            response["activation_readiness"] = activation_readiness
+        return response
     except HTTPException:
         conn.rollback()
         raise
@@ -807,6 +815,241 @@ async def toggle_user_activo(
         conn.rollback()
         logging.exception("[ADMIN_SQL] toggle-activo SQL failed; rolled back")
         raise HTTPException(status_code=500, detail="Error transaccional al modificar usuario")
+    finally:
+        conn.close()
+
+
+
+
+@router.get("/users/{user_id}/activation-readiness")
+async def get_user_activation_readiness(
+    user_id: str,
+    current_user: dict = Depends(get_current_user),
+):
+    """Evalúa en modo solo lectura si un usuario cumple el contrato canónico de activación SEC_RBAC G1."""
+    current_user = require_users_menu_access(current_user)
+    actor_email = str(current_user.get("email") or "").strip()
+    if not actor_email:
+        raise HTTPException(status_code=403, detail="Identidad SQL requerida")
+
+    conn = get_edarsahub_pymssql_connection(timeout=30, login_timeout=10)
+    try:
+        cur = conn.cursor(as_dict=True)
+        cur.execute("""
+            SELECT TOP 1 UsuarioID
+            FROM dbo.Usuario_Catalogo
+            WHERE LOWER(Email) = LOWER(%s) AND Activo = 1
+        """, (actor_email,))
+        actor_row = cur.fetchone()
+        if not actor_row:
+            raise HTTPException(status_code=403, detail="Actor SQL no autorizado")
+        actor_id = int(actor_row["UsuarioID"])
+
+        cur.execute("""
+            SELECT TOP 1 UsuarioID, CAST(PublicUUID AS NVARCHAR(36)) AS PublicUUID,
+                         Email, ISNULL(Activo, 0) AS Activo, ISNULL(Bloqueado, 0) AS Bloqueado
+            FROM dbo.Usuario_Catalogo
+            WHERE UsuarioID = TRY_CONVERT(INT, %s)
+               OR LOWER(CAST(PublicUUID AS NVARCHAR(36))) = LOWER(%s)
+        """, (user_id, user_id))
+        target = cur.fetchone()
+        if not target:
+            raise HTTPException(status_code=404, detail="Usuario no encontrado")
+        target_id = int(target["UsuarioID"])
+
+        cur.execute("""
+            SELECT TOP 1 1 AS Autorizado
+            FROM dbo.Usuario_RolesAsignacion ra
+            JOIN dbo.Usuario_Roles r ON r.RolID = ra.RolID
+            WHERE ra.UsuarioID = %s AND ra.Activo = 1 AND r.Activo = 1
+              AND r.CodigoRol IN ('SUPERADMIN', 'SUPERADMINISTRADOR')
+        """, (actor_id,))
+        actor_global = bool(cur.fetchone())
+
+        if not actor_global:
+            cur.execute("""
+                SELECT DISTINCT EmpresaID
+                FROM (
+                    SELECT EmpresaID FROM dbo.Usuario_EmpresasAsignacion
+                    WHERE UsuarioID = %s AND ISNULL(Activo, 1) = 1 AND EmpresaID IS NOT NULL
+                    UNION
+                    SELECT EmpresaID FROM dbo.Usuario_RolesContexto
+                    WHERE UsuarioID = %s AND ISNULL(Activo, 1) = 1 AND EmpresaID IS NOT NULL
+                ) e
+            """, (actor_id, actor_id))
+            actor_emps = {int(r["EmpresaID"]) for r in (cur.fetchall() or []) if r.get("EmpresaID") is not None}
+            cur.execute("""
+                SELECT DISTINCT EmpresaID
+                FROM (
+                    SELECT EmpresaID FROM dbo.Usuario_EmpresasAsignacion
+                    WHERE UsuarioID = %s AND ISNULL(Activo, 1) = 1 AND EmpresaID IS NOT NULL
+                    UNION
+                    SELECT EmpresaID FROM dbo.Usuario_RolesContexto
+                    WHERE UsuarioID = %s AND ISNULL(Activo, 1) = 1 AND EmpresaID IS NOT NULL
+                ) e
+            """, (target_id, target_id))
+            target_emps = {int(r["EmpresaID"]) for r in (cur.fetchall() or []) if r.get("EmpresaID") is not None}
+            if target_emps and not target_emps.issubset(actor_emps):
+                raise HTTPException(status_code=403, detail="Usuario fuera del alcance corporativo")
+
+        from modules.auth.service import evaluate_user_activation_readiness
+        readiness = evaluate_user_activation_readiness(cur, target_id, target_row=target)
+        return {
+            **readiness,
+            "active": bool(target.get("Activo")),
+            "activo": bool(target.get("Activo")),
+            "email": target.get("Email"),
+        }
+    except HTTPException:
+        raise
+    except Exception:
+        logging.exception("[ADMIN_SQL] Error evaluando activation-readiness")
+        raise HTTPException(status_code=500, detail="Error al evaluar requisitos de activación")
+    finally:
+        conn.close()
+
+
+@router.put("/users/{user_id}/empresas")
+async def update_user_empresas_sql(
+    user_id: str,
+    payload: Dict[str, Any],
+    current_user: dict = Depends(get_current_user),
+    _rbac_admin: dict = Depends(require_explicit_permission("RBAC_ADMIN")),
+):
+    """Asigna empresas canónicas en dbo.Usuario_EmpresasAsignacion (soporta borradores inactivos)."""
+    require_admin(current_user)
+    actor_email = str(current_user.get("email") or "").strip()
+    if not actor_email:
+        raise HTTPException(status_code=403, detail="Identidad SQL requerida")
+
+    raw_empresas = payload.get("empresas_ids") if isinstance(payload, dict) else None
+    if not isinstance(raw_empresas, list):
+        raise HTTPException(status_code=400, detail="empresas_ids debe ser una lista de enteros")
+    empresas_ids: List[int] = []
+    seen_emp: set[int] = set()
+    for item in raw_empresas:
+        try:
+            eid = int(item)
+        except (TypeError, ValueError):
+            raise HTTPException(status_code=400, detail="empresas_ids contiene valores inválidos")
+        if eid > 0 and eid not in seen_emp:
+            seen_emp.add(eid)
+            empresas_ids.append(eid)
+
+    conn = get_edarsahub_pymssql_connection(timeout=30, login_timeout=10)
+    try:
+        cur = conn.cursor(as_dict=True)
+        cur.execute("""
+            SELECT TOP 1 UsuarioID
+            FROM dbo.Usuario_Catalogo
+            WHERE LOWER(Email) = LOWER(%s) AND Activo = 1
+        """, (actor_email,))
+        actor_row = cur.fetchone()
+        if not actor_row:
+            raise HTTPException(status_code=403, detail="Actor SQL no autorizado")
+        actor_id = int(actor_row["UsuarioID"])
+
+        cur.execute("""
+            SELECT TOP 1 UsuarioID, CAST(PublicUUID AS NVARCHAR(36)) AS PublicUUID,
+                         Email, ISNULL(Activo, 0) AS Activo, ISNULL(Bloqueado, 0) AS Bloqueado
+            FROM dbo.Usuario_Catalogo WITH (UPDLOCK, HOLDLOCK)
+            WHERE UsuarioID = TRY_CONVERT(INT, %s)
+               OR LOWER(CAST(PublicUUID AS NVARCHAR(36))) = LOWER(%s)
+        """, (user_id, user_id))
+        target = cur.fetchone()
+        if not target:
+            raise HTTPException(status_code=404, detail="Usuario no encontrado")
+        target_id = int(target["UsuarioID"])
+
+        cur.execute("""
+            SELECT TOP 1 1 AS Autorizado
+            FROM dbo.Usuario_RolesAsignacion ra
+            JOIN dbo.Usuario_Roles r ON r.RolID = ra.RolID
+            WHERE ra.UsuarioID = %s AND ra.Activo = 1 AND r.Activo = 1
+              AND r.CodigoRol IN ('SUPERADMIN', 'SUPERADMINISTRADOR')
+        """, (actor_id,))
+        actor_global = bool(cur.fetchone())
+
+        if not actor_global:
+            if actor_id == target_id:
+                raise HTTPException(status_code=403, detail="Anti-escalamiento RBAC: no puede modificar sus propias empresas")
+            cur.execute("""
+                SELECT TOP 1 1 AS Protegido
+                FROM dbo.Usuario_RolesAsignacion ra
+                JOIN dbo.Usuario_Roles r ON r.RolID = ra.RolID
+                WHERE ra.UsuarioID = %s AND ra.Activo = 1 AND r.Activo = 1
+                  AND r.CodigoRol IN ('SUPERADMIN', 'SUPERADMINISTRADOR')
+            """, (target_id,))
+            if cur.fetchone():
+                raise HTTPException(status_code=403, detail="Usuario de autoridad superior")
+            cur.execute("""
+                SELECT DISTINCT EmpresaID
+                FROM (
+                    SELECT EmpresaID FROM dbo.Usuario_EmpresasAsignacion
+                    WHERE UsuarioID = %s AND ISNULL(Activo, 1) = 1 AND EmpresaID IS NOT NULL
+                    UNION
+                    SELECT EmpresaID FROM dbo.Usuario_RolesContexto
+                    WHERE UsuarioID = %s AND ISNULL(Activo, 1) = 1 AND EmpresaID IS NOT NULL
+                ) e
+            """, (actor_id, actor_id))
+            actor_emps = {int(r["EmpresaID"]) for r in (cur.fetchall() or []) if r.get("EmpresaID") is not None}
+            out_scope = [eid for eid in empresas_ids if eid not in actor_emps]
+            if out_scope:
+                raise HTTPException(
+                    status_code=403,
+                    detail={
+                        "message": "Anti-escalamiento RBAC: empresa fuera del alcance autorizado del actor",
+                        "unauthorized_empresas": out_scope,
+                    },
+                )
+
+        invalid_emps: List[int] = []
+        for eid in empresas_ids:
+            cur.execute("""
+                SELECT TOP 1 EmpresaID
+                FROM dbo.Sistema_Empresas
+                WHERE EmpresaID = %s AND ISNULL(Activo, 1) = 1
+            """, (eid,))
+            if not cur.fetchone():
+                invalid_emps.append(eid)
+        if invalid_emps:
+            raise HTTPException(
+                status_code=400,
+                detail={
+                    "message": "Una o más empresas no existen o están inactivas",
+                    "invalid_empresas": invalid_emps,
+                },
+            )
+
+        cur.execute("""
+            UPDATE dbo.Usuario_EmpresasAsignacion
+            SET Activo = 0, UpdatedAt = GETDATE(), UpdatedBy = %s
+            WHERE UsuarioID = %s AND ISNULL(Activo, 1) = 1
+        """, (actor_id, target_id))
+
+        for idx, eid in enumerate(empresas_ids):
+            cur.execute("""
+                INSERT INTO dbo.Usuario_EmpresasAsignacion
+                (UsuarioID, EmpresaID, EsPrincipal, FechaInicio, Activo, CreatedAt, CreatedBy)
+                VALUES (%s, %s, %s, GETDATE(), 1, GETDATE(), %s)
+            """, (target_id, eid, 1 if idx == 0 else 0, actor_id))
+
+        from modules.auth.service import evaluate_user_activation_readiness
+        readiness = evaluate_user_activation_readiness(cur, target_id, target_row=target)
+        conn.commit()
+        return {
+            "success": True,
+            "usuario_id": target_id,
+            "empresas_ids": empresas_ids,
+            "activation_readiness": readiness,
+        }
+    except HTTPException:
+        conn.rollback()
+        raise
+    except Exception:
+        conn.rollback()
+        logging.exception("[ADMIN_SQL] Error actualizando Usuario_EmpresasAsignacion")
+        raise HTTPException(status_code=500, detail="Error transaccional al actualizar empresas del usuario")
     finally:
         conn.close()
 
