@@ -3859,9 +3859,10 @@ async def get_sucursales(server_id: str, include_hidden: bool = False, current_u
             }
         ]
 
+    is_sql_superadmin = _is_verified_sql_superadmin(current_user)
     context = await resolve_user_access_context(current_user)
 
-    if not has_server_access(context, server_id):
+    if not is_sql_superadmin and not has_server_access(context, server_id):
         logging.warning(
             "[RBAC-SUCURSALES] Usuario %s sin acceso al servidor %s",
             current_user.get("email"),
@@ -3872,7 +3873,7 @@ async def get_sucursales(server_id: str, include_hidden: bool = False, current_u
             detail="No tiene acceso a este servidor",
         )
 
-    if context.tiene_acceso_global:
+    if is_sql_superadmin or context.tiene_acceso_global:
         sucursales_filtradas = sucursales_raw
     else:
         server_key = server_id.lower()
@@ -3935,9 +3936,10 @@ async def get_almacenes(server_id: str, sucursal_id: Optional[str] = None, sucur
     from core.server_registry import get_server_connection_info
 
     # FASE 8: Validar acceso y obtener contexto
+    is_sql_superadmin = _is_verified_sql_superadmin(current_user)
     context = await resolve_user_access_context(current_user)
 
-    if not has_server_access(context, server_id):
+    if not is_sql_superadmin and not has_server_access(context, server_id):
         logging.warning(f"[RBAC-ALMACENES] {current_user.get('email')} sin acceso a servidor {server_id}")
         raise HTTPException(status_code=403, detail="No tiene acceso a este servidor")
 
@@ -4435,9 +4437,10 @@ async def get_almacenes_softrestaurant(
     from core.server_registry import get_server_connection_info
 
     # FASE 8: Validar acceso y obtener contexto
+    is_sql_superadmin = _is_verified_sql_superadmin(current_user)
     context = await resolve_user_access_context(current_user)
 
-    if not has_server_access(context, server_id):
+    if not is_sql_superadmin and not has_server_access(context, server_id):
         logging.warning(f"[RBAC-ALMACENES-SR] {current_user.get('email')} sin acceso a servidor {server_id}")
         raise HTTPException(status_code=403, detail="No tiene acceso a este servidor")
 
@@ -4509,9 +4512,10 @@ async def get_inventarios_list(
     from core.server_registry import get_server_connection_info
 
     # FASE 8: Validar acceso y obtener contexto
+    is_sql_superadmin = _is_verified_sql_superadmin(current_user)
     context = await resolve_user_access_context(current_user)
 
-    if not has_server_access(context, server_id):
+    if not is_sql_superadmin and not has_server_access(context, server_id):
         logging.warning(f"[RBAC-INVENTARIOS-LIST] {current_user.get('email')} sin acceso a servidor {server_id}")
         raise HTTPException(status_code=403, detail="No tiene acceso a este servidor")
 
@@ -4635,9 +4639,10 @@ async def get_insumos_pendientes(
 
 
     # FASE 8: Validar acceso y obtener contexto
+    is_sql_superadmin = _is_verified_sql_superadmin(current_user)
     context = await resolve_user_access_context(current_user)
 
-    if not has_server_access(context, server_id):
+    if not is_sql_superadmin and not has_server_access(context, server_id):
         logging.warning(f"[RBAC-PENDIENTES] {current_user.get('email')} sin acceso a servidor {server_id}")
         raise HTTPException(status_code=403, detail="No tiene acceso a este servidor")
 
@@ -6903,9 +6908,10 @@ async def export_comparativo_inventarios(request: ComparativoInventariosRequest,
         raise HTTPException(status_code=400, detail="server_id es requerido")
 
     # FASE 8: Validar acceso y obtener contexto
+    is_sql_superadmin = _is_verified_sql_superadmin(current_user)
     context = await resolve_user_access_context(current_user)
 
-    if not has_server_access(context, server_id):
+    if not is_sql_superadmin and not has_server_access(context, server_id):
         logging.warning(f"[RBAC-EXPORT-INV] {current_user.get('email')} sin acceso a servidor {server_id}")
         raise HTTPException(status_code=403, detail="No tiene acceso a este servidor")
 
@@ -8069,9 +8075,10 @@ async def validate_server_access_by_empresa(server_id: str, credentials: HTTPAut
     logging.debug(f"[VALIDATE_SERVER_ACCESS] Servidor obtenido via registry. Origin={server.get('config_origin', 'UNKNOWN')}")
 
     # FASE 6-8: Validar acceso usando función centralizada
+    is_sql_superadmin = _is_verified_sql_superadmin(user)
     context = await resolve_user_access_context(user)
 
-    if not has_server_access(context, server_id):
+    if not is_sql_superadmin and not has_server_access(context, server_id):
         logging.warning(
             f"[RBAC-DENEGADO] Usuario {user.get('email')} "
             f"sin acceso a servidor {server_id}. "

@@ -182,3 +182,89 @@ def test_server_registry_delete_idempotent_legacy_id_and_core_protection(monkeyp
     assert res_core["success"] is False
     assert res_core["sync_status"] == "PROTECTED"
     assert writes == []
+
+
+def test_server_endpoints_superadmin_sql_canonical_and_spoof_fail_closed(monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+    import pytest
+    from fastapi import HTTPException
+    import core.auth.sql_user_identity as sql_id
+    from core.rbac_sql.service import RBACSQLService
+    import server as srv
+
+    # Verificar contrato AST en los 7 guards restantes de backend/server.py
+    source = SERVER_PY.read_text(encoding="utf-8")
+    tree = ast.parse(source)
+    for fn_name in (
+        "get_sucursales",
+        "get_almacenes",
+        "get_almacenes_softrestaurant",
+        "get_inventarios_list",
+        "get_insumos_pendientes",
+        "export_comparativo_inventarios",
+        "validate_server_access_by_empresa",
+    ):
+        seg = None
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == fn_name:
+                seg = ast.get_source_segment(source, node)
+                break
+        assert seg is not None, fn_name
+        assert "_is_verified_sql_superadmin(" in seg, f"{fn_name} debe verificar SUPERADMIN SQL canónico"
+        assert "has_server_access(context, server_id)" in seg
+
+    # Runtime hermético de get_sucursales:
+    monkeypatch.setattr(
+        server_registry,
+        "get_server_connection_info",
+        AsyncMock(return_value={"id": SRV_EMP10_UUID, "name": "SQL Emp10", "config_origin": "EDARSAHUB_SQL"}),
+    )
+    monkeypatch.setattr(
+        srv,
+        "_derive_sucursales_from_sync",
+        lambda sid: [{"id": "0021", "codigo": "0021", "nombre": "Sucursal 21"}],
+    )
+    monkeypatch.setattr(
+        srv,
+        "resolve_user_access_context",
+        AsyncMock(
+            return_value=SimpleNamespace(
+                tiene_acceso_global=False,
+                fuente_acceso="SIN_ACCESO",
+                servers_ids=[],
+                empresas_ids=[],
+                sucursales_por_server={},
+            )
+        ),
+    )
+
+    # 1. Etiqueta falsa role="SuperAdministrador" SIN identidad SQL -> 403 fail-closed
+    monkeypatch.setattr(sql_id, "resolve_sql_user_identity", lambda u: None)
+    with pytest.raises(HTTPException) as exc_spoof:
+        asyncio.run(
+            srv.get_sucursales(
+                SRV_EMP10_UUID,
+                include_hidden=True,
+                current_user={"email": "spoof@synthetic.invalid", "role": "SuperAdministrador"},
+            )
+        )
+    assert exc_spoof.value.status_code == 403
+    assert exc_spoof.value.detail == "No tiene acceso a este servidor"
+
+    # 2. SUPERADMIN resuelto en SQL RBAC canónico -> 200 con sucursales (sin depender de etiqueta role)
+    monkeypatch.setattr(
+        sql_id,
+        "resolve_sql_user_identity",
+        lambda u: {"usuario_id": 8, "activo": True} if (u or {}).get("email") == "rbalam@synthetic.invalid" else None,
+    )
+    monkeypatch.setattr(RBACSQLService, "_has_superadmin_role", staticmethod(lambda uid: uid == 8))
+    sucursales = asyncio.run(
+        srv.get_sucursales(
+            SRV_EMP10_UUID,
+            include_hidden=True,
+            current_user={"email": "rbalam@synthetic.invalid", "role": "Usuario"},
+        )
+    )
+    assert isinstance(sucursales, list) and len(sucursales) == 1
+    assert sucursales[0]["codigo"] == "0021"
