@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 15,
+        "paths": [
+          "frontend/src/pages/Usuarios.js",
+          "backend/modules/admin_sql/routes.py"
+        ],
+        "search_terms": [
+          "permissionsDialogOpen",
+          "roleDialogOpen",
+          "dialogOpen",
+          "openPermissionsDialog",
+          "loadAdminScopeCatalog",
+          "handleToggleActivo",
+          "scope-catalog"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-E38A688364710028DF2316DE",
+  "mode": "READ_ONLY",
+  "objective": "New user requested SEC_RBAC nested configuration inside Create/Reactivate user dialog: reuse existing roles dialog, company selector, warehouse and scope catalog, permissions editor. Audit existing Usuarios.js state handlers and canonical components for no-navigation modal/drawer workflow and preserving unsaved edits; do not modify G1 backend approved consent scope, read-only.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
