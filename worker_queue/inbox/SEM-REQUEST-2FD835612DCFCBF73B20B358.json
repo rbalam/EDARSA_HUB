@@ -1,0 +1,72 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "register_sql_readonly_profile(\n    SqlReadonlyProfile(\n        profile_code=\"WORKER_OPERATIONS_STATE_SUMMARY\",",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "# Exact sealed audit scope; expected names and ports are verification criteria, not routing configuration.\nregister_sql_readonly_profile(\n    SqlReadonlyProfile(\n        profile_code=\"DOGHAUS_CONNECTION_CATALOG_READONLY\",\n        description=\"Auditoria acotada del catalogo DOGHAUS: unicidad, estado, puerto esperado y presencia de configuracion; sin valores de secretos ni acceso a origen.\",\n        bounded_contexts=(\"DOGHAUS\",),\n        queries=({\"name\": \"doghaus_catalog_connection_state\", \"sql\": \"WITH requested AS (SELECT CAST('DOGHAUS' AS nvarchar(120)) AS target_name, 8017 AS expected_port UNION ALL SELECT 'DOGHAUS BACKOFFICE',8018), matched AS (SELECT r.target_name,s.id AS connection_id FROM requested r JOIN dbo.Servidores_Conexiones s ON UPPER(LTRIM(RTRIM(s.nombre)))=r.target_name UNION SELECT r.target_name,s.id FROM requested r JOIN dbo.Unidades_Negocio u ON UPPER(LTRIM(RTRIM(u.nombre)))=r.target_name JOIN dbo.Servidores_Conexiones s ON TRY_CONVERT(uniqueidentifier,u.server_id)=s.id), catalog AS (SELECT r.target_name,r.expected_port,s.id AS connection_id,s.activo,s.database_name,CASE WHEN DATALENGTH(s.api_key_encrypted)>0 THEN 1 ELSE 0 END AS access_configured,t.transport,CASE WHEN a.authority NOT LIKE '%@%' AND RIGHT(a.authority,LEN(CONVERT(varchar(5),r.expected_port))+1)=':'+CONVERT(varchar(5),r.expected_port) THEN 1 ELSE 0 END AS port_matches FROM requested r LEFT JOIN matched m ON m.target_name=r.target_name LEFT JOIN dbo.Servidores_Conexiones s ON s.id=m.connection_id CROSS APPLY (SELECT LTRIM(RTRIM(COALESCE(s.api_url,''))) AS url_text) p CROSS APPLY (SELECT CASE WHEN LOWER(LEFT(p.url_text,8))='https://' THEN 'HTTPS' WHEN LOWER(LEFT(p.url_text,7))='http://' THEN 'HTTP' ELSE 'UNKNOWN' END AS transport,CASE WHEN LOWER(LEFT(p.url_text,8))='https://' THEN SUBSTRING(p.url_text,9,8000) WHEN LOWER(LEFT(p.url_text,7))='http://' THEN SUBSTRING(p.url_text,8,8000) ELSE '' END AS authority_tail) t CROSS APPLY (SELECT LEFT(t.authority_tail,PATINDEX('%[/?#]%',t.authority_tail+'/')-1) AS authority) a WHERE DB_NAME()='EDARSAHUB' AND SUSER_SNAME()='HRLectura' AND USER_NAME()='HRLectura') SELECT target_name,expected_port,COUNT_BIG(connection_id) AS matched_connections,CASE WHEN COUNT_BIG(connection_id)=1 THEN MAX(CONVERT(int,activo)) END AS connection_active,CASE WHEN COUNT_BIG(connection_id)=1 THEN MAX(database_name) END AS configured_database,CASE WHEN COUNT_BIG(connection_id)=1 THEN MAX(access_configured) END AS access_configured,CASE WHEN COUNT_BIG(connection_id)=1 THEN MAX(port_matches) END AS port_matches,CASE WHEN COUNT_BIG(connection_id)=1 THEN MAX(transport) END AS transport FROM catalog GROUP BY target_name,expected_port ORDER BY expected_port\"},),\n    )\n)\nregister_sql_readonly_profile(\n    SqlReadonlyProfile(\n        profile_code=\"WORKER_OPERATIONS_STATE_SUMMARY\",",
+      "source_sha256": "f5bd35e356fbf26a03ca56cc505b3af5d917daaadf8744567435664b84101344",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    canonical = canonicalize_job(raw_job)\n    return gate_chain_publisher.validate_template(canonical)\n\n\ndef _expand_prepared_submission(",
+      "path": "backend/modules/worker_ingress/service.py",
+      "replacement": "    if capability_code == \"SQL_READONLY_PROFILE_AUDIT\" and any(\n        check.get(\"profile_code\") == \"DOGHAUS_CONNECTION_CATALOG_READONLY\"\n        for check in raw_job[\"checks\"] if isinstance(check, Mapping)\n    ):\n        # Reuse the existing administrator/domain check before dispatch.\n        assert_status_read_access(job_id, current_user=current_user, payload=raw_job)\n    canonical = canonicalize_job(raw_job)\n    return gate_chain_publisher.validate_template(canonical)\n\n\ndef _expand_prepared_submission(",
+      "source_sha256": "e4f7e3756acb3bda989d2f146e83d9497fa542d2e3feea3dd3e474ffde22e41e",
+      "type": "replace_text"
+    },
+    {
+      "content": "import pytest\nfrom modules.worker_ingress import semantic_capabilities as sem\nfrom modules.worker_ingress import service as svc\n\nPROFILE = \"DOGHAUS_CONNECTION_CATALOG_READONLY\"\n\ndef payload(domain=\"DOGHAUS\", **extra):\n    return {\"objective\": \"Audit connection catalog\", \"bounded_context\": domain,\n            \"mode\": \"READ_ONLY_SQL\", \"capability\": \"SQL_READONLY_PROFILE_AUDIT\",\n            \"constraints\": {\"profile_code\": PROFILE, **extra}}\n\ndef test_sealed_profile():\n    p = sem.sql_readonly_profiles()[PROFILE]\n    assert p.bounded_contexts == (\"DOGHAUS\",)\n    assert p.source == \"EDARSAHUB\" and p.login_policy == \"HRLectura\" and p.read_only\n    q, = p.queries\n    assert sem._validate_readonly_sql_query(q) == q\n    sql = q[\"sql\"]\n    assert \"dbo.Unidades_Negocio\" in sql and \"dbo.Servidores_Conexiones\" in sql\n    assert all(x in sql for x in (\"DB_NAME()='EDARSAHUB'\", \"SUSER_SNAME()='HRLectura'\", \"USER_NAME()='HRLectura'\"))\n    assert sql.count(\"api_key_encrypted\") == 1\n    assert \"DATALENGTH(s.api_key_encrypted)>0\" in sql\n    result = sql.split(\") SELECT target_name,expected_port,\")[1].split(\"FROM catalog\")[0]\n    assert \"api_key_encrypted\" not in result and \"api_url\" not in result\n    assert \"COUNT_BIG(connection_id)=1\" in result\n    assert \"SELECT *\" not in sql.upper()\n    plan = sem._sql_readonly_profile_audit_builder(payload())\n    assert plan[\"actions\"] == []\n    assert plan[\"checks\"][0][\"profile_code\"] == PROFILE\n    assert plan[\"checks\"][0][\"queries\"] == list(p.queries)\n\ndef test_deny_other_domains_and_sql():\n    with pytest.raises(sem.SemanticCapabilityError, match=\"SEMANTIC_SQL_PROFILE_DOMAIN_FORBIDDEN\"):\n        sem._sql_readonly_profile_audit_builder(payload(\"COMERCIAL_POS\"))\n    with pytest.raises(sem.SemanticCapabilityError, match=\"SEMANTIC_CONSTRAINTS_UNSUPPORTED\"):\n        sem._sql_readonly_profile_audit_builder(payload(sql=\"SELECT 1\"))\n\ndef test_ingress_rbac(monkeypatch):\n    monkeypatch.setattr(svc, \"_load_canonical_request_index\", lambda *a, **kw: {})\n    monkeypatch.setattr(svc, \"canonicalize_job\", lambda j: j)\n    monkeypatch.setattr(svc.gate_chain_publisher, \"validate_template\", lambda j: j)\n    reader = {\"email\": \"reader@example.invalid\", \"permissions\": [\"worker:status\"], \"allowed_domains\": [\"DOGHAUS\"]}\n    with pytest.raises(svc.WorkerIngressError, match=\"RBAC_.*FORBIDDEN\"):\n        svc.build_semantic_job(payload(), current_user=reader)\n    admin = {\"email\": \"admin@example.invalid\", \"role\": \"administrador\", \"allowed_domains\": [\"COMERCIAL_POS\"]}\n    with pytest.raises(svc.WorkerIngressError, match=\"RBAC_DOMAIN_ACCESS_FORBIDDEN\"):\n        svc.build_semantic_job(payload(), current_user=admin)\n    admin[\"allowed_domains\"] = [\"DOGHAUS\"]\n    job = svc.build_semantic_job(payload(), current_user=admin)\n    assert job[\"actions\"] == []\n    assert job[\"checks\"][0][\"profile_code\"] == PROFILE\n",
+      "path": "backend/tests/test_worker_doghaus_connection_catalog_readonly.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-DOGHAUS-CONNECTION-CATALOG-R1-20261210",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/modules/worker_ingress/service.py",
+        "backend/tests/test_worker_doghaus_connection_catalog_readonly.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_cajas_navigation_metadata_profile.py",
+        "backend/tests/test_worker_doghaus_connection_catalog_readonly.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-2FD835612DCFCBF73B20B358",
+  "mode": "MUTATION",
+  "objective": "Preparar perfil sellado de auditoria de configuracion DOGHAUS y BACKOFFICE en EDARSAHUB, con control de administrador por dominio y pruebas; sin secretos, LIVE, escritura SQL ni cambios en sincronizadores.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "DOGHAUS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "DOGHAUS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
