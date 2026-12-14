@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-D440804E24F642AD3FB1C080"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-38D273F1606661884491FA5D",
+  "mode": "READ_ONLY",
+  "objective": "Resolver evidencia técnica entrante del handoff existente HO-INTEGRATIONSTO-CONEXIONESCOMU-38589DB3FD0A25A6 actualmente HANDOFF_NO_EXECUTOR_STALLED: recuperar detalle terminal del source job certificado SEM-REQUEST-D440804E24F642AD3FB1C080 (895 archivos examinados, 3 coincidencias), identificar exactamente qué contrato/conexión requiere owner CONEXIONES_COMUNICACIONES. Reutilizar lectura canónica, sin crear nuevo handoff ni modificaciones, no SQL LIVE, no producción, sin interferir con AGY.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
