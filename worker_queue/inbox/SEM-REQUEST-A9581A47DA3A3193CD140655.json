@@ -1,0 +1,56 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 70,
+        "paths": [
+          "backend/core/sql_user_identity.py",
+          "backend/core/rbac/middleware.py",
+          "backend/core/rbac_helper.py",
+          "backend/core/rbac/service.py",
+          "backend/core/rbac/routes.py"
+        ],
+        "search_terms": [
+          "fail_open",
+          "Nivel",
+          "SUPERADMIN",
+          "ADMIN",
+          "Exception",
+          "can_access_unit_metadata",
+          "Activo",
+          "SID",
+          "permission",
+          "scope",
+          "_DEV_CONTEXT_PATH_OWNERSHIP"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-A9581A47DA3A3193CD140655",
+  "mode": "READ_ONLY",
+  "objective": "Post-F3 READ_ONLY security core authority boundary delta, at current converged HEAD eafc8fa61d9c07292abec85baad2edbf5d8647f8. Analyze unresolved P0 SQL identity, inactive users, ADMIN-to-SUPERADMIN legacy hierarchy bypass and empty company scope on core files; return source evidence only to plan later owner-approved atomic Gate. No changes, no historical certified job re-execution, no SQL Production.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
