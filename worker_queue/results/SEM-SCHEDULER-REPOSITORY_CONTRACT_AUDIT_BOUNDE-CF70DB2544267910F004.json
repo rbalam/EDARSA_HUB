@@ -1,0 +1,445 @@
+{
+  "base_sha": "0ffa107615ad8490f8f8ee0b37d92b23e2502f5c",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-14T15:58:23Z",
+  "execution_base_sha": "0ffa107615ad8490f8f8ee0b37d92b23e2502f5c",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-SCHEDULER-REPOSITORY_CONTRACT_AUDIT_BOUNDE-CF70DB2544267910F004",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-14T15:59:10Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.integrations_runtime",
+            "connections": [],
+            "file_sha256": "99dcf117e2ce8a0ffe8df4d05f361220ca410ce3cec7ea24be673d90b07ad3ae",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "datetime",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "conexionid",
+              "enrich_sync_start",
+              "runid",
+              "sync_control_ejecuciones",
+              "syncrunid",
+              "unidadnegocioid"
+            ],
+            "path": "backend/modules/integrations_runtime/sync_ledger.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "99dcf117e2ce8a0ffe8df4d05f361220ca410ce3cec7ea24be673d90b07ad3ae",
+            "size_bytes": 3216,
+            "symbols": [
+              "_idempotency_key",
+              "_utc_naive",
+              "_valid_uuid",
+              "enrich_sync_start",
+              "mark_sync_finished"
+            ],
+            "tables_referenced": [
+              "Servidores_Conexiones",
+              "Sistema_Sync_Catalogo",
+              "Sync_Control_Ejecuciones",
+              "Unidades_Negocio"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.sync_historicos",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "f32a9b3311feef3d3c0908b7b47466270e8b41c30f0fb5c128164c7ca1f0d472",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "__future__",
+              "core.sql_first.db",
+              "datetime",
+              "json",
+              "logging_service",
+              "planner",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "conexionid",
+              "parentsynccontrolid",
+              "runid",
+              "runkind",
+              "sync_control_ejecuciones",
+              "syncrunid",
+              "unidadnegocioid"
+            ],
+            "path": "backend/modules/sync_historicos/job_repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "f32a9b3311feef3d3c0908b7b47466270e8b41c30f0fb5c128164c7ca1f0d472",
+            "size_bytes": 8231,
+            "symbols": [
+              "HistoricalJobConflict",
+              "_run_id",
+              "find_active_atomic_duplicates",
+              "persist_plan"
+            ],
+            "tables_referenced": [
+              "Sync_Control_Ejecuciones"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.sync_historicos",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "7662574f969bf4405d7f7d47302698edae4d12070c79856de9004f83a68247b9",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "__future__",
+              "core.sql_first.db",
+              "json",
+              "logging_service",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "conexionid",
+              "parentsynccontrolid",
+              "runid",
+              "runkind",
+              "sync_control_ejecuciones",
+              "syncrunid",
+              "unidadnegocioid"
+            ],
+            "path": "backend/modules/sync_historicos/controls.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "7662574f969bf4405d7f7d47302698edae4d12070c79856de9004f83a68247b9",
+            "size_bytes": 10814,
+            "symbols": [
+              "get_parent_status",
+              "list_parent_jobs",
+              "prepare_resume",
+              "request_cancel",
+              "request_pause"
+            ],
+            "tables_referenced": [
+              "Sync_Control_Ejecuciones",
+              "Sync_Logs"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.sync_historicos",
+            "connections": [],
+            "file_sha256": "1d940690b728885b67c52f71d2a04776e37c8f62771502c80c74a095ec2d9806",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.rbac.middleware",
+              "datetime",
+              "fastapi",
+              "modules.sync_historicos.catalog_service",
+              "modules.sync_historicos.controls",
+              "modules.sync_historicos.job_repository",
+              "modules.sync_historicos.planner",
+              "modules.sync_historicos.worker_submit",
+              "os",
+              "pydantic",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "scheduler_admin",
+              "scheduler_ver"
+            ],
+            "path": "backend/modules/sync_historicos/routes.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/catalog",
+              "/jobs",
+              "/jobs/{parent_id}",
+              "/jobs/{parent_id}/cancel",
+              "/jobs/{parent_id}/pause",
+              "/jobs/{parent_id}/resume",
+              "/preflight"
+            ],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "1d940690b728885b67c52f71d2a04776e37c8f62771502c80c74a095ec2d9806",
+            "size_bytes": 6587,
+            "symbols": [
+              "HistoricalCreateRequest",
+              "HistoricalSelection",
+              "ResumeRequest",
+              "_max_atomic_units",
+              "_plan",
+              "cancel_job",
+              "catalog",
+              "create_job",
+              "job_history",
+              "job_status",
+              "pause_job",
+              "preflight",
+              "resume_job"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.core.scheduler",
+            "connections": [],
+            "file_sha256": "bb362f9e9d5ec5f1a24de540849ecda06e72082f4eb7ab5c0563ffbf4de5634c",
+            "helpers": [],
+            "imports": [
+              "config",
+              "core.centro_control.routes",
+              "core.rbac.middleware",
+              "datetime",
+              "fastapi",
+              "job_logger",
+              "jobs.netpay_sync_job",
+              "locks",
+              "logging",
+              "pydantic",
+              "scheduler_manager",
+              "typing"
+            ],
+            "integrations": [
+              "netpay"
+            ],
+            "matched_terms": [
+              "scheduler_admin",
+              "scheduler_ver"
+            ],
+            "path": "backend/core/scheduler/routes.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/config",
+              "/inventarios/retry-error/{record_id}",
+              "/jobs/{job_id}",
+              "/jobs/{job_id}/pause",
+              "/jobs/{job_id}/resume",
+              "/jobs/{job_id}/run",
+              "/locks",
+              "/locks/{job_name}",
+              "/logs",
+              "/logs/stats",
+              "/netpay/run",
+              "/status"
+            ],
+            "scheduler_contracts": [
+              "scheduler",
+              "scheduler_manager"
+            ],
+            "sha256": "bb362f9e9d5ec5f1a24de540849ecda06e72082f4eb7ab5c0563ffbf4de5634c",
+            "size_bytes": 13046,
+            "symbols": [
+              "NetPayManualRunRequest",
+              "_run_netpay_manual_background",
+              "force_release_lock",
+              "get_active_locks",
+              "get_db",
+              "get_job_info",
+              "get_job_logs",
+              "get_job_stats",
+              "get_scheduler_config",
+              "get_scheduler_status",
+              "init_scheduler_routes",
+              "is_mongo_available",
+              "pause_job",
+              "resume_job",
+              "retry_inventario_error",
+              "run_job_now",
+              "run_netpay_manual"
+            ],
+            "tables_referenced": [
+              "Sys_Scheduler_JobConfig"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.core.scheduler",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "bc84763f929e5cc5bbb87f9a7bcf02b6bb23933ef6dd0fee20909c7d2ae9323f",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "core.sql_first.db",
+              "datetime",
+              "json",
+              "logging",
+              "pydantic",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "runid"
+            ],
+            "path": "backend/core/scheduler/job_logger.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler",
+              "scheduler_manager"
+            ],
+            "sha256": "bc84763f929e5cc5bbb87f9a7bcf02b6bb23933ef6dd0fee20909c7d2ae9323f",
+            "size_bytes": 11671,
+            "symbols": [
+              "Config",
+              "JobExecutionLog",
+              "JobLogger",
+              "__init__",
+              "_ensure_indexes_noop",
+              "_insert_bitacora",
+              "_is_success_status",
+              "_log_execution_compat",
+              "cleanup_old_logs",
+              "finish_execution",
+              "get_job_logger",
+              "get_last_execution",
+              "get_logs",
+              "get_stats",
+              "log_skipped",
+              "start_execution"
+            ],
+            "tables_referenced": [
+              "Scheduler_BitacoraJobs"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.integrations_center",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "7866583e2bd37bcfbd0eeb24c4de2a6e27cf8faa50e4394c53b3a8232cb83097",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.sql_first.connection_factory",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "conexionid",
+              "sync_control_ejecuciones"
+            ],
+            "path": "backend/modules/integrations_center/repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "7866583e2bd37bcfbd0eeb24c4de2a6e27cf8faa50e4394c53b3a8232cb83097",
+            "size_bytes": 8058,
+            "symbols": [
+              "_id_key",
+              "_rows",
+              "get_catalogs",
+              "get_communications_summary",
+              "get_connection_enrichment",
+              "get_latest_health_map",
+              "get_sync_summary",
+              "get_universal_infra_summary"
+            ],
+            "tables_referenced": [
+              "Operativo_Notificaciones_Log",
+              "Servidores_ConexionEstado",
+              "Servidores_Conexiones",
+              "Sistema_Capacidades",
+              "Sistema_IdentificadoresExternos",
+              "Sistema_NotificacionesConfig",
+              "Sistema_Sync_Capacidades",
+              "Sistema_Sync_Catalogo",
+              "Sistema_Tipos",
+              "Sistema_VersionesSistemas",
+              "Sync_Control_Ejecuciones",
+              "Sync_Control_Evidencias",
+              "Unidades_Negocio"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "618297798567f7182805e0cbe8e1e5261d51114068120743f541eb4e6c4fabb9",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "pathlib"
+            ],
+            "integrations": [
+              "netpay"
+            ],
+            "matched_terms": [
+              "scheduler_admin",
+              "scheduler_ver"
+            ],
+            "path": "backend/tests/test_scheduler_mutations_dual_auth_contract.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/jobs/{job_id}/pause",
+              "/jobs/{job_id}/resume",
+              "/jobs/{job_id}/run",
+              "/locks/{job_name}",
+              "/netpay/run"
+            ],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "618297798567f7182805e0cbe8e1e5261d51114068120743f541eb4e6c4fabb9",
+            "size_bytes": 1476,
+            "symbols": [
+              "_source",
+              "test_exact_mutating_routes_remain_present",
+              "test_read_endpoints_keep_existing_permission_contract",
+              "test_scheduler_admin_mutations_use_dual_auth",
+              "test_scheduler_does_not_use_header_only_explicit_dependency",
+              "test_scheduler_imports_dual_explicit_permission",
+              "test_scheduler_manage_mutations_use_dual_auth",
+              "test_scheduler_routes_compile_as_python"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "0ffa107615ad8490f8f8ee0b37d92b23e2502f5c",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 8,
+          "scanned_files": 10,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-14T15:58:23Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
