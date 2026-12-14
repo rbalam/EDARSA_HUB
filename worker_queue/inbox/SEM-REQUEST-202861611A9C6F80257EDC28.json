@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/tests/test_servidores_ejecutar_permission_discrepancy.py",
+          "backend/tests/test_api_connections_alta_universal_p0.py",
+          "backend/tests/test_api_connections_security_sql_first_p0.py"
+        ],
+        "search_terms": [
+          "WORKER_PYTEST_CERTIFICATION_READONLY",
+          "registered_suite_domains",
+          "SEC_RBAC",
+          "CONEXIONES_COMUNICACIONES"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-202861611A9C6F80257EDC28",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-CONEXIONESCOMU-WORKERCONTROLP-1660CCE906997914 CONEXIONES_COMUNICACIONES->WORKER_CONTROL_PLANE] Delegar al propietario WORKER_CONTROL_PLANE la brecha nueva de suite pytest hermetica CONEXIONES_COMUNICACIONES para certificar E2E Servidores Universales, mediante auditoria acotada del Capability Registry y tests existentes. Reutilizar infraestructura canónica, sin reabrir Gates certificados ni tocar SQL, credenciales o Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
