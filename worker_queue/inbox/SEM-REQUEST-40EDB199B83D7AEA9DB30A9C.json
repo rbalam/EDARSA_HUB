@@ -1,0 +1,169 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "def _actor_has_sql_permission(\n    actor_id: Optional[int],\n    current_user: Dict[str, Any],\n    permission_codes: Tuple[str, ...],\n) -> bool:\n    if _is_actor_superadmin(actor_id, current_user) or es_admin(current_user):\n        return True",
+      "path": "backend/modules/rbac_context_sql/routes.py",
+      "replacement": "def _actor_has_sql_permission(\n    actor_id: Optional[int],\n    current_user: Dict[str, Any],\n    permission_codes: Tuple[str, ...],\n) -> bool:\n    # P0-3: Solo SUPERADMIN conserva autoridad global; ADMIN requiere permiso explícito activo en SQL.\n    if _is_actor_superadmin(actor_id, current_user):\n        return True",
+      "source_sha256": "c31be6919a96689f755ea00f97ebceeac7aba4346aa8c5bef2e9370d7608138e",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        except Exception:\n            pass\n        try:\n            emp_rows = _fetch_all(\n                \"\"\"\n                SELECT EmpresaID\n                FROM dbo.Usuario_EmpresasAsignacion\n                WHERE UsuarioID = %s AND Activo = 1\n                \"\"\",\n                (actor_id,),\n            )\n            for r in emp_rows or []:\n                if r.get(\"EmpresaID\") is not None:\n                    empresas.add(int(r[\"EmpresaID\"]))\n        except Exception:\n            pass",
+      "path": "backend/modules/rbac_context_sql/routes.py",
+      "replacement": "        except Exception as exc:\n            raise HTTPException(\n                status_code=503,\n                detail=f\"No fue posible verificar alcance contextual del actor en SQL ({type(exc).__name__})\",\n            )\n        try:\n            emp_rows = _fetch_all(\n                \"\"\"\n                SELECT EmpresaID\n                FROM dbo.Usuario_EmpresasAsignacion\n                WHERE UsuarioID = %s AND Activo = 1\n                \"\"\",\n                (actor_id,),\n            )\n            for r in emp_rows or []:\n                if r.get(\"EmpresaID\") is not None:\n                    empresas.add(int(r[\"EmpresaID\"]))\n        except Exception as exc:\n            raise HTTPException(\n                status_code=503,\n                detail=f\"No fue posible verificar empresas asignadas del actor en SQL ({type(exc).__name__})\",\n            )",
+      "source_sha256": "2e69126faa3d01b4020c411a6b2011509c677b628319c6d79ad365eb81f9669b",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def _ensure_target_user_active(usuario_id: int) -> bool:",
+      "path": "backend/modules/rbac_context_sql/routes.py",
+      "replacement": "def _get_actor_max_role_level(actor_id: Optional[int]) -> int:\n    if actor_id is None:\n        return 0\n    row = _fetch_one(\n        \"\"\"\n        SELECT MAX(ISNULL(r.NivelJerarquia, 0)) AS MaxNivel\n        FROM (\n            SELECT RolID FROM dbo.Usuario_RolesAsignacion WHERE UsuarioID = %s AND ISNULL(Activo, 1) = 1\n            UNION\n            SELECT RolID FROM dbo.Usuario_RolesContexto WHERE UsuarioID = %s AND ISNULL(Activo, 1) = 1\n        ) roles_u\n        INNER JOIN dbo.Usuario_Roles r ON r.RolID = roles_u.RolID AND ISNULL(r.Activo, 1) = 1\n        \"\"\",\n        (actor_id, actor_id),\n    )\n    try:\n        return int((row or {}).get(\"MaxNivel\") or 0)\n    except (TypeError, ValueError):\n        return 0\n\n\ndef _assert_role_assignment_allowed(\n    actor_id: Optional[int],\n    current_user: Dict[str, Any],\n    target_usuario_id: int,\n    rol_id: Any,\n) -> None:\n    \"\"\"P0-2: Impide escalamiento ADMIN->SUPERADMIN, roles de mayor jerarquía y auto-escalamiento.\"\"\"\n    if _is_actor_superadmin(actor_id, current_user):\n        return\n    if actor_id is not None and int(actor_id) == int(target_usuario_id):\n        raise HTTPException(\n            status_code=403,\n            detail=\"Prohibido auto-asignar o modificar roles contextuales propios\",\n        )\n    if _is_actor_superadmin(target_usuario_id, {}):\n        raise HTTPException(\n            status_code=403,\n            detail=\"Solo SUPERADMIN puede modificar roles contextuales de un SUPERADMIN\",\n        )\n    role_row = _fetch_one(\n        \"\"\"\n        SELECT TOP 1 RolID, CodigoRol, NombreRol, ISNULL(NivelJerarquia, 0) AS NivelJerarquia, ISNULL(Activo, 1) AS Activo\n        FROM dbo.Usuario_Roles\n        WHERE RolID = %s\n        \"\"\",\n        (rol_id,),\n    )\n    if not role_row or not bool(role_row.get(\"Activo\", 1)):\n        raise HTTPException(status_code=400, detail=\"Rol objetivo inexistente o inactivo\")\n    code = str(role_row.get(\"CodigoRol\") or \"\").strip().upper()\n    name = str(role_row.get(\"NombreRol\") or \"\").strip().upper()\n    level = int(role_row.get(\"NivelJerarquia\") or 0)\n    if code in (\"SUPERADMIN\", \"SUPERADMINISTRADOR\") or name in (\"SUPERADMIN\", \"SUPERADMINISTRADOR\") or level >= 100:\n        raise HTTPException(\n            status_code=403,\n            detail=\"Escalamiento bloqueado: solo SUPERADMIN puede asignar rol SUPERADMIN\",\n        )\n    actor_level = _get_actor_max_role_level(actor_id)\n    if actor_level > 0 and level > actor_level:\n        raise HTTPException(\n            status_code=403,\n            detail=\"Escalamiento bloqueado: no puede asignar un rol con jerarquía superior a la propia\",\n        )\n\n\ndef _ensure_target_user_active(usuario_id: int) -> bool:",
+      "source_sha256": "940e59ca5f49585aaa3b5d25772e532c3aa777bafb404cf0118f8da958249f68",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    scope = _assert_scope_isolation(\n        actor_id,\n        current_user,\n        empresa_id=empresa_id,\n        unidad_negocio_id=unidad_negocio_id,\n        sucursal_id=sucursal_id,\n    )",
+      "path": "backend/modules/rbac_context_sql/routes.py",
+      "replacement": "    scope = _assert_scope_isolation(\n        actor_id,\n        current_user,\n        empresa_id=empresa_id,\n        unidad_negocio_id=unidad_negocio_id,\n        sucursal_id=sucursal_id,\n        require_explicit_scope_for_non_global=not is_self,\n    )",
+      "source_sha256": "878a5654dafc2e57cc98b16b51bb526ff7350a3b2c44ef565dd4e60d957995fe",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    _assert_scope_isolation(\n        actor_id,\n        current_user,\n        empresa_id=empresa_id,\n        unidad_negocio_id=unidad_negocio_id,\n        sucursal_id=sucursal_id,\n        require_explicit_scope_for_non_global=True,\n    )\n\n    if not _ensure_target_user_active(usuario_id):",
+      "path": "backend/modules/rbac_context_sql/routes.py",
+      "replacement": "    scope = _assert_scope_isolation(\n        actor_id,\n        current_user,\n        empresa_id=empresa_id,\n        unidad_negocio_id=unidad_negocio_id,\n        sucursal_id=sucursal_id,\n        require_explicit_scope_for_non_global=True,\n    )\n    if not scope[\"is_global\"] and empresa_id is None:\n        raise HTTPException(\n            status_code=403,\n            detail=\"Aislamiento corporativo: actor no-SUPERADMIN debe especificar empresa_id dentro de su alcance\",\n        )\n    _assert_role_assignment_allowed(actor_id, current_user, usuario_id, rol_id)\n\n    if not _ensure_target_user_active(usuario_id):",
+      "source_sha256": "f7d6ba8633ea6d217e81e3e45993750dd9686977a92bff02e288cfa40b643a68",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    _assert_scope_isolation(\n        actor_id,\n        current_user,\n        empresa_id=empresa_id,\n        unidad_negocio_id=unidad_negocio_id,\n        sucursal_id=sucursal_id,\n        require_explicit_scope_for_non_global=True,\n    )\n\n    with get_sql_connection() as conn:",
+      "path": "backend/modules/rbac_context_sql/routes.py",
+      "replacement": "    scope = _assert_scope_isolation(\n        actor_id,\n        current_user,\n        empresa_id=empresa_id,\n        unidad_negocio_id=unidad_negocio_id,\n        sucursal_id=sucursal_id,\n        require_explicit_scope_for_non_global=True,\n    )\n    if not scope[\"is_global\"] and empresa_id is None:\n        raise HTTPException(\n            status_code=403,\n            detail=\"Aislamiento corporativo: actor no-SUPERADMIN debe especificar empresa_id dentro de su alcance\",\n        )\n\n    existing = _fetch_one(\n        \"\"\"\n        SELECT TOP 1 UsuarioRolContextoID, UsuarioID, EmpresaID, UnidadNegocioID, SucursalID\n        FROM dbo.Usuario_RolesContexto\n        WHERE UsuarioRolContextoID = %s\n        \"\"\",\n        (usuario_rol_contexto_id,),\n    )\n    if not existing:\n        raise HTTPException(status_code=404, detail=\"Asignación contextual no encontrada\")\n\n    if not scope[\"is_global\"]:\n        existing_emp = existing.get(\"EmpresaID\")\n        if existing_emp is None or int(existing_emp) not in scope[\"empresas\"]:\n            raise HTTPException(\n                status_code=403,\n                detail=\"Aislamiento corporativo: asignación contextual fuera de las empresas del solicitante\",\n            )\n\n    _assert_role_assignment_allowed(actor_id, current_user, int(existing[\"UsuarioID\"]), body.get(\"rol_id\"))\n\n    with get_sql_connection() as conn:",
+      "source_sha256": "0b3029bc919927cdca2cbd1a357f903e634a6a2f9e9827181042c4b96eff109a",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    _assert_scope_isolation(\n        actor_id,\n        current_user,\n        empresa_id=empresa_id,\n        unidad_negocio_id=unidad_negocio_id,\n        sucursal_id=sucursal_id,\n    )",
+      "path": "backend/modules/rbac_context_sql/routes.py",
+      "replacement": "    _assert_scope_isolation(\n        actor_id,\n        current_user,\n        empresa_id=empresa_id,\n        unidad_negocio_id=unidad_negocio_id,\n        sucursal_id=sucursal_id,\n        require_explicit_scope_for_non_global=not is_self,\n    )",
+      "source_sha256": "9ed9ceb69f6b3a3e979eaa6dca4bc0f4c684bb3ba6944c5f9c79468e615bafc3",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    if es_superadmin(current_user) or es_admin(current_user):\n        return True",
+      "path": "backend/modules/sistema_users_sql/routes.py",
+      "replacement": "    # P0-3: Solo SUPERADMIN conserva autoridad global; ADMIN requiere permiso explícito activo en SQL.\n    if es_superadmin(current_user):\n        return True",
+      "source_sha256": "cbb434fae1f976832593f7bdb65f27ebd63e0f0a716700ce39fb2c27610b8038",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        except Exception:\n            pass\n        try:\n            emp_rows = _fetch_all(\n                \"\"\"\n                SELECT EmpresaID\n                FROM dbo.Usuario_EmpresasAsignacion\n                WHERE UsuarioID = %s AND Activo = 1\n                \"\"\",\n                (actor_id,),\n            )\n            for r in emp_rows or []:\n                if r.get(\"EmpresaID\") is not None:\n                    empresas.add(int(r[\"EmpresaID\"]))\n        except Exception:\n            pass",
+      "path": "backend/modules/sistema_users_sql/routes.py",
+      "replacement": "        except Exception as exc:\n            raise HTTPException(\n                status_code=503,\n                detail=f\"No fue posible verificar alcance contextual en SQL ({type(exc).__name__})\",\n            )\n        try:\n            emp_rows = _fetch_all(\n                \"\"\"\n                SELECT EmpresaID\n                FROM dbo.Usuario_EmpresasAsignacion\n                WHERE UsuarioID = %s AND Activo = 1\n                \"\"\",\n                (actor_id,),\n            )\n            for r in emp_rows or []:\n                if r.get(\"EmpresaID\") is not None:\n                    empresas.add(int(r[\"EmpresaID\"]))\n        except Exception as exc:\n            raise HTTPException(\n                status_code=503,\n                detail=f\"No fue posible verificar alcance de empresas en SQL ({type(exc).__name__})\",\n            )",
+      "source_sha256": "dd6e000f6d6733b1451ccce6cc98dfd17e696fbc886947cab13fea5c55863158",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    if not has_actor_scope:\n        return True",
+      "path": "backend/modules/sistema_users_sql/routes.py",
+      "replacement": "    # P0-4 fail-closed: actor no-SUPERADMIN sin alcance explícito no puede ver usuarios de ninguna empresa.\n    if not has_actor_scope:\n        return False",
+      "source_sha256": "d691ab405fa8e4bce8870602762b7d97b333eabe0ba354b0985b473761e1372d",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    actor_scope = _get_actor_scope(actor_id, current_user)\n    if not actor_scope[\"is_global\"]:",
+      "path": "backend/modules/sistema_users_sql/routes.py",
+      "replacement": "    actor_scope = _get_actor_scope(actor_id, current_user)\n    if not actor_scope[\"is_global\"]:\n        if not (actor_scope[\"empresas\"] or actor_scope[\"unidades\"] or actor_scope[\"sucursales\"]):\n            raise HTTPException(\n                status_code=403,\n                detail=\"Aislamiento corporativo: actor sin alcance explícito de empresa/unidad/sucursal en SQL\",\n            )",
+      "source_sha256": "659ad36f27c157fa18a5bffbb551b2a6e35b35f56253045042d641b240d90647",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    if not has_actor_scope and not has_explicit_filter:\n        return rows",
+      "path": "backend/modules/sistema_users_sql/routes.py",
+      "replacement": "    if actor_scope[\"is_global\"] and not has_explicit_filter:\n        return rows",
+      "source_sha256": "357db0a41c628c614215ca888f388e6cc9fe6c4d68facc11f763fe39473f400c",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    monkeypatch.setattr(\n        rc_routes,\n        \"_fetch_one\",\n        lambda sql, params=(): {\"UsuarioID\": 50, \"Activo\": 1} if \"Usuario_Catalogo\" in sql else None,\n    )",
+      "path": "backend/tests/test_bos_usuarios_rbac_implementation_r1.py",
+      "replacement": "    monkeypatch.setattr(\n        rc_routes,\n        \"_fetch_one\",\n        lambda sql, params=(): (\n            {\"Permitido\": 1}\n            if \"Usuario_PermisosRolModulo\" in sql\n            else {\"UsuarioID\": 50, \"Activo\": 1}\n            if \"Usuario_Catalogo\" in sql\n            else None\n        ),\n    )",
+      "source_sha256": "710264b3f809f4321953283c77cbbc30f3cb3ce644a15d686ffee1ed1011fbb9",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    monkeypatch.setattr(su_routes, \"_fetch_all\", fake_fetch_all)\n\n    users = await su_routes.listar_usuarios(\n        current_user={\"id\": \"u-20\", \"usuario_id\": 20, \"email\": \"admin1@edarsa.com\", \"role\": \"Administrador\"},\n    )",
+      "path": "backend/tests/test_bos_usuarios_rbac_implementation_r1.py",
+      "replacement": "    monkeypatch.setattr(\n        su_routes,\n        \"_fetch_one\",\n        lambda sql, params=(): {\"Permitido\": 1} if \"Usuario_PermisosRolModulo\" in sql else None,\n    )\n    monkeypatch.setattr(su_routes, \"_fetch_all\", fake_fetch_all)\n\n    users = await su_routes.listar_usuarios(\n        current_user={\"id\": \"u-20\", \"usuario_id\": 20, \"email\": \"admin1@edarsa.com\", \"role\": \"Administrador\"},\n    )",
+      "source_sha256": "20575232bc37d54254966b51fabe39cbf7ffd8e6a8d52b85b90a73a1a1b8c1f1",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"\nSuite hermética P0-2 / P0-3 / P0-4 para rbac_context_sql y sistema_users_sql.\n\nValida fail-closed sin BD LIVE:\n1. ADMIN con permiso revocado en SQL es rechazado (403) — sin bypass por es_admin().\n2. ADMIN intentando asignar RolID=SUPERADMIN en Usuario_RolesContexto -> 403.\n3. ADMIN intentando auto-asignarse rol contextual (actor_id == usuario_id) -> 403.\n4. ADMIN intentando escribir contexto global (empresa_id=None) -> 403.\n5. ADMIN intentando modificar por PUT una asignación contextual de otra empresa -> 403.\n6. Actor no-SUPERADMIN sin alcance explícito (empresas/unidades/sucursales vacíos) en GET /sistema/usuarios -> 403.\n7. _actor_can_access_target_user retorna False cuando has_actor_scope es False (fail-closed).\n8. Falla SQL al resolver alcance en _get_actor_scope -> HTTP 503 (nunca silent pass fail-open).\n\"\"\"\nfrom __future__ import annotations\n\nimport pytest\nfrom fastapi import HTTPException\n\n\n@pytest.mark.asyncio\nasync def test_p0_3_admin_with_revoked_sql_permission_is_blocked_on_context_and_sistema_users(monkeypatch):\n    from modules.rbac_context_sql import routes as rc_routes\n    from modules.sistema_users_sql import routes as su_routes\n\n    monkeypatch.setattr(rc_routes, \"enrich_current_user_with_sql_id\", lambda u: {**u, \"usuario_id\": 10})\n    monkeypatch.setattr(rc_routes, \"_fetch_one\", lambda sql, params=(): None)\n    monkeypatch.setattr(rc_routes, \"_fetch_all\", lambda sql, params=(): [])\n\n    with pytest.raises(HTTPException) as exc1:\n        await rc_routes.crear_rol_contexto_usuario(\n            usuario_id=50,\n            body={\"rol_id\": 4, \"empresa_id\": 1},\n            current_user={\"id\": \"adm-10\", \"usuario_id\": 10, \"email\": \"adm@edarsa.com\", \"role\": \"Administrador\"},\n        )\n    assert exc1.value.status_code == 403\n\n    monkeypatch.setattr(su_routes, \"enrich_current_user_with_sql_id\", lambda u: {**u, \"usuario_id\": 10})\n    monkeypatch.setattr(su_routes, \"_fetch_one\", lambda sql, params=(): None)\n    monkeypatch.setattr(su_routes, \"_fetch_all\", lambda sql, params=(): [])\n\n    with pytest.raises(HTTPException) as exc2:\n        await su_routes.listar_usuarios(\n            current_user={\"id\": \"adm-10\", \"usuario_id\": 10, \"email\": \"adm@edarsa.com\", \"role\": \"Administrador\"},\n        )\n    assert exc2.value.status_code == 403\n\n\n@pytest.mark.asyncio\nasync def test_p0_2_admin_cannot_assign_superadmin_or_self_escalate_in_rbac_context(monkeypatch):\n    from modules.rbac_context_sql import routes as rc_routes\n\n    monkeypatch.setattr(rc_routes, \"enrich_current_user_with_sql_id\", lambda u: {**u, \"usuario_id\": 10})\n    monkeypatch.setattr(\n        rc_routes,\n        \"_fetch_all\",\n        lambda sql, params=(): [{\"EmpresaID\": 1, \"UnidadNegocioID\": \"UN_1\", \"SucursalID\": 10}],\n    )\n\n    def fake_fetch_one(sql, params=()):\n        if \"Usuario_PermisosRolModulo\" in sql:\n            return {\"Permitido\": 1}\n        if \"EsSuperAdmin\" in sql:\n            return None\n        if \"FROM dbo.Usuario_Roles\" in sql:\n            return {\"RolID\": 1, \"CodigoRol\": \"SUPERADMIN\", \"NombreRol\": \"SuperAdministrador\", \"NivelJerarquia\": 100, \"Activo\": 1}\n        if \"MaxNivel\" in sql:\n            return {\"MaxNivel\": 90}\n        return {\"UsuarioID\": 50, \"Activo\": 1}\n\n    monkeypatch.setattr(rc_routes, \"_fetch_one\", fake_fetch_one)\n\n    # 1) ADMIN -> SUPERADMIN blocked\n    with pytest.raises(HTTPException) as exc_sa:\n        await rc_routes.crear_rol_contexto_usuario(\n            usuario_id=50,\n            body={\"rol_id\": 1, \"empresa_id\": 1},\n            current_user={\"id\": \"adm-10\", \"usuario_id\": 10, \"email\": \"adm@edarsa.com\", \"role\": \"Administrador\"},\n        )\n    assert exc_sa.value.status_code == 403\n    assert \"SUPERADMIN\" in str(exc_sa.value.detail)\n\n    # 2) Self-assignment blocked\n    with pytest.raises(HTTPException) as exc_self:\n        await rc_routes.crear_rol_contexto_usuario(\n            usuario_id=10,\n            body={\"rol_id\": 4, \"empresa_id\": 1},\n            current_user={\"id\": \"adm-10\", \"usuario_id\": 10, \"email\": \"adm@edarsa.com\", \"role\": \"Administrador\"},\n        )\n    assert exc_self.value.status_code == 403\n\n    # 3) Global null empresa_id blocked for non-SUPERADMIN\n    with pytest.raises(HTTPException) as exc_null_emp:\n        await rc_routes.crear_rol_contexto_usuario(\n            usuario_id=50,\n            body={\"rol_id\": 4, \"empresa_id\": None},\n            current_user={\"id\": \"adm-10\", \"usuario_id\": 10, \"email\": \"adm@edarsa.com\", \"role\": \"Administrador\"},\n        )\n    assert exc_null_emp.value.status_code == 403\n\n\n@pytest.mark.asyncio\nasync def test_p0_2_and_p0_4_put_roles_contexto_blocks_cross_company_target(monkeypatch):\n    from modules.rbac_context_sql import routes as rc_routes\n\n    monkeypatch.setattr(rc_routes, \"enrich_current_user_with_sql_id\", lambda u: {**u, \"usuario_id\": 10})\n    monkeypatch.setattr(\n        rc_routes,\n        \"_fetch_all\",\n        lambda sql, params=(): [{\"EmpresaID\": 1, \"UnidadNegocioID\": \"UN_1\", \"SucursalID\": 10}],\n    )\n\n    def fake_fetch_one(sql, params=()):\n        if \"Usuario_PermisosRolModulo\" in sql:\n            return {\"Permitido\": 1}\n        if \"EsSuperAdmin\" in sql:\n            return None\n        if \"WHERE UsuarioRolContextoID = %s\" in sql:\n            return {\"UsuarioRolContextoID\": 99, \"UsuarioID\": 50, \"EmpresaID\": 2, \"UnidadNegocioID\": \"UN_2\", \"SucursalID\": 20}\n        return None\n\n    monkeypatch.setattr(rc_routes, \"_fetch_one\", fake_fetch_one)\n\n    with pytest.raises(HTTPException) as exc_put:\n        await rc_routes.actualizar_rol_contexto(\n            usuario_rol_contexto_id=99,\n            body={\"rol_id\": 4, \"empresa_id\": 1},\n            current_user={\"id\": \"adm-10\", \"usuario_id\": 10, \"email\": \"adm@edarsa.com\", \"role\": \"Administrador\"},\n        )\n    assert exc_put.value.status_code == 403\n\n\n@pytest.mark.asyncio\nasync def test_p0_4_sistema_users_empty_scope_and_sql_outage_fail_closed(monkeypatch):\n    from modules.sistema_users_sql import routes as su_routes\n\n    assert su_routes._actor_can_access_target_user(\n        {\"is_global\": False, \"empresas\": set(), \"unidades\": set(), \"sucursales\": set()},\n        {\"empresas\": {1}, \"unidades\": set(), \"sucursales\": set()},\n    ) is False\n\n    monkeypatch.setattr(su_routes, \"enrich_current_user_with_sql_id\", lambda u: {**u, \"usuario_id\": 20})\n    monkeypatch.setattr(\n        su_routes,\n        \"_fetch_one\",\n        lambda sql, params=(): {\"Permitido\": 1} if \"Usuario_PermisosRolModulo\" in sql else None,\n    )\n    monkeypatch.setattr(su_routes, \"_fetch_all\", lambda sql, params=(): [])\n\n    with pytest.raises(HTTPException) as exc_empty:\n        await su_routes.listar_usuarios(\n            current_user={\"id\": \"u-20\", \"usuario_id\": 20, \"email\": \"admin@edarsa.com\", \"role\": \"Administrador\"},\n        )\n    assert exc_empty.value.status_code == 403\n\n    def failing_fetch_all(sql, params=()):\n        raise RuntimeError(\"SQL_DOWN\")\n\n    monkeypatch.setattr(su_routes, \"_fetch_all\", failing_fetch_all)\n    with pytest.raises(HTTPException) as exc_503:\n        await su_routes.listar_usuarios(\n            current_user={\"id\": \"u-20\", \"usuario_id\": 20, \"email\": \"admin@edarsa.com\", \"role\": \"Administrador\"},\n        )\n    assert exc_503.value.status_code == 503\n",
+      "path": "backend/tests/test_sec_rbac_p0_context_isolation_g1.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-SEC-RBAC-P0-CONTEXT-ISOLATION-G1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/rbac_context_sql/routes.py",
+        "backend/modules/sistema_users_sql/routes.py",
+        "backend/tests/test_bos_usuarios_rbac_implementation_r1.py",
+        "backend/tests/test_sec_rbac_p0_context_isolation_g1.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_bos_usuarios_rbac_implementation_r1.py",
+        "backend/tests/test_sec_rbac_p0_context_isolation_g1.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-40EDB199B83D7AEA9DB30A9C",
+  "mode": "MUTATION",
+  "objective": "Macrolote A P0-2/P0-3/P0-4 (disjunto de G1/F2/F3): eliminar bypass es_admin y fail-open por alcance vacío o error SQL en rbac_context_sql y sistema_users_sql, bloquear escalamiento ADMIN->SUPERADMIN, auto-escalamiento y escrituras sin empresa_id en roles-contexto, con suite hermética negativa.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
