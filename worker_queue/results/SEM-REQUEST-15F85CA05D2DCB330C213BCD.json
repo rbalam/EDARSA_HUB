@@ -1,0 +1,70 @@
+{
+  "base_sha": "fea403f5e732ae09a03d96163191c079fecf42c3",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-14T17:04:50Z",
+  "execution_base_sha": "fea403f5e732ae09a03d96163191c079fecf42c3",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-15F85CA05D2DCB330C213BCD",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-14T17:05:00Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [
+          "check_failed:pytest"
+        ],
+        "certification": "NOT_CERTIFIED",
+        "evidence_availability": {
+          "autonomous_engineering_evidence": "NOT_APPLICABLE",
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "qa_stress_evidence": "NOT_APPLICABLE",
+          "repository_contract_evidence": "NOT_APPLICABLE",
+          "sql_readonly_evidence": "NOT_APPLICABLE",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "FAILED_RESULT_NO_STRUCTURED_EVIDENCE",
+        "evidence_truncated": false,
+        "failed_checks": [
+          {
+            "assertion_lines": [
+              "E   assert 'resolve_sql_user_identity(current_user)' in '\\n# P5-05 Auth token compatibility helper\\ndef _p5_extract_usuario_id_from_payload(payload):\\n    if not isinstance(p...tus_code=400, detail=result[\"message\"])\\n    \\n    return {\"message\": result[\"message\"]}\\n\\n\\n__all__ = [\\'router\\']\\n'",
+              "FAILED tests/test_auth_effective_permissions_superadmin_servidores_p0.py::test_contract_routes_reuses_canonical_identity_resolver_and_no_legacy_rbac_fallback"
+            ],
+            "output": "============================= test session starts ==============================\nplatform linux -- Python 3.11.18, pytest-9.0.2, pluggy-1.6.0\nrootdir: /tmp/edarsahub-worker-jobs/SEM-REQUEST-25E1301155BC3DA8365D89F3/backend\nconfigfile: pytest.ini\nplugins: asyncio-1.4.0, anyio-4.12.1\nasyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function\ncollected 27 items\n\ntests/test_admin_sql_rbac_mutations_contract.py .....                    [ 18%]\ntests/test_auth_effective_permissions_superadmin_servidores_p0.py ...... [ 40%]\n.F.                                                                      [ 51%]\ntests/test_usuarios_permissions_backend_p0.py .............              [100%]\n\n=================================== FAILURES ===================================\n_ test_contract_routes_reuses_canonical_identity_resolver_and_no_legacy_rbac_fallback _\ntests/test_auth_effective_permissions_superadmin_servidores_p0.py:375: in test_contract_routes_reuses_canonical_identity_resolver_and_no_legacy_rbac_fallback\n    assert \"resolve_sql_user_identity(current_user)\" in src\nE   assert 'resolve_sql_user_identity(current_user)' in '\\n# P5-05 Auth token compatibility helper\\ndef _p5_extract_usuario_id_from_payload(payload):\\n    if not isinstance(p...tus_code=400, detail=result[\"message\"])\\n    \\n    return {\"message\": result[\"message\"]}\\n\\n\\n__all__ = [\\'router\\']\\n'\n=============================== warnings summary ===============================\n../../../../root/.venv/lib/python3.11/site-packages/starlette/formparsers.py:12\n  /root/.venv/lib/python3.11/site-packages/starlette/formparsers.py:12: PendingDeprecationWarning: Please use `import python_multipart` instead.\n    import multipart\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED tests/test_auth_effective_permissions_superadmin_servidores_p0.py::test_contract_routes_reuses_canonical_identity_resolver_and_no_legacy_rbac_fallback\n=================== 1 failed, 26 passed, 1 warning in 1.57s ====================",
+            "returncode": 1,
+            "status": "FAIL",
+            "type": "pytest"
+          }
+        ],
+        "files_changed": [
+          "backend/modules/admin_sql/routes.py",
+          "backend/modules/auth/routes.py",
+          "backend/tests/test_usuarios_permissions_backend_p0.py"
+        ],
+        "percent_complete": 80,
+        "production_touched": false,
+        "quality_gate": "FAIL",
+        "result_status": "GIT_TESTS_FAILED",
+        "source_completed_at_utc": "2026-12-14T17:02:02Z",
+        "source_job_id": "SEM-REQUEST-25E1301155BC3DA8365D89F3",
+        "source_terminal": true,
+        "tests": "FAIL"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-14T17:04:50Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
