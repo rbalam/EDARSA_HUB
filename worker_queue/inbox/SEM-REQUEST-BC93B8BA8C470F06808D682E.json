@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "frontend/src/components/ProtectedRoute.jsx",
+          "frontend/src/App.js",
+          "frontend/src/pages/Usuarios.js",
+          "frontend/src/pages/Usuarios.test.jsx"
+        ],
+        "search_terms": [
+          "ProtectedRoute",
+          "isAuthenticated",
+          "SISTEMA_USUARIOS_VER",
+          "usuarios",
+          "Navigate",
+          "useAccessContext"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-BC93B8BA8C470F06808D682E",
+  "mode": "READ_ONLY",
+  "objective": "Independent P1 security UX regression contract after certified user G1: audit direct browser navigation /usuarios for authenticated users without SISTEMA_USUARIOS_VER, guard should reject without mounting unauthorized admin queries, and /admin route guard coverage. READ_ONLY only, distinct from AGY F2 form, F3 performance and P0 SQL tests. Provide minimal fix boundaries and negative test acceptance; no modifications.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
