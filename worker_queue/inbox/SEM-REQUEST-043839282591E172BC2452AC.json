@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 12,
+        "paths": [
+          "backend/core/sql_first/connection_factory.py",
+          "backend/core/connection_resolver.py",
+          "backend/core/sql_first/db.py",
+          "backend/modules/worker_ingress/semantic_capabilities.py"
+        ],
+        "search_terms": [
+          "get_edarsahub_pymssql_connection",
+          "open_validated_writer_connection",
+          "SQL_SERVER",
+          "EDARSAHUB",
+          "WRITER",
+          "DEV",
+          "PRODUCTION"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-043839282591E172BC2452AC",
+  "mode": "READ_ONLY",
+  "objective": "Gate19 SQL DEV PROD isolation proof-gap only. Inspect canonical SQL connection factory and resolver source to identify whether EDARSAHUB destination identity and dedicated DEV writer are distinct; suppress secrets, no LIVE, no arbitrary SQL, do NOT conclude isolation absent proof. Distinct from generic SQL bootstrap audit F6507426. READ_ONLY.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
