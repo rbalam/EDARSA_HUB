@@ -1,0 +1,75 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    \"SEC_RBAC\": frozenset({\n        \"backend/database/migrations/20261201_001_sec_rbac_remote_access_catalog.sql\",\n        \"backend/database/migrations/20261201_001_sec_rbac_remote_access_catalog_rollback.sql\",\n        \"backend/database/migrations/20261204_001_frente1_rbac_centro_control_superadmin_catalogos.sql\",\n        \"backend/database/migrations/20261204_001_frente1_rbac_centro_control_superadmin_catalogos_rollback.sql\",\n        \"backend/database/migrations/20261207_001_rh_asistencia_validar_rbac_g3a.sql\",\n        \"backend/database/migrations/20261207_001_rh_asistencia_validar_rbac_g3a_rollback.sql\",\n    }),",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "    \"SEC_RBAC\": frozenset({\n        \"backend/database/migrations/20261201_001_sec_rbac_remote_access_catalog.sql\",\n        \"backend/database/migrations/20261201_001_sec_rbac_remote_access_catalog_rollback.sql\",\n        \"backend/database/migrations/20261204_001_frente1_rbac_centro_control_superadmin_catalogos.sql\",\n        \"backend/database/migrations/20261204_001_frente1_rbac_centro_control_superadmin_catalogos_rollback.sql\",\n        \"backend/database/migrations/20261207_001_rh_asistencia_validar_rbac_g3a.sql\",\n        \"backend/database/migrations/20261207_001_rh_asistencia_validar_rbac_g3a_rollback.sql\",\n        \"backend/core/auth/sql_user_identity.py\",\n        \"backend/core/corporate_filters/request_resolver.py\",\n        \"backend/core/rbac/middleware.py\",\n        \"backend/core/rbac/routes.py\",\n        \"backend/core/rbac/service.py\",\n        \"backend/core/rbac_helper.py\",\n        \"backend/core/rbac_helper_sql.py\",\n        \"backend/core/rbac_sql/service.py\",\n        \"backend/core/security.py\",\n        \"backend/core/user_access_context.py\",\n    }),",
+      "source_sha256": "dfab4406968ff582abff856d5e6010ed06451ebbfc3d648dd2fedb20a99e930b",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    assert all(p.startswith(\"backend/database/migrations/\") and p.endswith(\".sql\") for p in paths)",
+      "path": "backend/tests/test_worker_sec_rbac_rh_asistencia_sql_paths_gate3a.py",
+      "replacement": "    migration_paths = {p for p in paths if p.startswith(\"backend/database/migrations/\")}\n    assert all(p.endswith(\".sql\") for p in migration_paths)\n    assert all(\n        (p.startswith(\"backend/database/migrations/\") and p.endswith(\".sql\"))\n        or (p.startswith(\"backend/core/\") and p.endswith(\".py\"))\n        for p in paths\n    )",
+      "source_sha256": "dc9b2a0fe35ddbe872787b8d1257d8893d6fd37db834636962040db08859409a",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"Exact SEC_RBAC core P0 security & RBACSQLService path ownership contract.\"\"\"\nfrom __future__ import annotations\n\nimport pytest\nfrom modules.worker_ingress import semantic_capabilities as caps\n\nCORE_OWNED = frozenset((\n    \"backend/core/auth/sql_user_identity.py\",\n    \"backend/core/corporate_filters/request_resolver.py\",\n    \"backend/core/rbac/middleware.py\",\n    \"backend/core/rbac/routes.py\",\n    \"backend/core/rbac/service.py\",\n    \"backend/core/rbac_helper.py\",\n    \"backend/core/rbac_helper_sql.py\",\n    \"backend/core/rbac_sql/service.py\",\n    \"backend/core/security.py\",\n    \"backend/core/user_access_context.py\",\n))\n\nPREEXISTING_MIGRATIONS = frozenset((\n    \"backend/database/migrations/20261201_001_sec_rbac_remote_access_catalog.sql\",\n    \"backend/database/migrations/20261201_001_sec_rbac_remote_access_catalog_rollback.sql\",\n    \"backend/database/migrations/20261204_001_frente1_rbac_centro_control_superadmin_catalogos.sql\",\n    \"backend/database/migrations/20261204_001_frente1_rbac_centro_control_superadmin_catalogos_rollback.sql\",\n    \"backend/database/migrations/20261207_001_rh_asistencia_validar_rbac_g3a.sql\",\n    \"backend/database/migrations/20261207_001_rh_asistencia_validar_rbac_g3a_rollback.sql\",\n))\n\n\ndef test_sec_rbac_exact_core_paths_and_preexisting_migrations_preserved():\n    owned = caps._DEV_CONTEXT_PATH_OWNERSHIP[\"SEC_RBAC\"]\n    assert CORE_OWNED | PREEXISTING_MIGRATIONS == owned\n    for path in CORE_OWNED:\n        assert caps._dev_validate_path(path, context=\"SEC_RBAC\") == path\n        allowed_domains = {\"SEC_RBAC\", \"AUTH_RBAC\"} if path == \"backend/core/auth/sql_user_identity.py\" else {\"SEC_RBAC\"}\n        assert all(\n            path not in paths\n            for domain, paths in caps._DEV_CONTEXT_PATH_OWNERSHIP.items()\n            if domain not in allowed_domains\n        )\n\n\n@pytest.mark.parametrize(\n    \"domain\",\n    [\n        \"RH\",\n        \"COMERCIAL_POS\",\n        \"CONEXIONES_COMUNICACIONES\",\n        \"FINANZAS_CXP\",\n        \"INVENTARIOS\",\n        \"WORKER_CONTROL_PLANE\",\n        \"BOS.V1.QUALITY\",\n    ],\n)\ndef test_other_domains_denied_sec_rbac_core_paths(domain):\n    for path in CORE_OWNED:\n        with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n            caps._dev_validate_path(path, context=domain)\n\n\ndef test_no_global_core_root_or_arbitrary_core_files_for_sec_rbac():\n    catalog = {entry[\"code\"]: entry for entry in caps.capability_catalog()}\n    cap = catalog[\"DEVELOPMENT_MUTATION_BOUNDED\"]\n    assert \"backend/core/\" not in cap[\"allowed_path_roots\"]\n    assert \"backend/core\" not in cap[\"allowed_path_roots\"]\n    assert CORE_OWNED <= set(cap[\"bounded_context_path_ownership\"][\"SEC_RBAC\"])\n    for forbidden in (\n        \"backend/core/db.py\",\n        \"backend/core/server_registry.py\",\n        \"backend/core/inventory_analysis_core.py\",\n        \"backend/server.py\",\n    ):\n        with pytest.raises(caps.SemanticCapabilityError, match=\"SEMANTIC_DEV_PATH_FORBIDDEN\"):\n            caps._dev_validate_path(forbidden, context=\"SEC_RBAC\")\n",
+      "path": "backend/tests/test_worker_sec_rbac_core_p0_path_ownership.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-WORKER-CONTROL-SEC-RBAC-CORE-P0-OWNERSHIP-G1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_worker_sec_rbac_rh_asistencia_sql_paths_gate3a.py",
+        "backend/tests/test_worker_sec_rbac_core_p0_path_ownership.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_communications_gate5d_migration_path_ownership.py",
+        "backend/tests/test_worker_inventarios_tablajeria_sql_ownership.py",
+        "backend/tests/test_worker_sec_rbac_core_p0_path_ownership.py",
+        "backend/tests/test_worker_sec_rbac_remote_access_path_ownership.py",
+        "backend/tests/test_worker_sec_rbac_rh_asistencia_sql_paths_gate3a.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-C9D022680893C498F2BE5C57",
+  "mode": "MUTATION",
+  "objective": "Autorizar exclusivamente en Desarrollo ownership exacto SEC_RBAC en _DEV_CONTEXT_PATH_OWNERSHIP para los 10 archivos backend/core/* de seguridad RBAC P0-1/2/3/4 y rendimiento RBACSQLService, sin abrir backend/core/ globalmente, preservando ownership previo y aislamiento estricto entre dominios; sin ejecutar SQL ni tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
