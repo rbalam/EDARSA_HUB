@@ -1096,3 +1096,90 @@ async def test_g1_activation_readiness_and_empresas_endpoints_and_inactive_scope
     # 3) PUT /users/{id}/permissions permite configurar alcance sobre borrador INACTIVO (sin AND Activo = 1 en target)
     src_service = (Path(__file__).resolve().parents[1] / "modules" / "auth" / "service.py").read_text(encoding="utf-8")
     assert "permite configurar borradores INACTIVOS antes de activar" in src_service
+
+
+# ============================================================================
+# 6. FRENTE 3 RENDIMIENTO: Single-connection SQL batching + threadpool offload
+# ============================================================================
+
+
+@pytest.mark.asyncio
+async def test_f3_admin_sql_get_users_and_scope_catalog_use_single_sql_connection(monkeypatch):
+    from modules.admin_sql import routes as admin_routes
+
+    opened_connections = []
+
+    class _CountingBatchCursor:
+        def __init__(self):
+            self.queries = []
+            self._rows = []
+
+        def execute(self, sql, params=()):
+            self.queries.append(sql)
+            u = " ".join(sql.upper().split())
+            if "FROM USUARIO_CATALOGO U" in u:
+                self._rows = [
+                    {
+                        "id": "12",
+                        "UsuarioID": "12",
+                        "PublicUUID": "11111111-1111-1111-1111-111111111112",
+                        "username": "op1",
+                        "email": "op1@edarsa.com.mx",
+                        "nombre": "Op",
+                        "name": "Op Uno",
+                        "nombre_completo": "Op Uno",
+                        "apellidos": "Uno",
+                        "puesto": "Op",
+                        "departamento": "Ops",
+                        "activo": 1,
+                        "bloqueado": 0,
+                        "role": "Operador",
+                        "role_code": "OPERADOR",
+                        "role_level": 20,
+                        "RolID": 12,
+                    }
+                ]
+            elif "FROM DBO.SISTEMA_EMPRESAS" in u:
+                self._rows = [{"EmpresaID": 3, "CodigoEmpresa": "CIEN", "NombreEmpresa": "Cienfuegos", "NombreComercial": "Cienfuegos"}]
+            elif "FROM DBO.SERVIDORES_CONEXIONES" in u:
+                self._rows = [{"id": SRV_CIENFUEGOS, "nombre": "Cienfuegos", "system_type": "SOFTRESTAURANT_PRO", "tipo_conexion": "SQL", "EmpresaID": 3}]
+            else:
+                self._rows = []
+
+        def fetchall(self):
+            return list(self._rows)
+
+    class _CountingBatchConn:
+        def __init__(self):
+            self.cur = _CountingBatchCursor()
+            self.closed = False
+
+        def cursor(self, as_dict=True):
+            return self.cur
+
+        def close(self):
+            self.closed = True
+
+    def fake_conn():
+        c = _CountingBatchConn()
+        opened_connections.append(c)
+        return c
+
+    monkeypatch.setattr(admin_routes, "get_edarsahub_connection", fake_conn)
+    monkeypatch.setattr(admin_routes, "require_users_menu_access", lambda u: {**u, "usuario_id": 8})
+    monkeypatch.setattr(admin_routes, "es_superadmin", lambda u: True)
+    monkeypatch.setattr(admin_routes.rbac_pilot_service, "get_rbac_map", lambda: {})
+
+    # 1) GET /admin-sql/users: 6 queries over EXACTLY 1 SQL connection
+    res_users = await admin_routes.get_users(current_user={"email": "ricardo@edarsa.com.mx", "role": "SUPERADMIN"})
+    assert len(res_users) == 1
+    assert len(opened_connections) == 1
+    assert len(opened_connections[0].cur.queries) == 6
+    assert opened_connections[0].closed is True
+
+    # 2) GET /admin-sql/users/scope-catalog: 5 queries over EXACTLY 1 SQL connection
+    res_cat = await admin_routes.get_users_scope_catalog(current_user={"email": "ricardo@edarsa.com.mx", "role": "SUPERADMIN"})
+    assert len(res_cat["servers"]) == 1
+    assert len(opened_connections) == 2
+    assert len(opened_connections[1].cur.queries) == 5
+    assert opened_connections[1].closed is True

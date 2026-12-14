@@ -102,16 +102,70 @@ def require_users_menu_access(user: Dict[str, Any]) -> Dict[str, Any]:
 
 def execute_query(sql: str, params: tuple = ()) -> List[Dict[str, Any]]:
     """Ejecuta una consulta SQL y devuelve los resultados como lista de diccionarios."""
+    cn = None
     try:
         cn = get_edarsahub_connection()
         cur = cn.cursor(as_dict=True)
         cur.execute(sql, params)
         rows = cur.fetchall()
-        cn.close()
         return rows
     except Exception as e:
         logging.error(f"[ADMIN_SQL] Error ejecutando query: {e}")
         raise HTTPException(status_code=500, detail=f"Error de base de datos")
+    finally:
+        if cn is not None:
+            cn.close()
+
+
+_DEFAULT_EXECUTE_QUERY = execute_query
+
+
+def _execute_query_batch(
+    specs: List[tuple],
+) -> List[List[Dict[str, Any]]]:
+    """
+    Frente 3 Rendimiento: ejecuta un lote de consultas de solo lectura reutilizando
+    UNA sola conexión SQL (evita abrir 6-8 conexiones TCP secuenciales por request).
+    Si execute_query está monkeypatcheado en pruebas herméticas, delega en execute_query.
+    """
+    if execute_query is not _DEFAULT_EXECUTE_QUERY:
+        results: List[List[Dict[str, Any]]] = []
+        for spec in specs:
+            sql, params, swallow = spec
+            try:
+                results.append(execute_query(sql, params))
+            except Exception:
+                if swallow:
+                    results.append([])
+                else:
+                    raise
+        return results
+
+    cn = None
+    try:
+        cn = get_edarsahub_connection()
+        cur = cn.cursor(as_dict=True)
+        results = []
+        for sql, params, swallow in specs:
+            try:
+                cur.execute(sql, params)
+                results.append(cur.fetchall() or [])
+            except Exception as exc:
+                if swallow:
+                    logging.warning(f"[ADMIN_SQL] Consulta opcional omitida en lote: {type(exc).__name__}")
+                    results.append([])
+                else:
+                    logging.error(f"[ADMIN_SQL] Error ejecutando query en lote: {exc}")
+                    raise HTTPException(status_code=500, detail="Error de base de datos")
+        return results
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logging.error(f"[ADMIN_SQL] Error abriendo conexión en lote: {exc}")
+        raise HTTPException(status_code=500, detail="Error de base de datos")
+    finally:
+        if cn is not None:
+            cn.close()
 
 
 def execute_write(sql: str, params: tuple = (), fetch: bool = False) -> List[Dict[str, Any]]:
@@ -164,9 +218,16 @@ async def get_users(
     # Filtro de estado: por defecto solo activos (comportamiento legacy).
     where_estado = "" if incluir_inactivos else "WHERE ISNULL(u.Activo, 1) = 1"
 
+    from fastapi.concurrency import run_in_threadpool
+
     # OUTER APPLY TOP 1 → evita filas duplicadas cuando un usuario tiene
     # más de una asignación de rol principal activa.
-    users = execute_query(f"""
+    # Frente 3: las 6 consultas se ejecutan en UNA sola conexión SQL dentro de threadpool.
+    users, servidores, sucursales, almacenes, roles_ctx_rows, empresas_rows = await run_in_threadpool(
+        _execute_query_batch,
+        [
+            (
+                f"""
     SELECT
         CAST(u.UsuarioID AS NVARCHAR(100)) AS id,
         CAST(u.UsuarioID AS NVARCHAR(100)) AS UsuarioID,
@@ -198,40 +259,47 @@ async def get_users(
         ON r.RolID = ra.RolID
     {where_estado}
     ORDER BY u.NombreCompleto, u.Email
-    """)
-
-    # Obtener asignaciones de servidores
-    servidores = execute_query("""
+    """,
+                (),
+                False,
+            ),
+            (
+                """
     SELECT
         CAST(UsuarioID AS NVARCHAR(100)) AS UsuarioID,
         CAST(ServidorID AS NVARCHAR(100)) AS ServidorID
     FROM Usuario_ServidoresAsignacion
     WHERE ISNULL(Activo, 1) = 1
-    """)
-
-    # Obtener asignaciones de sucursales
-    sucursales = execute_query("""
+    """,
+                (),
+                False,
+            ),
+            (
+                """
     SELECT
         CAST(UsuarioID AS NVARCHAR(100)) AS UsuarioID,
         CAST(ServidorID AS NVARCHAR(100)) AS ServidorID,
         SucursalCodigo
     FROM Usuario_SucursalesAsignacion
     WHERE ISNULL(Activo, 1) = 1
-    """)
-
-    # Obtener asignaciones de almacenes físicos
-    almacenes = execute_query("""
+    """,
+                (),
+                False,
+            ),
+            (
+                """
     SELECT
         CAST(UsuarioID AS NVARCHAR(100)) AS UsuarioID,
         CAST(ServidorID AS NVARCHAR(100)) AS ServidorID,
         AlmacenCodigo
     FROM Usuario_AlmacenesAsignacion
     WHERE ISNULL(Activo, 1) = 1
-    """)
-
-    # Obtener roles contextuales desde dbo.Usuario_RolesContexto y empresas desde dbo.Usuario_EmpresasAsignacion
-    try:
-        roles_ctx_rows = execute_query("""
+    """,
+                (),
+                False,
+            ),
+            (
+                """
         SELECT
             CAST(urc.UsuarioID AS NVARCHAR(100)) AS UsuarioID,
             urc.UsuarioRolContextoID,
@@ -246,20 +314,23 @@ async def get_users(
         FROM dbo.Usuario_RolesContexto urc
         LEFT JOIN dbo.Usuario_Roles r ON r.RolID = urc.RolID
         WHERE ISNULL(urc.Activo, 1) = 1
-        """)
-    except Exception:
-        roles_ctx_rows = []
-
-    try:
-        empresas_rows = execute_query("""
+        """,
+                (),
+                True,
+            ),
+            (
+                """
         SELECT
             CAST(UsuarioID AS NVARCHAR(100)) AS UsuarioID,
             EmpresaID
         FROM dbo.Usuario_EmpresasAsignacion
         WHERE ISNULL(Activo, 1) = 1
-        """)
-    except Exception:
-        empresas_rows = []
+        """,
+                (),
+                True,
+            ),
+        ],
+    )
 
     # Mapear servidores por usuario (deduplicado sin alterar orden)
     map_serv: Dict[str, List[str]] = {}
@@ -464,7 +535,13 @@ async def get_users_scope_catalog(
                 detail="Sin alcance corporativo asignado para consultar el catálogo de alcance",
             )
 
-    empresas_rows = execute_query("""
+    from fastapi.concurrency import run_in_threadpool
+
+    empresas_rows, servers_rows, emp_srv_rows, suc_map_rows, almacenes_rows = await run_in_threadpool(
+        _execute_query_batch,
+        [
+            (
+                """
     SELECT
         EmpresaID,
         CodigoEmpresa,
@@ -473,9 +550,12 @@ async def get_users_scope_catalog(
     FROM dbo.Sistema_Empresas
     WHERE ISNULL(Activo, 1) = 1
     ORDER BY NombreEmpresa, EmpresaID
-    """)
-
-    servers_rows = execute_query("""
+    """,
+                (),
+                False,
+            ),
+            (
+                """
     SELECT
         CAST(id AS NVARCHAR(100)) AS id,
         nombre,
@@ -485,9 +565,12 @@ async def get_users_scope_catalog(
     FROM dbo.Servidores_Conexiones
     WHERE ISNULL(activo, 1) = 1
     ORDER BY nombre
-    """)
-
-    emp_srv_rows = execute_query("""
+    """,
+                (),
+                False,
+            ),
+            (
+                """
     SELECT
         EmpresaID,
         CAST(ServidorID AS NVARCHAR(100)) AS ServidorID,
@@ -496,9 +579,12 @@ async def get_users_scope_catalog(
     FROM dbo.Sistema_EmpresasServidores
     WHERE ISNULL(Activo, 1) = 1
     ORDER BY Prioridad, EmpresaServidorID
-    """)
-
-    suc_map_rows = execute_query("""
+    """,
+                (),
+                False,
+            ),
+            (
+                """
     SELECT
         m.SucursalID,
         CAST(m.ServidorID AS NVARCHAR(100)) AS ServidorID,
@@ -512,9 +598,12 @@ async def get_users_scope_catalog(
        AND ISNULL(s.Activo, 1) = 1
     WHERE ISNULL(m.Activo, 1) = 1
     ORDER BY s.NombreSucursal, m.MapeoID
-    """)
-
-    almacenes_rows = execute_query("""
+    """,
+                (),
+                False,
+            ),
+            (
+                """
     SELECT
         AlmacenID,
         EmpresaID,
@@ -527,7 +616,12 @@ async def get_users_scope_catalog(
     FROM dbo.Inventario_Almacenes
     WHERE ISNULL(Activo, 1) = 1
     ORDER BY CodigoAlmacen, NombreAlmacen
-    """)
+    """,
+                (),
+                False,
+            ),
+        ],
+    )
 
     empresas_by_id: Dict[int, Dict[str, Any]] = {}
     for row in empresas_rows or []:

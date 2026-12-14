@@ -767,8 +767,10 @@ async def _build_effective_permissions_payload(current_user: Dict) -> Dict:
             },
         )
 
+    from fastapi.concurrency import run_in_threadpool
+
     try:
-        identity = resolve_sql_user_identity(current_user)
+        identity = await run_in_threadpool(lambda: resolve_sql_user_identity(current_user))
     except HTTPException:
         raise
     except Exception as exc:
@@ -810,9 +812,14 @@ async def _build_effective_permissions_payload(current_user: Dict) -> Dict:
         "email": canonical_email,
     }
 
+    def _load_canonical_rbac_sql(uid: int):
+        return (
+            RBACSQLService.build_context(uid) or {},
+            RBACSQLService.get_effective_permissions(uid) or [],
+        )
+
     try:
-        canonical_ctx = RBACSQLService.build_context(canonical_uid) or {}
-        sql_perms = RBACSQLService.get_effective_permissions(canonical_uid) or []
+        canonical_ctx, sql_perms = await run_in_threadpool(_load_canonical_rbac_sql, canonical_uid)
     except HTTPException:
         raise
     except Exception as exc:
@@ -838,7 +845,7 @@ async def _build_effective_permissions_payload(current_user: Dict) -> Dict:
     roles_contexto: List[Dict] = []
     try:
         from modules.rbac_context_sql.context_service import RBACContextService
-        ctx_info = RBACContextService().get_user_context(enriched_user)
+        ctx_info = await run_in_threadpool(RBACContextService().get_user_context, enriched_user)
         if isinstance(ctx_info, dict):
             roles_contexto = list(ctx_info.get("roles_contexto") or [])
             for p in ctx_info.get("permisos_efectivos") or []:
