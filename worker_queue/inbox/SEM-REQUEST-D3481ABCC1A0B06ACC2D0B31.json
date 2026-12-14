@@ -1,0 +1,57 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "\n\n# CYC-SERVUNIV-E2E-RECOVERY-R1: Hermetic READ_ONLY pytest certification suite for CONEXIONES_COMUNICACIONES.\nregister_pytest_certification_suite(\n    PytestCertificationSuite(\n        bounded_context=\"CONEXIONES_COMUNICACIONES\",\n        paths=(\n            \"backend/tests/test_servidores_ejecutar_permission_discrepancy.py\",\n            \"backend/tests/test_api_connections_alta_universal_p0.py\",\n            \"backend/tests/test_api_connections_security_sql_first_p0.py\",\n        ),\n        isolation=\"HERMETIC_READONLY\",\n    )\n)\n",
+      "source_sha256": "35fc19dc7ba84067890aa08f741a5d9a4bfa31f47d62dcaa450df256b35aa485",
+      "type": "append_once"
+    }
+  ],
+  "authorization_ref": "GO-CYC-SERVUNIV-E2E-RECOVERY-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_api_connections_alta_universal_p0.py",
+        "backend/tests/test_api_connections_security_sql_first_p0.py",
+        "backend/tests/test_servidores_ejecutar_permission_discrepancy.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-D3481ABCC1A0B06ACC2D0B31",
+  "mode": "MUTATION",
+  "objective": "Registrar suite pytest hermetica READ_ONLY de CONEXIONES_COMUNICACIONES en Capability Registry para certificacion E2E de Servidores Universales (Gate CYC-SERVUNIV-E2E-RECOVERY-R1, handoff HO-CONEXIONESCOMU-WORKERCONTROLP-1660CCE906997914).",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
