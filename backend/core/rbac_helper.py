@@ -23,17 +23,15 @@ from starlette.concurrency import run_in_threadpool
 from core.sql_first.db import get_sql_connection
 
 
-# Roles con bypass administrativo total (normalizados a MAYÚSCULAS)
+# Roles con bypass global canónico (SOLO SUPERADMIN; ADMIN requiere permiso explícito SQL)
 BYPASS_ROLES = {
     "SUPERADMIN",
     "SUPERADMINISTRADOR",
     "SUPER ADMIN",
-    "ADMIN",
-    "ADMINISTRADOR",
 }
 
-# Nivel jerárquico mínimo para bypass (Administrador=90, SuperAdministrador=100)
-BYPASS_NIVEL_MINIMO = 90
+# Nivel jerárquico mínimo para bypass canónico (solo SuperAdministrador=100)
+BYPASS_NIVEL_MINIMO = 100
 
 
 # =============================================================================
@@ -108,20 +106,27 @@ def _module_candidates_from_permiso(permiso: str) -> List[str]:
 def _has_bypass_role_sql(usuario_id: int) -> bool:
     sql = """
         SELECT TOP 1 1
-        FROM Usuario_RolesContexto urc
-        INNER JOIN Usuario_Roles r
-            ON urc.RolID = r.RolID AND r.Activo = 1
-        WHERE urc.UsuarioID = %s
-          AND urc.Activo = 1
-          AND (
-                UPPER(LTRIM(RTRIM(r.CodigoRol))) IN ('SUPERADMIN', 'ADMIN')
-                OR UPPER(LTRIM(RTRIM(r.NombreRol))) IN ('SUPERADMINISTRADOR', 'ADMINISTRADOR')
-                OR r.NivelJerarquia >= 90
-          )
+        FROM (
+            SELECT ura.RolID
+            FROM dbo.Usuario_RolesAsignacion ura
+            WHERE ura.UsuarioID = %s
+              AND ISNULL(ura.Activo, 1) = 1
+            UNION ALL
+            SELECT urc.RolID
+            FROM dbo.Usuario_RolesContexto urc
+            WHERE urc.UsuarioID = %s
+              AND ISNULL(urc.Activo, 1) = 1
+        ) assigned
+        INNER JOIN dbo.Usuario_Roles r
+            ON assigned.RolID = r.RolID
+           AND ISNULL(r.Activo, 1) = 1
+        WHERE UPPER(LTRIM(RTRIM(r.CodigoRol))) = 'SUPERADMIN'
+           OR UPPER(LTRIM(RTRIM(r.NombreRol))) = 'SUPERADMINISTRADOR'
+           OR r.NivelJerarquia >= 100
     """
     with get_sql_connection() as conn:
         cur = conn.cursor()
-        cur.execute(sql, (usuario_id,))
+        cur.execute(sql, (usuario_id, usuario_id))
         return cur.fetchone() is not None
 
 
