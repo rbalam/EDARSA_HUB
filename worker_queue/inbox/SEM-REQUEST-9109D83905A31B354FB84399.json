@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 50,
+        "paths": [
+          "frontend/src/pages/Servidores.jsx",
+          "backend/core/server_registry.py",
+          "backend/server.py",
+          "backend/modules/integrations_center/routes.py",
+          "backend/tests/test_servidores_ejecutar_permission_discrepancy.py"
+        ],
+        "search_terms": [
+          "SERVIDORES_VER",
+          "EJECUTAR",
+          "visible_en_operaciones",
+          "servers-configured",
+          "servidores"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-9109D83905A31B354FB84399",
+  "mode": "READ_ONLY",
+  "objective": "Cierre de brecha de evidencia E2E Servidores Universales: inspeccion estatica ACOTADA en rutas y guards de /servidores, RBAC SERVIDORES_VER/EJECUTAR, visible_en_operaciones y persistencia SQL-first. No repetir los siete archivos auditados en SEM-REQUEST-8B83D4495FAF80E383718AFA. Entregar rutas y simbolos, clasificar brechas funcionales no comprobadas; no cambiar archivos ni SQL.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
