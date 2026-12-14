@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "include_handoff_triage": true
+      },
+      "type": "autonomous_engineering_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-6BAB82C28C036D6456BE8296",
+  "mode": "READ_ONLY",
+  "objective": "AGY 4 READ_ONLY reconciliation for existing handoff HO-CONEXIONESCOMU-WORKERCONTROLP-7D46F111142A0CAE (and triage of HO-CONEXIONESCOMU-WORKERCONTROLP-4F83E1262872E18F): execute assigned capability AUTONOMOUS_ENGINEERING_SELF_DIAGNOSE under WORKER_CONTROL_PLANE without duplicating P0 jobs, without creating successor handoffs, without SQL/code mutation, and without touching Production.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
