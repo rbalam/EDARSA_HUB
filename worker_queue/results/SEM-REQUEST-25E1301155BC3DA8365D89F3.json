@@ -1,0 +1,31 @@
+{
+  "base_sha": "fea403f5e732ae09a03d96163191c079fecf42c3",
+  "blockers": [
+    "check_failed:pytest"
+  ],
+  "candidate_sha": "a27eee6443e6c42d21bb3a76b8f51f0f20f6f700",
+  "certification": "NOT_CERTIFIED",
+  "completed_at_utc": "2026-12-14T17:02:02Z",
+  "execution_base_sha": "fea403f5e732ae09a03d96163191c079fecf42c3",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [
+    "backend/modules/admin_sql/routes.py",
+    "backend/modules/auth/routes.py",
+    "backend/tests/test_usuarios_permissions_backend_p0.py"
+  ],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-25E1301155BC3DA8365D89F3",
+  "percent_complete": 80,
+  "production_touched": false,
+  "published_at_utc": "2026-12-14T17:03:11Z",
+  "quality_gate": "FAIL",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-14T17:01:55Z",
+  "status": "GIT_TESTS_FAILED",
+  "summary_es": "La orden de ChatGPT no se integro porque una validacion o candado fallo. El worker se detuvo sin ampliar el alcance y sin tocar Produccion.",
+  "tests": "FAIL",
+  "work_completion": "NOT_CERTIFIED"
+}
