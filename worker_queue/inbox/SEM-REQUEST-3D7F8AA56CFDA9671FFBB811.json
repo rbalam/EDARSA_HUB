@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "frontend/src/pages/Servidores.jsx",
+          "frontend/src/pages/Servidores.test.jsx",
+          "frontend/src/pages/servidoresUtils.js"
+        ],
+        "search_terms": [
+          "visible_en_operaciones",
+          "SERVIDORES_VER",
+          "EJECUTAR",
+          "save",
+          "guardar",
+          "editar",
+          "offline",
+          "test",
+          "describe"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-3D7F8AA56CFDA9671FFBB811",
+  "mode": "READ_ONLY",
+  "objective": "Cobertura funcional diferencial de Servidores Universales FRONTEND_UX: identificar en tests existentes casos de guardar servidor sin conectarse, visible_en_operaciones, configuracion de permisos VER/EJECUTAR y persistencia de edicion; devolver faltantes especificos sin repetir auditorias de backend ni aplicar mutaciones. Gate paralelo independiente de AGY OAuth.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FRONTEND_UX",
+    "conflict_domains": [
+      "FRONTEND_UX"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
