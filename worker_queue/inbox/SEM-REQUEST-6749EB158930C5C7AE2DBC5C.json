@@ -1,0 +1,55 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 32,
+        "paths": [
+          "frontend/src/pages/Usuarios.js",
+          "frontend/src/components/ProtectedRoute.jsx",
+          "frontend/src/App.js",
+          "backend/tests/test_usuarios_scope_ui_contract.py"
+        ],
+        "search_terms": [
+          "sessionStorage",
+          "localStorage",
+          "password",
+          "SISTEMA_USUARIOS_VER",
+          "useAccessContext",
+          "ProtectedRoute",
+          "fetch",
+          "axios",
+          "lazy",
+          "401",
+          "403"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-6749EB158930C5C7AE2DBC5C",
+  "mode": "READ_ONLY",
+  "objective": "Independent post-F2 Security QA READ_ONLY audit at HEAD 0b288b0250e6a08f806cfaf941928bb28820cc42: inspect only frontend Users page and route protection for inadvertent pre-permission data fetches, secrets/passwords persisted in drafts or storage, direct navigation without SISTEMA_USUARIOS_VER, inactive user UI state, cross-company leakage and 401/403 handling introduced by F2. Return exact file paths and lines, severity and testable acceptance, no edits, no repeat P0 Context or F3 audits, no SQL Production.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
