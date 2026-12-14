@@ -4,79 +4,91 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "0b288b0250e6a08f806cfaf941928bb28820cc42",
-  "generated_at_utc": "2026-12-14T17:10:32Z",
+  "generated_at_utc": "2026-12-14T17:12:07Z",
   "history": {
-    "done_total_local": 3747,
+    "done_total_local": 3749,
     "pending_total_local": 0,
     "processing_total_local": 0,
     "rejected_total_local": 1537,
-    "results_total_local": 2337
+    "results_total_local": 2339
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 341,
+      "age_seconds": 436,
       "job_id": "SEM-REQUEST-15F85CA05D2DCB330C213BCD",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 509,
+      "age_seconds": 58,
+      "job_id": "SEM-REQUEST-1A107B2EDD937468545035BC",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 605,
       "job_id": "SEM-REQUEST-25E1301155BC3DA8365D89F3",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 667,
+      "age_seconds": 763,
       "job_id": "SEM-REQUEST-279A35445A0B188B7D7E62DB",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 145,
+      "age_seconds": 240,
       "job_id": "SEM-REQUEST-40EDB199B83D7AEA9DB30A9C",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1242,
+      "age_seconds": 1337,
       "job_id": "SEM-REQUEST-4E4297CF9E689152B50F9AC9",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3047,
+      "age_seconds": 56,
+      "job_id": "SEM-REQUEST-6749EB158930C5C7AE2DBC5C",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 3142,
       "job_id": "SEM-REQUEST-6BAB82C28C036D6456BE8296",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1161,
+      "age_seconds": 1256,
       "job_id": "SEM-REQUEST-6D4AF77BE360847BB706EF5F",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1040,
+      "age_seconds": 1135,
       "job_id": "SEM-REQUEST-82D075A541575DBCD3421255",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 318,
+      "age_seconds": 413,
       "job_id": "SEM-REQUEST-8B83D4495FAF80E383718AFA",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 609,
+      "age_seconds": 704,
       "job_id": "SEM-REQUEST-BF89028CA32CD51AEF7CF52D",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2510,
+      "age_seconds": 2605,
       "job_id": "SEM-REQUEST-E07B79D46B3B7107EF00DF1B",
       "reason": null,
       "state": "RESULT_READY"
@@ -90,15 +102,15 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 11,
+  "queue_result_ready_recent": 13,
   "queue_running": 0,
   "remote_development_sha": "0b288b0250e6a08f806cfaf941928bb28820cc42",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-14T17:10:09Z",
-    "last_receive_utc": "2026-12-14T17:10:04Z",
-    "last_terminal_utc": "2026-12-14T17:08:06Z",
+    "last_cycle_utc": "2026-12-14T17:11:32Z",
+    "last_receive_utc": "2026-12-14T17:12:03Z",
+    "last_terminal_utc": "2026-12-14T17:11:11Z",
     "pid": "92",
     "runtime_fingerprint": {
       "active_mcp_backend_tree_sha": "9961e7437c5451a7fb5a959e8fd5e89f5b76f6c1bc9c12c4be099be957c58aeb",
