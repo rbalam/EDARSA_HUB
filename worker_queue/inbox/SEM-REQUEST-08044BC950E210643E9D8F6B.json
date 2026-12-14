@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 35,
+        "paths": [
+          "frontend/src/pages/Usuarios.js",
+          "frontend/src/components/"
+        ],
+        "search_terms": [
+          "permisos",
+          "sucursales",
+          "almacenes",
+          "grupo",
+          "corporativo",
+          "guardar",
+          "error",
+          "superadmin"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-08044BC950E210643E9D8F6B",
+  "mode": "READ_ONLY",
+  "objective": "Inspeccionar contrato de frontend Seguridad Usuarios para identificar manejo de errores GET sucursales almacenes, guardado PUT permisos, jerarquia Grupo Corporativo, controles de Superadmin y pruebas existentes, y devolver rutas/simbolos con evidencia sin cambios, sin duplicar auditoria RBAC backend certificada.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
