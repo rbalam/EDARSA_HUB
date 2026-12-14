@@ -1,0 +1,85 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/api_connections/__init__.py",
+        "backend/modules/api_connections/repository.py",
+        "backend/modules/api_connections/assignment_repository.py",
+        "backend/modules/api_connections/routes.py",
+        "backend/modules/api_connections/universal_test_routes.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/modules/api_connections/__init__.py",
+          "backend/modules/api_connections/routes.py",
+          "backend/modules/api_connections/universal_test_routes.py",
+          "backend/modules/integrations_center/service.py",
+          "backend/modules/comercial/adapters.py"
+        ],
+        "search_terms": [
+          "sync_all_to_mongo_cache",
+          "sync-cache",
+          "list_api_connections",
+          "list_api_operational_assignments",
+          "get_api_replication_policy",
+          "require_explicit_permission",
+          "mongodb_id",
+          "EmpresaID"
+        ]
+      },
+      "type": "repository_contract_audit"
+    },
+    {
+      "paths": [
+        "backend/tests/test_no_mongo_legacy_contract.py",
+        "backend/tests_guardrails/test_api_connections_mongo_degrades_safe.py",
+        "backend/tests/test_api_connections_canonical_semantics.py",
+        "backend/tests/test_api_connection_operational_assignments_contract.py",
+        "backend/tests/test_api_connection_health_canonical_timeout.py",
+        "backend/tests/test_api_connection_health_internal_auth.py",
+        "backend/tests/test_api_connections_crud_rbac_p0a.py",
+        "backend/tests/test_api_connections_identity_rbac_p0b.py",
+        "backend/tests/test_api_connections_query_security_r2.py",
+        "backend/tests/test_api_connections_ssrf_r2b.py",
+        "backend/tests/test_api_connections_universal_rbac.py",
+        "backend/tests/test_api_connections_alta_universal_p0.py",
+        "backend/tests/test_frente1_servidores_mpro_api_local_contract.py",
+        "backend/tests/test_servidores_universal_sec_rbac_m4.py",
+        "backend/tests/test_integrations_runtime_health_transaction.py",
+        "backend/tests/test_integrations_runtime_api_local_sync.py",
+        "backend/tests/test_integrations_center_gate5b.py"
+      ],
+      "type": "pytest"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "AGY3-SQL-FIRST-API-CONNECTIONS-AUDIT-CERT-20261214",
+  "mode": "READ_ONLY",
+  "objective": "AGY 3 SQL-first y Conexiones API: certificacion READ_ONLY complementaria a SEM-REQUEST-41922A1410C9B0E9C07F207F sobre rutas, consumidores, RBAC, homologacion de identificadores y suite hermetica de api_connections, sin mutar archivos ni SQL compartido ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "antigravity-agy3",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "antigravity-cli"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
