@@ -4252,6 +4252,13 @@ def inspect_human_consent_request(
         "administrative_scope": doc.get("administrative_scope"),
         "sql_migration_scope": doc.get("sql_migration_scope"),
         "domain": doc.get("domain"),
+        "objective": doc.get("objective"),
+        "authorized_operations": list(doc.get("authorized_operations") or []),
+        "source_sha256": dict(doc.get("source_sha256") or {}),
+        "base_head_sha": doc.get("base_head_sha"),
+        "ttl_hours": doc.get("ttl_hours"),
+        "verification_tests": list(doc.get("verification_tests") or []),
+        "rollback_plan": doc.get("rollback_plan"),
         "scope_digest": doc.get("scope_digest"),
         "package_digest": doc.get("package_digest"),
         "has_gate_package": bool(doc.get("package_digest")),
@@ -4864,7 +4871,7 @@ def preflight_gate_authorization_lifecycle(
 
     # Recover only an ID-only request; never merge caller-supplied scope with
     # persisted scope. Full requests retain the existing strict validation.
-    if action in {"PREFLIGHT", "MATERIALIZE"} and constraints.get("consent_request_id") and set(constraints) <= {"action", "gate_id", "consent_request_id"}:
+    if action in {"PREFLIGHT", "MATERIALIZE"} and constraints.get("consent_request_id") and set(constraints) <= {"action", "gate_id", "consent_request_id", "authorization_id", "handoff_id"}:
         cid = _safe_id(str(constraints["consent_request_id"]))
         doc = _read_json_safe(_consent_requests_dir(qroot) / f"{cid}.json")
         if not isinstance(doc, dict) or doc.get("schema") != SCHEMA_CONSENT_REQUEST:
@@ -4877,6 +4884,15 @@ def preflight_gate_authorization_lifecycle(
             raise GateAuthorizationError("CONSENT_DOMAIN_MISMATCH")
         if doc.get("gate_id") != gate_id:
             raise GateAuthorizationError("CONSENT_GATE_MISMATCH")
+        if "authorization_id" in constraints:
+            supplied_auth_id = str(constraints.get("authorization_id") or "").strip()
+            if not supplied_auth_id or supplied_auth_id != str(doc.get("authorization_id") or "").strip():
+                raise GateAuthorizationError("CONSENT_AUTHORIZATION_ID_MISMATCH")
+        if "handoff_id" in constraints:
+            supplied_handoff_id = str(constraints.get("handoff_id") or "").strip()
+            stored_handoff_id = str(doc.get("handoff_id") or "").strip()
+            if not supplied_handoff_id or not stored_handoff_id or supplied_handoff_id != stored_handoff_id:
+                raise GateAuthorizationError("CONSENT_HANDOFF_ID_MISMATCH")
         # The original digest and both attestations are still verified below.
         recovered_fields = {key: doc.get(key) for key in (
             "authorization_id", "authorized_operations", "allowed_paths",

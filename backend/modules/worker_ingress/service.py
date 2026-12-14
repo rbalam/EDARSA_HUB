@@ -958,7 +958,13 @@ def submit_objective(
                 "sql_migration_authorized",
                 "mutation_authorized",
                 "administrative_mutation_authorized",
+                "objective",
                 "authorized_operations",
+                "source_sha256",
+                "base_head_sha",
+                "ttl_hours",
+                "verification_tests",
+                "rollback_plan",
                 "approval_id",
                 "approval_path",
                 "approval_url",
@@ -3033,6 +3039,14 @@ def build_semantic_diagnostic(
         rejected_field = "constraints.consent_request_id"
         http_status = 403
         allowed_correction = "Human approval is still pending; have the authorized SQL human approve at /api/mcp/oauth/consent/{consent_request_id} and re-check with CONSENT_STATUS."
+    elif code == "CONSENT_SCOPE_MISMATCH":
+        rejected_field = "constraints.consent_evidence"
+        http_status = 403
+        allowed_correction = (
+            "Approved consent scope_digest did not match the submitted scope fields (including exact objective and rollback_plan). "
+            "Materialize using canonical ID-only recovery (constraints={action, gate_id, consent_request_id[, authorization_id, handoff_id]}) "
+            "or pass the exact bound scope fields returned by CONSENT_STATUS; never alter signed scope."
+        )
     elif code.startswith("CONSENT_") or code == "SELF_PRIVILEGE_ESCALATION_FORBIDDEN":
         rejected_field = "constraints.consent_evidence"
         http_status = 403
@@ -3382,7 +3396,13 @@ def preflight_semantic_objective(
                     "sql_migration_authorized",
                     "mutation_authorized",
                     "administrative_mutation_authorized",
+                    "objective",
                     "authorized_operations",
+                    "source_sha256",
+                    "base_head_sha",
+                    "ttl_hours",
+                    "verification_tests",
+                    "rollback_plan",
                     "approval_id",
                     "approval_path",
                     "approval_url",
