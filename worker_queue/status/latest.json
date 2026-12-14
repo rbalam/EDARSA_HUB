@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "0ce6eeccbb97de218608af40192758eb8282e2a5",
-  "generated_at_utc": "2026-12-14T21:44:42Z",
+  "generated_at_utc": "2026-12-14T21:46:19Z",
   "history": {
     "done_total_local": 3764,
     "pending_total_local": 0,
@@ -16,31 +16,31 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 1615,
+      "age_seconds": 1712,
       "job_id": "SEM-REQUEST-2C65C37F0B042210AC12F1A8",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 254,
+      "age_seconds": 351,
       "job_id": "SEM-REQUEST-3BF782D376D74C83649F70F7",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 154,
+      "age_seconds": 251,
       "job_id": "SEM-REQUEST-484CEF262DEC49456237CBBC",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 16,
+      "age_seconds": 113,
       "job_id": "SEM-REQUEST-D3481ABCC1A0B06ACC2D0B31",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1107,
+      "age_seconds": 1205,
       "job_id": "SEM-REQUEST-DF1EB89076B60954D72618B6",
       "reason": null,
       "state": "RESULT_READY"
@@ -60,12 +60,12 @@
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-14T21:44:19Z",
-    "last_receive_utc": "2026-12-14T21:44:14Z",
+    "last_cycle_utc": "2026-12-14T21:45:58Z",
+    "last_receive_utc": "2026-12-14T21:45:53Z",
     "last_terminal_utc": "2026-12-14T21:44:25Z",
     "pid": "77",
     "runtime_fingerprint": {
-      "active_mcp_backend_tree_sha": "de5ffde63130877c03836f9d8f6c23e9e8861b6bba4d5d67d1fec059c36ce14f",
+      "active_mcp_backend_tree_sha": "59ea506c7c9a2fc01fa65ab084440e8ebfda6f6501d941b4635507dfdbe26aa3",
       "active_worker_code_tree_sha": "3adb1cc0d43361bcaec3e754f0f7d4b8586bbc13",
       "actual_generation": "20261117-universal-job-worker-lifecycle-v4",
       "branch": "Edarsahub_Desarrollo",
@@ -73,18 +73,32 @@
       "expected_generation": "20261117-universal-job-worker-lifecycle-v4",
       "generation_aligned": true,
       "mcp_backend_process_identity": {
-        "backend": null,
-        "mcp": null,
+        "backend": {
+          "alive": true,
+          "attested_starttime_ticks": 5480851,
+          "cmdline_match": true,
+          "cwd_canonical": true,
+          "live_starttime_ticks": 5480851,
+          "pid": 281613
+        },
+        "mcp": {
+          "alive": true,
+          "attested_starttime_ticks": 5482728,
+          "cmdline_match": true,
+          "cwd_canonical": true,
+          "live_starttime_ticks": 5482728,
+          "pid": 282980
+        },
         "production_touched": false,
-        "reason": "RUNTIME_ATTESTATION_TREE_MISMATCH",
+        "reason": null,
         "schema": "edarsahub.mcp-backend-process-verification.v1",
-        "status": "STALE_BACKEND_MCP_RUNTIME",
+        "status": "VERIFIED_LIVE_PROCESS_IDENTITY",
         "unauthorized_local_dependencies": [],
-        "verified": false,
+        "verified": true,
         "workspace_clean_for_identity_paths": true
       },
-      "mcp_backend_runtime_verified": false,
-      "mcp_backend_tree_aligned": false,
+      "mcp_backend_runtime_verified": true,
+      "mcp_backend_tree_aligned": true,
       "mcp_backend_tree_sha": "59ea506c7c9a2fc01fa65ab084440e8ebfda6f6501d941b4635507dfdbe26aa3",
       "production_touched": false,
       "required_capabilities": [
