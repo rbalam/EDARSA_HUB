@@ -1,0 +1,66 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_normal_user_requires_explicit_empresa_scope(monkeypatch):\n    calls = []\n\n    def fake_fetch_one_dict(sql, params):\n        calls.append(sql)\n        if \"Usuario_RolesAsignacion AS ura\" in sql and \"Usuario_Roles AS r\" in sql:\n            return None\n        if \"Usuario_EmpresasAsignacion\" in sql:\n            return {\"permitido\": 1}\n        return None\n\n    monkeypatch.setattr(service, \"fetch_one_dict\", fake_fetch_one_dict)\n\n    assert service.RBACSQLService.can_access_empresa(12, 3) is True\n    assert any(\"Usuario_EmpresasAsignacion\" in sql for sql in calls)\n\n\ndef test_normal_user_without_explicit_empresa_scope_is_denied(monkeypatch):\n    def fake_fetch_one_dict(sql, params):\n        return None\n\n    monkeypatch.setattr(service, \"fetch_one_dict\", fake_fetch_one_dict)\n\n    assert service.RBACSQLService.can_access_empresa(12, 3) is False",
+      "path": "backend/tests/test_rbac_sql_superadmin_empresa_scope.py",
+      "replacement": "def test_normal_user_requires_explicit_empresa_scope(monkeypatch):\n    calls = []\n\n    def fake_fetch_one_dict(sql, params):\n        calls.append(sql)\n        if \"Usuario_RolesAsignacion AS ura\" in sql and \"Usuario_Roles AS r\" in sql:\n            return None\n        return None\n\n    def fake_fetch_all_dict(sql, params):\n        calls.append(sql)\n        if \"Usuario_EmpresasAsignacion\" in sql:\n            return [{\"EmpresaID\": 3}]\n        return []\n\n    monkeypatch.setattr(service, \"fetch_one_dict\", fake_fetch_one_dict)\n    monkeypatch.setattr(service, \"fetch_all_dict\", fake_fetch_all_dict)\n\n    assert service.RBACSQLService.can_access_empresa(12, 3) is True\n    assert service.RBACSQLService.can_access_empresa(12, 4) is False\n    assert any(\"Usuario_EmpresasAsignacion\" in sql for sql in calls)\n\n\ndef test_normal_user_without_explicit_empresa_scope_is_denied(monkeypatch):\n    calls = []\n\n    def fake_fetch_one_dict(sql, params):\n        calls.append(sql)\n        return None\n\n    def fake_fetch_all_dict(sql, params):\n        calls.append(sql)\n        return []\n\n    monkeypatch.setattr(service, \"fetch_one_dict\", fake_fetch_one_dict)\n    monkeypatch.setattr(service, \"fetch_all_dict\", fake_fetch_all_dict)\n\n    assert service.RBACSQLService.can_access_empresa(12, 3) is False\n    assert any(\"Usuario_EmpresasAsignacion\" in sql for sql in calls)",
+      "source_sha256": "1d07c11b0610a9b9e943b33122e2c75842e34a57bc5cbf44f99b76ea3c0a7ea1",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', '').rstrip('/')",
+      "path": "backend/tests/test_comercial_rbac_blindaje.py",
+      "replacement": "BASE_URL = (\n    test_config.TEST_BASE_URL\n    or os.environ.get('REACT_APP_BACKEND_URL')\n    or 'http://127.0.0.1:8001'\n).rstrip('/')",
+      "source_sha256": "309b3ff2dbfcefa1f5010a8debe4e27ea8a7ed39db5ec6edb26f4353736165a1",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-SEC-RBAC-QA-TESTS-HYGIENE-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_rbac_sql_superadmin_empresa_scope.py",
+        "backend/tests/test_comercial_rbac_blindaje.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_rbac_sql_company_scope.py",
+        "backend/tests/test_rbac_sql_superadmin_empresa_scope.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-E07B79D46B3B7107EF00DF1B",
+  "mode": "MUTATION",
+  "objective": "Corregir stub obsoleto fetch_all_dict en test_rbac_sql_superadmin_empresa_scope.py sin debilitar aislamiento y resolver BASE_URL canónico via test_config en test_comercial_rbac_blindaje.py conservando el contrato E2E.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
