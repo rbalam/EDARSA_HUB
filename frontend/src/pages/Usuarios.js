@@ -117,6 +117,13 @@ const Usuarios = () => {
 
   const [editMode, setEditMode] = useState(false);
   const [editUserId, setEditUserId] = useState(null);
+  const [dialogIntent, setDialogIntent] = useState('create'); // 'create' | 'edit' | 'reactivate'
+  const [selectedEmpresasIds, setSelectedEmpresasIds] = useState([]);
+  const [activationReadinessError, setActivationReadinessError] = useState(null);
+  const [savingUser, setSavingUser] = useState(false);
+  const [togglingUserId, setTogglingUserId] = useState(null);
+  const [activeTab, setActiveTab] = useState('usuarios');
+  const [loadedSecondaryTabs, setLoadedSecondaryTabs] = useState({ roles: false, permisosCatalogos: false });
 
   const [permissionsData, setPermissionsData] = useState({
     allowed_servers: [],
@@ -139,23 +146,69 @@ const Usuarios = () => {
     }
   }, []);
 
-  // P0 USUARIOS: activar/desactivar usuario (con revocación de sesiones al inactivar)
+  // P0 USUARIOS (SEC_RBAC G1 + Frente 2/3): activar/desactivar usuario con bloqueo anti-doble-clic,
+  // actualización local y apertura automática del diálogo integrado de reactivación ante HTTP 409.
   const handleToggleActivo = useCallback(async (user) => {
+    if (togglingUserId && String(togglingUserId) === String(user.id)) return;
     const accion = user.active ? 'inactivar' : 'activar';
+    setTogglingUserId(user.id);
     try {
       const { data } = await api.patch(`/admin-sql/users/${user.id}/toggle-activo`);
-      if (data?.active) {
-        toast.success(`Usuario activado correctamente`);
+      const nextActive = Boolean(data?.active);
+      setUsers((prev) =>
+        prev.map((u) =>
+          String(u.id) === String(user.id) ? { ...u, active: nextActive, activo: nextActive } : u
+        )
+      );
+      if (nextActive) {
+        toast.success('Usuario activado correctamente');
       } else {
         const ses = data?.sesiones_revocadas || 0;
         toast.success(`Usuario inactivado${ses ? ` · ${ses} sesión(es) cerrada(s)` : ''}`);
       }
-      await loadUsers();
     } catch (error) {
-      const msg = error?.response?.data?.detail || `No se pudo ${accion} el usuario`;
+      const status = error?.response?.status;
+      const detail = error?.response?.data?.detail;
+      if (
+        !user.active &&
+        status === 409 &&
+        detail &&
+        typeof detail === 'object' &&
+        detail.code === 'USER_ACTIVATION_REQUIREMENTS_NOT_MET'
+      ) {
+        toast.error(detail.message || 'Faltan requisitos de RBAC o alcance para activar este usuario.');
+        setDialogIntent('reactivate');
+        setEditMode(true);
+        setEditUserId(user.id);
+        setSelectedUser(user);
+        setFormData({
+          name: user.name || '',
+          email: user.email || '',
+          password: '',
+          role: user.role || 'Usuario',
+          sucursales: user.sucursales || []
+        });
+        setSelectedEmpresasIds(Array.isArray(user.empresas_ids) ? user.empresas_ids : []);
+        const normalized = normalizeScopeSnapshot({
+          allowed_servers: user.allowed_servers || [],
+          allowed_sucursales: user.allowed_sucursales || {},
+          allowed_warehouses: user.allowed_warehouses || {},
+        });
+        setPermissionsData(normalized);
+        setPermissionsInitialSnapshot(normalized);
+        setActivationReadinessError(detail);
+        setDialogOpen(true);
+        if (scopeCatalogMeta.status !== 'loaded') {
+          loadAdminScopeCatalog();
+        }
+        return;
+      }
+      const msg = extractApiErrorDetail(error, `No se pudo ${accion} el usuario`);
       toast.error(msg);
+    } finally {
+      setTogglingUserId(null);
     }
-  }, [loadUsers]);
+  }, [togglingUserId, scopeCatalogMeta.status]);
 
   const loadServers = useCallback(async () => {
     try {
@@ -217,16 +270,26 @@ const Usuarios = () => {
   }, []);
 
   useEffect(() => {
+    // Frente 3 Rendimiento: cargar solo catálogos críticos del tab inicial ("usuarios").
+    // Se elimina el GET muerto /portal/admin/all-suppliers y se difieren modulos y permisos-catalogos por tab.
     loadUsers();
     loadServers();
     loadRoles();
-    loadModulos();
-    loadUsuariosCatalogos();
-    loadCatalogosDisponibles();
-    loadProveedores();
-    // Las funciones no-memoizadas se llaman solo en mount
-    // loadRoles, loadModulos, etc. son estables (no dependen de props/state variables)
   }, [loadUsers, loadServers]);
+
+  const handleTabChange = (nextTab) => {
+    setActiveTab(nextTab);
+    if (nextTab === 'roles' && !loadedSecondaryTabs.roles) {
+      setLoadedSecondaryTabs((prev) => ({ ...prev, roles: true }));
+      loadModulos();
+    } else if (nextTab === 'permisos-catalogos' && !loadedSecondaryTabs.permisosCatalogos) {
+      setLoadedSecondaryTabs((prev) => ({ ...prev, permisosCatalogos: true }));
+      loadUsuariosCatalogos();
+      loadCatalogosDisponibles();
+    } else if (nextTab === 'estructura' && !estructuraData && !estructuraLoading) {
+      loadEstructura();
+    }
+  };
 
   // ============= FUNCIONES PROVEEDORES =============
   const loadProveedores = async () => {
@@ -466,11 +529,15 @@ const Usuarios = () => {
         await api.put(`/admin-sql/roles/${editingRole.id}`, roleFormData);
         toast.success('Rol actualizado');
       } else {
+        const createdRoleName = (roleFormData.nombre || '').trim();
         await api.post('/admin-sql/roles', roleFormData);
         toast.success('Rol creado');
+        if (dialogOpen && createdRoleName) {
+          setFormData((prev) => ({ ...prev, role: createdRoleName }));
+        }
       }
       setRoleDialogOpen(false);
-      loadRoles();
+      await loadRoles();
     } catch (error) {
       toast.error(error.response?.data?.detail || 'Error al guardar rol');
     }
@@ -542,7 +609,10 @@ const Usuarios = () => {
       const unknown = Array.isArray(detail.unknown_keys) && detail.unknown_keys.length
         ? ` (campos no soportados: ${detail.unknown_keys.join(', ')})`
         : '';
-      return `${base}${blocked}${unknown}`;
+      const missing = Array.isArray(detail.missing_requirements) && detail.missing_requirements.length
+        ? ` (${detail.missing_requirements.map((item) => item.label || item.message || item.code).join(' · ')})`
+        : '';
+      return `${base}${blocked}${unknown}${missing}`;
     }
     return fallbackMessage;
   };
@@ -773,7 +843,7 @@ const Usuarios = () => {
 
   const loadAdminScopeCatalog = async ({ forceLegacyFallback = false } = {}) => {
     setScopeCatalogMeta((prev) => ({ ...prev, status: 'loading', errorMessage: '', httpStatus: null }));
-    if (!estructuraData) {
+    if (forceLegacyFallback && !estructuraData) {
       loadEstructura();
     }
     try {
@@ -871,46 +941,125 @@ const Usuarios = () => {
     }
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const toggleSelectedEmpresa = (empresaId) => {
+    const eid = Number(empresaId);
+    if (!Number.isFinite(eid) || eid <= 0) return;
+    setSelectedEmpresasIds((prev) =>
+      prev.includes(eid) ? prev.filter((id) => id !== eid) : [...prev, eid]
+    );
+  };
 
+  const openCreateUserDialog = () => {
+    resetForm();
+    setDialogIntent('create');
+    setSelectedEmpresasIds([]);
+    setPermissionsData({ allowed_servers: [], allowed_sucursales: {}, allowed_warehouses: {} });
+    setActivationReadinessError(null);
+    setDialogOpen(true);
+    if (scopeCatalogMeta.status !== 'loaded') {
+      loadAdminScopeCatalog();
+    }
+  };
+
+  const submitUserIntegrated = async ({ activateNow = false } = {}) => {
+    if (savingUser) return;
     const shouldValidatePassword = !editMode || Boolean(formData.password);
     if (!isPasswordPolicySatisfied(formData.password, { required: shouldValidatePassword })) {
       toast.error('La contraseña debe cumplir las reglas de seguridad.');
       return;
     }
 
+    setSavingUser(true);
+    setActivationReadinessError(null);
     try {
+      const sanitizedScope = buildSanitizedPermissionsPayload(permissionsData);
       if (editMode && editUserId) {
-        const targetUser = users.find((user) => String(user.id) === String(editUserId));
+        const targetUser = users.find((user) => String(user.id) === String(editUserId)) || selectedUser;
         if (!canEditUser(targetUser)) {
           toast.error('No tiene permiso efectivo para editar este usuario');
           return;
         }
-        // Actualizar usuario existente
         const updateData = { ...formData };
-        if (!updateData.password) delete updateData.password; // No enviar password vacío
+        if (!updateData.password) delete updateData.password;
         await api.put(`/users/${editUserId}`, updateData);
-        toast.success('Usuario actualizado exitosamente');
+
+        if (selectedEmpresasIds.length > 0 || dialogIntent === 'reactivate') {
+          await api.put(`/admin-sql/users/${editUserId}/empresas`, {
+            empresas_ids: selectedEmpresasIds,
+          });
+        }
+
+        if (
+          sanitizedScope.allowed_servers.length > 0 ||
+          Object.keys(sanitizedScope.allowed_sucursales).length > 0 ||
+          Object.keys(sanitizedScope.allowed_warehouses).length > 0
+        ) {
+          const targetId = targetUser?.public_uuid || targetUser?.PublicUUID || editUserId;
+          await api.put(`/users/${targetId}/permissions`, sanitizedScope);
+        }
+
+        if (activateNow && targetUser && !targetUser.active) {
+          await api.patch(`/admin-sql/users/${editUserId}/toggle-activo`);
+          toast.success('Usuario configurado y activado exitosamente');
+        } else {
+          toast.success(
+            dialogIntent === 'reactivate'
+              ? 'Configuración guardada en borrador inactivo'
+              : 'Usuario actualizado exitosamente'
+          );
+        }
       } else {
         if (!canCreateUsers()) {
           toast.error('No tiene permiso efectivo para crear usuarios');
           return;
         }
-        await api.post('/users', formData);
-        toast.success('Usuario creado exitosamente');
+        const createPayload = {
+          ...formData,
+          active: Boolean(activateNow),
+          empresas_ids: selectedEmpresasIds,
+          allowed_servers: sanitizedScope.allowed_servers,
+          allowed_sucursales: sanitizedScope.allowed_sucursales,
+          allowed_warehouses: sanitizedScope.allowed_warehouses,
+        };
+        const { data } = await api.post('/users', createPayload);
+        toast.success(
+          data?.active
+            ? 'Usuario creado y activado exitosamente'
+            : 'Usuario creado como borrador INACTIVO'
+        );
       }
       setDialogOpen(false);
       resetForm();
-      loadUsers();
+      await loadUsers();
     } catch (error) {
-      toast.error(error.response?.data?.detail || 'Error al guardar usuario');
+      const status = error?.response?.status;
+      const detail = error?.response?.data?.detail;
+      if (
+        status === 409 &&
+        detail &&
+        typeof detail === 'object' &&
+        detail.code === 'USER_ACTIVATION_REQUIREMENTS_NOT_MET'
+      ) {
+        setActivationReadinessError(detail);
+        toast.error(detail.message || 'Faltan requisitos de RBAC o alcance para activar este usuario.');
+        return;
+      }
+      toast.error(extractApiErrorDetail(error, 'Error al guardar usuario'));
+    } finally {
+      setSavingUser(false);
     }
   };
 
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    await submitUserIntegrated({ activateNow: dialogIntent === 'reactivate' });
+  };
+
   const openEditDialog = (user) => {
+    setDialogIntent(user.active ? 'edit' : 'reactivate');
     setEditMode(true);
     setEditUserId(user.id);
+    setSelectedUser(user);
     setFormData({
       name: user.name,
       email: user.email,
@@ -918,7 +1067,19 @@ const Usuarios = () => {
       role: user.role,
       sucursales: user.sucursales || []
     });
+    setSelectedEmpresasIds(Array.isArray(user.empresas_ids) ? user.empresas_ids : []);
+    const normalized = normalizeScopeSnapshot({
+      allowed_servers: user.allowed_servers || [],
+      allowed_sucursales: user.allowed_sucursales || {},
+      allowed_warehouses: user.allowed_warehouses || {},
+    });
+    setPermissionsData(normalized);
+    setPermissionsInitialSnapshot(normalized);
+    setActivationReadinessError(null);
     setDialogOpen(true);
+    if (scopeCatalogMeta.status !== 'loaded') {
+      loadAdminScopeCatalog();
+    }
   };
 
   const handleDelete = async (userId) => {
@@ -952,7 +1113,9 @@ const Usuarios = () => {
     setPermissionsSearch('');
     setPermissionsDialogOpen(true);
 
-    await loadAdminScopeCatalog();
+    if (scopeCatalogMeta.status !== 'loaded') {
+      await loadAdminScopeCatalog();
+    }
   };
 
   const getUnverifiedSelectedCatalogs = useCallback(() => {
@@ -1575,7 +1738,7 @@ const Usuarios = () => {
         <p className="text-sm text-zinc-500">Gestiona los usuarios y roles del sistema</p>
       </div>
 
-      <Tabs defaultValue="usuarios" className="w-full">
+      <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
         <TabsList className="flex flex-wrap gap-1 w-full max-w-4xl">
           {canViewUsuarios() && (
             <TabsTrigger value="usuarios" className="flex items-center gap-2">
@@ -1633,7 +1796,7 @@ const Usuarios = () => {
                 </Button>
               </div>
               {canCreateUsers() && (
-                <Button onClick={() => { resetForm(); setDialogOpen(true); }} className="bg-zinc-900 text-zinc-50 hover:bg-zinc-800" data-testid="add-user-button">
+                <Button onClick={openCreateUserDialog} className="bg-zinc-900 text-zinc-50 hover:bg-zinc-800" data-testid="add-user-button">
                   <Plus className="h-4 w-4 mr-2" />
                   Agregar Usuario
                 </Button>
@@ -2485,26 +2648,57 @@ const Usuarios = () => {
         </div>
       )}
 
-      {/* Dialog para crear usuario */}
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-md">
+      {/* Dialog integrado SEC_RBAC Frente 2: Alta / Edición / Reactivación con configuración anidada */}
+      <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) setActivationReadinessError(null); }}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" data-testid="user-integrated-dialog">
           <DialogHeader>
-            <DialogTitle>{editMode ? 'Editar Usuario' : 'Nuevo Usuario'}</DialogTitle>
+            <DialogTitle>
+              {dialogIntent === 'reactivate'
+                ? 'Configurar y Reactivar Usuario'
+                : editMode
+                  ? 'Editar Usuario'
+                  : 'Nuevo Usuario (Alta Integrada)'}
+            </DialogTitle>
             <DialogDescription>
-              {editMode
-                ? 'Actualiza los datos del usuario. La contraseña solo cambia si capturas una nueva.'
-                : 'Crea un nuevo usuario para el sistema.'}
+              {dialogIntent === 'reactivate'
+                ? 'Completa rol, empresas y alcance operativo canónico antes de activar la cuenta sin perder tus cambios.'
+                : editMode
+                  ? 'Actualiza los datos, rol y alcance corporativo del usuario. La contraseña solo cambia si capturas una nueva.'
+                  : 'Crea un usuario como borrador INACTIVO o complétalo con rol, empresa y alcance operativo para activarlo de forma segura.'}
             </DialogDescription>
           </DialogHeader>
+
+          {activationReadinessError && (
+            <div
+              className="rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 space-y-1.5"
+              data-testid="user-activation-readiness-banner"
+            >
+              <div className="font-semibold flex items-center gap-1.5">
+                <AlertTriangle className="h-4 w-4 text-amber-700 shrink-0" />
+                <span>Activación bloqueada (fail-closed): faltan requisitos obligatorios</span>
+              </div>
+              <ul className="list-disc pl-5 space-y-0.5">
+                {(activationReadinessError.missing_requirements || []).map((reqItem, idx) => (
+                  <li key={`${reqItem.code || idx}`}>
+                    <span className="font-medium">{reqItem.label || reqItem.code}:</span> {reqItem.message}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2">
-              <Label>Nombre</Label>
-              <Input value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} required data-testid="user-name-input" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label>Nombre</Label>
+                <Input value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} required data-testid="user-name-input" />
+              </div>
+              <div className="space-y-2">
+                <Label>Email</Label>
+                <Input type="email" value={formData.email} onChange={(e) => setFormData({...formData, email: e.target.value})} required data-testid="user-email-input" />
+              </div>
             </div>
-            <div className="space-y-2">
-              <Label>Email</Label>
-              <Input type="email" value={formData.email} onChange={(e) => setFormData({...formData, email: e.target.value})} required data-testid="user-email-input" />
-            </div>
+
             <div className="space-y-2">
               <Label>{editMode ? 'Nueva Contraseña (dejar vacío para no cambiar)' : 'Contraseña'}</Label>
               <PasswordInput
@@ -2519,8 +2713,29 @@ const Usuarios = () => {
                 <PasswordRules password={formData.password} compact />
               )}
             </div>
+
             <div className="space-y-2">
-              <Label>Rol</Label>
+              <div className="flex items-center justify-between gap-2">
+                <Label>Rol canónico</Label>
+                {canCreateRoles() && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      if (!loadedSecondaryTabs.roles) {
+                        setLoadedSecondaryTabs((prev) => ({ ...prev, roles: true }));
+                        loadModulos();
+                      }
+                      openRoleDialog(null);
+                    }}
+                    data-testid="nested-create-role-button"
+                  >
+                    <Plus className="h-3.5 w-3.5 mr-1" />
+                    Nuevo rol
+                  </Button>
+                )}
+              </div>
               <Select value={formData.role} onValueChange={(v) => setFormData({...formData, role: v})}>
                 <SelectTrigger data-testid="user-role-select">
                   <SelectValue />
@@ -2529,7 +2744,6 @@ const Usuarios = () => {
                   {roles.length > 0 ? (
                     roles
                       .filter(role => {
-                        // Si no es SuperAdministrador, no puede asignar ese rol
                         if (getRoleDefinitionLevel(role) >= 100 && !canAssignSuperAdmin()) {
                           return false;
                         }
@@ -2548,15 +2762,141 @@ const Usuarios = () => {
                 </SelectContent>
               </Select>
             </div>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>Cancelar</Button>
+
+            {/* Selector integrado de Empresas Corporativas (dbo.Usuario_EmpresasAsignacion) */}
+            <div className="rounded-md border border-zinc-200 p-3 space-y-2" data-testid="nested-companies-section">
+              <div className="flex items-center justify-between">
+                <Label className="text-xs font-semibold text-zinc-700">
+                  Empresas corporativas asignadas ({selectedEmpresasIds.length})
+                </Label>
+                {scopeCatalogMeta.status === 'error' && (
+                  <Button type="button" variant="ghost" size="sm" onClick={() => loadAdminScopeCatalog()}>
+                    Reintentar catálogo
+                  </Button>
+                )}
+              </div>
+              {scopeCatalogMeta.status === 'loading' ? (
+                <p className="text-xs text-zinc-500">Cargando catálogo canónico de empresas...</p>
+              ) : (scopeCatalogMeta.empresas || []).length > 0 ? (
+                <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
+                  {(scopeCatalogMeta.empresas || []).map((emp) => {
+                    const eid = Number(emp.id ?? emp.EmpresaID);
+                    const checked = selectedEmpresasIds.includes(eid);
+                    return (
+                      <button
+                        key={eid}
+                        type="button"
+                        onClick={() => toggleSelectedEmpresa(eid)}
+                        className={`px-2 py-1 rounded text-xs border transition-colors ${
+                          checked
+                            ? 'bg-zinc-900 text-white border-zinc-900'
+                            : 'bg-white text-zinc-700 border-zinc-300 hover:bg-zinc-50'
+                        }`}
+                        data-testid={`nested-company-chip-${eid}`}
+                      >
+                        {emp.nombre || emp.codigo || `Empresa ${eid}`}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="text-xs text-zinc-500">Sin empresas disponibles en catálogo de alcance.</p>
+              )}
+            </div>
+
+            {/* Resumen y acceso anidado a Permisos / Servidores / Sucursales / Almacenes */}
+            <div className="rounded-md border border-zinc-200 p-3 flex items-center justify-between gap-3" data-testid="nested-scope-summary">
+              <div className="text-xs text-zinc-600 space-y-0.5">
+                <div className="font-semibold text-zinc-800">Alcance operativo (Servidores / Sucursales / Almacenes)</div>
+                <div>
+                  {permissionsData.allowed_servers?.length || 0} servidor(es) ·{' '}
+                  {Object.values(permissionsData.allowed_sucursales || {}).reduce((acc, arr) => acc + (arr?.length || 0), 0)} sucursal(es) ·{' '}
+                  {Object.values(permissionsData.allowed_warehouses || {}).reduce((acc, arr) => acc + (arr?.length || 0), 0)} almacén(es)
+                </div>
+              </div>
               <Button
-                type="submit"
-                className="bg-zinc-900 text-zinc-50"
-                data-testid="submit-user-button"
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  const currentTarget = selectedUser || {
+                    id: editUserId || 'draft',
+                    name: formData.name || 'Nuevo borrador',
+                    email: formData.email || '',
+                    allowed_servers: permissionsData.allowed_servers || [],
+                    allowed_sucursales: permissionsData.allowed_sucursales || {},
+                    allowed_warehouses: permissionsData.allowed_warehouses || {},
+                  };
+                  setSelectedUser(currentTarget);
+                  setPermissionsSaveError('');
+                  setConfirmPermissionsSave(false);
+                  setPermissionsDialogOpen(true);
+                  if (scopeCatalogMeta.status !== 'loaded') {
+                    loadAdminScopeCatalog();
+                  }
+                }}
+                data-testid="nested-configure-scope-button"
               >
-                {editMode ? 'Guardar cambios' : 'Crear usuario'}
+                <Settings className="h-3.5 w-3.5 mr-1" />
+                Configurar alcance
               </Button>
+            </div>
+
+            <DialogFooter className="flex flex-wrap gap-2 justify-end">
+              <Button type="button" variant="outline" onClick={() => setDialogOpen(false)} disabled={savingUser}>
+                Cancelar
+              </Button>
+              {!editMode ? (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={savingUser}
+                    onClick={() => submitUserIntegrated({ activateNow: false })}
+                    data-testid="submit-user-draft-button"
+                  >
+                    Guardar borrador (Inactivo)
+                  </Button>
+                  <Button
+                    type="button"
+                    disabled={savingUser}
+                    className="bg-zinc-900 text-zinc-50"
+                    onClick={() => submitUserIntegrated({ activateNow: true })}
+                    data-testid="submit-user-activate-button"
+                  >
+                    Crear y Activar
+                  </Button>
+                </>
+              ) : dialogIntent === 'reactivate' ? (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={savingUser}
+                    onClick={() => submitUserIntegrated({ activateNow: false })}
+                    data-testid="submit-user-draft-button"
+                  >
+                    Guardar sin activar
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={savingUser}
+                    className="bg-green-700 text-white hover:bg-green-800"
+                    data-testid="submit-user-button"
+                  >
+                    Guardar y Activar
+                  </Button>
+                </>
+              ) : (
+                <Button
+                  type="submit"
+                  disabled={savingUser}
+                  className="bg-zinc-900 text-zinc-50"
+                  data-testid="submit-user-button"
+                >
+                  Guardar cambios
+                </Button>
+              )}
             </DialogFooter>
           </form>
         </DialogContent>

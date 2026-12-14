@@ -384,3 +384,33 @@ async def test_update_user_permissions_empty_sucursales_warehouses_and_sql_rollb
     assert conn_fail.rolled_back is True
     assert conn_fail.committed is False
     assert conn_fail.closed is True
+
+
+# ============================================================================
+# 3. CONTRATOS FRENTE 2 + FRENTE 3 FRONTEND (FORMULARIO INTEGRADO Y RENDIMIENTO)
+# ============================================================================
+
+
+def test_usuarios_js_integrated_create_reactivate_modal_and_g1_readiness_handling():
+    src = _usuarios_source()
+    assert "user-integrated-dialog" in src
+    assert "user-activation-readiness-banner" in src
+    assert "USER_ACTIVATION_REQUIREMENTS_NOT_MET" in src
+    assert "nested-create-role-button" in src
+    assert "nested-companies-section" in src
+    assert "nested-configure-scope-button" in src
+    assert "submit-user-draft-button" in src
+    assert "submit-user-activate-button" in src
+    assert "/admin-sql/users/${editUserId}/empresas" in src
+
+
+def test_usuarios_js_removes_dead_proveedores_mount_and_lazy_loads_secondary_tabs():
+    src = _usuarios_source()
+    mount_idx = src.index("// Frente 3 Rendimiento:")
+    mount_block = src[mount_idx : mount_idx + 450]
+    assert "loadProveedores()" not in mount_block
+    assert "loadModulos()" not in mount_block
+    assert "loadUsuariosCatalogos()" not in mount_block
+    assert "handleTabChange" in src
+    assert "onValueChange={handleTabChange}" in src
+    assert "togglingUserId" in src
