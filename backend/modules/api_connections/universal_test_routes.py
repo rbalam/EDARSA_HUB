@@ -140,16 +140,29 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(securit
 # FUNCIONES DE ACCESO A DATOS (EDARSAHUB SQL - PARAMETRIZADO)
 # ============================================================================
 
+def _normalize_connection_id_param(connection_id: str) -> Optional[str]:
+    """Valida identificador de conexión (UUID canónico o mongodb_id histórico)."""
+    if not isinstance(connection_id, str):
+        return None
+    clean = connection_id.strip()
+    if not clean or len(clean) > 100 or any(ord(ch) < 32 for ch in clean):
+        return None
+    return clean
+
+
 def get_api_connection_raw_for_auth(connection_id: str) -> Optional[Dict]:
     """
     Obtiene conexión API con campos RAW para validación de permisos.
     NO descifra secretos. Solo para validación interna.
     
     USA CONSULTA PARAMETRIZADA para evitar SQL injection.
+    Propaga errores reales de SQL (RuntimeError) para evitar falsos 404.
     """
-    import pymssql
-    import os
-    
+    clean_id = _normalize_connection_id_param(connection_id)
+    if not clean_id:
+        return None
+
+    conn = None
     try:
         conn = get_sql_connection()
         cursor = conn.cursor(as_dict=True)
@@ -158,20 +171,28 @@ def get_api_connection_raw_for_auth(connection_id: str) -> Optional[Dict]:
         query = """
             SELECT id, mongodb_id, nombre, system_type, tipo_conexion, api_url,
                    activo, EmpresaID, visible_en_operaciones
-            FROM Servidores_Conexiones
+            FROM dbo.Servidores_Conexiones
             WHERE (CAST(id AS VARCHAR(50)) = %s OR mongodb_id = %s)
               AND tipo_conexion = 'API_LOCAL'
         """
-        cursor.execute(query, (connection_id, connection_id))
+        cursor.execute(query, (clean_id, clean_id))
         row = cursor.fetchone()
-        conn.close()
         if row and row.get("id") is not None:
             row["id"] = str(row["id"])
         
         return row
     except Exception as e:
-        logger.error("[API-UQT] Error obteniendo conexión RAW; detalles restringidos")
-        return None
+        logger.error(
+            "[API-UQT] Error SQL obteniendo conexión RAW (%s); detalles restringidos",
+            type(e).__name__,
+        )
+        raise RuntimeError("SQL_ACCESS_ERROR") from None
+    finally:
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
 
 
 def get_api_connection_with_secret(connection_id: str) -> Optional[Dict]:
@@ -179,11 +200,13 @@ def get_api_connection_with_secret(connection_id: str) -> Optional[Dict]:
     Obtiene conexión API con api_key descifrada para uso interno.
     NUNCA exponer api_key en response.
     
-    USA CONSULTA PARAMETRIZADA.
+    USA CONSULTA PARAMETRIZADA y propaga fallos SQL sin falsos 404.
     """
-    import pymssql
-    import os
-    
+    clean_id = _normalize_connection_id_param(connection_id)
+    if not clean_id:
+        return None
+
+    conn = None
     try:
         conn = get_sql_connection()
         cursor = conn.cursor(as_dict=True)
@@ -192,13 +215,12 @@ def get_api_connection_with_secret(connection_id: str) -> Optional[Dict]:
         query = """
             SELECT id, mongodb_id, nombre, system_type, tipo_conexion, api_url,
                    api_key_encrypted, activo, EmpresaID
-            FROM Servidores_Conexiones
+            FROM dbo.Servidores_Conexiones
             WHERE (CAST(id AS VARCHAR(50)) = %s OR mongodb_id = %s)
               AND tipo_conexion = 'API_LOCAL'
         """
-        cursor.execute(query, (connection_id, connection_id))
+        cursor.execute(query, (clean_id, clean_id))
         row = cursor.fetchone()
-        conn.close()
         
         if not row:
             return None
@@ -214,7 +236,10 @@ def get_api_connection_with_secret(connection_id: str) -> Optional[Dict]:
                 else:
                     api_key_decrypted = api_key_encrypted
             except Exception as e:
-                logger.warning(f"[API-UQT] Error descifrando API key: {e}")
+                logger.warning(
+                    "[API-UQT] Error descifrando API key (%s); secreto restringido",
+                    type(e).__name__,
+                )
                 api_key_decrypted = ''
         
         return {
@@ -228,8 +253,17 @@ def get_api_connection_with_secret(connection_id: str) -> Optional[Dict]:
             'EmpresaID': row.get('EmpresaID')
         }
     except Exception as e:
-        logger.error("[API-UQT] Error obteniendo conexión con secreto; detalles restringidos")
-        return None
+        logger.error(
+            "[API-UQT] Error SQL obteniendo conexión con secreto (%s); detalles restringidos",
+            type(e).__name__,
+        )
+        raise RuntimeError("SQL_ACCESS_ERROR") from None
+    finally:
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
 
 # ============================================================================
 # VALIDACIÓN DE AUTORIZACIÓN
@@ -570,7 +604,10 @@ async def execute_api_connection_test(
     logger.info(f"[API-UQT] Usuario {user_email} solicita test de conexión {connection_id}")
     
     # 2. Obtener conexión RAW para validación de permisos
-    connection_raw = get_api_connection_raw_for_auth(connection_id)
+    try:
+        connection_raw = get_api_connection_raw_for_auth(connection_id)
+    except RuntimeError:
+        raise HTTPException(status_code=503, detail="Error accediendo a EDARSAHUB SQL")
     if not connection_raw:
         raise HTTPException(status_code=404, detail="Conexión API no encontrada")
     
@@ -632,7 +669,10 @@ async def execute_api_connection_test(
     
     # 8. Obtener conexión con secreto descifrado (solo para uso interno) usando ID canónico
     canonical_id = str(connection_raw.get('id') or connection_id).strip()
-    connection = get_api_connection_with_secret(canonical_id)
+    try:
+        connection = get_api_connection_with_secret(canonical_id)
+    except RuntimeError:
+        raise HTTPException(status_code=503, detail="Error accediendo a EDARSAHUB SQL")
     if not connection:
         raise HTTPException(status_code=500, detail="Error obteniendo configuración de conexión")
     
@@ -787,7 +827,10 @@ async def test_api_connection_secure(
     logger.info(f"[API-SEC1] Usuario {user_email} solicita test-connection para {connection_id}")
     
     # 2. Obtener conexión RAW para validación de permisos
-    connection_raw = get_api_connection_raw_for_auth(connection_id)
+    try:
+        connection_raw = get_api_connection_raw_for_auth(connection_id)
+    except RuntimeError:
+        raise HTTPException(status_code=503, detail="Error accediendo a EDARSAHUB SQL")
     if not connection_raw:
         raise HTTPException(status_code=404, detail="Conexión API no encontrada")
     
@@ -809,7 +852,10 @@ async def test_api_connection_secure(
     
     # 6. Obtener conexión con secreto descifrado (solo para uso interno) usando ID canónico
     canonical_id = str(connection_raw.get('id') or connection_id).strip()
-    connection = get_api_connection_with_secret(canonical_id)
+    try:
+        connection = get_api_connection_with_secret(canonical_id)
+    except RuntimeError:
+        raise HTTPException(status_code=503, detail="Error accediendo a EDARSAHUB SQL")
     if not connection:
         raise HTTPException(status_code=500, detail="Error obteniendo configuración de conexión")
     
@@ -1005,7 +1051,10 @@ async def test_api_connectivity_simple(
     logger.info(f"[API-SEC1-SIMPLE] Usuario {user_email} solicita test-connectivity para {connection_id}")
     
     # 2. Obtener conexión RAW antes de acceder a secretos
-    connection_raw = get_api_connection_raw_for_auth(connection_id)
+    try:
+        connection_raw = get_api_connection_raw_for_auth(connection_id)
+    except RuntimeError:
+        raise HTTPException(status_code=503, detail="Error accediendo a EDARSAHUB SQL")
     if not connection_raw:
         raise HTTPException(status_code=404, detail="Conexión API no encontrada")
     
@@ -1027,7 +1076,10 @@ async def test_api_connectivity_simple(
 
     # 6. Obtener conexión con secreto solo después de autorizar (usando ID canónico)
     canonical_id = str(connection_raw.get('id') or connection_id).strip()
-    connection = get_api_connection_with_secret(canonical_id)
+    try:
+        connection = get_api_connection_with_secret(canonical_id)
+    except RuntimeError:
+        raise HTTPException(status_code=503, detail="Error accediendo a EDARSAHUB SQL")
     if not connection:
         raise HTTPException(status_code=500, detail="Error obteniendo configuración de conexión")
 

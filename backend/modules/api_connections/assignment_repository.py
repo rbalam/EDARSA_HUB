@@ -194,12 +194,29 @@ def deactivate_api_operational_assignment(
         cur.execute("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE")
         cur.execute(
             """
+            SELECT TOP (1) id
+            FROM dbo.Servidores_Conexiones WITH (UPDLOCK, HOLDLOCK)
+            WHERE id = %s
+              AND tipo_conexion = 'API_LOCAL'
+            """,
+            (connection_id,),
+        )
+        if not cur.fetchone():
+            raise ValueError("API_LOCAL_NOT_FOUND")
+        cur.execute(
+            """
             UPDATE dbo.Sistema_EmpresasServidores
             SET Activo = 0
             WHERE EmpresaID = %s
               AND ServidorID = %s
               AND RolConexion = %s
               AND Activo = 1
+              AND EXISTS (
+                  SELECT 1
+                  FROM dbo.Servidores_Conexiones sc
+                  WHERE sc.id = dbo.Sistema_EmpresasServidores.ServidorID
+                    AND sc.tipo_conexion = 'API_LOCAL'
+              )
             """,
             (int(empresa_id), connection_id, role),
         )

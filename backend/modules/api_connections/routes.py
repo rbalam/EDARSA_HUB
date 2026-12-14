@@ -163,7 +163,10 @@ async def _enforce_api_connection_scope(
         get_api_connection_raw_for_auth,
     )
 
-    connection_raw = get_api_connection_raw_for_auth(api_id)
+    try:
+        connection_raw = get_api_connection_raw_for_auth(api_id)
+    except RuntimeError:
+        raise HTTPException(status_code=503, detail="Error accediendo a EDARSAHUB SQL")
     if connection_raw is None:
         raise HTTPException(status_code=404, detail="Conexión API no encontrada")
 
@@ -300,8 +303,8 @@ async def check_dup(
     credentials: HTTPAuthorizationCredentials = Depends(security),
     _rbac: dict = Depends(require_explicit_permission("SERVIDORES_VER")),
 ):
-    """Verifica si existe una conexión con el mismo nombre o URL."""
-    get_current_user(credentials)
+    """Verifica si existe una conexión con el mismo nombre o URL sin filtrar datos de otras empresas."""
+    user = get_current_user(credentials)
     if not name and not url:
         raise HTTPException(status_code=400, detail="Proporciona name o url")
 
@@ -312,9 +315,22 @@ async def check_dup(
             status_code=503,
             detail="No se pudo verificar duplicados en EDARSAHUB SQL",
         )
+    if duplicate is None:
+        return {
+            "exists": False,
+            "duplicate": None,
+        }
+
+    visible = await _filter_api_connections_for_user([duplicate], user)
+    if visible:
+        return {
+            "exists": True,
+            "duplicate": duplicate,
+        }
     return {
-        "exists": duplicate is not None,
-        "duplicate": duplicate
+        "exists": True,
+        "duplicate": None,
+        "restricted": True,
     }
 
 
@@ -402,11 +418,16 @@ async def remove_api_assignment(
         user, api_id, allow_unassigned_empresa=True
     )
     canonical_id = str(connection_raw.get("id") or api_id).strip()
-    changed = deactivate_api_operational_assignment(
-        canonical_id,
-        empresa_id=empresa_id,
-        rol_conexion=rol_conexion,
-    )
+    try:
+        changed = deactivate_api_operational_assignment(
+            canonical_id,
+            empresa_id=empresa_id,
+            rol_conexion=rol_conexion,
+        )
+    except ValueError as exc:
+        if str(exc) == "API_LOCAL_NOT_FOUND":
+            raise HTTPException(status_code=404, detail="Conexión API no encontrada")
+        raise HTTPException(status_code=400, detail="Asignación operativa inválida")
     return {"success": True, "changed": changed}
 
 
@@ -624,9 +645,11 @@ async def test_connection(
     credentials: HTTPAuthorizationCredentials = Depends(security),
     _rbac: dict = Depends(require_explicit_permission("SERVIDORES_EJECUTAR")),
 ):
-    """Prueba una URL ad-hoc solo con permiso explícito SERVIDORES_EJECUTAR."""
+    """Prueba una URL ad-hoc solo con permiso explícito SERVIDORES_EJECUTAR y política anti-SSRF."""
     get_current_user(credentials)
     result = await test_api_connection_health(url=data.url, api_key=data.api_key)
+    if result.get("blocked_by_security_policy") or result.get("error_code") == "API_LOCAL_DESTINATION_FORBIDDEN":
+        raise HTTPException(status_code=403, detail="Destino API no permitido")
     return result
 
 
@@ -646,7 +669,10 @@ async def test_connection_by_id(
         get_api_connection_raw_for_auth,
         get_api_connection_access_result,
     )
-    connection_raw = get_api_connection_raw_for_auth(api_id)
+    try:
+        connection_raw = get_api_connection_raw_for_auth(api_id)
+    except RuntimeError:
+        raise HTTPException(status_code=503, detail="Error accediendo a EDARSAHUB SQL")
     if connection_raw is None:
         raise HTTPException(status_code=404, detail="Conexión API no encontrada")
 
@@ -730,7 +756,10 @@ async def test_query_by_connection(
         get_api_connection_raw_for_auth,
         get_api_connection_access_result,
     )
-    connection_raw = get_api_connection_raw_for_auth(api_id)
+    try:
+        connection_raw = get_api_connection_raw_for_auth(api_id)
+    except RuntimeError:
+        raise HTTPException(status_code=503, detail="Error accediendo a EDARSAHUB SQL")
     if connection_raw is None:
         raise HTTPException(status_code=404, detail="Conexión API no encontrada")
     access = await get_api_connection_access_result(user, connection_raw)
@@ -762,8 +791,10 @@ async def test_query_by_connection(
 
         return result
 
+    except RuntimeError:
+        raise HTTPException(status_code=503, detail="Error accediendo a EDARSAHUB SQL")
     except Exception as e:
-        logging.error(f"[API_CONNECTIONS][TEST-QUERY] Error: {e}")
+        logging.error("[API_CONNECTIONS][TEST-QUERY] Error inesperado (%s)", type(e).__name__)
         raise HTTPException(status_code=500, detail="Error ejecutando consulta")
 
 

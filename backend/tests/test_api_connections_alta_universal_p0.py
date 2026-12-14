@@ -120,7 +120,7 @@ async def test_api_connections_create_mpro_softrestaurant_softenterprise_and_err
 
     store: Dict[str, Dict[str, Any]] = {}
     audit_calls: List[Dict[str, Any]] = []
-    inserted_sqls: List[str] = []
+    inserted_calls: List[tuple[str, tuple[Any, ...]]] = []
 
     def fake_check_dup(name: str, url: str, exclude_id: str = None):
         for row in store.values():
@@ -132,9 +132,9 @@ async def test_api_connections_create_mpro_softrestaurant_softenterprise_and_err
                 return row
         return None
 
-    def fake_exec_sql(_h, _p, _d, _u, _pw, query, raise_on_error=False):
-        inserted_sqls.append(query)
-        return []
+    def fake_exec_write(query, params=()):
+        inserted_calls.append((query, tuple(params or ())))
+        return 1
 
     def fake_log(servidor_id, accion, datos_ant, datos_new, usuario):
         audit_calls.append({
@@ -152,7 +152,7 @@ async def test_api_connections_create_mpro_softrestaurant_softenterprise_and_err
         return f"11111111-1111-4111-8111-00000000000{counter['n']}"
 
     monkeypatch.setattr(api_repo, "check_duplicate_api", fake_check_dup)
-    monkeypatch.setattr(api_repo, "execute_sql_query", fake_exec_sql)
+    monkeypatch.setattr(api_repo, "_sql_execute_write", fake_exec_write)
     monkeypatch.setattr(api_repo, "_log_operation", fake_log)
     monkeypatch.setattr(api_repo.uuid, "uuid4", fake_uuid)
 
@@ -174,9 +174,9 @@ async def test_api_connections_create_mpro_softrestaurant_softenterprise_and_err
                 "source": "EDARSAHUB_SQL",
             }
 
-        def intercept_sql(_h, _p, _d, _u, _pw, query, raise_on_error=False):
-            inserted_sqls.append(query)
-            if "INSERT INTO Servidores_Conexiones" in query:
+        def intercept_write(query, params=()):
+            inserted_calls.append((query, tuple(params or ())))
+            if "INSERT INTO dbo.Servidores_Conexiones" in query:
                 aid = f"11111111-1111-4111-8111-00000000000{counter['n']}"
                 store[aid] = {
                     "id": aid,
@@ -186,9 +186,9 @@ async def test_api_connections_create_mpro_softrestaurant_softenterprise_and_err
                     "api_key_encrypted": "ENC::v1::stored" if data.get("api_key") else "",
                     "activo": 1,
                 }
-            return []
+            return 1
 
-        monkeypatch.setattr(api_repo, "execute_sql_query", intercept_sql)
+        monkeypatch.setattr(api_repo, "_sql_execute_write", intercept_write)
         monkeypatch.setattr(api_repo, "get_api_connection_sql", fake_get_sql)
         return await orig_create(data, created_by=created_by)
 
@@ -216,8 +216,11 @@ async def test_api_connections_create_mpro_softrestaurant_softenterprise_and_err
         assert body_se["data"]["tipo"] == "SOFT_ENTERPRISE"
         assert body_se["data"]["api_key"] == "***CONFIGURED***"
         assert "PlainSecret#SE2026" not in r_se.text
-        assert "PlainSecret#SE2026" not in inserted_sqls[-1]
-        assert "ENC::v1::" in inserted_sqls[-1]
+        last_sql, last_params = inserted_calls[-1]
+        assert "%s" in last_sql
+        assert "PlainSecret#SE2026" not in last_sql
+        assert "PlainSecret#SE2026" not in repr(last_params)
+        assert any(isinstance(p, str) and p.startswith("ENC::v1::") for p in last_params)
         assert audit_calls[-1]["datos_new_sanitized"]["api_key"] == "***REDACTED***"
 
         # 2. Compatibilidad ManagementPro
@@ -323,7 +326,7 @@ async def test_api_connections_encryption_and_duplicate_check_fail_closed_503(mo
         def boom_sql(*_a, **_kw):
             raise RuntimeError("SQL_DOWN")
 
-        monkeypatch.setattr(api_repo, "execute_sql_query", boom_sql)
+        monkeypatch.setattr(api_repo, "_sql_fetch_all", boom_sql)
         monkeypatch.setattr(api_routes, "check_duplicate_api", orig_check_dup)
         r_dup_err = await client.get(
             "/api-connections/check-duplicate",
