@@ -17266,13 +17266,90 @@ try:
     # Middleware para validar SuperAdministrador en rutas CORE admin
     from fastapi import Request
 
+    def _authorize_core_admin_request(payload: Dict, method: str, path: str):
+        """
+        Valida acceso a /api/admin/core-connections mediante identidad y RBAC SQL canónicos (fail-closed).
+
+        - Nunca autoriza por etiqueta visual/legacy payload['role'].
+        - Exige identidad SQL activa + rol canónico SUPERADMIN en dbo.Usuario_RolesAsignacion.
+        - Para POST /api/admin/core-connections/{id}/test exige además permiso SQL efectivo
+          SERVIDORES_EJECUTAR (coherente con require_explicit_permission y canExecute en UI).
+        """
+        from fastapi.responses import JSONResponse
+        from core.auth.sql_user_identity import resolve_sql_user_identity
+        from core.rbac_sql.service import RBACSQLService
+
+        try:
+            identity = resolve_sql_user_identity(payload)
+            usuario_id = (
+                int(identity["usuario_id"])
+                if identity and identity.get("activo", False) and identity.get("usuario_id") is not None
+                else None
+            )
+        except Exception:
+            usuario_id = None
+
+        if usuario_id is None:
+            logger.warning(
+                "[CORE_ADMIN][PERMISSION_DENIED] Identidad SQL no resuelta/inactiva para %s en %s",
+                payload.get("email"),
+                path,
+            )
+            return JSONResponse(
+                status_code=403,
+                content={"detail": "Solo SuperAdministrador verificado en SQL puede administrar conexiones CORE"},
+            )
+
+        try:
+            has_sql_superadmin = bool(RBACSQLService._has_superadmin_role(usuario_id))
+        except Exception:
+            has_sql_superadmin = False
+
+        if not has_sql_superadmin:
+            logger.warning(
+                "[CORE_ADMIN][PERMISSION_DENIED] Usuario SQL %s (%s) sin rol SUPERADMIN activo intentó acceder a %s",
+                usuario_id,
+                payload.get("email"),
+                path,
+            )
+            return JSONResponse(
+                status_code=403,
+                content={"detail": "Solo SuperAdministrador verificado en SQL puede administrar conexiones CORE"},
+            )
+
+        if str(method or "").upper() == "POST" and str(path or "").rstrip("/").endswith("/test"):
+            try:
+                can_execute = bool(RBACSQLService.can_access_permission(usuario_id, "SERVIDORES_EJECUTAR"))
+            except Exception:
+                can_execute = False
+
+            if not can_execute:
+                logger.warning(
+                    "[CORE_ADMIN][PERMISSION_DENIED] Usuario SQL %s (%s) sin SERVIDORES_EJECUTAR en %s",
+                    usuario_id,
+                    payload.get("email"),
+                    path,
+                )
+                return JSONResponse(
+                    status_code=403,
+                    content={
+                        "detail": {
+                            "error": "PERMISO_DENEGADO",
+                            "mensaje": "Se requiere permiso SQL explícito: SERVIDORES_EJECUTAR",
+                            "permiso_requerido": "SERVIDORES_EJECUTAR",
+                        }
+                    },
+                )
+
+        return None
+
     @app.middleware("http")
     async def validate_core_admin_access(request: Request, call_next):
         """
-        FASE 4D: Valida que solo SuperAdministrador acceda a /api/admin/core-connections.
+        FASE 4D + AGY 2: Valida que solo SUPERADMIN verificado en SQL acceda a /api/admin/core-connections
+        y exige SERVIDORES_EJECUTAR efectivo en POST .../test (fail-closed, sin confiar en etiqueta role).
         """
         if request.url.path.startswith("/api/admin/core-connections"):
-            # Obtener token del header
             auth_header = request.headers.get("Authorization", "")
             if not auth_header.startswith("Bearer "):
                 from fastapi.responses import JSONResponse
@@ -17281,10 +17358,15 @@ try:
                     content={"detail": "Token de autenticación requerido"}
                 )
 
-            token = auth_header.replace("Bearer ", "")
+            token = auth_header.replace("Bearer ", "").strip()
+            if not token:
+                from fastapi.responses import JSONResponse
+                return JSONResponse(
+                    status_code=401,
+                    content={"detail": "Token de autenticación requerido"}
+                )
 
             try:
-                # Verificar token y obtener usuario
                 payload = verify_jwt_token(token)
                 if not payload:
                     from fastapi.responses import JSONResponse
@@ -17293,23 +17375,20 @@ try:
                         content={"detail": "Token inválido o expirado"}
                     )
 
-                # Verificar rol SuperAdministrador
-                role = payload.get('role', '').strip()
-                role_normalized = role.lower().replace(' ', '').replace('_', '')
+                denied_response = _authorize_core_admin_request(
+                    payload,
+                    request.method,
+                    request.url.path,
+                )
+                if denied_response is not None:
+                    return denied_response
 
-                if role_normalized not in ['superadministrador', 'superadmin']:
-                    logger.warning(
-                        f"[CORE_ADMIN][PERMISSION_DENIED] Usuario {payload.get('email')} "
-                        f"con rol '{role}' intentó acceder a {request.url.path}"
-                    )
-                    from fastapi.responses import JSONResponse
-                    return JSONResponse(
-                        status_code=403,
-                        content={"detail": "Solo SuperAdministrador puede administrar conexiones CORE"}
-                    )
-
-                # Auditar acceso
-                logger.info(f"[CORE_ADMIN][ACCESS] SuperAdministrador {payload.get('email')} accediendo a {request.url.path}")
+                logger.info(
+                    "[CORE_ADMIN][ACCESS] SUPERADMIN SQL verificado %s accediendo a %s %s",
+                    payload.get("email"),
+                    request.method,
+                    request.url.path,
+                )
 
             except Exception as e:
                 logger.error(f"[CORE_ADMIN][AUTH_ERROR] {type(e).__name__}: {str(e)[:100]}")

@@ -21,6 +21,22 @@ from api.admin_core_connections import (
 from core.rbac_helper_sql import es_superadmin
 from core.server_registry import filter_servers_by_user_permissions, list_servers
 
+
+def _is_verified_sql_superadmin(current_user: Optional[Dict]) -> bool:
+    """Verifica rol SUPERADMIN activo en SQL RBAC canónico; nunca confía en etiquetas visuales."""
+    if not isinstance(current_user, dict):
+        return False
+    try:
+        from core.auth.sql_user_identity import resolve_sql_user_identity
+        from core.rbac_sql.service import RBACSQLService
+
+        identity = resolve_sql_user_identity(current_user)
+        if not identity or not identity.get("activo", False) or identity.get("usuario_id") is None:
+            return False
+        return bool(RBACSQLService._has_superadmin_role(int(identity["usuario_id"])))
+    except Exception:
+        return False
+
 from . import repository
 from .homologation import empty_connection_homologation
 from .homologation_repository import get_connection_homologation_map
@@ -168,8 +184,8 @@ async def list_connections(
     api_rows = filter_servers_by_user_permissions(api_rows, current_user)
     items.extend(_normalize_connection(row, "api_connections") for row in api_rows)
 
-    # CORE conserva su regla existente: solo SUPERADMIN.
-    if es_superadmin(current_user):
+    # CORE conserva su regla existente: solo SUPERADMIN verificado en SQL RBAC canónico.
+    if _is_verified_sql_superadmin(current_user):
         core_rows = get_core_connections_from_sql()
         items.extend(
             _normalize_connection(format_core_connection(row), "admin_core_connections")
