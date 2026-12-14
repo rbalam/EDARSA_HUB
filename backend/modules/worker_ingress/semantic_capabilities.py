@@ -4169,3 +4169,17 @@ _CAPABILITY_METADATA["SQL_LAB_METADATA_PROFILE_AUDIT"] = {
     "allowed_constraints": ("profile_code",),
     "allowed_path_roots": (),
 }
+
+
+# CYC-SERVUNIV-E2E-RECOVERY-R1: Hermetic READ_ONLY pytest certification suite for CONEXIONES_COMUNICACIONES.
+register_pytest_certification_suite(
+    PytestCertificationSuite(
+        bounded_context="CONEXIONES_COMUNICACIONES",
+        paths=(
+            "backend/tests/test_servidores_ejecutar_permission_discrepancy.py",
+            "backend/tests/test_api_connections_alta_universal_p0.py",
+            "backend/tests/test_api_connections_security_sql_first_p0.py",
+        ),
+        isolation="HERMETIC_READONLY",
+    )
+)
