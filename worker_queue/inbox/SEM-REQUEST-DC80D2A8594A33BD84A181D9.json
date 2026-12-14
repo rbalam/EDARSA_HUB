@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "include_handoff_triage": true
+      },
+      "type": "autonomous_engineering_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-DC80D2A8594A33BD84A181D9",
+  "mode": "READ_ONLY",
+  "objective": "Resolver triage del handoff existente HO-SECRBAC-WORKERCONTROLP-40C0B0AD10B546A8: determinar ownership canonico y ruta autorizada para frontend/src/pages/Usuarios.js, regresion GET sucursales almacenes y PUT permisos; revisar dependencias sin ampliar RBAC ni cambiar codigo, no duplicar handoffs ni gates certificados, devolver bloqueo concreto y criterios de prueba.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
