@@ -138,23 +138,45 @@ def _filtrar_resumen_por_unidad(
 
 def _require_permission(current_user: Dict[str, Any], permission: str = "INTELIGENCIA_COMERCIAL_VER") -> None:
     """
-    Validador de permisos compatible con RBAC SQL y legacy.
+    P0-5 fail-closed: exige permiso funcional activo en RBAC SQL canónico.
+    Elimina bypass legacy de ADMIN y fail-open cuando current_user.permissions está vacío.
     """
     if not current_user:
         raise HTTPException(status_code=401, detail="Usuario no autenticado")
 
-    # Superadmin/admin legacy
-    role = str(current_user.get("role") or current_user.get("rol") or "").upper()
-    if role in {"SUPERADMIN", "SUPERADMINISTRADOR", "ADMIN", "ADMINISTRADOR"}:
-        return
+    from core.rbac_sql.service import RBACSQLService
 
-    permissions = current_user.get("permissions") or current_user.get("permisos") or []
-    if isinstance(permissions, dict):
-        permissions = list(permissions.keys())
-    permissions = {str(p).upper() for p in permissions}
+    raw_uid = (
+        current_user.get("_sql_usuario_id")
+        or current_user.get("usuario_id")
+        or current_user.get("UsuarioID")
+    )
+    try:
+        usuario_id = int(raw_uid) if raw_uid is not None else None
+    except (TypeError, ValueError):
+        usuario_id = None
 
-    if permissions and permission.upper() not in permissions and "INTELIGENCIA_COMERCIAL_ADMIN" not in permissions:
-        raise HTTPException(status_code=403, detail=f"Permiso requerido: {permission}")
+    if not usuario_id:
+        raise HTTPException(status_code=401, detail="Identidad SQL no verificada")
+
+    try:
+        if RBACSQLService._has_superadmin_role(usuario_id):
+            return
+        if (
+            RBACSQLService.get_permission_scope_by_code(usuario_id, permission)
+            or RBACSQLService.get_permission_scope_by_code(usuario_id, "INTELIGENCIA_COMERCIAL_ADMIN")
+        ):
+            return
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.error("[INTELIGENCIA_COMERCIAL] Error SQL validando permiso %s: %s", permission, type(exc).__name__)
+        raise HTTPException(
+            status_code=503,
+            detail="No fue posible verificar permisos de Inteligencia Comercial en SQL Server",
+        )
+
+    raise HTTPException(status_code=403, detail=f"Permiso requerido: {permission}")
 
 
 # ============================================================

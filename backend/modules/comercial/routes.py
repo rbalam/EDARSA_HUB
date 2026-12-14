@@ -364,6 +364,51 @@ def sql_fecha(fecha_str: str, con_hora: bool = True, hora: str = "00:00:00") -> 
 # BLINDAJE RBAC - VALIDACIÓN DE ACCESO A SERVIDORES (FASE 6-8 BARRIDO)
 # ============================================================================
 
+def _require_comercial_functional_permission(
+    current_user: Dict,
+    permission_codes: tuple[str, ...] = ("comercial_VER",),
+) -> int:
+    """P0-5 fail-closed: exige permiso funcional activo en SQL RBAC (solo SUPERADMIN global)."""
+    if not current_user:
+        raise HTTPException(status_code=401, detail="Usuario no autenticado")
+
+    raw_uid = (
+        current_user.get("_sql_usuario_id")
+        or current_user.get("usuario_id")
+        or current_user.get("UsuarioID")
+    )
+    try:
+        usuario_id = int(raw_uid) if raw_uid is not None else None
+    except (TypeError, ValueError):
+        usuario_id = None
+
+    if not usuario_id:
+        raise HTTPException(
+            status_code=401,
+            detail="Identidad SQL no verificada para acceder al módulo Comercial",
+        )
+
+    try:
+        if RBACSQLService._has_superadmin_role(usuario_id):
+            return usuario_id
+        for code in permission_codes:
+            if RBACSQLService.get_permission_scope_by_code(usuario_id, code):
+                return usuario_id
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logging.error("[RBAC-COMERCIAL] Error SQL validando permiso funcional: %s", type(exc).__name__)
+        raise HTTPException(
+            status_code=503,
+            detail="No fue posible verificar permisos Comerciales en SQL Server",
+        )
+
+    raise HTTPException(
+        status_code=403,
+        detail=f"Permiso funcional requerido no concedido ({'/'.join(permission_codes)})",
+    )
+
+
 async def validate_server_access_rbac(current_user: Dict, server_id: str) -> UserAccessContext:
     """
     Valida acceso a endpoints individuales del módulo Comercial.
@@ -376,6 +421,7 @@ async def validate_server_access_rbac(current_user: Dict, server_id: str) -> Use
     - el fallback comercial_VER nunca amplía usuarios con asignaciones explícitas;
     - no autoriza IDs de servidor ajenos al catálogo activo de EDARSAHUB.
     """
+    _require_comercial_functional_permission(current_user, ("comercial_VER", "tablero_ejecutivo_VER"))
     context = await resolve_user_access_context(current_user)
     normalized_server_id = str(server_id or "").strip().lower()
 
@@ -682,47 +728,18 @@ async def tablero_ejecutivo(
     # =========================================================================
     # FALLBACK ESTÁTICO EDARSA - Evita timeouts de base de datos
     # =========================================================================
+    # P0-5: exigir permiso funcional antes de ejecutar el tablero y nunca degradar 401/403 a HTTP 200.
+    _require_comercial_functional_permission(current_user, ("tablero_ejecutivo_VER", "comercial_VER"))
     try:
         return await _tablero_ejecutivo_internal(mes, anio, meses, anios, periodo, tipo_comparacion, current_user)
+    except HTTPException:
+        raise
     except Exception as e:
-        logging.warning(f"[EDARSA-FALLBACK] SQL no disponible; devolviendo estructura canónica vacía (NO-LIVE, sin cifras inventadas): {e}")
-        import calendar
-        hoy = datetime.now()
-        try:
-            dias_mes = calendar.monthrange(hoy.year, hoy.month)[1]
-        except Exception:
-            dias_mes = 30
-        # Regla de Oro / NO-LIVE: NO fabricar KPIs. Las unidades provienen del catálogo
-        # canónico (UnidadesService); los KPIs quedan en 0 con data_status explícito.
-        unidades_canonicas = []
-        try:
-            for u in UnidadesService.get_all():
-                unidades_canonicas.append({
-                    "id": u.get("unidad_negocio_pk") or u.get("codigo"),
-                    "unidad": u.get("codigo") or u.get("nombre"),
-                    "nombre": u.get("nombre"),
-                    "ventas": 0, "proyeccion": 0, "var_vs_mes_ant": 0, "var_vs_año_ant": 0,
-                    "pax": 0, "cheques": 0, "cheque_promedio": 0, "pax_promedio": 0,
-                    "data_status": "SQL_NO_DISPONIBLE",
-                })
-        except Exception as _e_unidades:
-            logging.error(f"[EDARSA-FALLBACK] No se pudieron resolver unidades canónicas: {_e_unidades}")
-            unidades_canonicas = []
-        return {
-            "success": False,
-            "fuente": "SQL_NO_DISPONIBLE",
-            "error": "Base de datos no disponible temporalmente. Reintente en unos momentos.",
-            "periodo": {"mes": hoy.month, "anio": hoy.year, "dias_transcurridos": hoy.day, "dias_mes": dias_mes},
-            "consolidado": {
-                "totalVentas": 0, "vsMes": 0, "vsAnio": 0, "paxTotal": 0,
-                "cheques": 0, "paxPromedio": 0, "chequePromedio": 0
-            },
-            "totales": {
-                "ventas": 0, "pax": 0, "cheques": 0, "cheque_promedio": 0,
-                "pax_prom": 0, "proyeccion": 0, "var_vs_mes_ant": 0, "var_vs_año_ant": 0
-            },
-            "unidades": unidades_canonicas,
-        }
+        logging.warning(f"[EDARSA-FALLBACK] SQL no disponible (fail-closed sin fuga de unidades): {type(e).__name__}")
+        raise HTTPException(
+            status_code=503,
+            detail="Base de datos no disponible temporalmente para Tablero Ejecutivo. Reintente en unos momentos.",
+        )
 
 
 async def _tablero_ejecutivo_internal(
@@ -2011,12 +2028,27 @@ async def _tablero_ejecutivo_internal(
                 if nombre:
                     unidades_incluidas.add(nombre)
             
-            # Añadir unidades de SQL que no están incluidas
+            allowed_servers_lower = {
+                str(s).strip().lower() for s in (context.servers_ids or []) if str(s or "").strip()
+            }
+            allowed_units_lower = {
+                str(u).strip().lower() for u in (getattr(context, "unidades_ids", None) or []) if str(u or "").strip()
+            }
+
+            # Añadir unidades de SQL que no están incluidas (respetando aislamiento interempresa P0-5)
             for snapshot in all_snapshots:
                 uid = snapshot.get('unidad_negocio_pk', '')
                 sid = snapshot.get('server_id', '')
                 nombre_sql = (snapshot.get('unidad_negocio_nombre') or uid or '').upper().strip()
-                
+
+                if not context.tiene_acceso_global:
+                    sid_norm = str(sid or "").strip().lower()
+                    uid_norm = str(uid or "").strip().lower()
+                    in_server_scope = bool(sid_norm and sid_norm in allowed_servers_lower)
+                    in_unit_scope = bool(uid_norm and uid_norm in allowed_units_lower)
+                    if not (in_server_scope or in_unit_scope):
+                        continue
+
                 # Verificar si ya está incluida
                 if uid in unidades_incluidas or sid in unidades_incluidas or nombre_sql in unidades_incluidas:
                     continue
