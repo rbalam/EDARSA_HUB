@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 25,
+        "paths": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/tests/test_frente1_sql_migration_gate19_contract.py"
+        ],
+        "search_terms": [
+          "SQL_MIGRATION_DEVELOPMENT",
+          "gate19",
+          "bounded_context",
+          "authorization",
+          "sql_migration_scope"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-1A107B2EDD937468545035BC",
+  "mode": "READ_ONLY",
+  "objective": "Atender el handoff ENTRANTE ya existente HO-BOSCERTIFICATI-CONEXIONESCOMU-AFD27E1EDC22438D tras certificación de source job FRENTE1-SQL-MIGRATION-HARDENING-GATE19-R2: verificar READ_ONLY en HEAD vigente el contrato migración Gate19 y reglas de bounded_context / authorization SQL para Conexiones; recuperar evidencia de compatibilidad canónica sin ejecutar migraciones ni SQL LIVE, sin modificar backend ni entrar en archivos AGY, no certificar cumplimiento semántico automáticamente.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
