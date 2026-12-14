@@ -1,0 +1,71 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    # Recover only an ID-only request; never merge caller-supplied scope with\n    # persisted scope. Full requests retain the existing strict validation.\n    if action in {\"PREFLIGHT\", \"MATERIALIZE\"} and constraints.get(\"consent_request_id\") and set(constraints) <= {\"action\", \"gate_id\", \"consent_request_id\"}:\n        cid = _safe_id(str(constraints[\"consent_request_id\"]))\n        doc = _read_json_safe(_consent_requests_dir(qroot) / f\"{cid}.json\")\n        if not isinstance(doc, dict) or doc.get(\"schema\") != SCHEMA_CONSENT_REQUEST:\n            raise GateAuthorizationError(\"CONSENT_REQUEST_NOT_FOUND\")\n        if doc.get(\"production_allowed\") is not False:\n            raise GateAuthorizationError(\"PRODUCTION_AUTHORIZATION_FORBIDDEN\")\n        if int(doc.get(\"requested_by_usuario_id\") or 0) != actor[\"usuario_id\"] or str(doc.get(\"requested_by_email\") or \"\").strip().lower() != actor[\"email\"]:\n            raise GateAuthorizationError(\"CONSENT_IMPERSONATION_FORBIDDEN\")\n        if doc.get(\"domain\") != domain:\n            raise GateAuthorizationError(\"CONSENT_DOMAIN_MISMATCH\")\n        if doc.get(\"gate_id\") != gate_id:\n            raise GateAuthorizationError(\"CONSENT_GATE_MISMATCH\")\n        # The original digest",
+      "path": "tools/mirror_sync/worker_lifecycle_recovery.py",
+      "replacement": "    # Recover only an ID-only request; never merge caller-supplied scope with\n    # persisted scope. Full requests retain the existing strict validation.\n    if action in {\"PREFLIGHT\", \"MATERIALIZE\"} and constraints.get(\"consent_request_id\") and set(constraints) <= {\"action\", \"gate_id\", \"consent_request_id\", \"authorization_id\", \"handoff_id\"}:\n        cid = _safe_id(str(constraints[\"consent_request_id\"]))\n        doc = _read_json_safe(_consent_requests_dir(qroot) / f\"{cid}.json\")\n        if not isinstance(doc, dict) or doc.get(\"schema\") != SCHEMA_CONSENT_REQUEST:\n            raise GateAuthorizationError(\"CONSENT_REQUEST_NOT_FOUND\")\n        if doc.get(\"production_allowed\") is not False:\n            raise GateAuthorizationError(\"PRODUCTION_AUTHORIZATION_FORBIDDEN\")\n        if int(doc.get(\"requested_by_usuario_id\") or 0) != actor[\"usuario_id\"] or str(doc.get(\"requested_by_email\") or \"\").strip().lower() != actor[\"email\"]:\n            raise GateAuthorizationError(\"CONSENT_IMPERSONATION_FORBIDDEN\")\n        if doc.get(\"domain\") != domain:\n            raise GateAuthorizationError(\"CONSENT_DOMAIN_MISMATCH\")\n        if doc.get(\"gate_id\") != gate_id:\n            raise GateAuthorizationError(\"CONSENT_GATE_MISMATCH\")\n        if constraints.get(\"authorization_id\") is not None and str(constraints[\"authorization_id\"]).strip() != str(doc.get(\"authorization_id\") or \"\"):\n            raise GateAuthorizationError(\"CONSENT_AUTHORIZATION_ID_MISMATCH\")\n        if constraints.get(\"handoff_id\") is not None and str(constraints[\"handoff_id\"]).strip() != str(doc.get(\"handoff_id\") or \"\"):\n            raise GateAuthorizationError(\"CONSENT_HANDOFF_ID_MISMATCH\")\n        # The original digest",
+      "source_sha256": "f78b656c2cc8308155ff16cd986338ccda1795a8e8899a6a1a59d030b8ab71e1",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    elif code.startswith(\"CONSENT_\") or code == \"SELF_PRIVILEGE_ESCALATION_FORBIDDEN\":",
+      "path": "backend/modules/worker_ingress/service.py",
+      "replacement": "    elif code == \"CONSENT_SCOPE_MISMATCH\":\n        rejected_field = \"constraints\"\n        http_status = 403\n        allowed_correction = \"For approved consent, use MATERIALIZE with action, gate_id and consent_request_id only to recover the original signed scope. Never reconstruct scope or bypass OAuth.\"\n    elif code.startswith(\"CONSENT_\") or code == \"SELF_PRIVILEGE_ESCALATION_FORBIDDEN\":",
+      "source_sha256": "be82b9e5c60ab51eaa994a8b839d9c280b91be8e325f73849a830a5a9a7335b5",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"OAuth signed-scope regression. Tests use isolated git repository and OAuth test client.\"\"\"\nfrom __future__ import annotations\nimport pytest\nfrom modules.worker_ingress import service as wis\nfrom modules.worker_mcp import oauth_server\nfrom tools.mirror_sync import worker_lifecycle_recovery as lr\nfrom test_worker_authorization_consent_bridge_g1 import (\n    _human_actor, _init_git_repo, _setup_queue,\n    _consent_request_payload, _mount_oauth_client,\n)\n\n@pytest.fixture\ndef approved_case(tmp_path, monkeypatch):\n    repo, head, shas = _init_git_repo(tmp_path)\n    queue = _setup_queue(repo)\n    actor = _human_actor()\n    monkeypatch.setattr(wis, \"STATE_ROOT\", queue)\n    monkeypatch.setattr(wis, \"REPO_ROOT\", repo)\n    monkeypatch.setattr(wis, \"_require_mutation_runtime_convergence\", lambda: {\"overall_converged\": True})\n    monkeypatch.setenv(\"EDARSAHUB_ROOT\", str(repo))\n    monkeypatch.setenv(\"EDARSAHUB_CONSENT_SIGNING_SECRET\", \"edarsahub-test-consent-secret-0123456789\")\n    monkeypatch.setenv(\"EDARSAHUB_MCP_PUBLIC_ORIGIN\", \"https://erp-crm-enterprise-1.preview.emergentagent.com\")\n    req = _consent_request_payload(head_sha=head, file_shas=shas, handoff_id=\"HO-TEST-CONSENT-REGRESSION-R1\")\n    created = wis.submit_objective(req, current_user=actor)\n    cid = created[\"consent_request_id\"]\n    async def human_user(_request):\n        return dict(actor)\n    monkeypatch.setattr(oauth_server, \"get_current_user_dual\", human_user)\n    monkeypatch.setattr(oauth_server, \"_require_worker_permission\", lambda uid: None)\n    client = _mount_oauth_client()\n    reviewed = client.get(f\"/api/mcp/oauth/consent/{cid}\", headers={\"Accept\": \"application/json\"})\n    assert reviewed.status_code == 200\n    approved = client.post(\n        f\"/api/mcp/oauth/consent/{cid}\",\n        json={\"decision\": \"approve\", \"confirm_scope_digest\": created[\"scope_digest\"],\n              \"challenge_token\": reviewed.json()[\"challenge_token\"], \"decision_note\": \"Regression test\"},\n        headers={\"Accept\": \"application/json\"},\n    )\n    assert approved.status_code == 200\n    assert approved.json()[\"status\"] == \"APPROVED\"\n    base = {\"objective\": \"Different objective must not override signed consent.\",\n            \"bounded_context\": \"COMERCIAL_POS\", \"mode\": \"MUTATION\",\n            \"capability\": \"GATE_AUTHORIZATION_LIFECYCLE\",\n            \"constraints\": {\"action\": \"MATERIALIZE\", \"gate_id\": req[\"constraints\"][\"gate_id\"],\n                            \"consent_request_id\": cid}}\n    return repo, queue, actor, req, created, base\n\ndef preflight(case, *, updates=None, actor=None):\n    repo, queue, rightful, _req, _created, base = case\n    return lr.preflight_gate_authorization_lifecycle(\n        {**base, \"constraints\": {**base[\"constraints\"], **(updates or {})}},\n        current_user=actor or rightful, state_root=queue, repo_root=repo,\n    )\n\ndef test_id_only_recovers_original_scope(approved_case):\n    assert preflight(approved_case)[\"scope_digest\"] == approved_case[4][\"scope_digest\"]\n\ndef test_matching_authorization_id_is_accepted(approved_case):\n    assert preflight(approved_case, updates={\"authorization_id\": approved_case[3][\"constraints\"][\"authorization_id\"]})[\"ok\"]\n\ndef test_matching_handoff_id_is_accepted(approved_case):\n    assert preflight(approved_case, updates={\"handoff_id\": \"HO-TEST-CONSENT-REGRESSION-R1\"})[\"ok\"]\n\ndef test_matching_both_optional_ids_is_accepted(approved_case):\n    assert preflight(approved_case, updates={\"authorization_id\": approved_case[3][\"constraints\"][\"authorization_id\"], \"handoff_id\": \"HO-TEST-CONSENT-REGRESSION-R1\"})[\"ok\"]\n\ndef test_wrong_authorization_id_denied(approved_case):\n    with pytest.raises(lr.GateAuthorizationError, match=\"CONSENT_AUTHORIZATION_ID_MISMATCH\"):\n        preflight(approved_case, updates={\"authorization_id\": \"GO-OTHER-GATE\"})\n\ndef test_wrong_handoff_id_denied(approved_case):\n    with pytest.raises(lr.GateAuthorizationError, match=\"CONSENT_HANDOFF_ID_MISMATCH\"):\n        preflight(approved_case, updates={\"handoff_id\": \"HO-OTHER-CONTEXT\"})\n\n@pytest.mark.parametrize(\"injected\", [\n    {\"allowed_paths\": [\"backend/modules/unapproved.py\"]},\n    {\"authorized_operations\": [\"write_file\"]},\n    {\"base_head_sha\": \"0\" * 40},\n    {\"source_sha256\": {\"backend/modules/demo_target.py\": \"0\" * 64}},\n])\ndef test_signed_scope_injection_rejected(approved_case, injected):\n    with pytest.raises(lr.GateAuthorizationError):\n        preflight(approved_case, updates=injected)\n\ndef test_cross_user_impersonation_denied(approved_case):\n    with pytest.raises(lr.GateAuthorizationError, match=\"CONSENT_IMPERSONATION_FORBIDDEN\"):\n        preflight(approved_case, actor=_human_actor(usuario_id=77, email=\"other@example.test\"))\n\ndef test_other_gate_denied(approved_case):\n    with pytest.raises(lr.GateAuthorizationError, match=\"CONSENT_GATE_MISMATCH\"):\n        preflight(approved_case, updates={\"gate_id\": \"DIFFERENT-GATE\"})\n",
+      "path": "backend/tests/test_worker_oauth_consent_scope_regression_p0.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-WCP-OAUTH-CONSENT-SCOPE-FIX-P0-R1",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_lifecycle_recovery.py",
+        "backend/modules/worker_ingress/service.py",
+        "backend/tests/test_worker_oauth_consent_scope_regression_p0.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_oauth_consent_scope_regression_p0.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-D34AA0B44B31F7A9AE85AB99",
+  "mode": "MUTATION",
+  "objective": "Corregir OAuth scope bajo autorizacion GO-WCP-OAUTH-CONSENT-SCOPE-FIX-P0-R1: ID-only permite IDs opcionales con validacion exacta, prohibe inyeccion de scope; diagnostico fail-closed y 12 pruebas hermeticas de regresion. Solo Worker V4 Desarrollo, sin Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
