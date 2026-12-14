@@ -39,20 +39,35 @@ def test_normal_user_requires_explicit_empresa_scope(monkeypatch):
         calls.append(sql)
         if "Usuario_RolesAsignacion AS ura" in sql and "Usuario_Roles AS r" in sql:
             return None
-        if "Usuario_EmpresasAsignacion" in sql:
-            return {"permitido": 1}
         return None
 
+    def fake_fetch_all_dict(sql, params):
+        calls.append(sql)
+        if "Usuario_EmpresasAsignacion" in sql:
+            return [{"EmpresaID": 3}]
+        return []
+
     monkeypatch.setattr(service, "fetch_one_dict", fake_fetch_one_dict)
+    monkeypatch.setattr(service, "fetch_all_dict", fake_fetch_all_dict)
 
     assert service.RBACSQLService.can_access_empresa(12, 3) is True
+    assert service.RBACSQLService.can_access_empresa(12, 4) is False
     assert any("Usuario_EmpresasAsignacion" in sql for sql in calls)
 
 
 def test_normal_user_without_explicit_empresa_scope_is_denied(monkeypatch):
+    calls = []
+
     def fake_fetch_one_dict(sql, params):
+        calls.append(sql)
         return None
 
+    def fake_fetch_all_dict(sql, params):
+        calls.append(sql)
+        return []
+
     monkeypatch.setattr(service, "fetch_one_dict", fake_fetch_one_dict)
+    monkeypatch.setattr(service, "fetch_all_dict", fake_fetch_all_dict)
 
     assert service.RBACSQLService.can_access_empresa(12, 3) is False
+    assert any("Usuario_EmpresasAsignacion" in sql for sql in calls)
