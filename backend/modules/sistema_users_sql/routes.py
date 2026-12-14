@@ -66,7 +66,8 @@ def _actor_has_users_permission(
         "RBAC_ADMIN",
     ),
 ) -> bool:
-    if es_superadmin(current_user) or es_admin(current_user):
+    # P0-3: Solo SUPERADMIN conserva autoridad global; ADMIN requiere permiso explícito activo en SQL.
+    if es_superadmin(current_user):
         return True
     if actor_id is None:
         return False
@@ -138,8 +139,11 @@ def _get_actor_scope(actor_id: Optional[int], current_user: Dict[str, Any]) -> D
                     unidades.add(str(r["UnidadNegocioID"]).strip().upper())
                 if r.get("SucursalID") is not None:
                     sucursales.add(int(r["SucursalID"]))
-        except Exception:
-            pass
+        except Exception as exc:
+            raise HTTPException(
+                status_code=503,
+                detail=f"No fue posible verificar alcance contextual en SQL ({type(exc).__name__})",
+            )
         try:
             emp_rows = _fetch_all(
                 """
@@ -152,8 +156,11 @@ def _get_actor_scope(actor_id: Optional[int], current_user: Dict[str, Any]) -> D
             for r in emp_rows or []:
                 if r.get("EmpresaID") is not None:
                     empresas.add(int(r["EmpresaID"]))
-        except Exception:
-            pass
+        except Exception as exc:
+            raise HTTPException(
+                status_code=503,
+                detail=f"No fue posible verificar alcance de empresas en SQL ({type(exc).__name__})",
+            )
     return {
         "is_global": False,
         "empresas": empresas,
@@ -229,8 +236,9 @@ def _actor_can_access_target_user(
     has_actor_scope = bool(
         actor_scope["empresas"] or actor_scope["unidades"] or actor_scope["sucursales"]
     )
+    # P0-4 fail-closed: actor no-SUPERADMIN sin alcance explícito no puede ver usuarios de ninguna empresa.
     if not has_actor_scope:
-        return True
+        return False
     has_target_scope = bool(
         target_scope["empresas"] or target_scope["unidades"] or target_scope["sucursales"]
     )
@@ -267,6 +275,11 @@ async def listar_usuarios(
 
     actor_scope = _get_actor_scope(actor_id, current_user)
     if not actor_scope["is_global"]:
+        if not (actor_scope["empresas"] or actor_scope["unidades"] or actor_scope["sucursales"]):
+            raise HTTPException(
+                status_code=403,
+                detail="Aislamiento corporativo: actor sin alcance explícito de empresa/unidad/sucursal en SQL",
+            )
         if empresa_id is not None and actor_scope["empresas"] and int(empresa_id) not in actor_scope["empresas"]:
             raise HTTPException(
                 status_code=403,
@@ -306,7 +319,7 @@ async def listar_usuarios(
         empresa_id is not None or unidad_negocio_id is not None or sucursal_id is not None
     )
 
-    if not has_actor_scope and not has_explicit_filter:
+    if actor_scope["is_global"] and not has_explicit_filter:
         return rows
 
     filtered: List[Dict[str, Any]] = []

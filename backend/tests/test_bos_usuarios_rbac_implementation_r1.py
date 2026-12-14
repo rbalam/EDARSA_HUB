@@ -364,7 +364,13 @@ async def test_rbac_context_routes_enforce_permissions_and_isolation(monkeypatch
     monkeypatch.setattr(
         rc_routes,
         "_fetch_one",
-        lambda sql, params=(): {"UsuarioID": 50, "Activo": 1} if "Usuario_Catalogo" in sql else None,
+        lambda sql, params=(): (
+            {"Permitido": 1}
+            if "Usuario_PermisosRolModulo" in sql
+            else {"UsuarioID": 50, "Activo": 1}
+            if "Usuario_Catalogo" in sql
+            else None
+        ),
     )
     monkeypatch.setattr(rc_routes, "_fetch_all", scoped_admin_fetch_all)
 
@@ -433,6 +439,11 @@ async def test_sistema_users_sql_enforces_rbac_and_scope(monkeypatch):
                 return [{"UsuarioRolContextoID": 2, "UsuarioID": 22, "RolID": 3, "CodigoRol": "OPERADOR", "NombreRol": "Operador", "EmpresaID": 2, "UnidadNegocioID": "UN2", "SucursalID": 2, "EsRolPrimario": 1, "Activo": 1}]
         return []
 
+    monkeypatch.setattr(
+        su_routes,
+        "_fetch_one",
+        lambda sql, params=(): {"Permitido": 1} if "Usuario_PermisosRolModulo" in sql else None,
+    )
     monkeypatch.setattr(su_routes, "_fetch_all", fake_fetch_all)
 
     users = await su_routes.listar_usuarios(

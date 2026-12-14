@@ -67,7 +67,8 @@ def _actor_has_sql_permission(
     current_user: Dict[str, Any],
     permission_codes: Tuple[str, ...],
 ) -> bool:
-    if _is_actor_superadmin(actor_id, current_user) or es_admin(current_user):
+    # P0-3: Solo SUPERADMIN conserva autoridad global; ADMIN requiere permiso explícito activo en SQL.
+    if _is_actor_superadmin(actor_id, current_user):
         return True
     if actor_id is None or not permission_codes:
         return False
@@ -142,8 +143,11 @@ def _get_actor_scope(actor_id: Optional[int], current_user: Dict[str, Any]) -> D
                     unidades.add(str(r["UnidadNegocioID"]).strip().upper())
                 if r.get("SucursalID") is not None:
                     sucursales.add(int(r["SucursalID"]))
-        except Exception:
-            pass
+        except Exception as exc:
+            raise HTTPException(
+                status_code=503,
+                detail=f"No fue posible verificar alcance contextual del actor en SQL ({type(exc).__name__})",
+            )
         try:
             emp_rows = _fetch_all(
                 """
@@ -156,8 +160,11 @@ def _get_actor_scope(actor_id: Optional[int], current_user: Dict[str, Any]) -> D
             for r in emp_rows or []:
                 if r.get("EmpresaID") is not None:
                     empresas.add(int(r["EmpresaID"]))
-        except Exception:
-            pass
+        except Exception as exc:
+            raise HTTPException(
+                status_code=503,
+                detail=f"No fue posible verificar empresas asignadas del actor en SQL ({type(exc).__name__})",
+            )
     return {
         "is_global": False,
         "empresas": empresas,
@@ -210,6 +217,72 @@ def _assert_scope_isolation(
     return scope
 
 
+def _get_actor_max_role_level(actor_id: Optional[int]) -> int:
+    if actor_id is None:
+        return 0
+    row = _fetch_one(
+        """
+        SELECT MAX(ISNULL(r.NivelJerarquia, 0)) AS MaxNivel
+        FROM (
+            SELECT RolID FROM dbo.Usuario_RolesAsignacion WHERE UsuarioID = %s AND ISNULL(Activo, 1) = 1
+            UNION
+            SELECT RolID FROM dbo.Usuario_RolesContexto WHERE UsuarioID = %s AND ISNULL(Activo, 1) = 1
+        ) roles_u
+        INNER JOIN dbo.Usuario_Roles r ON r.RolID = roles_u.RolID AND ISNULL(r.Activo, 1) = 1
+        """,
+        (actor_id, actor_id),
+    )
+    try:
+        return int((row or {}).get("MaxNivel") or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def _assert_role_assignment_allowed(
+    actor_id: Optional[int],
+    current_user: Dict[str, Any],
+    target_usuario_id: int,
+    rol_id: Any,
+) -> None:
+    """P0-2: Impide escalamiento ADMIN->SUPERADMIN, roles de mayor jerarquía y auto-escalamiento."""
+    if _is_actor_superadmin(actor_id, current_user):
+        return
+    if actor_id is not None and int(actor_id) == int(target_usuario_id):
+        raise HTTPException(
+            status_code=403,
+            detail="Prohibido auto-asignar o modificar roles contextuales propios",
+        )
+    if _is_actor_superadmin(target_usuario_id, {}):
+        raise HTTPException(
+            status_code=403,
+            detail="Solo SUPERADMIN puede modificar roles contextuales de un SUPERADMIN",
+        )
+    role_row = _fetch_one(
+        """
+        SELECT TOP 1 RolID, CodigoRol, NombreRol, ISNULL(NivelJerarquia, 0) AS NivelJerarquia, ISNULL(Activo, 1) AS Activo
+        FROM dbo.Usuario_Roles
+        WHERE RolID = %s
+        """,
+        (rol_id,),
+    )
+    if not role_row or not bool(role_row.get("Activo", 1)):
+        raise HTTPException(status_code=400, detail="Rol objetivo inexistente o inactivo")
+    code = str(role_row.get("CodigoRol") or "").strip().upper()
+    name = str(role_row.get("NombreRol") or "").strip().upper()
+    level = int(role_row.get("NivelJerarquia") or 0)
+    if code in ("SUPERADMIN", "SUPERADMINISTRADOR") or name in ("SUPERADMIN", "SUPERADMINISTRADOR") or level >= 100:
+        raise HTTPException(
+            status_code=403,
+            detail="Escalamiento bloqueado: solo SUPERADMIN puede asignar rol SUPERADMIN",
+        )
+    actor_level = _get_actor_max_role_level(actor_id)
+    if actor_level > 0 and level > actor_level:
+        raise HTTPException(
+            status_code=403,
+            detail="Escalamiento bloqueado: no puede asignar un rol con jerarquía superior a la propia",
+        )
+
+
 def _ensure_target_user_active(usuario_id: int) -> bool:
     row = _fetch_one(
         """
@@ -252,6 +325,7 @@ async def listar_roles_contexto_usuario(
         empresa_id=empresa_id,
         unidad_negocio_id=unidad_negocio_id,
         sucursal_id=sucursal_id,
+        require_explicit_scope_for_non_global=not is_self,
     )
 
     if not _ensure_target_user_active(usuario_id):
@@ -328,7 +402,7 @@ async def crear_rol_contexto_usuario(
     unidad_negocio_id = body.get("unidad_negocio_id")
     sucursal_id = body.get("sucursal_id")
 
-    _assert_scope_isolation(
+    scope = _assert_scope_isolation(
         actor_id,
         current_user,
         empresa_id=empresa_id,
@@ -336,6 +410,12 @@ async def crear_rol_contexto_usuario(
         sucursal_id=sucursal_id,
         require_explicit_scope_for_non_global=True,
     )
+    if not scope["is_global"] and empresa_id is None:
+        raise HTTPException(
+            status_code=403,
+            detail="Aislamiento corporativo: actor no-SUPERADMIN debe especificar empresa_id dentro de su alcance",
+        )
+    _assert_role_assignment_allowed(actor_id, current_user, usuario_id, rol_id)
 
     if not _ensure_target_user_active(usuario_id):
         raise HTTPException(
@@ -400,7 +480,7 @@ async def actualizar_rol_contexto(
     unidad_negocio_id = body.get("unidad_negocio_id")
     sucursal_id = body.get("sucursal_id")
 
-    _assert_scope_isolation(
+    scope = _assert_scope_isolation(
         actor_id,
         current_user,
         empresa_id=empresa_id,
@@ -408,6 +488,32 @@ async def actualizar_rol_contexto(
         sucursal_id=sucursal_id,
         require_explicit_scope_for_non_global=True,
     )
+    if not scope["is_global"] and empresa_id is None:
+        raise HTTPException(
+            status_code=403,
+            detail="Aislamiento corporativo: actor no-SUPERADMIN debe especificar empresa_id dentro de su alcance",
+        )
+
+    existing = _fetch_one(
+        """
+        SELECT TOP 1 UsuarioRolContextoID, UsuarioID, EmpresaID, UnidadNegocioID, SucursalID
+        FROM dbo.Usuario_RolesContexto
+        WHERE UsuarioRolContextoID = %s
+        """,
+        (usuario_rol_contexto_id,),
+    )
+    if not existing:
+        raise HTTPException(status_code=404, detail="Asignación contextual no encontrada")
+
+    if not scope["is_global"]:
+        existing_emp = existing.get("EmpresaID")
+        if existing_emp is None or int(existing_emp) not in scope["empresas"]:
+            raise HTTPException(
+                status_code=403,
+                detail="Aislamiento corporativo: asignación contextual fuera de las empresas del solicitante",
+            )
+
+    _assert_role_assignment_allowed(actor_id, current_user, int(existing["UsuarioID"]), body.get("rol_id"))
 
     with get_sql_connection() as conn:
         cur = conn.cursor()
@@ -475,6 +581,7 @@ async def obtener_permisos_efectivos_usuario(
         empresa_id=empresa_id,
         unidad_negocio_id=unidad_negocio_id,
         sucursal_id=sucursal_id,
+        require_explicit_scope_for_non_global=not is_self,
     )
 
     if not _ensure_target_user_active(usuario_id):
