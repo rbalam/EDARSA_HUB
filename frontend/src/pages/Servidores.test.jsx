@@ -488,13 +488,73 @@ describe('HERMETIC_SIMULATED_UNIT — servidoresUtils (sin SQL)', () => {
     expect(executor.canExecute).toBe(true);
     expect(executor.canEdit).toBe(false);
 
-    const superadmin = resolveServidoresPermissions({ permissions_flat: [], roles: [{ codigo: 'SUPERADMIN', nivel_jerarquia: 100 }] }, false);
-    expect(superadmin.isSuperAdmin).toBe(true);
-    expect(superadmin.canView).toBe(true);
-    expect(superadmin.canCreate).toBe(true);
-    expect(superadmin.canEdit).toBe(true);
-    expect(superadmin.canDelete).toBe(true);
-    expect(superadmin.canExecute).toBe(true);
+    // SUPERADMIN SQL sin SERVIDORES_EJECUTAR en SQL (estado real actual): nunca inventa canExecute
+    const superadminWithoutExecute = resolveServidoresPermissions(
+      {
+        identity_resolved: true,
+        permissions_flat: ['SERVIDORES_VER', 'SERVIDORES_CREAR', 'SERVIDORES_EDITAR', 'SERVIDORES_ELIMINAR'],
+        roles: [{ codigo: 'SUPERADMIN', nivel_jerarquia: 100 }],
+      },
+      false
+    );
+    expect(superadminWithoutExecute.isSuperAdmin).toBe(true);
+    expect(superadminWithoutExecute.canView).toBe(true);
+    expect(superadminWithoutExecute.canCreate).toBe(true);
+    expect(superadminWithoutExecute.canEdit).toBe(true);
+    expect(superadminWithoutExecute.canDelete).toBe(true);
+    expect(superadminWithoutExecute.canExecute).toBe(false);
+
+    // SUPERADMIN SQL con permissions_flat vacio falla cerrado: frontend no fabrica permisos ausentes en SQL
+    const superadminEmpty = resolveServidoresPermissions(
+      { identity_resolved: true, permissions_flat: [], roles: [{ codigo: 'SUPERADMIN', nivel_jerarquia: 100 }] },
+      false
+    );
+    expect(superadminEmpty.isSuperAdmin).toBe(true);
+    expect(superadminEmpty.canView).toBe(false);
+    expect(superadminEmpty.canCreate).toBe(false);
+    expect(superadminEmpty.canEdit).toBe(false);
+    expect(superadminEmpty.canDelete).toBe(false);
+    expect(superadminEmpty.canExecute).toBe(false);
+
+    // SUPERADMIN SQL CON SERVIDORES_EJECUTAR efectivo en SQL si habilita canExecute
+    const superadminWithExecute = resolveServidoresPermissions(
+      {
+        identity_resolved: true,
+        permissions_flat: ['SERVIDORES_VER', 'SERVIDORES_CREAR', 'SERVIDORES_EDITAR', 'SERVIDORES_ELIMINAR', 'SERVIDORES_EJECUTAR'],
+        roles: [{ codigo: 'SUPERADMIN', nivel_jerarquia: 100 }],
+      },
+      false
+    );
+    expect(superadminWithExecute.isSuperAdmin).toBe(true);
+    expect(superadminWithExecute.canExecute).toBe(true);
+
+    // Rol suplantado con nivel_jerarquia=100 o etiqueta visual sin codigo SQL SUPERADMIN falla cerrado
+    const spoofedHighLevel = resolveServidoresPermissions(
+      {
+        identity_resolved: true,
+        role_legacy: 'SuperAdministrador',
+        nivel_jerarquia: 100,
+        permissions_flat: [],
+        roles: [{ nombre: 'SuperAdministrador', nivel_jerarquia: 100 }],
+      },
+      false
+    );
+    expect(spoofedHighLevel.isSuperAdmin).toBe(false);
+    expect(spoofedHighLevel.canView).toBe(false);
+    expect(spoofedHighLevel.canExecute).toBe(false);
+
+    // identity_resolved=false falla cerrado incluso si el payload trae SUPERADMIN + SERVIDORES_EJECUTAR
+    const unresolvedIdentity = resolveServidoresPermissions(
+      {
+        identity_resolved: false,
+        permissions_flat: ['SERVIDORES_VER', 'SERVIDORES_EJECUTAR'],
+        roles: [{ codigo: 'SUPERADMIN', nivel_jerarquia: 100 }],
+      },
+      false
+    );
+    expect(unresolvedIdentity.isSuperAdmin).toBe(false);
+    expect(unresolvedIdentity.canView).toBe(false);
+    expect(unresolvedIdentity.canExecute).toBe(false);
   });
 
   test('identifica conexiones CORE protegidas correctamente', () => {
@@ -765,9 +825,13 @@ describe('HERMETIC_SIMULATED_UI — <Servidores /> RBAC, CORE, filtros, estados 
     confirmSpy.mockRestore();
   });
 
-  test('SUPERADMIN identifica conexiones CORE protegidas, bloquea edición/borrado y prueba vía /admin/core-connections/{id}/test', async () => {
+  test('SUPERADMIN con SERVIDORES_EJECUTAR identifica conexiones CORE protegidas, bloquea edición/borrado y prueba vía /admin/core-connections/{id}/test', async () => {
     setupHermeticApi({
-      permissionsPayload: { permissions_flat: [], roles: [{ codigo: 'SUPERADMIN', nivel_jerarquia: 100 }] },
+      permissionsPayload: {
+        identity_resolved: true,
+        permissions_flat: ['SERVIDORES_VER', 'SERVIDORES_CREAR', 'SERVIDORES_EDITAR', 'SERVIDORES_ELIMINAR', 'SERVIDORES_EJECUTAR'],
+        roles: [{ codigo: 'SUPERADMIN', nivel_jerarquia: 100 }],
+      },
       connections: SAMPLE_CONNECTIONS,
     });
 
@@ -787,7 +851,7 @@ describe('HERMETIC_SIMULATED_UI — <Servidores /> RBAC, CORE, filtros, estados 
     expect(coreCard.querySelector('[data-testid="toggle-active-server-srv-core-1"]')).toBeNull();
     expect(coreCard.querySelector('[data-testid="toggle-visible-server-srv-core-1"]')).toBeNull();
 
-    // Prueba CORE usa endpoint canónico POST /admin/core-connections/{id}/test
+    // Prueba CORE usa endpoint canónico POST /admin/core-connections/{id}/test cuando SERVIDORES_EJECUTAR está concedido
     const corePingBtn = coreCard.querySelector('[data-testid="ping-server-btn-srv-core-1"]');
     expect(corePingBtn).not.toBeNull();
     await act(async () => {
@@ -796,6 +860,41 @@ describe('HERMETIC_SIMULATED_UI — <Servidores /> RBAC, CORE, filtros, estados 
     await flushPromises();
 
     expect(mockPost).toHaveBeenCalledWith('/admin/core-connections/srv-core-1/test');
+  });
+
+  test('SUPERADMIN sin SERVIDORES_EJECUTAR efectivo mantiene oculto Probar conexión en tarjetas, lista y modales (fail-closed coherente con backend 403)', async () => {
+    setupHermeticApi({
+      permissionsPayload: {
+        identity_resolved: true,
+        permissions_flat: ['SERVIDORES_VER', 'SERVIDORES_CREAR', 'SERVIDORES_EDITAR', 'SERVIDORES_ELIMINAR'],
+        roles: [{ codigo: 'SUPERADMIN', nivel_jerarquia: 100 }],
+      },
+      connections: SAMPLE_CONNECTIONS,
+    });
+
+    await act(async () => {
+      root.render(<Servidores />);
+    });
+    await flushPromises();
+
+    // Inventario y administración CRUD sí visibles (porque SERVIDORES_VER/CREAR/EDITAR/ELIMINAR están en SQL)
+    expect(container.querySelector('[data-testid="server-card"]')).not.toBeNull();
+    expect(container.querySelector('[data-testid="core-server-card"]')).not.toBeNull();
+    expect(container.querySelector('[data-testid="add-server-button"]')).not.toBeNull();
+
+    // Botones de prueba de conexión ocultos fail-closed porque SERVIDORES_EJECUTAR NO está en permissions_flat
+    expect(container.querySelector('[data-testid="ping-server-btn-srv-sql-1"]')).toBeNull();
+    expect(container.querySelector('[data-testid="ping-server-btn-srv-core-1"]')).toBeNull();
+    expect(container.querySelector('[data-testid="ping-all-servers-btn"]')).toBeNull();
+    expect(container.textContent).not.toContain('Probar conexión');
+
+    // Abrir modal de alta SQL: botón Probar conexión NO aparece sin SERVIDORES_EJECUTAR
+    await act(async () => {
+      container.querySelector('[data-testid="add-server-button"]').click();
+    });
+    await flushPromises();
+    expect(document.body.querySelector('[data-testid="test-sql-draft-button"]')).toBeNull();
+    expect(document.body.querySelector('[data-testid="submit-server-button"]')).not.toBeNull();
   });
 
   test('muestra estado de error con Reintentar sin exponer secretos cuando falla la carga', async () => {

@@ -17,36 +17,19 @@ const normalizeRbacCode = (value) => (
     .replace(/[^A-Z0-9_]/g, '')
 );
 
-const extractRoleLevel = (effectivePermissions) => {
-  if (!effectivePermissions || typeof effectivePermissions !== 'object') {
-    return 0;
-  }
-  const directLevel = Number(
-    effectivePermissions.nivel_jerarquia
-    ?? effectivePermissions.role_level
-    ?? effectivePermissions.nivel
-    ?? 0
-  );
-  if (Number.isFinite(directLevel) && directLevel > 0) {
-    return directLevel;
-  }
-  const roles = Array.isArray(effectivePermissions.roles) ? effectivePermissions.roles : [];
-  let maxLevel = 0;
-  for (const role of roles) {
-    if (role && typeof role === 'object') {
-      const level = Number(role.nivel_jerarquia ?? role.nivel ?? role.level ?? 0);
-      if (Number.isFinite(level) && level > maxLevel) {
-        maxLevel = level;
-      }
-    }
-  }
-  return maxLevel;
-};
-
 /**
- * Resuelve permisos efectivos de forma fail-closed.
- * Mientras loading=true o si falta respuesta del backend, todas las capacidades
- * devuelven false para evitar habilitar acciones no autorizadas.
+ * Resuelve permisos efectivos de forma fail-closed y autoritativa desde backend.
+ * Mientras loading=true, si falta respuesta del backend o identity_resolved===false,
+ * todas las capacidades devuelven false para evitar habilitar acciones no autorizadas.
+ *
+ * REGLA CRITICA (coherencia SQL -> Backend -> Frontend):
+ * - Backend (/auth/me/effective-permissions) ya calcula el conjunto efectivo SQL
+ *   (incluyendo supremum de SUPERADMIN sobre permisos existentes en Usuario_PermisosRolModulo
+ *   y respetando denegaciones explicitas).
+ * - Frontend NUNCA inventa permisos ausentes en permissions_flat (en especial
+ *   SERVIDORES_EJECUTAR para Probar conexion), ni siquiera para SUPERADMIN.
+ * - isSuperAdmin exige codigo canonico SQL 'SUPERADMIN' (nunca etiqueta visual
+ *   ni nivel_jerarquia aislado sin codigo canonico) y solo restringe controles CORE.
  */
 export const resolveServidoresPermissions = (effectivePermissions, loading = false) => {
   if (
@@ -82,7 +65,7 @@ export const resolveServidoresPermissions = (effectivePermissions, loading = fal
   const codeSet = new Set(rawCodes.map(normalizeRbacCode).filter(Boolean));
 
   const rawRoles = Array.isArray(effectivePermissions.roles) ? effectivePermissions.roles : [];
-  // Solo usar códigos canónicos de rol devueltos por SQL RBAC (nunca texto legacy de pantalla).
+  // Solo usar códigos canónicos de rol devueltos por SQL RBAC (nunca texto legacy ni nombre de pantalla).
   const roleSet = new Set(
     rawRoles
       .map((role) => (
@@ -94,21 +77,19 @@ export const resolveServidoresPermissions = (effectivePermissions, loading = fal
       .filter(Boolean)
   );
 
-  const isSuperAdmin = (
-    roleSet.has('SUPERADMIN')
-    || extractRoleLevel(effectivePermissions) >= 100
-  );
+  const isSuperAdmin = roleSet.has('SUPERADMIN');
 
-  const has = (code) => isSuperAdmin || codeSet.has(normalizeRbacCode(code));
+  // Autorización estrictamente basada en permisos efectivos resueltos por backend SQL.
+  const has = (code) => codeSet.has(normalizeRbacCode(code));
 
   const canCreate = has('SERVIDORES_CREAR');
   const canEdit = has('SERVIDORES_EDITAR');
   const canDelete = has('SERVIDORES_ELIMINAR');
   const canExecute = has('SERVIDORES_EJECUTAR');
   // Backend exige SERVIDORES_VER en inventario (/integrations-center/connections, /servers, /api-connections).
-  // Mantener coherencia fail-closed: sin SERVIDORES_VER (ni SUPERADMIN SQL), no se habilita lectura del inventario.
+  // Mantener coherencia fail-closed: sin SERVIDORES_VER efectivo desde SQL, no se habilita lectura del inventario.
   const canView = has('SERVIDORES_VER');
-  const canViewAuditLog = isSuperAdmin || has('SERVIDORES_VER') || has('SISTEMA_RBAC_BITACORA_VER');
+  const canViewAuditLog = has('SERVIDORES_VER') || has('SISTEMA_RBAC_BITACORA_VER');
   const isReadOnly = canView && !canCreate && !canEdit && !canDelete && !canExecute;
 
   return {
