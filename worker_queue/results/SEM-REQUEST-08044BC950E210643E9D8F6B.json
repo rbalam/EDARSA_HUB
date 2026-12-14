@@ -1,0 +1,760 @@
+{
+  "base_sha": "0ce6eeccbb97de218608af40192758eb8282e2a5",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-14T21:53:24Z",
+  "execution_base_sha": "0ce6eeccbb97de218608af40192758eb8282e2a5",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-08044BC950E210643E9D8F6B",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-14T21:53:30Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "3b5f509b7c252c298df030459bfd4aea1265dfc28d33ed30d8c00ba770791de5",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "almacenes",
+              "corporativo",
+              "error",
+              "grupo",
+              "guardar",
+              "permisos",
+              "sucursales",
+              "superadmin"
+            ],
+            "path": "frontend/src/pages/Usuarios.js",
+            "rbac_contracts": [
+              "Sistema_RBAC"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "3b5f509b7c252c298df030459bfd4aea1265dfc28d33ed30d8c00ba770791de5",
+            "size_bytes": 163413,
+            "symbols": [],
+            "tables_referenced": [
+              "Usuario_EmpresasAsignacion"
+            ]
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "99b8b6d120ad02f0b81c03c5c96632cedd26492c1b0d28aed1218ef3581f3f33",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "error"
+            ],
+            "path": "frontend/src/components/BarraLateral.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "99b8b6d120ad02f0b81c03c5c96632cedd26492c1b0d28aed1218ef3581f3f33",
+            "size_bytes": 6532,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "3150f87752c4b7052e956b62a1ee9226a56e7c2655098742b46c5e4ef979d6f0",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "error",
+              "sucursales"
+            ],
+            "path": "frontend/src/components/GestionSolicitudesCatalogo.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "3150f87752c4b7052e956b62a1ee9226a56e7c2655098742b46c5e4ef979d6f0",
+            "size_bytes": 16288,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "1fb4f97dcb78a0c6447e4956b816b201c697a6fc5fff86db5f1c1c2e2284b2e1",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "error",
+              "sucursales"
+            ],
+            "path": "frontend/src/components/ModalSolicitudCatalogo.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "1fb4f97dcb78a0c6447e4956b816b201c697a6fc5fff86db5f1c1c2e2284b2e1",
+            "size_bytes": 10123,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "434e0e2e481da0de58160ed535f3bb6d4a31b6706bf3d3e52a56e5ef487a6a18",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "corporativo",
+              "error",
+              "guardar",
+              "sucursales"
+            ],
+            "path": "frontend/src/components/PropinasTPV.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "434e0e2e481da0de58160ed535f3bb6d4a31b6706bf3d3e52a56e5ef487a6a18",
+            "size_bytes": 18924,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "2e41868bca4d611e56cc18376fc786b98368b51fea49efe58c142d1588b6b88a",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "error",
+              "grupo",
+              "guardar"
+            ],
+            "path": "frontend/src/components/QueryConfigWizard.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "2e41868bca4d611e56cc18376fc786b98368b51fea49efe58c142d1588b6b88a",
+            "size_bytes": 21750,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "3452f8f3d282bb38386fa2725eb139bd03fce0976fb5657cf9836654c829c43b",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "error",
+              "permisos"
+            ],
+            "path": "frontend/src/components/RdpImportPreview.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "3452f8f3d282bb38386fa2725eb139bd03fce0976fb5657cf9836654c829c43b",
+            "size_bytes": 5498,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "e35c5b5c079f38abf2afa68ba5bdf64d877922ab10eb16acac14db85c460735c",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "error"
+            ],
+            "path": "frontend/src/components/SyncStatusIndicator.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "e35c5b5c079f38abf2afa68ba5bdf64d877922ab10eb16acac14db85c460735c",
+            "size_bytes": 4641,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "5fef05ea06d178e7206fada2bbbdea105ed7ebb35751aec887730e31411bdac9",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "error",
+              "guardar"
+            ],
+            "path": "frontend/src/components/TabOperativasCompras.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "5fef05ea06d178e7206fada2bbbdea105ed7ebb35751aec887730e31411bdac9",
+            "size_bytes": 25952,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "f0385dbc895b9a13d5d603079121232f46cb8f0f36c575b6ee85d3b8771b7793",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "guardar"
+            ],
+            "path": "frontend/src/components/TesoreriaCorteZ.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "f0385dbc895b9a13d5d603079121232f46cb8f0f36c575b6ee85d3b8771b7793",
+            "size_bytes": 13555,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "5a4091e4ac26e98ee0984b115c2317c7987c80ca5a536c4302d45010587d4fc1",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "error"
+            ],
+            "path": "frontend/src/components/UniversalQueryTester.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "5a4091e4ac26e98ee0984b115c2317c7987c80ca5a536c4302d45010587d4fc1",
+            "size_bytes": 42680,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "e7ec1b1e44c008fdfee8379d997872cde6d87d8618c787d50179a68815c74a3d",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "error",
+              "superadmin"
+            ],
+            "path": "frontend/src/components/admin/BitacoraRBAC.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "e7ec1b1e44c008fdfee8379d997872cde6d87d8618c787d50179a68815c74a3d",
+            "size_bytes": 3413,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "9d56fdf8562cc5e5202994cb471194d6dd261e467f85bf940857624aac248931",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "error",
+              "sucursales"
+            ],
+            "path": "frontend/src/components/admin/ComercialRangeResyncCard.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "9d56fdf8562cc5e5202994cb471194d6dd261e467f85bf940857624aac248931",
+            "size_bytes": 11078,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "090985805d97b56c46eb2aca7cce03b44b9a45745a87bfc83063174072b0f9f2",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "netpay"
+            ],
+            "matched_terms": [
+              "error",
+              "grupo"
+            ],
+            "path": "frontend/src/components/admin/ResyncPanel.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "090985805d97b56c46eb2aca7cce03b44b9a45745a87bfc83063174072b0f9f2",
+            "size_bytes": 35395,
+            "symbols": [],
+            "tables_referenced": [
+              "Sistema_Sync_Catalogo"
+            ]
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "27384ac7d639e0595dbe787dd5a0fbb045ec2252c17df9020037f50528801c2c",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "error",
+              "guardar",
+              "permisos"
+            ],
+            "path": "frontend/src/components/admin/RolesList.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "27384ac7d639e0595dbe787dd5a0fbb045ec2252c17df9020037f50528801c2c",
+            "size_bytes": 5946,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "fb0c6c9f7a6b52d3e2892270c31b75c753558a4a349cf1ac3cfa450c90d376a9",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "error",
+              "guardar"
+            ],
+            "path": "frontend/src/components/admin/ToastRobotPanel.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "fb0c6c9f7a6b52d3e2892270c31b75c753558a4a349cf1ac3cfa450c90d376a9",
+            "size_bytes": 15485,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "64ab9ab0365cc066c12af323b08efa89952d18e0fefdf48880f7147a57c4c1cf",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "error"
+            ],
+            "path": "frontend/src/components/admin/bitacora/useBitacoraRBACData.js",
+            "rbac_contracts": [
+              "Sistema_RBAC"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "64ab9ab0365cc066c12af323b08efa89952d18e0fefdf48880f7147a57c4c1cf",
+            "size_bytes": 4963,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "f968942ab76e1cef275db6144afbb14fa49ad03a4f0567f410b02e782d01dd39",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "permisos"
+            ],
+            "path": "frontend/src/components/auditorias/AuditoriasComponents.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "f968942ab76e1cef275db6144afbb14fa49ad03a4f0567f410b02e782d01dd39",
+            "size_bytes": 8431,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "552c5c20c6e9996fac5941c9c364264e1a1357e781f1ab5159f13ef16af6eae5",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "error"
+            ],
+            "path": "frontend/src/components/auditorias/useAuditoriasData.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "552c5c20c6e9996fac5941c9c364264e1a1357e781f1ab5159f13ef16af6eae5",
+            "size_bytes": 4119,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "29e3129a423197a98616d02fbdf9fa74728e81c41bd3edab6072d58f93d70f8a",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "guardar"
+            ],
+            "path": "frontend/src/components/catalogo-consultas/ConsultasComponents.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "29e3129a423197a98616d02fbdf9fa74728e81c41bd3edab6072d58f93d70f8a",
+            "size_bytes": 6165,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "8151a13676e91f213d0ec81f5c1bc4c162ef720f07840cbd7c9a2bda5aabdf5a",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "error",
+              "guardar"
+            ],
+            "path": "frontend/src/components/catalogo-consultas/useCatalogoConsultasData.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "8151a13676e91f213d0ec81f5c1bc4c162ef720f07840cbd7c9a2bda5aabdf5a",
+            "size_bytes": 13061,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "bdd86850a2cce66018ded6b1fe5c541eae1eb9fafd1119c040d2b97f3555a78e",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "error",
+              "guardar"
+            ],
+            "path": "frontend/src/components/catalogos/AuthorizationMatrixAdmin.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "bdd86850a2cce66018ded6b1fe5c541eae1eb9fafd1119c040d2b97f3555a78e",
+            "size_bytes": 21103,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "f8808260766157e49003d8d09585fd5804c9093469894873ab4740476fccffbe",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "error",
+              "guardar"
+            ],
+            "path": "frontend/src/components/catalogos/ConfiguracionOperativaUnidad.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "f8808260766157e49003d8d09585fd5804c9093469894873ab4740476fccffbe",
+            "size_bytes": 14473,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "6af1b502808772cb42d1c0e19b23304f204e4ddbfd22b0dbafadd45e6ace1d3c",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "error"
+            ],
+            "path": "frontend/src/components/centro-control/CentroControlComponents.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "6af1b502808772cb42d1c0e19b23304f204e4ddbfd22b0dbafadd45e6ace1d3c",
+            "size_bytes": 11579,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "b3a2b08b0f88c2986290a22233a9fa0504e3018134c8095a4b0d909596d41507",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "error"
+            ],
+            "path": "frontend/src/components/centro-control/DestinatariosManager.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "b3a2b08b0f88c2986290a22233a9fa0504e3018134c8095a4b0d909596d41507",
+            "size_bytes": 9381,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "871147e01f030a566061beb818a9bc69b15bcdc448c61081f40e82d75f1931a6",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "error"
+            ],
+            "path": "frontend/src/components/centro-control/useCentroControlData.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "871147e01f030a566061beb818a9bc69b15bcdc448c61081f40e82d75f1931a6",
+            "size_bytes": 4783,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "66db8eb08bdd5d5977fc8b86534afd4290d4cd6b1b5486d69595741cd46db260",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "error"
+            ],
+            "path": "frontend/src/components/centro-control/useWebSocketNotifications.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "66db8eb08bdd5d5977fc8b86534afd4290d4cd6b1b5486d69595741cd46db260",
+            "size_bytes": 5191,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "585b049dab7f2458e66e3d83069b16c1360648acd47b9496b2a7716312d3fba3",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "error"
+            ],
+            "path": "frontend/src/components/comercial/KpiDrilldownDialog.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "585b049dab7f2458e66e3d83069b16c1360648acd47b9496b2a7716312d3fba3",
+            "size_bytes": 21587,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "1165adea45a13c9919d7e082d4a19eca23fefe4c80780b8135981398e27facfe",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "error"
+            ],
+            "path": "frontend/src/components/comercial/TicketVentaModal.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "1165adea45a13c9919d7e082d4a19eca23fefe4c80780b8135981398e27facfe",
+            "size_bytes": 11720,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "6c548652a219a46cb73d8aa7e4dded56b26a4ae2ee825198d65088eb7d175e78",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "error"
+            ],
+            "path": "frontend/src/components/comercial/analytics/CanonicalTicketDrilldown.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "6c548652a219a46cb73d8aa7e4dded56b26a4ae2ee825198d65088eb7d175e78",
+            "size_bytes": 17268,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "d95abe2045fb444303acdfd5973e4f659c63a1911708552b3ce2920ccf84f669",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "error"
+            ],
+            "path": "frontend/src/components/comercial/temporal/CommercialTemporalSelector.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "d95abe2045fb444303acdfd5973e4f659c63a1911708552b3ce2920ccf84f669",
+            "size_bytes": 41782,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "1bab46ab5e1a894068cced38c8e103407e264e08ee710c7a6bd4123e4ab4f111",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "error"
+            ],
+            "path": "frontend/src/components/comercial/temporal/commercialTemporalApi.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "1bab46ab5e1a894068cced38c8e103407e264e08ee710c7a6bd4123e4ab4f111",
+            "size_bytes": 2079,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "887535ea164a0f62c613a989976e7df7f11d348e3601b8a18cd5e1c0beda59db",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "error"
+            ],
+            "path": "frontend/src/components/comercial/temporal/commercialTemporalContract.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "887535ea164a0f62c613a989976e7df7f11d348e3601b8a18cd5e1c0beda59db",
+            "size_bytes": 9527,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "ef2e358cf35fa8e0777597ca6e3535f7eec1a381a210f3872d4a569d64feac8b",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "error"
+            ],
+            "path": "frontend/src/components/comercial/temporal/index.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "ef2e358cf35fa8e0777597ca6e3535f7eec1a381a210f3872d4a569d64feac8b",
+            "size_bytes": 792,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "8b81a0b88260a6f9ed25badcb46741ff49e5944c30ce6b19a3cc85b1b2347f1d",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "error"
+            ],
+            "path": "frontend/src/components/comercial/temporal/useCommercialTemporalSelection.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "8b81a0b88260a6f9ed25badcb46741ff49e5944c30ce6b19a3cc85b1b2347f1d",
+            "size_bytes": 3776,
+            "symbols": [],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "0ce6eeccbb97de218608af40192758eb8282e2a5",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 35,
+          "scanned_files": 45,
+          "skipped_sensitive": 0
+        },
+        "truncated": true
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-14T21:53:23Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
