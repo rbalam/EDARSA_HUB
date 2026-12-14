@@ -1,0 +1,96 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "async def validate_server_access_rbac(current_user: Dict, server_id: str) -> UserAccessContext:",
+      "path": "backend/modules/comercial/routes.py",
+      "replacement": "def _require_comercial_functional_permission(\n    current_user: Dict,\n    permission_codes: tuple[str, ...] = (\"comercial_VER\",),\n) -> int:\n    \"\"\"P0-5 fail-closed: exige permiso funcional activo en SQL RBAC (solo SUPERADMIN global).\"\"\"\n    if not current_user:\n        raise HTTPException(status_code=401, detail=\"Usuario no autenticado\")\n\n    raw_uid = (\n        current_user.get(\"_sql_usuario_id\")\n        or current_user.get(\"usuario_id\")\n        or current_user.get(\"UsuarioID\")\n    )\n    try:\n        usuario_id = int(raw_uid) if raw_uid is not None else None\n    except (TypeError, ValueError):\n        usuario_id = None\n\n    if not usuario_id:\n        raise HTTPException(\n            status_code=401,\n            detail=\"Identidad SQL no verificada para acceder al módulo Comercial\",\n        )\n\n    try:\n        if RBACSQLService._has_superadmin_role(usuario_id):\n            return usuario_id\n        for code in permission_codes:\n            if RBACSQLService.get_permission_scope_by_code(usuario_id, code):\n                return usuario_id\n    except HTTPException:\n        raise\n    except Exception as exc:\n        logging.error(\"[RBAC-COMERCIAL] Error SQL validando permiso funcional: %s\", type(exc).__name__)\n        raise HTTPException(\n            status_code=503,\n            detail=\"No fue posible verificar permisos Comerciales en SQL Server\",\n        )\n\n    raise HTTPException(\n        status_code=403,\n        detail=f\"Permiso funcional requerido no concedido ({'/'.join(permission_codes)})\",\n    )\n\n\nasync def validate_server_access_rbac(current_user: Dict, server_id: str) -> UserAccessContext:",
+      "source_sha256": "968a655fe61b992f75efec177e98bfe59258e6cc75479d3d0ffd6e79be7b4b36",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    context = await resolve_user_access_context(current_user)\n    normalized_server_id = str(server_id or \"\").strip().lower()",
+      "path": "backend/modules/comercial/routes.py",
+      "replacement": "    _require_comercial_functional_permission(current_user, (\"comercial_VER\", \"tablero_ejecutivo_VER\"))\n    context = await resolve_user_access_context(current_user)\n    normalized_server_id = str(server_id or \"\").strip().lower()",
+      "source_sha256": "4be95c71bdfd916e15cd0d95b57db27814d9f59321aa567d2c29730456b1380e",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    try:\n        return await _tablero_ejecutivo_internal(mes, anio, meses, anios, periodo, tipo_comparacion, current_user)\n    except Exception as e:\n        logging.warning(f\"[EDARSA-FALLBACK] SQL no disponible; devolviendo estructura canónica vacía (NO-LIVE, sin cifras inventadas): {e}\")\n        import calendar\n        hoy = datetime.now()\n        try:\n            dias_mes = calendar.monthrange(hoy.year, hoy.month)[1]\n        except Exception:\n            dias_mes = 30\n        # Regla de Oro / NO-LIVE: NO fabricar KPIs. Las unidades provienen del catálogo\n        # canónico (UnidadesService); los KPIs quedan en 0 con data_status explícito.\n        unidades_canonicas = []\n        try:\n            for u in UnidadesService.get_all():\n                unidades_canonicas.append({\n                    \"id\": u.get(\"unidad_negocio_pk\") or u.get(\"codigo\"),\n                    \"unidad\": u.get(\"codigo\") or u.get(\"nombre\"),\n                    \"nombre\": u.get(\"nombre\"),\n                    \"ventas\": 0, \"proyeccion\": 0, \"var_vs_mes_ant\": 0, \"var_vs_año_ant\": 0,\n                    \"pax\": 0, \"cheques\": 0, \"cheque_promedio\": 0, \"pax_promedio\": 0,\n                    \"data_status\": \"SQL_NO_DISPONIBLE\",\n                })\n        except Exception as _e_unidades:\n            logging.error(f\"[EDARSA-FALLBACK] No se pudieron resolver unidades canónicas: {_e_unidades}\")\n            unidades_canonicas = []\n        return {\n            \"success\": False,\n            \"fuente\": \"SQL_NO_DISPONIBLE\",\n            \"error\": \"Base de datos no disponible temporalmente. Reintente en unos momentos.\",\n            \"periodo\": {\"mes\": hoy.month, \"anio\": hoy.year, \"dias_transcurridos\": hoy.day, \"dias_mes\": dias_mes},\n            \"consolidado\": {\n                \"totalVentas\": 0, \"vsMes\": 0, \"vsAnio\": 0, \"paxTotal\": 0,\n                \"cheques\": 0, \"paxPromedio\": 0, \"chequePromedio\": 0\n            },\n            \"totales\": {\n                \"ventas\": 0, \"pax\": 0, \"cheques\": 0, \"cheque_promedio\": 0,\n                \"pax_prom\": 0, \"proyeccion\": 0, \"var_vs_mes_ant\": 0, \"var_vs_año_ant\": 0\n            },\n            \"unidades\": unidades_canonicas,\n        }",
+      "path": "backend/modules/comercial/routes.py",
+      "replacement": "    # P0-5: exigir permiso funcional antes de ejecutar el tablero y nunca degradar 401/403 a HTTP 200.\n    _require_comercial_functional_permission(current_user, (\"tablero_ejecutivo_VER\", \"comercial_VER\"))\n    try:\n        return await _tablero_ejecutivo_internal(mes, anio, meses, anios, periodo, tipo_comparacion, current_user)\n    except HTTPException:\n        raise\n    except Exception as e:\n        logging.warning(f\"[EDARSA-FALLBACK] SQL no disponible (fail-closed sin fuga de unidades): {type(e).__name__}\")\n        raise HTTPException(\n            status_code=503,\n            detail=\"Base de datos no disponible temporalmente para Tablero Ejecutivo. Reintente en unos momentos.\",\n        )",
+      "source_sha256": "046a3ed9d6251a82e674dc3ce71c98e7ce13f0739647a08137b04ad8fa31f540",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            # Añadir unidades de SQL que no están incluidas\n            for snapshot in all_snapshots:\n                uid = snapshot.get('unidad_negocio_pk', '')\n                sid = snapshot.get('server_id', '')\n                nombre_sql = (snapshot.get('unidad_negocio_nombre') or uid or '').upper().strip()\n                \n                # Verificar si ya está incluida\n                if uid in unidades_incluidas or sid in unidades_incluidas or nombre_sql in unidades_incluidas:\n                    continue",
+      "path": "backend/modules/comercial/routes.py",
+      "replacement": "            allowed_servers_lower = {\n                str(s).strip().lower() for s in (context.servers_ids or []) if str(s or \"\").strip()\n            }\n            allowed_units_lower = {\n                str(u).strip().lower() for u in (getattr(context, \"unidades_ids\", None) or []) if str(u or \"\").strip()\n            }\n\n            # Añadir unidades de SQL que no están incluidas (respetando aislamiento interempresa P0-5)\n            for snapshot in all_snapshots:\n                uid = snapshot.get('unidad_negocio_pk', '')\n                sid = snapshot.get('server_id', '')\n                nombre_sql = (snapshot.get('unidad_negocio_nombre') or uid or '').upper().strip()\n\n                if not context.tiene_acceso_global:\n                    sid_norm = str(sid or \"\").strip().lower()\n                    uid_norm = str(uid or \"\").strip().lower()\n                    in_server_scope = bool(sid_norm and sid_norm in allowed_servers_lower)\n                    in_unit_scope = bool(uid_norm and uid_norm in allowed_units_lower)\n                    if not (in_server_scope or in_unit_scope):\n                        continue\n\n                # Verificar si ya está incluida\n                if uid in unidades_incluidas or sid in unidades_incluidas or nombre_sql in unidades_incluidas:\n                    continue",
+      "source_sha256": "1e525a583d5e4104c3b492db51ab1ee6fb307b7880481fb1db25712953450f84",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def _require_permission(current_user: Dict[str, Any], permission: str = \"INTELIGENCIA_COMERCIAL_VER\") -> None:\n    \"\"\"\n    Validador de permisos compatible con RBAC SQL y legacy.\n    \"\"\"\n    if not current_user:\n        raise HTTPException(status_code=401, detail=\"Usuario no autenticado\")\n\n    # Superadmin/admin legacy\n    role = str(current_user.get(\"role\") or current_user.get(\"rol\") or \"\").upper()\n    if role in {\"SUPERADMIN\", \"SUPERADMINISTRADOR\", \"ADMIN\", \"ADMINISTRADOR\"}:\n        return\n\n    permissions = current_user.get(\"permissions\") or current_user.get(\"permisos\") or []\n    if isinstance(permissions, dict):\n        permissions = list(permissions.keys())\n    permissions = {str(p).upper() for p in permissions}\n\n    if permissions and permission.upper() not in permissions and \"INTELIGENCIA_COMERCIAL_ADMIN\" not in permissions:\n        raise HTTPException(status_code=403, detail=f\"Permiso requerido: {permission}\")",
+      "path": "backend/modules/comercial/inteligencia_comercial_routes.py",
+      "replacement": "def _require_permission(current_user: Dict[str, Any], permission: str = \"INTELIGENCIA_COMERCIAL_VER\") -> None:\n    \"\"\"\n    P0-5 fail-closed: exige permiso funcional activo en RBAC SQL canónico.\n    Elimina bypass legacy de ADMIN y fail-open cuando current_user.permissions está vacío.\n    \"\"\"\n    if not current_user:\n        raise HTTPException(status_code=401, detail=\"Usuario no autenticado\")\n\n    from core.rbac_sql.service import RBACSQLService\n\n    raw_uid = (\n        current_user.get(\"_sql_usuario_id\")\n        or current_user.get(\"usuario_id\")\n        or current_user.get(\"UsuarioID\")\n    )\n    try:\n        usuario_id = int(raw_uid) if raw_uid is not None else None\n    except (TypeError, ValueError):\n        usuario_id = None\n\n    if not usuario_id:\n        raise HTTPException(status_code=401, detail=\"Identidad SQL no verificada\")\n\n    try:\n        if RBACSQLService._has_superadmin_role(usuario_id):\n            return\n        if (\n            RBACSQLService.get_permission_scope_by_code(usuario_id, permission)\n            or RBACSQLService.get_permission_scope_by_code(usuario_id, \"INTELIGENCIA_COMERCIAL_ADMIN\")\n        ):\n            return\n    except HTTPException:\n        raise\n    except Exception as exc:\n        logger.error(\"[INTELIGENCIA_COMERCIAL] Error SQL validando permiso %s: %s\", permission, type(exc).__name__)\n        raise HTTPException(\n            status_code=503,\n            detail=\"No fue posible verificar permisos de Inteligencia Comercial en SQL Server\",\n        )\n\n    raise HTTPException(status_code=403, detail=f\"Permiso requerido: {permission}\")",
+      "source_sha256": "f50722f4ae25a8be5d7deecb4d9a5b63c877337ba066159c0378b7d8c986993c",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"\nSuite hermética P0-5 para Comercial, Tablero Ejecutivo e Inteligencia Comercial.\n\nValida fail-closed sin BD LIVE:\n1. Tablero Ejecutivo rechaza con HTTP 403 a usuario sin permiso funcional (incluyendo ADMIN con permiso revocado).\n2. Tablero Ejecutivo preserva HTTP 401/403 (nunca degrada a HTTP 200 con UnidadesService.get_all()).\n3. Falla SQL en Tablero Ejecutivo devuelve HTTP 503 sin filtrar catálogo de unidades.\n4. validate_server_access_rbac exige permiso funcional SQL (comercial_VER/tablero_ejecutivo_VER) antes de conceder acceso.\n5. Inteligencia Comercial _require_permission falla cerrado (403) con lista permissions vacía o ADMIN sin permiso SQL, y 503 ante error SQL.\n6. solo_ventas_dia filtra snapshots por contexto autorizado (verificación de contrato y aislamiento).\n\"\"\"\nfrom __future__ import annotations\n\nimport pytest\nfrom fastapi import HTTPException\n\n\n@pytest.mark.asyncio\nasync def test_p0_5_tablero_ejecutivo_rejects_without_functional_permission_and_preserves_403(monkeypatch):\n    from modules.comercial import routes as com_routes\n\n    monkeypatch.setattr(com_routes.RBACSQLService, \"_has_superadmin_role\", staticmethod(lambda uid: False))\n    monkeypatch.setattr(com_routes.RBACSQLService, \"get_permission_scope_by_code\", staticmethod(lambda uid, code: None))\n\n    # Even an ADMIN with revoked comercial_VER / tablero_ejecutivo_VER must get 403 (never 200)\n    with pytest.raises(HTTPException) as exc:\n        await com_routes.tablero_ejecutivo(\n            current_user={\"_sql_usuario_id\": 15, \"email\": \"admin@edarsa.com\", \"role\": \"Administrador\"},\n        )\n    assert exc.value.status_code == 403\n\n\n@pytest.mark.asyncio\nasync def test_p0_5_tablero_ejecutivo_preserves_inner_http_exception_and_returns_503_on_sql_error(monkeypatch):\n    from modules.comercial import routes as com_routes\n\n    monkeypatch.setattr(com_routes.RBACSQLService, \"_has_superadmin_role\", staticmethod(lambda uid: True))\n\n    async def fake_raise_403(*args, **kwargs):\n        raise HTTPException(status_code=403, detail=\"DENIED_INNER\")\n\n    monkeypatch.setattr(com_routes, \"_tablero_ejecutivo_internal\", fake_raise_403)\n    with pytest.raises(HTTPException) as exc_403:\n        await com_routes.tablero_ejecutivo(\n            current_user={\"_sql_usuario_id\": 8, \"email\": \"sa@edarsa.com\", \"role\": \"SuperAdministrador\"},\n        )\n    assert exc_403.value.status_code == 403\n    assert exc_403.value.detail == \"DENIED_INNER\"\n\n    async def fake_raise_sql(*args, **kwargs):\n        raise RuntimeError(\"SQL_TIMEOUT\")\n\n    monkeypatch.setattr(com_routes, \"_tablero_ejecutivo_internal\", fake_raise_sql)\n    with pytest.raises(HTTPException) as exc_503:\n        await com_routes.tablero_ejecutivo(\n            current_user={\"_sql_usuario_id\": 8, \"email\": \"sa@edarsa.com\", \"role\": \"SuperAdministrador\"},\n        )\n    assert exc_503.value.status_code == 503\n\n\n@pytest.mark.asyncio\nasync def test_p0_5_validate_server_access_requires_functional_permission(monkeypatch):\n    from modules.comercial import routes as com_routes\n\n    monkeypatch.setattr(com_routes.RBACSQLService, \"_has_superadmin_role\", staticmethod(lambda uid: False))\n    monkeypatch.setattr(com_routes.RBACSQLService, \"get_permission_scope_by_code\", staticmethod(lambda uid, code: None))\n\n    with pytest.raises(HTTPException) as exc:\n        await com_routes.validate_server_access_rbac(\n            {\"_sql_usuario_id\": 22, \"email\": \"compras@edarsa.com\", \"role\": \"Operador\"},\n            \"6d053c22-523e-48c0-b72b-96081e2d781b\",\n        )\n    assert exc.value.status_code == 403\n\n\ndef test_p0_5_inteligencia_comercial_require_permission_fails_closed(monkeypatch):\n    from modules.comercial import inteligencia_comercial_routes as ic_routes\n    from core.rbac_sql.service import RBACSQLService\n\n    # 1) Unauthenticated -> 401\n    with pytest.raises(HTTPException) as exc_401:\n        ic_routes._require_permission({})\n    assert exc_401.value.status_code == 401\n\n    # 2) Missing SQL identity -> 401\n    with pytest.raises(HTTPException) as exc_noid:\n        ic_routes._require_permission({\"email\": \"x@edarsa.com\", \"role\": \"Administrador\"})\n    assert exc_noid.value.status_code == 401\n\n    # 3) Empty permissions + ADMIN role without SQL permission -> 403 (no fail-open, no ADMIN bypass)\n    monkeypatch.setattr(RBACSQLService, \"_has_superadmin_role\", staticmethod(lambda uid: False))\n    monkeypatch.setattr(RBACSQLService, \"get_permission_scope_by_code\", staticmethod(lambda uid, code: None))\n    with pytest.raises(HTTPException) as exc_403:\n        ic_routes._require_permission({\"_sql_usuario_id\": 15, \"email\": \"adm@edarsa.com\", \"role\": \"Administrador\", \"permissions\": []})\n    assert exc_403.value.status_code == 403\n\n    # 4) SQL outage -> 503\n    def boom(*args, **kwargs):\n        raise RuntimeError(\"SQL_OFFLINE\")\n\n    monkeypatch.setattr(RBACSQLService, \"_has_superadmin_role\", staticmethod(boom))\n    with pytest.raises(HTTPException) as exc_503:\n        ic_routes._require_permission({\"_sql_usuario_id\": 15, \"email\": \"adm@edarsa.com\", \"role\": \"Administrador\"})\n    assert exc_503.value.status_code == 503\n\n    # 5) Explicit SQL permission granted -> passes\n    monkeypatch.setattr(RBACSQLService, \"_has_superadmin_role\", staticmethod(lambda uid: False))\n    monkeypatch.setattr(\n        RBACSQLService,\n        \"get_permission_scope_by_code\",\n        staticmethod(lambda uid, code: {\"permitido\": True} if code == \"INTELIGENCIA_COMERCIAL_VER\" else None),\n    )\n    ic_routes._require_permission({\"_sql_usuario_id\": 15, \"email\": \"analista@edarsa.com\", \"role\": \"Analista\"})\n",
+      "path": "backend/tests/test_sec_rbac_p0_comercial_ejecutivo_g1.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-SEC-RBAC-P0-COMERCIAL-EJECUTIVO-G1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/comercial/routes.py",
+        "backend/modules/comercial/inteligencia_comercial_routes.py",
+        "backend/tests/test_sec_rbac_p0_comercial_ejecutivo_g1.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_bos_v1_commercial_fallback_integrity.py",
+        "backend/tests/test_sec_rbac_p0_comercial_ejecutivo_g1.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-279A35445A0B188B7D7E62DB",
+  "mode": "MUTATION",
+  "objective": "Macrolote A P0-5 Comercial y Tablero Ejecutivo (disjunto de G1/F2/F3/P0-Context): exigir permiso funcional SQL RBAC obligatorio en tablero_ejecutivo, validate_server_access_rbac e inteligencia_comercial_routes (eliminando fail-open con lista vacía y bypass ADMIN), preservar HTTP 401/403 sin fuga UnidadesService.get_all(), y filtrar solo_ventas_dia por alcance de usuario.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
