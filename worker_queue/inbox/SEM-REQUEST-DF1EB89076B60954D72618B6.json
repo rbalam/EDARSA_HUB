@@ -1,0 +1,59 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 55,
+        "paths": [
+          "backend/core/rbac/middleware.py",
+          "backend/core/rbac/routes.py",
+          "backend/core/security.py",
+          "backend/core/rbac_helper_sql.py",
+          "backend/core/user_access_context.py",
+          "backend/tests/test_rbac_p1_hardening_gates.py"
+        ],
+        "search_terms": [
+          "ADMIN",
+          "SUPERADMIN",
+          "exception",
+          "permission",
+          "scope",
+          "activo",
+          "token",
+          "JWT",
+          "bypass",
+          "Nivel",
+          "allow",
+          "deny",
+          "fail"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-DF1EB89076B60954D72618B6",
+  "mode": "READ_ONLY",
+  "objective": "Incremental post-P0 Core G1 independent READ_ONLY repository contract audit limited to previously untouched P0-Core G2 security routes and middleware. Audit backend/core/rbac/middleware.py, backend/core/rbac/routes.py, backend/core/security.py, backend/core/rbac_helper_sql.py, backend/core/user_access_context.py and related existing tests for SQL fail-closed, expired/inactive users, grant escalation ADMIN to SUPERADMIN, revoked permission, absent tenant/company/unit context, JWT bypass and safe compat with P0-Core G1. Return exact file hashes, owners and missing tests for a prospective G2 prepared minimal diff, no changes, no scripts, no SQL writes, no Production, no repeats of earlier audit on G1 files, never alter shared worktrees.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
