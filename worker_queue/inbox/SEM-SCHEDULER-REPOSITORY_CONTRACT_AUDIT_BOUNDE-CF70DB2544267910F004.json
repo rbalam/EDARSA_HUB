@@ -1,0 +1,60 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/modules/integrations_runtime/sync_ledger.py",
+          "backend/modules/sync_historicos/job_repository.py",
+          "backend/modules/sync_historicos/controls.py",
+          "backend/modules/sync_historicos/routes.py",
+          "backend/modules/sync_historicos/planner.py",
+          "backend/core/scheduler/routes.py",
+          "backend/core/scheduler/job_logger.py",
+          "backend/modules/integrations_center/repository.py",
+          "backend/tests/test_sync_comercial_abiertas_v2_immutable.py",
+          "backend/tests/test_scheduler_mutations_dual_auth_contract.py"
+        ],
+        "search_terms": [
+          "Sync_Control_Ejecuciones",
+          "ConexionID",
+          "UnidadNegocioID",
+          "ParentSyncControlID",
+          "RunKind",
+          "SyncRunID",
+          "RunID",
+          "enrich_sync_start",
+          "SCHEDULER_VER",
+          "SCHEDULER_ADMIN"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-SCHEDULER-REPOSITORY_CONTRACT_AUDIT_BOUNDE-CF70DB2544267910F004",
+  "mode": "READ_ONLY",
+  "objective": "Gate 3 SCHEDULER READ_ONLY: recuperar contratos PARENT/ATOMIC/LEGACY, Sync_Control_Ejecuciones, sync_ledger, RBAC de Scheduler/Sync Historicos y resumen en integrations_center como evidencia complementaria a SEM-REQUEST-FEC7032AC7045DB0897A95CF para el sucesor de HO-CONEXIONESCOMU-SCHEDULER-5D421BEE772681B4.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SCHEDULER",
+    "conflict_domains": [
+      "SCHEDULER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
