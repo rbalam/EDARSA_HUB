@@ -1,0 +1,54 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 25,
+        "paths": [
+          "backend/modules/api_connections/repository.py",
+          "backend/modules/api_connections/routes.py",
+          "backend/modules/api_connections/universal_test_routes.py",
+          "backend/modules/api_connections/assignment_repository.py",
+          "frontend/src/pages/servidoresUtils.js",
+          "backend/modules/integrations_center/service.py",
+          "backend/tests/test_servidores_ejecutar_permission_discrepancy.py"
+        ],
+        "search_terms": [
+          "SERVIDORES_EJECUTAR",
+          "API_LOCAL",
+          "get_rest_bytes",
+          "open_validated_writer_connection",
+          "api_key_encrypted",
+          "get_effective_permissions",
+          "require_explicit_permission"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-8B83D4495FAF80E383718AFA",
+  "mode": "READ_ONLY",
+  "objective": "Control post-integración NUEVO y acotado sobre HEAD convergente fea403f5e732ae09a03d96163191c079fecf42c3: inspeccionar contratos de seguridad de los 3 paquetes YA CERTIFIED (API SQL-first P0, Frontend y Backend SERVIDORES_EJECUTAR). Confirmar huellas y presencia de restricciones SSRF, API_LOCAL, RBAC fail-closed y manejo de secretos en rutas modificadas. Diagnóstico exclusivamente READ_ONLY; no repetir auditoría pre-mutation ni ejecutar SQL compartido ni modificar código/Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
