@@ -4,31 +4,37 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "2f45c72993f62133e93aed00697ce24f19402b68",
-  "generated_at_utc": "2026-12-14T21:41:38Z",
+  "generated_at_utc": "2026-12-14T21:43:10Z",
   "history": {
-    "done_total_local": 3762,
+    "done_total_local": 3763,
     "pending_total_local": 0,
     "processing_total_local": 0,
     "rejected_total_local": 1537,
-    "results_total_local": 2352
+    "results_total_local": 2353
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 1432,
+      "age_seconds": 1524,
       "job_id": "SEM-REQUEST-2C65C37F0B042210AC12F1A8",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 71,
+      "age_seconds": 163,
       "job_id": "SEM-REQUEST-3BF782D376D74C83649F70F7",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 924,
+      "age_seconds": 62,
+      "job_id": "SEM-REQUEST-484CEF262DEC49456237CBBC",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 1016,
       "job_id": "SEM-REQUEST-DF1EB89076B60954D72618B6",
       "reason": null,
       "state": "RESULT_READY"
@@ -42,15 +48,15 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 3,
+  "queue_result_ready_recent": 4,
   "queue_running": 0,
   "remote_development_sha": "2f45c72993f62133e93aed00697ce24f19402b68",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-14T21:41:29Z",
-    "last_receive_utc": "2026-12-14T21:41:24Z",
-    "last_terminal_utc": "2026-12-14T21:40:27Z",
+    "last_cycle_utc": "2026-12-14T21:42:56Z",
+    "last_receive_utc": "2026-12-14T21:42:51Z",
+    "last_terminal_utc": "2026-12-14T21:42:07Z",
     "pid": "77",
     "runtime_fingerprint": {
       "active_mcp_backend_tree_sha": "de5ffde63130877c03836f9d8f6c23e9e8861b6bba4d5d67d1fec059c36ce14f",
@@ -63,19 +69,19 @@
       "mcp_backend_process_identity": {
         "backend": {
           "alive": true,
-          "attested_starttime_ticks": 5287412,
+          "attested_starttime_ticks": 5467590,
           "cmdline_match": true,
           "cwd_canonical": true,
-          "live_starttime_ticks": 5287412,
-          "pid": 724
+          "live_starttime_ticks": 5467590,
+          "pid": 263414
         },
         "mcp": {
           "alive": true,
-          "attested_starttime_ticks": 5289668,
+          "attested_starttime_ticks": 5469569,
           "cmdline_match": true,
           "cwd_canonical": true,
-          "live_starttime_ticks": 5289668,
-          "pid": 2313
+          "live_starttime_ticks": 5469569,
+          "pid": 265980
         },
         "production_touched": false,
         "reason": null,
