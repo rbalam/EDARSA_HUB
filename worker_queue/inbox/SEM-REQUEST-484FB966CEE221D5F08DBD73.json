@@ -1,0 +1,59 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/costos_margenes/",
+          "backend/modules/",
+          "backend/tests/",
+          "frontend/src/pages/comercial/",
+          "frontend/src/components/comercial/"
+        ],
+        "search_terms": [
+          "ultimo_costo",
+          "costo_promedio",
+          "CostoUnitario",
+          "costo_unitario",
+          "CostoTotal",
+          "receta",
+          "insumo",
+          "presentacion",
+          "factor_conversion",
+          "SoftRestaurant",
+          "MPRO",
+          "recetas",
+          "costo_actual",
+          "fecha_costo"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-484FB966CEE221D5F08DBD73",
+  "mode": "READ_ONLY",
+  "objective": "Auditoría READ_ONLY de la cadena de costo unitario usada por la pantalla Receta Expandida de Costos y Márgenes: resolver origen del costo de cada insumo, fuente física/SQL, sistema fuente, costo más reciente/promedio/estándar, vigencia temporal, presentación/unidad, conversiones kg/gr, redondeo y fórmula del costo extendido. Comparar el contrato con las integraciones SoftRestaurant/MPRO y la pantalla web. No consultar secretos, no escribir datos ni modificar archivos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_MARGENES",
+    "conflict_domains": [
+      "FIN_MARGENES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
