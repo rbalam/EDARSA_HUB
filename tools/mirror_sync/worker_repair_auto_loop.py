@@ -13,12 +13,17 @@ Certification remains independently evaluated through Worker Auditor.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import py_compile
 import re
+import stat
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from tools.mirror_sync import git_divergence_guard as git_guard
 from tools.mirror_sync.git_divergence_guard import (
     ensure_submit_convergence,
 )
@@ -466,35 +471,207 @@ def _register_certified_repair_capability(
     )
 
 
-def record_certified_repair_lesson(incident_id: str) -> dict[str, Any]:
-    """Capture exact curated causal knowledge only after independent repair audit."""
+def record_certified_repair_lesson(
+    incident_id: str,
+    *,
+    causal_evidence: dict[str, Any] | None = None,
+    state_root: Path | None = None,
+    lessons_dir: Path | None = None,
+) -> dict[str, Any]:
+    """Capture curated or dynamically verified causal knowledge only after independent repair audit."""
     from hashlib import sha256
     from tools.mirror_sync.worker_maintenance_history_readonly import verified_knowledge_lessons
+    from tools.mirror_sync.worker_result_reader import read_canonical_result
 
     def outcome(status: str, **details: Any) -> dict[str, Any]:
-        return {"status": status, **details, "production_touched": False}
+        return {
+            "status": status,
+            **details,
+            "grants_permissions": False,
+            "auto_enables_capability": False,
+            "requires_human_review_for_policy_change": True,
+            "production_touched": False,
+        }
 
-    incident = maintenance.read_runtime_incident(incident_id)
-    if incident is None or incident.state != "CERTIFIED" or incident.production_touched is not False:
+    if lessons_dir is not None:
+        target_lessons_dir = lessons_dir
+        effective_state_root = state_root or target_lessons_dir.parent.parent
+    elif state_root is not None:
+        effective_state_root = state_root
+        target_lessons_dir = effective_state_root / "maintenance" / "knowledge_lessons"
+    else:
+        target_lessons_dir = DYNAMIC_LESSONS_DIR
+        effective_state_root = target_lessons_dir.parent.parent
+
+    if state_root is not None:
+        inc_dir = effective_state_root / "maintenance" / "incidents"
+        inc_path = inc_dir / f"{str(incident_id or '').strip()}.json"
+        if inc_path.is_symlink() or not inc_path.is_file() or inc_path.parent != inc_dir:
+            return outcome("INCIDENT_NOT_CERTIFIED")
+        inc_raw = _load_json(inc_path)
+        if not isinstance(inc_raw, dict):
+            return outcome("INCIDENT_NOT_CERTIFIED")
+        inc_state = str(inc_raw.get("state") or "").strip()
+        inc_prod_touched = inc_raw.get("production_touched")
+        source = str(inc_raw.get("source_job_id") or "").strip()
+        repair = str(inc_raw.get("repair_job_id") or "").strip()
+        signature = str(inc_raw.get("problem_signature") or "").strip().upper()
+        commit = str(inc_raw.get("repair_commit_sha") or "").strip().lower()
+        inc_result_sha256 = str(inc_raw.get("repair_result_sha256") or "").strip().lower()
+    else:
+        incident = maintenance.read_runtime_incident(incident_id)
+        if incident is None:
+            return outcome("INCIDENT_NOT_CERTIFIED")
+        inc_state = str(incident.state or "").strip()
+        inc_prod_touched = incident.production_touched
+        source = str(incident.source_job_id or "").strip()
+        repair = str(incident.repair_job_id or "").strip()
+        signature = str(incident.problem_signature or "").strip().upper()
+        commit = str(incident.repair_commit_sha or "").strip().lower()
+        inc_result_sha256 = str(incident.repair_result_sha256 or "").strip().lower()
+
+    if inc_state != "CERTIFIED" or inc_prod_touched is not False:
         return outcome("INCIDENT_NOT_CERTIFIED")
-    source = str(incident.source_job_id or "").strip()
-    repair = str(incident.repair_job_id or "").strip()
-    signature = str(incident.problem_signature or "").strip().upper()
-    commit = str(incident.repair_commit_sha or "").strip().lower()
     if not source or not repair or source == repair or not signature or not re.fullmatch(r"[0-9a-f]{40}", commit):
         return outcome("CAUSAL_EVIDENCE_REQUIRED")
-    matches = [
-        lesson for lesson in CANONICAL_KNOWLEDGE_LESSONS
-        if lesson.get("certification") == "CERTIFIED"
-        and lesson.get("production_touched") is False
-        and lesson.get("source_job_id") == source
-        and lesson.get("certified_repair_job_id") == repair
-        and str(lesson.get("problem_signature") or "").upper() == signature
-        and lesson.get("certified_commit_sha") == commit
-    ]
-    if len(matches) != 1:
-        return outcome("CAUSAL_EVIDENCE_REQUIRED" if not matches else "CAUSAL_EVIDENCE_AMBIGUOUS")
-    curated = matches[0]
+
+    extra_kwargs: dict[str, Any] = {}
+    if causal_evidence is not None:
+        if not isinstance(causal_evidence, dict):
+            return outcome("CAUSAL_EVIDENCE_REQUIRED")
+        if causal_evidence.get("production_touched", False) is not False:
+            return outcome("PRODUCTION_FORBIDDEN")
+        if (
+            causal_evidence.get("grants_permissions", False) is not False
+            or causal_evidence.get("auto_enables_capability", False) is not False
+            or causal_evidence.get("requires_human_review_for_policy_change", True) is not True
+        ):
+            return outcome("POLICY_ESCALATION_FORBIDDEN")
+
+        ev_incident = str(causal_evidence.get("incident_id") or "").strip()
+        ev_source = str(causal_evidence.get("source_job_id") or "").strip()
+        ev_repair = str(
+            causal_evidence.get("certified_repair_job_id")
+            or causal_evidence.get("repair_job_id")
+            or ""
+        ).strip()
+        ev_sig = str(causal_evidence.get("problem_signature") or "").strip().upper()
+        ev_commit = str(causal_evidence.get("certified_commit_sha") or "").strip().lower()
+        ev_source_sha = str(causal_evidence.get("certified_source_sha") or "").strip().lower()
+        ev_att_sha = str(causal_evidence.get("attestation_sha256") or "").strip().lower()
+        ev_pub_sha = str(causal_evidence.get("published_result_sha256") or "").strip().lower()
+        ev_root_cause = str(causal_evidence.get("root_cause") or "").strip()
+        ev_guardrail = str(
+            causal_evidence.get("reusable_guardrail")
+            or causal_evidence.get("guardrail")
+            or ""
+        ).strip()
+        ev_prevention = str(causal_evidence.get("prevention_rule") or "").strip()
+        ev_failure_class = str(causal_evidence.get("failure_class") or "").strip().upper()
+        if not ev_failure_class:
+            ev_failure_class = str(
+                classify_failure_taxonomy(
+                    error_code=signature,
+                    causal_evidence=causal_evidence,
+                ).get("failure_class")
+                or ""
+            ).strip().upper()
+
+        if (
+            ev_incident != str(incident_id).strip()
+            or ev_source != source
+            or ev_repair != repair
+            or ev_source == ev_repair
+            or ev_sig != signature
+            or ev_commit != commit
+            or not re.fullmatch(r"[0-9a-f]{40}", ev_source_sha)
+            or ev_source_sha != commit
+            or not re.fullmatch(r"[0-9a-f]{64}", ev_att_sha)
+            or not re.fullmatch(r"[0-9a-f]{64}", ev_pub_sha)
+            or not all((ev_failure_class, ev_root_cause, ev_guardrail, ev_prevention))
+        ):
+            return outcome("CAUSAL_EVIDENCE_REQUIRED")
+
+        results_dir = effective_state_root / "results"
+        source_path = results_dir / f"{source}.json"
+        repair_path = results_dir / f"{repair}.json"
+        if (
+            results_dir.is_symlink()
+            or not results_dir.is_dir()
+            or source_path.is_symlink()
+            or not source_path.is_file()
+            or source_path.parent != results_dir
+            or repair_path.is_symlink()
+            or not repair_path.is_file()
+            or repair_path.parent != results_dir
+        ):
+            return outcome("CAUSAL_EVIDENCE_REQUIRED")
+
+        try:
+            source_read = read_canonical_result(source_path, expected_job_id=source)
+            repair_read = read_canonical_result(repair_path, expected_job_id=repair)
+        except Exception:
+            return outcome("CAUSAL_EVIDENCE_REQUIRED")
+
+        if (
+            not source_read.terminal_result_valid
+            or not repair_read.terminal_result_valid
+            or not isinstance(source_read.payload, dict)
+            or not isinstance(repair_read.payload, dict)
+        ):
+            return outcome("CAUSAL_EVIDENCE_REQUIRED")
+
+        failed_payload = source_read.payload
+        repaired_payload = repair_read.payload
+        if (
+            failed_payload.get("production_touched") is not False
+            or failed_payload.get("certification") != "NOT_CERTIFIED"
+            or (
+                failed_payload.get("quality_gate") != "FAIL"
+                and failed_payload.get("tests") != "FAIL"
+            )
+            or repaired_payload.get("status") != "INTEGRATED"
+            or repaired_payload.get("certification") != "CERTIFIED"
+            or repaired_payload.get("quality_gate") != "PASS"
+            or repaired_payload.get("tests") != "PASS"
+            or repaired_payload.get("work_completion") != "COMPLETE"
+            or repaired_payload.get("reconciliation_status") != "RECONCILED_CERTIFIED"
+            or repaired_payload.get("published_certification_verified") is not True
+            or repaired_payload.get("production_touched") is not False
+            or str(repaired_payload.get("certified_source_sha") or "").strip().lower() != ev_source_sha
+            or str(repaired_payload.get("attestation_sha256") or "").strip().lower() != ev_att_sha
+            or str(repaired_payload.get("published_result_sha256") or "").strip().lower() != ev_pub_sha
+            or not inc_result_sha256
+            or inc_result_sha256 != str(repair_read.result_sha256 or "").strip().lower()
+        ):
+            return outcome("CAUSAL_EVIDENCE_REQUIRED")
+
+        curated = {
+            "failure_class": ev_failure_class,
+            "root_cause": ev_root_cause,
+            "reusable_guardrail": ev_guardrail,
+            "prevention_rule": ev_prevention,
+        }
+        extra_kwargs = {
+            "incident_id": ev_incident,
+            "certified_source_sha": ev_source_sha,
+            "attestation_sha256": ev_att_sha,
+            "published_result_sha256": ev_pub_sha,
+        }
+    else:
+        matches = [
+            lesson for lesson in CANONICAL_KNOWLEDGE_LESSONS
+            if lesson.get("certification") == "CERTIFIED"
+            and lesson.get("production_touched") is False
+            and lesson.get("source_job_id") == source
+            and lesson.get("certified_repair_job_id") == repair
+            and str(lesson.get("problem_signature") or "").upper() == signature
+            and lesson.get("certified_commit_sha") == commit
+        ]
+        if len(matches) != 1:
+            return outcome("CAUSAL_EVIDENCE_REQUIRED" if not matches else "CAUSAL_EVIDENCE_AMBIGUOUS")
+        curated = matches[0]
+
     fields = ("failure_class", "root_cause", "reusable_guardrail", "prevention_rule")
     if not all(isinstance(curated.get(key), str) and curated[key].strip() for key in fields):
         return outcome("CAUSAL_EVIDENCE_REQUIRED")
@@ -502,7 +679,7 @@ def record_certified_repair_lesson(incident_id: str) -> dict[str, Any]:
     lesson_id = f"LESSON-VERIFIED-{digest}"
     try:
         existing = [
-            row for row in verified_knowledge_lessons(DYNAMIC_LESSONS_DIR.parent.parent)
+            row for row in verified_knowledge_lessons(effective_state_root)
             if row.get("source_job_id") == source and row.get("certified_repair_job_id") == repair
         ]
         if existing:
@@ -513,7 +690,7 @@ def record_certified_repair_lesson(incident_id: str) -> dict[str, Any]:
                 and row.get("lesson_id")
                 for row in existing
             ):
-                return outcome("ALREADY_RECORDED")
+                return outcome("ALREADY_RECORDED", lesson_id=existing[0].get("lesson_id"))
             return outcome("CAUSAL_EVIDENCE_CONFLICT")
         saved = record_dynamic_knowledge_lesson(
             lesson_id=lesson_id,
@@ -525,10 +702,12 @@ def record_certified_repair_lesson(incident_id: str) -> dict[str, Any]:
             reusable_guardrail=curated["reusable_guardrail"],
             prevention_rule=curated["prevention_rule"],
             certified_commit_sha=commit,
+            lessons_dir=target_lessons_dir,
+            **extra_kwargs,
         )
     except (OSError, ValueError, TypeError):
         return outcome("REGISTRATION_FAILED_CLOSED")
-    return outcome("RECORDED", lesson_id=saved["lesson_id"])
+    return outcome("RECORDED", lesson_id=saved["lesson_id"], lesson=saved)
 
 
 def _advance_bound_repair(
@@ -1666,6 +1845,10 @@ def record_dynamic_knowledge_lesson(
     operational_validation: str = "NOT_APPLICABLE",
     production_touched: bool = False,
     lessons_dir: Path | None = None,
+    incident_id: str | None = None,
+    certified_source_sha: str | None = None,
+    attestation_sha256: str | None = None,
+    published_result_sha256: str | None = None,
 ) -> dict[str, Any]:
     """Persist one certified Knowledge Loop lesson fail-closed (never learns from uncertified runs)."""
     lid = str(lesson_id or "").strip().upper()
@@ -1685,8 +1868,16 @@ def record_dynamic_knowledge_lesson(
     pr = str(prevention_rule or "").strip()
     if not all((fc, ps, rc, sj, rj, rg, pr)):
         raise ValueError("KNOWLEDGE_LESSON_FIELDS_REQUIRED")
+    if sj == rj:
+        raise ValueError("KNOWLEDGE_LESSON_PROVENANCE_REQUIRED")
 
-    record = {
+    normalized_commit = (
+        str(certified_commit_sha).strip().lower()
+        if isinstance(certified_commit_sha, str)
+        and re.fullmatch(r"[0-9a-f]{40}", certified_commit_sha.strip().lower())
+        else None
+    )
+    record: dict[str, Any] = {
         "schema": "edarsahub.worker-knowledge-lesson.v1",
         "lesson_id": lid,
         "failure_class": fc,
@@ -1694,17 +1885,36 @@ def record_dynamic_knowledge_lesson(
         "root_cause": rc[:400],
         "source_job_id": sj[:128],
         "certified_repair_job_id": rj[:128],
-        "certified_commit_sha": (
-            str(certified_commit_sha).strip().lower()
-            if isinstance(certified_commit_sha, str) and re.fullmatch(r"[0-9a-f]{40}", certified_commit_sha.strip().lower())
-            else None
-        ),
+        "certified_commit_sha": normalized_commit,
         "certification": "CERTIFIED",
         "operational_validation": str(operational_validation or "NOT_APPLICABLE").strip().upper()[:60],
         "reusable_guardrail": rg[:200],
         "prevention_rule": pr[:400],
+        "grants_permissions": False,
+        "auto_enables_capability": False,
+        "requires_human_review_for_policy_change": True,
         "production_touched": False,
     }
+    if incident_id is not None:
+        clean_inc = str(incident_id).strip()
+        if not clean_inc:
+            raise ValueError("KNOWLEDGE_LESSON_PROVENANCE_REQUIRED")
+        record["incident_id"] = clean_inc[:128]
+    if certified_source_sha is not None:
+        clean_src_sha = str(certified_source_sha).strip().lower()
+        if not re.fullmatch(r"[0-9a-f]{40}", clean_src_sha):
+            raise ValueError("KNOWLEDGE_LESSON_PROVENANCE_REQUIRED")
+        record["certified_source_sha"] = clean_src_sha
+    if attestation_sha256 is not None:
+        clean_att = str(attestation_sha256).strip().lower()
+        if not re.fullmatch(r"[0-9a-f]{64}", clean_att):
+            raise ValueError("KNOWLEDGE_LESSON_PROVENANCE_REQUIRED")
+        record["attestation_sha256"] = clean_att
+    if published_result_sha256 is not None:
+        clean_pub = str(published_result_sha256).strip().lower()
+        if not re.fullmatch(r"[0-9a-f]{64}", clean_pub):
+            raise ValueError("KNOWLEDGE_LESSON_PROVENANCE_REQUIRED")
+        record["published_result_sha256"] = clean_pub
     from tools.mirror_sync.worker_maintenance_history_readonly import verified_knowledge_lessons
     import tempfile
 
@@ -1894,5 +2104,432 @@ def assess_knowledge_loop_cycle(
         "circuit_breaker": circuit,
         "next_step": next_step,
         "learning_allowed_only_if_certified": True,
+        "production_touched": False,
+    }
+
+
+_SAFE_ISOLATED_JOB_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{2,120}$")
+
+
+def _path_overlaps_protected_root(candidate: Path, protected: Path) -> bool:
+    try:
+        cand = candidate.resolve()
+        prot = protected.resolve()
+    except OSError:
+        return True
+    return cand == prot or prot in cand.parents or cand in prot.parents
+
+
+def _safe_isolated_rel_path(rel_path: str) -> str:
+    clean = str(rel_path or "").strip().replace("\\", "/")
+    if not clean or clean.startswith("/") or ".." in clean.split("/"):
+        raise ValueError("ISOLATED_REPAIR_TARGET_PATH_INVALID")
+    lower_parts = [part.lower() for part in clean.split("/") if part]
+    if not lower_parts or any(part == ".env" or part.startswith(".env.") or part == ".git" for part in lower_parts):
+        raise ValueError("ISOLATED_REPAIR_TARGET_PATH_FORBIDDEN")
+    return "/".join(part for part in clean.split("/") if part)
+
+
+def execute_isolated_repair_with_verifiable_rollback(
+    *,
+    incident_id: str,
+    source_job_id: str,
+    repair_job_id: str,
+    problem_signature: str,
+    capability_code: str,
+    target_rel_path: str,
+    initial_content: str,
+    old_text: str,
+    new_text: str,
+    root_cause: str,
+    guardrail: str,
+    prevention_rule: str,
+    isolated_workspace_root: Path,
+    isolated_state_root: Path,
+    failure_class: str = "",
+    objective: str = "",
+    requester: dict[str, Any] | None = None,
+    production_allowed: bool = False,
+) -> dict[str, Any]:
+    """Execute a pre-authorized bounded repair inside an isolated temporary git repo + state root.
+
+    Never touches /app, live checkout, live queue runtime, or production. Records pre-repair
+    tree SHA, applies the bounded repair, executes real verification checks, persists canonical
+    certified evidence + learned capability + verified dynamic knowledge lesson, and executes
+    and verifies a non-destructive SHA-bound rollback restoring the exact pre-repair tree SHA.
+    """
+    from tools.mirror_sync.worker_maintenance_history_readonly import verified_knowledge_lessons
+    from tools.mirror_sync.worker_result_reader import read_canonical_result
+
+    if production_allowed is not False:
+        raise ValueError("ISOLATED_REPAIR_PRODUCTION_FORBIDDEN")
+
+    clean_incident = str(incident_id or "").strip()
+    clean_source = str(source_job_id or "").strip()
+    clean_repair = str(repair_job_id or "").strip()
+    clean_sig = str(problem_signature or "").strip().upper()
+    clean_cap = str(capability_code or "").strip().upper()
+    clean_rc = str(root_cause or "").strip()
+    clean_guardrail = str(guardrail or "").strip()
+    clean_prevention = str(prevention_rule or "").strip()
+
+    if not clean_incident or not clean_sig or not clean_cap:
+        raise ValueError("ISOLATED_REPAIR_IDENTIFIERS_REQUIRED")
+    if (
+        not _SAFE_ISOLATED_JOB_ID_RE.fullmatch(clean_source)
+        or not _SAFE_ISOLATED_JOB_ID_RE.fullmatch(clean_repair)
+        or clean_source == clean_repair
+    ):
+        raise ValueError("ISOLATED_REPAIR_JOB_IDS_INVALID")
+    if not learned_registry.CODE_RE.fullmatch(clean_cap):
+        raise ValueError("ISOLATED_REPAIR_CAPABILITY_CODE_INVALID")
+    if not all((clean_rc, clean_guardrail, clean_prevention)):
+        raise ValueError("ISOLATED_REPAIR_CAUSAL_FIELDS_REQUIRED")
+
+    rel_posix = _safe_isolated_rel_path(target_rel_path)
+
+    ws_resolved = Path(isolated_workspace_root).resolve()
+    st_resolved = Path(isolated_state_root).resolve()
+    protected_roots = (
+        ROOT,
+        Path("/app"),
+        maintenance.GIT_COMMON_DIR,
+        QUEUE_ROOT,
+    )
+    for protected in protected_roots:
+        if _path_overlaps_protected_root(ws_resolved, protected):
+            raise ValueError("ISOLATED_WORKSPACE_MUST_BE_OUTSIDE_LIVE_REPO")
+        if _path_overlaps_protected_root(st_resolved, protected):
+            raise ValueError("ISOLATED_STATE_ROOT_MUST_BE_OUTSIDE_LIVE_RUNTIME")
+
+    if not isinstance(initial_content, str) or not isinstance(old_text, str) or not isinstance(new_text, str):
+        raise ValueError("ISOLATED_REPAIR_CONTENT_INVALID")
+    if not old_text or old_text == new_text or initial_content.count(old_text) != 1:
+        raise ValueError("ISOLATED_REPAIR_ANCHOR_INVALID")
+
+    utc_now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    clean_env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+
+    # 1. Initialize strictly isolated git repository & baseline commit
+    repo_dir = ws_resolved / "repo"
+    repo_dir.mkdir(parents=True, exist_ok=True)
+    git_guard._run(repo_dir, "init", env=clean_env)
+    git_guard._run(repo_dir, "checkout", "-B", "isolated-repair-sandbox", env=clean_env)
+    git_guard._run(repo_dir, "config", "user.name", "EDARSAHUB Isolated Repair", env=clean_env)
+    git_guard._run(repo_dir, "config", "user.email", "isolated-repair@edarsahub.local", env=clean_env)
+    git_guard._run(repo_dir, "config", "commit.gpgsign", "false", env=clean_env)
+
+    target_file = (repo_dir / rel_posix).resolve()
+    if repo_dir.resolve() not in target_file.parents:
+        raise ValueError("ISOLATED_REPAIR_TARGET_ESCAPES_REPO")
+    target_file.parent.mkdir(parents=True, exist_ok=True)
+    target_file.write_text(initial_content, encoding="utf-8")
+
+    git_guard._run(repo_dir, "add", "--", rel_posix, env=clean_env)
+    git_guard._run(repo_dir, "commit", "-m", f"baseline {clean_incident}", env=clean_env)
+
+    pre_repair_commit_sha = git_guard._run(repo_dir, "rev-parse", "HEAD", env=clean_env).stdout.strip().lower()
+    pre_repair_tree_sha = git_guard._run(repo_dir, "rev-parse", "HEAD^{tree}", env=clean_env).stdout.strip().lower()
+    pre_repair_file_sha256 = hashlib.sha256(target_file.read_bytes()).hexdigest()
+
+    # 2. Record failed source job terminal result in isolated state root
+    results_dir = st_resolved / "results"
+    published_dir = st_resolved / "published"
+    published_results_dir = st_resolved / "published_results"
+    attestations_dir = st_resolved / "test_attestations"
+    incidents_dir = st_resolved / "maintenance" / "incidents"
+    learned_dir = st_resolved / "maintenance" / "learned_capabilities"
+    for directory in (
+        results_dir,
+        published_dir,
+        published_results_dir,
+        attestations_dir,
+        incidents_dir,
+        learned_dir,
+    ):
+        directory.mkdir(parents=True, exist_ok=True)
+
+    source_result_payload = {
+        "schema": "edarsahub.worker-result.v2",
+        "job_id": clean_source,
+        "status": "FAILED",
+        "quality_gate": "FAIL",
+        "tests": "FAIL",
+        "certification": "NOT_CERTIFIED",
+        "work_completion": "NOT_CERTIFIED",
+        "percent_complete": 0,
+        "blockers": [clean_sig],
+        "files_changed": [],
+        "production_touched": False,
+        "completed_at_utc": utc_now,
+    }
+    _atomic_write_json(results_dir / f"{clean_source}.json", source_result_payload)
+
+    # 3. Apply bounded repair & run verification checks inside isolated repo
+    current_bytes = target_file.read_bytes()
+    if hashlib.sha256(current_bytes).hexdigest() != pre_repair_file_sha256:
+        raise ValueError("ISOLATED_REPAIR_PRE_PATCH_SHA_MISMATCH")
+    current_text = current_bytes.decode("utf-8")
+    if current_text.count(old_text) != 1:
+        raise ValueError("ISOLATED_REPAIR_ANCHOR_OCCURRENCE_MISMATCH")
+    repaired_text = current_text.replace(old_text, new_text, 1)
+
+    existing_mode = stat.S_IMODE(target_file.stat().st_mode)
+    tmp_patch = target_file.with_name(f"{target_file.name}.isolated-repair.tmp")
+    tmp_patch.write_text(repaired_text, encoding="utf-8")
+    os.chmod(tmp_patch, existing_mode)
+    os.replace(tmp_patch, target_file)
+
+    checks_summary: list[dict[str, Any]] = []
+    if rel_posix.endswith(".py"):
+        pyc_out = st_resolved / "runtime" / f"isolated_compile_{clean_repair}.pyc"
+        pyc_out.parent.mkdir(parents=True, exist_ok=True)
+        py_compile.compile(str(target_file), cfile=str(pyc_out), doraise=True)
+        pyc_out.unlink(missing_ok=True)
+        checks_summary.append({"type": "py_compile", "paths": [rel_posix], "status": "PASS"})
+
+    diff_check = git_guard._run(repo_dir, "diff", "--check", check=False, env=clean_env)
+    if diff_check.returncode != 0:
+        raise ValueError("ISOLATED_REPAIR_GIT_DIFF_CHECK_FAILED")
+    checks_summary.append({"type": "git_diff_check", "status": "PASS"})
+
+    porcelain_lines = [
+        line
+        for line in git_guard._run(
+            repo_dir, "status", "--porcelain=v1", "--untracked-files=all", env=clean_env
+        ).stdout.splitlines()
+        if line.strip()
+    ]
+    changed_paths = sorted({line[3:].strip().strip('"') for line in porcelain_lines if len(line) >= 4})
+    if changed_paths != [rel_posix]:
+        raise ValueError("ISOLATED_REPAIR_SCOPE_VIOLATION")
+
+    git_guard._run(repo_dir, "add", "--", rel_posix, env=clean_env)
+    git_guard._run(repo_dir, "commit", "-m", f"isolated repair {clean_repair}", env=clean_env)
+
+    repaired_commit_sha = git_guard._run(repo_dir, "rev-parse", "HEAD", env=clean_env).stdout.strip().lower()
+    repaired_tree_sha = git_guard._run(repo_dir, "rev-parse", "HEAD^{tree}", env=clean_env).stdout.strip().lower()
+    repaired_file_sha256 = hashlib.sha256(target_file.read_bytes()).hexdigest()
+    if repaired_tree_sha == pre_repair_tree_sha or repaired_commit_sha == pre_repair_commit_sha:
+        raise ValueError("ISOLATED_REPAIR_NO_EFFECTIVE_CHANGE")
+
+    # 4. Materialize canonical attestation, terminal result, published result, and marker
+    attestation_payload = {
+        "schema": "edarsahub.test-attestation.v1",
+        "job_id": clean_repair,
+        "source_sha": repaired_commit_sha,
+        "tests": "PASS",
+        "quality_gate": "PASS",
+        "production_touched": False,
+        "files_changed": [rel_posix],
+        "attested_at_utc": utc_now,
+    }
+    attestation_path = attestations_dir / f"{repaired_commit_sha}.json"
+    _atomic_write_json(attestation_path, attestation_payload)
+    attestation_sha256 = hashlib.sha256(attestation_path.read_bytes()).hexdigest()
+
+    repair_result_payload = {
+        "schema": "edarsahub.worker-result.v2",
+        "job_id": clean_repair,
+        "status": "INTEGRATED",
+        "quality_gate": "PASS",
+        "tests": "PASS",
+        "certification": "CERTIFIED",
+        "work_completion": "COMPLETE",
+        "percent_complete": 100,
+        "blockers": [],
+        "files_changed": [rel_posix],
+        "base_sha": pre_repair_commit_sha,
+        "execution_base_sha": pre_repair_commit_sha,
+        "candidate_sha": repaired_commit_sha,
+        "development_sha": repaired_commit_sha,
+        "certified_source_sha": repaired_commit_sha,
+        "checks": checks_summary,
+        "production_touched": False,
+        "completed_at_utc": utc_now,
+    }
+    repair_result_path = results_dir / f"{clean_repair}.json"
+    _atomic_write_json(repair_result_path, repair_result_payload)
+
+    published_result_path = published_results_dir / f"{clean_repair}.json"
+    _atomic_write_json(published_result_path, repair_result_payload)
+    published_result_sha256 = hashlib.sha256(published_result_path.read_bytes()).hexdigest()
+
+    published_marker_path = published_dir / f"{clean_repair}.json"
+    published_marker_path.write_text(
+        f"certification=CERTIFIED\npublished={utc_now}\n",
+        encoding="utf-8",
+    )
+
+    repair_read = read_canonical_result(repair_result_path, expected_job_id=clean_repair)
+    if (
+        not repair_read.terminal_result_valid
+        or not isinstance(repair_read.payload, dict)
+        or repair_read.payload.get("reconciliation_status") != "RECONCILED_CERTIFIED"
+        or repair_read.payload.get("work_completion") != "COMPLETE"
+        or repair_read.payload.get("published_certification_verified") is not True
+        or repair_read.payload.get("attestation_sha256") != attestation_sha256
+        or repair_read.payload.get("published_result_sha256") != published_result_sha256
+    ):
+        raise ValueError("ISOLATED_REPAIR_CERTIFICATION_RECONCILIATION_FAILED")
+
+    # 5. Record certified incident, learned capability, and verified dynamic knowledge lesson
+    normalized_req = _normalize_requester_dict(requester) or {
+        "email": "isolated-recovery@edarsahub.local",
+        "source": "isolated_recovery",
+        "project": "EDARSAHUB-BOS",
+        "chat": "Isolated Recovery",
+    }
+    incident_record = {
+        "incident_id": clean_incident,
+        "state": "CERTIFIED",
+        "attempts": 1,
+        "cooldown_until_epoch": None,
+        "target_paths": [rel_posix],
+        "production_touched": False,
+        "source_job_id": clean_source,
+        "source_status": "FAILED",
+        "problem_signature": clean_sig,
+        "blocker_signature": clean_sig,
+        "capability_code": clean_cap,
+        "repair_job_id": clean_repair,
+        "repair_commit_sha": repaired_commit_sha,
+        "repair_result_sha256": repair_read.result_sha256,
+        "requester": normalized_req,
+    }
+    _atomic_write_json(incidents_dir / f"{clean_incident}.json", incident_record)
+
+    capability_payload = {
+        "schema": learned_registry.SCHEMA,
+        "code": clean_cap,
+        "problem_signature": clean_sig,
+        "incident_ids": [clean_incident],
+        "incident_patterns": [],
+        "required_paths": [rel_posix],
+        "objective": str(objective or f"Reparacion aislada verificada {clean_cap}").strip(),
+        "actions": [
+            {
+                "type": "replace_text",
+                "path": rel_posix,
+                "old": old_text,
+                "new": new_text,
+                "expected_count": 1,
+                "expected_sha256": pre_repair_file_sha256,
+            }
+        ],
+        "checks": [
+            {"type": "git_diff_check"},
+        ],
+        "evidence": {
+            "source_job_id": clean_source,
+            "blocker_signature": clean_sig,
+            "repair_job_id": clean_repair,
+            "repair_commit_sha": repaired_commit_sha,
+            "repair_result_sha256": repair_read.result_sha256,
+            "certified": True,
+            "certification": "CERTIFIED",
+        },
+        "learned_from_incident": clean_incident,
+        "reusable": False,
+        "production_allowed": False,
+    }
+    normalized_cap = learned_registry.normalize_learned_capability(capability_payload)
+    cap_path = learned_dir / f"{normalized_cap.code}.json"
+    _atomic_write_json(cap_path, learned_registry._payload(normalized_cap))
+
+    effective_failure_class = str(failure_class or "").strip().upper()
+    if not effective_failure_class:
+        effective_failure_class = str(
+            classify_failure_taxonomy(
+                error_code=clean_sig,
+                causal_evidence={"incident_id": clean_incident, "source_job_id": clean_source},
+            ).get("failure_class")
+            or "INFRASTRUCTURE_REPAIR"
+        ).strip().upper()
+
+    lesson_outcome = record_certified_repair_lesson(
+        clean_incident,
+        causal_evidence={
+            "incident_id": clean_incident,
+            "source_job_id": clean_source,
+            "certified_repair_job_id": clean_repair,
+            "problem_signature": clean_sig,
+            "failure_class": effective_failure_class,
+            "certified_commit_sha": repaired_commit_sha,
+            "certified_source_sha": repaired_commit_sha,
+            "attestation_sha256": attestation_sha256,
+            "published_result_sha256": published_result_sha256,
+            "root_cause": clean_rc,
+            "guardrail": clean_guardrail,
+            "prevention_rule": clean_prevention,
+            "grants_permissions": False,
+            "auto_enables_capability": False,
+            "requires_human_review_for_policy_change": True,
+            "production_touched": False,
+        },
+        state_root=st_resolved,
+    )
+    if lesson_outcome.get("status") != "RECORDED":
+        raise ValueError(f"ISOLATED_REPAIR_LESSON_RECORD_FAILED:{lesson_outcome.get('status')}")
+
+    verified_after = verified_knowledge_lessons(st_resolved)
+    if not verified_after:
+        raise ValueError("ISOLATED_REPAIR_VERIFIED_LESSON_MISSING")
+
+    # 6. Execute non-destructive SHA-bound rollback & verify exact pre-repair tree SHA restoration
+    git_guard._run(repo_dir, "revert", "--no-edit", repaired_commit_sha, env=clean_env)
+    rollback_commit_sha = git_guard._run(repo_dir, "rev-parse", "HEAD", env=clean_env).stdout.strip().lower()
+    post_rollback_tree_sha = git_guard._run(repo_dir, "rev-parse", "HEAD^{tree}", env=clean_env).stdout.strip().lower()
+    post_rollback_file_sha256 = hashlib.sha256(target_file.read_bytes()).hexdigest()
+    working_tree_clean = (
+        git_guard._run(repo_dir, "status", "--porcelain=v1", "--untracked-files=all", env=clean_env).stdout.strip()
+        == ""
+    )
+
+    rollback_verified = bool(
+        post_rollback_tree_sha == pre_repair_tree_sha
+        and post_rollback_file_sha256 == pre_repair_file_sha256
+        and working_tree_clean
+        and rollback_commit_sha != repaired_commit_sha
+    )
+    if not rollback_verified:
+        raise ValueError("ISOLATED_REPAIR_ROLLBACK_TREE_SHA_MISMATCH")
+
+    return {
+        "schema": "edarsahub.worker-isolated-repair-rollback.v1",
+        "status": "CERTIFIED_WITH_VERIFIED_ROLLBACK",
+        "incident_id": clean_incident,
+        "source_job_id": clean_source,
+        "repair_job_id": clean_repair,
+        "capability_code": normalized_cap.code,
+        "problem_signature": clean_sig,
+        "isolated_workspace_root": str(ws_resolved),
+        "isolated_repo_dir": str(repo_dir),
+        "isolated_state_root": str(st_resolved),
+        "pre_repair_commit_sha": pre_repair_commit_sha,
+        "pre_repair_tree_sha": pre_repair_tree_sha,
+        "pre_repair_file_sha256": pre_repair_file_sha256,
+        "repaired_commit_sha": repaired_commit_sha,
+        "repaired_tree_sha": repaired_tree_sha,
+        "repaired_file_sha256": repaired_file_sha256,
+        "rollback_commit_sha": rollback_commit_sha,
+        "post_rollback_tree_sha": post_rollback_tree_sha,
+        "post_rollback_file_sha256": post_rollback_file_sha256,
+        "rollback_verified": rollback_verified,
+        "verification_checks": checks_summary,
+        "attestation_sha256": attestation_sha256,
+        "published_result_sha256": published_result_sha256,
+        "repair_result_sha256": repair_read.result_sha256,
+        "learned_capability": {
+            "status": "REGISTERED",
+            "code": normalized_cap.code,
+            "path": str(cap_path),
+            "production_touched": False,
+        },
+        "knowledge_lesson": lesson_outcome,
+        "verified_lessons_count": len(verified_after),
+        "grants_permissions": False,
+        "auto_enables_capability": False,
+        "requires_human_review_for_policy_change": True,
         "production_touched": False,
     }

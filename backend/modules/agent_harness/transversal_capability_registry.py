@@ -23,6 +23,7 @@ class DomainCapabilitySpec:
     side_effect: bool = False
     approval_required: bool = False
     display_name_es: str = ''
+    domain_aliases: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         for field_name in ('code', 'domain', 'procedure', 'required_permission'):
@@ -32,12 +33,19 @@ class DomainCapabilitySpec:
             raise CapabilityRegistryError('TOOL_CODES_REQUIRED')
         if any(not str(value or '').strip() for value in self.permission_aliases):
             raise CapabilityRegistryError('PERMISSION_ALIAS_INVALID')
+        if any(not str(value or '').strip() for value in self.domain_aliases):
+            raise CapabilityRegistryError('DOMAIN_ALIAS_INVALID')
         if self.side_effect and not self.approval_required:
             raise CapabilityRegistryError('SIDE_EFFECT_REQUIRES_APPROVAL')
 
     @property
     def accepted_permissions(self) -> tuple[str, ...]:
         values = (self.required_permission, *self.permission_aliases)
+        return tuple(dict.fromkeys(str(value).strip().upper() for value in values if str(value or '').strip()))
+
+    @property
+    def accepted_domains(self) -> tuple[str, ...]:
+        values = (self.domain, *self.domain_aliases)
         return tuple(dict.fromkeys(str(value).strip().upper() for value in values if str(value or '').strip()))
 
 
@@ -232,6 +240,7 @@ _CAPABILITIES: Mapping[str, DomainCapabilitySpec] = {
         code='QA_STRESS_ISOLATED_LOAD_EXECUTE',
         display_name_es='Ejecutor canonico de pruebas de estres en laboratorio sintetico aislado (100 a 1M usuarios)',
         domain='BOS_QA_STRESS',
+        domain_aliases=('QA_STRESS',),
         procedure='qa-stress-isolated-load-execute',
         required_permission='RBAC_ADMIN',
         risk=RiskLevel.R2,
@@ -264,4 +273,4 @@ def list_domain_capabilities(domain: str | None = None) -> tuple[DomainCapabilit
     if domain is None:
         return tuple(sorted(items, key=lambda item: item.code))
     token = str(domain or '').strip().upper()
-    return tuple(sorted((item for item in items if item.domain == token), key=lambda item: item.code))
+    return tuple(sorted((item for item in items if token in item.accepted_domains), key=lambda item: item.code))

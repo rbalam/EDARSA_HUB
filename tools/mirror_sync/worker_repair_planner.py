@@ -21,6 +21,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import subprocess
 import tempfile
 from dataclasses import dataclass
@@ -735,12 +736,48 @@ import tempfile
 
     if publisher.count(old_imports) == 1:
         import_anchor = old_imports
+        import_replacement = new_imports
     elif publisher.count(new_imports) == 1:
         import_anchor = new_imports
+        import_replacement = new_imports
     else:
-        raise ValueError(
-            "CANONICAL_INGRESS_IMPORT_ANCHOR_DRIFT"
+        import_block_matches = list(
+            re.finditer(
+                r"^import argparse\n(?:import [a-zA-Z0-9_]+\n)+",
+                publisher,
+                flags=re.MULTILINE,
+            )
         )
+        required_converged_imports = {
+            "import argparse",
+            "import json",
+            "import os",
+            "import re",
+            "import subprocess",
+            "import sys",
+            "import tempfile",
+        }
+        matched_block = (
+            import_block_matches[0].group(0)
+            if len(import_block_matches) == 1
+            else ""
+        )
+        imported_lines = {
+            line.strip()
+            for line in matched_block.splitlines()
+            if line.strip()
+        }
+        if (
+            matched_block
+            and publisher.count(matched_block) == 1
+            and required_converged_imports.issubset(imported_lines)
+        ):
+            import_anchor = matched_block
+            import_replacement = matched_block
+        else:
+            raise ValueError(
+                "CANONICAL_INGRESS_IMPORT_ANCHOR_DRIFT"
+            )
 
     old_forbidden = """    for key, _ in _walk(template):
         if key in FORBIDDEN_KEYS:
@@ -1436,7 +1473,7 @@ def test_submit_reuses_canonical_publisher():
                 "type": "replace_text",
                 "path": _CANONICAL_INGRESS_PUBLISHER,
                 "old": import_anchor,
-                "new": new_imports,
+                "new": import_replacement,
                 "expected_count": 1,
                 "expected_sha256": publisher_sha,
             },
@@ -2564,21 +2601,118 @@ def test_regression_unconfirmed_restart_never_poisons_cooldown_stamp(
     assert watchdog.BACKEND_RECOVERY_STAMP.exists()
 """
 
-    already_applied_watchdog = (
-        const_new in watchdog
-        and health_new in watchdog
-        and restart_new in watchdog
+    const_start = (
+        'BACKEND_RECOVERY_COOLDOWN = int(os.environ.get('
+        '"EDARSAHUB_BACKEND_RECOVERY_COOLDOWN", "120"))\n'
     )
-    if not already_applied_watchdog:
-        if watchdog.count(const_old) != 1:
+    const_end = (
+        'BACKEND_RECOVERY_STATE = STATE / "backend_recovery_state.json"\n'
+    )
+    required_const_tokens = (
+        "BACKEND_RECOVERY_COOLDOWN =",
+        "BACKEND_UNHEALTHY_THRESHOLD =",
+        "BACKEND_STOPWAITSECS = 30",
+        "SUPERVISOR_RESTART_TIMEOUT =",
+        'STOPPED_SUPERVISOR_STATES = frozenset({"STOPPED", "FATAL", "EXITED"})',
+        'MIRROR_ENABLE = MIRROR_STATE / "ENABLED"',
+        'MIRROR_STOP = MIRROR_STATE / "STOP"',
+        'SYNC_PAUSE = APP / ".git" / "EDARSAHUB_SYNC_PAUSED"',
+        'BACKEND_RECOVERY_STAMP = STATE / "backend_recovery_epoch"',
+        'BACKEND_RECOVERY_STATE = STATE / "backend_recovery_state.json"',
+    )
+    if watchdog.count(const_new) == 1:
+        const_anchor = const_new
+        const_replacement = const_new
+    elif (
+        watchdog.count(const_start) == 1
+        and watchdog.count(const_end) == 1
+        and watchdog.index(const_start) < watchdog.index(const_end)
+    ):
+        c_start = watchdog.index(const_start)
+        c_end = watchdog.index(const_end) + len(const_end)
+        const_span = watchdog[c_start:c_end]
+        if (
+            "\ndef " not in const_span
+            and watchdog.count(const_span) == 1
+            and all(token in const_span for token in required_const_tokens)
+        ):
+            const_anchor = const_span
+            const_replacement = const_span
+        elif watchdog.count(const_old) == 1:
+            const_anchor = const_old
+            const_replacement = const_new
+        else:
             raise ValueError("PREVIEW_WATCHDOG_CONST_ANCHOR_DRIFT")
-        if watchdog.count(health_old) != 1:
-            raise ValueError("PREVIEW_WATCHDOG_HEALTH_ANCHOR_DRIFT")
-        if watchdog.count(restart_old) != 1:
-            raise ValueError("PREVIEW_WATCHDOG_RESTART_ANCHOR_DRIFT")
+    elif watchdog.count(const_old) == 1:
+        const_anchor = const_old
+        const_replacement = const_new
+    else:
+        raise ValueError("PREVIEW_WATCHDOG_CONST_ANCHOR_DRIFT")
 
-    already_applied_test = test_tail_new in safety_test
-    if not already_applied_test and safety_test.count(test_tail_old) != 1:
+    health_start = "def backend_wake_route_health() -> dict:\n"
+    health_end = '        "restart_confirmed": restart_confirmed,\n    }\n'
+    required_health_tokens = (
+        "def backend_wake_route_health() -> dict:",
+        "def backend_supervisor_status(service: str = BACKEND_SERVICE) -> dict:",
+        "confirmed_stopped = parsed_state in STOPPED_SUPERVISOR_STATES",
+        "def _write_atomic_text(path: Path, content: str) -> None:",
+        "def _read_backend_recovery_state() -> dict:",
+        "def _write_backend_recovery_state(payload: dict) -> None:",
+        "def maybe_recover_backend() -> dict:",
+        '"state": "TRANSIENT_UNHEALTHY"',
+        "consecutive_failures < BACKEND_UNHEALTHY_THRESHOLD",
+        "cooldown_bypassed = bool(in_cooldown and confirmed_stopped)",
+        "_write_atomic_text(BACKEND_RECOVERY_STAMP,",
+        '"restart_confirmed": restart_confirmed,',
+    )
+    if watchdog.count(health_new) == 1:
+        health_anchor = health_new
+        health_replacement = health_new
+    elif (
+        watchdog.count(health_start) == 1
+        and watchdog.count(health_end) == 1
+        and watchdog.index(health_start) < watchdog.index(health_end)
+    ):
+        h_start = watchdog.index(health_start)
+        h_end = watchdog.index(health_end) + len(health_end)
+        health_span = watchdog[h_start:h_end]
+        if (
+            watchdog.count(health_span) == 1
+            and all(token in health_span for token in required_health_tokens)
+        ):
+            health_anchor = health_span
+            health_replacement = health_span
+        elif watchdog.count(health_old) == 1:
+            health_anchor = health_old
+            health_replacement = health_new
+        else:
+            raise ValueError("PREVIEW_WATCHDOG_HEALTH_ANCHOR_DRIFT")
+    elif watchdog.count(health_old) == 1:
+        health_anchor = health_old
+        health_replacement = health_new
+    else:
+        raise ValueError("PREVIEW_WATCHDOG_HEALTH_ANCHOR_DRIFT")
+
+    if watchdog.count(restart_new) == 1:
+        restart_anchor = restart_new
+        restart_replacement = restart_new
+    elif watchdog.count(restart_old) == 1:
+        restart_anchor = restart_old
+        restart_replacement = restart_new
+    else:
+        raise ValueError("PREVIEW_WATCHDOG_RESTART_ANCHOR_DRIFT")
+
+    test_tail_new_stripped = test_tail_new.rstrip("\n")
+    if safety_test.count(test_tail_new) == 1:
+        test_anchor = test_tail_new
+        test_replacement = test_tail_new
+    elif safety_test.count(test_tail_new_stripped) == 1:
+        test_anchor = test_tail_new_stripped
+        test_replacement = test_tail_new_stripped
+    elif safety_test.count(test_tail_old) == 1:
+        test_anchor = test_tail_old
+        test_replacement = test_tail_new
+    else:
         raise ValueError("PREVIEW_WATCHDOG_TEST_ANCHOR_DRIFT")
 
     return {
@@ -2593,8 +2727,8 @@ def test_regression_unconfirmed_restart_never_poisons_cooldown_stamp(
             {
                 "type": "replace_text",
                 "path": _PREVIEW_WATCHDOG_SCRIPT,
-                "old": const_new if already_applied_watchdog else const_old,
-                "new": const_new,
+                "old": const_anchor,
+                "new": const_replacement,
                 "expected_count": 1,
                 "expected_sha256": hashlib.sha256(
                     watchdog.encode("utf-8")
@@ -2603,22 +2737,22 @@ def test_regression_unconfirmed_restart_never_poisons_cooldown_stamp(
             {
                 "type": "replace_text",
                 "path": _PREVIEW_WATCHDOG_SCRIPT,
-                "old": health_new if already_applied_watchdog else health_old,
-                "new": health_new,
+                "old": health_anchor,
+                "new": health_replacement,
                 "expected_count": 1,
             },
             {
                 "type": "replace_text",
                 "path": _PREVIEW_WATCHDOG_SCRIPT,
-                "old": restart_new if already_applied_watchdog else restart_old,
-                "new": restart_new,
+                "old": restart_anchor,
+                "new": restart_replacement,
                 "expected_count": 1,
             },
             {
                 "type": "replace_text",
                 "path": _PREVIEW_WATCHDOG_TEST,
-                "old": test_tail_new if already_applied_test else test_tail_old,
-                "new": test_tail_new,
+                "old": test_anchor,
+                "new": test_replacement,
                 "expected_count": 1,
                 "expected_sha256": hashlib.sha256(
                     safety_test.encode("utf-8")

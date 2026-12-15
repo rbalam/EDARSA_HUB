@@ -1184,9 +1184,17 @@ def evaluate_sustained_autonomy_window(
                 qev = chk.get("qa_stress_evidence")
                 if not isinstance(qev, dict):
                     continue
-                if qev.get("status") == "COMPLETED_CERTIFIED" and int((qev.get("summary_metrics") or {}).get("highest_tier_completed", 0)) >= 1_000_000:
+                if (
+                    qev.get("status") in {"PASS", "COMPLETED_CERTIFIED"}
+                    and int((qev.get("summary_metrics") or {}).get("highest_tier_completed", 0)) >= 1_000_000
+                ):
                     qa_stress_1m_certified = True
-                if qev.get("status") == "EMERGENCY_STOP_CERTIFIED" and bool((qev.get("recovery_evidence") or {}).get("recovery_verified")):
+                recovery_info = qev.get("recovery_probe") or qev.get("recovery_evidence") or {}
+                if (
+                    qev.get("status") == "EMERGENCY_STOP_CERTIFIED"
+                    and isinstance(recovery_info, dict)
+                    and bool(recovery_info.get("recovery_verified"))
+                ):
                     qa_stress_stop_certified = True
 
     # Keep the legacy count parameter for compatibility, but derive evidence independently.
@@ -1264,6 +1272,42 @@ def evaluate_autonomy_level(
     }
 
 
+def _count_learned_capabilities(state_root: Path) -> int:
+    """Count canonical learned capabilities across SEED_DIR and state_root, deduplicated by capability code."""
+    import inspect
+    from tools.mirror_sync import worker_repair_capability_registry as cap_registry
+
+    try:
+        sig = inspect.signature(cap_registry.iter_learned_capabilities)
+        if "state_root" in sig.parameters:
+            caps = cap_registry.iter_learned_capabilities(state_root=state_root)
+            return len({
+                str(getattr(cap, "code", "") or "").strip().upper()
+                for cap in caps
+                if str(getattr(cap, "code", "") or "").strip()
+            })
+    except Exception:
+        pass
+
+    runtime_dir = state_root / "maintenance" / "learned_capabilities"
+    seen_codes: set[str] = set()
+    for directory in (cap_registry.SEED_DIR, runtime_dir):
+        if not isinstance(directory, Path) or directory.is_symlink() or not directory.is_dir():
+            continue
+        for path in sorted(directory.glob("*.json")):
+            if path.is_symlink() or not path.is_file():
+                continue
+            payload = _safe_load_json(path)
+            if not payload:
+                continue
+            try:
+                cap = cap_registry.normalize_learned_capability(payload)
+                seen_codes.add(cap.code)
+            except ValueError:
+                continue
+    return len(seen_codes)
+
+
 def evaluate_autonomous_engineering_readiness(
     *,
     repo_root: Path,
@@ -1339,8 +1383,8 @@ def evaluate_autonomous_engineering_readiness(
             elif st in {"EXPIRED", "PREPARED"} and (exp is None or exp <= now):
                 expired_prepared += 1
 
-    learned_caps_count = len(list((qroot / "maintenance" / "learned_capabilities").glob("*.json"))) if (qroot / "maintenance" / "learned_capabilities").is_dir() else 0
-    lessons_count = len(list((qroot / "maintenance" / "knowledge_lessons").glob("*.json"))) if (qroot / "maintenance" / "knowledge_lessons").is_dir() else 0
+    learned_caps_count = _count_learned_capabilities(qroot)
+    raw_lessons_count = len(list((qroot / "maintenance" / "knowledge_lessons").glob("*.json"))) if (qroot / "maintenance" / "knowledge_lessons").is_dir() else 0
 
     handoff_triage = triage_unassigned_handoffs(qroot, limit=25)
     handoff_graph = analyze_handoff_graph_and_root_causes(qroot, top_clusters=15)
@@ -1349,10 +1393,11 @@ def evaluate_autonomous_engineering_readiness(
         state_root=qroot,
         handoff_triage=handoff_triage,
         handoff_graph=handoff_graph,
-        lessons_count=lessons_count,
+        lessons_count=raw_lessons_count,
         ux_certified=bool(ux_eval.get("certified")),
     )
     lessons_count = sustained_eval["verified_knowledge_lessons_count"]
+    legacy_unverified_lessons_count = max(0, raw_lessons_count - lessons_count)
     infra_20 = audit_canonical_infrastructure(rroot, qroot)
     for comp in infra_20.get("components") or []:
         if comp.get("component") == "Cross-Domain Handoffs" and comp.get("status") == "PARTIAL":
@@ -1401,6 +1446,7 @@ def evaluate_autonomous_engineering_readiness(
             "components": ["worker_repair_capability_registry", "record_certified_knowledge_lesson"],
             "learned_capabilities_count": learned_caps_count,
             "knowledge_lessons_count": lessons_count,
+            "legacy_unverified_lessons_count": legacy_unverified_lessons_count,
         },
         "RECUPERACION_AUTONOMA": {
             "status": "ACCREDITED" if (components["git_divergence_guard"] and components["consent_bridge_and_prepared_lifecycle"]) else "PARTIAL",
@@ -1478,6 +1524,7 @@ def evaluate_autonomous_engineering_readiness(
             "expired_prepared_packages": expired_prepared,
             "learned_capabilities_count": learned_caps_count,
             "knowledge_lessons_count": lessons_count,
+            "legacy_unverified_lessons_count": legacy_unverified_lessons_count,
             "handoff_triage": handoff_triage,
             "handoff_dependency_graph": handoff_graph,
         },
