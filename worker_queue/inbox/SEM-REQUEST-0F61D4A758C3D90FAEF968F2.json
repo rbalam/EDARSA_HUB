@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 2,
+        "paths": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/tests/test_worker_mcp_dev_ingress_gate_b.py"
+        ],
+        "search_terms": [
+          "Gate7C",
+          "test_development_mutation_builds_valid_v2_job_and_publishes_once",
+          "_require_mutation_runtime_convergence",
+          "monkeypatch",
+          "sql_readonly_profiles",
+          "BOS_MODULE_NAVIGATION_CATALOG_V1"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-0F61D4A758C3D90FAEF968F2",
+  "mode": "READ_ONLY",
+  "objective": "Recuperar únicamente huellas vigentes y símbolos de los dos archivos existentes que requiere la reparación G3 R3: registro SQL y prueba Ingress que falla en la línea 101. Verificar anclas del perfil y fixtures de convergencia para preparar diff exacto; no repetir inventario, auditorías anteriores, pytest ni modificar código o Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
