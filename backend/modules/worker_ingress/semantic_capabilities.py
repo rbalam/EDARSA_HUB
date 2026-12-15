@@ -875,6 +875,12 @@ _DEV_CONTEXT_PATH_OWNERSHIP: dict[str, frozenset[str]] = {
         "docs/hospitality/architecture/EHAB_00_INDICE_MAESTRO.md",
         "docs/hospitality/BLUEPRINT_EDARSAHUB_HOSPITALITY_V1.md",
     }),
+    "CATALOGO_AMPLIADO_NOTIFICATIONS": frozenset({
+        "backend/database/migrations/20261210_002_catalogo_ampliado_nestor_enterprise_menu.sql",
+        "backend/database/migrations/20261210_002_catalogo_ampliado_nestor_enterprise_menu_rollback.sql",
+        "backend/database/validation/20261210_002_catalogo_ampliado_nestor_enterprise_menu_validation.sql",
+        "backend/database/rollback/20261210_002_catalogo_ampliado_nestor_enterprise_menu_rollback.sql",
+    }),
 }
 
 _DEV_SHA256_RE = _g3_re.compile(r"^[0-9a-f]{64}$")
@@ -3245,6 +3251,7 @@ register_sql_readonly_profile(
 
 # Reuse the certified native SELECT profile without duplicating SQL.
 from tools.mirror_sync.readonly_audit_profiles import (
+    CATALOGO_AMPLIADO_NESTOR_MENU_V1,
     COMERCIAL_KPI_CATALOG_STATE_V1,
     build_readonly_audit_checks,
 )
@@ -3255,6 +3262,15 @@ register_sql_readonly_profile(
         description="Catalogo KPI completo, aliases, columnas, claves y huella Runtime; no acredita aislamiento del destino de escritura.",
         bounded_contexts=("COMERCIAL_ANALYTICS",),
         queries=tuple(build_readonly_audit_checks(COMERCIAL_KPI_CATALOG_STATE_V1)[0]["queries"]),
+    )
+)
+
+register_sql_readonly_profile(
+    SqlReadonlyProfile(
+        profile_code=CATALOGO_AMPLIADO_NESTOR_MENU_V1.upper(),
+        description="Estado HRLectura pre/post del menu canonico gobierno.catalogo_ampliado (/catalogo-ampliado) bajo dbo.Sistema_ModulosMenus.",
+        bounded_contexts=("CATALOGO_AMPLIADO_NOTIFICATIONS", "WORKER_CONTROL_PLANE"),
+        queries=tuple(build_readonly_audit_checks(CATALOGO_AMPLIADO_NESTOR_MENU_V1)[0]["queries"]),
     )
 )
 
@@ -3709,6 +3725,22 @@ register_sql_readonly_profile(
     )
 )
 
+
+
+# BOS G3: sealed canonical navigation catalog, no business or user records.
+register_sql_readonly_profile(
+    SqlReadonlyProfile(
+        profile_code="BOS_MODULE_NAVIGATION_CATALOG_V1",
+        description="Inventario nominal de modulos y menus canonicos SQL y conteos de integridad. Sin usuarios, roles, secretos, datos de negocio ni escritura.",
+        bounded_contexts=("BOS_ARCHITECTURE", "ARQUITECTURA", "BOS_CERTIFICATION", "WORKER_CONTROL_PLANE"),
+        queries=(
+            {"name": "bos_catalog_identity", "sql": "SELECT DB_NAME() AS database_name"},
+            {"name": "bos_modules", "sql": "SELECT ModuloID AS module_id, Codigo AS module_code, Nombre AS module_name, Activo AS is_active, Orden AS display_order, COUNT_BIG(*) OVER() AS total_rows FROM dbo.Sistema_Modulos ORDER BY ModuloID"},
+            {"name": "bos_module_menus", "sql": "SELECT MenuID AS menu_id, ModuloID AS module_id, MenuPadreID AS parent_menu_id, Codigo AS menu_code, Nombre AS menu_name, Ruta AS route, Activo AS is_active, Orden AS display_order, COUNT_BIG(*) OVER() AS total_rows FROM dbo.Sistema_ModulosMenus ORDER BY ModuloID, MenuID"},
+            {"name": "bos_catalog_totals", "sql": "SELECT (SELECT COUNT_BIG(*) FROM dbo.Sistema_Modulos) AS module_total, (SELECT COUNT_BIG(*) FROM dbo.Sistema_Modulos WHERE Activo=1) AS active_module_total, (SELECT COUNT_BIG(*) FROM dbo.Sistema_ModulosMenus) AS menu_total, (SELECT COUNT_BIG(*) FROM dbo.Sistema_ModulosMenus WHERE Activo=1) AS active_menu_total, (SELECT COUNT_BIG(*) FROM dbo.Sistema_ModulosMenus m LEFT JOIN dbo.Sistema_Modulos s ON s.ModuloID=m.ModuloID WHERE s.ModuloID IS NULL) AS orphan_menu_total"},
+        ),
+    )
+)
 
 # Gate7C: globally scoped provenance aggregates require an authenticated SQL
 # SUPERADMIN. An explicit console-view permission alone is insufficient until

@@ -56,10 +56,17 @@ def test_development_mutation_builds_valid_v2_job_and_publishes_once(tmp_path, m
     worker_script.parent.mkdir(parents=True)
     generation = "gate-b-fixture-v1"
     worker_script.write_text(f'RUNTIME_GENERATION="{generation}"\n', encoding="utf-8")
+    for identity_rel in ("backend/modules/worker_ingress/__init__.py", "backend/modules/worker_mcp/__init__.py"):
+        identity_file = repo / identity_rel
+        identity_file.parent.mkdir(parents=True, exist_ok=True)
+        identity_file.write_text("# isolated convergence fixture\n", encoding="utf-8")
     subprocess.run(["git", "-C", str(repo), "init", "-q", "-b", fingerprint.DEV_BRANCH], check=True)
     subprocess.run([
         "git", "-C", str(repo), "add",
-        "backend/modules/demo/sample.py", "tools/mirror_sync/universal_job_worker.sh",
+        "backend/modules/demo/sample.py",
+        "backend/modules/worker_ingress/__init__.py",
+        "backend/modules/worker_mcp/__init__.py",
+        "tools/mirror_sync/universal_job_worker.sh",
     ], check=True)
     subprocess.run([
         "git", "-C", str(repo), "-c", "user.name=Worker Test",
@@ -83,22 +90,67 @@ def test_development_mutation_builds_valid_v2_job_and_publishes_once(tmp_path, m
     runtime_root = state_root / "runtime"
     runtime_root.mkdir()
     active_tree = runtime_root / "active_worker_code_tree_sha"
+    active_mcp_tree = runtime_root / "active_mcp_backend_tree_sha"
+    active_mcp_runtime = runtime_root / "active_mcp_backend_runtime.json"
     generation_file = runtime_root / "generation"
+    proc_root = tmp_path / "proc"
+    proc_root.mkdir()
+
+    def _seed_proc(pid: int, starttime_ticks: int, cmdline_bytes: bytes) -> dict:
+        pdir = proc_root / str(pid)
+        pdir.mkdir(parents=True)
+        # /proc/<pid>/stat format: fields after ')' have starttime at index 19
+        fields = ["S"] + ["0"] * 18 + [str(starttime_ticks), "0", "0"]
+        (pdir / "stat").write_text(f"{pid} (uvicorn) " + " ".join(fields) + "\n", encoding="utf-8")
+        (pdir / "cmdline").write_bytes(cmdline_bytes)
+        (pdir / "cwd").symlink_to(repo)
+        return {
+            "pid": pid,
+            "proc_starttime_ticks": starttime_ticks,
+            "cmdline_sha256": hashlib.sha256(cmdline_bytes).hexdigest(),
+        }
+
+    backend_proc = {**_seed_proc(41001, 700001, b"/root/.venv/bin/python\x00uvicorn\x00server:app\x00"), "health_ok": True}
+    mcp_proc = {**_seed_proc(41002, 700002, b"/app/.runtime/worker_mcp/venv/bin/python\x00worker_mcp.app:app\x00"), "running": True}
+
     active_tree.write_text(tree + "\n", encoding="utf-8")
     generation_file.write_text("fixture-stale\n", encoding="utf-8")
     monkeypatch.setattr(fingerprint, "ROOT", repo)
     monkeypatch.setattr(fingerprint, "RUNTIME", runtime_root)
+    monkeypatch.setattr(fingerprint, "PROC_ROOT", proc_root)
     monkeypatch.setattr(fingerprint, "WORKER_SCRIPT", worker_script)
     monkeypatch.setattr(fingerprint, "ACTIVE_WORKER_TREE", active_tree)
+    monkeypatch.setattr(fingerprint, "ACTIVE_MCP_BACKEND_TREE", active_mcp_tree)
+    monkeypatch.setattr(fingerprint, "ACTIVE_MCP_BACKEND_RUNTIME", active_mcp_runtime)
     monkeypatch.setattr(fingerprint, "GENERATION_FILE", generation_file)
     monkeypatch.setattr(sem_caps, "_DEV_REPO_ROOT", repo)
     monkeypatch.setattr(service, "STATE_ROOT", state_root)
 
-    # The real gate must reject a stale generation before the positive case.
+    expected_mcp_tree = fingerprint._compute_mcp_backend_tree_identity()
+    assert expected_mcp_tree is not None
+    active_mcp_tree.write_text(expected_mcp_tree + "\n", encoding="utf-8")
+    active_mcp_runtime.write_text(
+        json.dumps({
+            "schema": "edarsahub.mcp-backend-runtime-identity.v1",
+            "expected_mcp_backend_tree_sha": expected_mcp_tree,
+            "workspace_clean_for_identity_paths": True,
+            "backend": backend_proc,
+            "mcp": mcp_proc,
+        }),
+        encoding="utf-8",
+    )
+
+    # The real gate must fail closed on stale generation AND on stale/unattested backend+MCP runtime.
     with pytest.raises(service.WorkerIngressError, match="RUNTIME_NOT_CONVERGED"):
         service._require_mutation_runtime_convergence()
     generation_file.write_text(generation + "\n", encoding="utf-8")
-    assert service._require_mutation_runtime_convergence()["overall_converged"] is True
+    active_mcp_tree.write_text("0" * 64 + "\n", encoding="utf-8")
+    with pytest.raises(service.WorkerIngressError, match="RUNTIME_NOT_CONVERGED"):
+        service._require_mutation_runtime_convergence()
+    active_mcp_tree.write_text(expected_mcp_tree + "\n", encoding="utf-8")
+    conv_report = service._require_mutation_runtime_convergence()
+    assert conv_report["overall_converged"] is True
+    assert conv_report["mcp_backend_runtime_verified"] is True
 
     captured = {}
 

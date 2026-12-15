@@ -21,9 +21,11 @@ RH_WHATSAPP_OTP_SCHEMA_METADATA_V1 = "RH_WHATSAPP_OTP_SCHEMA_METADATA_V1"
 COMPRAS_CANONICAL_SCHEMA_METADATA = "COMPRAS_CANONICAL_SCHEMA_METADATA"
 
 SEC_RBAC_REMOTE_ACCESS_MIGRATION_STATE_V1 = "sec_rbac_remote_access_migration_state_v1"
+CATALOGO_AMPLIADO_NESTOR_MENU_V1 = "catalogo_ampliado_nestor_menu_v1"
 
 _ALLOWED = {
     SEC_RBAC_REMOTE_ACCESS_MIGRATION_STATE_V1,
+    CATALOGO_AMPLIADO_NESTOR_MENU_V1,
     CHAPUR_CONNECTION_DISCOVERY_V1,
     RH_WHATSAPP_OTP_SCHEMA_METADATA_V1,
     COMPRAS_CANONICAL_SCHEMA_METADATA,
@@ -43,6 +45,19 @@ def is_allowed_readonly_audit_profile(value: str) -> bool:
 
 def build_readonly_audit_checks(profile: str) -> List[Dict[str, Any]]:
     name = str(profile or "").strip()
+    if name == CATALOGO_AMPLIADO_NESTOR_MENU_V1:
+        return [
+            {
+                "type": "sql_readonly_audit",
+                "source": "EDARSAHUB",
+                "max_rows": 50,
+                "queries": [
+                    {"name": "nestor_menu_sql_identity", "sql": "SELECT @@SERVERNAME AS server_name,DB_NAME() AS db_name,SUSER_SNAME() AS login_name,USER_NAME() AS db_user"},
+                    {"name": "catalogos_module_status", "sql": "SELECT ModuloID,Codigo,Nombre,Orden,Activo FROM dbo.Sistema_Modulos WHERE Codigo='CATALOGOS'"},
+                    {"name": "nestor_menu_row", "sql": "SELECT mm.MenuID,mm.ModuloID,m.Codigo AS modulo_codigo,mm.MenuPadreID,mm.Codigo,mm.Nombre,mm.Icono,mm.Ruta,mm.Orden,mm.RequierePermiso,mm.Activo FROM dbo.Sistema_ModulosMenus mm JOIN dbo.Sistema_Modulos m ON m.ModuloID=mm.ModuloID WHERE mm.Codigo='gobierno.catalogo_ampliado' OR mm.Ruta='/catalogo-ampliado' ORDER BY mm.MenuID"},
+                ],
+            }
+        ]
     if name == SEC_RBAC_REMOTE_ACCESS_MIGRATION_STATE_V1:
         return [{
             "type": "sql_readonly_audit",
