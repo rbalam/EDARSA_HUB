@@ -1,0 +1,40 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "source_result": {
+          "branch": "worker/results",
+          "job_id": "SEM-REQUEST-484FB966CEE221D5F08DBD73",
+          "path": "worker_queue/results/SEM-REQUEST-484FB966CEE221D5F08DBD73.json"
+        }
+      },
+      "type": "worker_result_semantic_extract"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F5A1F4025EE8FEDDD84E7D60",
+  "mode": "READ_ONLY",
+  "objective": "Extraer evidencia semántica enfocada del job READ_ONLY certificado de línea de costo de recetas. Recuperar los hallazgos de get_insumos_producto, get_receta_producto, get_receta_elaborado, fuente de costo, prioridad de costo y conversiones, sin repetir auditoría ni acceder a secretos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_MARGENES",
+    "conflict_domains": [
+      "FIN_MARGENES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
