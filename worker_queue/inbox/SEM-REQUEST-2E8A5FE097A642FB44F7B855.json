@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 10,
+        "paths": [
+          "backend/modules/comercial_v2/periodos.py",
+          "backend/modules/comercial_v2/periodos_routes.py",
+          "backend/modules/comercial_v2/routes.py",
+          "frontend/src/pages/TableroEjecutivo.js",
+          "frontend/src/pages/commercialPeriodContract.js"
+        ],
+        "search_terms": [
+          "3.875",
+          "dias_transcurridos",
+          "dias_del_mes",
+          "proyectar_mes_por_dia_semana",
+          "proyeccion",
+          "fallback"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-2E8A5FE097A642FB44F7B855",
+  "mode": "READ_ONLY",
+  "objective": "Diagnóstico focalizado P0 del handoff existente HO-COMERCIALANALY-WORKERCONTROLP-126BCF56880D7642: identificar consumidores y expresiones de extrapolación lineal, hardcode 3.875 y bypass del motor proyectar_mes_por_dia_semana. Complementar evidencia previa sin repetir auditoría amplia; no modificar archivos ni SQL.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
