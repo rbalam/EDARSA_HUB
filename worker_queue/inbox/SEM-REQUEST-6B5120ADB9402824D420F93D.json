@@ -1,0 +1,65 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "@api_router.get(\"/dashboard/servers-configured\")\nasync def get_dashboard_servers(current_user: Dict = Depends(get_current_user)):\n    \"\"\"\n    Obtiene lista de servidores configurados para el selector del dashboard.\n\n    Migrado de db.servers.find() a server_registry.list_servers()\n    CONEXIONES-SQL-EDARSAHUB-01 / LOTE 5\n    \"\"\"\n    # ANTES: servers = await db.servers.find({\"active\": True, \"queries_configured\": True}, {...}).to_list(100)\n    from core.server_registry import list_servers\n    all_servers = await list_servers(db=db, prefer_sql=True)",
+      "path": "backend/server.py",
+      "replacement": "@api_router.get(\"/dashboard/servers-configured\")\nasync def get_dashboard_servers(\n    current_user: Dict = Depends(get_current_user),\n    _rbac: dict = Depends(require_explicit_permission(\"SERVIDORES_VER\")),\n):\n    \"\"\"\n    Obtiene lista de servidores configurados para el selector del dashboard.\n\n    Migrado de db.servers.find() a server_registry.list_servers()\n    CONEXIONES-SQL-EDARSAHUB-01 / LOTE 5\n    \"\"\"\n    # ANTES: servers = await db.servers.find({\"active\": True, \"queries_configured\": True}, {...}).to_list(100)\n    from core.server_registry import list_servers\n    all_servers = await list_servers(db=db, user=current_user, prefer_sql=True)",
+      "source_sha256": "3f75e3c520d23f73b82fbbe039c17ce58f502df400eef96c3650bda63d217130",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "path": "backend/tests/test_servidores_operational_visibility_regressions.py",
+      "replacement": "\n\ndef test_dashboard_servers_configured_enforces_sql_scope_between_companies(hermetic_visibility_env, monkeypatch):\n    \"\"\"P0: selector operativo debe respetar permiso SQL y alcance por empresa, sin red real.\"\"\"\n    store = hermetic_visibility_env\n    other_server_id = \"77777777-7777-4777-8777-777777777707\"\n    store.servers[other_server_id.lower()] = _make_server_record(\n        other_server_id, \"POS Empresa B\", empresa_id=20,\n        visible_en_operaciones=True, active=True, queries_configured=True,\n    )\n\n    other_user = copy.deepcopy(store.users[\"viewer@synthetic.invalid\"])\n    other_user.update({\n        \"id\": \"u-company-b-23\",\n        \"usuario_id\": 23,\n        \"UsuarioID\": 23,\n        \"public_uuid\": \"00000000-0000-4000-8000-000000000023\",\n        \"email\": \"company-b@synthetic.invalid\",\n        \"name\": \"Viewer Empresa B\",\n        \"superadmin\": False,\n    })\n    store.users[other_user[\"email\"]] = other_user\n    store.user_permissions[other_user[\"email\"]] = {\"SERVIDORES_VER\"}\n\n    def _fake_canonical_sql_scope(user):\n        email = str((user or {}).get(\"email\") or \"\").strip().lower()\n        if email == \"admin@synthetic.invalid\":\n            return {\"global\": True}\n        empresa = {\n            \"viewer@synthetic.invalid\": \"10\",\n            \"company-b@synthetic.invalid\": \"20\",\n        }.get(email)\n        return {\n            \"global\": False,\n            \"allowed_ids\": set(),\n            \"branch_map\": {},\n            \"allowed_empresas\": {empresa} if empresa else set(),\n        }\n\n    monkeypatch.setattr(\n        server_registry, \"_resolve_sql_rbac_scope_for_user\", _fake_canonical_sql_scope,\n    )\n\n    denied = asyncio.run(_http_request(\n        \"GET\", \"/api/dashboard/servers-configured\",\n        headers=_issue_bearer(store.users[\"noperms@synthetic.invalid\"]),\n    ))\n    assert denied.status_code == 403\n\n    viewer = asyncio.run(_http_request(\n        \"GET\", \"/api/dashboard/servers-configured\",\n        headers=_issue_bearer(store.users[\"viewer@synthetic.invalid\"]),\n    ))\n    assert viewer.status_code == 200\n    assert [rec[\"id\"] for rec in viewer.json()] == [SRV_VISIBLE_ID]\n\n    company_b = asyncio.run(_http_request(\n        \"GET\", \"/api/dashboard/servers-configured\",\n        headers=_issue_bearer(other_user),\n    ))\n    assert company_b.status_code == 200\n    assert [rec[\"id\"] for rec in company_b.json()] == [other_server_id]\n\n    global_admin = asyncio.run(_http_request(\n        \"GET\", \"/api/dashboard/servers-configured\",\n        headers=_issue_bearer(store.users[\"admin@synthetic.invalid\"]),\n    ))\n    assert global_admin.status_code == 200\n    assert {rec[\"id\"] for rec in global_admin.json()} == {SRV_VISIBLE_ID, other_server_id}\n",
+      "source_sha256": "dcaf033b960589a6851c3a15e0654622bae8f6afeca5555c3122b2d1546ba1f5",
+      "type": "append_once"
+    }
+  ],
+  "authorization_ref": "GO-CYC-P0-DASHBOARD-SERVERS-RBAC-SCOPE-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/server.py",
+        "backend/tests/test_servidores_operational_visibility_regressions.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_servidores_operational_visibility_regressions.py",
+        "backend/tests/test_servers_crud_explicit_rbac_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-6B5120ADB9402824D420F93D",
+  "mode": "MUTATION",
+  "objective": "Aplicar mínimo fix P0 aprobado de aislamiento RBAC SQL por empresa para GET /api/dashboard/servers-configured; una sustitución atómica sobre ruta y anexo hermético multiempresa; ejecutar suite restringida. Sólo Desarrollo, sin conexiones LIVE ni tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
