@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/costos_margenes/repository.py"
+        ],
+        "search_terms": [
+          "get_insumos_producto",
+          "get_receta_producto",
+          "get_receta_elaborado",
+          "get_productos_con_costos",
+          "costo_promedio",
+          "costo_unitario",
+          "fecha_costo",
+          "presentacion"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F95E350FE16A73C84ABD99BC",
+  "mode": "READ_ONLY",
+  "objective": "Inspección READ_ONLY específica del repositorio de Costos y Márgenes: documentar código y contratos exactos de get_insumos_producto, get_receta_producto, get_receta_elaborado, get_productos_con_costos y get_resumen_costos_margenes. Determinar tablas físicas y columnas de costo elegidas, joins a producto/presentación, filtro por unidad/sucursal/servidor/sistema origen, orden por fecha/costo, regla último costo vs promedio/costo estándar, unidad de medida y conversión. No modificar archivos ni leer secretos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_MARGENES",
+    "conflict_domains": [
+      "FIN_MARGENES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
