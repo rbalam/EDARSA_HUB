@@ -1120,7 +1120,7 @@ const Usuarios = () => {
 
   const getUnverifiedSelectedCatalogs = useCallback(() => {
     const issues = [];
-    if (scopeCatalogMeta.status === 'loading' || scopeCatalogMeta.status === 'error' || scopeCatalogMeta.status === 'unauthorized') {
+    if (scopeCatalogMeta.status !== 'loaded') {
       issues.push({
         serverId: '__catalog__',
         serverName: 'Catálogo de alcance asignable',
@@ -1134,22 +1134,22 @@ const Usuarios = () => {
       const srvName = srvObj?.name || srvId;
       const sucState = sucursalesCatalog[srvObj?.id || srvId];
       const almState = almacenesCatalog[srvObj?.id || srvId];
-      if (sucState && ['loading', 'error', 'unauthorized'].includes(sucState.status)) {
+      if (!sucState || !['loaded', 'empty'].includes(sucState.status)) {
         issues.push({
           serverId: srvObj?.id || srvId,
           serverName: srvName,
           resource: 'sucursales',
-          status: sucState.status,
-          message: sucState.message || 'Catálogo de sucursales no verificado.',
+          status: sucState?.status || 'unverified',
+          message: sucState?.message || 'Catálogo de sucursales no verificado.',
         });
       }
-      if (almState && ['loading', 'error', 'unauthorized'].includes(almState.status)) {
+      if (!almState || !['loaded', 'empty'].includes(almState.status)) {
         issues.push({
           serverId: srvObj?.id || srvId,
           serverName: srvName,
           resource: 'almacenes',
-          status: almState.status,
-          message: almState.message || 'Catálogo de almacenes no verificado.',
+          status: almState?.status || 'unverified',
+          message: almState?.message || 'Catálogo de almacenes no verificado.',
         });
       }
     }

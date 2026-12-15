@@ -56,6 +56,17 @@ def _usuarios_source() -> str:
     return _usuarios_js_path().read_text(encoding="utf-8")
 
 
+def test_usuarios_unverified_selected_catalogs_fail_closed_for_missing_unknown_and_idle_states():
+    src = _usuarios_source()
+    guard = src.split("const getUnverifiedSelectedCatalogs = useCallback(() => {", 1)[1].split("const retryFailedCatalogs = async () => {", 1)[0]
+    assert "scopeCatalogMeta.status !== 'loaded'" in guard
+    assert "if (!sucState || !['loaded', 'empty'].includes(sucState.status))" in guard
+    assert "if (!almState || !['loaded', 'empty'].includes(almState.status))" in guard
+    assert "sucState?.status || 'unverified'" in guard
+    assert "almState?.status || 'unverified'" in guard
+
+
+
 # ============================================================================
 # 1. CONTRATOS FRONTEND: GUARDADO, CATÁLOGOS, 4 VISTAS, SELECCIÓN MASIVA, INVENTARIOS
 # ============================================================================
