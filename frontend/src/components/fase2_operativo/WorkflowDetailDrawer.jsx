@@ -326,6 +326,7 @@ const WorkflowDetailDrawer = ({ workflowId, onClose, onUpdated }) => {
               <button
                 key={tab.id}
                 role="tab"
+                data-enterprise-tab-id="operaciones.workflow-detail.pasos"
                 aria-selected={active}
                 onClick={() => setActiveTab(tab.id)}
                 className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 whitespace-nowrap transition-colors ${

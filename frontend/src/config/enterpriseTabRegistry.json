@@ -43,6 +43,17 @@
       "order": 10,
       "status": "active",
       "releasedAt": "2026-12-09"
+    },
+    {
+      "id": "operaciones.workflow-detail.pasos",
+      "groupId": "operaciones-abasto",
+      "sectionId": "inventarios-almacenes",
+      "label": "Pasos del workflow operativo",
+      "parentScreen": "inventarios.dashboard",
+      "parentRoute": "/reportes",
+      "order": 10,
+      "status": "active",
+      "releasedAt": "2026-12-10"
     }
   ]
 }
