@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 25,
+        "paths": [
+          "backend/core/connections/",
+          "backend/core/sql_first/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "EDARSAHUB_MIGRATION_ISOLATION_EVIDENCE_REF",
+          "EDARSAHUB_PRODUCTION_SQL_HOST",
+          "HRLectura",
+          "GptEscritura"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-3041E211195E3F362F1C5689",
+  "mode": "READ_ONLY",
+  "objective": "Resolver con evidencia READ_ONLY el handoff existente HO-COMUNICACIONES-SQLCONNECTIONS-33232743B6495DF3: localizar contratos SQL de aislamiento Dev/Prod para CFDI y perfil de escritura, contrastar guardrails y señalar requisito exacto que impide E2E; solo repositorio, sin leer filas ni ejecutar SQL, sin reabrir gates certificados.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SQL_CONNECTIONS_8OF10",
+    "conflict_domains": [
+      "SQL_CONNECTIONS_8OF10"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
