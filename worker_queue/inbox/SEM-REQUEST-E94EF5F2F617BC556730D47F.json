@@ -1,0 +1,169 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "from datetime import datetime, timezone, timedelta\nfrom fastapi import HTTPException\n\nfrom core.db import execute_sql_query, check_column_exists, get_propina_safe_column, get_propina_safe_column_tempcheques\nfrom core.utils.date_filters import DateFilterPolicy, to_yyyymmdd_range, is_valid_range\nfrom core.source_resolver import (\n    QueryStatus,\n    SourceQueryResult,\n    classify_sql_error\n)\nfrom modules.comercial.adapters import sumar_ventas_api_local_a_sucursal\nfrom modules.comercial import repository as repo\nfrom core.server_registry import resolve_unidad_by_server_sucursal\nfrom core.kpis_canonicos import KPIsCanonicosService",
+      "path": "backend/modules/comercial/service.py",
+      "replacement": "from datetime import date, datetime, timezone, timedelta\nfrom fastapi import HTTPException\n\nfrom core.db import execute_sql_query, check_column_exists, get_propina_safe_column, get_propina_safe_column_tempcheques\nfrom core.utils.date_filters import DateFilterPolicy, to_yyyymmdd_range, is_valid_range\nfrom core.source_resolver import (\n    QueryStatus,\n    SourceQueryResult,\n    classify_sql_error\n)\nfrom modules.comercial.adapters import sumar_ventas_api_local_a_sucursal\nfrom modules.comercial import repository as repo\nfrom core.server_registry import resolve_unidad_by_server_sucursal\nfrom core.kpis_canonicos import KPIsCanonicosService\nfrom modules.comercial_v2.periodos import proyectar_mes_por_dia_semana",
+      "source_sha256": "234c35adbb2eb80a66556e7f389301632a23bb9d1b9c7445658a092e318ffb74",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    if result and result[0].get('ultimo_dia'):\n        return int(result[0]['ultimo_dia'])\n    return None",
+      "path": "backend/modules/comercial/service.py",
+      "replacement": "    if result and result[0].get('ultimo_dia'):\n        return int(result[0]['ultimo_dia'])\n    return None\n\n\ndef _consultar_diario_proyeccion_edarsahub(\n    unidad_negocio_pk: str,\n    fecha_inicio: date,\n    fecha_fin: date,\n) -> List[Dict[str, Any]]:\n    \"\"\"Lee ventas diarias cerradas de vw_Comercial_KPIs_Diarios_v2_Runtime para proyeccion canonica.\"\"\"\n    if fecha_inicio > fecha_fin or not unidad_negocio_pk:\n        return []\n    unidad_safe = str(unidad_negocio_pk).replace(\"'\", \"''\")\n    query = f\"\"\"\n    SELECT\n        fecha_operacion,\n        SUM(ISNULL(ventas_total, 0)) AS ventas_total\n    FROM vw_Comercial_KPIs_Diarios_v2_Runtime\n    WHERE unidad_negocio_id = '{unidad_safe}'\n      AND fecha_operacion >= '{fecha_inicio.isoformat()}'\n      AND fecha_operacion <= '{fecha_fin.isoformat()}'\n    GROUP BY fecha_operacion\n    ORDER BY fecha_operacion ASC\n    \"\"\"\n    return [\n        {\n            \"fecha_operacion\": r.get(\"fecha_operacion\"),\n            \"ventas_total\": float(r.get(\"ventas_total\") or 0),\n            \"completo\": True,\n        }\n        for r in _query_edarsahub_tablero(query)\n    ]\n\n\ndef _proyectar_mensual_canonico(\n    *,\n    unidad_negocio_pk: str,\n    ventas_acumuladas: float,\n    fecha_inicio: date,\n    fecha_corte: date,\n    fecha_fin_periodo: date,\n) -> Dict[str, Any]:\n    \"\"\"Reutiliza proyectar_mes_por_dia_semana sin extrapolacion lineal (prohibido 31/8).\"\"\"\n    fechas_pendientes: List[date] = []\n    cursor = fecha_corte + timedelta(days=1)\n    while cursor <= fecha_fin_periodo:\n        fechas_pendientes.append(cursor)\n        cursor += timedelta(days=1)\n\n    historico_mes = (\n        _consultar_diario_proyeccion_edarsahub(unidad_negocio_pk, fecha_inicio, fecha_corte)\n        if fechas_pendientes\n        else []\n    )\n    historico_respaldo = (\n        _consultar_diario_proyeccion_edarsahub(\n            unidad_negocio_pk,\n            fecha_inicio - timedelta(days=120),\n            fecha_inicio - timedelta(days=1),\n        )\n        if fechas_pendientes\n        else []\n    )\n    proy = proyectar_mes_por_dia_semana(\n        ventas_reales_acumuladas=float(ventas_acumuladas or 0),\n        fechas_pendientes=fechas_pendientes,\n        historico_mes=historico_mes,\n        historico_respaldo=historico_respaldo,\n    )\n    return {\n        \"proyeccion\": proy.proyeccion_total,\n        \"proyeccion_metodo\": proy.metodo,\n        \"proyeccion_confianza\": proy.nivel_confianza.value,\n    }",
+      "source_sha256": "4130fee5e6fb902b392b4f28f2ecfafafaef0d1306e6b4acb2b9b08071743523",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    # 6. CALCULAR MÉTRICAS DERIVADAS\n    ticket_prom = round(ventas / cheques, 2) if cheques and cheques > 0 else 0\n    cheque_prom = round(ventas / cheques, 2) if cheques and cheques > 0 else 0\n    proyeccion = round((ventas / dias_transcurridos) * dias_mes, 2) if dias_transcurridos > 0 else 0\n    \n    # 7. CALCULAR VARIACIONES (respetando reglas de null)\n    var_vs_mes_ant = _calcular_variacion_pct(ventas, ventas_ant)\n    var_vs_año_ant = _calcular_variacion_pct(ventas, ventas_año)\n    var_pax_mes = _calcular_variacion_pct(pax, pax_ant)\n    var_pax_año = _calcular_variacion_pct(pax, pax_año)\n    var_cheques_mes = _calcular_variacion_pct(cheques, cheques_ant)\n    var_cheques_año = _calcular_variacion_pct(cheques, cheques_año)\n    \n    logging.info(f\"[TABLERO-EDARSAHUB] {nombre_unidad}: Ventas=${ventas:,.0f}, vs Mes Ant={var_vs_mes_ant}%, vs Año Ant={var_vs_año_ant}%\")\n    \n    # =========================================================================\n    # REGLA: Si NO existe base comparativa válida, devolver null (no 0 falso)\n    # Frontend debe mostrar \"-\" cuando recibe null\n    # Si existe base y la variación es 0.0%, devolver 0.0 (cero real)\n    # =========================================================================\n    return {\n        \"ventas\": ventas,\n        \"ventas_ant\": ventas_ant,  # null si no existe\n        \"ventas_año\": ventas_año,  # null si no existe\n        \"var_vs_mes_ant\": var_vs_mes_ant,  # null si no existe base\n        \"var_vs_año_ant\": var_vs_año_ant,  # null si no existe base\n        \"proyeccion\": proyeccion,\n        \"pax\": pax,",
+      "path": "backend/modules/comercial/service.py",
+      "replacement": "    # 6. CALCULAR MÉTRICAS DERIVADAS (estimador canonico por dia de semana; sin extrapolacion lineal)\n    ticket_prom = round(ventas / cheques, 2) if cheques and cheques > 0 else 0\n    cheque_prom = round(ventas / cheques, 2) if cheques and cheques > 0 else 0\n    proy_canonica = _proyectar_mensual_canonico(\n        unidad_negocio_pk=unidad_negocio_pk,\n        ventas_acumuladas=ventas,\n        fecha_inicio=date(anio_ini, mes_ini, 1),\n        fecha_corte=date(anio_ultimo, mes_ultimo, dia_ultimo),\n        fecha_fin_periodo=date(anio_ultimo, mes_ultimo, ultimo_dia_mes),\n    )\n    proyeccion = proy_canonica[\"proyeccion\"]\n    \n    # 7. CALCULAR VARIACIONES (respetando reglas de null)\n    var_vs_mes_ant = _calcular_variacion_pct(ventas, ventas_ant)\n    var_vs_año_ant = _calcular_variacion_pct(ventas, ventas_año)\n    var_pax_mes = _calcular_variacion_pct(pax, pax_ant)\n    var_pax_año = _calcular_variacion_pct(pax, pax_año)\n    var_cheques_mes = _calcular_variacion_pct(cheques, cheques_ant)\n    var_cheques_año = _calcular_variacion_pct(cheques, cheques_año)\n    \n    logging.info(f\"[TABLERO-EDARSAHUB] {nombre_unidad}: Ventas=${ventas:,.0f}, vs Mes Ant={var_vs_mes_ant}%, vs Año Ant={var_vs_año_ant}%\")\n    \n    # =========================================================================\n    # REGLA: Si NO existe base comparativa válida, devolver null (no 0 falso)\n    # Frontend debe mostrar \"-\" cuando recibe null\n    # Si existe base y la variación es 0.0%, devolver 0.0 (cero real)\n    # =========================================================================\n    return {\n        \"ventas\": ventas,\n        \"ventas_ant\": ventas_ant,  # null si no existe\n        \"ventas_año\": ventas_año,  # null si no existe\n        \"var_vs_mes_ant\": var_vs_mes_ant,  # null si no existe base\n        \"var_vs_año_ant\": var_vs_año_ant,  # null si no existe base\n        \"proyeccion\": proyeccion,\n        \"proyeccion_metodo\": proy_canonica[\"proyeccion_metodo\"],\n        \"proyeccion_confianza\": proy_canonica[\"proyeccion_confianza\"],\n        \"pax\": pax,",
+      "source_sha256": "c85cc411a69a1529d6da43dd88bf13c2e2b12732349a722b1c5da7c57d50953b",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    # Agregar KPIs de todas las sucursales MPRO\n    ventas_total = 0\n    pax_total = 0\n    cheques_total = 0",
+      "path": "backend/modules/comercial/service.py",
+      "replacement": "    # Agregar KPIs de todas las sucursales MPRO\n    ventas_total = 0\n    pax_total = 0\n    cheques_total = 0\n    proyeccion_total = 0.0",
+      "source_sha256": "06232b427aeb8e84dc2981cf66005a7629e6e027a352358efa532029ce46516b",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        if kpis:\n            sucursales_con_datos += 1\n            ventas_total += kpis.get('ventas', 0)\n            pax_total += kpis.get('pax', 0)\n            cheques_total += kpis.get('cheques', 0)",
+      "path": "backend/modules/comercial/service.py",
+      "replacement": "        if kpis:\n            sucursales_con_datos += 1\n            ventas_total += kpis.get('ventas', 0)\n            pax_total += kpis.get('pax', 0)\n            cheques_total += kpis.get('cheques', 0)\n            proyeccion_total += float(kpis.get('proyeccion') or 0)",
+      "source_sha256": "0d836452e78723136748a801daea363fbbc6d08ba263e17e52daa3a8e5589280",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    # =========================================================================\n    # FIX PROYECCIÓN MENSUAL MPRO: Usar días transcurridos OPERATIVOS\n    # =========================================================================\n    # REGLA CANÓNICA: Misma que SoftRestaurant\n    # ProyeccionMensual = VentasAcumuladas / DiasTranscurridosOperativos * DiasMes\n    # =========================================================================\n    \n    # Obtener fecha operativa actual en zona horaria México\n    try:\n        from zoneinfo import ZoneInfo\n        tz_mexico = ZoneInfo('America/Mexico_City')\n    except ImportError:\n        import pytz\n        tz_mexico = pytz.timezone('America/Mexico_City')\n    \n    ahora_mexico = datetime.now(tz_mexico)\n    \n    # =========================================================================\n    # REGLA CANÓNICA: FechaOperacion con corte a las 06:00 AM\n    # ACTUALIZACIÓN 16-May-2026: Corte operativo cambiado de 03:00 a 06:00\n    # =========================================================================\n    # Si hora < 06:00: pertenece al día operativo ANTERIOR\n    # Si hora >= 06:00: pertenece al día operativo ACTUAL\n    # =========================================================================\n    hora_actual = ahora_mexico.hour\n    if hora_actual < 6:\n        fecha_operacion_actual = ahora_mexico.date() - timedelta(days=1)\n    else:\n        fecha_operacion_actual = ahora_mexico.date()\n    \n    # Calcular días transcurridos operativos\n    fecha_ini_dt = datetime.strptime(fecha_ini, '%Y-%m-%d').date()\n    fecha_fin_dt = datetime.strptime(fecha_fin, '%Y-%m-%d').date()\n    \n    if fecha_operacion_actual > fecha_fin_dt:\n        dias_transcurridos_calc = (fecha_fin_dt - fecha_ini_dt).days + 1\n        logging.info(f\"[PROYECCION-FIX-MPRO] {nombre}: Mes cerrado, días={dias_transcurridos_calc}\")\n    elif fecha_operacion_actual >= fecha_ini_dt:\n        dias_transcurridos_calc = (fecha_operacion_actual - fecha_ini_dt).days + 1\n        logging.info(f\"[PROYECCION-FIX-MPRO] {nombre}: Mes actual, FechaOp={fecha_operacion_actual}, días={dias_transcurridos_calc}\")\n    else:\n        dias_transcurridos_calc = 1\n    \n    proyeccion = round((ventas_total / dias_transcurridos_calc) * dias_mes, 2) if dias_transcurridos_calc > 0 else 0",
+      "path": "backend/modules/comercial/service.py",
+      "replacement": "    # Proyeccion canonica consolidada desde las sucursales (proyectar_mes_por_dia_semana).\n    # Prohibido extrapolar linealmente con (ventas_total / dias_transcurridos_calc) * dias_mes.\n    proyeccion = round(proyeccion_total, 2)",
+      "source_sha256": "0fb0179df5819825ba3aff509c82eb30d5f65cd29660ce90dc621d5ab1c09724",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        # Cálculos\n        ticket_prom = round(ventas / cheques, 2) if cheques > 0 else 0\n        cheque_prom = round(ventas / cheques, 2) if cheques > 0 else 0\n        proyeccion = round((ventas / dias_transcurridos) * dias_mes, 2) if dias_transcurridos > 0 else 0",
+      "path": "backend/modules/comercial/service.py",
+      "replacement": "        # Cálculos (estimador canonico por dia de semana; prohibido 31/8 lineal)\n        ticket_prom = round(ventas / cheques, 2) if cheques > 0 else 0\n        cheque_prom = round(ventas / cheques, 2) if cheques > 0 else 0\n        if solo_ventas_dia:\n            proyeccion = round(float(ventas or 0), 2)\n        else:\n            fecha_ini_suc = datetime.strptime(fi, '%Y%m%d').date()\n            ultimo_dia_mes_suc = calendar.monthrange(fecha_ini_suc.year, fecha_ini_suc.month)[1]\n            dia_corte_suc = min(max(1, int(dia_suc or 1)), ultimo_dia_mes_suc)\n            unidad_pk_suc = _mapear_codigo_a_unidad_negocio_pk(codigo_canonico)\n            proyeccion = _proyectar_mensual_canonico(\n                unidad_negocio_pk=unidad_pk_suc,\n                ventas_acumuladas=ventas,\n                fecha_inicio=fecha_ini_suc,\n                fecha_corte=date(fecha_ini_suc.year, fecha_ini_suc.month, dia_corte_suc),\n                fecha_fin_periodo=date(fecha_ini_suc.year, fecha_ini_suc.month, ultimo_dia_mes_suc),\n            )[\"proyeccion\"]",
+      "source_sha256": "45ca687810964a9c5440e1401a6379fea466648f1e127e0700798e199e32cfae",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            \"periodo\": {\n                \"fecha_inicio\": fecha_inicio.isoformat(),\n                \"fecha_fin\": fecha_fin.isoformat(),\n                \"contrato_acumulado\": \"CERRADO_SIN_DIA_OPERATIVO_ACTUAL\"\n            },",
+      "path": "backend/modules/comercial_v2/routes.py",
+      "replacement": "            \"periodo\": {\n                \"fecha_inicio\": fecha_inicio.isoformat(),\n                \"fecha_fin\": fecha_fin.isoformat(),\n                \"fecha_corte_datos\": fecha_fin_efectiva_calc.isoformat(),\n                \"periodo_cerrado\": len(fechas_pendientes_calc) == 0,\n                \"contrato_acumulado\": \"CERRADO_SIN_DIA_OPERATIVO_ACTUAL\"\n            },",
+      "source_sha256": "25c273b25a15fc68210a3553f0823a6d0ec553b53f018282f15456480fc4a8a0",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    // =========================================================================\n    // PROYECCIÓN MENSUAL V2 — REGLA DE NEGOCIO\n    // =========================================================================\n    // Fórmula: proyeccion = (venta_acumulada / dias_transcurridos) * dias_proyectables\n    // - dias_transcurridos: días calendario ya transcurridos del mes\n    // - dias_proyectables: días totales del mes (excepción enero = 30)\n    // - Futuro: Se reemplazará por calendario operativo EDARSAHUB\n    // =========================================================================\n\n    const hoy = new Date();\n    const mesSeleccionado = parseInt(selectedMeses[0]) || (hoy.getMonth() + 1);\n    const anioSeleccionado = parseInt(selectedAnios[0]) || hoy.getFullYear();\n\n    // Días totales del mes seleccionado\n    const diasTotalesMes = new Date(anioSeleccionado, mesSeleccionado, 0).getDate();\n\n    // Días proyectables: enero = 30 (1 de enero no laborable), otros meses = días naturales\n    // TODO: Reemplazar por calendario operativo EDARSAHUB cuando exista\n    const diasProyectables = (mesSeleccionado === 1) ? 30 : diasTotalesMes;\n\n    // Determinar si es el mes actual\n    const esElMesActual = (mesSeleccionado === (hoy.getMonth() + 1)) && (anioSeleccionado === hoy.getFullYear());\n\n    // Días transcurridos válidos: si es mes actual, usar día calendario; si es mes pasado, usar días completos\n    const diasTranscurridos = esElMesActual ? hoy.getDate() : diasTotalesMes;\n\n    // Proyección proviene exclusivamente del contrato canónico backend (sin cálculo lineal frontend).\n    logger.log(`[COMERCIAL_V2] Periodo: mes=${mesSeleccionado}, diasTranscurridos=${diasTranscurridos}, diasProyectables=${diasProyectables}`);",
+      "path": "frontend/src/pages/TableroEjecutivo.js",
+      "replacement": "    const mesSeleccionado = parseInt(selectedMeses[0], 10) || null;\n    const anioSeleccionado = parseInt(selectedAnios[0], 10) || null;\n    const fechaCorteBackend = periodo.fecha_corte_datos || null;\n    const periodoCerradoBackend = periodo.periodo_cerrado ?? null;\n\n    // Proyección y cortes provienen exclusivamente del motor canónico backend (sin reloj de navegador ni hardcodes).\n    logger.log(`[COMERCIAL_V2] Periodo: mes=${mesSeleccionado}, anio=${anioSeleccionado}, fechaCorte=${fechaCorteBackend}`);",
+      "source_sha256": "b0bf398296067c1a7ccdd41ebd919ca304db4e490cbf165c16a1dc7c88bbb259",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    // =========================================================================\n    // REGLA CANÓNICA: Proyección usa DiasTranscurridosOperativos GLOBAL\n    // ACTUALIZACIÓN 16-May-2026: Usar FechaOperacionActual.day para TODAS las unidades\n    // =========================================================================\n    // El divisor es el mismo para todas las unidades: diasTranscurridos\n    // diasTranscurridos = FechaOperacionActual.day (calculado en backend con corte 06:00 AM)\n    //\n    // Queda PROHIBIDO usar u.dias (último día con datos de cada unidad)\n    // =========================================================================\n    // NOTA: calcularProyeccion ya está definida arriba (línea 62-65)",
+      "path": "frontend/src/pages/TableroEjecutivo.js",
+      "replacement": "    // Proyección canónica backend (proyectar_mes_por_dia_semana): el frontend solo presenta.",
+      "source_sha256": "2f3a551408954b4e6c7cc5f07ebf8f872eea6a81dbad06db5c71cf0d66296296",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "      periodo: {\n        mes: mesSeleccionado,\n        anio: anioSeleccionado,\n        dias_transcurridos: diasTranscurridos,\n        dias_mes: diasProyectables,\n        modo_ventas_dia: false\n      },",
+      "path": "frontend/src/pages/TableroEjecutivo.js",
+      "replacement": "      periodo: {\n        mes: mesSeleccionado,\n        anio: anioSeleccionado,\n        fecha_corte_datos: fechaCorteBackend,\n        periodo_cerrado: periodoCerradoBackend,\n        dias_transcurridos: totales.total_dias ?? null,\n        dias_mes: null,\n        modo_ventas_dia: false\n      },",
+      "source_sha256": "2cc4199fa6a8ec9fc2416ce81b7746f8f3402f575a2f0972c9146530001cdd72",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            try {\n              const rangeContracts = await cargarContratosPeriodo({\n                modo: 'mensual',\n                fechaInicio,\n                fechaFin,\n                unidades: (responseData.unidades || [])",
+      "path": "frontend/src/pages/TableroEjecutivo.js",
+      "replacement": "            try {\n              const fechaCorteRango = (\n                v2Response.data?.data?.periodo?.fecha_corte_datos\n                || v2Response.data?.periodo?.fecha_corte_datos\n                || responseData.periodo?.fecha_corte_datos\n                || undefined\n              );\n              const rangeContracts = await cargarContratosPeriodo({\n                modo: 'mensual',\n                fechaInicio,\n                fechaFin,\n                fechaCorteDatos: fechaCorteRango,\n                unidades: (responseData.unidades || [])",
+      "source_sha256": "0391f028b28cebb4209131647014faca24b1bf23f7007296a5580fabd2cf478f",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "  test('antirregresion: TableroEjecutivo no usa formula lineal calcularProyeccion y aplica contrato en ventas_dia', () => {\n    const src = fs.readFileSync(path.join(__dirname, 'TableroEjecutivo.js'), 'utf-8');\n    expect(src).not.toContain('const calcularProyeccion =');\n    expect(src).toContain('construirParametrosContratoDia(responseData)');\n    expect(src).toContain('construirParametrosContratoHistorico(');\n    expect(src).toContain('resolverPresentacionProyeccion(data, esMultiMes)');\n  });",
+      "path": "frontend/src/pages/commercialPeriodContract.test.js",
+      "replacement": "  test('antirregresion: TableroEjecutivo no usa formula lineal calcularProyeccion, elimina hardcode enero=30 y propaga fechaCorteDatos', () => {\n    const src = fs.readFileSync(path.join(__dirname, 'TableroEjecutivo.js'), 'utf-8');\n    expect(src).not.toContain('const calcularProyeccion =');\n    expect(src).not.toContain('diasProyectables');\n    expect(src).not.toContain('(mesSeleccionado === 1) ? 30');\n    expect(src).not.toContain('(venta_acumulada / dias_transcurridos)');\n    expect(src).toContain('fechaCorteDatos: fechaCorteRango');\n    expect(src).toContain('construirParametrosContratoDia(responseData)');\n    expect(src).toContain('construirParametrosContratoHistorico(');\n    expect(src).toContain('resolverPresentacionProyeccion(data, esMultiMes)');\n  });",
+      "source_sha256": "54cea5dace208e9a832ab8bc389f4af91e46bd1ab2fcab1d1d1e15f583a2cb4d",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    assert mape_canonico < mape_lineal\n    assert mape_canonico <= 5.0\n    assert max_ape_canonico <= 5.0",
+      "path": "backend/tests/test_comercial_p0_kpi_recovery_and_parity.py",
+      "replacement": "    assert mape_canonico < mape_lineal\n    assert mape_canonico <= 5.0\n    assert max_ape_canonico <= 5.0\n\n\ndef test_r2_comercial_service_elimina_extrapolacion_lineal_y_reutiliza_motor_canonico(monkeypatch):\n    \"\"\"Verifica que backend/modules/comercial/service.py no tenga extrapolacion lineal\n    (ventas / dias_transcurridos) * dias_mes ni factor 31/8=3.875 y delegue en\n    proyectar_mes_por_dia_semana en paridad exacta con periodos_routes.\n    \"\"\"\n    from pathlib import Path\n    from modules.comercial import service as comercial_service\n\n    src = (Path(__file__).resolve().parents[1] / \"modules\" / \"comercial\" / \"service.py\").read_text(encoding=\"utf-8\")\n    assert \"round((ventas / dias_transcurridos) * dias_mes\" not in src\n    assert \"round((ventas_total / dias_transcurridos_calc) * dias_mes\" not in src\n    assert \"from modules.comercial_v2.periodos import proyectar_mes_por_dia_semana\" in src\n\n    dataset = _fake_daily_dataset()\n    unidad = \"130MID\"\n\n    def fake_diario(unidad_negocio_pk: str, fecha_inicio: date, fecha_fin: date):\n        rows = []\n        cur = fecha_inicio\n        while cur <= fecha_fin:\n            item = dataset.get((unidad_negocio_pk, cur))\n            if item:\n                rows.append({\"fecha_operacion\": cur.isoformat(), \"ventas_total\": item[\"ventas\"], \"completo\": True})\n            cur += timedelta(days=1)\n        return rows\n\n    monkeypatch.setattr(comercial_service, \"_consultar_diario_proyeccion_edarsahub\", fake_diario)\n\n    ventas_1_a_6 = sum(dataset[(unidad, date(2026, 12, d))][\"ventas\"] for d in range(1, 7))\n    real_dic = sum(dataset[(unidad, date(2026, 12, d))][\"ventas\"] for d in range(1, 32))\n    res_service = comercial_service._proyectar_mensual_canonico(\n        unidad_negocio_pk=unidad,\n        ventas_acumuladas=ventas_1_a_6,\n        fecha_inicio=date(2026, 12, 1),\n        fecha_corte=date(2026, 12, 6),\n        fecha_fin_periodo=date(2026, 12, 31),\n    )\n    _patch_periodos_queries(monkeypatch, dataset)\n    contrato = periodos_routes.construir_contrato_periodo_interno(\n        modo=ModoPeriodo.MENSUAL,\n        fecha_inicio=date(2026, 12, 1),\n        fecha_fin=date(2026, 12, 31),\n        fecha_corte_datos=date(2026, 12, 6),\n        unidades=[unidad],\n    )\n\n    lineal_31_8 = round(ventas_1_a_6 * (31 / 8), 2)\n    assert res_service[\"proyeccion\"] != lineal_31_8\n    assert res_service[\"proyeccion\"] == contrato[\"proyeccion\"][\"proyeccion_total\"]\n    assert abs(res_service[\"proyeccion\"] - real_dic) / real_dic * 100.0 <= 5.0\n\n\ndef test_r2_comercial_v2_dashboard_expone_fecha_corte_datos_y_periodo_cerrado():\n    \"\"\"Verifica que /v2/comercial/dashboard expone fecha_corte_datos y periodo_cerrado.\"\"\"\n    from pathlib import Path\n\n    src = (Path(__file__).resolve().parents[1] / \"modules\" / \"comercial_v2\" / \"routes.py\").read_text(encoding=\"utf-8\")\n    assert '\"fecha_corte_datos\": fecha_fin_efectiva_calc.isoformat()' in src\n    assert '\"periodo_cerrado\": len(fechas_pendientes_calc) == 0' in src",
+      "source_sha256": "ad32e78a8b61300ff9977c21fcea1af1c3986a8c50a8a8e725283fba117ebe35",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-COMERCIAL-P0-KPI-RECOVERY-DISJOINT-R2",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/comercial/service.py",
+        "backend/modules/comercial_v2/routes.py",
+        "backend/tests/test_comercial_p0_kpi_recovery_and_parity.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_comercial_analytics_tickets.py",
+        "backend/tests/test_comercial_operacion_en_curso.py",
+        "backend/tests/test_comercial_p0_kpi_recovery_and_parity.py",
+        "backend/tests/test_comercial_periodos_agregados.py",
+        "backend/tests/test_comercial_temporal_selection.py",
+        "backend/tests/test_comercial_v2_periodos.py",
+        "backend/tests/test_comercial_v2_ventas_dia_fecha_operativa.py",
+        "backend/tests/test_sec_rbac_p0_comercial_ejecutivo_g1.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-E94EF5F2F617BC556730D47F",
+  "mode": "MUTATION",
+  "objective": "COMERCIAL ANALYTICS P0 R2 (continuacion de R1 bb1409fe85 y handoff HO-COMERCIALANALY-WORKERCONTROLP-126BCF56880D7642): eliminar las 3 extrapolaciones lineales 31/8 remanentes en backend/modules/comercial/service.py reutilizando el motor canonico proyectar_mes_por_dia_semana, exponer fecha_corte_datos y periodo_cerrado en /v2/comercial/dashboard, eliminar el hardcode enero=30 y reloj del navegador en frontend/src/pages/TableroEjecutivo.js propagando fechaCorteDatos en modo rango para paridad entre Comercial, Tablero Ejecutivo e Inteligencia Comercial, con pruebas permanentes en alcance 100% disjunto.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
