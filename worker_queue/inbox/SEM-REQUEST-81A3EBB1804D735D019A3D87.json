@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 35,
+        "paths": [
+          "backend/core/rbac/middleware.py",
+          "backend/tests/test_auth_session_revocation_p1_2.py",
+          "backend/tests/test_sql_as_dict_fail_closed_guard_r1.py",
+          "backend/tests/test_usuarios_permissions_backend_p0.py",
+          "backend/tests/test_usuarios_scope_ui_contract.py"
+        ],
+        "search_terms": [
+          "RBACDependency",
+          "RBACAnyDependency",
+          "RBACAllDependency",
+          "verify_token_session_active",
+          "es_admin",
+          "revoked",
+          "sid",
+          "SQL"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-81A3EBB1804D735D019A3D87",
+  "mode": "READ_ONLY",
+  "objective": "MENU USUARIOS P0 independent audit of automated regression coverage specifically authorization SQL failure ADMIN legacy bypass, revoked JWT with and without sid, inactive user and role changed. Inspect middleware RBAC plus focused tests to identify already tested or not, no duplicate generic JWT audit, no source changes or production.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
