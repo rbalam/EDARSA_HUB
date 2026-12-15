@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "include_handoff_triage": true
+      },
+      "type": "autonomous_engineering_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-3B1C23B49169E92279D3A2BC",
+  "mode": "READ_ONLY",
+  "objective": "Resolver exclusivamente el bloqueo de ownership del handoff existente HO-SECRBAC-WORKERCONTROLP-40C0B0AD10B546A8: determinar propietario efectivo y ruta autorizable de frontend/src/pages/Usuarios.js bajo DEVELOPMENT_MUTATION_BOUNDED; explicar SEMANTIC_DEV_PATH_FORBIDDEN, identificar consentimiento exacto no comodin para frontend y pruebas backend/tests; contrastar commit certificado fea403f5e732ae09a03d96163191c079fecf42c3; no escribir ni duplicar handoffs ni certificar criterios sin evidencia.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
