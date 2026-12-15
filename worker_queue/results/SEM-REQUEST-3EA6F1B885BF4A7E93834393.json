@@ -1,0 +1,236 @@
+{
+  "base_sha": "1a7505ae572932bc7969174220a9540051bf2193",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-15T02:38:48Z",
+  "execution_base_sha": "1a7505ae572932bc7969174220a9540051bf2193",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-3EA6F1B885BF4A7E93834393",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-15T02:40:17Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.economia",
+            "connections": [],
+            "file_sha256": "e6eee80893cfab9bb167cee0955210c34fd01231625fe82c9015d05306f278df",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "router"
+            ],
+            "path": "backend/modules/economia/__init__.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "e6eee80893cfab9bb167cee0955210c34fd01231625fe82c9015d05306f278df",
+            "size_bytes": 344,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.economia",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "93166bed7a1c6052802c73e7323e1752a41c02fa3a9321e9d6b9214f6a88f044",
+            "helpers": [],
+            "imports": [
+              "core.db",
+              "core.sql_first.db",
+              "decimal",
+              "os",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "economiarepository",
+              "listar_contextos_activos",
+              "listar_series",
+              "listar_valores",
+              "proveedor",
+              "sync"
+            ],
+            "path": "backend/modules/economia/repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "93166bed7a1c6052802c73e7323e1752a41c02fa3a9321e9d6b9214f6a88f044",
+            "size_bytes": 12440,
+            "symbols": [
+              "EconomiaRepository",
+              "_canonical_decimal_28_10",
+              "_conn",
+              "_persistir_valor_versionado",
+              "_query",
+              "listar_contextos_activos",
+              "listar_series",
+              "listar_valores",
+              "obtener_serie",
+              "persistir_valor_versionado",
+              "resolver_proveedor_serie"
+            ],
+            "tables_referenced": [
+              "Economia_ContextoOperativo",
+              "Economia_Proveedores",
+              "Economia_Series",
+              "Economia_Valores",
+              "Servidores_Conexiones"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.economia",
+            "connections": [],
+            "file_sha256": "d91684eea98ad21f2c449260622095793ffdd76bb57b275efbfefa2e358511a0",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "typing",
+              "xml.etree.ElementTree"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "proveedor"
+            ],
+            "path": "backend/modules/economia/response_decoder.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "d91684eea98ad21f2c449260622095793ffdd76bb57b275efbfefa2e358511a0",
+            "size_bytes": 3065,
+            "symbols": [
+              "_strip_namespace",
+              "_xml_element_to_python",
+              "decode_http_response",
+              "decode_xml_payload",
+              "decode_xml_text"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.economia",
+            "connections": [],
+            "file_sha256": "fc712907d0cc22414345aceaf8e7cd211d9ac20262633182282a92b31095044c",
+            "helpers": [],
+            "imports": [
+              "core.rbac",
+              "datetime",
+              "fastapi",
+              "service",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "listar_contextos_activos",
+              "listar_series",
+              "listar_valores",
+              "router",
+              "sync"
+            ],
+            "path": "backend/modules/economia/routes.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/contextos",
+              "/series",
+              "/series/{serie_id}",
+              "/series/{serie_id}/backfill",
+              "/series/{serie_id}/valores"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "fc712907d0cc22414345aceaf8e7cd211d9ac20262633182282a92b31095044c",
+            "size_bytes": 3529,
+            "symbols": [
+              "ejecutar_backfill",
+              "listar_contextos",
+              "listar_series",
+              "listar_valores",
+              "obtener_serie",
+              "require_economia_backfill_ejecutar",
+              "require_economia_contexto_administrar",
+              "require_economia_indicadores_leer",
+              "require_economia_series_leer"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.economia",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "a878c029967dfac60caa9c17fdb172b06fe0aa0e08f400000b6c822b05706852",
+            "helpers": [],
+            "imports": [
+              "core.secret_manager",
+              "core.sql_first.db",
+              "datetime",
+              "decimal",
+              "httpx",
+              "json",
+              "repository",
+              "response_decoder",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "economiarepository",
+              "listar_contextos_activos",
+              "listar_series",
+              "listar_valores",
+              "proveedor",
+              "sync"
+            ],
+            "path": "backend/modules/economia/service.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a878c029967dfac60caa9c17fdb172b06fe0aa0e08f400000b6c822b05706852",
+            "size_bytes": 21993,
+            "symbols": [
+              "EconomiaService",
+              "backfill_serie",
+              "consultar_observaciones_proveedor",
+              "consultar_proveedor_http",
+              "listar_contextos_activos",
+              "listar_series",
+              "listar_valores",
+              "normalizar_observaciones",
+              "obtener_serie",
+              "resolve_path",
+              "resolver_conexion_proveedor",
+              "resolver_contrato_http_proveedor",
+              "sincronizar_serie"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "1a7505ae572932bc7969174220a9540051bf2193",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 5,
+          "scanned_files": 6,
+          "skipped_sensitive": 5
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-15T02:38:47Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
