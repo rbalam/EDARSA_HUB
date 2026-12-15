@@ -1,0 +1,55 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/comercial_v2/ticket_contract.py",
+          "backend/modules/comercial_v2/ticket_snapshot.py",
+          "backend/modules/comercial_v2/sync_comercial_edarsahub.py",
+          "backend/modules/comercial_v2/repository_readonly.py",
+          "backend/modules/comercial_analytics/repository_tickets.py",
+          "backend/tests/iscam_audit_r2_diagnostic_r3_evidence.json"
+        ],
+        "search_terms": [
+          "cortesia",
+          "descuento",
+          "cancelacion",
+          "reapertura",
+          "devolucion",
+          "precio",
+          "toast",
+          "mpro",
+          "softrestaurant"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-582DD29172AC24EEA54DC520",
+  "mode": "READ_ONLY",
+  "objective": "Auditoría READ_ONLY enfocada del contrato de trazabilidad POS: ticket_contract, ticket_snapshot, sincronización Comercial V2 y repositorio de tickets de Comercial Analytics. Identificar campos de cortesía/descuento/cancelación/devolución/reapertura/modificación de precio, identificadores de usuario y ticket, fuente original, unidad/servidor, timestamps, authorization/motives, tablas SQL y normalizadores SoftRestaurant/MPRO/Toast. No modificar archivos ni datos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_POS",
+    "conflict_domains": [
+      "COMERCIAL_POS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
