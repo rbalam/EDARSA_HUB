@@ -4,32 +4,38 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "LOCAL_AHEAD_ONLY",
   "development_sha": "1a7505ae572932bc7969174220a9540051bf2193",
-  "generated_at_utc": "2026-12-15T02:02:51Z",
+  "generated_at_utc": "2026-12-15T02:04:18Z",
   "history": {
-    "done_total_local": 3775,
+    "done_total_local": 3776,
     "pending_total_local": 0,
     "processing_total_local": 0,
     "rejected_total_local": 1539,
-    "results_total_local": 2367
+    "results_total_local": 2368
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 403,
+      "age_seconds": 490,
       "job_id": "SEM-REQUEST-3388FE104417E24F89D704AB",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 205,
+      "age_seconds": 292,
       "job_id": "SEM-REQUEST-7998D61A09C4B902A327F8F3",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2852,
+      "age_seconds": 2938,
       "job_id": "SEM-REQUEST-94FF9E831539DD638C43C521",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 50,
+      "job_id": "SEM-REQUEST-A6D4ED966B3B3ABDACEDC2B9",
       "reason": null,
       "state": "RESULT_READY"
     }
@@ -42,15 +48,15 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 3,
+  "queue_result_ready_recent": 4,
   "queue_running": 0,
   "remote_development_sha": "1a7505ae572932bc7969174220a9540051bf2193",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-15T02:02:35Z",
-    "last_receive_utc": "2026-12-15T02:02:30Z",
-    "last_terminal_utc": "2026-12-15T01:59:26Z",
+    "last_cycle_utc": "2026-12-15T02:04:09Z",
+    "last_receive_utc": "2026-12-15T02:04:04Z",
+    "last_terminal_utc": "2026-12-15T02:03:28Z",
     "pid": "84",
     "runtime_fingerprint": {
       "active_mcp_backend_tree_sha": "178a5ae1eea8bff05506b7afd6910d280cd1bfb3ed0b5a1efd0b807a4d7642ba",
