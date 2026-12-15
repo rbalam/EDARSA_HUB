@@ -1,0 +1,63 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "  const getUnverifiedSelectedCatalogs = useCallback(() => {\n    const issues = [];\n    if (scopeCatalogMeta.status === 'loading' || scopeCatalogMeta.status === 'error' || scopeCatalogMeta.status === 'unauthorized') {\n      issues.push({\n        serverId: '__catalog__',\n        serverName: 'Catálogo de alcance asignable',\n        resource: 'catálogo',\n        status: scopeCatalogMeta.status,\n        message: scopeCatalogMeta.errorMessage || 'Catálogo aún no verificado.',\n      });\n    }\n    for (const srvId of (permissionsData.allowed_servers || [])) {\n      const srvObj = servers.find((s) => String(s.id).toLowerCase() === String(srvId).toLowerCase());\n      const srvName = srvObj?.name || srvId;\n      const sucState = sucursalesCatalog[srvObj?.id || srvId];\n      const almState = almacenesCatalog[srvObj?.id || srvId];\n      if (sucState && ['loading', 'error', 'unauthorized'].includes(sucState.status)) {\n        issues.push({\n          serverId: srvObj?.id || srvId,\n          serverName: srvName,\n          resource: 'sucursales',\n          status: sucState.status,\n          message: sucState.message || 'Catálogo de sucursales no verificado.',\n        });\n      }\n      if (almState && ['loading', 'error', 'unauthorized'].includes(almState.status)) {\n        issues.push({\n          serverId: srvObj?.id || srvId,\n          serverName: srvName,\n          resource: 'almacenes',\n          status: almState.status,\n          message: almState.message || 'Catálogo de almacenes no verificado.',\n        });\n      }\n    }\n    return issues;\n  }, [permissionsData.allowed_servers, servers, sucursalesCatalog, almacenesCatalog, scopeCatalogMeta]);\n",
+      "path": "frontend/src/pages/Usuarios.js",
+      "replacement": "  const getUnverifiedSelectedCatalogs = useCallback(() => {\n    const issues = [];\n    if (scopeCatalogMeta.status !== 'loaded') {\n      issues.push({\n        serverId: '__catalog__',\n        serverName: 'Catálogo de alcance asignable',\n        resource: 'catálogo',\n        status: scopeCatalogMeta.status,\n        message: scopeCatalogMeta.errorMessage || 'Catálogo aún no verificado.',\n      });\n    }\n    for (const srvId of (permissionsData.allowed_servers || [])) {\n      const srvObj = servers.find((s) => String(s.id).toLowerCase() === String(srvId).toLowerCase());\n      const srvName = srvObj?.name || srvId;\n      const sucState = sucursalesCatalog[srvObj?.id || srvId];\n      const almState = almacenesCatalog[srvObj?.id || srvId];\n      if (!sucState || !['loaded', 'empty'].includes(sucState.status)) {\n        issues.push({\n          serverId: srvObj?.id || srvId,\n          serverName: srvName,\n          resource: 'sucursales',\n          status: sucState?.status || 'unverified',\n          message: sucState?.message || 'Catálogo de sucursales no verificado.',\n        });\n      }\n      if (!almState || !['loaded', 'empty'].includes(almState.status)) {\n        issues.push({\n          serverId: srvObj?.id || srvId,\n          serverName: srvName,\n          resource: 'almacenes',\n          status: almState?.status || 'unverified',\n          message: almState?.message || 'Catálogo de almacenes no verificado.',\n        });\n      }\n    }\n    return issues;\n  }, [permissionsData.allowed_servers, servers, sucursalesCatalog, almacenesCatalog, scopeCatalogMeta]);\n",
+      "source_sha256": "3b5f509b7c252c298df030459bfd4aea1265dfc28d33ed30d8c00ba770791de5",
+      "type": "replace_text"
+    },
+    {
+      "anchor": "def _usuarios_source() -> str:\n    return _usuarios_js_path().read_text(encoding=\"utf-8\")",
+      "path": "backend/tests/test_usuarios_scope_ui_contract.py",
+      "replacement": "\n\n\ndef test_usuarios_unverified_selected_catalogs_fail_closed_for_missing_unknown_and_idle_states():\n    src = _usuarios_source()\n    guard = src.split(\"const getUnverifiedSelectedCatalogs = useCallback(() => {\", 1)[1].split(\"const retryFailedCatalogs = async () => {\", 1)[0]\n    assert \"scopeCatalogMeta.status !== 'loaded'\" in guard\n    assert \"if (!sucState || !['loaded', 'empty'].includes(sucState.status))\" in guard\n    assert \"if (!almState || !['loaded', 'empty'].includes(almState.status))\" in guard\n    assert \"sucState?.status || 'unverified'\" in guard\n    assert \"almState?.status || 'unverified'\" in guard\n",
+      "source_sha256": "3bd093ffce3444f38d51df6980153a1b2d83cc05387dddc6cc70aec73c7d7db5",
+      "type": "insert_after"
+    }
+  ],
+  "authorization_ref": "GO-SEC-RBAC-USUARIOS-FRONTEND-CATALOG-FAILCLOSED-P0-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_usuarios_scope_ui_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_usuarios_scope_ui_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-C23306F8A29ADE5B577945CA",
+  "mode": "MUTATION",
+  "objective": "P0 frontend Menú Usuarios canonical verified catalogue save guard, fail closed for missing/idle/unknown statuses of global, branch and warehouse catalogues, preserve loaded/empty display and retry. Add isolated regression to existing test. Scope exactly approved 2 files, no AGY worktree or Production.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
