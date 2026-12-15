@@ -226,6 +226,16 @@ class InsumosProductoResponse(BaseModel):
 
 
 
+import math
+from pydantic import ConfigDict, field_validator
+
+METODOS_REDONDEO_CANONICOS = frozenset({
+    "MAS_CERCANO",
+    "HACIA_ARRIBA",
+    "HACIA_ABAJO",
+})
+
+
 class ConfiguracionCostosMargenesUsuarioPatch(BaseModel):
     """
     PATCH de configuración personal.
@@ -234,9 +244,53 @@ class ConfiguracionCostosMargenesUsuarioPatch(BaseModel):
     None explícito elimina únicamente ese override.
     """
 
+    model_config = ConfigDict(extra="forbid")
+
     margen_minimo_porcentaje: Optional[float] = None
     multiplo_redondeo: Optional[float] = None
     metodo_redondeo: Optional[str] = None
+
+    @field_validator("margen_minimo_porcentaje", mode="before")
+    @classmethod
+    def _reject_bool_margen(cls, value):
+        if isinstance(value, bool):
+            raise ValueError("El margen mínimo debe ser un número mayor que 0 y menor que 100.")
+        return value
+
+    @field_validator("margen_minimo_porcentaje")
+    @classmethod
+    def _validate_margen(cls, value: Optional[float]) -> Optional[float]:
+        if value is None:
+            return None
+        if not math.isfinite(value) or value <= 0 or value >= 100:
+            raise ValueError("El margen mínimo debe ser mayor que 0 y menor que 100.")
+        return value
+
+    @field_validator("multiplo_redondeo", mode="before")
+    @classmethod
+    def _reject_bool_multiplo(cls, value):
+        if isinstance(value, bool):
+            raise ValueError("El múltiplo de redondeo debe ser un número mayor que 0.")
+        return value
+
+    @field_validator("multiplo_redondeo")
+    @classmethod
+    def _validate_multiplo(cls, value: Optional[float]) -> Optional[float]:
+        if value is None:
+            return None
+        if not math.isfinite(value) or value <= 0:
+            raise ValueError("El múltiplo de redondeo debe ser mayor que 0.")
+        return value
+
+    @field_validator("metodo_redondeo")
+    @classmethod
+    def _validate_metodo(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        normalized = str(value).strip().upper()
+        if normalized not in METODOS_REDONDEO_CANONICOS:
+            raise ValueError("El método de redondeo debe ser MAS_CERCANO, HACIA_ARRIBA o HACIA_ABAJO.")
+        return normalized
 
 
 # ==================== SYNC STATUS ====================

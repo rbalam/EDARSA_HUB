@@ -185,6 +185,37 @@ def guardar_configuracion_usuario(
     if not recibidos:
         raise ValueError("SIN_CAMBIOS_CONFIGURACION")
 
+    import math
+    from decimal import Decimal
+
+    metodos_permitidos = {"MAS_CERCANO", "HACIA_ARRIBA", "HACIA_ABAJO"}
+    cambios_validados: Dict[str, Any] = {}
+    for campo, valor in cambios.items():
+        if valor is None:
+            cambios_validados[campo] = None
+            continue
+        if campo == "MargenMinimoPorcentaje":
+            if isinstance(valor, bool) or not isinstance(valor, (int, float, Decimal)):
+                raise ValueError("MARGEN_MINIMO_INVALIDO")
+            num = float(valor)
+            if not math.isfinite(num) or num <= 0 or num >= 100:
+                raise ValueError("MARGEN_MINIMO_INVALIDO")
+            cambios_validados[campo] = valor
+        elif campo == "MultiploRedondeo":
+            if isinstance(valor, bool) or not isinstance(valor, (int, float, Decimal)):
+                raise ValueError("MULTIPLO_REDONDEO_INVALIDO")
+            num = float(valor)
+            if not math.isfinite(num) or num <= 0:
+                raise ValueError("MULTIPLO_REDONDEO_INVALIDO")
+            cambios_validados[campo] = valor
+        elif campo == "MetodoRedondeo":
+            if not isinstance(valor, str):
+                raise ValueError("METODO_REDONDEO_INVALIDO")
+            norm = valor.strip().upper()
+            if norm not in metodos_permitidos:
+                raise ValueError("METODO_REDONDEO_INVALIDO")
+            cambios_validados[campo] = norm
+
     conn, writer_identity = (
         open_validated_writer_connection()
     )
@@ -212,8 +243,8 @@ def guardar_configuracion_usuario(
 
         valores = {
             campo: (
-                cambios[campo]
-                if campo in cambios
+                cambios_validados[campo]
+                if campo in cambios_validados
                 else actual.get(campo)
             )
             for campo in CAMPOS_CONFIGURABLES

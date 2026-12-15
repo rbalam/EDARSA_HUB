@@ -3431,6 +3431,24 @@ const TabSolicitudesPrecio = () => {
   );
 };
 
+const UNIDADES_SENTINEL = new Set(['ALL', '__ALL__', 'TODAS', '__TODAS__', 'TODOS', '__TODOS__', 'TODAS LAS UNIDADES', '*']);
+
+const extraerMensajeError = (err, fallback) => {
+  const detail = err?.response?.data?.detail;
+  if (typeof detail === 'string' && detail.trim()) return detail;
+  if (Array.isArray(detail)) {
+    const mensajes = detail
+      .map(item => (typeof item === 'string' ? item : (item?.msg || item?.mensaje || item?.message || '')))
+      .filter(Boolean);
+    if (mensajes.length) return mensajes.join(' ');
+  }
+  if (detail && typeof detail === 'object') {
+    const msg = detail.mensaje || detail.message || detail.error;
+    if (typeof msg === 'string' && msg.trim()) return msg;
+  }
+  return fallback;
+};
+
 const TabConfiguracionMargenPersonal = ({ unidad }) => {
   const [configuracion, setConfiguracion] = useState(null);
   const [draft, setDraft] = useState({});
@@ -3439,6 +3457,8 @@ const TabConfiguracionMargenPersonal = ({ unidad }) => {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [mensaje, setMensaje] = useState('');
+  const unidadTexto = String(unidad || '').trim();
+  const unidadCanonValida = Boolean(unidadTexto && !UNIDADES_SENTINEL.has(unidadTexto.toUpperCase()));
 
   const campos = [
     { key: 'margen_minimo_porcentaje', label: 'Margen mínimo', description: 'Porcentaje mínimo para evaluar el margen neto', type: 'number', min: '0.01', max: '99.99', step: '0.01', suffix: '%' },
@@ -3462,7 +3482,7 @@ const TabConfiguracionMargenPersonal = ({ unidad }) => {
   };
 
   const cargarConfiguracion = useCallback(async () => {
-    if (!unidad) {
+    if (!unidadCanonValida) {
       aplicarConfiguracion(null);
       setError('Selecciona una unidad de negocio para consultar la configuración efectiva.');
       return;
@@ -3471,7 +3491,7 @@ const TabConfiguracionMargenPersonal = ({ unidad }) => {
     setError('');
     setMensaje('');
     try {
-      const params = new URLSearchParams({ page: '1', page_size: '1', unidad: String(unidad) });
+      const params = new URLSearchParams({ page: '1', page_size: '1', unidad: unidadTexto });
       const response = await api.get('/costos-margenes/productos?' + params.toString());
       aplicarConfiguracion(response.data?.configuracion_efectiva || null);
     } catch (err) {
@@ -3479,12 +3499,12 @@ const TabConfiguracionMargenPersonal = ({ unidad }) => {
       if (err.response?.status === 403) {
         setError('No tienes permiso para consultar la configuración de Costos y Márgenes en esta unidad.');
       } else {
-        setError(err.response?.data?.detail?.mensaje || err.response?.data?.detail || 'No fue posible consultar la configuración efectiva.');
+        setError(extraerMensajeError(err, 'No fue posible consultar la configuración efectiva.'));
       }
     } finally {
       setLoading(false);
     }
-  }, [unidad]);
+  }, [unidadCanonValida, unidadTexto]);
 
   useEffect(() => { cargarConfiguracion(); }, [cargarConfiguracion]);
 
@@ -3495,7 +3515,7 @@ const TabConfiguracionMargenPersonal = ({ unidad }) => {
   };
 
   const guardarCambios = async () => {
-    if (!unidad) return;
+    if (!unidadCanonValida) return;
     const payload = {};
     for (const campo of campos) {
       if (!dirty[campo.key]) continue;
@@ -3524,7 +3544,7 @@ const TabConfiguracionMargenPersonal = ({ unidad }) => {
     setError('');
     setMensaje('');
     try {
-      const response = await api.patch('/costos-margenes/configuracion/usuario?unidad=' + encodeURIComponent(unidad), payload);
+      const response = await api.patch('/costos-margenes/configuracion/usuario?unidad=' + encodeURIComponent(unidadTexto), payload);
       aplicarConfiguracion(response.data?.configuracion_efectiva || null);
       setMensaje('Tu configuración personal se guardó correctamente.');
     } catch (err) {
@@ -3533,7 +3553,7 @@ const TabConfiguracionMargenPersonal = ({ unidad }) => {
       } else if (err.response?.status === 401) {
         setError('No se pudo identificar tu usuario en la identidad SQL corporativa. No se guardaron cambios.');
       } else {
-        setError(err.response?.data?.detail?.mensaje || err.response?.data?.detail || 'No fue posible guardar la configuración. No se confirmó ningún cambio.');
+        setError(extraerMensajeError(err, 'No fue posible guardar la configuración. No se confirmó ningún cambio.'));
       }
     } finally {
       setSaving(false);
@@ -3541,17 +3561,17 @@ const TabConfiguracionMargenPersonal = ({ unidad }) => {
   };
 
   const restaurarHerencia = async (campo) => {
-    if (!unidad || configuracion?.fuentes?.[campo] !== 'USUARIO') return;
+    if (!unidadCanonValida || configuracion?.fuentes?.[campo] !== 'USUARIO') return;
     setSaving(true);
     setError('');
     setMensaje('');
     try {
-      const response = await api.patch('/costos-margenes/configuracion/usuario?unidad=' + encodeURIComponent(unidad), { [campo]: null });
+      const response = await api.patch('/costos-margenes/configuracion/usuario?unidad=' + encodeURIComponent(unidadTexto), { [campo]: null });
       aplicarConfiguracion(response.data?.configuracion_efectiva || null);
       setMensaje('Se retiró tu override personal. El valor vuelve a heredarse de la unidad o empresa.');
     } catch (err) {
       if (err.response?.status === 403) setError('Acceso denegado. No se modificó la configuración personal.');
-      else setError(err.response?.data?.detail?.mensaje || err.response?.data?.detail || 'No fue posible restaurar la herencia.');
+      else setError(extraerMensajeError(err, 'No fue posible restaurar la herencia.'));
     } finally {
       setSaving(false);
     }
@@ -3567,16 +3587,21 @@ const TabConfiguracionMargenPersonal = ({ unidad }) => {
   return (
     <div className="space-y-5">
       <div className="bg-white border border-gray-200 rounded-lg p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="max-w-2xl">
             <h2 className="text-lg font-semibold text-gray-800">Mi configuración de márgenes</h2>
             <p className="mt-1 text-sm text-gray-500">Consulta el valor efectivo y, cuando tu permiso lo permita, guarda preferencias personales. Los valores no configurados permanecen sin configurar; no se asignan porcentajes automáticos.</p>
-            <p className="mt-2 text-xs text-gray-500">Unidad seleccionada: {unidad || 'Sin seleccionar'}</p>
+            <p className="mt-2 text-xs text-gray-500">Unidad seleccionada: {unidadCanonValida ? unidadTexto : 'Sin seleccionar'}</p>
           </div>
-          <button type="button" onClick={cargarConfiguracion} disabled={loading || saving || !unidad} className="inline-flex items-center gap-2 px-3 py-2 border rounded-lg text-sm hover:bg-gray-50 disabled:opacity-50" data-testid="btn-recargar-config-margen">
-            <RefreshCw className={'w-4 h-4' + (loading ? ' animate-spin' : '')} />
-            Actualizar
-          </button>
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="min-w-[220px]">
+              <CorporateFilterSelect filterKey="unidades_negocio" label="Unidad de negocio" placeholder="Selecciona una unidad..." />
+            </div>
+            <button type="button" onClick={cargarConfiguracion} disabled={loading || saving || !unidadCanonValida} className="inline-flex items-center gap-2 px-3 py-2 border rounded-lg text-sm hover:bg-gray-50 disabled:opacity-50" data-testid="btn-recargar-config-margen">
+              <RefreshCw className={'w-4 h-4' + (loading ? ' animate-spin' : '')} />
+              Actualizar
+            </button>
+          </div>
         </div>
       </div>
 
@@ -3605,13 +3630,13 @@ const TabConfiguracionMargenPersonal = ({ unidad }) => {
                 </div>
                 <div className="space-y-2">
                   {campo.type === 'select' ? (
-                    <select value={draft[campo.key] || ''} onChange={event => cambiarCampo(campo.key, event.target.value)} disabled={saving || !unidad} className="w-full border rounded-lg px-3 py-2 text-sm bg-white disabled:bg-gray-100" data-testid={'config-margen-' + campo.key}>
+                    <select value={draft[campo.key] || ''} onChange={event => cambiarCampo(campo.key, event.target.value)} disabled={saving || !unidadCanonValida} className="w-full border rounded-lg px-3 py-2 text-sm bg-white disabled:bg-gray-100" data-testid={'config-margen-' + campo.key}>
                       <option value="">Sin configurar / heredar</option>
                       {campo.options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
                     </select>
                   ) : (
                     <div className="flex items-center gap-2">
-                      <input type="number" min={campo.min} max={campo.max} step={campo.step} value={draft[campo.key] ?? ''} onChange={event => cambiarCampo(campo.key, event.target.value)} disabled={saving || !unidad} className="w-full border rounded-lg px-3 py-2 text-sm disabled:bg-gray-100" placeholder="Capturar valor personal" data-testid={'config-margen-' + campo.key} />
+                      <input type="number" min={campo.min} max={campo.max} step={campo.step} value={draft[campo.key] ?? ''} onChange={event => cambiarCampo(campo.key, event.target.value)} disabled={saving || !unidadCanonValida} className="w-full border rounded-lg px-3 py-2 text-sm disabled:bg-gray-100" placeholder="Capturar valor personal" data-testid={'config-margen-' + campo.key} />
                       {campo.suffix && <span className="text-sm text-gray-500">{campo.suffix}</span>}
                     </div>
                   )}
@@ -3625,7 +3650,7 @@ const TabConfiguracionMargenPersonal = ({ unidad }) => {
           })}
           <div className="p-5 flex flex-wrap items-center justify-between gap-3 bg-gray-50">
             <p className="text-xs text-gray-500">Solo se guardan los campos que modificaste. La API valida tu permiso y el alcance de la unidad.</p>
-            <button type="button" onClick={guardarCambios} disabled={saving || loading || !Object.values(dirty).some(Boolean) || !unidad} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:opacity-50" data-testid="btn-guardar-config-margen">
+            <button type="button" onClick={guardarCambios} disabled={saving || loading || !Object.values(dirty).some(Boolean) || !unidadCanonValida} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:opacity-50" data-testid="btn-guardar-config-margen">
               {saving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
               Guardar mi configuración
             </button>

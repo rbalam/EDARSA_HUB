@@ -95,3 +95,16 @@ def test_costos_margenes_configuracion_personal_ui_usa_contratos_canonicos():
     assert "Acceso denegado" in source
     assert "Guardar mi configuración" in source
     assert "Restaurar herencia" in source
+
+
+def test_costos_margenes_configuracion_personal_ui_selector_unidad_y_errores_seguros():
+    source = _source(FRONTEND / "comercial/CostosMargenes.jsx")
+    tab_block = source.split("const TabConfiguracionMargenPersonal", 1)[1].split(
+        "// ==================== COMPONENTE PRINCIPAL", 1
+    )[0]
+
+    assert 'CorporateFilterSelect filterKey="unidades_negocio"' in tab_block
+    assert "extraerMensajeError" in source
+    assert "Array.isArray(detail)" in source
+    assert "UNIDADES_SENTINEL" in source
+    assert "unidadCanonValida" in tab_block

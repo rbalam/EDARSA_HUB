@@ -456,10 +456,20 @@ async def actualizar_configuracion_personal(
         COSTOS_MARGENES_CONFIGURAR,
     )
 
+    unidad_norm = _normalize_unit_selector(unidad)
+    if not unidad_norm:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "error": "UNIDAD_CANONICA_REQUERIDA",
+                "mensaje": "Debe seleccionar una unidad de negocio específica para configurar preferencias personales",
+            },
+        )
+
     scope = await resolve_authorized_unidad_scope(
         current_user,
         COSTOS_MARGENES_CONFIGURAR,
-        unidad,
+        unidad_norm,
     )
 
     if scope.access_denied or not scope.unidad_pk:
@@ -547,10 +557,19 @@ async def actualizar_configuracion_personal(
             },
         ) from exc
 
-    efectiva = resolver_configuracion_efectiva(
-        str(scope.unidad_pk),
-        usuario_id=usuario_id,
-    )
+    try:
+        efectiva = resolver_configuracion_efectiva(
+            str(scope.unidad_pk),
+            usuario_id=usuario_id,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "error": "CONFIGURACION_EFECTIVA_NO_RESUELTA",
+                "mensaje": str(exc),
+            },
+        ) from exc
 
     return {
         "ok": True,
