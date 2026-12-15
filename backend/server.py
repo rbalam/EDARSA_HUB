@@ -7901,7 +7901,10 @@ async def get_dashboard_inventory_summary(
 
 
 @api_router.get("/dashboard/servers-configured")
-async def get_dashboard_servers(current_user: Dict = Depends(get_current_user)):
+async def get_dashboard_servers(
+    current_user: Dict = Depends(get_current_user),
+    _rbac: dict = Depends(require_explicit_permission("SERVIDORES_VER")),
+):
     """
     Obtiene lista de servidores configurados para el selector del dashboard.
 
@@ -7910,7 +7913,7 @@ async def get_dashboard_servers(current_user: Dict = Depends(get_current_user)):
     """
     # ANTES: servers = await db.servers.find({"active": True, "queries_configured": True}, {...}).to_list(100)
     from core.server_registry import list_servers
-    all_servers = await list_servers(db=db, prefer_sql=True)
+    all_servers = await list_servers(db=db, user=current_user, prefer_sql=True)
 
     # Filtrar solo los activos, con queries configuradas y visibles en operaciones (fail-closed)
     servers = []

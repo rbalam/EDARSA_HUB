@@ -587,3 +587,72 @@ def test_put_visibility_negative_guards_rbac_core_mapping_not_found_and_sql_503(
         )
     )
     assert resp_sql_err.status_code == 503
+
+
+def test_dashboard_servers_configured_enforces_sql_scope_between_companies(hermetic_visibility_env, monkeypatch):
+    """P0: selector operativo debe respetar permiso SQL y alcance por empresa, sin red real."""
+    store = hermetic_visibility_env
+    other_server_id = "77777777-7777-4777-8777-777777777707"
+    store.servers[other_server_id.lower()] = _make_server_record(
+        other_server_id, "POS Empresa B", empresa_id=20,
+        visible_en_operaciones=True, active=True, queries_configured=True,
+    )
+
+    other_user = copy.deepcopy(store.users["viewer@synthetic.invalid"])
+    other_user.update({
+        "id": "u-company-b-23",
+        "usuario_id": 23,
+        "UsuarioID": 23,
+        "public_uuid": "00000000-0000-4000-8000-000000000023",
+        "email": "company-b@synthetic.invalid",
+        "name": "Viewer Empresa B",
+        "superadmin": False,
+    })
+    store.users[other_user["email"]] = other_user
+    store.user_permissions[other_user["email"]] = {"SERVIDORES_VER"}
+
+    def _fake_canonical_sql_scope(user):
+        email = str((user or {}).get("email") or "").strip().lower()
+        if email == "admin@synthetic.invalid":
+            return {"global": True}
+        empresa = {
+            "viewer@synthetic.invalid": "10",
+            "company-b@synthetic.invalid": "20",
+        }.get(email)
+        return {
+            "global": False,
+            "allowed_ids": set(),
+            "branch_map": {},
+            "allowed_empresas": {empresa} if empresa else set(),
+        }
+
+    monkeypatch.setattr(
+        server_registry, "_resolve_sql_rbac_scope_for_user", _fake_canonical_sql_scope,
+    )
+
+    denied = asyncio.run(_http_request(
+        "GET", "/api/dashboard/servers-configured",
+        headers=_issue_bearer(store.users["noperms@synthetic.invalid"]),
+    ))
+    assert denied.status_code == 403
+
+    viewer = asyncio.run(_http_request(
+        "GET", "/api/dashboard/servers-configured",
+        headers=_issue_bearer(store.users["viewer@synthetic.invalid"]),
+    ))
+    assert viewer.status_code == 200
+    assert [rec["id"] for rec in viewer.json()] == [SRV_VISIBLE_ID]
+
+    company_b = asyncio.run(_http_request(
+        "GET", "/api/dashboard/servers-configured",
+        headers=_issue_bearer(other_user),
+    ))
+    assert company_b.status_code == 200
+    assert [rec["id"] for rec in company_b.json()] == [other_server_id]
+
+    global_admin = asyncio.run(_http_request(
+        "GET", "/api/dashboard/servers-configured",
+        headers=_issue_bearer(store.users["admin@synthetic.invalid"]),
+    ))
+    assert global_admin.status_code == 200
+    assert {rec["id"] for rec in global_admin.json()} == {SRV_VISIBLE_ID, other_server_id}
