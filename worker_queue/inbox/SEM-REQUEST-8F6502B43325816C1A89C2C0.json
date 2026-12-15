@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/modules/comercial/crm_router.py",
+          "backend/modules/crm/comercial_routes.py",
+          "backend/modules/crm/comercial_service.py",
+          "frontend/src/components/crm/ActividadesPanel.jsx"
+        ],
+        "search_terms": [
+          "actividades",
+          "estatus",
+          "UsuarioModificadorID",
+          "EstatusNuevo",
+          "get_current_user",
+          "empresa_id",
+          "fetch",
+          "Depends"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-8F6502B43325816C1A89C2C0",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-CONEXIONESCOMU-SECRBAC-D02B4660347F582E CONEXIONES_COMUNICACIONES->SEC_RBAC] P0 seguridad CRM para minutas y acuerdos: SEC_RBAC debe verificar precedencia real de rutas /api/crm/actividades y PUT /api/crm/actividades/{actividad_id}/estatus, aplicar denegacion fail-closed por identidad y alcance empresa, y coordinar con propietario CRM correccion minima hermetica sin romper frontend ni Scheduler. Evidencia en auditorias certificadas SEM-REQUEST-CEF6BD95BDFB17AA0DD5607B y SEM-REQUEST-F4CC0C9DF1404F8D437E632E. No Production, no LIVE, no cambios sin consentimiento.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "P0",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
