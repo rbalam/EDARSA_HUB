@@ -1,0 +1,59 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "              <button\n                key={tab.id}\n                role=\"tab\"\n                aria-selected={active}",
+      "path": "frontend/src/components/fase2_operativo/WorkflowDetailDrawer.jsx",
+      "replacement": "              <button\n                key={tab.id}\n                role=\"tab\"\n                data-enterprise-tab-id=\"operaciones.workflow-detail.pasos\"\n                aria-selected={active}",
+      "source_sha256": "6569f6053f3b4df54c74165957cca105d0fb8baa732f350c87ceff35aad41ccd",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    {\n      \"id\": \"compras.dashboard.operacion-nativa\",\n      \"groupId\": \"operaciones-abasto\",\n      \"sectionId\": \"compras\",\n      \"label\": \"Operación Nativa\",\n      \"parentScreen\": \"compras.dashboard\",\n      \"parentRoute\": \"/compras\",\n      \"order\": 10,\n      \"status\": \"active\",\n      \"releasedAt\": \"2026-12-09\"\n    }\n  ]",
+      "path": "frontend/src/config/enterpriseTabRegistry.json",
+      "replacement": "    {\n      \"id\": \"compras.dashboard.operacion-nativa\",\n      \"groupId\": \"operaciones-abasto\",\n      \"sectionId\": \"compras\",\n      \"label\": \"Operación Nativa\",\n      \"parentScreen\": \"compras.dashboard\",\n      \"parentRoute\": \"/compras\",\n      \"order\": 10,\n      \"status\": \"active\",\n      \"releasedAt\": \"2026-12-09\"\n    },\n    {\n      \"id\": \"operaciones.workflow-detail.pasos\",\n      \"groupId\": \"operaciones-abasto\",\n      \"sectionId\": \"inventarios-almacenes\",\n      \"label\": \"Pasos del workflow operativo\",\n      \"parentScreen\": \"inventarios.dashboard\",\n      \"parentRoute\": \"/reportes\",\n      \"order\": 10,\n      \"status\": \"active\",\n      \"releasedAt\": \"2026-12-10\"\n    }\n  ]",
+      "source_sha256": "32f8eefa5f317fabd5408e19d3c1b26fb5b7a2591ea1a399a5960cfd5b58685e",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-INVENTARIOS-FISICOS-GUARDIAN-WORKFLOW-TAB-R1-44CA16C6",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_compras_operacion_nativa_enterprise_tab_contract.py",
+        "backend/tests/test_finanzas_cxp_enterprise_tab_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-3D52E43D7CDBAA4499B3EAFE",
+  "mode": "MUTATION",
+  "objective": "Corregir regresion baseline de Enterprise Navigation Guardian introducida en e15c1511f2 (WorkflowDetailDrawer.jsx sin data-enterprise-tab-id): agregar data-enterprise-tab-id='operaciones.workflow-detail.pasos' y registrar la entrada canonica en enterpriseTabRegistry.json preservando entradas CxP y Compras. Sin DDL/DML ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INVENTARIOS_FISICOS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "INVENTARIOS_FISICOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
