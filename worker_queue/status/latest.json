@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "bf3ca751a41a84398323592da962ad2c2c0da62a",
-  "generated_at_utc": "2026-12-15T20:20:48Z",
+  "generated_at_utc": "2026-12-15T22:19:30Z",
   "history": {
     "done_total_local": 3878,
     "pending_total_local": 0,
@@ -29,10 +29,10 @@
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-15T20:20:29Z",
-    "last_receive_utc": "2026-12-15T20:20:24Z",
+    "last_cycle_utc": "2026-12-15T22:18:56Z",
+    "last_receive_utc": "2026-12-15T20:21:50Z",
     "last_terminal_utc": "2026-12-15T18:57:37Z",
-    "pid": "171620",
+    "pid": "89",
     "runtime_fingerprint": {
       "active_mcp_backend_tree_sha": "bfa057e3d7ac348a1fffac7477e4dccb6824251ca92cb1e60e6f1cc76d134861",
       "active_worker_code_tree_sha": "a247459796d3c5db9f757439259775039e1738d0",
@@ -43,31 +43,24 @@
       "generation_aligned": true,
       "mcp_backend_process_identity": {
         "backend": {
-          "alive": true,
+          "alive": false,
           "attested_starttime_ticks": 10957066,
-          "cmdline_match": true,
-          "cwd_canonical": true,
-          "live_starttime_ticks": 10957066,
+          "cmdline_match": false,
+          "cwd_canonical": false,
+          "live_starttime_ticks": null,
           "pid": 2098154
         },
-        "mcp": {
-          "alive": true,
-          "attested_starttime_ticks": 10958573,
-          "cmdline_match": true,
-          "cwd_canonical": true,
-          "live_starttime_ticks": 10958573,
-          "pid": 2100848
-        },
+        "mcp": null,
         "production_touched": false,
-        "reason": null,
+        "reason": "BACKEND_PROCESS_NOT_RUNNING",
         "schema": "edarsahub.mcp-backend-process-verification.v1",
-        "status": "VERIFIED_LIVE_PROCESS_IDENTITY",
+        "status": "STALE_OR_MISMATCHED_BACKEND_MCP_PROCESS",
         "unauthorized_local_dependencies": [],
-        "verified": true,
+        "verified": false,
         "workspace_clean_for_identity_paths": true
       },
-      "mcp_backend_runtime_verified": true,
-      "mcp_backend_tree_aligned": true,
+      "mcp_backend_runtime_verified": false,
+      "mcp_backend_tree_aligned": false,
       "mcp_backend_tree_sha": "bfa057e3d7ac348a1fffac7477e4dccb6824251ca92cb1e60e6f1cc76d134861",
       "production_touched": false,
       "required_capabilities": [
