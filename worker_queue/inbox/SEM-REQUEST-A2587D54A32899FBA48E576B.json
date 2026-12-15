@@ -1,0 +1,54 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/compras/",
+          "backend/modules/inventarios/",
+          "backend/modules/costos_margenes/"
+        ],
+        "search_terms": [
+          "ultimo_costo",
+          "costo_promedio",
+          "costo_unitario",
+          "costo_compra",
+          "precio_unitario",
+          "presentacion",
+          "factor_conversion",
+          "unidad_medida",
+          "fecha_actualizacion",
+          "producto_origen",
+          "costo_vigente"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-A2587D54A32899FBA48E576B",
+  "mode": "READ_ONLY",
+  "objective": "Auditar READ_ONLY los contratos existentes de Compras e Inventarios que pueden alimentar el costo de insumos mostrado en recetas. Identificar servicios/repositorios/modelos canónicos, fuentes de precio/costo, costo promedio/último costo, presentación/unidad, conversiones, vigencia y mapeos de producto origen. Comparar sus responsabilidades con costos_margenes.repository sin leer datos sensibles ni modificar nada.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_MARGENES",
+    "conflict_domains": [
+      "FIN_MARGENES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
