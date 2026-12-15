@@ -104,8 +104,8 @@ def _consultar_agregado(
         "ventas": ventas,
         "pax": pax,
         "cheques": cheques,
-        "pax_promedio": round(ventas / pax, 2) if pax > 0 else 0.0,
-        "cheque_promedio": round(ventas / cheques, 2) if cheques > 0 else 0.0,
+        "pax_promedio": round(ventas / pax, 2) if pax > 0 else None,
+        "cheque_promedio": round(ventas / cheques, 2) if cheques > 0 else None,
         "dias": int(row.get("dias") or 0),
         "unidades_con_datos": int(row.get("unidades_con_datos") or 0),
     }
@@ -187,7 +187,12 @@ def _proyectar_dia(
     ][:3]
     muestras = [float(row["ventas_total"]) for row in equivalentes]
     promedio = round(mean(muestras), 2) if muestras else 0.0
-    proyectado = round(max(float(ventas_actuales or 0), promedio), 2)
+    ventas_actuales_num = float(ventas_actuales or 0)
+    proyectado = (
+        round(max(ventas_actuales_num, promedio), 2)
+        if (muestras or ventas_actuales_num > 0)
+        else None
+    )
     if len(muestras) >= 3:
         confianza = NivelConfianza.ALTA
     elif len(muestras) >= 2:
@@ -496,6 +501,153 @@ async def obtener_periodos_agregados(
         ) from exc
 
 
+def construir_contrato_periodo_interno(
+    *,
+    modo: ModoPeriodo,
+    fecha_inicio: date,
+    fecha_fin: date,
+    unidades: list[str],
+    fecha_corte_datos: Optional[date] = None,
+) -> dict[str, Any]:
+    """Construye el contrato canonico compartido por Ejecutivo, Comercial e Inteligencia."""
+    periodos = resolver_periodos_comparables(
+        modo=modo,
+        fecha_inicio=fecha_inicio,
+        fecha_fin=fecha_fin,
+        fecha_corte_datos=fecha_corte_datos,
+    )
+    etiquetas = resolver_etiquetas(modo)
+
+    actual = _consultar_agregado(
+        inicio=periodos.actual.inicio,
+        fin=periodos.actual.fin,
+        unidades=unidades,
+    )
+    inmediato = _consultar_agregado(
+        inicio=periodos.inmediato.inicio,
+        fin=periodos.inmediato.fin,
+        unidades=unidades,
+    )
+    anual = _consultar_agregado(
+        inicio=periodos.anual.inicio,
+        fin=periodos.anual.fin,
+        unidades=unidades,
+    )
+
+    unidades_actuales = _consultar_unidades_con_datos(
+        inicio=periodos.actual.inicio,
+        fin=periodos.actual.fin,
+        unidades=unidades,
+    )
+    unidades_inmediatas = _consultar_unidades_con_datos(
+        inicio=periodos.inmediato.inicio,
+        fin=periodos.inmediato.fin,
+        unidades=unidades,
+    )
+    unidades_anuales = _consultar_unidades_con_datos(
+        inicio=periodos.anual.inicio,
+        fin=periodos.anual.fin,
+        unidades=unidades,
+    )
+
+    if modo is ModoPeriodo.VENTAS_DIA:
+        proyeccion = _proyectar_dia(
+            fecha_actual=periodos.actual.fin,
+            ventas_actuales=actual["ventas"],
+            unidades=unidades,
+        )
+    else:
+        fechas_pendientes = []
+        cursor = periodos.actual.fin + timedelta(days=1)
+        while cursor <= fecha_fin:
+            fechas_pendientes.append(cursor)
+            cursor += timedelta(days=1)
+
+        historico_mes = _consultar_ventas_diarias(
+            inicio=fecha_inicio,
+            fin=periodos.actual.fin,
+            unidades=unidades,
+        )
+        historico_respaldo = _consultar_ventas_diarias(
+            inicio=fecha_inicio - timedelta(days=120),
+            fin=fecha_inicio - timedelta(days=1),
+            unidades=unidades,
+        )
+        proyeccion = proyectar_mes_por_dia_semana(
+            ventas_reales_acumuladas=actual["ventas"],
+            fechas_pendientes=fechas_pendientes,
+            historico_mes=historico_mes,
+            historico_respaldo=historico_respaldo,
+        ).to_dict()
+
+    proyeccion_total_raw = proyeccion.get("proyeccion_total")
+    proyeccion_total = (
+        float(proyeccion_total_raw)
+        if proyeccion_total_raw is not None
+        else None
+    )
+    tiene_inmediato = inmediato["dias"] > 0
+    tiene_anual = anual["dias"] > 0
+    return {
+        "modo_periodo": modo.value,
+        "etiquetas": asdict(etiquetas),
+        "periodos": {
+            "actual": _rango_to_dict(periodos.actual),
+            "inmediato": _rango_to_dict(periodos.inmediato),
+            "anual": _rango_to_dict(periodos.anual),
+            "periodo_cerrado": periodos.periodo_cerrado,
+            "fecha_corte_datos": periodos.actual.fin.isoformat(),
+        },
+        "actual": actual,
+        "comparativos": {
+            "inmediato": {
+                **inmediato,
+                "var_ventas": calcular_variacion(
+                    actual["ventas"], inmediato["ventas"] if tiene_inmediato else None
+                ),
+                "var_pax": calcular_variacion(
+                    actual["pax"], inmediato["pax"] if tiene_inmediato else None
+                ),
+                "var_cheques": calcular_variacion(
+                    actual["cheques"], inmediato["cheques"] if tiene_inmediato else None
+                ),
+                "var_proyeccion": calcular_variacion(
+                    proyeccion_total,
+                    inmediato["ventas"] if tiene_inmediato else None,
+                ),
+            },
+            "anual": {
+                **anual,
+                "var_ventas": calcular_variacion(
+                    actual["ventas"], anual["ventas"] if tiene_anual else None
+                ),
+                "var_pax": calcular_variacion(
+                    actual["pax"], anual["pax"] if tiene_anual else None
+                ),
+                "var_cheques": calcular_variacion(
+                    actual["cheques"], anual["cheques"] if tiene_anual else None
+                ),
+                "var_proyeccion": calcular_variacion(
+                    proyeccion_total,
+                    anual["ventas"] if tiene_anual else None,
+                ),
+            },
+        },
+        "proyeccion": proyeccion,
+        "unidades_con_datos": _resumen_unidades_comparables(
+            unidades_actuales,
+            unidades_inmediatas,
+            unidades_anuales,
+        ),
+        "trazabilidad": {
+            "fuente": "vw_Comercial_KPIs_Diarios_v2_Runtime",
+            "sql_vivo": False,
+            "mongodb": False,
+            "unidades_rbac": unidades,
+        },
+    }
+
+
 @router.get("/periodos/contrato")
 async def obtener_contrato_periodo(
     modo: ModoPeriodo = Query(..., description="ventas_dia o mensual"),
@@ -512,137 +664,13 @@ async def obtener_contrato_periodo(
             await get_unidades_permitidas_v2(current_user)
         )
         unidades = _scope_unidades(permitidas, unidad_negocio_pk)
-        periodos = resolver_periodos_comparables(
+        response = construir_contrato_periodo_interno(
             modo=modo,
             fecha_inicio=fecha_inicio,
             fecha_fin=fecha_fin,
             fecha_corte_datos=fecha_corte_datos,
-        )
-        etiquetas = resolver_etiquetas(modo)
-
-        actual = _consultar_agregado(
-            inicio=periodos.actual.inicio,
-            fin=periodos.actual.fin,
             unidades=unidades,
         )
-        inmediato = _consultar_agregado(
-            inicio=periodos.inmediato.inicio,
-            fin=periodos.inmediato.fin,
-            unidades=unidades,
-        )
-        anual = _consultar_agregado(
-            inicio=periodos.anual.inicio,
-            fin=periodos.anual.fin,
-            unidades=unidades,
-        )
-
-        unidades_actuales = _consultar_unidades_con_datos(
-            inicio=periodos.actual.inicio,
-            fin=periodos.actual.fin,
-            unidades=unidades,
-        )
-        unidades_inmediatas = _consultar_unidades_con_datos(
-            inicio=periodos.inmediato.inicio,
-            fin=periodos.inmediato.fin,
-            unidades=unidades,
-        )
-        unidades_anuales = _consultar_unidades_con_datos(
-            inicio=periodos.anual.inicio,
-            fin=periodos.anual.fin,
-            unidades=unidades,
-        )
-
-        if modo is ModoPeriodo.VENTAS_DIA:
-            proyeccion = _proyectar_dia(
-                fecha_actual=periodos.actual.fin,
-                ventas_actuales=actual["ventas"],
-                unidades=unidades,
-            )
-        else:
-            fechas_pendientes = []
-            cursor = periodos.actual.fin + timedelta(days=1)
-            while cursor <= fecha_fin:
-                fechas_pendientes.append(cursor)
-                cursor += timedelta(days=1)
-
-            historico_mes = _consultar_ventas_diarias(
-                inicio=fecha_inicio,
-                fin=periodos.actual.fin,
-                unidades=unidades,
-            )
-            historico_respaldo = _consultar_ventas_diarias(
-                inicio=fecha_inicio - timedelta(days=120),
-                fin=fecha_inicio - timedelta(days=1),
-                unidades=unidades,
-            )
-            proyeccion = proyectar_mes_por_dia_semana(
-                ventas_reales_acumuladas=actual["ventas"],
-                fechas_pendientes=fechas_pendientes,
-                historico_mes=historico_mes,
-                historico_respaldo=historico_respaldo,
-            ).to_dict()
-
-        proyeccion_total = float(proyeccion.get("proyeccion_total") or 0)
-        tiene_inmediato = inmediato["dias"] > 0
-        tiene_anual = anual["dias"] > 0
-        response = {
-            "modo_periodo": modo.value,
-            "etiquetas": asdict(etiquetas),
-            "periodos": {
-                "actual": _rango_to_dict(periodos.actual),
-                "inmediato": _rango_to_dict(periodos.inmediato),
-                "anual": _rango_to_dict(periodos.anual),
-                "periodo_cerrado": periodos.periodo_cerrado,
-                "fecha_corte_datos": periodos.actual.fin.isoformat(),
-            },
-            "actual": actual,
-            "comparativos": {
-                "inmediato": {
-                    **inmediato,
-                    "var_ventas": calcular_variacion(
-                        actual["ventas"], inmediato["ventas"] if tiene_inmediato else None
-                    ),
-                    "var_pax": calcular_variacion(
-                        actual["pax"], inmediato["pax"] if tiene_inmediato else None
-                    ),
-                    "var_cheques": calcular_variacion(
-                        actual["cheques"], inmediato["cheques"] if tiene_inmediato else None
-                    ),
-                    "var_proyeccion": calcular_variacion(
-                        proyeccion_total,
-                        inmediato["ventas"] if tiene_inmediato else None,
-                    ),
-                },
-                "anual": {
-                    **anual,
-                    "var_ventas": calcular_variacion(
-                        actual["ventas"], anual["ventas"] if tiene_anual else None
-                    ),
-                    "var_pax": calcular_variacion(
-                        actual["pax"], anual["pax"] if tiene_anual else None
-                    ),
-                    "var_cheques": calcular_variacion(
-                        actual["cheques"], anual["cheques"] if tiene_anual else None
-                    ),
-                    "var_proyeccion": calcular_variacion(
-                        proyeccion_total,
-                        anual["ventas"] if tiene_anual else None,
-                    ),
-                },
-            },
-            "proyeccion": proyeccion,
-            "unidades_con_datos": _resumen_unidades_comparables(
-                unidades_actuales,
-                unidades_inmediatas,
-                unidades_anuales,
-            ),
-            "trazabilidad": {
-                "fuente": "vw_Comercial_KPIs_Diarios_v2_Runtime",
-                "sql_vivo": False,
-                "mongodb": False,
-                "unidades_rbac": unidades,
-            },
-        }
         return {"success": True, "data": serialize_response(response)}
     except HTTPException:
         raise

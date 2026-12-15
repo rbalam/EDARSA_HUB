@@ -24,7 +24,10 @@ import CanonicalPeriodSelector, {
 } from '../components/filters/CanonicalPeriodSelector';
 import {
   aplicarContratoPeriodo,
-  normalizarModoContratoPeriodo
+  construirParametrosContratoDia,
+  construirParametrosContratoHistorico,
+  normalizarModoContratoPeriodo,
+  resolverPresentacionProyeccion
 } from './commercialPeriodContract';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
@@ -74,13 +77,8 @@ const transformV2ToV1Format = (v2Response, selectedMeses, selectedAnios, logger)
     // Días transcurridos válidos: si es mes actual, usar día calendario; si es mes pasado, usar días completos
     const diasTranscurridos = esElMesActual ? hoy.getDate() : diasTotalesMes;
 
-    // Función para calcular proyección mensual
-    const calcularProyeccion = (ventas) => {
-      if (diasTranscurridos <= 0 || ventas <= 0) return 0;
-      return Math.round((ventas / diasTranscurridos) * diasProyectables);
-    };
-
-    logger.log(`[COMERCIAL_V2] Proyección: mes=${mesSeleccionado}, diasTranscurridos=${diasTranscurridos}, diasProyectables=${diasProyectables}`);
+    // Proyección proviene exclusivamente del contrato canónico backend (sin cálculo lineal frontend).
+    logger.log(`[COMERCIAL_V2] Periodo: mes=${mesSeleccionado}, diasTranscurridos=${diasTranscurridos}, diasProyectables=${diasProyectables}`);
 
     // Calcular promedios
     // CORRECCIÓN GLOBAL: Nomenclatura correcta
@@ -127,8 +125,8 @@ const transformV2ToV1Format = (v2Response, selectedMeses, selectedAnios, logger)
       cheque_promedio: u.cheque_promedio ?? u.ticket_promedio ?? 0,
       ticket_promedio: u.ticket_promedio ?? 0,
       pax_promedio: u.pax_promedio ?? null,
-      // ACTUALIZADO: Usar días GLOBALES (FechaOperacionActual.day), NO u.dias
-      proyeccion: u.proyeccion ?? calcularProyeccion(u.ventas_total || 0),
+      // Proyección canónica backend; nunca recalcular linealmente en frontend
+      proyeccion: u.proyeccion ?? null,
       // FASE 3: Variaciones vienen directamente de V2 (EDARSAHUB)
       // null = sin base comparativa (mostrar "-")
       // 0.0 = variación real cero (mostrar "0.0%")
@@ -178,7 +176,7 @@ const transformV2ToV1Format = (v2Response, selectedMeses, selectedAnios, logger)
         cheque_promedio: chequePromedio,
         ticket_promedio: chequePromedio,
         pax_promedio: paxPromedio,
-        proyeccion: totales.proyeccion ?? calcularProyeccion(totales.ventas_total || 0),
+        proyeccion: totales.proyeccion ?? null,
         // CORRECCIÓN: Usar valores de backend si existen, si no null (no 0 falso)
         var_vs_mes_ant: totales.var_vs_mes_ant !== undefined ? totales.var_vs_mes_ant : null,
         var_vs_año_ant: totales.var_vs_año_ant !== undefined ? totales.var_vs_año_ant : null,
@@ -214,25 +212,52 @@ const transformV2ToV1Format = (v2Response, selectedMeses, selectedAnios, logger)
 
 // Contrato dinamico compartido por Ejecutivo, Comercial e Inteligencia.
 // El frontend solo presenta; comparativos y proyeccion vienen del backend.
-const cargarContratosPeriodo = async ({ modo, fechaInicio, fechaFin, unidades = [] }) => {
+const cargarContratosPeriodo = async ({
+  modo,
+  fechaInicio,
+  fechaFin,
+  fechaCorteDatos = undefined,
+  unidades = [],
+  fechasPorUnidad = {},
+}) => {
+  const modoNormalizado = normalizarModoContratoPeriodo(modo);
+  const corteGeneral = fechaCorteDatos || (modoNormalizado === 'ventas_dia' ? fechaFin : undefined);
   const paramsBase = {
-    modo: normalizarModoContratoPeriodo(modo),
+    modo: modoNormalizado,
     fecha_inicio: fechaInicio,
     fecha_fin: fechaFin,
-    fecha_corte_datos: modo === 'ventas_dia' ? fechaFin : undefined
+    fecha_corte_datos: corteGeneral,
   };
 
-  const generalPromise = api.get('/v2/comercial/periodos/contrato', {
-    params: paramsBase,
-    timeout: 30000
-  });
+  const generalPromise = (fechaInicio && fechaFin)
+    ? api.get('/v2/comercial/periodos/contrato', {
+      params: paramsBase,
+      timeout: 30000,
+    }).catch(() => ({ data: null }))
+    : Promise.resolve({ data: null });
 
   const unidadesUnicas = [...new Set(unidades.filter(Boolean))];
   const unidadesPromise = Promise.allSettled(
     unidadesUnicas.map(async (unidad) => {
+      const fechaUnidad = fechasPorUnidad?.[unidad] || null;
+      const paramsUnidad = (modoNormalizado === 'ventas_dia' && fechaUnidad)
+        ? {
+          modo: modoNormalizado,
+          fecha_inicio: fechaUnidad,
+          fecha_fin: fechaUnidad,
+          fecha_corte_datos: fechaUnidad,
+          unidad_negocio_pk: unidad,
+        }
+        : {
+          ...paramsBase,
+          unidad_negocio_pk: unidad,
+        };
+      if (!paramsUnidad.fecha_inicio || !paramsUnidad.fecha_fin) {
+        return [unidad, null];
+      }
       const result = await api.get('/v2/comercial/periodos/contrato', {
-        params: { ...paramsBase, unidad_negocio_pk: unidad },
-        timeout: 30000
+        params: paramsUnidad,
+        timeout: 30000,
       });
       return [unidad, result.data];
     })
@@ -240,20 +265,22 @@ const cargarContratosPeriodo = async ({ modo, fechaInicio, fechaFin, unidades = 
 
   const [generalResult, resultadosUnidad] = await Promise.all([
     generalPromise,
-    unidadesPromise
+    unidadesPromise,
   ]);
 
   const contratosUnidad = {};
   resultadosUnidad.forEach((result) => {
     if (result.status === 'fulfilled') {
       const [unidad, payload] = result.value;
-      contratosUnidad[unidad] = payload;
+      if (payload) {
+        contratosUnidad[unidad] = payload;
+      }
     }
   });
 
   return {
-    general: generalResult.data,
-    unidades: contratosUnidad
+    general: generalResult?.data || null,
+    unidades: contratosUnidad,
   };
 };
 
@@ -281,87 +308,9 @@ const formatCurrency = (num) => {
   return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 }).format(num);
 };
 
-const resolveProjectionPresentation = (data, esMultiMes) => {
-  const projection = data?.projection_semantics
-    || data?.proyeccion_semantica
-    || null;
-
-  if (projection) {
-    return {
-      enabled: Boolean(projection.enabled),
-      status: projection.status || 'NOT_APPLICABLE',
-      title: projection.title || 'No aplica',
-      subtitle: projection.subtitle || null,
-      value: projection.value ?? null,
-      comparisonValue: projection.comparison_value ?? null,
-      comparisonLabel: projection.comparison_label || null,
-    };
-  }
-
-  const isCurrentOperation = Boolean(
-    data?.periodo?.modo_ventas_dia
-  );
-
-  const isHistorical = Boolean(
-    data?.periodo?.modo_historico_explicito
-  );
-
-  const isDateRange = Boolean(
-    data?.periodo?.modo_rango_fechas
-  );
-
-  if (isCurrentOperation) {
-    return {
-      enabled: false,
-      status: 'IN_PROGRESS_NO_PROJECTION',
-      title: 'Operación en curso',
-      subtitle: 'Venta acumulada vigente',
-      value: data?.totales?.ventas ?? 0,
-      comparisonValue: null,
-      comparisonLabel: null,
-    };
-  }
-
-  if (isHistorical || isDateRange || esMultiMes) {
-    return {
-      enabled: false,
-      status: 'NOT_APPLICABLE',
-      title: 'Venta del periodo',
-      subtitle: 'Resultado real',
-      value: data?.totales?.ventas ?? 0,
-      comparisonValue: null,
-      comparisonLabel: null,
-    };
-  }
-
-  const backendProjection = data?.totales?.proyeccion;
-
-  if (
-    backendProjection !== null
-    && backendProjection !== undefined
-  ) {
-    return {
-      enabled: true,
-      status: 'IN_PROGRESS',
-      title: 'Proyección del periodo',
-      subtitle: 'Calculada por el backend',
-      value: backendProjection,
-      comparisonValue:
-        data?.totales?.var_proy_vs_año ?? null,
-      comparisonLabel: 'vs periodo comparable',
-    };
-  }
-
-  return {
-    enabled: false,
-    status: 'FINAL',
-    title: 'Venta final',
-    subtitle: 'Periodo cerrado',
-    value: data?.totales?.ventas ?? 0,
-    comparisonValue: null,
-    comparisonLabel: null,
-  };
-};
+const resolveProjectionPresentation = (data, esMultiMes) => (
+  resolverPresentacionProyeccion(data, esMultiMes)
+);
 
 
 const formatPercent = (num) => {
@@ -773,13 +722,13 @@ const DetalleUnidad = ({ unidad, onClose, mes, anio, modoVentasDia = false, temp
                 <CardContent className="p-3 text-center">
                   <div className="flex items-center justify-center gap-2 mb-1">
                     <Target className="h-4 w-4 text-orange-600" />
-                    <span className="text-xs text-zinc-600">{modoVentasDia ? 'Resumen' : 'Proyección'}</span>
+                    <span className="text-xs text-zinc-600">{modoVentasDia ? 'Proyección del día' : 'Proyección'}</span>
                   </div>
-                  <p className="text-xl font-bold text-orange-600">{formatCurrency(modoVentasDia ? unidad.ventas : unidad.proyeccion)}</p>
-                  <p className="text-xs text-zinc-500">{modoVentasDia ? 'Día actual' : 'Mes completo'}</p>
+                  <p className="text-xl font-bold text-orange-600">{formatCurrency(unidad.proyeccion)}</p>
+                  <p className="text-xs text-zinc-500">{modoVentasDia ? 'Estimador canónico' : 'Mes completo'}</p>
                   <div className="flex justify-center gap-2 mt-1">
-                    <span className="text-xs">{modoVentasDia ? 'vs Día Ant:' : 'vs Mes:'} <VariacionBadge valor={unidad.ventas_ant > 0 ? (((modoVentasDia ? unidad.ventas : unidad.proyeccion) - unidad.ventas_ant) / unidad.ventas_ant * 100) : 0} /></span>
-                    <span className="text-xs">{modoVentasDia ? 'vs Año Ant:' : 'vs Año:'} <VariacionBadge valor={unidad.ventas_año > 0 ? (((modoVentasDia ? unidad.ventas : unidad.proyeccion) - unidad.ventas_año) / unidad.ventas_año * 100) : 0} /></span>
+                    <span className="text-xs">{modoVentasDia ? 'vs Día Ant:' : 'vs Mes:'} <VariacionBadge valor={unidad.var_proy_vs_mes ?? unidad.var_vs_mes_ant ?? null} /></span>
+                    <span className="text-xs">{modoVentasDia ? 'vs Año Ant:' : 'vs Año:'} <VariacionBadge valor={unidad.var_proy_vs_año ?? unidad.var_vs_año_ant ?? null} /></span>
                   </div>
                 </CardContent>
               </Card>
@@ -1275,6 +1224,20 @@ export default function TableroEjecutivo() {
               _operacion_canonica: true,
             };
 
+            try {
+              const dayParams = construirParametrosContratoDia(responseData);
+              if (dayParams.unidades.length > 0 && (dayParams.fechaInicio || Object.keys(dayParams.fechasPorUnidad).length > 0)) {
+                const contratosDia = await cargarContratosPeriodo(dayParams);
+                responseData = aplicarContratoPeriodo(
+                  responseData,
+                  contratosDia.general,
+                  contratosDia.unidades,
+                );
+              }
+            } catch (contratoDiaError) {
+              logger.warn(`[PERIODOS] Contrato diario no disponible; se conservan datos base: ${contratoDiaError.message}`);
+            }
+
             usedV2 = true;
 
             logger.log(
@@ -1330,6 +1293,36 @@ export default function TableroEjecutivo() {
               modo_ventas_dia: false,
               modo_rango_fechas: true,
             };
+
+            try {
+              const rangeContracts = await cargarContratosPeriodo({
+                modo: 'mensual',
+                fechaInicio,
+                fechaFin,
+                unidades: (responseData.unidades || [])
+                  .map((unidad) => (
+                    unidad.unidad_negocio_codigo
+                    || unidad.unidad_negocio_id
+                    || unidad.id
+                    || unidad.server_id
+                  ))
+                  .filter(Boolean),
+              });
+              responseData = aplicarContratoPeriodo(
+                responseData,
+                rangeContracts.general,
+                rangeContracts.unidades,
+              );
+              responseData.periodo = {
+                ...(responseData.periodo || {}),
+                fecha_inicio: fechaInicio,
+                fecha_fin: fechaFin,
+                modo_ventas_dia: false,
+                modo_rango_fechas: true,
+              };
+            } catch (rangeContractError) {
+              logger.warn(`[PERIODOS] Contrato de rango no disponible; se conservan datos base: ${rangeContractError.message}`);
+            }
 
             if (responseData.unidades?.length > 0) {
               responseData.unidades.sort(
@@ -1442,19 +1435,12 @@ export default function TableroEjecutivo() {
                         // EDARSAHUB_HISTORICAL_PERIOD_CONTRACT_V1
             // Histórico y periodo deben usar el mismo contrato canónico.
             // El frontend no calcula ni anula comparativos o proyección.
-            const historicalContracts = await cargarContratosPeriodo({
-              modo: 'historico',
-              fechaInicio: totals.fecha_min,
-              fechaFin: totals.fecha_max,
-              unidades: units
-                .map((unidad) => (
-                  unidad.unidad_negocio_codigo
-                  || unidad.unidad_negocio_id
-                  || unidad.id
-                  || unidad.server_id
-                ))
-                .filter(Boolean),
-            });
+            const historicalParams = construirParametrosContratoHistorico(
+              periodosHistoricos,
+              totals,
+              units,
+            );
+            const historicalContracts = await cargarContratosPeriodo(historicalParams);
 
             responseData = aplicarContratoPeriodo(
               responseData,
