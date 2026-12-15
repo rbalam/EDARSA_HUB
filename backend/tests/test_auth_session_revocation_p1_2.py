@@ -30,6 +30,35 @@ from core.centro_control.websocket import NotificationManager
 from modules.auth import routes as auth_routes
 
 
+@pytest.mark.parametrize("dependency_class,permissions", [
+    ("RBACDependency", "SISTEMA_USUARIOS_EDITAR"),
+    ("RBACAnyDependency", ["SISTEMA_USUARIOS_EDITAR"]),
+    ("RBACAllDependency", ["SISTEMA_USUARIOS_EDITAR"]),
+])
+@pytest.mark.parametrize("failure_status", [401, 503])
+def test_legacy_rbac_rejects_revoked_session_and_sql_error(monkeypatch, dependency_class, permissions, failure_status):
+    """Never trust an admin token claim if SQL authorization fails or session was revoked."""
+    from unittest.mock import AsyncMock
+    from fastapi import HTTPException
+    from fastapi.security import HTTPAuthorizationCredentials
+    from starlette.requests import Request
+    from core.rbac import middleware as rbac_middleware
+
+    if failure_status == 401:
+        auth = AsyncMock(side_effect=HTTPException(status_code=401, detail="Sesión revocada"))
+    else:
+        auth = AsyncMock(return_value={"id": 1, "email": "admin@example.invalid", "role": "SUPERADMIN"})
+    monkeypatch.setattr(rbac_middleware, "_authenticated_rbac_user", auth)
+    monkeypatch.setattr(rbac_middleware, "RBACService", lambda db: (_ for _ in ()).throw(RuntimeError("SQL_UNAVAILABLE")))
+    dep = getattr(rbac_middleware, dependency_class)(permissions)
+    request = Request({"type": "http", "method": "GET", "path": "/test", "headers": [], "client": ("127.0.0.1", 1), "scheme": "http", "server": ("localhost", 80)})
+    credentials = HTTPAuthorizationCredentials(scheme="Bearer", credentials="synthetic-token")
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(dep(request, credentials))
+    assert error.value.status_code == failure_status
+
+
+
 class InMemorySesionesDB:
     """Simulador thread-safe de dbo.Sesiones + dbo.SesionesHistorico para pruebas deterministas."""
 

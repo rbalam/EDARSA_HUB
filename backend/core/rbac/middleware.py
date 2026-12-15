@@ -57,6 +57,12 @@ def get_current_user_from_token(
         return None
 
 
+async def _authenticated_rbac_user(credentials):
+    """Resolve active SQL principal and validate revocable session canonically."""
+    from core.security import get_current_user
+    return await get_current_user(credentials)
+
+
 class RBACDependency:
     """
     Dependency de FastAPI para verificar permisos RBAC.
@@ -91,30 +97,16 @@ class RBACDependency:
                 detail="Token de autenticación requerido"
             )
         
-        # 2. Decodificar token
-        try:
-            payload = verify_token(credentials.credentials)
-            user = {
-                "id": payload.get("user_id"),
-                "email": payload.get("email"),
-                "role": payload.get("role"),
-            }
-        except Exception:
-            raise HTTPException(
-                status_code=401,
-                detail="Token inválido o expirado"
-            )
+        # Require verified active SQL user and revocable session.
+        user = await _authenticated_rbac_user(credentials)
         
         # 3. Obtener DB y servicio RBAC
         try:
             db = _get_db()
             rbac_service = RBACService(db)
         except Exception as e:
-            logger.error(f"Error obteniendo DB para RBAC: {e}")
-            # En caso de error de DB, permitir si es admin legacy (canónico ADMIN/SUPERADMIN)
-            if es_admin(user):
-                return user
-            raise HTTPException(status_code=500, detail="Error interno de autorización")
+            logger.error("RBAC initialization failed: %s", type(e).__name__)
+            raise HTTPException(status_code=503, detail="Autorización no disponible")
         
         # 4. Verificar permiso
         ip_address = request.client.host if request.client else None
@@ -158,23 +150,14 @@ class RBACAnyDependency:
         if not credentials:
             raise HTTPException(status_code=401, detail="Token requerido")
         
-        try:
-            payload = verify_token(credentials.credentials)
-            user = {
-                "id": payload.get("user_id"),
-                "email": payload.get("email"),
-                "role": payload.get("role"),
-            }
-        except Exception:
-            raise HTTPException(status_code=401, detail="Token inválido")
+        user = await _authenticated_rbac_user(credentials)
         
         try:
             db = _get_db()
             rbac_service = RBACService(db)
-        except Exception:
-            if es_admin(user):
-                return user
-            raise HTTPException(status_code=500, detail="Error de autorización")
+        except Exception as e:
+            logger.error("RBAC initialization failed: %s", type(e).__name__)
+            raise HTTPException(status_code=503, detail="Autorización no disponible")
         
         tiene_alguno = rbac_service.check_any_permission(user, self.permisos, self.audit)
         
@@ -206,23 +189,14 @@ class RBACAllDependency:
         if not credentials:
             raise HTTPException(status_code=401, detail="Token requerido")
         
-        try:
-            payload = verify_token(credentials.credentials)
-            user = {
-                "id": payload.get("user_id"),
-                "email": payload.get("email"),
-                "role": payload.get("role"),
-            }
-        except Exception:
-            raise HTTPException(status_code=401, detail="Token inválido")
+        user = await _authenticated_rbac_user(credentials)
         
         try:
             db = _get_db()
             rbac_service = RBACService(db)
-        except Exception:
-            if es_admin(user):
-                return user
-            raise HTTPException(status_code=500, detail="Error de autorización")
+        except Exception as e:
+            logger.error("RBAC initialization failed: %s", type(e).__name__)
+            raise HTTPException(status_code=503, detail="Autorización no disponible")
         
         tiene_todos = rbac_service.check_all_permissions(user, self.permisos, self.audit)
         
