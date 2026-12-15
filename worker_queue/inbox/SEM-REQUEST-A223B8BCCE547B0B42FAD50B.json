@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 35,
+        "paths": [
+          "backend/core/server_registry.py",
+          "backend/modules/integrations_center/",
+          "frontend/src/pages/"
+        ],
+        "search_terms": [
+          "visible_en_operaciones",
+          "servers-configured",
+          "servidores",
+          "SUPERADMINISTRADOR"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-A223B8BCCE547B0B42FAD50B",
+  "mode": "READ_ONLY",
+  "objective": "Inspeccionar de forma acotada el contrato existente de servidores universales: API de listado y CRUD, filtrado visible_en_operaciones en dashboard, autorización RBAC SuperAdmin y referencias frontend; identificar únicamente brechas no certificadas, sin cambiar código ni Producción ni interferir con worktree AGY.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
