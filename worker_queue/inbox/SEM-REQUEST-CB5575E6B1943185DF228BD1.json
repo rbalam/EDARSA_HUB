@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 50,
+        "paths": [
+          "backend/modules/",
+          "backend/core/"
+        ],
+        "search_terms": [
+          "reservation",
+          "reservacion",
+          "reservaciones",
+          "booking",
+          "opentable",
+          "covers"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-CB5575E6B1943185DF228BD1",
+  "mode": "READ_ONLY",
+  "objective": "Identificar contratos del dominio propietario de reservaciones y disponibilidad de agregados por unidad y fecha operativa para consumo comercial; reutilizar evidencia SQL previa SEM-REQUEST-57DD2BC17E31D25101818EB0, sin repetirla ni modificar código.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "ATENCION_OMNICANAL",
+    "conflict_domains": [
+      "ATENCION_OMNICANAL"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
