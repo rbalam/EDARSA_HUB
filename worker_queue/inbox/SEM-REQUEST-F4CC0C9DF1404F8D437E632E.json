@@ -1,0 +1,56 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 55,
+        "paths": [
+          "backend/modules/comercial/crm_router.py",
+          "backend/modules/crm/comercial_routes.py",
+          "backend/modules/crm/routes.py",
+          "backend/core/scheduler/jobs/crm_sync_job.py"
+        ],
+        "search_terms": [
+          "CRM_Actividades",
+          "UsuarioAsignadoID",
+          "EmpresaID",
+          "EstatusID",
+          "NotificacionEnviada",
+          "Depends",
+          "get_current_user",
+          "require_permission",
+          "actividades",
+          "FechaProgramada",
+          "CuentaID",
+          "TipoActividad"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F4CC0C9DF1404F8D437E632E",
+  "mode": "READ_ONLY",
+  "objective": "Auditoria P0 READ_ONLY de seguridad y contrato SQL de minutas CRM: autentificacion/RBAC efectivo declarados en rutas de actividades, alcance empresa/usuario, diferencias entre tres routers CRM y Scheduler para CRM_Actividades. El registro de router en backend/server.py ya se reviso fuera del job, y no se incluye por restriccion RBAC. Sin SQL LIVE, sin cambios.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
