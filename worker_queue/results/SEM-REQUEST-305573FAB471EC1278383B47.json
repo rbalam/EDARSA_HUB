@@ -1,0 +1,302 @@
+{
+  "base_sha": "a619d0a032f6ecdef0c0875544cc29b08e9f459e",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-15T03:21:59Z",
+  "execution_base_sha": "a619d0a032f6ecdef0c0875544cc29b08e9f459e",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-305573FAB471EC1278383B47",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-15T03:22:13Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "e67cd3274e93a7b781ad960d7b72ad73649a393002f133eafce1f590b1ec40f8",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "visible_en_operaciones"
+            ],
+            "path": "frontend/src/services/serversService.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "e67cd3274e93a7b781ad960d7b72ad73649a393002f133eafce1f590b1ec40f8",
+            "size_bytes": 2288,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "8ba50b906b0ffecfd9600eae12edef86932263b87cb12cf26ff9988b69257286",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro",
+              "softrestaurant",
+              "vtiger"
+            ],
+            "matched_terms": [
+              "activo",
+              "superadmin",
+              "visible_en_operaciones"
+            ],
+            "path": "frontend/src/pages/Servidores.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "8ba50b906b0ffecfd9600eae12edef86932263b87cb12cf26ff9988b69257286",
+            "size_bytes": 285772,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.core.server_registry.py",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "047347e8292e5cecfced2004b17bb4eefc98a87bab5a009ad07d3aafe954ae1b",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "core.auth.sql_user_identity",
+              "core.config.edarsahub_config",
+              "core.connections.operational_scope",
+              "core.db",
+              "core.rbac_sql.service",
+              "core.secret_manager",
+              "core.sql_first.db",
+              "core.system_type_utils",
+              "datetime",
+              "json",
+              "logging",
+              "os",
+              "pymssql",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "activo",
+              "get_servers",
+              "superadmin",
+              "visible_en_operaciones"
+            ],
+            "path": "backend/core/server_registry.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "047347e8292e5cecfced2004b17bb4eefc98a87bab5a009ad07d3aafe954ae1b",
+            "size_bytes": 86241,
+            "symbols": [
+              "ServerRegistrySQLError",
+              "_encrypt_secret_fail_closed",
+              "_execute_sql_write",
+              "_get_server_by_id_from_sql",
+              "_get_servers_from_sql",
+              "_get_unidades_from_sql",
+              "_parse_json_field",
+              "_parse_tipos_movimiento",
+              "_resolve_sql_rbac_scope_for_user",
+              "_serialize_catalog_field",
+              "_sql_row_to_server_dict",
+              "create_server",
+              "delete_server",
+              "filter_servers_by_user_permissions",
+              "get_connection_config",
+              "get_decrypted_credentials",
+              "get_server_by_id",
+              "get_server_by_unidad_codigo",
+              "get_server_connection_info",
+              "get_server_connection_info_with_secrets",
+              "get_server_sucursales",
+              "get_visible_servers_for_operaciones",
+              "list_operational_servers",
+              "list_servers",
+              "list_unidades_negocio",
+              "map_sql_to_api_server_response",
+              "mask_sensitive_fields",
+              "normalize_server_record",
+              "normalize_system_type",
+              "normalize_unidad_codigo",
+              "resolve_server_context",
+              "resolve_unidad_by_server_sucursal",
+              "update_server",
+              "validate_registry_integrity",
+              "validate_server_payload"
+            ],
+            "tables_referenced": [
+              "Servidores_Conexiones",
+              "Usuario_Catalogo"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "dcaf033b960589a6851c3a15e0654622bae8f6afeca5555c3122b2d1546ba1f5",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "__future__",
+              "asyncio",
+              "copy",
+              "core",
+              "core.auth.sql_user_identity",
+              "core.connections",
+              "core.rbac_sql.service",
+              "core.sql_first",
+              "datetime",
+              "httpx",
+              "jwt",
+              "pathlib",
+              "pytest",
+              "server",
+              "sys",
+              "types",
+              "typing",
+              "unittest.mock"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "activo",
+              "get_servers",
+              "servers-configured",
+              "superadmin",
+              "visible_en_operaciones"
+            ],
+            "path": "backend/tests/test_servidores_operational_visibility_regressions.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "dcaf033b960589a6851c3a15e0654622bae8f6afeca5555c3122b2d1546ba1f5",
+            "size_bytes": 23074,
+            "symbols": [
+              "_SyntheticRbacConn",
+              "_SyntheticRbacCursor",
+              "_SyntheticVisibilityStore",
+              "__init__",
+              "_fake_get_user_sql_only",
+              "_fake_require_mapping",
+              "_fake_resolve_identity",
+              "_fake_resolve_user_access_context",
+              "_http_request",
+              "_issue_bearer",
+              "_make_server_record",
+              "apply_update_sql",
+              "close",
+              "cursor",
+              "execute",
+              "fetchone",
+              "find_by_id",
+              "hermetic_visibility_env",
+              "list_rows",
+              "seed_defaults",
+              "test_dashboard_servers_configured_excludes_hidden_and_fail_closed_visibility",
+              "test_hidden_server_remains_administrable_in_servers_endpoints",
+              "test_put_visibility_negative_guards_rbac_core_mapping_not_found_and_sql_503",
+              "test_put_visibility_toggle_updates_dashboard_without_404_and_keeps_admin_access"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "e1382d95c56e8057205de6c527b9be8362dd66b1479904221c6cde4e1f77dc26",
+            "helpers": [],
+            "imports": [
+              "conftest",
+              "os",
+              "pytest",
+              "requests"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "get_servers",
+              "servers-configured"
+            ],
+            "path": "backend/tests/test_dashboard_servers.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "e1382d95c56e8057205de6c527b9be8362dd66b1479904221c6cde4e1f77dc26",
+            "size_bytes": 14041,
+            "symbols": [
+              "TestAuthentication",
+              "TestDashboardCienfuegos",
+              "TestDashboardLaEstelar",
+              "TestDashboardMPRO",
+              "TestDashboardServersConfigured",
+              "TestLaEstelarFilters",
+              "TestMPROFilters",
+              "TestServersEndpoint",
+              "auth_headers",
+              "auth_token",
+              "test_cienfuegos_has_data",
+              "test_dashboard_cienfuegos_loads",
+              "test_dashboard_la_estelar_loads",
+              "test_dashboard_mpro_loads",
+              "test_get_servers_configured",
+              "test_get_servers_list",
+              "test_la_estelar_categorias",
+              "test_la_estelar_departamentos",
+              "test_la_estelar_kpis",
+              "test_la_estelar_tipos_movimiento",
+              "test_login_invalid_credentials",
+              "test_login_success",
+              "test_mpro_categorias",
+              "test_mpro_departamentos",
+              "test_mpro_kpis_calculated",
+              "test_mpro_tipos_movimiento",
+              "test_servers_count",
+              "test_servers_have_queries_configured"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "bb1409fe85378cfef17e3e7d083bed219742ed27",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 5,
+          "scanned_files": 5,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-15T03:21:58Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
