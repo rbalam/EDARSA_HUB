@@ -1,0 +1,179 @@
+{
+  "base_sha": "857f72155e47c1b95afe978621e4451feae03bc9",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-15T05:02:46Z",
+  "execution_base_sha": "857f72155e47c1b95afe978621e4451feae03bc9",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-61DFF64FF734997FE7D7844E",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-15T05:02:58Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.finanzas",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "ecb3284f47a7b0399868cf73f60fcc770360f5a7769511f54f8d8814d0aa9d63",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.security",
+              "core.sql_first.db",
+              "csv",
+              "datetime",
+              "decimal",
+              "fastapi",
+              "fastapi.responses",
+              "io",
+              "modules.finanzas._sql_read_session",
+              "modules.finanzas.access",
+              "modules.finanzas.utils_bancarios",
+              "typing"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "compras_documentosfiscales",
+              "conciliado",
+              "disponible_sin_movimientos",
+              "dominio_filtro",
+              "finanzas_pagos",
+              "finanzas_presupuestos"
+            ],
+            "path": "backend/modules/finanzas/cxp_conciliacion_integral.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [
+              "/export"
+            ],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "ecb3284f47a7b0399868cf73f60fcc770360f5a7769511f54f8d8814d0aa9d63",
+            "size_bytes": 46131,
+            "symbols": [
+              "_build_finding",
+              "_coerce_date",
+              "_get_conciliacion_integral_11_dominios_impl",
+              "_ppd_deadline",
+              "_q",
+              "_register_domain",
+              "_sanitize_csv_cell",
+              "_table_exists",
+              "_to_decimal",
+              "_unit_where",
+              "endpoint_conciliacion_integral",
+              "endpoint_conciliacion_integral_export",
+              "get_conciliacion_integral_11_dominios",
+              "render_conciliacion_csv"
+            ],
+            "tables_referenced": [
+              "COA_ExpedienteEventos",
+              "COA_Expedientes",
+              "Compras_ConciliacionSAT",
+              "Compras_DocumentosFiscales",
+              "Compras_DocumentosFiscalesRelaciones",
+              "Compras_Ordenes",
+              "Compras_Recepciones",
+              "Finanzas_AuditoriaFinanciera",
+              "Finanzas_Cat_CuentasBancarias",
+              "Finanzas_CuentasPorPagar",
+              "Finanzas_CxP_DecisionesPago",
+              "Finanzas_CxP_PagosOrigenQueue",
+              "Finanzas_CxP_Sync",
+              "Finanzas_Pagos",
+              "Finanzas_Presupuestos",
+              "Finanzas_SaldosBancarios",
+              "Proveedor_Bancos",
+              "Proveedor_Catalogo",
+              "Sys_Scheduler_RuntimeState",
+              "Unidades_Negocio",
+              "Usuario_Autorizaciones",
+              "Usuario_TiposAutorizacion"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "71124fd38cbc5678a8269b6b2d5f2c132a6d88c76608e9f4e98cf66e58a58dbc",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "datetime",
+              "decimal",
+              "fastapi",
+              "importlib",
+              "os",
+              "pytest"
+            ],
+            "integrations": [
+              "bbva",
+              "mpro"
+            ],
+            "matched_terms": [
+              "compras_documentosfiscales",
+              "conciliado",
+              "dominio_filtro",
+              "finanzas_pagos",
+              "finanzas_presupuestos"
+            ],
+            "path": "backend/tests/test_finanzas_cxp_conciliacion_integral_m4.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "71124fd38cbc5678a8269b6b2d5f2c132a6d88c76608e9f4e98cf66e58a58dbc",
+            "size_bytes": 9573,
+            "symbols": [
+              "fake_fetch",
+              "test_conciliacion_11_dominios_limpia_y_separacion_estados",
+              "test_conciliacion_detecta_instruccion_no_efectiva_y_discrepancias_multisistema",
+              "test_conciliacion_dominio_invalido_fail_closed"
+            ],
+            "tables_referenced": [
+              "COA_EXPEDIENTES",
+              "COMPRAS_CONCILIACIONSAT",
+              "COMPRAS_DOCUMENTOSFISCALES",
+              "FINANZAS_AUDITORIAFINANCIERA",
+              "FINANZAS_CAT_CUENTASBANCARIAS",
+              "FINANZAS_CXP_PAGOSORIGENQUEUE",
+              "FINANZAS_CXP_SYNC",
+              "FINANZAS_PRESUPUESTOS",
+              "SYS_SCHEDULER_RUNTIMESTATE"
+            ]
+          }
+        ],
+        "head_sha": "857f72155e47c1b95afe978621e4451feae03bc9",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 2,
+          "scanned_files": 2,
+          "skipped_sensitive": 0
+        },
+        "truncated": true
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-15T05:02:46Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
