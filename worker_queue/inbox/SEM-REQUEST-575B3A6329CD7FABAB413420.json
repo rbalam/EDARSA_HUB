@@ -1,0 +1,57 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/",
+          "backend/core/",
+          "frontend/src/"
+        ],
+        "search_terms": [
+          "calendar",
+          "calendario",
+          "holiday",
+          "festivo",
+          "season",
+          "temporada",
+          "evento",
+          "event",
+          "campaign",
+          "campana",
+          "explicacion",
+          "forecast",
+          "scheduler",
+          "reservaciones"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-575B3A6329CD7FABAB413420",
+  "mode": "READ_ONLY",
+  "objective": "Ampliar descubrimiento tras cero coincidencias exactas del G0: localizar nomenclaturas alternativas y componentes transversales de calendario, campañas, eventos, festividades, explicaciones, fuentes y agentes. Identificar reutilización y ownership sin tocar archivos P0 ni crear componentes.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
