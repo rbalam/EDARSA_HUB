@@ -1,0 +1,230 @@
+{
+  "base_sha": "a619d0a032f6ecdef0c0875544cc29b08e9f459e",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-15T03:08:39Z",
+  "execution_base_sha": "a619d0a032f6ecdef0c0875544cc29b08e9f459e",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-7281AE3642D0B6CF654D69A4",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-15T03:08:45Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.agent_harness",
+            "connections": [],
+            "file_sha256": "57657ad3ea2f9d77a837a7e8d46f4db1bbc0d31712054c2376c6264d6870c544",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "argparse",
+              "collections",
+              "core.agent_capability_policy",
+              "core.ai_gateway_policy_adapter",
+              "dataclasses",
+              "datetime",
+              "hashlib",
+              "json",
+              "modules.agent_harness.sql_environment_isolation",
+              "os",
+              "pathlib",
+              "re",
+              "subprocess",
+              "tempfile",
+              "tools.mirror_sync.worker_maintenance_history_readonly",
+              "tools.mirror_sync.worker_repair_auto_loop",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "aprendizaje"
+            ],
+            "path": "backend/modules/agent_harness/autonomous_engineering.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler",
+              "scheduler_manager"
+            ],
+            "sha256": "57657ad3ea2f9d77a837a7e8d46f4db1bbc0d31712054c2376c6264d6870c544",
+            "size_bytes": 63964,
+            "symbols": [
+              "AutonomousEngineeringError",
+              "FinOpsTracker",
+              "_atomic_write_json",
+              "_check_canonical_component",
+              "_dfs",
+              "_inspect_p1_anchor_drifts",
+              "_parse_iso_utc",
+              "_safe_load_json",
+              "_utc_now",
+              "analyze_handoff_graph_and_root_causes",
+              "audit_canonical_infrastructure",
+              "budget_remaining_usd",
+              "evaluate_autonomous_engineering_readiness",
+              "evaluate_autonomy_level",
+              "evaluate_change_independently",
+              "evaluate_sustained_autonomy_window",
+              "evaluate_ux_usability_accessibility",
+              "main",
+              "orchestrate_multi_ai_with_failover",
+              "reconcile_risk_policy_levels",
+              "record_call",
+              "record_certified_knowledge_lesson",
+              "record_transversal_reuse",
+              "select_interchangeable_ai_provider",
+              "snapshot",
+              "total_cost_usd",
+              "triage_unassigned_handoffs"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial",
+            "connections": [],
+            "file_sha256": "35ca061f018f75f0f5d50641073d7034fc23bc2f7d22c81f62abf897709a5d7b",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.pool",
+              "core.unidades_service",
+              "fastapi",
+              "pydantic",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "prediccion"
+            ],
+            "path": "backend/modules/comercial/crm_router.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/actividades",
+              "/actividades/{actividad_id}/estatus",
+              "/clientes/solicitudes",
+              "/cotizaciones",
+              "/cuentas",
+              "/ia/forecast/{oportunidad_id}",
+              "/ia/salud-comercial",
+              "/implementaciones",
+              "/implementaciones/entregables/{entregable_id}/estatus",
+              "/implementaciones/{implementacion_id}/entregables",
+              "/integraciones/erp/backlog",
+              "/integraciones/erp/transmitir",
+              "/kpis",
+              "/pedidos-venta",
+              "/pedidos-venta/convertir"
+            ],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "35ca061f018f75f0f5d50641073d7034fc23bc2f7d22c81f62abf897709a5d7b",
+            "size_bytes": 26915,
+            "symbols": [
+              "ActividadCreate",
+              "ActividadEstatusUpdate",
+              "ConvertirPedidoCreate",
+              "CotizacionCreate",
+              "CotizacionLineaCreate",
+              "CuentaCreate",
+              "ERPSyncRequest",
+              "EntregableEstatusUpdate",
+              "IAForecastResponse",
+              "IASeguimientoSalud",
+              "KPISummaryResponse",
+              "ProyectoCreate",
+              "SolicitudCreate",
+              "actualizar_estatus_actividad",
+              "actualizar_estatus_entregable",
+              "agente_forecast_prediccion_cierre",
+              "agente_seguimiento_salud_ventas",
+              "aperturar_proyecto_implementacion",
+              "convertir_cotizacion_a_pedido",
+              "crear_cotizacion_enterprise",
+              "crear_cuenta",
+              "crear_solicitud",
+              "encolar_transaccion_erp_staging",
+              "obtener_actividades_propias",
+              "obtener_backlog_erp_pendiente",
+              "obtener_cotizaciones_cuenta",
+              "obtener_cuentas",
+              "obtener_entregables_proyecto",
+              "obtener_metricas_kpi_comercial",
+              "obtener_pedidos_activos",
+              "obtener_proyectos_activos",
+              "obtener_solicitudes",
+              "registrar_actividad"
+            ],
+            "tables_referenced": [
+              "CRM_Actividades",
+              "CRM_ActividadesHistorial",
+              "CRM_ERPSyncLog",
+              "CRM_Implementaciones",
+              "CRM_ImplementacionesEntregables",
+              "CRM_Leads",
+              "CRM_Oportunidades",
+              "CRM_PostventaEncuestas",
+              "Comercial_Metas",
+              "Venta_Cotizaciones",
+              "Venta_CotizacionesDetalle",
+              "Venta_Pedidos",
+              "Venta_PedidosDetalle"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.core.bos_program_manifest.py",
+            "connections": [],
+            "file_sha256": "9d8b9d07c085e178fe09817d835ea0923f1b9c55f2f415bc3a314c267859c82c",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.bos_program_status"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "prediction"
+            ],
+            "path": "backend/core/bos_program_manifest.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "9d8b9d07c085e178fe09817d835ea0923f1b9c55f2f415bc3a314c267859c82c",
+            "size_bytes": 2336,
+            "symbols": [
+              "bos_v1_fronts"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "bb1409fe85378cfef17e3e7d083bed219742ed27",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 3,
+          "scanned_files": 857,
+          "skipped_sensitive": 597
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-15T03:08:39Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
