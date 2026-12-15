@@ -1,0 +1,67 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "        ventas_total = sum((o.ventas_total_con_iva for o in group), Decimal(\"0.00\")).quantize(\n            CENT, rounding=ROUND_HALF_UP\n        )\n        subtotal = sum((o.subtotal_sin_iva for o in activas), Decimal(\"0.00\")).quantize(\n            CENT, rounding=ROUND_HALF_UP\n        )\n        descuentos = sum((o.descuentos_total for o in activas), Decimal(\"0.00\")).quantize(\n            CENT, rounding=ROUND_HALF_UP\n        )\n        impuestos = sum((o.impuestos_total for o in activas), Decimal(\"0.00\")).quantize(\n            CENT, rounding=ROUND_HALF_UP\n        )",
+      "path": "backend/modules/integrations_runtime/toast_robot/persistence.py",
+      "replacement": "        ventas_total = sum((o.ventas_total_con_iva for o in group), Decimal(\"0.00\")).quantize(\n            CENT, rounding=ROUND_HALF_UP\n        )\n        subtotal_acc = Decimal(\"0.00\")\n        impuestos_acc = Decimal(\"0.00\")\n        for o in activas:\n            gross_base = (o.subtotal_sin_iva + o.impuestos_total)\n            if o.status == \"PARTIALLY_REFUNDED\" and gross_base > Decimal(\"0.00\"):\n                ratio = max(Decimal(\"0.00\"), min(Decimal(\"1.00\"), o.ventas_total_con_iva / gross_base))\n                adj_sub = (o.subtotal_sin_iva * ratio).quantize(CENT, rounding=ROUND_HALF_UP)\n                adj_tax = (o.ventas_total_con_iva - adj_sub).quantize(CENT, rounding=ROUND_HALF_UP)\n                subtotal_acc += adj_sub\n                impuestos_acc += adj_tax\n            else:\n                subtotal_acc += o.subtotal_sin_iva\n                impuestos_acc += o.impuestos_total\n        subtotal = subtotal_acc.quantize(CENT, rounding=ROUND_HALF_UP)\n        descuentos = sum((o.descuentos_total for o in activas), Decimal(\"0.00\")).quantize(\n            CENT, rounding=ROUND_HALF_UP\n        )\n        impuestos = impuestos_acc.quantize(CENT, rounding=ROUND_HALF_UP)",
+      "source_sha256": "a15ee133ed8ac1e93ea86874052f96a424d5e220c50396d0885782ea09e4852a",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    # Reconciliation fuera de alcance -> 403\n    r_rec_403 = client.get(\n        \"/api/integrations-runtime/toast/reconciliation\",\n        params={\"connection_id\": CONN_ID_B, \"empresa_id\": 2, \"unidad_negocio_pk\": UNIT_PK_B},\n    )\n    assert r_rec_403.status_code == 403",
+      "path": "backend/tests/test_toast_universal_robot.py",
+      "replacement": "    # Reconciliation fuera de alcance -> 403\n    r_rec_403 = client.get(\n        \"/api/integrations-runtime/toast/reconciliation\",\n        params={\"connection_id\": CONN_ID_B, \"empresa_id\": 2, \"unidad_negocio_pk\": UNIT_PK_B},\n    )\n    assert r_rec_403.status_code == 403\n\n\ndef test_partial_refund_daily_aggregate_reconciles_subtotal_and_tax():\n    \"\"\"Verifica que en PARTIALLY_REFUNDED subtotal_sin_iva + impuestos_total == ventas_total_con_iva.\"\"\"\n    from modules.integrations_runtime.toast_robot.file_processor import parse_toast_export_bundle\n    from modules.integrations_runtime.toast_robot.persistence import aggregate_toast_orders_daily\n\n    files = _make_sample_csv_bundle(\n        modified=\"2026-12-08 21:00:00\",\n        refund_status=\"PARTIAL\",\n        refund_amount=\"300.00\",\n    )\n    processed = parse_toast_export_bundle(files, unidad_negocio_pk=UNIT_PK_A)\n    assert len(processed.orders) == 1\n    assert processed.orders[0].status == \"PARTIALLY_REFUNDED\"\n    aggs = aggregate_toast_orders_daily(processed.orders)\n    assert len(aggs) == 1\n    agg = aggs[0]\n    assert agg.ventas_total_con_iva == Decimal(\"860.00\")\n    assert agg.subtotal_sin_iva == Decimal(\"741.38\")\n    assert agg.impuestos_total == Decimal(\"118.62\")\n    assert agg.subtotal_sin_iva + agg.impuestos_total == agg.ventas_total_con_iva",
+      "source_sha256": "66add5445ee4a9d262ad71b580d6c7b316cb8fa2401068ad6d5fa4178f351bbc",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-INTEGRATIONS-TOAST-PARTIAL-REFUND-RECON-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/integrations_runtime/toast_robot/persistence.py",
+        "backend/tests/test_toast_universal_robot.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_integrations_toast_auth.py",
+        "backend/tests/test_integrations_toast_orders.py",
+        "backend/tests/test_toast_universal_robot.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-36C3F6C0C69896066DBEF5B2",
+  "mode": "MUTATION",
+  "objective": "Macrolote E Toast R2: corregir el único fallo de regresión de R1 SEM-REQUEST-BBAFFAF3C5A9C47437E943EE recuperado en SEM-REQUEST-715AF6039E25E0F8A75C7DCE. Reutilizar exactamente el cambio contable R1 de persistence.py, los dos paths y las tres suites autorizadas. Corregir exclusivamente import y firma de parser según paquete Gate A PREP-INTEGRATIONS_T-35A159454016 ya certificado, usando parse_toast_export_bundle y UNIT_PK_A del fixture canónico. Afirmar PARTIALLY_REFUNDED y distribución proporcional Decimal para 1160.00 menos 300.00: subtotal 741.38, impuestos 118.62, neto 860.00. No debilitar ninguna prueba, no cambiar archivos adicionales, no modificar SQL, Producción ni worktree compartido. Preparación no ejecutable; publicar por separado sólo si autorización vigente cubre exactamente el alcance.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INTEGRATIONS_TOAST",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "INTEGRATIONS_TOAST"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
