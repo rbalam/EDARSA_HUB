@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 45,
+        "paths": [
+          "frontend/src/components/fase2_operativo/"
+        ],
+        "search_terms": [
+          "aria-label",
+          "aria-describedby",
+          "role",
+          "disabled",
+          "loading",
+          "confirm",
+          "permiso",
+          "justificacion",
+          "cargo",
+          "error",
+          "aria-live"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-5312853C914BEADCF920E6AD",
+  "mode": "READ_ONLY",
+  "objective": "Inventarios M4 B4: completar frente independiente de accesibilidad y control de acciones en UI de fase2_operativo, posterior a integracion certificada B1/B2/B3. Inventariar evidencias estaticas de etiquetas accesibles, estados de carga/error, confirmaciones, controles deshabilitados y permisos/visibilidad de acciones economicas y justificaciones; excluir auditoria de reanudacion/staging ya certificada SEM-REQUEST-60503F44C5F337D60504D8A7. Sin cambios, sin pruebas LIVE, no certificar UAT por evidencia estatica. Delimitar brechas para UAT autenticado.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INVENTARIOS_FISICOS",
+    "conflict_domains": [
+      "INVENTARIOS_FISICOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
