@@ -1,0 +1,230 @@
+{
+  "base_sha": "1a7505ae572932bc7969174220a9540051bf2193",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-15T02:34:33Z",
+  "execution_base_sha": "1a7505ae572932bc7969174220a9540051bf2193",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-D8E2F50108832381AD0C7D67",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-15T02:34:39Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.compras",
+            "connections": [],
+            "file_sha256": "fd18ef44f0076561a0cfc8908ca6d5a0dc378b5170a950fce1202bea6b4f95f3",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "access",
+              "core.consumo_receta_service",
+              "core.rbac_sql.runtime",
+              "dataclasses",
+              "datetime",
+              "decimal",
+              "hashlib",
+              "json",
+              "modules.fase2_operativo.services.automatizacion_compras_service",
+              "native_e2e_contracts",
+              "native_e2e_repository",
+              "policy_rules",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "contextooperativo"
+            ],
+            "path": "backend/modules/compras/native_e2e_service.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "fd18ef44f0076561a0cfc8908ca6d5a0dc378b5170a950fce1202bea6b4f95f3",
+            "size_bytes": 98498,
+            "symbols": [
+              "ComprasNativoE2EService",
+              "ErrorDominioComprasNativo",
+              "ErrorIdempotenciaComprasNativo",
+              "ErrorPoliticaComprasNativo",
+              "ResultadoAuditoriaPedido",
+              "ResultadoRecepcionEInventario",
+              "__init__",
+              "_calcular_acciones_permitidas",
+              "_evaluar_presupuesto_nodos",
+              "_fingerprint",
+              "_folio",
+              "_resolver_consumo_canonico",
+              "_resolver_usuario_id",
+              "_revalidar_presupuesto",
+              "_tiene_permiso",
+              "_utc_now",
+              "_validar_excepciones",
+              "_validar_idempotencia_existente",
+              "_validar_presupuesto_en_lock",
+              "_verificar_alcance_almacen",
+              "_verificar_rbac_y_alcance",
+              "auditar_y_evaluar_presupuesto",
+              "cancelar_orden_pendiente",
+              "cancelar_pedido",
+              "confirmar_envio_portal_proveedor",
+              "consultar_trazabilidad_expediente",
+              "crear_pedido",
+              "emitir_orden_compra",
+              "listar_bandejas",
+              "obtener_catalogos",
+              "obtener_permisos_efectivos",
+              "presupuesto_snapshot",
+              "recuperar_pedido_rechazado",
+              "registrar_recepcion_parcial",
+              "resolver_autorizacion_pedido"
+            ],
+            "tables_referenced": [
+              "Inventario_TipoMovimiento",
+              "Operativo_BitacoraCompras",
+              "Usuario_Autorizaciones"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.compras",
+            "connections": [],
+            "file_sha256": "8eb2f4d67df53de9d9cb6d9ace0a096ab4b0e1950e2b96600863cf1a95d8336b",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.db",
+              "dataclasses",
+              "datetime",
+              "decimal",
+              "hashlib",
+              "json",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "contextooperativo"
+            ],
+            "path": "backend/modules/compras/policy_rules.py",
+            "rbac_contracts": [
+              "Usuario_Roles",
+              "Usuario_RolesContexto"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "8eb2f4d67df53de9d9cb6d9ace0a096ab4b0e1950e2b96600863cf1a95d8336b",
+            "size_bytes": 34120,
+            "symbols": [
+              "AutorizadorCanonicoVerificado",
+              "ContextoOperativoCompra",
+              "ErrorAutorizacionCompra",
+              "LineaEvaluacionCompra",
+              "PresupuestoCanonicoContexto",
+              "RegistroAutorizacionCanonicaSQL",
+              "ResultadoLineaCompra",
+              "ResultadoPoliticaCompra",
+              "TrazabilidadAutorizacionCompra",
+              "_as_utc",
+              "_dec",
+              "_norm_token",
+              "_positive_int",
+              "_q2",
+              "_registrar_traza",
+              "cargar_autorizacion_canonica_sql",
+              "disponible_mensual",
+              "disponible_quincenal",
+              "evaluar_politica_compra",
+              "limite_quincenal",
+              "validar_autorizacion_canonica_compra"
+            ],
+            "tables_referenced": [
+              "Finanzas_Presupuestos",
+              "Usuario_Acciones",
+              "Usuario_Autorizaciones",
+              "Usuario_AutorizacionesDetalle",
+              "Usuario_Catalogo",
+              "Usuario_EmpresasAsignacion",
+              "Usuario_Modulos",
+              "Usuario_PermisosRolModulo",
+              "Usuario_RolesAsignacion",
+              "Usuario_RolesContexto",
+              "Usuario_TiposAutorizacion"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.economia",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "93166bed7a1c6052802c73e7323e1752a41c02fa3a9321e9d6b9214f6a88f044",
+            "helpers": [],
+            "imports": [
+              "core.db",
+              "core.sql_first.db",
+              "decimal",
+              "os",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "contextooperativo",
+              "economia_contextooperativo"
+            ],
+            "path": "backend/modules/economia/repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "93166bed7a1c6052802c73e7323e1752a41c02fa3a9321e9d6b9214f6a88f044",
+            "size_bytes": 12440,
+            "symbols": [
+              "EconomiaRepository",
+              "_canonical_decimal_28_10",
+              "_conn",
+              "_persistir_valor_versionado",
+              "_query",
+              "listar_contextos_activos",
+              "listar_series",
+              "listar_valores",
+              "obtener_serie",
+              "persistir_valor_versionado",
+              "resolver_proveedor_serie"
+            ],
+            "tables_referenced": [
+              "Economia_ContextoOperativo",
+              "Economia_Proveedores",
+              "Economia_Series",
+              "Economia_Valores",
+              "Servidores_Conexiones"
+            ]
+          }
+        ],
+        "head_sha": "1a7505ae572932bc7969174220a9540051bf2193",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 3,
+          "scanned_files": 857,
+          "skipped_sensitive": 595
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-15T02:34:32Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
