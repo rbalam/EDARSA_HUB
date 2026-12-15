@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 10,
+        "paths": [
+          "backend/core/comercial_temporal_availability.py",
+          "backend/modules/comercial_v2/repository_readonly.py",
+          "backend/modules/comercial_analytics/schemas.py"
+        ],
+        "search_terms": [
+          "catalog",
+          "fecha",
+          "date",
+          "coverage",
+          "disponibilidad"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-0EDBD9249D34C6590A004CFE",
+  "mode": "READ_ONLY",
+  "objective": "Seguir import confirmado core.comercial_temporal_availability y repositorio readonly comercial v2 para localizar fuente persistente de fechas clave, cobertura y contratos SQL; no repetir auditoría del motor temporal.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
