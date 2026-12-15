@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 2,
+        "paths": [
+          "backend/modules/finanzas/cxp_conciliacion_integral.py",
+          "backend/tests/test_finanzas_cxp_conciliacion_integral_m4.py"
+        ],
+        "search_terms": [
+          "DISPONIBLE_SIN_MOVIMIENTOS",
+          "CONCILIADO",
+          "dominio_filtro",
+          "DESCUADRE",
+          "Finanzas_Presupuestos",
+          "Finanzas_Pagos",
+          "Compras_DocumentosFiscales",
+          "RH_Cat_SucursalesFiscal"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-61DFF64FF734997FE7D7844E",
+  "mode": "READ_ONLY",
+  "objective": "M4 post R3 certificado: inventariar exclusivamente el contrato de conciliación de los 11 dominios en implementación y pruebas, con huellas vigentes, distinguir CONCILIADO, DISPONIBLE_SIN_MOVIMIENTOS, discrepancias y fail-closed. Identificar dependencias físicas para los siete dominios sin movimientos reportados por AGY; no ejecutar SQL, no simular movimientos ni repetir pruebas o auditorías S30/metadatos, no modificar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FINANZAS_CXP",
+    "conflict_domains": [
+      "FINANZAS_CXP"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
