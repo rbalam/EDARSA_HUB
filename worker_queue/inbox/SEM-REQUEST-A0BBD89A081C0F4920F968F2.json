@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/modules/",
+          "frontend/src/"
+        ],
+        "search_terms": [
+          "fechas_especiales",
+          "temporadas",
+          "eventos_comerciales",
+          "explicativas",
+          "calendario_eventos",
+          "ocupacion_hotelera",
+          "factores_impacto",
+          "eventos_locales"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-A0BBD89A081C0F4920F968F2",
+  "mode": "READ_ONLY",
+  "objective": "Frente independiente del P0: inventariar componentes existentes de calendario de fechas especiales, temporadas, eventos, explicativas comerciales, fuentes externas y registro de impactos para estimador contextual. Identificar ownership y reutilización; no modificar código, no interferir con AGY ni repetir auditoría de proyección.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
