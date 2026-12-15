@@ -1,0 +1,40 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "isolation": "HERMETIC_READONLY",
+      "paths": [
+        "backend/tests/test_comercial_temporal_selection.py",
+        "backend/tests/test_comercial_v2_ventas_dia_fecha_operativa.py",
+        "backend/tests/test_comercial_v2_periodos.py",
+        "backend/tests/test_comercial_analytics_tickets.py"
+      ],
+      "type": "pytest"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-87E7197B67A2C327C9E4BD49",
+  "mode": "READ_ONLY",
+  "objective": "Certificar regresión hermética comercial sobre HEAD posterior a cambios P0 detectados en auditoría SEM-REQUEST-2E8A5FE097A642FB44F7B855; suite fija temporal, fecha operativa, proyecciones y tickets. No repetir si existe resultado equivalente para HEAD actual.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
