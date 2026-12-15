@@ -513,6 +513,40 @@ async def test_update_permissions_blocks_scope_escalation_for_scoped_admin(monke
 
 # ============================================================================
 # 4. Import de conftest corregido en tests legacy de permisos
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("field, code, detail_key", [
+    ("allowed_sucursales", "SUC_INEXISTENTE", "invalid_sucursales"),
+    ("allowed_warehouses", "WH_INEXISTENTE", "invalid_warehouses"),
+])
+async def test_update_permissions_rejects_unknown_catalog_code_without_writes(
+    monkeypatch, field, code, detail_key
+):
+    from modules.auth import service as auth_service
+    cursor = _ScopeAwareSQLCursor(
+        target_user_id=20, actor_user_id=10, active_servers={SRV_MPRO},
+        actor_empresas={2}, server_empresas={SRV_MPRO: {1, 2}},
+        branch_companies={SRV_MPRO: [("0021", 2)]},
+        warehouse_companies={SRV_MPRO: [("02", 2)]},
+    )
+    conn = _ScopeAwareSQLConnection(cursor)
+    monkeypatch.setattr(auth_service, "verificar_permiso_rbac", AsyncMock(return_value=True))
+    monkeypatch.setattr(auth_service.repo, "find_user_by_id", AsyncMock(return_value={"id": "20", "role": "Usuario"}))
+    monkeypatch.setattr(auth_service.repo, "get_db", lambda: None)
+    monkeypatch.setattr(auth_service, "_can_manage_user", lambda actor, target: True)
+    monkeypatch.setattr(auth_service, "verificar_usuario_en_alcance", AsyncMock(return_value={"permitido": True, "razon": "EMPRESA"}))
+    monkeypatch.setattr(auth_service, "get_edarsahub_pymssql_connection", lambda **kwargs: conn)
+    with pytest.raises(HTTPException) as exc:
+        await auth_service.update_user_permissions(
+            "20", {"allowed_servers": [SRV_MPRO], field: {SRV_MPRO: [code]}},
+            {"email": "admin@edarsa.test", "role": "ADMIN", "role_code": "ADMIN", "usuario_id": 10},
+        )
+    assert exc.value.status_code == 400
+    assert code in exc.value.detail[detail_key]
+    assert conn.rolled_back and not conn.committed
+    assert not any(q.lstrip().upper().startswith(("INSERT ", "UPDATE ", "DELETE ", "MERGE ")) for q, _ in cursor.executed)
+
 # ============================================================================
 
 

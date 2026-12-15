@@ -1480,6 +1480,14 @@ async def update_user_permissions(user_id: str, permissions: Dict, current_user:
                     if r and r[0] and r[1] is not None:
                         branch_companies.setdefault(str(r[0]).strip().lower(), set()).add(int(r[1]))
 
+                unknown_suc = [code for code in codes if code.lower() not in branch_companies]
+                if unknown_suc:
+                    raise HTTPException(status_code=400, detail={
+                        "message": "Sucursal desconocida o inactiva en el catálogo SQL del servidor",
+                        "invalid_sucursales": unknown_suc,
+                        "server_id": canonical_server_ids.get(low_srv, srv_uuid),
+                    })
+
                 unauthorized_suc = [
                     code
                     for code in codes
@@ -1516,6 +1524,14 @@ async def update_user_permissions(user_id: str, permissions: Dict, current_user:
                 for r in (cursor.fetchall() or []):
                     if r and r[0] and r[1] is not None:
                         wh_companies.setdefault(str(r[0]).strip().lower(), set()).add(int(r[1]))
+
+                unknown_wh = [code for code in codes if code.lower() not in wh_companies]
+                if unknown_wh:
+                    raise HTTPException(status_code=400, detail={
+                        "message": "Almacén desconocido o inactivo en el catálogo SQL del servidor",
+                        "invalid_warehouses": unknown_wh,
+                        "server_id": canonical_server_ids.get(low_srv, srv_uuid),
+                    })
 
                 unauthorized_wh = [
                     code
