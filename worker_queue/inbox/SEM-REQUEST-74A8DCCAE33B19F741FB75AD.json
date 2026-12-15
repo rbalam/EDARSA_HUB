@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/costos_margenes/configuracion_repository.py",
+          "backend/modules/costos_margenes/routes.py",
+          "backend/modules/costos_margenes/schemas.py",
+          "backend/tests/test_comercial_pricing_guardrails.py",
+          "backend/tests/test_costos_margenes_configuracion_usuario_write.py",
+          "backend/tests/test_costos_margenes_endpoint_config_usuario_rbac.py",
+          "frontend/src/pages/comercial/CostosMargenes.jsx"
+        ],
+        "search_terms": [
+          "configuracion",
+          "usuario",
+          "margen"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-74A8DCCAE33B19F741FB75AD",
+  "mode": "READ_ONLY",
+  "objective": "Obtener hashes SHA-256 actuales de las siete rutas del paquete FIN_MARGENES R4, contra el HEAD vigente, para re-preparar el sucesor sin alterar archivos. Verificar solo los archivos listados y no expandir alcance.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_MARGENES",
+    "conflict_domains": [
+      "FIN_MARGENES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
