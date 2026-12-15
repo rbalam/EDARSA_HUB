@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "include_handoff_triage": true
+      },
+      "type": "autonomous_engineering_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-7998D61A09C4B902A327F8F3",
+  "mode": "READ_ONLY",
+  "objective": "Diagnosticar nuevo incidente de convergencia sin modificaciones: local HEAD 8bc6b5690b516e2e82bb272ace96b6f2b9dd18b1 versus remoto 1a7505ae572932bc7969174220a9540051bf2193; BACKEND_PROCESS_NOT_RUNNING; determinar ownership, preservar worktrees y commits, identificar camino canonico ALIGN_HEAD_FIRST, no recovery ni scripts sin autorizacion; no tocar Produccion ni repetir gates ya certificados.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_RUNTIME_CONVERGENCE",
+    "conflict_domains": [
+      "WORKER_RUNTIME_CONVERGENCE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
