@@ -368,15 +368,24 @@ def aggregate_toast_orders_daily(
         ventas_total = sum((o.ventas_total_con_iva for o in group), Decimal("0.00")).quantize(
             CENT, rounding=ROUND_HALF_UP
         )
-        subtotal = sum((o.subtotal_sin_iva for o in activas), Decimal("0.00")).quantize(
-            CENT, rounding=ROUND_HALF_UP
-        )
+        subtotal_acc = Decimal("0.00")
+        impuestos_acc = Decimal("0.00")
+        for o in activas:
+            gross_base = (o.subtotal_sin_iva + o.impuestos_total)
+            if o.status == "PARTIALLY_REFUNDED" and gross_base > Decimal("0.00"):
+                ratio = max(Decimal("0.00"), min(Decimal("1.00"), o.ventas_total_con_iva / gross_base))
+                adj_sub = (o.subtotal_sin_iva * ratio).quantize(CENT, rounding=ROUND_HALF_UP)
+                adj_tax = (o.ventas_total_con_iva - adj_sub).quantize(CENT, rounding=ROUND_HALF_UP)
+                subtotal_acc += adj_sub
+                impuestos_acc += adj_tax
+            else:
+                subtotal_acc += o.subtotal_sin_iva
+                impuestos_acc += o.impuestos_total
+        subtotal = subtotal_acc.quantize(CENT, rounding=ROUND_HALF_UP)
         descuentos = sum((o.descuentos_total for o in activas), Decimal("0.00")).quantize(
             CENT, rounding=ROUND_HALF_UP
         )
-        impuestos = sum((o.impuestos_total for o in activas), Decimal("0.00")).quantize(
-            CENT, rounding=ROUND_HALF_UP
-        )
+        impuestos = impuestos_acc.quantize(CENT, rounding=ROUND_HALF_UP)
         propinas = sum((o.propinas_total for o in group), Decimal("0.00")).quantize(
             CENT, rounding=ROUND_HALF_UP
         )

@@ -1253,3 +1253,25 @@ def test_19_full_routes_rbac_multipart_validate_and_run_controls():
         params={"connection_id": CONN_ID_B, "empresa_id": 2, "unidad_negocio_pk": UNIT_PK_B},
     )
     assert r_rec_403.status_code == 403
+
+
+def test_partial_refund_daily_aggregate_reconciles_subtotal_and_tax():
+    """Verifica que en PARTIALLY_REFUNDED subtotal_sin_iva + impuestos_total == ventas_total_con_iva."""
+    from modules.integrations_runtime.toast_robot.file_processor import parse_toast_export_bundle
+    from modules.integrations_runtime.toast_robot.persistence import aggregate_toast_orders_daily
+
+    files = _make_sample_csv_bundle(
+        modified="2026-12-08 21:00:00",
+        refund_status="PARTIAL",
+        refund_amount="300.00",
+    )
+    processed = parse_toast_export_bundle(files, unidad_negocio_pk=UNIT_PK_A)
+    assert len(processed.orders) == 1
+    assert processed.orders[0].status == "PARTIALLY_REFUNDED"
+    aggs = aggregate_toast_orders_daily(processed.orders)
+    assert len(aggs) == 1
+    agg = aggs[0]
+    assert agg.ventas_total_con_iva == Decimal("860.00")
+    assert agg.subtotal_sin_iva == Decimal("741.38")
+    assert agg.impuestos_total == Decimal("118.62")
+    assert agg.subtotal_sin_iva + agg.impuestos_total == agg.ventas_total_con_iva
