@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 50,
+        "paths": [
+          "backend/core/connections/operational_scope.py",
+          "backend/server.py",
+          "frontend/src/pages/Servidores.js",
+          "backend/tests/test_servidores_operational_visibility_regressions.py",
+          "backend/tests/test_servidores_sql_registro_diagnostico_salud_f3.py"
+        ],
+        "search_terms": [
+          "operational_allowed",
+          "visible_en_operaciones",
+          "servers-configured",
+          "require_operational_mapping",
+          "filter_sucursales_by_config",
+          "active_units_for_server",
+          "connection_scope_summary"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-582F08D4BF9B775D75C3142D",
+  "mode": "READ_ONLY",
+  "objective": "Auditar en READ_ONLY coherencia del campo visible_en_operaciones en Servidores Universales: contraste entre operational_scope (operational_allowed/linked business units), fachada dashboard servers-configured, guardas de CRUD, frontend administración, y pruebas herméticas existentes. Distinguir discrepancia semántica del helper versus bypass real verificable, sin SQL LIVE ni modificar código o Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
