@@ -1,0 +1,61 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/",
+          "backend/core/",
+          "frontend/src/"
+        ],
+        "search_terms": [
+          "mesero_id",
+          "mesero_codigo",
+          "mesero_nombre",
+          "id_mesero",
+          "mesa_id",
+          "mesa_codigo",
+          "apertura_mesa",
+          "cierre_mesa",
+          "venta_sugestiva",
+          "sugerencia_aceptada",
+          "meseros_en_piso",
+          "seccion_id",
+          "rotacion_mesas",
+          "revpash",
+          "turno_id",
+          "hora_entrada",
+          "hora_salida",
+          "comensales"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-1ED6779569779E03735030A0",
+  "mode": "READ_ONLY",
+  "objective": "Macrolote G-H-I: identificar contratos y campos reales disponibles para rendimiento mesero, horas efectivamente trabajadas, seccion y mesa, apertura/cierre, comensales, capacidad y ocupacion, recomendaciones registradas y aceptadas. Localizar componentes canónicos POS/RH/reservaciones y tests; distinguir medicion directa de proxies y datos ausentes; no implementar ni repetir auditoria presupuestos/control operativo de AGY. Sin consultas LIVE ni cambios.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_POS",
+    "conflict_domains": [
+      "COMERCIAL_POS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
