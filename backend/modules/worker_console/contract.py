@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
@@ -255,6 +256,7 @@ def interpret_result(doc: Any) -> Dict[str, Any]:
         "operational_validation_status": diff_ev["operational_validation_status"],
         "evidence_breakdown": diff_ev["evidence_breakdown"],
         "blockers": blockers,
+        "blockers_explained": [explain_blocker_plain_es(b) for b in blockers],
         "blocker_count": blocker_count,
         "production_touched": production_touched,
         "files_changed": files_changed if isinstance(files_changed, list) else None,
@@ -334,6 +336,7 @@ def _serialize_job_row(row: Dict[str, Any]) -> Dict[str, Any]:
         "production_touched": bool(clean.get("ProductionTouched")),
         "recovery_attempts": int(clean.get("RecoveryAttempts") or 0),
         "blockers": blockers,
+        "blockers_explained": [explain_blocker_plain_es(b) for b in blockers],
         "blocker_count": len(blockers),
         "next_recommended_action": clean.get("NextRecommendedAction"),
         "reconciliation_status": clean.get("ReconciliationStatus"),
@@ -1098,13 +1101,8 @@ def get_worker_self_healing_snapshot(*, queue_root: Optional[Path] = None) -> Di
                 open_circuits += 1
 
     # Knowledge Loop lessons & extensible capabilities counts (read-only)
-    lessons_count = 0
-    try:
-        from tools.mirror_sync import worker_repair_auto_loop as _al
-
-        lessons_count = len(_al.list_knowledge_lessons(lessons_dir=qroot / "maintenance" / "knowledge_lessons"))
-    except Exception:
-        pass
+    lessons_breakdown = get_knowledge_lessons_breakdown(state_root=qroot)
+    lessons_count = lessons_breakdown["total_active_lessons_count"]
 
     capabilities_summary: Dict[str, Any] = {
         "semantic_capabilities_count": 0,
@@ -1203,6 +1201,9 @@ def get_worker_self_healing_snapshot(*, queue_root: Optional[Path] = None) -> Di
         },
         "knowledge_loop": {
             "certified_lessons_count": lessons_count,
+            "verified_dynamic_lessons_count": lessons_breakdown["verified_dynamic_lessons_count"],
+            "builtin_canonical_lessons_count": lessons_breakdown["builtin_canonical_lessons_count"],
+            "legacy_unverified_lessons_count": lessons_breakdown["legacy_unverified_lessons_count"],
             "circuit_breakers_total": total_circuits,
             "circuit_breakers_open": open_circuits,
         },
@@ -1259,3 +1260,463 @@ def get_cross_domain_handoffs_overview(
             "human_escalation_policy": "ONLY_WHEN_INDISPENSABLE",
             "production_touched": False,
         }
+
+
+# =============================================================================
+# ML-06: USABILIDAD PARA OPERADORES NO TÉCNICOS (SOLO LECTURA)
+# =============================================================================
+
+_PENDING_CONSENT_STATUSES = frozenset({
+    "PENDING_HUMAN_CONSENT",
+    "PENDING_HUMAN_APPROVAL",
+    "PENDING",
+})
+
+_BLOCKER_EXPLANATIONS_ES: Sequence[Tuple[Tuple[str, ...], Dict[str, Any]]] = (
+    (
+        ("RUNTIME_NOT_CONVERGED", "WORKER_CODE_TREE_DRIFT"),
+        {
+            "title_es": "Servicio en ejecución desactualizado",
+            "explanation_es": (
+                "El código de Desarrollo ya avanzó, pero el servicio activo todavía no termina de recargarse "
+                "con la versión vigente. El sistema intenta alinearlo de forma automática."
+            ),
+            "action_es": "Esperar el siguiente ciclo de convergencia automática o verificar el estado del runtime.",
+            "human_action_required": False,
+        },
+    ),
+    (
+        ("ALIGN_HEAD_FIRST", "HEAD_DIVERGED", "NON_FAST_FORWARD"),
+        {
+            "title_es": "Sincronización de código pendiente",
+            "explanation_es": (
+                "Existen cambios más recientes en la rama de Desarrollo que deben alinearse primero para evitar "
+                "sobrescribir avances previos."
+            ),
+            "action_es": "Alinear la rama de Desarrollo antes de reintentar este trabajo.",
+            "human_action_required": False,
+        },
+    ),
+    (
+        (
+            "CONSENT_REQUIRED",
+            "HUMAN_APPROVAL_REQUIRED",
+            "HUMAN_DECISION_REQUIRED",
+            "CONSENT_VERIFICATION_REQUIRED",
+            "EXPLICIT_MUTATION_AUTHORIZATION_REQUIRED",
+            "AUTHORIZATION_REQUIRED",
+        ),
+        {
+            "title_es": "Requiere autorización humana",
+            "explanation_es": (
+                "Esta operación no puede ejecutarse automáticamente porque requiere revisión y aprobación explícita "
+                "de una persona autorizada."
+            ),
+            "action_es": "Abrir la sección de Autorizaciones Pendientes y revisar el enlace de consentimiento.",
+            "human_action_required": True,
+        },
+    ),
+    (
+        (
+            "FILE_RESERVATION_CONFLICT",
+            "GIT_LOCK_BUSY",
+            "GIT_WORKTREE_NOT_CLEAN",
+            "SCOPE_CONFLICT",
+            "ORPHAN_PUBLISHER_CLAIM",
+        ),
+        {
+            "title_es": "Archivos ocupados temporalmente por otro proceso",
+            "explanation_es": (
+                "Otro proceso está trabajando sobre los mismos archivos o el espacio de trabajo tiene cambios en curso. "
+                "La tarea espera para evitar conflictos."
+            ),
+            "action_es": "Esperar a que termine la operación concurrente; el sistema reintentará de forma segura.",
+            "human_action_required": False,
+        },
+    ),
+    (
+        ("GIT_TESTS_FAILED", "TESTS_FAILED", "PYTEST_FAILED", "QUALITY_GATE_FAILED"),
+        {
+            "title_es": "Pruebas automáticas no aprobadas",
+            "explanation_es": (
+                "Las verificaciones de calidad detectaron un fallo y detuvieron el avance para proteger la estabilidad "
+                "del sistema."
+            ),
+            "action_es": "Revisar el detalle de incidentes o pruebas para corregir la causa raíz antes de certificar.",
+            "human_action_required": False,
+        },
+    ),
+    (
+        ("UNASSIGNED_NO_EXECUTOR", "NO_EXECUTOR"),
+        {
+            "title_es": "Sin ejecutor automático asignado",
+            "explanation_es": (
+                "El trabajo quedó registrado, pero no cuenta con un ejecutor automático habilitado para llevar a cabo "
+                "esta acción."
+            ),
+            "action_es": "Validar la capacidad solicitada o asignar el trabajo por un canal autorizado.",
+            "human_action_required": True,
+        },
+    ),
+    (
+        ("PENDING_AUDIT_EVIDENCE", "PENDING_CERTIFICATION"),
+        {
+            "title_es": "En espera de certificación independiente",
+            "explanation_es": (
+                "El cambio ya fue procesado o integrado en código, pero falta que el auditor independiente verifique "
+                "la evidencia y publique el sello de certificación."
+            ),
+            "action_es": "Aguardar la publicación de evidencia independiente; no asumir como certificado todavía.",
+            "human_action_required": False,
+        },
+    ),
+    (
+        ("PRODUCTION_FORBIDDEN", "PRODUCTION_POLICY_VIOLATION", "PRODUCTION_AUTHORIZATION_FORBIDDEN"),
+        {
+            "title_es": "Bloqueado por protección de Producción",
+            "explanation_es": (
+                "El sistema detuvo esta operación porque Producción está protegida y nunca se modifica sin "
+                "autorización humana explícita fuera del flujo normal."
+            ),
+            "action_es": "Confirmar que el cambio apunta únicamente a Edarsahub_Desarrollo.",
+            "human_action_required": True,
+        },
+    ),
+    (
+        ("SCOPE_DRIFT", "STALE_HEAD", "SOURCE_SHA256_STALE"),
+        {
+            "title_es": "El código cambió después de la solicitud",
+            "explanation_es": (
+                "Los archivos involucrados fueron modificados después de crear la autorización original, por lo que "
+                "el permiso anterior quedó obsoleto por seguridad."
+            ),
+            "action_es": "Generar una nueva solicitud de consentimiento sobre la versión vigente del código.",
+            "human_action_required": True,
+        },
+    ),
+    (
+        ("CIRCUIT_OPEN",),
+        {
+            "title_es": "Pausa automática por reintentos fallidos",
+            "explanation_es": (
+                "Tras varios intentos fallidos consecutivos, el sistema activó una pausa de protección para evitar "
+                "ciclos repetitivos."
+            ),
+            "action_es": "Revisar la causa raíz del incidente antes de reactivar nuevos intentos.",
+            "human_action_required": True,
+        },
+    ),
+    (
+        ("PROCESSING_STALE",),
+        {
+            "title_es": "Tiempo máximo de ejecución excedido",
+            "explanation_es": (
+                "La ejecución superó el tiempo máximo permitido y se cerró de forma controlada para no bloquear el resto "
+                "de trabajos."
+            ),
+            "action_es": "Consultar el historial del trabajo y decidir si corresponde reenviarlo.",
+            "human_action_required": False,
+        },
+    ),
+)
+
+
+def explain_blocker_plain_es(blocker_code: Any) -> Dict[str, Any]:
+    """Traduce un código técnico de bloqueo a una explicación clara en español para operadores no técnicos."""
+    raw = str(blocker_code or "").strip()
+    upper = raw.upper()
+    for tokens, info in _BLOCKER_EXPLANATIONS_ES:
+        if any(tok in upper for tok in tokens):
+            return {
+                "code": raw or "UNKNOWN_BLOCKER",
+                "title_es": info["title_es"],
+                "explanation_es": info["explanation_es"],
+                "action_es": info["action_es"],
+                "human_action_required": bool(info["human_action_required"]),
+            }
+    return {
+        "code": raw or "UNKNOWN_BLOCKER",
+        "title_es": "Bloqueo técnico registrado",
+        "explanation_es": (
+            "Se registró una condición técnica que impide continuar de forma automática. "
+            "Puedes consultar el código técnico para diagnóstico o escalar al equipo responsable."
+        ),
+        "action_es": "Revisar el detalle técnico del trabajo o escalar con el responsable del dominio.",
+        "human_action_required": False,
+    }
+
+
+def _parse_utc_timestamp(value: Any) -> Optional[datetime]:
+    raw = str(value or "").strip()
+    if not raw:
+        return None
+    try:
+        dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+def list_pending_human_authorizations(
+    state_root: Optional[Path] = None,
+    *,
+    now_utc: Optional[datetime] = None,
+) -> List[Dict[str, Any]]:
+    """Lista solicitudes de consentimiento humano pendientes y vigentes (SOLO LECTURA, estrictamente sanitizado).
+
+    Nunca expone firmas, nonces, challenge tokens, hashes de sesión ni artefactos de atestación.
+    """
+    qroot = Path(state_root) if state_root is not None else QUEUE_ROOT
+    consent_dir = qroot / "maintenance" / "consent_requests"
+    if consent_dir.is_symlink() or not consent_dir.is_dir():
+        return []
+
+    now = now_utc or datetime.now(timezone.utc)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=timezone.utc)
+
+    pending_items: List[Dict[str, Any]] = []
+    try:
+        candidates = sorted(consent_dir.glob("*.json"))
+    except OSError:
+        return []
+
+    for path in candidates:
+        if path.is_symlink() or not path.is_file():
+            continue
+        doc = _safe_json(path)
+        if not isinstance(doc, dict):
+            continue
+        if doc.get("production_allowed") is True:
+            continue
+        status = str(doc.get("status") or "").strip().upper()
+        if status not in _PENDING_CONSENT_STATUSES:
+            continue
+        expires_raw = str(doc.get("expires_at_utc") or "").strip()
+        exp_dt = _parse_utc_timestamp(expires_raw)
+        if exp_dt is None or exp_dt <= now:
+            continue
+
+        cid = str(doc.get("consent_request_id") or path.stem).strip()
+        if not cid:
+            continue
+        objective = str(doc.get("objective") or "").strip()
+        if len(objective) > 280:
+            objective = objective[:277] + "..."
+
+        pending_items.append({
+            "consent_request_id": cid,
+            "gate_id": str(doc.get("gate_id") or "").strip() or None,
+            "authorization_id": str(doc.get("authorization_id") or "").strip() or None,
+            "authorization_class": str(doc.get("authorization_class") or "DEVELOPMENT_MUTATION").strip().upper(),
+            "domain": str(doc.get("domain") or "UNSPECIFIED").strip().upper(),
+            "objective": objective or "Solicitud de autorización humana para operación acotada",
+            "status": status,
+            "created_at_utc": str(doc.get("created_at_utc") or "").strip() or None,
+            "expires_at_utc": exp_dt.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "approval_path": f"/api/mcp/oauth/consent/{cid}",
+            "human_action_required": True,
+            "production_allowed": False,
+            "production_touched": False,
+        })
+
+    pending_items.sort(key=lambda item: (item["expires_at_utc"], item["consent_request_id"]))
+    return pending_items
+
+
+def get_operational_stop_status(
+    repo_root: Optional[Path] = None,
+    state_root: Optional[Path] = None,
+) -> Dict[str, Any]:
+    """Informa en modo SOLO LECTURA el estado actual de parada de emergencia y pausa operativa."""
+    explicit_roots = repo_root is not None or state_root is not None
+    rroot = Path(repo_root) if repo_root is not None else REPO_ROOT
+    default_repo_root = Path(__file__).resolve().parents[3]
+    use_host_runtime_markers = (not explicit_roots) and (rroot == default_repo_root)
+    qroot = (
+        Path(state_root)
+        if state_root is not None
+        else (rroot / ".git" / "universal-worker-queue" if repo_root is not None else QUEUE_ROOT)
+    )
+
+    mirror_stop_candidates = [
+        rroot / ".git" / "mirror-sync" / "STOP",
+        rroot / ".git" / "mirror-sync" / "MIRROR_STOP",
+        qroot / "STOP",
+        qroot / "MIRROR_STOP",
+    ]
+    if use_host_runtime_markers:
+        mirror_stop_candidates.extend([
+            Path("/tmp/edarsahub-mirror-sync/STOP"),
+            Path("/tmp/edarsahub-universal-worker/STOP"),
+        ])
+
+    sync_pause_candidates = [
+        rroot / ".git" / "EDARSAHUB_SYNC_PAUSED",
+        rroot / ".git" / "SYNC_PAUSE",
+        qroot / "SYNC_PAUSE",
+    ]
+
+    mirror_stop_active = any(p.exists() for p in mirror_stop_candidates)
+    sync_pause_env = use_host_runtime_markers and str(os.environ.get("EDARSAHUB_SYNC_PAUSED") or "").strip() == "1"
+    sync_pause_active = sync_pause_env or any(p.exists() for p in sync_pause_candidates)
+
+    auto_path = qroot / "maintenance" / "automation_state.json"
+    auto_doc = _safe_json(auto_path) if auto_path.is_file() else None
+    automation_state_present = isinstance(auto_doc, dict)
+    automation_enabled = bool(
+        isinstance(auto_doc, dict)
+        and auto_doc.get("enabled") is True
+        and auto_doc.get("production_allowed") is False
+    )
+
+    active_markers: List[str] = []
+    if mirror_stop_active:
+        active_markers.append("MIRROR_STOP")
+    if sync_pause_active:
+        active_markers.append("SYNC_PAUSE")
+    if automation_state_present and not automation_enabled:
+        active_markers.append("AUTOMATION_DISABLED")
+
+    if mirror_stop_active:
+        operational_state = "STOPPED"
+        human_guidance_es = (
+            "Parada de emergencia activa: el Worker y la sincronización automática están detenidos. "
+            "No se procesarán nuevos trabajos hasta que una persona autorizada revise el motivo y retire la bandera "
+            "de parada. Producción permanece protegida sin cambios."
+        )
+    elif sync_pause_active:
+        operational_state = "PAUSED"
+        human_guidance_es = (
+            "Sincronización en pausa operativa: las publicaciones automáticas están suspendidas temporalmente. "
+            "Puedes seguir consultando trabajos, bloqueos y resultados en solo lectura. Producción permanece protegida."
+        )
+    else:
+        operational_state = "RUNNING"
+        human_guidance_es = (
+            "Operación normal activa. Si necesitas suspender operaciones de inmediato, solicita al operador de "
+            "infraestructura activar la bandera de parada (.git/universal-worker-queue/STOP o .git/mirror-sync/STOP) "
+            "o pausar sincronización (.git/EDARSAHUB_SYNC_PAUSED). Esta consola es solo lectura (Fase 1) y Producción "
+            "nunca se modifica automáticamente."
+        )
+
+    return {
+        "operational_state": operational_state,
+        "mirror_stop_active": mirror_stop_active,
+        "sync_pause_active": sync_pause_active,
+        "automation_state_present": automation_state_present,
+        "automation_enabled": automation_enabled,
+        "active_markers": active_markers,
+        "emergency_stop_available": True,
+        "read_only_console": True,
+        "human_guidance_es": human_guidance_es,
+        "production_touched": False,
+    }
+
+
+def get_knowledge_lessons_breakdown(state_root: Optional[Path] = None) -> Dict[str, Any]:
+    """Desglose SOLO LECTURA de lecciones del Knowledge Loop: canónicas, dinámicas verificadas y legacy no verificadas."""
+    qroot = Path(state_root) if state_root is not None else QUEUE_ROOT
+    lessons_dir = qroot / "maintenance" / "knowledge_lessons"
+
+    builtin_count = 0
+    total_active_count = 0
+    verified_dynamic_ids: set[str] = set()
+    legacy_unverified_count = 0
+
+    try:
+        from tools.mirror_sync import worker_repair_auto_loop as _al
+
+        builtin_ids = {str(item.get("lesson_id") or "").strip().upper() for item in _al.CANONICAL_KNOWLEDGE_LESSONS}
+        builtin_count = len(builtin_ids)
+        total_active_count = len(_al.list_knowledge_lessons(lessons_dir=lessons_dir))
+    except Exception:
+        builtin_ids = set()
+
+    try:
+        from tools.mirror_sync.worker_maintenance_history_readonly import verified_knowledge_lessons
+
+        for payload in verified_knowledge_lessons(qroot):
+            lid = str(payload.get("lesson_id") or "").strip().upper()
+            if lid and lid not in builtin_ids:
+                verified_dynamic_ids.add(lid)
+    except Exception:
+        pass
+
+    if not lessons_dir.is_symlink() and lessons_dir.is_dir():
+        try:
+            for path in lessons_dir.glob("*.json"):
+                if path.is_symlink() or not path.is_file():
+                    continue
+                doc = _safe_json(path)
+                lid = str((doc or {}).get("lesson_id") or path.stem).strip().upper()
+                if lid not in verified_dynamic_ids:
+                    legacy_unverified_count += 1
+        except OSError:
+            pass
+
+    return {
+        "verified_dynamic_lessons_count": len(verified_dynamic_ids),
+        "builtin_canonical_lessons_count": builtin_count,
+        "legacy_unverified_lessons_count": legacy_unverified_count,
+        "total_active_lessons_count": max(total_active_count, builtin_count + len(verified_dynamic_ids)),
+    }
+
+
+def get_operator_overview(
+    *,
+    repo_root: Optional[Path] = None,
+    state_root: Optional[Path] = None,
+    now_utc: Optional[datetime] = None,
+) -> Dict[str, Any]:
+    """Resumen consolidado READ_ONLY para operadores no técnicos en Worker Console."""
+    pending_auths = list_pending_human_authorizations(state_root=state_root, now_utc=now_utc)
+    stop_status = get_operational_stop_status(repo_root=repo_root, state_root=state_root)
+    lessons_breakdown = get_knowledge_lessons_breakdown(state_root=state_root)
+
+    return {
+        "schema": "edarsahub.worker-console-operator-overview.v1",
+        "generated_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "read_only": True,
+        "pending_authorizations": pending_auths,
+        "pending_authorizations_count": len(pending_auths),
+        "operational_stop_status": stop_status,
+        "knowledge_lessons_breakdown": lessons_breakdown,
+        "integration_vs_certification_guide_es": {
+            "title": "Diferencia entre Integrado, Certificado y Activo en Preview",
+            "summary_es": (
+                "Que un trabajo aparezca como integrado en código no significa todavía que esté certificado "
+                "ni validado en Preview. Cada etapa requiere evidencia independiente y Producción nunca se modifica "
+                "sin autorización humana explícita."
+            ),
+            "stages": [
+                {
+                    "code": "INTEGRATED",
+                    "label_es": "Integrado en código",
+                    "description_es": (
+                        "El cambio ya se guardó en la rama de Desarrollo (Edarsahub_Desarrollo), "
+                        "pero todavía no tiene sello independiente de certificación."
+                    ),
+                },
+                {
+                    "code": "CERTIFIED",
+                    "label_es": "Certificado independientemente",
+                    "description_es": (
+                        "El auditor independiente comprobó las pruebas, la seguridad y el commit exacto; "
+                        "aún puede faltar validar su comportamiento en vivo en Preview."
+                    ),
+                },
+                {
+                    "code": "ACTIVE_IN_PREVIEW",
+                    "label_es": "Activo en Preview",
+                    "description_es": (
+                        "El código certificado ya está operando en el ambiente de Preview y superó las pruebas "
+                        "operativas y funcionales correspondientes."
+                    ),
+                },
+            ],
+        },
+        "production_touched": False,
+    }

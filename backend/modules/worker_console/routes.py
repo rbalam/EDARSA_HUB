@@ -822,3 +822,28 @@ async def worker_cross_domain_handoffs_overview(
         state=state,
         allowed_domains=allowed_domains,
     )
+
+
+@router.get("/operator-overview")
+async def worker_operator_overview(
+    request: Request,
+    empresa_id: Optional[str] = Query(None, description="Alcance de empresa (validado RBAC)"),
+    current_user: dict = Depends(require_worker_console_access),
+):
+    """Resumen READ_ONLY orientado a operadores no técnicos: autorizaciones pendientes, parada operativa y guía de etapas."""
+    allowed_domains = _enforce_tenant_and_domain_scope(
+        request,
+        current_user,
+        requested_empresa_id=empresa_id,
+    )
+    overview = C.get_operator_overview()
+    if allowed_domains:
+        allowed_upper = {str(d).strip().upper() for d in allowed_domains}
+        filtered_auths = [
+            item
+            for item in overview.get("pending_authorizations") or []
+            if str(item.get("domain") or "").strip().upper() in allowed_upper
+        ]
+        overview["pending_authorizations"] = filtered_auths
+        overview["pending_authorizations_count"] = len(filtered_auths)
+    return overview

@@ -20,6 +20,9 @@ import {
   ChevronRight,
   Search,
   Lock,
+  ExternalLink,
+  PauseCircle,
+  KeyRound,
 } from "lucide-react";
 
 const API = process.env.REACT_APP_BACKEND_URL || "";
@@ -113,6 +116,206 @@ const StageBadge = ({ stage }) => {
   );
 };
 
+const VERDICT_LABEL_ES = {
+  PASS: "Aprobado",
+  FAIL: "Con fallos o bloqueado",
+  PENDING: "Pendiente de verificación",
+  NOT_FOUND: "No encontrado",
+  UNKNOWN: "Sin determinar",
+};
+
+const STAGE_LABEL_ES = {
+  ACTIVE_IN_PREVIEW: "Activo en Preview (validado en vivo)",
+  CERTIFIED: "Certificado independientemente (código verificado)",
+  INTEGRATED: "Integrado en código (pendiente certificación)",
+  SUBMITTED: "Enviado y en espera de proceso",
+  BLOCKED: "Bloqueado temporalmente",
+  FAILED: "Fallido en validación",
+  REJECTED: "Rechazado por reglas de seguridad o contrato",
+  INVALID: "Solicitud inválida",
+};
+
+const DEFAULT_STAGE_GUIDE_ES = {
+  title: "Diferencia entre Integrado, Certificado y Activo en Preview",
+  summary_es:
+    "Que un trabajo esté integrado en código no significa todavía que esté certificado ni validado en Preview. Producción nunca se modifica automáticamente.",
+  stages: [
+    {
+      code: "INTEGRATED",
+      label_es: "Integrado en código",
+      description_es:
+        "El cambio ya se guardó en Edarsahub_Desarrollo, pero todavía no tiene sello independiente de certificación.",
+    },
+    {
+      code: "CERTIFIED",
+      label_es: "Certificado independientemente",
+      description_es:
+        "El auditor independiente verificó pruebas, seguridad y commit exacto; aún puede faltar validación operativa en Preview.",
+    },
+    {
+      code: "ACTIVE_IN_PREVIEW",
+      label_es: "Activo en Preview",
+      description_es:
+        "El código certificado ya está operando en Preview y superó las pruebas operativas y funcionales.",
+    },
+  ],
+};
+
+function explainBlockerFallbackEs(rawCode) {
+  const code = String(rawCode || "").trim();
+  const upper = code.toUpperCase();
+  if (upper.includes("RUNTIME_NOT_CONVERGED") || upper.includes("WORKER_CODE_TREE_DRIFT")) {
+    return {
+      code: code || "RUNTIME_NOT_CONVERGED",
+      title_es: "Servicio en ejecución desactualizado",
+      explanation_es:
+        "El código de Desarrollo ya cambió, pero el servicio activo todavía no termina de recargarse. El sistema intenta alinearlo automáticamente.",
+      action_es: "Esperar el siguiente ciclo automático o revisar el estado del runtime.",
+      human_action_required: false,
+    };
+  }
+  if (upper.includes("ALIGN_HEAD_FIRST") || upper.includes("HEAD_DIVERGED")) {
+    return {
+      code: code || "ALIGN_HEAD_FIRST",
+      title_es: "Sincronización de código pendiente",
+      explanation_es:
+        "Hay cambios más recientes en Desarrollo que deben alinearse primero para no sobrescribir avances previos.",
+      action_es: "Alinear la rama de Desarrollo antes de reintentar.",
+      human_action_required: false,
+    };
+  }
+  if (
+    upper.includes("CONSENT_REQUIRED") ||
+    upper.includes("HUMAN_APPROVAL_REQUIRED") ||
+    upper.includes("HUMAN_DECISION_REQUIRED") ||
+    upper.includes("AUTHORIZATION_REQUIRED")
+  ) {
+    return {
+      code: code || "CONSENT_REQUIRED",
+      title_es: "Requiere autorización humana",
+      explanation_es:
+        "Esta operación requiere que una persona autorizada la revise y apruebe desde el enlace de consentimiento antes de continuar.",
+      action_es: "Revisar la sección de Autorizaciones Pendientes en el Resumen.",
+      human_action_required: true,
+    };
+  }
+  if (
+    upper.includes("FILE_RESERVATION_CONFLICT") ||
+    upper.includes("GIT_LOCK_BUSY") ||
+    upper.includes("GIT_WORKTREE_NOT_CLEAN")
+  ) {
+    return {
+      code: code || "FILE_RESERVATION_CONFLICT",
+      title_es: "Archivos ocupados temporalmente",
+      explanation_es:
+        "Otro proceso está trabajando sobre los mismos archivos. La tarea espera de forma segura para evitar conflictos.",
+      action_es: "Esperar a que termine la operación en curso.",
+      human_action_required: false,
+    };
+  }
+  if (upper.includes("GIT_TESTS_FAILED") || upper.includes("TESTS_FAILED") || upper.includes("PYTEST_FAILED")) {
+    return {
+      code: code || "GIT_TESTS_FAILED",
+      title_es: "Pruebas automáticas no aprobadas",
+      explanation_es:
+        "Las verificaciones automáticas detectaron un fallo y detuvieron el cambio para proteger el sistema.",
+      action_es: "Revisar incidentes y corregir la causa raíz antes de certificar.",
+      human_action_required: false,
+    };
+  }
+  if (upper.includes("UNASSIGNED_NO_EXECUTOR")) {
+    return {
+      code: code || "UNASSIGNED_NO_EXECUTOR",
+      title_es: "Sin ejecutor automático asignado",
+      explanation_es:
+        "La solicitud fue registrada, pero no tiene un ejecutor automático habilitado para este tipo de tarea.",
+      action_es: "Validar el tipo de solicitud con el responsable del dominio.",
+      human_action_required: true,
+    };
+  }
+  if (upper.includes("PENDING_AUDIT_EVIDENCE")) {
+    return {
+      code: code || "PENDING_AUDIT_EVIDENCE",
+      title_es: "En espera de certificación independiente",
+      explanation_es:
+        "El cambio ya se procesó, pero todavía falta que el auditor independiente verifique las pruebas y publique la evidencia.",
+      action_es: "Esperar el resultado del auditor independiente.",
+      human_action_required: false,
+    };
+  }
+  return {
+    code: code || "UNKNOWN_BLOCKER",
+    title_es: "Bloqueo técnico registrado",
+    explanation_es:
+      "Se detectó una condición técnica que impide continuar automáticamente. Puedes abrir el detalle técnico si necesitas diagnosticarlo.",
+    action_es: "Consultar el detalle técnico o escalar al equipo responsable.",
+    human_action_required: false,
+  };
+}
+
+function buildPlainSummaryEs({ summaryEs, stage, verdict, objective, blockersCount = 0, productionTouched = false }) {
+  if (summaryEs && String(summaryEs).trim()) {
+    return String(summaryEs).trim();
+  }
+  const stageText = STAGE_LABEL_ES[String(stage || "").toUpperCase()] || "En seguimiento operativo";
+  const verdictText = verdict ? VERDICT_LABEL_ES[String(verdict).toUpperCase()] || String(verdict) : null;
+  const objText = objective ? `Objetivo: ${objective}. ` : "";
+  const blockText =
+    blockersCount > 0
+      ? `Tiene ${blockersCount} bloqueo(s) pendiente(s) de atención. `
+      : "No presenta bloqueos activos. ";
+  const prodText = productionTouched
+    ? "Atención: se reportó impacto en Producción."
+    : "Producción permanece intacta y protegida.";
+  return `${objText}Estado actual: ${stageText}${verdictText ? ` (${verdictText})` : ""}. ${blockText}${prodText}`;
+}
+
+function BlockerExplanationList({ blockers = [], blockersExplained = null, testid = "wc-blockers-explained" }) {
+  const items =
+    Array.isArray(blockersExplained) && blockersExplained.length > 0
+      ? blockersExplained
+      : (blockers || []).map(explainBlockerFallbackEs);
+  if (items.length === 0) return null;
+  return (
+    <div className="bg-red-950/40 border border-red-800/60 rounded-lg p-3.5 space-y-2.5" data-testid={testid}>
+      <div className="text-xs font-semibold text-red-300">
+        Bloqueos detectados ({items.length}) — Explicación en lenguaje claro
+      </div>
+      <ul className="space-y-2 text-xs text-red-100">
+        {items.map((item, idx) => (
+          <li
+            key={`${item.code || "blocker"}-${idx}`}
+            className="bg-zinc-950/60 border border-red-900/50 rounded-md p-2.5 space-y-1"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-semibold text-red-200">{item.title_es}</span>
+              {item.human_action_required && (
+                <span className="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/50 text-amber-200 text-[11px]">
+                  Requiere acción humana
+                </span>
+              )}
+            </div>
+            <p className="text-red-100/90 leading-relaxed">{item.explanation_es}</p>
+            {item.action_es && (
+              <p className="text-zinc-300">
+                <span className="font-semibold text-zinc-200">Qué sigue:</span> {item.action_es}
+              </p>
+            )}
+            <details className="pt-1">
+              <summary className="cursor-pointer text-[11px] text-zinc-400 hover:text-zinc-200">
+                Ver código técnico del bloqueo
+              </summary>
+              <code className="block mt-1 px-2 py-1 rounded bg-zinc-950 text-red-300 font-mono text-[11px] break-all">
+                {item.code}
+              </code>
+            </details>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 const Verdict = ({ v }) => {
   const map = {
     PASS: ["text-emerald-400", CheckCircle2],
@@ -122,9 +325,11 @@ const Verdict = ({ v }) => {
     UNKNOWN: ["text-amber-400", AlertTriangle],
   };
   const [cls, Icon] = map[v] || map.UNKNOWN;
+  const labelEs = VERDICT_LABEL_ES[v] || v;
   return (
-    <span className={`inline-flex items-center gap-1 font-semibold ${cls}`} data-testid={`verdict-${v}`}>
-      <Icon size={16} /> {v}
+    <span className={`inline-flex items-center gap-1.5 font-semibold ${cls}`} data-testid={`verdict-${v}`}>
+      <Icon size={16} aria-hidden="true" /> {labelEs}
+      {labelEs !== v && <span className="text-xs font-mono text-zinc-400">({v})</span>}
     </span>
   );
 };
@@ -166,29 +371,33 @@ export default function WorkerConsole() {
         </div>
       </header>
 
-      <nav className="flex flex-wrap gap-2 mb-6 border-b border-zinc-800 pb-3">
+      <nav aria-label="Secciones de Universal Worker Console" className="flex flex-wrap gap-2 mb-6 border-b border-zinc-800 pb-3">
         {TABS.map(([id, label, Icon]) => (
           <button
+            type="button"
             key={id}
             onClick={() => setTab(id)}
+            aria-current={tab === id ? "page" : undefined}
             data-testid={`wc-tab-${id}`}
             className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm transition-colors ${
               tab === id ? "bg-emerald-600 text-white" : "bg-zinc-900 text-zinc-300 hover:bg-zinc-800"
             }`}
           >
-            <Icon size={15} /> {label}
+            <Icon size={15} aria-hidden="true" /> {label}
           </button>
         ))}
       </nav>
 
-      {tab === "dashboard" && <DashboardTab onSelectStage={() => setTab("jobs")} />}
-      {tab === "jobs" && <JobsSqlTab onOpenLifecycle={openLifecycle} />}
-      {tab === "incidents" && <IncidentsTab onOpenLifecycle={openLifecycle} />}
-      {tab === "capabilities" && <CapabilitiesTab />}
-      {tab === "lifecycle" && <LifecycleTab initialJobId={selectedJobId} />}
-      {tab === "result" && <ResultTab />}
-      {tab === "audit" && <AuditTab />}
-      {tab === "tablajerias" && <TablajeriasTab />}
+      <main aria-label="Contenido de Universal Worker Console">
+        {tab === "dashboard" && <DashboardTab onSelectStage={() => setTab("jobs")} />}
+        {tab === "jobs" && <JobsSqlTab onOpenLifecycle={openLifecycle} />}
+        {tab === "incidents" && <IncidentsTab onOpenLifecycle={openLifecycle} />}
+        {tab === "capabilities" && <CapabilitiesTab />}
+        {tab === "lifecycle" && <LifecycleTab initialJobId={selectedJobId} />}
+        {tab === "result" && <ResultTab />}
+        {tab === "audit" && <AuditTab />}
+        {tab === "tablajerias" && <TablajeriasTab />}
+      </main>
     </div>
   );
 }
@@ -222,15 +431,20 @@ function KpiCard({ label, value, sub, accent = "text-zinc-100", testid }) {
 
 function DashboardTab({ onSelectStage }) {
   const [data, setData] = useState(null);
+  const [operatorOverview, setOperatorOverview] = useState(null);
   const [err, setErr] = useState(null);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(() => {
     setLoading(true);
     setErr(null);
-    apiGet("/dashboard")
-      .then((res) => {
-        setData(res);
+    Promise.all([
+      apiGet("/dashboard"),
+      apiGet("/operator-overview").catch(() => null),
+    ])
+      .then(([dashRes, opRes]) => {
+        setData(dashRes);
+        setOperatorOverview(opRes);
         setLoading(false);
       })
       .catch((e) => {
@@ -257,6 +471,15 @@ function DashboardTab({ onSelectStage }) {
   const incidents = sql.incidents || {};
   const caps = sql.capabilities || {};
   const rt = data?.runtime || {};
+  const pendingAuths = operatorOverview?.pending_authorizations || [];
+  const stopStatus = operatorOverview?.operational_stop_status || null;
+  const lessonsBreakdown = operatorOverview?.knowledge_lessons_breakdown || null;
+  const stageGuide = operatorOverview?.integration_vs_certification_guide_es || DEFAULT_STAGE_GUIDE_ES;
+  const stopBadge = stopStatus?.mirror_stop_active
+    ? { cls: "bg-red-600/25 text-red-200 border-red-600/60", text: "Parada de emergencia activa" }
+    : stopStatus?.sync_pause_active
+    ? { cls: "bg-amber-600/25 text-amber-200 border-amber-600/60", text: "Sincronización en pausa" }
+    : { cls: "bg-emerald-600/20 text-emerald-300 border-emerald-600/50", text: "Operación normal (solo lectura)" };
 
   return (
     <div className="space-y-5" data-testid="wc-dashboard">
@@ -266,13 +489,131 @@ function DashboardTab({ onSelectStage }) {
           <span>{data?.generated_at_utc || "—"}</span>
         </div>
         <button
+          type="button"
           onClick={load}
+          aria-label="Actualizar resumen de la consola"
           data-testid="wc-dashboard-refresh"
           className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-xs text-zinc-200 hover:bg-zinc-800"
         >
-          <RefreshCw size={13} /> Actualizar
+          <RefreshCw size={13} aria-hidden="true" /> Actualizar
         </button>
       </div>
+
+      <section aria-labelledby="wc-operator-guide-heading" data-testid="wc-operator-overview">
+        <Panel testid="wc-operator-overview-panel">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 id="wc-operator-guide-heading" className="text-base font-semibold text-zinc-100 flex items-center gap-2">
+                <KeyRound size={17} className="text-emerald-400" aria-hidden="true" />
+                Guía del Operador: Autorizaciones Pendientes y Control de Parada
+              </h2>
+              <p className="text-xs text-zinc-400 mt-0.5">
+                Vista en lenguaje claro para consultar autorizaciones pendientes, entender etapas y verificar la parada operativa.
+              </p>
+            </div>
+            <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border ${stopBadge.cls}`}>
+              <PauseCircle size={13} aria-hidden="true" />
+              {stopBadge.text}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div className="bg-zinc-950/70 border border-zinc-800 rounded-lg p-3.5 space-y-2.5" data-testid="wc-pending-authorizations">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-300">
+                  Autorizaciones Humanas Pendientes
+                </h3>
+                <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-zinc-800 text-zinc-200">
+                  {pendingAuths.length}
+                </span>
+              </div>
+              {pendingAuths.length === 0 ? (
+                <p className="text-xs text-zinc-400 leading-relaxed">
+                  Sin autorizaciones pendientes en este momento. Cuando una operación requiera tu aprobación, aparecerá aquí con su enlace directo.
+                </p>
+              ) : (
+                <ul className="space-y-2">
+                  {pendingAuths.map((item) => (
+                    <li
+                      key={item.consent_request_id}
+                      className="bg-zinc-900 border border-amber-700/50 rounded-md p-2.5 text-xs space-y-1.5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-1">
+                        <span className="font-semibold text-amber-300">{item.domain || "DOMINIO"}</span>
+                        <span className="font-mono text-[11px] text-zinc-400">{item.gate_id || item.consent_request_id}</span>
+                      </div>
+                      <p className="text-zinc-200 leading-snug">{item.objective}</p>
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <span className="text-[11px] text-zinc-400">Vence: {item.expires_at_utc}</span>
+                        <a
+                          href={item.approval_path}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`Revisar y autorizar solicitud ${item.consent_request_id}`}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs"
+                        >
+                          Revisar y autorizar <ExternalLink size={12} aria-hidden="true" />
+                        </a>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div className="bg-zinc-950/70 border border-zinc-800 rounded-lg p-3.5 space-y-2.5" data-testid="wc-integration-vs-certification">
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-300">
+                Integrado vs Certificado vs Activo en Preview
+              </h3>
+              <p className="text-xs text-zinc-400 leading-relaxed">{stageGuide.summary_es}</p>
+              <ul className="space-y-2 text-xs">
+                {(stageGuide.stages || DEFAULT_STAGE_GUIDE_ES.stages).map((st) => (
+                  <li key={st.code} className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <StageBadge stage={st.code} />
+                      <span className="font-medium text-zinc-200">{st.label_es}</span>
+                    </div>
+                    <p className="text-zinc-400 leading-snug">{st.description_es}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="bg-zinc-950/70 border border-zinc-800 rounded-lg p-3.5 space-y-2.5" data-testid="wc-operational-stop-status">
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-300">
+                Control de Parada Operativa
+              </h3>
+              <p className="text-xs text-zinc-300 leading-relaxed">
+                {stopStatus?.human_guidance_es ||
+                  "Esta consola funciona en modo solo lectura (Fase 1). Si necesitas suspender el Worker o la sincronización, solicita activar la bandera de parada operativa. Producción nunca se modifica automáticamente."}
+              </p>
+              <dl className="space-y-1 pt-1">
+                <Row
+                  k="Parada de emergencia"
+                  v={stopStatus?.mirror_stop_active ? "Activa (detenido)" : "Disponible (inactiva)"}
+                  warn={Boolean(stopStatus?.mirror_stop_active)}
+                />
+                <Row
+                  k="Pausa de sincronización"
+                  v={stopStatus?.sync_pause_active ? "Activa (en pausa)" : "Inactiva"}
+                  warn={Boolean(stopStatus?.sync_pause_active)}
+                />
+                <Row
+                  k="Producción protegida"
+                  v={jobs.production_touched ? "Revisar alerta" : "Sí (0 cambios)"}
+                  warn={Boolean(jobs.production_touched)}
+                />
+                {lessonsBreakdown && (
+                  <Row
+                    k="Lecciones verificadas"
+                    v={`${lessonsBreakdown.builtin_canonical_lessons_count} base · ${lessonsBreakdown.verified_dynamic_lessons_count} dinámicas`}
+                  />
+                )}
+              </dl>
+            </div>
+          </div>
+        </Panel>
+      </section>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3" data-testid="wc-sql-kpis">
         <KpiCard label="Total Trabajos SQL" value={jobs.total ?? 0} sub="dbo.Sys_Worker_Jobs" testid="wc-kpi-total-jobs" />
@@ -428,89 +769,125 @@ function JobsSqlTab({ onOpenLifecycle }) {
   return (
     <div className="space-y-4" data-testid="wc-jobs-sql">
       <Panel testid="wc-jobs-filters">
-        <form onSubmit={applySearch} className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-3 text-sm">
-          <input
-            value={filters.q}
-            onChange={(e) => setFilters({ ...filters, q: e.target.value })}
-            placeholder="Buscar JobID / objetivo / capacidad"
-            data-testid="wc-filter-q"
-            className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 outline-none focus:border-emerald-500"
-          />
-          <input
-            value={filters.source_job_id}
-            onChange={(e) => setFilters({ ...filters, source_job_id: e.target.value })}
-            placeholder="source_job_id"
-            data-testid="wc-filter-source-job"
-            className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 outline-none focus:border-emerald-500"
-          />
-          <input
-            value={filters.bounded_context}
-            onChange={(e) => setFilters({ ...filters, bounded_context: e.target.value })}
-            placeholder="Dominio (BoundedContext)"
-            data-testid="wc-filter-domain"
-            className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 outline-none focus:border-emerald-500"
-          />
-          <select
-            value={filters.lifecycle_stage}
-            onChange={(e) => setFilters({ ...filters, lifecycle_stage: e.target.value })}
-            data-testid="wc-filter-stage"
-            className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 outline-none focus:border-emerald-500"
-          >
-            {LIFECYCLE_FILTER_OPTIONS.map((opt) => (
-              <option key={opt || "ALL"} value={opt}>
-                {opt ? `Etapa: ${opt}` : "Todas las etapas"}
-              </option>
-            ))}
-          </select>
-          <select
-            value={filters.operational_validation_status}
-            onChange={(e) => setFilters({ ...filters, operational_validation_status: e.target.value })}
-            data-testid="wc-filter-preview"
-            className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 outline-none focus:border-emerald-500"
-          >
-            <option value="">Preview: Todos</option>
-            <option value="VALIDATED_IN_PREVIEW">VALIDATED_IN_PREVIEW</option>
-            <option value="PENDING_PREVIEW_VALIDATION">PENDING_PREVIEW_VALIDATION</option>
-            <option value="NOT_APPLICABLE">NOT_APPLICABLE</option>
-          </select>
+        <form onSubmit={applySearch} className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-3 text-sm" aria-label="Filtros de trabajos SQL">
+          <div>
+            <label htmlFor="wc-filter-q" className="sr-only">Buscar por identificador, objetivo o capacidad</label>
+            <input
+              id="wc-filter-q"
+              value={filters.q}
+              onChange={(e) => setFilters({ ...filters, q: e.target.value })}
+              placeholder="Buscar JobID / objetivo / capacidad"
+              data-testid="wc-filter-q"
+              className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 outline-none focus:border-emerald-500"
+            />
+          </div>
+          <div>
+            <label htmlFor="wc-filter-source-job" className="sr-only">Trabajo de origen</label>
+            <input
+              id="wc-filter-source-job"
+              value={filters.source_job_id}
+              onChange={(e) => setFilters({ ...filters, source_job_id: e.target.value })}
+              placeholder="source_job_id"
+              data-testid="wc-filter-source-job"
+              className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 outline-none focus:border-emerald-500"
+            />
+          </div>
+          <div>
+            <label htmlFor="wc-filter-domain" className="sr-only">Dominio operativo</label>
+            <input
+              id="wc-filter-domain"
+              value={filters.bounded_context}
+              onChange={(e) => setFilters({ ...filters, bounded_context: e.target.value })}
+              placeholder="Dominio (BoundedContext)"
+              data-testid="wc-filter-domain"
+              className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 outline-none focus:border-emerald-500"
+            />
+          </div>
+          <div>
+            <label htmlFor="wc-filter-stage" className="sr-only">Etapa del ciclo de vida</label>
+            <select
+              id="wc-filter-stage"
+              value={filters.lifecycle_stage}
+              onChange={(e) => setFilters({ ...filters, lifecycle_stage: e.target.value })}
+              data-testid="wc-filter-stage"
+              className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 outline-none focus:border-emerald-500"
+            >
+              {LIFECYCLE_FILTER_OPTIONS.map((opt) => (
+                <option key={opt || "ALL"} value={opt}>
+                  {opt ? `Etapa: ${opt}` : "Todas las etapas"}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="wc-filter-preview" className="sr-only">Validación en Preview</label>
+            <select
+              id="wc-filter-preview"
+              value={filters.operational_validation_status}
+              onChange={(e) => setFilters({ ...filters, operational_validation_status: e.target.value })}
+              data-testid="wc-filter-preview"
+              className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 outline-none focus:border-emerald-500"
+            >
+              <option value="">Preview: Todos</option>
+              <option value="VALIDATED_IN_PREVIEW">VALIDATED_IN_PREVIEW</option>
+              <option value="PENDING_PREVIEW_VALIDATION">PENDING_PREVIEW_VALIDATION</option>
+              <option value="NOT_APPLICABLE">NOT_APPLICABLE</option>
+            </select>
+          </div>
 
-          <input
-            value={filters.project_id}
-            onChange={(e) => setFilters({ ...filters, project_id: e.target.value })}
-            placeholder="Proyecto (ProjectID)"
-            data-testid="wc-filter-project"
-            className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 outline-none focus:border-emerald-500"
-          />
-          <input
-            type="date"
-            value={filters.date_from}
-            onChange={(e) => setFilters({ ...filters, date_from: e.target.value })}
-            data-testid="wc-filter-date-from"
-            className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 outline-none focus:border-emerald-500"
-          />
-          <input
-            type="date"
-            value={filters.date_to}
-            onChange={(e) => setFilters({ ...filters, date_to: e.target.value })}
-            data-testid="wc-filter-date-to"
-            className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 outline-none focus:border-emerald-500"
-          />
-          <select
-            value={filters.has_blockers}
-            onChange={(e) => setFilters({ ...filters, has_blockers: e.target.value })}
-            data-testid="wc-filter-blockers"
-            className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 outline-none focus:border-emerald-500"
-          >
-            <option value="">Bloqueos: Todos</option>
-            <option value="true">Solo con bloqueos</option>
-            <option value="false">Sin bloqueos</option>
-          </select>
+          <div>
+            <label htmlFor="wc-filter-project" className="sr-only">Proyecto</label>
+            <input
+              id="wc-filter-project"
+              value={filters.project_id}
+              onChange={(e) => setFilters({ ...filters, project_id: e.target.value })}
+              placeholder="Proyecto (ProjectID)"
+              data-testid="wc-filter-project"
+              className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 outline-none focus:border-emerald-500"
+            />
+          </div>
+          <div>
+            <label htmlFor="wc-filter-date-from" className="sr-only">Fecha inicial</label>
+            <input
+              id="wc-filter-date-from"
+              type="date"
+              value={filters.date_from}
+              onChange={(e) => setFilters({ ...filters, date_from: e.target.value })}
+              data-testid="wc-filter-date-from"
+              className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 outline-none focus:border-emerald-500"
+            />
+          </div>
+          <div>
+            <label htmlFor="wc-filter-date-to" className="sr-only">Fecha final</label>
+            <input
+              id="wc-filter-date-to"
+              type="date"
+              value={filters.date_to}
+              onChange={(e) => setFilters({ ...filters, date_to: e.target.value })}
+              data-testid="wc-filter-date-to"
+              className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 outline-none focus:border-emerald-500"
+            />
+          </div>
+          <div>
+            <label htmlFor="wc-filter-blockers" className="sr-only">Filtro de bloqueos</label>
+            <select
+              id="wc-filter-blockers"
+              value={filters.has_blockers}
+              onChange={(e) => setFilters({ ...filters, has_blockers: e.target.value })}
+              data-testid="wc-filter-blockers"
+              className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 outline-none focus:border-emerald-500"
+            >
+              <option value="">Bloqueos: Todos</option>
+              <option value="true">Solo con bloqueos</option>
+              <option value="false">Sin bloqueos</option>
+            </select>
+          </div>
           <button
             type="submit"
             data-testid="wc-filter-submit"
             className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 rounded-lg font-medium text-white"
           >
-            <Search size={15} /> Filtrar SQL
+            <Search size={15} aria-hidden="true" /> Filtrar SQL
           </button>
         </form>
       </Panel>
@@ -637,6 +1014,20 @@ function JobsSqlTab({ onOpenLifecycle }) {
                 {detail.sql_job && <StageBadge stage={detail.sql_job.lifecycle_stage} />}
               </div>
 
+              <div className="bg-zinc-950/80 border border-zinc-800 rounded-lg p-3.5" data-testid="wc-job-plain-summary">
+                <div className="text-xs font-semibold text-emerald-300 mb-1">Resumen en lenguaje claro</div>
+                <p className="text-sm text-zinc-200 leading-relaxed">
+                  {buildPlainSummaryEs({
+                    summaryEs: detail.canonical_result?.summary_es,
+                    stage: detail.sql_job?.lifecycle_stage || detail.canonical_result?.lifecycle_stage,
+                    verdict: detail.canonical_result?.verdict,
+                    objective: detail.sql_job?.objective,
+                    blockersCount: (detail.sql_job?.blockers || detail.canonical_result?.blockers || []).length,
+                    productionTouched: Boolean(detail.sql_job?.production_touched || detail.canonical_result?.production_touched),
+                  })}
+                </p>
+              </div>
+
               {detail.sql_job && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8">
                   <Row k="certification_status" v={detail.sql_job.certification_status} />
@@ -650,15 +1041,16 @@ function JobsSqlTab({ onOpenLifecycle }) {
                 </div>
               )}
 
-              {detail.sql_job?.blockers?.length > 0 && (
-                <div className="bg-red-950/40 border border-red-800/60 rounded-lg p-3">
-                  <div className="text-xs font-semibold text-red-300 mb-1">Bloqueos concretos</div>
-                  <ul className="list-disc list-inside text-xs text-red-200 space-y-1">
-                    {detail.sql_job.blockers.map((b, idx) => (
-                      <li key={idx}>{b}</li>
-                    ))}
-                  </ul>
-                </div>
+              {(detail.sql_job?.blockers?.length > 0 || detail.canonical_result?.blockers?.length > 0) && (
+                <BlockerExplanationList
+                  blockers={detail.sql_job?.blockers?.length > 0 ? detail.sql_job.blockers : detail.canonical_result?.blockers}
+                  blockersExplained={
+                    detail.sql_job?.blockers_explained?.length > 0
+                      ? detail.sql_job.blockers_explained
+                      : detail.canonical_result?.blockers_explained
+                  }
+                  testid="wc-job-detail-blockers"
+                />
               )}
 
               {detail.sql_job?.evidence_breakdown && (
@@ -674,6 +1066,15 @@ function JobsSqlTab({ onOpenLifecycle }) {
                   </div>
                 </div>
               )}
+
+              <details className="bg-zinc-950/60 border border-zinc-800 rounded-lg p-3" data-testid="wc-job-detail-json-details">
+                <summary className="cursor-pointer text-xs font-medium text-zinc-400 hover:text-zinc-200">
+                  Ver detalle técnico (JSON)
+                </summary>
+                <pre className="mt-2 bg-zinc-950 rounded-lg p-3 text-xs overflow-auto max-h-72 text-zinc-400">
+                  {JSON.stringify(detail, null, 2)}
+                </pre>
+              </details>
             </div>
           )}
         </Panel>
@@ -891,7 +1292,9 @@ function LifecycleTab({ initialJobId = "" }) {
   return (
     <div className="space-y-4">
       <div className="flex gap-2">
+        <label htmlFor="wc-lifecycle-job-id" className="sr-only">Identificador del trabajo a consultar</label>
         <input
+          id="wc-lifecycle-job-id"
           value={jid}
           onChange={(e) => setJid(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && search()}
@@ -899,7 +1302,13 @@ function LifecycleTab({ initialJobId = "" }) {
           data-testid="wc-lifecycle-input"
           className="flex-1 bg-zinc-900 border border-zinc-700 rounded-lg px-4 py-2 text-sm outline-none focus:border-emerald-500"
         />
-        <button onClick={() => search()} data-testid="wc-lifecycle-search" className="px-5 py-2 bg-emerald-600 rounded-lg text-sm font-medium">
+        <button
+          type="button"
+          onClick={() => search()}
+          aria-label="Buscar traza del trabajo"
+          data-testid="wc-lifecycle-search"
+          className="px-5 py-2 bg-emerald-600 rounded-lg text-sm font-medium"
+        >
           Buscar
         </button>
       </div>
@@ -922,6 +1331,19 @@ function LifecycleTab({ initialJobId = "" }) {
               </span>
             ))}
           </div>
+          <div className="bg-zinc-950/80 border border-zinc-800 rounded-lg p-3.5 mb-4" data-testid="wc-lifecycle-summary">
+            <div className="text-xs font-semibold text-emerald-300 mb-1">Resumen en lenguaje claro</div>
+            <p className="text-sm text-zinc-200 leading-relaxed">
+              {buildPlainSummaryEs({
+                summaryEs: interp?.summary_es,
+                stage: interp?.lifecycle_stage || data.sql_job?.lifecycle_stage,
+                verdict: interp?.verdict,
+                objective: data.sql_job?.objective || data.job?.objective,
+                blockersCount: (interp?.blockers || data.sql_job?.blockers || []).length,
+                productionTouched: Boolean(interp?.production_touched || data.sql_job?.production_touched),
+              })}
+            </p>
+          </div>
           {data.sql_job && (
             <div className="mb-4">
               <div className="flex items-center justify-between mb-2">
@@ -935,20 +1357,31 @@ function LifecycleTab({ initialJobId = "" }) {
             </div>
           )}
           {interp && (
-            <div className="mb-4 text-sm space-y-1">
-              <div className="flex items-center gap-3">
+            <div className="mb-4 text-sm space-y-2">
+              <div className="flex flex-wrap items-center gap-3">
                 <span>Veredicto:</span> <Verdict v={interp.verdict} />
                 {interp.lifecycle_stage && <StageBadge stage={interp.lifecycle_stage} />}
               </div>
               <Row k="certification" v={interp.certification} />
               <Row k="quality_gate" v={interp.quality_gate} />
               <Row k="production_touched" v={String(interp.production_touched)} warn={Boolean(interp.production_touched)} />
-              <Row k="blockers" v={(interp.blockers || []).join(", ") || "—"} />
+              {(interp.blockers || []).length > 0 && (
+                <BlockerExplanationList
+                  blockers={interp.blockers}
+                  blockersExplained={interp.blockers_explained}
+                  testid="wc-lifecycle-blockers"
+                />
+              )}
             </div>
           )}
-          <pre className="bg-zinc-950 rounded-lg p-3 text-xs overflow-auto max-h-80 text-zinc-400" data-testid="wc-lifecycle-json">
-            {JSON.stringify(data.job || data.sql_job || {}, null, 2)}
-          </pre>
+          <details className="bg-zinc-950/60 border border-zinc-800 rounded-lg p-3">
+            <summary className="cursor-pointer text-xs font-medium text-zinc-400 hover:text-zinc-200">
+              Ver detalle técnico (JSON)
+            </summary>
+            <pre className="mt-2 bg-zinc-950 rounded-lg p-3 text-xs overflow-auto max-h-80 text-zinc-400" data-testid="wc-lifecycle-json">
+              {JSON.stringify(data.job || data.sql_job || {}, null, 2)}
+            </pre>
+          </details>
         </Panel>
       )}
     </div>
@@ -970,7 +1403,9 @@ function ResultTab() {
   return (
     <div className="space-y-4">
       <div className="flex gap-2">
+        <label htmlFor="wc-result-job-id" className="sr-only">Identificador del trabajo para interpretar resultado</label>
         <input
+          id="wc-result-job-id"
           value={jid}
           onChange={(e) => setJid(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && search()}
@@ -978,7 +1413,13 @@ function ResultTab() {
           data-testid="wc-result-input"
           className="flex-1 bg-zinc-900 border border-zinc-700 rounded-lg px-4 py-2 text-sm outline-none focus:border-emerald-500"
         />
-        <button onClick={search} data-testid="wc-result-search" className="px-5 py-2 bg-emerald-600 rounded-lg text-sm font-medium">
+        <button
+          type="button"
+          onClick={search}
+          aria-label="Interpretar resultado del trabajo"
+          data-testid="wc-result-search"
+          className="px-5 py-2 bg-emerald-600 rounded-lg text-sm font-medium"
+        >
           Interpretar
         </button>
       </div>
@@ -989,17 +1430,48 @@ function ResultTab() {
             Encontrado en: <span className="text-emerald-400 font-mono">{data.found_in || "—"}</span>
           </div>
           {data.interpretation ? (
-            <div className="text-sm space-y-1">
-              <div className="flex items-center gap-3 mb-2">
+            <div className="text-sm space-y-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <span>Veredicto:</span> <Verdict v={data.interpretation.verdict} />
                 {data.interpretation.lifecycle_stage && <StageBadge stage={data.interpretation.lifecycle_stage} />}
               </div>
-              <Row k="certification" v={data.interpretation.certification} />
-              <Row k="quality_gate" v={data.interpretation.quality_gate} />
-              <Row k="operational_validation_status" v={data.interpretation.operational_validation_status} />
-              <Row k="production_touched" v={String(data.interpretation.production_touched)} warn={Boolean(data.interpretation.production_touched)} />
-              <Row k="files_changed_count" v={data.interpretation.files_changed_count} />
-              <Row k="blockers" v={(data.interpretation.blockers || []).join(", ") || "—"} />
+              <div className="bg-zinc-950/80 border border-zinc-800 rounded-lg p-3.5" data-testid="wc-result-plain-summary">
+                <div className="text-xs font-semibold text-emerald-300 mb-1">Resumen en lenguaje claro</div>
+                <p className="text-sm text-zinc-200 leading-relaxed">
+                  {buildPlainSummaryEs({
+                    summaryEs: data.interpretation.summary_es,
+                    stage: data.interpretation.lifecycle_stage,
+                    verdict: data.interpretation.verdict,
+                    objective: data.raw?.objective,
+                    blockersCount: (data.interpretation.blockers || []).length,
+                    productionTouched: Boolean(data.interpretation.production_touched),
+                  })}
+                </p>
+              </div>
+              <div className="space-y-1">
+                <Row k="certification" v={data.interpretation.certification} />
+                <Row k="quality_gate" v={data.interpretation.quality_gate} />
+                <Row k="operational_validation_status" v={data.interpretation.operational_validation_status} />
+                <Row k="production_touched" v={String(data.interpretation.production_touched)} warn={Boolean(data.interpretation.production_touched)} />
+                <Row k="files_changed_count" v={data.interpretation.files_changed_count} />
+              </div>
+              {(data.interpretation.blockers || []).length > 0 && (
+                <BlockerExplanationList
+                  blockers={data.interpretation.blockers}
+                  blockersExplained={data.interpretation.blockers_explained}
+                  testid="wc-result-blockers"
+                />
+              )}
+              {data.raw && (
+                <details className="bg-zinc-950/60 border border-zinc-800 rounded-lg p-3" data-testid="wc-result-json-details">
+                  <summary className="cursor-pointer text-xs font-medium text-zinc-400 hover:text-zinc-200">
+                    Ver detalle técnico (JSON)
+                  </summary>
+                  <pre className="mt-2 bg-zinc-950 rounded-lg p-3 text-xs overflow-auto max-h-80 text-zinc-400">
+                    {JSON.stringify(data.raw, null, 2)}
+                  </pre>
+                </details>
+              )}
             </div>
           ) : (
             <p className="text-zinc-500 text-sm">Sin resultado interpretable.</p>
@@ -1106,9 +1578,14 @@ function AuditTab() {
       {Object.keys(logs).map((name) => (
         <Panel key={name} testid={`wc-audit-${name}`}>
           <h3 className="font-mono text-xs text-emerald-400 mb-2">{name}</h3>
-          <pre className="bg-zinc-950 rounded-lg p-3 text-xs overflow-auto max-h-64 text-zinc-400">
-            {Array.isArray(logs[name]) ? (logs[name] || []).join("\n") || "(vacío)" : JSON.stringify(logs[name], null, 2)}
-          </pre>
+          <details>
+            <summary className="cursor-pointer text-xs text-zinc-400 hover:text-zinc-200">
+              Ver detalle técnico ({name})
+            </summary>
+            <pre className="mt-2 bg-zinc-950 rounded-lg p-3 text-xs overflow-auto max-h-64 text-zinc-400">
+              {Array.isArray(logs[name]) ? (logs[name] || []).join("\n") || "(vacío)" : JSON.stringify(logs[name], null, 2)}
+            </pre>
+          </details>
         </Panel>
       ))}
     </div>

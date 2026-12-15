@@ -99,6 +99,8 @@ const CentroControl = () => {
     metricas,
     historial,
     matrizResolucion,
+    workerSalud,
+    workerHandoffs,
     handleRefresh,
     loadAllData,
     addAlerta,
@@ -314,6 +316,45 @@ const CentroControl = () => {
   // Cambios recientes se derivan de la bitácora SQL ya cargada.
   const cambiosRecientes = bitacora.filter(b => ['deploy', 'cambio_codigo', 'hotfix', 'config'].includes(b.tipo));
 
+  // Resumen en lenguaje claro del Universal Worker V4 (solo lectura, fallback seguro)
+  const workerResumenFallback = estadoGeneral?.componentes?.worker_autonomo || {};
+  const workerOverallStatus = workerSalud?.overall_status || workerResumenFallback.overall_status || 'UNAVAILABLE';
+  const workerStatusMeta = useMemo(() => {
+    const normalized = String(workerOverallStatus || '').toUpperCase();
+    if (normalized === 'HEALTHY') {
+      return {
+        label: 'Operando con normalidad',
+        badgeClass: 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300',
+      };
+    }
+    if (normalized === 'ATTENTION_REQUIRED') {
+      return {
+        label: 'Requiere atención',
+        badgeClass: 'border-amber-500/50 bg-amber-500/15 text-amber-300',
+      };
+    }
+    if (normalized === 'DEGRADED') {
+      return {
+        label: 'Degradado · Revisión necesaria',
+        badgeClass: 'border-red-500/50 bg-red-500/15 text-red-300',
+      };
+    }
+    return {
+      label: 'Sin telemetría disponible',
+      badgeClass: 'border-zinc-600 bg-zinc-800/70 text-zinc-300',
+    };
+  }, [workerOverallStatus]);
+  const workerHandoffsCounts = workerHandoffs?.counts || workerSalud?.cross_domain_handoffs?.counts || {};
+  const workerPendingDrafts = workerSalud?.lifecycle?.persistent_drafts ?? workerResumenFallback.persistent_drafts ?? 0;
+  const workerCorruptDrafts = workerSalud?.lifecycle?.corrupt_drafts ?? 0;
+  const workerMcpIncidents = workerSalud?.mcp_connector?.total_recent_incidents ?? workerResumenFallback.mcp_recent_incidents ?? 0;
+  const workerActiveHandoffs = workerHandoffsCounts.active ?? workerResumenFallback.handoffs_active ?? 0;
+  const workerHumanInterventions =
+    workerHandoffsCounts.human_intervention_required ?? workerResumenFallback.handoffs_human_intervention_required ?? 0;
+  const workerCurrentJob = workerSalud?.runtime?.current_job_id || null;
+  const workerRuntimeAlive = Boolean(workerSalud?.runtime?.pid_alive);
+  const workerProductionTouched = Boolean(workerSalud?.production_touched || workerHandoffs?.production_touched);
+
   // ============================================================================
   // RENDER - LOADING
   // ============================================================================
@@ -490,6 +531,106 @@ const CentroControl = () => {
                 <CategoriaSemaforo nombre="Conexiones" status={fuentesOnline > 0 ? 'healthy' : 'critical'} />
                 <CategoriaSemaforo nombre="Jobs" status={jobs?.scheduler_status === 'running' ? 'healthy' : 'degraded'} />
                 <CategoriaSemaforo nombre="Blindaje" status="healthy" />
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Universal Worker V4 — Estado, Bloqueos y Autorizaciones (ML-06, solo lectura) */}
+          <Card className="bg-zinc-900/50 border-zinc-800" data-testid="cc-worker-v4-card">
+            <CardHeader className="pb-3">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                  <CardTitle className="text-sm sm:text-base flex items-center gap-2 text-zinc-100">
+                    <Shield className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+                    Universal Worker V4 — Estado, Bloqueos y Autorizaciones
+                  </CardTitle>
+                  <CardDescription className="text-xs text-zinc-400 mt-1">
+                    Resumen en lenguaje claro para supervisar el trabajo autónomo, bloqueos pendientes y acceso a autorizaciones humanas.
+                  </CardDescription>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="outline" className={workerStatusMeta.badgeClass} data-testid="cc-worker-v4-status">
+                    {workerStatusMeta.label}
+                  </Badge>
+                  <a
+                    href="/worker-console"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigate('/worker-console');
+                    }}
+                    aria-label="Abrir Universal Worker Console para consultar trabajos, bloqueos y autorizaciones"
+                    data-testid="cc-open-worker-console-link"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium transition-colors"
+                  >
+                    Abrir Worker Console
+                    <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                  </a>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="p-3 rounded-lg bg-zinc-950/70 border border-zinc-800">
+                  <p className="text-xs text-zinc-400">Salud y ejecución activa</p>
+                  <p className="text-sm font-semibold text-zinc-100 mt-1">
+                    {workerRuntimeAlive ? 'Worker activo' : 'En espera / sin pulso'}
+                  </p>
+                  <p className="text-xs text-zinc-400 mt-1 truncate" title={workerCurrentJob || 'Sin trabajo en ejecución'}>
+                    {workerCurrentJob ? `Trabajo: ${workerCurrentJob}` : 'Sin trabajo en ejecución'}
+                  </p>
+                </div>
+
+                <div className="p-3 rounded-lg bg-zinc-950/70 border border-zinc-800">
+                  <p className="text-xs text-zinc-400">Bloqueos y borradores</p>
+                  <p className={`text-sm font-semibold mt-1 ${workerPendingDrafts > 0 || workerCorruptDrafts > 0 ? 'text-amber-300' : 'text-emerald-300'}`}>
+                    {workerPendingDrafts} pendientes · {workerCorruptDrafts} corruptos
+                  </p>
+                  <p className="text-xs text-zinc-400 mt-1">
+                    Incidentes conector MCP: {workerMcpIncidents}
+                  </p>
+                </div>
+
+                <div className="p-3 rounded-lg bg-zinc-950/70 border border-zinc-800">
+                  <p className="text-xs text-zinc-400">Entregas y bloqueos humanos</p>
+                  <p className={`text-sm font-semibold mt-1 ${workerHumanInterventions > 0 ? 'text-amber-300' : 'text-zinc-100'}`}>
+                    {workerHumanInterventions > 0
+                      ? `${workerHumanInterventions} requieren revisión humana`
+                      : 'Sin bloqueos humanos pendientes'}
+                  </p>
+                  <p className="text-xs text-zinc-400 mt-1">
+                    Entregas activas entre dominios: {workerActiveHandoffs}
+                  </p>
+                </div>
+
+                <div className="p-3 rounded-lg bg-zinc-950/70 border border-zinc-800">
+                  <p className="text-xs text-zinc-400">Parada de emergencia y Producción</p>
+                  <p className="text-sm font-semibold text-emerald-300 mt-1">
+                    Parada segura disponible
+                  </p>
+                  <p className={`text-xs mt-1 ${workerProductionTouched ? 'text-red-400 font-semibold' : 'text-zinc-400'}`}>
+                    {workerProductionTouched ? 'Alerta: revisar impacto en Producción' : 'Producción protegida (0 cambios)'}
+                  </p>
+                </div>
+              </div>
+
+              {workerHumanInterventions > 0 && (
+                <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/40 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
+                  <div className="flex items-start gap-2 text-amber-200">
+                    <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>
+                      Hay <strong>{workerHumanInterventions}</strong> solicitud(es) esperando revisión o autorización humana.
+                      Abre la consola del Worker para ver el detalle en lenguaje claro y el enlace de aprobación.
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              <div className="p-3 rounded-lg bg-zinc-950/60 border border-zinc-800/80 text-xs text-zinc-400 leading-relaxed">
+                <strong className="text-zinc-200">Guía rápida de etapas:</strong>{' '}
+                <strong className="text-indigo-300">Integrado en código</strong> significa guardado en Desarrollo;{' '}
+                <strong className="text-sky-300">Certificado independientemente</strong> confirma que el auditor validó pruebas y seguridad;{' '}
+                <strong className="text-emerald-300">Activo en Preview</strong> significa comprobado en vivo en Preview.
+                Producción permanece protegida y nunca se modifica automáticamente.
               </div>
             </CardContent>
           </Card>
