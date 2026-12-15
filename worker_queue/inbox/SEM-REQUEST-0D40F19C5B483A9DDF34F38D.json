@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/comercial_v2/",
+          "backend/modules/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "RH_Calendario_Laboral",
+          "Sistema_HorariosServicioUnidad",
+          "jornada_parcial",
+          "medio_dia",
+          "horas_servicio",
+          "factor_festivo",
+          "dias_festivos_unidad",
+          "fecha_especial"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-0D40F19C5B483A9DDF34F38D",
+  "mode": "READ_ONLY",
+  "objective": "Auditar READ_ONLY el contrato canónico existente de calendario operativo por unidad: RH_Calendario_Laboral, Sistema_HorariosServicioUnidad, excepciones por fecha, cierres, jornadas parciales y factor horario. Identificar rutas, modelos, columnas y helpers actuales para corregir Presupuestos sin crear tablas ni catálogos paralelos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
