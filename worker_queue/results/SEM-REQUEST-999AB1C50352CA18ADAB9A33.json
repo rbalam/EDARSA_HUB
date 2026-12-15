@@ -1,0 +1,120 @@
+{
+  "base_sha": "44ca16c6da1185c9f231964815d42faa0175add5",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-15T04:29:20Z",
+  "execution_base_sha": "44ca16c6da1185c9f231964815d42faa0175add5",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-999AB1C50352CA18ADAB9A33",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-15T04:29:23Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "ae5e3aa0bad7b8b5df65eb0abe5780b97f6423904b78d1e6a2873a7501b0f35d",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "__file__",
+              "parents",
+              "puede_resolver_autorizacion",
+              "resolve"
+            ],
+            "path": "backend/tests/test_cxp_authorizer_visibility_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "ae5e3aa0bad7b8b5df65eb0abe5780b97f6423904b78d1e6a2873a7501b0f35d",
+            "size_bytes": 2818,
+            "symbols": [
+              "function_source",
+              "source",
+              "test_factura_dict_exposes_visibility",
+              "test_no_generic_admin_logic_inside_visibility",
+              "test_no_parallel_authorization_schema",
+              "test_visibility_is_user_specific",
+              "test_visibility_requires_open_authorization",
+              "test_visibility_uses_canonical_detail_table",
+              "test_visibility_uses_real_pending_column"
+            ],
+            "tables_referenced": [
+              "Usuario_AutorizacionesDetalle"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "f3b4ecb522a8a51893493f0f26867b4ce87130932a6124eb1f21815191f599da",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "__file__",
+              "parents",
+              "resolve"
+            ],
+            "path": "backend/tests/test_cxp_canonical_authorization_integration.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/decision-pago-masivo",
+              "/{factura_id}/decision-pago/autorizacion"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "f3b4ecb522a8a51893493f0f26867b4ce87130932a6124eb1f21815191f599da",
+            "size_bytes": 2459,
+            "symbols": [
+              "source",
+              "test_create_uses_canonical_engine",
+              "test_cxp_uses_aut_tes_pagos",
+              "test_cxp_uses_existing_polymorphic_link",
+              "test_endpoint_no_longer_calls_legacy_direct_authorization",
+              "test_legacy_helper_explicitly_deprecated",
+              "test_mark_for_payment_creates_authorization",
+              "test_no_schema_parallel_link_added",
+              "test_queue_only_after_final_authorized",
+              "test_resolve_uses_canonical_engine"
+            ],
+            "tables_referenced": [
+              "Finanzas_CxP_DecisionesPago",
+              "sp_Usuario_CrearAutorizacion",
+              "sp_Usuario_ResolverAutorizacion"
+            ]
+          }
+        ],
+        "head_sha": "44ca16c6da1185c9f231964815d42faa0175add5",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 2,
+          "scanned_files": 2,
+          "skipped_sensitive": 0
+        },
+        "truncated": true
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-15T04:29:20Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
