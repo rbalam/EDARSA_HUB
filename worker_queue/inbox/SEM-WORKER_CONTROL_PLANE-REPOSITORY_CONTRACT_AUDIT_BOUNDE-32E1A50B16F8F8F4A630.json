@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 50,
+        "paths": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "frontend/src/pages/Usuarios.js"
+        ],
+        "search_terms": [
+          "_G3_ROOTS",
+          "_DEV_CONTEXT_PATH_OWNERSHIP",
+          "_dev_validate_path",
+          "SEMANTIC_DEV_PATH_FORBIDDEN",
+          "SEC_RBAC",
+          "Usuarios"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-WORKER_CONTROL_PLANE-REPOSITORY_CONTRACT_AUDIT_BOUNDE-32E1A50B16F8F8F4A630",
+  "mode": "READ_ONLY",
+  "objective": "Auditar en modo READ_ONLY ownership y reglas de validacion de frontend/src/pages/Usuarios.js en backend/modules/worker_ingress/semantic_capabilities.py para resolver y certificar el handoff existente HO-SECRBAC-WORKERCONTROLP-40C0B0AD10B546A8 sin modificar archivos, SQL ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
