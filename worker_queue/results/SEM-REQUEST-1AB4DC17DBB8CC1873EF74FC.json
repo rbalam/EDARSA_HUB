@@ -1,0 +1,442 @@
+{
+  "base_sha": "44ca16c6da1185c9f231964815d42faa0175add5",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_SQL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-15T04:33:07Z",
+  "execution_base_sha": "44ca16c6da1185c9f231964815d42faa0175add5",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-1AB4DC17DBB8CC1873EF74FC",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-15T04:36:48Z",
+  "quality_gate": "PASS",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "sql_readonly_evidence": {
+    "checks": [
+      {
+        "connection": "readonly_sql_connection:default",
+        "evidence": [
+          {
+            "columns": [
+              "database_name",
+              "login_name",
+              "database_user",
+              "can_view_database_metadata"
+            ],
+            "name": "comercial_kpi_identity",
+            "row_count_returned": 1,
+            "rows": [
+              [
+                "EDARSAHUB",
+                "HRLectura",
+                "HRLectura",
+                1
+              ]
+            ],
+            "truncated": false
+          },
+          {
+            "columns": [
+              "schema_name",
+              "object_name",
+              "object_id",
+              "type_desc",
+              "metadata_status",
+              "can_select_object",
+              "total_rows"
+            ],
+            "name": "comercial_kpi_visibility",
+            "row_count_returned": 5,
+            "rows": [
+              [
+                "dbo",
+                "Comercial_KPIs_Diarios_v2",
+                2112062610,
+                "USER_TABLE",
+                "VISIBLE",
+                1,
+                5
+              ],
+              [
+                "dbo",
+                "Comercial_Metricas_Canonicas",
+                1880445823,
+                "USER_TABLE",
+                "VISIBLE",
+                1,
+                5
+              ],
+              [
+                "dbo",
+                "Comercial_Metricas_Sinonimos",
+                2072446507,
+                "USER_TABLE",
+                "VISIBLE",
+                1,
+                5
+              ],
+              [
+                "dbo",
+                "Comercial_Ventas_Dia_Abiertas_v2",
+                332580273,
+                "USER_TABLE",
+                "VISIBLE",
+                1,
+                5
+              ],
+              [
+                "dbo",
+                "vw_Comercial_KPIs_Diarios_v2_Runtime",
+                319392257,
+                "VIEW",
+                "VISIBLE",
+                1,
+                5
+              ]
+            ],
+            "truncated": false
+          },
+          {
+            "columns": [
+              "codigo",
+              "operacion",
+              "campo_base",
+              "numerador",
+              "denominador",
+              "version",
+              "total_rows"
+            ],
+            "name": "comercial_kpi_metric_definitions",
+            "row_count_returned": 8,
+            "rows": [
+              [
+                "cheque_promedio",
+                "ratio",
+                null,
+                "ventas_sin_propina",
+                "cheques",
+                1,
+                8
+              ],
+              [
+                "cheques",
+                "campo",
+                "cheques",
+                null,
+                null,
+                1,
+                8
+              ],
+              [
+                "cheques_por_pax",
+                "ratio",
+                null,
+                "cheques",
+                "pax",
+                1,
+                8
+              ],
+              [
+                "pax",
+                "campo",
+                "pax",
+                null,
+                null,
+                1,
+                8
+              ],
+              [
+                "propinas",
+                "campo",
+                "propinas",
+                null,
+                null,
+                1,
+                8
+              ],
+              [
+                "ticket_promedio",
+                "ratio",
+                null,
+                "ventas_sin_propina",
+                "pax",
+                1,
+                8
+              ],
+              [
+                "ventas",
+                "campo",
+                "ventas_sin_propina",
+                null,
+                null,
+                1,
+                8
+              ],
+              [
+                "ventas_brutas",
+                "campo",
+                "ventas",
+                null,
+                null,
+                1,
+                8
+              ]
+            ],
+            "truncated": false
+          },
+          {
+            "columns": [
+              "metrica_codigo",
+              "sinonimo",
+              "total_rows"
+            ],
+            "name": "comercial_kpi_metric_aliases",
+            "row_count_returned": 21,
+            "rows": [
+              [
+                "cheque_promedio",
+                "cheque_medio",
+                21
+              ],
+              [
+                "cheques",
+                "comandas",
+                21
+              ],
+              [
+                "cheques",
+                "cuentas",
+                21
+              ],
+              [
+                "cheques",
+                "tickets",
+                21
+              ],
+              [
+                "cheques",
+                "tickets_total",
+                21
+              ],
+              [
+                "cheques_por_pax",
+                "rotacion_por_comensal",
+                21
+              ],
+              [
+                "pax",
+                "comensales",
+                21
+              ],
+              [
+                "pax",
+                "pax_total",
+                21
+              ],
+              [
+                "propinas",
+                "propina",
+                21
+              ],
+              [
+                "propinas",
+                "propinas_total",
+                21
+              ],
+              [
+                "ticket_promedio",
+                "consumo_per_capita",
+                21
+              ],
+              [
+                "ticket_promedio",
+                "consumo_promedio_pax",
+                21
+              ],
+              [
+                "ticket_promedio",
+                "ticket_medio",
+                21
+              ],
+              [
+                "ticket_promedio",
+                "venta_pax",
+                21
+              ],
+              [
+                "ticket_promedio",
+                "venta_por_pax",
+                21
+              ],
+              [
+                "ventas",
+                "venta_neta",
+                21
+              ],
+              [
+                "ventas",
+                "ventas_netas",
+                21
+              ],
+              [
+                "ventas",
+                "ventas_sin_propina",
+                21
+              ],
+              [
+                "ventas_brutas",
+                "venta_total",
+                21
+              ],
+              [
+                "ventas_brutas",
+                "ventas_con_propina",
+                21
+              ],
+              [
+                "ventas_brutas",
+                "ventas_total",
+                21
+              ]
+            ],
+            "truncated": false
+          },
+          {
+            "columns": [
+              "unidad_pk",
+              "unidad_negocio_id",
+              "fecha_vigente",
+              "fecha_operacion",
+              "base_registros",
+              "runtime_registros",
+              "base_ventas",
+              "runtime_ventas",
+              "base_propinas",
+              "runtime_propinas",
+              "base_tickets",
+              "runtime_tickets",
+              "base_pax",
+              "runtime_pax",
+              "base_filas_atomos_nulos",
+              "runtime_filas_atomos_nulos",
+              "total_rows"
+            ],
+            "name": "comercial_kpi_closed_sample",
+            "row_count_returned": 5,
+            "rows": [
+              [
+                "19E076FB-C6DE-4EA5-84AB-1CAA9E86082C",
+                "130MID",
+                "2026-12-14",
+                "2026-12-13",
+                "1",
+                "1",
+                "145173.00",
+                "145173.00",
+                "17400.78",
+                "17400.78",
+                34,
+                34,
+                100,
+                100,
+                "0",
+                "0",
+                5
+              ],
+              [
+                "9BC05CED-6B2B-4A0A-AA90-CE649B78E12C",
+                "130QRO",
+                "2026-12-14",
+                "2026-12-13",
+                "1",
+                "1",
+                "90160.00",
+                "90160.00",
+                "9688.00",
+                "9688.00",
+                15,
+                15,
+                47,
+                47,
+                "0",
+                "0",
+                5
+              ],
+              [
+                "B06EE652-0370-4267-B0A8-DA6FC39B590A",
+                "CIENFUEGOS",
+                "2026-12-14",
+                "2026-12-13",
+                "1",
+                "1",
+                "103149.00",
+                "103149.00",
+                "8856.64",
+                "8856.64",
+                27,
+                27,
+                76,
+                76,
+                "0",
+                "0",
+                5
+              ],
+              [
+                "DFB86008-1B81-472A-9E50-8A0821DEC4B2",
+                "ESTELAR",
+                "2026-12-14",
+                "2026-12-13",
+                "1",
+                "1",
+                "38340.00",
+                "38340.00",
+                "3361.51",
+                "3361.51",
+                27,
+                27,
+                76,
+                76,
+                "0",
+                "0",
+                5
+              ],
+              [
+                "23CA0B76-6580-4874-BA9B-672B122CA197",
+                "ORIGEN",
+                "2026-12-14",
+                "2026-12-13",
+                "1",
+                "1",
+                "44256.08",
+                "44256.08",
+                "2904.10",
+                "2904.10",
+                18,
+                18,
+                55,
+                55,
+                "0",
+                "0",
+                5
+              ]
+            ],
+            "truncated": false
+          }
+        ],
+        "mode": "READ_ONLY_SQL",
+        "status": "PASS"
+      }
+    ]
+  },
+  "started_at_utc": "2026-12-15T04:33:05Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente auditorias SQL de solo lectura mediante la conexion canonica HRLectura, materializo todos los entregables requeridos y no modifico repositorio, base ni Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
