@@ -602,6 +602,84 @@ def _calcular_totales_variaciones(
 # HELPERS
 # =============================================================================
 
+def _resolver_unidades_desde_contexto_rbac(
+    context,
+    unidades_catalogo: List[dict],
+) -> List[str]:
+    """Mapea exclusivamente las unidades asignadas en UserAccessContext (SQL RBAC).
+
+    Reglas fail-closed sin ampliar privilegios:
+    - Si tiene_acceso_global es True, retorna los códigos activos del catálogo canónico.
+    - Si el contexto trae permisos cargados y no incluye comercial_VER ni
+      tablero_ejecutivo_VER, falla cerrado retornando [].
+    - Para usuarios con alcance restringido, sólo incluye unidades cuyo server_id
+      esté en context.servers_ids y, en servidores compartidos con sucursal_origen_id
+      (ej. MPRO 0021=130QRO vs 0023=ORIGEN), exige coincidencia explícita en
+      context.sucursales_por_server cuando existen restricciones de sucursal.
+    """
+    if context is None:
+        return []
+
+    if getattr(context, "tiene_acceso_global", False):
+        return sorted({
+            str(u.get("codigo") or "").strip().upper()
+            for u in (unidades_catalogo or [])
+            if u.get("codigo") and bool(u.get("activo", True))
+        })
+
+    permisos_norm = {
+        str(p or "").strip().lower()
+        for p in (getattr(context, "permisos", None) or [])
+        if str(p or "").strip()
+    }
+    if permisos_norm and not (
+        permisos_norm & {"comercial_ver", "tablero_ejecutivo_ver"}
+    ):
+        return []
+
+    allowed_servers = {
+        str(sid or "").strip().lower()
+        for sid in (getattr(context, "servers_ids", None) or [])
+        if str(sid or "").strip()
+    }
+    if not allowed_servers:
+        return []
+
+    sucursales_por_server_raw = getattr(context, "sucursales_por_server", None) or {}
+    sucursales_por_server = {
+        str(sid or "").strip().lower(): {
+            str(s or "").strip().upper()
+            for s in (sucs or [])
+            if str(s or "").strip()
+        }
+        for sid, sucs in sucursales_por_server_raw.items()
+    }
+
+    unidades_resueltas = []
+    for unidad in (unidades_catalogo or []):
+        if not bool(unidad.get("activo", True)):
+            continue
+        codigo = str(unidad.get("codigo") or "").strip().upper()
+        server_id = str(unidad.get("server_id") or "").strip().lower()
+        if not codigo or not server_id or server_id not in allowed_servers:
+            continue
+
+        sucursales_permitidas = sucursales_por_server.get(server_id, set())
+        sucursal_origen = str(unidad.get("sucursal_origen_id") or "").strip().upper()
+
+        if sucursal_origen:
+            if (
+                not sucursales_permitidas
+                or sucursal_origen in sucursales_permitidas
+                or codigo in sucursales_permitidas
+            ):
+                unidades_resueltas.append(codigo)
+        else:
+            unidades_resueltas.append(codigo)
+
+    return sorted(set(unidades_resueltas))
+
+
 async def get_unidades_permitidas_v2(current_user: dict) -> List[str]:
     """
     Obtiene las unidades de negocio permitidas por RBAC.
@@ -610,17 +688,24 @@ async def get_unidades_permitidas_v2(current_user: dict) -> List[str]:
     FUENTE: Unidades_Negocio.codigo via UnidadesService
 
     REFACTORIZADO 2026-06-05: Eliminados hardcodes. Usa UnidadesService.
+    FIX P0 TABLERO EJECUTIVO (2026-12-15): Los usuarios autenticados vía
+    SQL_USUARIO_CATALOGO no portan `empresas_permitidas` legacy en el dict del token,
+    por lo que `get_user_unidades_negocio()` retornaba [] y bloqueaba con 403
+    `/v2/comercial/periodos/disponibles` y el selector temporal. Ahora se resuelve
+    canónicamente con `resolve_user_access_context(current_user)` (mismo motor SQL
+    RBAC de `/comercial/tablero-ejecutivo`) sin ampliar privilegios.
     """
     # Import local para evitar dependencias circulares
     from core.rbac_helper_sql import has_full_access
     from core.unidades_service import UnidadesService
+    from core.user_access_context import resolve_user_access_context
 
     try:
         # RBAC dinámico: Verificar si el usuario tiene acceso total (NivelJerarquia >= 80)
         if has_full_access(current_user):
             return UnidadesService.get_codigos()
 
-        # Obtener unidades asignadas al usuario desde el contexto
+        # Obtener unidades asignadas al usuario desde el contexto legacy (compatibilidad)
         unidades_mongo = await get_user_unidades_negocio(current_user)
 
         # Mapear a códigos canónicos oficiales usando UnidadesService
@@ -640,7 +725,15 @@ async def get_unidades_permitidas_v2(current_user: dict) -> List[str]:
                 if codigo_resuelto:
                     unidades_v2.append(codigo_resuelto)
 
-        return list(set(unidades_v2)) if unidades_v2 else []
+        if unidades_v2:
+            return sorted(set(unidades_v2))
+
+        # Resolución canónica SQL RBAC (usuarios SQL_USUARIO_CATALOGO sin empresas_permitidas legacy)
+        context = await resolve_user_access_context(current_user)
+        return _resolver_unidades_desde_contexto_rbac(
+            context,
+            UnidadesService.get_all(),
+        )
 
     except Exception as e:
         logger.warning(f"Error obteniendo unidades permitidas: {e}")
