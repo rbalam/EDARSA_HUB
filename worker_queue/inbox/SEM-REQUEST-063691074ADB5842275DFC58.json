@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 80,
+        "paths": [
+          "backend/modules/auth/service.py",
+          "backend/modules/admin_sql/routes.py",
+          "frontend/src/pages/Usuarios.js",
+          "backend/tests/test_usuarios_scope_ui_contract.py",
+          "backend/tests/test_usuarios_permissions_backend_p0.py"
+        ],
+        "search_terms": [
+          "SISTEMA_USUARIOS_EDITAR",
+          "forceLegacyFallback",
+          "getUnverifiedSelectedCatalogs",
+          "isServerEligibleForBulk",
+          "unauthorized_sucursales",
+          "unauthorized_wh"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-063691074ADB5842275DFC58",
+  "mode": "READ_ONLY",
+  "objective": "Auditoria P0 estrictamente acotada de Seguridad Usuarios: identificar rutas SQL permisos y fallas fail-closed de fallback legacy RBAC, validacion de catálogos seleccionados, seleccion masiva, y existentes tests; no duplicar gates previos ni modificar archivos; entregar evidencia concreta para posterior Gate de correccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
