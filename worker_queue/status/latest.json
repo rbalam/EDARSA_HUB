@@ -4,121 +4,133 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "44ca16c6da1185c9f231964815d42faa0175add5",
-  "generated_at_utc": "2026-12-15T04:32:43Z",
+  "generated_at_utc": "2026-12-15T04:34:22Z",
   "history": {
-    "done_total_local": 3834,
+    "done_total_local": 3836,
     "pending_total_local": 0,
     "processing_total_local": 0,
     "rejected_total_local": 1540,
-    "results_total_local": 2427
+    "results_total_local": 2429
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 372,
+      "age_seconds": 471,
       "job_id": "SEM-REQUEST-0F61D4A758C3D90FAEF968F2",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2397,
+      "age_seconds": 2496,
       "job_id": "SEM-REQUEST-11D4A10DFE0FBD72FC163030",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1928,
+      "age_seconds": 2027,
       "job_id": "SEM-REQUEST-12FCFB700FE928C6A74C0CF6",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3079,
+      "age_seconds": 3179,
       "job_id": "SEM-REQUEST-19A994733C92FF0FC5A38B02",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3367,
+      "age_seconds": 75,
+      "job_id": "SEM-REQUEST-1AB4DC17DBB8CC1873EF74FC",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 3466,
       "job_id": "SEM-REQUEST-2E8A5FE097A642FB44F7B855",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1925,
+      "age_seconds": 2025,
       "job_id": "SEM-REQUEST-3041E211195E3F362F1C5689",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 452,
+      "age_seconds": 551,
       "job_id": "SEM-REQUEST-45C5C40F20D3266CBC5CB135",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 204,
+      "age_seconds": 303,
       "job_id": "SEM-REQUEST-5312853C914BEADCF920E6AD",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 591,
+      "age_seconds": 690,
       "job_id": "SEM-REQUEST-5B974D23D15B27D756EB2E62",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2882,
+      "age_seconds": 2981,
       "job_id": "SEM-REQUEST-81A3EBB1804D735D019A3D87",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3229,
+      "age_seconds": 3328,
       "job_id": "SEM-REQUEST-87E7197B67A2C327C9E4BD49",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 202,
+      "age_seconds": 301,
       "job_id": "SEM-REQUEST-999AB1C50352CA18ADAB9A33",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 470,
+      "age_seconds": 569,
       "job_id": "SEM-REQUEST-99B53914F29FFF2DDC262BB4",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1535,
+      "age_seconds": 1635,
       "job_id": "SEM-REQUEST-A942378F8E1E0D6CEAA049FD",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1286,
+      "age_seconds": 1385,
       "job_id": "SEM-REQUEST-B2ECC2A8757F982666ADB406",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 74,
+      "age_seconds": 174,
       "job_id": "SEM-REQUEST-B60EA93E6196E2ED92C70379",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3180,
+      "age_seconds": 3279,
       "job_id": "SEM-REQUEST-FCEC7913064504261E8210B3",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 959,
+      "age_seconds": 65,
+      "job_id": "SEM-SEC_RBAC-WORKER_PYTEST_CERTIFICATION_READ-F7FAC9EC8AC5FA64C66B",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 1059,
       "job_id": "SEM-WORKER_CONTROL_PLANE-REPOSITORY_CONTRACT_AUDIT_BOUNDE-32E1A50B16F8F8F4A630",
       "reason": null,
       "state": "RESULT_READY"
@@ -132,15 +144,15 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 18,
+  "queue_result_ready_recent": 20,
   "queue_running": 0,
   "remote_development_sha": "44ca16c6da1185c9f231964815d42faa0175add5",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-15T04:32:39Z",
-    "last_receive_utc": "2026-12-15T04:31:43Z",
-    "last_terminal_utc": "2026-12-15T04:31:28Z",
+    "last_cycle_utc": "2026-12-15T04:33:51Z",
+    "last_receive_utc": "2026-12-15T04:34:19Z",
+    "last_terminal_utc": "2026-12-15T04:33:17Z",
     "pid": "87",
     "runtime_fingerprint": {
       "active_mcp_backend_tree_sha": "178a5ae1eea8bff05506b7afd6910d280cd1bfb3ed0b5a1efd0b807a4d7642ba",
