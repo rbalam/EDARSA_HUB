@@ -1,0 +1,1273 @@
+{
+  "base_sha": "a619d0a032f6ecdef0c0875544cc29b08e9f459e",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-15T04:00:37Z",
+  "execution_base_sha": "a619d0a032f6ecdef0c0875544cc29b08e9f459e",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-3041E211195E3F362F1C5689",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-15T04:00:41Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.core.connections",
+            "connections": [],
+            "file_sha256": "aec501fd9346b8abbc2de7e10559b6298580583a3445547039a1f656568d08fa",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "collections.abc",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "hrlectura"
+            ],
+            "path": "backend/core/connections/edarsahub_readonly_repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "aec501fd9346b8abbc2de7e10559b6298580583a3445547039a1f656568d08fa",
+            "size_bytes": 11442,
+            "symbols": [
+              "DatabaseIdentityMismatch",
+              "InvalidConnectionFactory",
+              "ReadOnlyRepositoryError",
+              "UnitCodeRequired",
+              "UnitServerMappingNotFound",
+              "_normalize_text",
+              "_row_to_dict",
+              "_validate_identity",
+              "get_unit_scope_metadata_readonly",
+              "get_unit_server_metadata_readonly",
+              "validate_readonly_identity"
+            ],
+            "tables_referenced": [
+              "Servidores_Conexiones",
+              "Unidades_Negocio"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.core.connections",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "31bd8e7c73083fd6feb5046147d85f14f5cab5a43ce3584d7d8c77250cab8e16",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.config.edarsahub_config",
+              "core.sql_first.connection_factory",
+              "dataclasses"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "gptescritura"
+            ],
+            "path": "backend/core/connections/edarsahub_writer_connection.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "31bd8e7c73083fd6feb5046147d85f14f5cab5a43ce3584d7d8c77250cab8e16",
+            "size_bytes": 3779,
+            "symbols": [
+              "SQLWriterIdentity",
+              "_normalized",
+              "_read_identity",
+              "open_validated_writer_connection",
+              "validate_writer_config",
+              "validate_writer_identity"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.core.connections",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "a1f9b9c4fb99f37f50af1fa58b92a275265aa34cbaaf6da667a71bf564d91440",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "__future__",
+              "collections.abc",
+              "core.config.edarsahub_config",
+              "core.sql_first.db",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "hrlectura"
+            ],
+            "path": "backend/core/connections/hrlectura_connection_factory.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a1f9b9c4fb99f37f50af1fa58b92a275265aa34cbaaf6da667a71bf564d91440",
+            "size_bytes": 2838,
+            "symbols": [
+              "ConfiguredLoginMismatch",
+              "ConnectionNotCreated",
+              "HRLecturaFactoryError",
+              "_configured_user",
+              "_load_default_config",
+              "_open_default_connection",
+              "build_hrlectura_connection_factory",
+              "connection_factory"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.core.sql_first",
+            "connections": [
+              "get_sql_connection",
+              "readonly_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "36490a6a3373d39948badeceb78f130966f73ff02972f32b4603d24494d5d328",
+            "helpers": [
+              "get_sql_connection",
+              "readonly_sql_connection"
+            ],
+            "imports": [
+              "contextlib",
+              "core.connections.edarsahub_readonly_repository",
+              "core.connections.hrlectura_connection_factory",
+              "core.sql_first.connection_factory"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "hrlectura"
+            ],
+            "path": "backend/core/sql_first/db.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "36490a6a3373d39948badeceb78f130966f73ff02972f32b4603d24494d5d328",
+            "size_bytes": 2607,
+            "symbols": [
+              "_rows_to_dicts",
+              "execute_sql",
+              "fetch_all_dict",
+              "fetch_all_dict_readonly",
+              "fetch_one_dict",
+              "fetch_one_dict_readonly",
+              "get_sql_connection",
+              "readonly_sql_connection",
+              "sql_connection"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "a1979f8ae0f9fe1c6b72182bf14a7e4249de6b1af90c2af863830a03df439ca5",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "asyncio",
+              "core",
+              "core.centro_control",
+              "core.centro_control.websocket",
+              "datetime",
+              "fastapi",
+              "fastapi.security",
+              "fastapi.testclient",
+              "jwt",
+              "modules.auth",
+              "os",
+              "pathlib",
+              "pytest",
+              "starlette.websockets",
+              "threading",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "hrlectura"
+            ],
+            "path": "backend/tests/test_auth_session_revocation_p1_2.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a1979f8ae0f9fe1c6b72182bf14a7e4249de6b1af90c2af863830a03df439ca5",
+            "size_bytes": 30819,
+            "symbols": [
+              "InMemorySesionesDB",
+              "__init__",
+              "_fake_exec",
+              "_fake_get_user_by_id",
+              "_fake_get_user_sql_only",
+              "_fake_login_user",
+              "_now",
+              "_returns_empty_list",
+              "auth_env",
+              "execute_atomic_rotation_sync",
+              "execute_sql_async",
+              "test_concurrent_refresh_rotation_is_atomic_and_rejects_second_caller",
+              "test_concurrent_sessions_individual_logout_and_logout_all_preserves_mcp",
+              "test_execute_sql_async_fetch_one_empty_returns_none_and_is_session_active_fail_closed",
+              "test_expired_jwt_and_sql_error_fail_closed_in_get_current_user",
+              "test_frontend_auth_clients_compatibility_contract",
+              "test_legacy_token_without_sid_compatible_and_me_blocks_revoked_refresh_cookie",
+              "test_login_valid_and_fail_closed_when_session_creation_fails",
+              "test_logout_and_logout_all_fail_closed_on_sql_error",
+              "test_logout_individual_immediate_revocation_and_me_does_not_remint",
+              "test_logout_via_bearer_only_without_refresh_cookie_revokes_sid",
+              "test_refresh_rotation_and_sequential_replay_revokes_entire_family",
+              "test_static_no_insecure_python_hash_in_auth_routes",
+              "test_websocket_p1_1_regression_rejects_revoked_session_and_accepts_active"
+            ],
+            "tables_referenced": [
+              "Sesiones",
+              "SesionesHistorico"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "fd803d4fd70d4c0755804e5072ae30b58cd18eb1cc6b60790b6eda62b744e7d3",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.centro_control",
+              "core.centro_control.websocket",
+              "core.security",
+              "fastapi",
+              "fastapi.testclient",
+              "os",
+              "pathlib",
+              "pytest",
+              "starlette.websockets"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "hrlectura"
+            ],
+            "path": "backend/tests/test_centro_control_websocket_auth_rbac_p1.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "fd803d4fd70d4c0755804e5072ae30b58cd18eb1cc6b60790b6eda62b744e7d3",
+            "size_bytes": 12310,
+            "symbols": [
+              "_DummyWS",
+              "_boom",
+              "_build_test_app",
+              "_check_perm",
+              "_fake_inactive",
+              "_fake_user",
+              "_fresh_manager",
+              "_isolate_ws_cors_origins",
+              "_make_jwt",
+              "accept",
+              "close",
+              "send_json",
+              "test_frontend_four_clients_keep_canonical_ws_endpoint_contract",
+              "test_notification_manager_connect_rejects_anonymous_fail_closed",
+              "test_ws_accepts_authorized_bearer_without_origin_and_same_origin_host",
+              "test_ws_accepts_authorized_cookie_user_and_handles_ping_pong",
+              "test_ws_fails_closed_when_sql_rbac_raises",
+              "test_ws_rejects_anonymous_without_credentials",
+              "test_ws_rejects_authenticated_user_without_centro_control_ver",
+              "test_ws_rejects_cookie_auth_without_origin_header",
+              "test_ws_rejects_disallowed_origin_even_with_valid_auth",
+              "test_ws_rejects_inactive_user",
+              "test_ws_rejects_invalid_jwt",
+              "test_ws_rejects_query_string_jwt_only"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "782f0e3b03b91f401a8f7a45c841ba32a099f03d370666e4525d1e9a271b75ce",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.centro_control",
+              "core.centro_control.websocket",
+              "core.security",
+              "fastapi",
+              "fastapi.testclient",
+              "os",
+              "pytest",
+              "starlette.websockets"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "hrlectura"
+            ],
+            "path": "backend/tests/test_centro_control_websocket_p1_2_residual_validation.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "782f0e3b03b91f401a8f7a45c841ba32a099f03d370666e4525d1e9a271b75ce",
+            "size_bytes": 10370,
+            "symbols": [
+              "_accepted",
+              "_assert_closed_1008",
+              "_boom",
+              "_client",
+              "_fake_session_active",
+              "_fake_user",
+              "_jwt",
+              "_open",
+              "_perm",
+              "state",
+              "test_bearer_without_origin_allowed_even_with_empty_cors",
+              "test_cookie_without_origin_rejected_cswsh",
+              "test_h01_allowlisted_origin_still_accepted",
+              "test_h01_cross_origin_against_real_host_is_rejected",
+              "test_h01_origin_outside_allowlist_rejected_even_if_matches_host",
+              "test_h01_scheme_downgrade_rejected_via_host_match",
+              "test_h02_empty_absent_or_wildcard_cors_is_fail_closed",
+              "test_h02_explicit_localhost_still_allowed_when_configured",
+              "test_h02_foreign_origin_still_rejected_with_empty_cors",
+              "test_h04_authorized_reconnection_after_regrant",
+              "test_h04_authorized_session_keeps_working_and_revalidates_each_message",
+              "test_h04_deactivated_user_closes_open_session_1008",
+              "test_h04_idle_connection_revalidated_on_interval",
+              "test_h04_new_connection_after_revocation_is_rejected",
+              "test_h04_revoked_permission_closes_open_session_1008",
+              "test_h04_revoked_session_sid_closes_open_session_1008",
+              "test_h04_sql_error_during_revalidation_is_fail_closed"
+            ],
+            "tables_referenced": [
+              "Sesiones"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "f6873d92d238ca34e737201d1d986eb83b8b4c491dca60f9bafb1ce07e73d13f",
+            "helpers": [],
+            "imports": [
+              "modules.worker_ingress",
+              "pytest",
+              "tools.mirror_sync"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "hrlectura"
+            ],
+            "path": "backend/tests/test_comercial_kpi_catalog_native_audit_profile.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "f6873d92d238ca34e737201d1d986eb83b8b4c491dca60f9bafb1ce07e73d13f",
+            "size_bytes": 3487,
+            "symbols": [
+              "test_definitions_include_inactive_records_and_runtime_fingerprint",
+              "test_profile_is_allowlisted_and_select_only",
+              "test_semantic_profile_reuses_native_queries_and_enforces_domain",
+              "test_unknown_profile_is_not_allowlisted"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "3db62192c508c5c4c7672f5da5fa47f0753ff68bf1bb4db3142118b9494cd724",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "pathlib",
+              "re"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "hrlectura"
+            ],
+            "path": "backend/tests/test_comercial_kpi_parity_profile_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "3db62192c508c5c4c7672f5da5fa47f0753ff68bf1bb4db3142118b9494cd724",
+            "size_bytes": 3841,
+            "symbols": [
+              "_profile",
+              "test_comercial_profile_is_sealed_and_select_only",
+              "test_sample_uses_same_unit_operational_date_and_preserves_missing_values"
+            ],
+            "tables_referenced": [
+              "Comercial_KPIs_Diarios_v2",
+              "Comercial_Metricas_Canonicas",
+              "Comercial_Metricas_Sinonimos",
+              "Comercial_Ventas_Dia_Abiertas_v2",
+              "vw_Comercial_KPIs_Diarios_v2_Runtime"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "90d016aacdd2599ad529270909e403950738611055fae994cf4e65f647a15670",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "backend.modules.worker_ingress",
+              "pathlib",
+              "re",
+              "sys",
+              "tools.mirror_sync"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "hrlectura"
+            ],
+            "path": "backend/tests/test_compras_sql_profile_and_pytest_suite_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "90d016aacdd2599ad529270909e403950738611055fae994cf4e65f647a15670",
+            "size_bytes": 3022,
+            "symbols": [
+              "test_compras_fixed_pytest_suite_registered_hermetic_and_paths_exist",
+              "test_compras_sql_readonly_profile_registered_sealed_and_metadata_only",
+              "test_cross_domain_handoff_allows_semantic_assessment_constraint"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "696ce7c75e39b020906056ac1173dd9a574fcab4e04487268d7b67ce531dba18",
+            "helpers": [],
+            "imports": [
+              "modules.costos_margenes"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "hrlectura"
+            ],
+            "path": "backend/tests/test_costos_margenes_configuracion_usuario_write.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "696ce7c75e39b020906056ac1173dd9a574fcab4e04487268d7b67ce531dba18",
+            "size_bytes": 7266,
+            "symbols": [
+              "ErrorCursor",
+              "FakeConnection",
+              "FakeCursor",
+              "__init__",
+              "close",
+              "commit",
+              "cursor",
+              "execute",
+              "fetchone",
+              "rollback",
+              "test_insert_nuevo_usuario",
+              "test_null_explicito_elimina_override",
+              "test_patch_omitido_conserva_estado_leido_en_misma_transaccion",
+              "test_writer_rechaza_campos_no_permitidos",
+              "test_writer_rechaza_usuario_bool",
+              "test_writer_rollback_ante_error"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "pymongo",
+              "pyodbc"
+            ],
+            "file_sha256": "db1275f213a758986427785dbba1966f8fd3d199fc36298f1446c1b5d77b008e",
+            "helpers": [],
+            "imports": [
+              "asyncio",
+              "datetime",
+              "decimal",
+              "fastapi",
+              "importlib",
+              "os",
+              "pathlib",
+              "pytest",
+              "sys",
+              "unittest.mock"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "hrlectura"
+            ],
+            "path": "backend/tests/test_economia_backend_offline.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/series/{serie_id}/backfill"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "db1275f213a758986427785dbba1966f8fd3d199fc36298f1446c1b5d77b008e",
+            "size_bytes": 66043,
+            "symbols": [
+              "Client",
+              "Connection",
+              "Context",
+              "Cursor",
+              "Response",
+              "_EconomiaBatchFakeConnection",
+              "_EconomiaBatchFakeContext",
+              "__aenter__",
+              "__aexit__",
+              "__enter__",
+              "__exit__",
+              "__init__",
+              "close",
+              "commit",
+              "cursor",
+              "execute",
+              "fake_backfill",
+              "fake_contract",
+              "fake_decoder",
+              "fake_execute",
+              "fake_http",
+              "fake_observaciones",
+              "fake_persist",
+              "fake_query",
+              "fake_resolved",
+              "fake_resolver",
+              "fetchone",
+              "forbidden_sql_connection",
+              "get",
+              "json",
+              "raise_for_status",
+              "rollback",
+              "run",
+              "test_backfill_rechaza_proveedor_no_autorizado",
+              "test_backfill_rechaza_rango_superior_configurado",
+              "test_backfill_serie_configurable_offline",
+              "test_backfill_serie_transaccion_unica_por_lote",
+              "test_cliente_http_auth_path_no_expone_secreto",
+              "test_cliente_http_auth_query_configurable",
+              "test_cliente_http_auth_tipo_desconocido_fail_closed",
+              "test_cliente_http_generico_offline",
+              "test_cliente_http_metadata_puede_desactivar_auth_del_proveedor",
+              "test_cliente_http_metadata_requires_auth_true_mantiene_auth",
+              "test_cliente_http_no_contiene_logica_especifica_inegi",
+              "test_cliente_http_no_ejecuta_auth_hardcodeada",
+              "test_cliente_http_rechaza_endpoint_ausente",
+              "test_cliente_http_rechaza_requires_auth_no_booleano",
+              "test_cliente_http_response_format_json_default",
+              "test_cliente_http_response_format_xml_configurable",
+              "test_cliente_http_sin_override_conserva_auth_proveedor",
+              "test_consultar_observaciones_proveedor_offline",
+              "test_contrato_http_base_url_metadata_prevalece_sobre_conexion",
+              "test_contrato_http_proveedor_es_configurable",
+              "test_contrato_http_rechaza_metadata_invalida",
+              "test_contrato_http_sin_base_url_metadata_conserva_conexion",
+              "test_contrato_http_usa_url_publica_sin_conexion",
+              "test_no_real_io_modules_used",
+              "test_normalizacion_rechaza_indice_lista_fuera_rango",
+              "test_normalizacion_soporta_lista_anidada_estilo_api",
+              "test_normalizar_observaciones_generico",
+              "test_normalizar_observaciones_rechaza_mapping_incompleto",
+              "test_persistir_valor_versionado_mismo_valor_no_duplica",
+              "test_persistir_valor_versionado_nuevo",
+              "test_persistir_valor_versionado_revision",
+              "test_persistir_valor_versionado_rollback",
+              "test_query_fails_closed_when_config_missing",
+              "test_query_uses_canonical_helper_without_real_io",
+              "test_repository_contextos_contract",
+              "test_repository_listar_series_all_statuses",
+              "test_repository_listar_series_parameter_contract",
+              "test_repository_listar_valores_full_range",
+              "test_repository_listar_valores_without_optional_dates",
+              "test_repository_obtener_serie_none",
+              "test_repository_obtener_serie_parameter_contract",
+              "test_resolver_proveedor_serie_none",
+              "test_resolver_proveedor_serie_usa_cadena_canonica",
+              "test_route_backfill_delega_service",
+              "test_route_contextos_success",
+              "test_route_listar_series_success",
+              "test_route_listar_valores_rejects_invalid_range",
+              "test_route_listar_valores_success",
+              "test_route_obtener_serie_404",
+              "test_route_obtener_serie_success",
+              "test_routes_backfill_no_contiene_proveedor_hardcodeado",
+              "test_routes_backfill_usa_permiso_explicito",
+              "test_routes_expose_exact_permission_dependencies",
+              "test_service_delegates_listar_series",
+              "test_service_delegates_listar_valores",
+              "test_service_resuelve_conexion_api_canonica",
+              "test_service_resuelve_proveedor_sin_conexion",
+              "test_service_resuelve_serie_inexistente",
+              "test_sincronizar_serie_integra_normalizacion_y_versionado",
+              "test_sincronizar_serie_rollback_si_falla_observacion_intermedia",
+              "test_sincronizar_serie_transaccion_unica_por_lote",
+              "test_sincronizar_serie_vacia"
+            ],
+            "tables_referenced": [
+              "Economia_ContextoOperativo",
+              "Economia_Proveedores",
+              "Economia_Series",
+              "Economia_Valores",
+              "Servidores_Conexiones"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "get_sql_connection",
+              "pyodbc",
+              "sql_first"
+            ],
+            "file_sha256": "e84047f9dc1fb084e3dd00ecf0cca82130d8ad29d6393ccd886fa99c16daf8cd",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "builtins",
+              "core.config.edarsahub_config",
+              "core.sql_first.connection_factory",
+              "core.sql_first.db",
+              "pathlib",
+              "pytest",
+              "sys",
+              "types"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "gptescritura",
+              "hrlectura"
+            ],
+            "path": "backend/tests/test_edarsahub_connection_baseline.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "e84047f9dc1fb084e3dd00ecf0cca82130d8ad29d6393ccd886fa99c16daf8cd",
+            "size_bytes": 7484,
+            "symbols": [
+              "_fake_config",
+              "_source",
+              "controlled_import",
+              "failing_drivers",
+              "failing_pyodbc_connect",
+              "fake_factory",
+              "pymssql_connect",
+              "test_connection_factory_es_unico_adaptador_del_lote",
+              "test_db_delega_en_factory",
+              "test_db_es_fachada_sin_drivers_directos",
+              "test_fallback_a_pymssql_si_pyodbc_no_importa",
+              "test_fallback_si_driver_odbc_17_no_existe",
+              "test_no_oculta_error_al_enumerar_drivers",
+              "test_no_oculta_error_real_de_pyodbc",
+              "test_rechaza_perfiles_sql_alternativos",
+              "test_writer_profile_fails_closed_when_dedicated_credentials_missing",
+              "test_writer_profile_reuses_default_transport_and_dedicated_credentials"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "get_sql_connection",
+              "pyodbc"
+            ],
+            "file_sha256": "8fbadb0536168a3007ea53dda21097e8d3f5333ed86f2d426614d483d3923ea4",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "core.connections.edarsahub_readonly_repository",
+              "pathlib",
+              "pytest"
+            ],
+            "integrations": [
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "hrlectura"
+            ],
+            "path": "backend/tests/test_edarsahub_readonly_repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "8fbadb0536168a3007ea53dda21097e8d3f5333ed86f2d426614d483d3923ea4",
+            "size_bytes": 6810,
+            "symbols": [
+              "FakeConnection",
+              "FakeCursor",
+              "__init__",
+              "close",
+              "cursor",
+              "execute",
+              "factory",
+              "fetchone",
+              "make_factory",
+              "test_aborta_antes_de_tablas_si_login_no_es_hrlectura",
+              "test_aborta_si_database_no_es_edarsahub",
+              "test_aborta_si_database_user_no_es_hrlectura",
+              "test_aborta_si_unidad_no_existe",
+              "test_consulta_unidad_con_parametro_no_interpolado",
+              "test_exige_codigo_y_fabrica",
+              "test_modulo_no_abre_conexiones_ni_descifra_secretos",
+              "test_no_consulta_columnas_de_secretos",
+              "test_rechaza_identidad_con_casing_incorrecto",
+              "test_valida_identidad_antes_de_consultar_tablas"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "be20bc73cc0f9b6ae4efd6cb779c6023d50247d52e0768b831a954da8362715b",
+            "helpers": [],
+            "imports": [
+              "core.connections.edarsahub_readonly_repository",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "hrlectura"
+            ],
+            "path": "backend/tests/test_edarsahub_readonly_unit_scope.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "be20bc73cc0f9b6ae4efd6cb779c6023d50247d52e0768b831a954da8362715b",
+            "size_bytes": 4771,
+            "symbols": [
+              "FakeConnection",
+              "FakeCursor",
+              "__init__",
+              "close",
+              "cursor",
+              "execute",
+              "factory",
+              "fetchone",
+              "make_factory",
+              "test_empty_selector_rejected_before_connection",
+              "test_identity_is_checked_before_unit_query",
+              "test_inactive_unit_fails_closed",
+              "test_invalid_identity_prevents_catalog_query",
+              "test_result_does_not_expose_secrets",
+              "test_selector_is_parameterized_for_code_or_pk",
+              "test_unknown_or_ambiguous_unit_fails_closed"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "968024cb248ec41627230ac28d85d12e65c9cbc30e41e84af698abf034c3e99f",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.config.env_bootstrap",
+              "core.connections.hrlectura_connection_factory",
+              "os",
+              "pathlib",
+              "pytest",
+              "subprocess",
+              "sys",
+              "tools.edarsahub_sql_runner"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "hrlectura"
+            ],
+            "path": "backend/tests/test_edarsahub_sql_runner.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "968024cb248ec41627230ac28d85d12e65c9cbc30e41e84af698abf034c3e99f",
+            "size_bytes": 9692,
+            "symbols": [
+              "Config",
+              "FakeConnection",
+              "FakeCursor",
+              "_env_without_sql_config",
+              "close",
+              "commit",
+              "cursor",
+              "execute",
+              "fetchall",
+              "forbidden_connection",
+              "missing_config",
+              "rollback",
+              "test_bootstrap_no_sobrescribe_entorno_existente",
+              "test_bootstrap_tolera_env_inexistente",
+              "test_dry_run_no_abre_conexion",
+              "test_get_connection_migrate_usa_autocommit_false",
+              "test_identidad_efectiva_se_valida_antes_del_batch",
+              "test_migrate_hace_driver_commit_y_no_rollback",
+              "test_migrate_hace_rollback_si_falla_batch",
+              "test_readonly_rechaza_login_antes_de_abrir",
+              "test_reporte_no_exige_configuracion_sql",
+              "test_runner_carga_env_desde_bootstrap_canonico",
+              "test_runner_help_funciona_sin_configuracion_sql",
+              "test_runner_importa_sin_configuracion_sql",
+              "test_validate_ignora_tokens_peligrosos_en_comentarios",
+              "test_validate_sigue_bloqueando_sql_ejecutable"
+            ],
+            "tables_referenced": [
+              "DebeBloquearse",
+              "NoDebeContar",
+              "Tabla"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "49e640eca6678015117f9358af995af2795186f743d44eb5fac70cac196cbb7d",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "contextlib",
+              "datetime",
+              "decimal",
+              "fastapi",
+              "importlib",
+              "modules.finanzas.utils_bancarios",
+              "os",
+              "pytest"
+            ],
+            "integrations": [
+              "bbva",
+              "mpro"
+            ],
+            "matched_terms": [
+              "hrlectura"
+            ],
+            "path": "backend/tests/test_finanzas_cxp_certificacion_e2e_30_m4.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "49e640eca6678015117f9358af995af2795186f743d44eb5fac70cac196cbb7d",
+            "size_bytes": 21171,
+            "symbols": [
+              "_FakeConn",
+              "_FakeCur",
+              "__init__",
+              "_ctx",
+              "_m",
+              "commit",
+              "cursor",
+              "execute",
+              "fake_fetch",
+              "fetchall",
+              "fetchone",
+              "fn",
+              "fn_rej",
+              "fn_rep",
+              "rollback",
+              "test_s01_s02_rbac_unit_isolation_fail_closed",
+              "test_s03_s04_s05_decision_autorizacion_invalidacion_y_monto_invalido",
+              "test_s06_s07_s08_s09_s10_controles_financieros_y_enmascaramiento",
+              "test_s11_s12_instruccion_bancaria_offline_no_efectiva",
+              "test_s13_s14_s15_pagos_parciales_50_mas_50_y_sod",
+              "test_s16_s17_s18_reprogramar_cancelar_y_rechazo_bancario",
+              "test_s19_s20_s21_reversion_y_concurrencia_idempotencia",
+              "test_s22_cierre_obligacion_11_etapas_fail_closed_y_aprobado",
+              "test_s23_a_s30_matriz_completa_30_escenarios_y_honestidad_bloqueo_fisico"
+            ],
+            "tables_referenced": [
+              "COMPRAS_DOCUMENTOSFISCALESRELACIONES",
+              "FINANZAS_CAT_CUENTASBANCARIAS",
+              "FINANZAS_CUENTASPORPAGAR",
+              "FINANZAS_CXP_DECISIONESPAGO",
+              "FINANZAS_CXP_PAGOSORIGENQUEUE",
+              "FINANZAS_CXP_SYNC",
+              "FINANZAS_PAGOS",
+              "FINANZAS_PRESUPUESTOS",
+              "PROVEEDOR_BANCOS",
+              "RH_Cat_SucursalesFiscal",
+              "USUARIO_AUTORIZACIONES"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "71124fd38cbc5678a8269b6b2d5f2c132a6d88c76608e9f4e98cf66e58a58dbc",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "datetime",
+              "decimal",
+              "fastapi",
+              "importlib",
+              "os",
+              "pytest"
+            ],
+            "integrations": [
+              "bbva",
+              "mpro"
+            ],
+            "matched_terms": [
+              "hrlectura"
+            ],
+            "path": "backend/tests/test_finanzas_cxp_conciliacion_integral_m4.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "71124fd38cbc5678a8269b6b2d5f2c132a6d88c76608e9f4e98cf66e58a58dbc",
+            "size_bytes": 9573,
+            "symbols": [
+              "fake_fetch",
+              "test_conciliacion_11_dominios_limpia_y_separacion_estados",
+              "test_conciliacion_detecta_instruccion_no_efectiva_y_discrepancias_multisistema",
+              "test_conciliacion_dominio_invalido_fail_closed"
+            ],
+            "tables_referenced": [
+              "COA_EXPEDIENTES",
+              "COMPRAS_CONCILIACIONSAT",
+              "COMPRAS_DOCUMENTOSFISCALES",
+              "FINANZAS_AUDITORIAFINANCIERA",
+              "FINANZAS_CAT_CUENTASBANCARIAS",
+              "FINANZAS_CXP_PAGOSORIGENQUEUE",
+              "FINANZAS_CXP_SYNC",
+              "FINANZAS_PRESUPUESTOS",
+              "SYS_SCHEDULER_RUNTIMESTATE"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "f9609d48b4f7fa5c5b60bc6baf17565347a4593cf7b38dac885288cbf3fafda6",
+            "helpers": [],
+            "imports": [
+              "asyncio",
+              "fastapi",
+              "importlib",
+              "pytest"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "hrlectura"
+            ],
+            "path": "backend/tests/test_finanzas_cxp_consulta_m4.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "f9609d48b4f7fa5c5b60bc6baf17565347a4593cf7b38dac885288cbf3fafda6",
+            "size_bytes": 9758,
+            "symbols": [
+              "_filter_sample_rows",
+              "_load_cxp",
+              "denied_filter",
+              "test_consulta_cxp_enforces_rbac_and_multi_company_unit_isolation",
+              "test_consulta_cxp_reconciles_totals_partial_payments_and_filters_with_resumen",
+              "test_consulta_cxp_separates_fiscal_and_financial_states_and_counts_unique_suppliers"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "500d05c19f28ad51102ddddce032d21ae056e4213b024acf94ef5618e8bc6609",
+            "helpers": [],
+            "imports": [
+              "asyncio",
+              "contextlib",
+              "core.auditoria_helpers",
+              "decimal",
+              "fastapi",
+              "importlib",
+              "modules.finanzas.payment_executor",
+              "pytest",
+              "unittest.mock"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "hrlectura"
+            ],
+            "path": "backend/tests/test_finanzas_cxp_decision_autorizacion_p0_m4.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "500d05c19f28ad51102ddddce032d21ae056e4213b024acf94ef5618e8bc6609",
+            "size_bytes": 12370,
+            "symbols": [
+              "_decision",
+              "_noop_audit",
+              "_row",
+              "canonical_factory",
+              "cxp",
+              "fake_exec",
+              "fake_get_auth",
+              "test_massive_decision_creates_or_invalidates_canonical_authorizations",
+              "test_material_amount_change_invalidates_prior_authorized_and_creates_new",
+              "test_producer_atomic_uses_writer_profile_and_serializable_without_nested_begin",
+              "test_resolve_and_visibility_fail_closed_when_amount_mismatches_or_null",
+              "test_reuses_pending_authorization_only_when_exact_amount_matches",
+              "test_sod_blocks_self_authorization_in_resolve_and_visibility",
+              "test_unselecting_decision_invalidates_active_authorization"
+            ],
+            "tables_referenced": [
+              "Usuario_AutorizacionesDetalle"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "4e02b2f24a757adeacb8d84db93abcdbb2e55457f001c9361d917bb3321fc8b8",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "contextlib",
+              "datetime",
+              "decimal",
+              "fastapi",
+              "importlib",
+              "os",
+              "pytest"
+            ],
+            "integrations": [
+              "bbva",
+              "mpro"
+            ],
+            "matched_terms": [
+              "hrlectura"
+            ],
+            "path": "backend/tests/test_finanzas_cxp_pagos_ciclo_p2_m4.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "4e02b2f24a757adeacb8d84db93abcdbb2e55457f001c9361d917bb3321fc8b8",
+            "size_bytes": 15209,
+            "symbols": [
+              "_FakeConn",
+              "_FakeCursor",
+              "__init__",
+              "_ctx",
+              "_make_conn_ctx",
+              "commit",
+              "cursor",
+              "execute",
+              "fetchall",
+              "fetchone",
+              "h_cancel_idem",
+              "h_reprog",
+              "handler",
+              "make_handler",
+              "rollback",
+              "test_cuatro_estados_instruccion_enviada_nunca_es_pago_efectivo",
+              "test_cuatro_estados_pago_parcial_y_ppd_vencido",
+              "test_emitir_instruccion_bancaria_offline_ok_sin_pago_real",
+              "test_emitir_instruccion_bloquea_sobrecobro_parcial",
+              "test_rechazo_bancario_preserva_saldo_y_habilita_reprogramacion",
+              "test_reprogramar_y_cancelar_idempotente_y_bloqueos",
+              "test_reversion_bloquea_sod_y_bloquea_ppd_vigente_y_funciona_con_actor_distinto"
+            ],
+            "tables_referenced": [
+              "COMPRAS_DOCUMENTOSFISCALESRELACIONES",
+              "FINANZAS_CAT_CUENTASBANCARIAS",
+              "FINANZAS_CXP_PAGOSORIGENQUEUE",
+              "FINANZAS_PAGOS",
+              "PROVEEDOR_BANCOS",
+              "USUARIO_AUTORIZACIONES"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "5f3bbf2bfcf07e1e87cc37144b0e380b4d0351a54f12af672ba6c74d11a15301",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "asyncio",
+              "contextlib",
+              "core.auditoria_helpers",
+              "datetime",
+              "decimal",
+              "fastapi",
+              "importlib",
+              "modules.finanzas.cuentas_por_pagar",
+              "modules.finanzas.payment_executor",
+              "pathlib",
+              "pytest",
+              "unittest.mock"
+            ],
+            "integrations": [
+              "bbva",
+              "mpro",
+              "sap"
+            ],
+            "matched_terms": [
+              "hrlectura"
+            ],
+            "path": "backend/tests/test_finanzas_cxp_tesoreria_p1_m4.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "5f3bbf2bfcf07e1e87cc37144b0e380b4d0351a54f12af672ba6c74d11a15301",
+            "size_bytes": 30063,
+            "symbols": [
+              "_make_fake_conn",
+              "_noop",
+              "cxp_p1",
+              "cxp_router_mod",
+              "deny",
+              "execute",
+              "factory",
+              "fake_fetch",
+              "fake_fetch_empty",
+              "fake_fetch_err",
+              "fake_fetch_ok",
+              "test_conciliacion_3_vias_detects_financial_bank_and_ppd_fiscal_discrepancies",
+              "test_confirmacion_pago_enforces_sod_idempotency_and_commits_atomically",
+              "test_disponibilidad_fondos_masks_accounts_and_detects_insufficient_or_stale",
+              "test_disponibilidad_presupuestal_fail_closed_when_unconfigured_and_available_when_configured",
+              "test_frontend_separates_tesoreria_ingresos_from_tesoreria_cxp",
+              "test_priorizacion_obligaciones_orders_critica_first_and_flags_blockers",
+              "test_programar_pago_blocks_without_funds_or_exception_and_succeeds_with_authorized_exception",
+              "test_rbac_blocks_unprivileged_user_on_p1_endpoints",
+              "test_route_ordering_places_tesoreria_before_wildcard_factura_id",
+              "test_scheduler_estado_uses_canonical_runtime_state_and_fail_closed",
+              "test_trazabilidad_factura_returns_complete_chain"
+            ],
+            "tables_referenced": [
+              "Compras_DocumentosFiscales",
+              "Finanzas_Cat_CuentasBancarias",
+              "Finanzas_CuentasPorPagar",
+              "Finanzas_CxP_PagosOrigenQueue",
+              "Finanzas_Pagos",
+              "Finanzas_Presupuestos",
+              "Finanzas_SaldosBancarios",
+              "Global_Cat_FormaPagoSAT",
+              "Sys_Scheduler_RuntimeState",
+              "Usuario_Autorizaciones"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "862de8370af8f98f0479ad4bab66dbdcf088f53d38292a879fe6d40819b4a69e",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "hashlib",
+              "pathlib",
+              "pytest",
+              "tools.mirror_sync",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "edarsahub_migration_isolation_evidence_ref",
+              "edarsahub_production_sql_host",
+              "hrlectura"
+            ],
+            "path": "backend/tests/test_frente5_sql_dev_rbac_servidores_ejecutar_contract.py",
+            "rbac_contracts": [
+              "Usuario_Roles"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "862de8370af8f98f0479ad4bab66dbdcf088f53d38292a879fe6d40819b4a69e",
+            "size_bytes": 13246,
+            "symbols": [
+              "_evaluate_synthetic_access",
+              "test_dev_only_sql_artifacts_exist_and_enforce_fail_closed_guardrails",
+              "test_gate19_blocks_migration_without_accredited_isolated_sql_dev",
+              "test_minimum_matrix_preserves_superadmin_dominance_over_admin_and_all_roles",
+              "test_synthetic_roles_multi_empresa_sucursal_and_missing_assignment_fail_closed"
+            ],
+            "tables_referenced": [
+              "Usuario_Roles"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "f5065bbd1857950003f75e737a6dc16c3784d01430bf60638afadd4d07240f22",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "hrlectura"
+            ],
+            "path": "backend/tests/test_global_credentials_publishing_canonization_r3e.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "f5065bbd1857950003f75e737a6dc16c3784d01430bf60638afadd4d07240f22",
+            "size_bytes": 973,
+            "symbols": [
+              "test_active_workflows_use_only_readonly_canonical_secret_and_fail_closed"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "413309e3f63e35194c53272c3c5a8e56a17b1486eaa02a3eda99d6cc62dd3fe2",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.connections.hrlectura_connection_factory",
+              "pytest",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "gptescritura",
+              "hrlectura"
+            ],
+            "path": "backend/tests/test_hrlectura_connection_factory.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "413309e3f63e35194c53272c3c5a8e56a17b1486eaa02a3eda99d6cc62dd3fe2",
+            "size_bytes": 4914,
+            "symbols": [
+              "config_loader",
+              "connection_opener",
+              "test_aborts_when_opener_returns_none",
+              "test_accepts_exact_hrlectura_login",
+              "test_accepts_username_field",
+              "test_canonical_constants_are_fixed",
+              "test_rejects_forbidden_logins_before_opening",
+              "test_rejects_hrlectura_with_incorrect_casing",
+              "test_requires_callable_config_loader",
+              "test_requires_callable_connection_opener",
+              "test_uses_exclusively_default_profile"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "bb1409fe85378cfef17e3e7d083bed219742ed27",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 25,
+          "scanned_files": 362,
+          "skipped_sensitive": 26
+        },
+        "truncated": true
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-15T04:00:37Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
