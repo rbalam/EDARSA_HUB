@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/server.py",
+          "backend/core/server_registry.py",
+          "backend/tests/test_servidores_operational_visibility_regressions.py",
+          "backend/tests/test_server_registry_operational_scope_fail_closed.py"
+        ],
+        "search_terms": [
+          "get_dashboard_servers",
+          "list_servers",
+          "filter_servers_by_user_permissions",
+          "user",
+          "SERVIDORES_VER",
+          "visible_en_operaciones",
+          "server_id"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-61D60CAC741FFD3774F16596",
+  "mode": "READ_ONLY",
+  "objective": "Auditoria enfocada P0 READ_ONLY de posible fuga de metadatos entre empresas en GET /api/dashboard/servers-configured: verificar llamada a list_servers sin current_user y reglas de filtro RBAC condicional, contrastar pruebas hermeticas existentes de visibilidad/alcance. Recolectar SHA y ownership exactos para propuesta de regresion y fix minimos; no asumir explotacion sin test, no ejecutar SQL LIVE, sin mutaciones ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
