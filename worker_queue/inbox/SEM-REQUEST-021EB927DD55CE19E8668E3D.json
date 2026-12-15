@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 5,
+        "paths": [
+          "frontend/src/pages/TableroEjecutivo.js",
+          "frontend/src/pages/commercialPeriodContract.js",
+          "frontend/src/pages/commercialPeriodContract.test.js",
+          "backend/modules/comercial/service.py",
+          "backend/modules/comercial/routes.py"
+        ],
+        "search_terms": [
+          "proyeccion",
+          "projection",
+          "dia_anterior",
+          "anio_anterior",
+          "variacion",
+          "comparativo",
+          "null",
+          "undefined"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-021EB927DD55CE19E8668E3D",
+  "mode": "READ_ONLY",
+  "objective": "Auditoría focalizada de contratos de presentación de proyección y comparativos ausentes en cinco tarjetas del Tablero Ejecutivo, posterior a suite PASS SEM-REQUEST-A6D4ED966B3B3ABDACEDC2B9. Identificar campos, null handling y cobertura de pruebas frontend; no repetir auditoría general del estimador, no mutar.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
