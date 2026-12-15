@@ -54,6 +54,50 @@
       "order": 10,
       "status": "active",
       "releasedAt": "2026-12-10"
+    },
+    {
+      "id": "gobierno.catalogo_ampliado.personas-relaciones",
+      "groupId": "personas-organizacion",
+      "sectionId": "socios-gobierno",
+      "label": "Personas y Relaciones",
+      "parentScreen": "gobierno.catalogo_ampliado",
+      "parentRoute": "/catalogo-ampliado",
+      "order": 10,
+      "status": "active",
+      "releasedAt": "2026-12-08"
+    },
+    {
+      "id": "gobierno.catalogo_ampliado.gestion-documental",
+      "groupId": "personas-organizacion",
+      "sectionId": "socios-gobierno",
+      "label": "Gestión Documental",
+      "parentScreen": "gobierno.catalogo_ampliado",
+      "parentRoute": "/catalogo-ampliado",
+      "order": 20,
+      "status": "active",
+      "releasedAt": "2026-12-08"
+    },
+    {
+      "id": "gobierno.catalogo_ampliado.vigencias-cumplimiento",
+      "groupId": "personas-organizacion",
+      "sectionId": "socios-gobierno",
+      "label": "Vigencias y Cumplimiento",
+      "parentScreen": "gobierno.catalogo_ampliado",
+      "parentRoute": "/catalogo-ampliado",
+      "order": 30,
+      "status": "active",
+      "releasedAt": "2026-12-08"
+    },
+    {
+      "id": "gobierno.catalogo_ampliado.administracion-empresarial",
+      "groupId": "personas-organizacion",
+      "sectionId": "socios-gobierno",
+      "label": "Administración Empresarial",
+      "parentScreen": "gobierno.catalogo_ampliado",
+      "parentRoute": "/catalogo-ampliado",
+      "order": 40,
+      "status": "active",
+      "releasedAt": "2026-12-08"
     }
   ]
 }
