@@ -4,20 +4,32 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "bf3ca751a41a84398323592da962ad2c2c0da62a",
-  "generated_at_utc": "2026-12-15T18:48:43Z",
+  "generated_at_utc": "2026-12-15T18:50:17Z",
   "history": {
-    "done_total_local": 3868,
-    "pending_total_local": 0,
+    "done_total_local": 3869,
+    "pending_total_local": 1,
     "processing_total_local": 0,
     "rejected_total_local": 1545,
-    "results_total_local": 2466
+    "results_total_local": 2467
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 583,
+      "age_seconds": 0,
+      "job_id": "SEM-REQUEST-7B5312ABC082567FF2233178",
+      "reason": null,
+      "state": "PENDING"
+    },
+    {
+      "age_seconds": 677,
       "job_id": "SEM-REQUEST-46EDCDE8A1E5FD89EE0E7F80",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 57,
+      "job_id": "SEM-REQUEST-484FB966CEE221D5F08DBD73",
       "reason": null,
       "state": "RESULT_READY"
     }
@@ -26,19 +38,19 @@
   "oldest_pending_age_seconds": 0,
   "production_touched": false,
   "queue_blocked": 0,
-  "queue_depth": 0,
+  "queue_depth": 1,
   "queue_done_local_recent": 0,
-  "queue_pending": 0,
+  "queue_pending": 1,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 1,
+  "queue_result_ready_recent": 2,
   "queue_running": 0,
   "remote_development_sha": "bf3ca751a41a84398323592da962ad2c2c0da62a",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-15T18:48:25Z",
-    "last_receive_utc": "2026-12-15T18:48:20Z",
-    "last_terminal_utc": "2026-12-15T18:38:59Z",
+    "last_cycle_utc": "2026-12-15T18:49:54Z",
+    "last_receive_utc": "2026-12-15T18:49:49Z",
+    "last_terminal_utc": "2026-12-15T18:49:19Z",
     "pid": "171620",
     "runtime_fingerprint": {
       "active_mcp_backend_tree_sha": "bfa057e3d7ac348a1fffac7477e4dccb6824251ca92cb1e60e6f1cc76d134861",
