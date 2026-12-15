@@ -1281,6 +1281,8 @@ async def comercial_v2_dashboard(
             "periodo": {
                 "fecha_inicio": fecha_inicio.isoformat(),
                 "fecha_fin": fecha_fin.isoformat(),
+                "fecha_corte_datos": fecha_fin_efectiva_calc.isoformat(),
+                "periodo_cerrado": len(fechas_pendientes_calc) == 0,
                 "contrato_acumulado": "CERRADO_SIN_DIA_OPERATIVO_ACTUAL"
             },
             "filtros_aplicados": {

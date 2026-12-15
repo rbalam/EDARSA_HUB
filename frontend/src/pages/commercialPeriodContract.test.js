@@ -285,9 +285,13 @@ describe('recuperacion P0 ventas_dia en las cinco unidades', () => {
     expect(multimes.fechaCorteDatos).toBe('2026-11-30');
   });
 
-  test('antirregresion: TableroEjecutivo no usa formula lineal calcularProyeccion y aplica contrato en ventas_dia', () => {
+  test('antirregresion: TableroEjecutivo no usa formula lineal calcularProyeccion, elimina hardcode enero=30 y propaga fechaCorteDatos', () => {
     const src = fs.readFileSync(path.join(__dirname, 'TableroEjecutivo.js'), 'utf-8');
     expect(src).not.toContain('const calcularProyeccion =');
+    expect(src).not.toContain('diasProyectables');
+    expect(src).not.toContain('(mesSeleccionado === 1) ? 30');
+    expect(src).not.toContain('(venta_acumulada / dias_transcurridos)');
+    expect(src).toContain('fechaCorteDatos: fechaCorteRango');
     expect(src).toContain('construirParametrosContratoDia(responseData)');
     expect(src).toContain('construirParametrosContratoHistorico(');
     expect(src).toContain('resolverPresentacionProyeccion(data, esMultiMes)');

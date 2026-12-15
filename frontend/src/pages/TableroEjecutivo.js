@@ -51,34 +51,13 @@ const transformV2ToV1Format = (v2Response, selectedMeses, selectedAnios, logger)
     const unidades = data.unidades || [];
     const periodo = data.periodo || {};
 
-    // =========================================================================
-    // PROYECCIÓN MENSUAL V2 — REGLA DE NEGOCIO
-    // =========================================================================
-    // Fórmula: proyeccion = (venta_acumulada / dias_transcurridos) * dias_proyectables
-    // - dias_transcurridos: días calendario ya transcurridos del mes
-    // - dias_proyectables: días totales del mes (excepción enero = 30)
-    // - Futuro: Se reemplazará por calendario operativo EDARSAHUB
-    // =========================================================================
+    const mesSeleccionado = parseInt(selectedMeses[0], 10) || null;
+    const anioSeleccionado = parseInt(selectedAnios[0], 10) || null;
+    const fechaCorteBackend = periodo.fecha_corte_datos || null;
+    const periodoCerradoBackend = periodo.periodo_cerrado ?? null;
 
-    const hoy = new Date();
-    const mesSeleccionado = parseInt(selectedMeses[0]) || (hoy.getMonth() + 1);
-    const anioSeleccionado = parseInt(selectedAnios[0]) || hoy.getFullYear();
-
-    // Días totales del mes seleccionado
-    const diasTotalesMes = new Date(anioSeleccionado, mesSeleccionado, 0).getDate();
-
-    // Días proyectables: enero = 30 (1 de enero no laborable), otros meses = días naturales
-    // TODO: Reemplazar por calendario operativo EDARSAHUB cuando exista
-    const diasProyectables = (mesSeleccionado === 1) ? 30 : diasTotalesMes;
-
-    // Determinar si es el mes actual
-    const esElMesActual = (mesSeleccionado === (hoy.getMonth() + 1)) && (anioSeleccionado === hoy.getFullYear());
-
-    // Días transcurridos válidos: si es mes actual, usar día calendario; si es mes pasado, usar días completos
-    const diasTranscurridos = esElMesActual ? hoy.getDate() : diasTotalesMes;
-
-    // Proyección proviene exclusivamente del contrato canónico backend (sin cálculo lineal frontend).
-    logger.log(`[COMERCIAL_V2] Periodo: mes=${mesSeleccionado}, diasTranscurridos=${diasTranscurridos}, diasProyectables=${diasProyectables}`);
+    // Proyección y cortes provienen exclusivamente del motor canónico backend (sin reloj de navegador ni hardcodes).
+    logger.log(`[COMERCIAL_V2] Periodo: mes=${mesSeleccionado}, anio=${anioSeleccionado}, fechaCorte=${fechaCorteBackend}`);
 
     // Calcular promedios
     // CORRECCIÓN GLOBAL: Nomenclatura correcta
@@ -99,16 +78,7 @@ const transformV2ToV1Format = (v2Response, selectedMeses, selectedAnios, logger)
     // - Si variación es 0.0: mostrar "0.0%" (valor real)
     // =========================================================================
 
-    // =========================================================================
-    // REGLA CANÓNICA: Proyección usa DiasTranscurridosOperativos GLOBAL
-    // ACTUALIZACIÓN 16-May-2026: Usar FechaOperacionActual.day para TODAS las unidades
-    // =========================================================================
-    // El divisor es el mismo para todas las unidades: diasTranscurridos
-    // diasTranscurridos = FechaOperacionActual.day (calculado en backend con corte 06:00 AM)
-    //
-    // Queda PROHIBIDO usar u.dias (último día con datos de cada unidad)
-    // =========================================================================
-    // NOTA: calcularProyeccion ya está definida arriba (línea 62-65)
+    // Proyección canónica backend (proyectar_mes_por_dia_semana): el frontend solo presenta.
 
     const unidadesTransformadas = unidades.map(u => ({
       id: u.unidad_negocio_id,
@@ -162,8 +132,10 @@ const transformV2ToV1Format = (v2Response, selectedMeses, selectedAnios, logger)
       periodo: {
         mes: mesSeleccionado,
         anio: anioSeleccionado,
-        dias_transcurridos: diasTranscurridos,
-        dias_mes: diasProyectables,
+        fecha_corte_datos: fechaCorteBackend,
+        periodo_cerrado: periodoCerradoBackend,
+        dias_transcurridos: totales.total_dias ?? null,
+        dias_mes: null,
         modo_ventas_dia: false
       },
       totales: {
@@ -1295,10 +1267,17 @@ export default function TableroEjecutivo() {
             };
 
             try {
+              const fechaCorteRango = (
+                v2Response.data?.data?.periodo?.fecha_corte_datos
+                || v2Response.data?.periodo?.fecha_corte_datos
+                || responseData.periodo?.fecha_corte_datos
+                || undefined
+              );
               const rangeContracts = await cargarContratosPeriodo({
                 modo: 'mensual',
                 fechaInicio,
                 fechaFin,
+                fechaCorteDatos: fechaCorteRango,
                 unidades: (responseData.unidades || [])
                   .map((unidad) => (
                     unidad.unidad_negocio_codigo

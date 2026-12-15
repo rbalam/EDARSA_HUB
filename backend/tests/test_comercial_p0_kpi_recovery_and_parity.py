@@ -330,3 +330,64 @@ def test_m3_backtesting_independiente_rolling_evalua_objetivo_5_pct():
     assert mape_canonico < mape_lineal
     assert mape_canonico <= 5.0
     assert max_ape_canonico <= 5.0
+
+
+def test_r2_comercial_service_elimina_extrapolacion_lineal_y_reutiliza_motor_canonico(monkeypatch):
+    """Verifica que backend/modules/comercial/service.py no tenga extrapolacion lineal
+    (ventas / dias_transcurridos) * dias_mes ni factor 31/8=3.875 y delegue en
+    proyectar_mes_por_dia_semana en paridad exacta con periodos_routes.
+    """
+    from pathlib import Path
+    from modules.comercial import service as comercial_service
+
+    src = (Path(__file__).resolve().parents[1] / "modules" / "comercial" / "service.py").read_text(encoding="utf-8")
+    assert "round((ventas / dias_transcurridos) * dias_mes" not in src
+    assert "round((ventas_total / dias_transcurridos_calc) * dias_mes" not in src
+    assert "from modules.comercial_v2.periodos import proyectar_mes_por_dia_semana" in src
+
+    dataset = _fake_daily_dataset()
+    unidad = "130MID"
+
+    def fake_diario(unidad_negocio_pk: str, fecha_inicio: date, fecha_fin: date):
+        rows = []
+        cur = fecha_inicio
+        while cur <= fecha_fin:
+            item = dataset.get((unidad_negocio_pk, cur))
+            if item:
+                rows.append({"fecha_operacion": cur.isoformat(), "ventas_total": item["ventas"], "completo": True})
+            cur += timedelta(days=1)
+        return rows
+
+    monkeypatch.setattr(comercial_service, "_consultar_diario_proyeccion_edarsahub", fake_diario)
+
+    ventas_1_a_6 = sum(dataset[(unidad, date(2026, 12, d))]["ventas"] for d in range(1, 7))
+    real_dic = sum(dataset[(unidad, date(2026, 12, d))]["ventas"] for d in range(1, 32))
+    res_service = comercial_service._proyectar_mensual_canonico(
+        unidad_negocio_pk=unidad,
+        ventas_acumuladas=ventas_1_a_6,
+        fecha_inicio=date(2026, 12, 1),
+        fecha_corte=date(2026, 12, 6),
+        fecha_fin_periodo=date(2026, 12, 31),
+    )
+    _patch_periodos_queries(monkeypatch, dataset)
+    contrato = periodos_routes.construir_contrato_periodo_interno(
+        modo=ModoPeriodo.MENSUAL,
+        fecha_inicio=date(2026, 12, 1),
+        fecha_fin=date(2026, 12, 31),
+        fecha_corte_datos=date(2026, 12, 6),
+        unidades=[unidad],
+    )
+
+    lineal_31_8 = round(ventas_1_a_6 * (31 / 8), 2)
+    assert res_service["proyeccion"] != lineal_31_8
+    assert res_service["proyeccion"] == contrato["proyeccion"]["proyeccion_total"]
+    assert abs(res_service["proyeccion"] - real_dic) / real_dic * 100.0 <= 5.0
+
+
+def test_r2_comercial_v2_dashboard_expone_fecha_corte_datos_y_periodo_cerrado():
+    """Verifica que /v2/comercial/dashboard expone fecha_corte_datos y periodo_cerrado."""
+    from pathlib import Path
+
+    src = (Path(__file__).resolve().parents[1] / "modules" / "comercial_v2" / "routes.py").read_text(encoding="utf-8")
+    assert '"fecha_corte_datos": fecha_fin_efectiva_calc.isoformat()' in src
+    assert '"periodo_cerrado": len(fechas_pendientes_calc) == 0' in src
