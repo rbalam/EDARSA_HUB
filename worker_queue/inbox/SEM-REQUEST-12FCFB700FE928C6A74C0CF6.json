@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 25,
+        "paths": [
+          "backend/modules/compras/",
+          "backend/core/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "RH_Cat_SucursalesFiscal",
+          "SucursalFiscal",
+          "Proveedor_Catalogo",
+          "EmpresaID"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-12FCFB700FE928C6A74C0CF6",
+  "mode": "READ_ONLY",
+  "objective": "Resolver con evidencia READ_ONLY el handoff existente HO-COMUNICACIONES-MASTERDATA-F27E474F276A950D: identificar modelo canónico de sucursal fiscal y relación proveedor empresa sucursal para CFDI sin OC, reportar faltantes y dueño; repositorio solamente, no SQL vivo, DDL, DML ni nuevas tablas.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "MASTER_DATA",
+    "conflict_domains": [
+      "MASTER_DATA"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
