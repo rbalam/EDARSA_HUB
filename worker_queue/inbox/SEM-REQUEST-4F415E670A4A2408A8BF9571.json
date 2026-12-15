@@ -1,0 +1,64 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "                unauthorized_suc = [\n                    code\n                    for code in codes\n                    if code.lower() in branch_companies\n                    and not (branch_companies[code.lower()] & actor_empresas)\n                ]\n                if unauthorized_suc:\n                    raise HTTPException(\n                        status_code=403,\n                        detail={\n                            \"message\": \"Anti-escalamiento RBAC: sucursal fuera del alcance corporativo del actor\",\n                            \"server_id\": canonical_server_ids.get(low_srv, srv_uuid),\n                            \"unauthorized_sucursales\": unauthorized_suc,\n                        },\n                    )\n\n            # Verificar que almacenes físicos solicitados no pertenezcan a empresas ajenas al actor.\n            for srv_uuid, codes in (normalized_warehouses or {}).items():\n                if not codes:\n                    continue\n                low_srv = srv_uuid.lower()\n                cursor.execute(\"\"\"\n                    SELECT DISTINCT\n                        LOWER(LTRIM(RTRIM(a.CodigoAlmacen))) AS Codigo,\n                        a.EmpresaID\n                    FROM dbo.Inventario_Almacenes a\n                    INNER JOIN dbo.Sistema_SucursalServidorMapeo m\n                        ON m.SucursalID = a.SucursalID AND ISNULL(m.Activo, 1) = 1\n                    WHERE LOWER(CAST(m.ServidorID AS VARCHAR(36))) = %s\n                      AND ISNULL(a.Activo, 1) = 1\n                      AND a.EmpresaID IS NOT NULL\n                \"\"\", (low_srv,))\n                wh_companies: Dict[str, set[int]] = {}\n                for r in (cursor.fetchall() or []):\n                    if r and r[0] and r[1] is not None:\n                        wh_companies.setdefault(str(r[0]).strip().lower(), set()).add(int(r[1]))\n\n                unauthorized_wh = [\n                    code\n                    for code in codes\n                    if code.lower() in wh_companies\n                    and not (wh_companies[code.lower()] & actor_empresas)\n                ]\n                if unauthorized_wh:\n                    raise HTTPException(\n                        status_code=403,\n                        detail={\n                            \"message\": \"Anti-escalamiento RBAC: almacén fuera del alcance corporativo del actor\",\n                            \"server_id\": canonical_server_ids.get(low_srv, srv_uuid),\n                            \"unauthorized_warehouses\": unauthorized_wh,\n                        },\n                    )\n\n",
+      "path": "backend/modules/auth/service.py",
+      "replacement": "                unknown_suc = [code for code in codes if code.lower() not in branch_companies]\n                if unknown_suc:\n                    raise HTTPException(status_code=400, detail={\n                        \"message\": \"Sucursal desconocida o inactiva en el catálogo SQL del servidor\",\n                        \"invalid_sucursales\": unknown_suc,\n                        \"server_id\": canonical_server_ids.get(low_srv, srv_uuid),\n                    })\n\n                unauthorized_suc = [\n                    code\n                    for code in codes\n                    if code.lower() in branch_companies\n                    and not (branch_companies[code.lower()] & actor_empresas)\n                ]\n                if unauthorized_suc:\n                    raise HTTPException(\n                        status_code=403,\n                        detail={\n                            \"message\": \"Anti-escalamiento RBAC: sucursal fuera del alcance corporativo del actor\",\n                            \"server_id\": canonical_server_ids.get(low_srv, srv_uuid),\n                            \"unauthorized_sucursales\": unauthorized_suc,\n                        },\n                    )\n\n            # Verificar que almacenes físicos solicitados no pertenezcan a empresas ajenas al actor.\n            for srv_uuid, codes in (normalized_warehouses or {}).items():\n                if not codes:\n                    continue\n                low_srv = srv_uuid.lower()\n                cursor.execute(\"\"\"\n                    SELECT DISTINCT\n                        LOWER(LTRIM(RTRIM(a.CodigoAlmacen))) AS Codigo,\n                        a.EmpresaID\n                    FROM dbo.Inventario_Almacenes a\n                    INNER JOIN dbo.Sistema_SucursalServidorMapeo m\n                        ON m.SucursalID = a.SucursalID AND ISNULL(m.Activo, 1) = 1\n                    WHERE LOWER(CAST(m.ServidorID AS VARCHAR(36))) = %s\n                      AND ISNULL(a.Activo, 1) = 1\n                      AND a.EmpresaID IS NOT NULL\n                \"\"\", (low_srv,))\n                wh_companies: Dict[str, set[int]] = {}\n                for r in (cursor.fetchall() or []):\n                    if r and r[0] and r[1] is not None:\n                        wh_companies.setdefault(str(r[0]).strip().lower(), set()).add(int(r[1]))\n\n                unknown_wh = [code for code in codes if code.lower() not in wh_companies]\n                if unknown_wh:\n                    raise HTTPException(status_code=400, detail={\n                        \"message\": \"Almacén desconocido o inactivo en el catálogo SQL del servidor\",\n                        \"invalid_warehouses\": unknown_wh,\n                        \"server_id\": canonical_server_ids.get(low_srv, srv_uuid),\n                    })\n\n                unauthorized_wh = [\n                    code\n                    for code in codes\n                    if code.lower() in wh_companies\n                    and not (wh_companies[code.lower()] & actor_empresas)\n                ]\n                if unauthorized_wh:\n                    raise HTTPException(\n                        status_code=403,\n                        detail={\n                            \"message\": \"Anti-escalamiento RBAC: almacén fuera del alcance corporativo del actor\",\n                            \"server_id\": canonical_server_ids.get(low_srv, srv_uuid),\n                            \"unauthorized_warehouses\": unauthorized_wh,\n                        },\n                    )\n\n",
+      "source_sha256": "aa954f3753c19936590e2936404f141f3b9f96da4d9210df35f5d155112626d4",
+      "type": "replace_text"
+    },
+    {
+      "anchor": "# 4. Import de conftest corregido en tests legacy de permisos",
+      "path": "backend/tests/test_usuarios_permissions_backend_p0.py",
+      "replacement": "\n\n\n@pytest.mark.asyncio\n@pytest.mark.parametrize(\"field, code, detail_key\", [\n    (\"allowed_sucursales\", \"SUC_INEXISTENTE\", \"invalid_sucursales\"),\n    (\"allowed_warehouses\", \"WH_INEXISTENTE\", \"invalid_warehouses\"),\n])\nasync def test_update_permissions_rejects_unknown_catalog_code_without_writes(\n    monkeypatch, field, code, detail_key\n):\n    from modules.auth import service as auth_service\n    cursor = _ScopeAwareSQLCursor(\n        target_user_id=20, actor_user_id=10, active_servers={SRV_MPRO},\n        actor_empresas={2}, server_empresas={SRV_MPRO: {1, 2}},\n        branch_companies={SRV_MPRO: [(\"0021\", 2)]},\n        warehouse_companies={SRV_MPRO: [(\"02\", 2)]},\n    )\n    conn = _ScopeAwareSQLConnection(cursor)\n    monkeypatch.setattr(auth_service, \"verificar_permiso_rbac\", AsyncMock(return_value=True))\n    monkeypatch.setattr(auth_service.repo, \"find_user_by_id\", AsyncMock(return_value={\"id\": \"20\", \"role\": \"Usuario\"}))\n    monkeypatch.setattr(auth_service.repo, \"get_db\", lambda: None)\n    monkeypatch.setattr(auth_service, \"_can_manage_user\", lambda actor, target: True)\n    monkeypatch.setattr(auth_service, \"verificar_usuario_en_alcance\", AsyncMock(return_value={\"permitido\": True, \"razon\": \"EMPRESA\"}))\n    monkeypatch.setattr(auth_service, \"get_edarsahub_pymssql_connection\", lambda **kwargs: conn)\n    with pytest.raises(HTTPException) as exc:\n        await auth_service.update_user_permissions(\n            \"20\", {\"allowed_servers\": [SRV_MPRO], field: {SRV_MPRO: [code]}},\n            {\"email\": \"admin@edarsa.test\", \"role\": \"ADMIN\", \"role_code\": \"ADMIN\", \"usuario_id\": 10},\n        )\n    assert exc.value.status_code == 400\n    assert code in exc.value.detail[detail_key]\n    assert conn.rolled_back and not conn.committed\n    assert not any(q.lstrip().upper().startswith((\"INSERT \", \"UPDATE \", \"DELETE \", \"MERGE \")) for q, _ in cursor.executed)\n",
+      "source_sha256": "bff1fba898ae1c0925dd4bec7ec899cecedb629d5308ca01dd3e231cdf5b9574",
+      "type": "insert_after"
+    }
+  ],
+  "authorization_ref": "GO-SEC-RBAC-USUARIOS-BACKEND-UNKNOWN-SCOPE-FAILCLOSED-P0-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/auth/service.py",
+        "backend/tests/test_usuarios_permissions_backend_p0.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_usuarios_permissions_backend_p0.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-4F415E670A4A2408A8BF9571",
+  "mode": "MUTATION",
+  "objective": "Partial bounded P0 ADMIN scoped validation: reject nonexistent branch/warehouse codes pre-DML and verify rollback and zero mutations with two hermetic regressions, preserve global SuperAdmin behavior for separately authorized next gate; no production.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
