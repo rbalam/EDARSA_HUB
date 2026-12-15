@@ -1,0 +1,46 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 2,
+        "paths": [
+          "backend/tests/test_cxp_authorizer_visibility_contract.py",
+          "backend/tests/test_cxp_canonical_authorization_integration.py"
+        ],
+        "search_terms": [
+          "__file__",
+          "resolve",
+          "parents",
+          "puede_resolver_autorizacion"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-999AB1C50352CA18ADAB9A33",
+  "mode": "READ_ONLY",
+  "objective": "Verificar tras R3 certificado las huellas de las dos pruebas corregidas y los símbolos de resolución de ruta relativa, para documentar el patrón preventivo del handoff HO-FINANZASCXP-WORKERREPAIRKN-85F123E9B90A9774. Comparar con after_sha256 del paquete R3, sin ejecutar suites ni modificar código.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_REPAIR_KNOWLEDGE_LOOP",
+    "conflict_domains": [
+      "WORKER_REPAIR_KNOWLEDGE_LOOP"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
