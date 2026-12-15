@@ -19,22 +19,33 @@ def test_catalog_profile_is_complementary_sealed_metadata():
     assert CATALOG_PROFILE in {
         p["code"]: p for p in sem.capability_catalog()
     }["SQL_READONLY_PROFILE_AUDIT"]["ownership"]["registered_sql_readonly_profiles"]
-    assert {q["name"] for q in profile.queries} == {
+    original_four = {
         "ia_catalog_metadata_identity",
         "ia_catalog_metadata_objects",
         "ia_catalog_metadata_columns",
         "ia_catalog_metadata_relationships",
     }
+    p1b_six = {
+        "ia_authority_currency_columns",
+        "ia_authority_currency_relationships",
+        "ia_authority_budget_tariff_columns",
+        "ia_authority_budget_tariff_relationships",
+        "ia_authority_usage_rbac_columns",
+        "ia_authority_usage_rbac_relationships",
+    }
+    assert {q["name"] for q in profile.queries} == (original_four | p1b_six)
     assert "HAS_PERMS_BY_NAME" in profile.queries[0]["sql"]
     for q in profile.queries:
         sql = q["sql"]
-        assert sem._validate_readonly_sql_query(q) == q
+        validated = sem._validate_readonly_sql_query(q)
+        assert validated == q
+        assert 0 < len(validated["sql"]) <= 4000, f"Normalized SQL exceeded 4000 chars for {q['name']}: {len(validated['sql'])}"
         assert "SELECT *" not in sql.upper()
         assert "FROM dbo." not in sql and "JOIN dbo." not in sql
         assert "sys.sql_modules" not in sql
         assert "OBJECT_DEFINITION" not in sql
         assert "PayloadMongo" not in sql
-        if q["name"] != "ia_catalog_metadata_identity":
+        if q["name"] in original_four and q["name"] != "ia_catalog_metadata_identity":
             assert sql.startswith(sem._IA_INFERENCE_METADATA_SCOPE_SQL.rstrip())
             assert "candidate_objects AS (" in sql
             assert "NOT EXISTS (SELECT 1 FROM target_objects p" in sql
@@ -46,6 +57,16 @@ def test_catalog_profile_is_complementary_sealed_metadata():
             for term in ("finops", "model", "provider", "proveedor", "token", "budget",
                          "presupuest", "limit", "sistema[_]config", "global[_]config"):
                 assert term in sql.lower()
+        elif q["name"] in p1b_six:
+            assert "o.type IN ('U','V')" in sql
+            assert "COUNT_BIG(*) OVER() AS total_rows" in sql
+            for table in ("Servidores_Conexiones", "Servidores_ConexionEstado",
+                          "Sistema_ServidoresConexionEstado", "Sistema_ConfiguracionOperativa"):
+                assert "'" + table + "'" in sql
+            if q["name"].endswith("_columns"):
+                assert "sys.columns" in sql
+            else:
+                assert "sys.foreign_key_columns" in sql
     assert "sys.columns" in profile.queries[2]["sql"]
     assert "sys.foreign_key_columns" in profile.queries[3]["sql"]
 

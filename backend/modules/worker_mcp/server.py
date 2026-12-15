@@ -839,10 +839,50 @@ def submit_objective_tool(
         or result.get("gate_id")
         or result.get("consent_request_id")
         or result.get("recovery_kind")
+        or result.get("prepared_id")
+        or result.get("reservation_id")
+        or result.get("prepared_only")
+        or "active_reservations" in result
+        or "existing_lifecycle" in result
+        or "duplicate_prevented" in result
+        or result.get("capability") in {
+            "PREPARED_CHANGE_LIFECYCLE",
+            "GATE_AUTHORIZATION_LIFECYCLE",
+            "CROSS_DOMAIN_HANDOFF_REGISTER",
+            "CROSS_DOMAIN_HANDOFF_SUPERSEDE",
+        }
     ):
         for extra_key in (
+            # Prepared change & preventive reservation lifecycle (AAP-07)
+            "prepared_id",
+            "reservation_id",
+            "executable",
+            "prepared_only",
+            "production_allowed",
+            "package_sha256",
+            "target_paths",
+            "paths",
+            "authorized_operations",
+            "source_sha256",
+            "after_sha256",
+            "base_head_sha",
+            "change_spec",
+            "verification_tests",
+            "rollback_plan",
+            "live_sha_intact",
+            "live_drift_paths",
+            "active_count",
+            "active_reservations",
+            "conflicts",
+            "has_conflicts",
+            "reservation",
+            "reservation_release",
+            "request_key",
+            "resolved_by",
+            # Cross-domain handoff lifecycle
             "handoff_id",
             "dependency_id",
+            "source_domain",
             "target_domain",
             "classification",
             "lifecycle_state",
@@ -855,6 +895,12 @@ def submit_objective_tool(
             "successor_status",
             "resumed_job_id",
             "source_resumed",
+            "reused_certified_resolution",
+            "has_executor",
+            "compatible_capabilities",
+            "superseded_by_job_id",
+            "dependency_satisfied",
+            # Gate authorization & human consent lifecycle (P2A / AAP-08)
             "gate_id",
             "authorization_id",
             "active",
@@ -862,6 +908,16 @@ def submit_objective_tool(
             "expired",
             "expires_at_utc",
             "scope_digest",
+            "allowed_paths",
+            "authorization_class",
+            "authorization_classes",
+            "administrative_scope",
+            "sql_migration_scope",
+            "sql_migration_authorized",
+            "mutation_authorized",
+            "administrative_mutation_authorized",
+            "objective",
+            "ttl_hours",
             "consent_request_id",
             "approval_id",
             "approval_path",
@@ -876,11 +932,24 @@ def submit_objective_tool(
             "invalidated",
             "invalidated_reason",
             "live_head_sha",
+            "package_digest",
+            "package_execution_enabled",
+            "action",
+            "next_gate_id",
+            "published",
+            "all_gates_certified",
+            "verified_commit_order",
+            "publish_result",
+            # Runtime convergence recovery & idempotent EXISTS metadata
             "recovery_kind",
             "incident_id",
             "overall_converged",
             "preserved_branch",
+            "before",
+            "after",
             "reason",
+            "duplicate_prevented",
+            "existing_lifecycle",
         ):
             if extra_key in result:
                 response[extra_key] = result.get(extra_key)
@@ -951,6 +1020,16 @@ def get_job_status_tool(
         "evidence_availability": result.get("evidence_availability"),
         "evidence_status": result.get("evidence_status"),
         "evidence_truncated": result.get("evidence_truncated"),
+        "lifecycle_stage": result.get("lifecycle_stage"),
+        "code_certified": result.get("code_certified"),
+        "operational_validated": result.get("operational_validated"),
+        "operational_validation_status": result.get("operational_validation_status"),
+        "operational_validation": result.get("operational_validation"),
+        "evidence_breakdown": result.get("evidence_breakdown"),
+        "reconciliation_status": result.get("reconciliation_status"),
+        "completed_at_utc": result.get("completed_at_utc"),
+        "qa_stress_evidence": result.get("qa_stress_evidence"),
+        "autonomous_engineering_evidence": result.get("autonomous_engineering_evidence"),
     }
 
 

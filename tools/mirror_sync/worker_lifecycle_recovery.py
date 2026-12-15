@@ -4826,6 +4826,13 @@ def preflight_gate_authorization_lifecycle(
         }
 
     gate_id = _safe_id(str(constraints.get("gate_id") or ""))
+    auth_id_lookup = str(constraints.get("authorization_id") or "").strip()
+    if not gate_id and action in {"INSPECT", "REVOKE"} and auth_id_lookup:
+        inspected = inspect_gate_authorization(auth_id_lookup, state_root=qroot, now_utc=now_utc)
+        if inspected.get("found") and inspected.get("gate_id"):
+            gate_id = _safe_id(str(inspected.get("gate_id") or ""))
+        elif action == "INSPECT":
+            gate_id = _safe_id(auth_id_lookup)
     if not gate_id:
         raise GateAuthorizationError("GATE_AUTHORIZATION_ID_REQUIRED")
 
@@ -4847,6 +4854,10 @@ def preflight_gate_authorization_lifecycle(
 
     if action == "REVOKE":
         existing = _read_json_safe(_authorization_dir(qroot) / f"{gate_id}.json")
+        if (not isinstance(existing, dict) or existing.get("schema") != SCHEMA_GATE_AUTHORIZATION) and auth_id_lookup:
+            inspected = inspect_gate_authorization(auth_id_lookup, state_root=qroot, now_utc=now_utc)
+            if inspected.get("found") and inspected.get("authorization_path"):
+                existing = _read_json_safe(Path(inspected["authorization_path"]))
         if not isinstance(existing, dict) or existing.get("schema") != SCHEMA_GATE_AUTHORIZATION:
             raise GateAuthorizationError("GATE_AUTHORIZATION_NOT_FOUND")
         existing_domains = {
@@ -7887,6 +7898,8 @@ def reserve_files_preventively(
             return {
                 "schema": SCHEMA_FILE_RESERVATION,
                 "status": "EXISTS",
+                "executable": False,
+                "prepared_only": True,
                 "duplicate_prevented": True,
                 "reservation_id": same_key_active["reservation_id"],
                 "domain": domain,
@@ -7916,6 +7929,8 @@ def reserve_files_preventively(
                 "ok": True,
                 "status": "PREFLIGHT_READY",
                 "action": "RESERVE",
+                "executable": False,
+                "prepared_only": True,
                 "reservation_id": rid,
                 "domain": domain,
                 "request_key": raw_key,
@@ -9055,7 +9070,7 @@ def preflight_prepared_change_lifecycle(
             current_user=current_user,
             domain=domain or None,
             handoff_id=str(constraints.get("handoff_id") or "") or None,
-            request_key=str(constraints.get("request_key") or "") or None,
+            request_key=str(constraints.get("request_key") or request.get("request_key") or "") or None,
             state_root=qroot,
             repo_root=rroot,
             identity_resolver=identity_resolver,

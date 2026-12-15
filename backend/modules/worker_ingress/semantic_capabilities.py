@@ -1866,7 +1866,7 @@ def _capability_contract_details(code: str, meta: Mapping[str, Any]) -> dict[str
             "formats": {
                 "action": "|".join(sorted(action_modes)),
                 "prepared_id": _G3_JOB_ID.pattern,
-                "authorization_ref": _G3_JOB_ID.pattern,
+                "authorization_ref": _DEV_AUTH_REF_RE.pattern,
                 "reservation_id": _G3_JOB_ID.pattern,
                 "request_key": _G3_JOB_ID.pattern,
                 "package_sha256": _DEV_SHA256_RE.pattern,
@@ -1916,7 +1916,17 @@ def _capability_contract_details(code: str, meta: Mapping[str, Any]) -> dict[str
     if code == "GATE_AUTHORIZATION_LIFECYCLE":
         return {
             "required_fields": list(_BASE_REQUIRED_OBJECTIVE_FIELDS),
-            "required_constraints": ["action", "gate_id"],
+            "required_constraints": ["action"],
+            "action_required_constraints": {
+                "PREFLIGHT": ["gate_id"],
+                "INSPECT": ["gate_id|authorization_id"],
+                "REQUEST_CONSENT": ["gate_id"],
+                "CONSENT_STATUS": ["consent_request_id|gate_id"],
+                "INVALIDATE_STALE": ["consent_request_id"],
+                "MATERIALIZE": ["gate_id", "consent_evidence|consent_request_id"],
+                "REVOKE": ["gate_id|authorization_id", "revocation_reason"],
+                "ADVANCE_PACKAGE": ["authorization_id|gate_id"],
+            },
             "allowed_operations": ["replace_text", "insert_before", "insert_after", "append_once", "write_file"],
             "administrative_operations": ["CROSS_DOMAIN_HANDOFF_SUPERSEDE"],
             "sql_migration_operations": [_SQL_MIGRATION_CAPABILITY],
@@ -3031,6 +3041,61 @@ _IA_INFERENCE_CATALOG_SCOPE_SQL = _IA_INFERENCE_METADATA_SCOPE_SQL.rstrip() + (
 )
 
 
+# Complementary authority-domain metadata scope for JARVIS IMP01C-P1B R3 (<=4000 chars per query).
+_IA_AUTHORITY_P1B_EXCL_SQL = (
+    "WITH excl AS (SELECT o.object_id FROM sys.objects o JOIN sys.schemas s ON s.schema_id=o.schema_id "
+    "WHERE o.is_ms_shipped=0 AND o.type IN ('U','V') AND ("
+    "(s.name='dbo' AND o.name IN ('Servidores_Conexiones','Servidores_ConexionEstado',"
+    "'Sistema_ServidoresConexionEstado','Sistema_ConfiguracionOperativa')) "
+    "OR LOWER(o.name) LIKE '%ia[_]%' OR LOWER(o.name) LIKE '%ai[_]%' OR LOWER(o.name) LIKE '%jarvis%')), "
+)
+
+
+def _ia_p1b_scope(pred: str) -> str:
+    return (
+        _IA_AUTHORITY_P1B_EXCL_SQL
+        + "cand AS (SELECT o.object_id,s.name AS schema_name,o.name AS object_name,o.type AS object_type "
+        "FROM sys.objects o JOIN sys.schemas s ON s.schema_id=o.schema_id "
+        "WHERE o.is_ms_shipped=0 AND o.type IN ('U','V') "
+        "AND NOT EXISTS (SELECT 1 FROM excl e WHERE e.object_id=o.object_id) "
+        f"AND ({pred})) "
+    )
+
+
+_IA_P1B_CURRENCY_SCOPE = _ia_p1b_scope(
+    "LOWER(o.name) LIKE '%moned%' OR LOWER(o.name) LIKE '%currenc%' OR LOWER(o.name) LIKE '%divis%' "
+    "OR LOWER(o.name) LIKE '%tipo[_]cambi%' OR LOWER(o.name) LIKE '%exchange%'"
+)
+_IA_P1B_BUDGET_SCOPE = _ia_p1b_scope(
+    "LOWER(o.name) LIKE '%presupuest%' OR LOWER(o.name) LIKE '%budget%' OR LOWER(o.name) LIKE '%tarif%' "
+    "OR LOWER(o.name) LIKE '%cuot%' OR LOWER(o.name) LIKE '%ledger%' OR LOWER(o.name) LIKE '%poliz%'"
+)
+_IA_P1B_USAGE_RBAC_SCOPE = _ia_p1b_scope(
+    "LOWER(o.name) LIKE '%consum%' OR LOWER(o.name) LIKE '%uso[_]%' OR LOWER(o.name) LIKE '%usage%' "
+    "OR LOWER(o.name) LIKE '%usuario[_]%' OR LOWER(o.name) LIKE '%rbac%' OR LOWER(o.name) LIKE '%permis%'"
+)
+
+_IA_P1B_COLS_SELECT = (
+    "SELECT o.schema_name,o.object_name,c.column_id,c.name AS column_name,"
+    "ty.name AS type_name,c.max_length,c.precision,c.scale,c.is_nullable,"
+    "COUNT_BIG(*) OVER() AS total_rows FROM cand o "
+    "JOIN sys.columns c ON c.object_id=o.object_id "
+    "JOIN sys.types ty ON ty.user_type_id=c.user_type_id "
+    "ORDER BY o.schema_name,o.object_name,c.column_id"
+)
+_IA_P1B_RELS_SELECT = (
+    "SELECT o.schema_name,o.object_name,pc.name AS column_name,"
+    "rs.name AS referenced_schema,ro.name AS referenced_object,"
+    "rc.name AS referenced_column,COUNT_BIG(*) OVER() AS total_rows FROM cand o "
+    "JOIN sys.foreign_key_columns fkc ON fkc.parent_object_id=o.object_id "
+    "JOIN sys.columns pc ON pc.object_id=o.object_id AND pc.column_id=fkc.parent_column_id "
+    "JOIN sys.objects ro ON ro.object_id=fkc.referenced_object_id "
+    "JOIN sys.schemas rs ON rs.schema_id=ro.schema_id "
+    "JOIN sys.columns rc ON rc.object_id=ro.object_id AND rc.column_id=fkc.referenced_column_id "
+    "ORDER BY o.schema_name,o.object_name,pc.name,rs.name,ro.name,rc.name"
+)
+
+
 register_sql_readonly_profile(
     SqlReadonlyProfile(
         profile_code="IA_INFERENCE_CATALOG_METADATA",
@@ -3082,6 +3147,12 @@ register_sql_readonly_profile(
                     "ORDER BY o.schema_name,o.object_name,pc.name,rs.name,ro.name,rc.name"
                 ),
             },
+            {"name": "ia_authority_currency_columns", "sql": _IA_P1B_CURRENCY_SCOPE + _IA_P1B_COLS_SELECT},
+            {"name": "ia_authority_currency_relationships", "sql": _IA_P1B_CURRENCY_SCOPE + _IA_P1B_RELS_SELECT},
+            {"name": "ia_authority_budget_tariff_columns", "sql": _IA_P1B_BUDGET_SCOPE + _IA_P1B_COLS_SELECT},
+            {"name": "ia_authority_budget_tariff_relationships", "sql": _IA_P1B_BUDGET_SCOPE + _IA_P1B_RELS_SELECT},
+            {"name": "ia_authority_usage_rbac_columns", "sql": _IA_P1B_USAGE_RBAC_SCOPE + _IA_P1B_COLS_SELECT},
+            {"name": "ia_authority_usage_rbac_relationships", "sql": _IA_P1B_USAGE_RBAC_SCOPE + _IA_P1B_RELS_SELECT},
         ),
     )
 )
@@ -3518,7 +3589,7 @@ def _prepared_change_lifecycle_submitter(
                 current_user=current_user,
                 domain=str(clean_req.get("bounded_context") or "") or None,
                 handoff_id=str(constraints.get("handoff_id") or "") or None,
-                request_key=str(constraints.get("request_key") or "") or None,
+                request_key=str(constraints.get("request_key") or clean_req.get("request_key") or "") or None,
                 state_root=ingress_service.STATE_ROOT,
                 repo_root=ingress_service.REPO_ROOT,
             )

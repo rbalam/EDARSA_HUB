@@ -594,8 +594,72 @@ def _cleanup_orphan_publisher_worktree_from_claim(claim_text: str) -> dict[str, 
     return outcome
 
 
+def _is_safe_terminal_publisher_worktree(wt_path: Path, *, now_ts: float, min_age_seconds: int = 1800) -> tuple[bool, str, str]:
+    """Return (eligible, job_id, reason) for a stale queue-publisher-* worktree whose job is terminal."""
+    name = wt_path.name
+    if not name.startswith("queue-publisher-"):
+        return False, "", "NOT_QUEUE_PUBLISHER"
+    job_id = name[len("queue-publisher-"):].strip()
+    if not job_id:
+        return False, "", "MISSING_JOB_ID"
+    try:
+        age = now_ts - wt_path.stat().st_mtime
+    except OSError:
+        return False, job_id, "STAT_FAILED"
+    if age < min_age_seconds:
+        return False, job_id, "RECENT_WORKTREE"
+    if (PROCESSING / f"{job_id}.json").exists():
+        return False, job_id, "JOB_IN_PROCESSING"
+    res_file = RESULTS / f"{job_id}.json"
+    if not res_file.is_file():
+        return False, job_id, "NO_TERMINAL_RESULT"
+    # Refuse if any live/unreleased claim still references this worktree or job_id
+    for claim_path in claim_candidates():
+        ctext = read_text(claim_path)
+        if name in ctext or job_id in ctext:
+            try:
+                cdoc = json.loads(ctext) if ctext.startswith("{") else {}
+            except Exception:
+                cdoc = {}
+            if isinstance(cdoc, dict) and str(cdoc.get("status") or "").strip().upper() != "RELEASED":
+                return False, job_id, "ACTIVE_CLAIM_PRESENT"
+    # Refuse if the worktree contains any untracked or modified user work (only empty/--no-checkout allowed)
+    entries = [p.name for p in wt_path.iterdir() if p.name not in {".git", "worker_queue"}]
+    if entries:
+        dirty_proc = subprocess.run(
+            ["git", "-C", str(wt_path), "status", "--porcelain=v1", "--untracked-files=all"],
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            timeout=20,
+            check=False,
+            env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
+        )
+        if dirty_proc.returncode != 0 or (dirty_proc.stdout or "").strip():
+            return False, job_id, "DIRTY_WORKTREE_PRESERVED"
+    return True, job_id, "TERMINAL_ORPHAN_PUBLISHER"
+
+
+def _cleanup_stale_runtime_tmp_files(now_ts: float, *, min_age_seconds: int = 3600) -> int:
+    """Remove leaked empty tmp* files older than min_age_seconds from queue runtime/."""
+    removed = 0
+    if not RUNTIME.is_dir():
+        return 0
+    for p in RUNTIME.glob("tmp*"):
+        if not p.is_file():
+            continue
+        try:
+            st = p.stat()
+            if st.st_size == 0 and (now_ts - st.st_mtime) >= min_age_seconds:
+                p.unlink(missing_ok=True)
+                removed += 1
+        except OSError:
+            continue
+    return removed
+
+
 def reconcile_agent_guard_orphans() -> dict[str, int]:
-    live = recent = quarantined = publisher_worktrees_cleaned = 0
+    live = recent = quarantined = publisher_worktrees_cleaned = runtime_tmp_cleaned = 0
     now_ts = epoch()
     for path in claim_candidates():
         try:
@@ -636,11 +700,39 @@ def reconcile_agent_guard_orphans() -> dict[str, int]:
             )
         except Exception as exc:
             audit("AGENT_GUARD_QUARANTINE_FAILED", source=str(path), error=str(exc))
+
+    # Bounded cleanup of claimless stale queue-publisher-* worktrees whose job already finished.
+    wt_root = (GIT / "agent-worktrees")
+    if wt_root.is_dir():
+        for wt_dir in sorted(wt_root.glob("queue-publisher-*")):
+            if not wt_dir.is_dir():
+                continue
+            eligible, job_id, reason = _is_safe_terminal_publisher_worktree(wt_dir, now_ts=now_ts)
+            if not eligible:
+                continue
+            rem = run(["git", "worktree", "remove", "--force", str(wt_dir)], timeout=30)
+            if rem.returncode == 0:
+                publisher_worktrees_cleaned += 1
+                branch_name = f"agent/queue-publisher/{job_id}"
+                del_br = run(["git", "branch", "-D", branch_name], timeout=20)
+                audit(
+                    "ORPHAN_PUBLISHER_WORKTREE_RETIRED",
+                    worktree=str(wt_dir),
+                    job_id=job_id,
+                    reason=reason,
+                    branch_removed=(del_br.returncode == 0),
+                )
+
+    runtime_tmp_cleaned = _cleanup_stale_runtime_tmp_files(now_ts)
+    if runtime_tmp_cleaned:
+        audit("RUNTIME_STALE_TMP_CLEANED", removed_count=runtime_tmp_cleaned)
+
     return {
         "live": live,
         "recent": recent,
         "quarantined": quarantined,
         "publisher_worktrees_cleaned": publisher_worktrees_cleaned,
+        "runtime_tmp_cleaned": runtime_tmp_cleaned,
     }
 
 

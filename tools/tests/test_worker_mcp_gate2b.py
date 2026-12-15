@@ -1068,3 +1068,117 @@ def test_mcp_connector_internal_error_family_recording_and_secret_free(tmp_path)
     assert log_path.is_file()
     lines = log_path.read_text(encoding="utf-8").splitlines()
     assert len(lines) == 2
+
+
+def test_ml01_mcp_preserves_prepared_change_gate_auth_and_status_fields(monkeypatch):
+    """ML-01: submit_objective_tool and get_job_status_tool must forward all prepared-change, gate-auth, and evidence fields."""
+    monkeypatch.setattr(server, "_authorized_bearer_token", lambda scope: "tok-test")
+    monkeypatch.setattr(server, "_backend_url", lambda: "http://127.0.0.1:8001")
+
+    prep_reply = {
+        "status": "PREPARED",
+        "job_id": "PREP-MASTER_DATA-ABCDEF123456",
+        "prepared_id": "PREP-MASTER_DATA-ABCDEF123456",
+        "reservation_id": "RES-MASTER_DATA-111122223333",
+        "executable": False,
+        "prepared_only": True,
+        "duplicate_prevented": False,
+        "production_allowed": False,
+        "production_touched": False,
+        "capability": "PREPARED_CHANGE_LIFECYCLE",
+        "bounded_context": "MASTER_DATA",
+        "package_sha256": "a" * 64,
+        "target_paths": ["backend/tests/test_ml01_demo_target.py"],
+        "source_sha256": {"backend/tests/test_ml01_demo_target.py": "b" * 64},
+        "after_sha256": {"backend/tests/test_ml01_demo_target.py": "c" * 64},
+        "base_head_sha": "d" * 40,
+        "change_spec": [{"operation": "replace_text", "path": "backend/tests/test_ml01_demo_target.py"}],
+        "verification_tests": ["backend/tests/test_ml01_demo_target.py"],
+        "rollback_plan": "Revert single test file",
+        "active_reservations": [{"reservation_id": "RES-MASTER_DATA-111122223333"}],
+    }
+    monkeypatch.setattr(server, "backend_submit_objective", lambda **kwargs: prep_reply)
+    out_prep = server.submit_objective_tool(
+        objective="Prepare non-executable package",
+        bounded_context="MASTER_DATA",
+        mode="MUTATION",
+        capability="PREPARED_CHANGE_LIFECYCLE",
+        constraints={"action": "PREPARE"},
+    )
+    for k in (
+        "prepared_id",
+        "reservation_id",
+        "package_sha256",
+        "target_paths",
+        "source_sha256",
+        "after_sha256",
+        "base_head_sha",
+        "change_spec",
+        "verification_tests",
+        "rollback_plan",
+        "active_reservations",
+        "executable",
+        "prepared_only",
+    ):
+        assert out_prep[k] == prep_reply[k]
+
+    auth_reply = {
+        "status": "ADVANCED",
+        "job_id": "GO-DEMO-PKG-R1",
+        "gate_id": "DEMO-PKG-R1",
+        "authorization_id": "GO-DEMO-PKG-R1",
+        "capability": "GATE_AUTHORIZATION_LIFECYCLE",
+        "bounded_context": "MASTER_DATA",
+        "production_touched": False,
+        "allowed_paths": ["backend/tests/test_ml01_demo_target.py"],
+        "authorization_class": "DEVELOPMENT_MUTATION",
+        "package_digest": "e" * 64,
+        "package_execution_enabled": True,
+        "action": "ADVANCE_PACKAGE",
+        "next_gate_id": "DEMO-PKG-R2",
+        "published": True,
+        "all_gates_certified": False,
+        "verified_commit_order": ["1" * 40],
+        "publish_result": {"status": "PUBLISHED", "job_id": "SEM-REQUEST-123"},
+    }
+    monkeypatch.setattr(server, "backend_submit_objective", lambda **kwargs: auth_reply)
+    out_auth = server.submit_objective_tool(
+        objective="Advance signed package",
+        bounded_context="MASTER_DATA",
+        mode="MUTATION",
+        capability="GATE_AUTHORIZATION_LIFECYCLE",
+        constraints={"action": "ADVANCE_PACKAGE", "authorization_id": "GO-DEMO-PKG-R1"},
+    )
+    for k in (
+        "allowed_paths",
+        "authorization_class",
+        "package_digest",
+        "package_execution_enabled",
+        "action",
+        "next_gate_id",
+        "published",
+        "all_gates_certified",
+        "verified_commit_order",
+        "publish_result",
+    ):
+        assert out_auth[k] == auth_reply[k]
+
+    status_reply = {
+        "job_id": "SEM-REQUEST-DEMO",
+        "lifecycle": "CERTIFIED",
+        "status": "READ_ONLY_COMPLETE",
+        "certification": "CERTIFIED_READ_ONLY",
+        "production_touched": False,
+        "lifecycle_stage": "CERTIFIED",
+        "code_certified": True,
+        "completed_at_utc": "2026-12-15T04:00:00Z",
+        "qa_stress_evidence": {"status": "PASS"},
+        "autonomous_engineering_evidence": {"m4_non_compensatory_scorecard": {"p0_met": 4}},
+    }
+    monkeypatch.setattr(server, "backend_get_job_status", lambda **kwargs: status_reply)
+    out_status = server.get_job_status_tool("SEM-REQUEST-DEMO")
+    assert out_status["lifecycle_stage"] == "CERTIFIED"
+    assert out_status["code_certified"] is True
+    assert out_status["completed_at_utc"] == "2026-12-15T04:00:00Z"
+    assert out_status["qa_stress_evidence"] == {"status": "PASS"}
+    assert out_status["autonomous_engineering_evidence"]["m4_non_compensatory_scorecard"]["p0_met"] == 4

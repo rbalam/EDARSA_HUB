@@ -789,6 +789,7 @@ def list_capabilities(
         method="GET",
         url=backend_url.rstrip("/") + "/api/internal/worker/capabilities",
         token=internal_token,
+        timeout=30.0,
     )
     if status_code != 200:
         _handle_readonly_status_error(status_code, response, error_code="CAPABILITIES_READ")
@@ -810,6 +811,7 @@ def preflight_objective(
         url=backend_url.rstrip("/") + "/api/internal/worker/objectives/preflight",
         token=internal_token,
         payload=payload,
+        timeout=30.0,
     )
     if status_code != 200:
         _handle_readonly_status_error(status_code, response, error_code="OBJECTIVE_PREFLIGHT")
@@ -829,6 +831,7 @@ def get_runtime_convergence(
         method="GET",
         url=backend_url.rstrip("/") + "/api/internal/worker/runtime-convergence",
         token=internal_token,
+        timeout=30.0,
     )
     if status_code != 200:
         _handle_readonly_status_error(status_code, response, error_code="RUNTIME_CONVERGENCE_READ")

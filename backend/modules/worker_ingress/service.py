@@ -768,7 +768,9 @@ def _expand_prepared_submission(
         return dict(payload)
     if _clean(payload.get("mode")).upper() != "MUTATION":
         raise WorkerIngressError("SEMANTIC_CAPABILITY_MODE_MISMATCH")
-    if set(constraints) != {"action", "prepared_id", "package_sha256", "authorization_ref"}:
+    allowed_submit_keys = {"action", "prepared_id", "package_sha256", "authorization_ref", "handoff_id", "request_key"}
+    required_submit_keys = {"action", "prepared_id", "package_sha256", "authorization_ref"}
+    if not required_submit_keys.issubset(constraints.keys()) or (set(constraints.keys()) - allowed_submit_keys):
         raise WorkerIngressError("SEMANTIC_CONSTRAINTS_UNSUPPORTED")
     _assert_mutation_rbac(current_user)
     from tools.mirror_sync import worker_lifecycle_recovery as lifecycle_mod
@@ -1451,6 +1453,14 @@ def _safe_terminal_fields(payload: Mapping[str, Any]) -> dict[str, Any]:
     else:
         fields["evidence_status"] = "ABSENT" if any_absent else "NOT_APPLICABLE"
         fields["evidence_truncated"] = False
+
+    for chk in checks_list:
+        if not isinstance(chk, Mapping):
+            continue
+        if chk.get("type") == "qa_stress_isolated_load" and isinstance(chk.get("qa_stress_evidence"), Mapping):
+            fields["qa_stress_evidence"] = dict(chk["qa_stress_evidence"])
+        elif chk.get("type") == "autonomous_engineering_self_diagnose" and isinstance(chk.get("autonomous_engineering_evidence"), Mapping):
+            fields["autonomous_engineering_evidence"] = dict(chk["autonomous_engineering_evidence"])
 
     return fields
 
@@ -3075,6 +3085,27 @@ def build_semantic_diagnostic(
         rejected_field = "constraints"
         http_status = 422
         allowed_correction = "Validate target_domain, request_key, acceptance_criteria, and constraints against list_capabilities (CROSS_DOMAIN_HANDOFF_REGISTER)."
+    elif code == "SEMANTIC_REQUIRED_CONSTRAINTS_MISSING":
+        rejected_field = "constraints"
+        http_status = 422
+        req_keys = list(cap_meta.get("required_constraints", [])) if cap_meta else []
+        allowed_correction = (
+            f"Include all required constraints for {capability or 'the capability'}: {', '.join(req_keys) or 'see list_capabilities'}."
+        )
+    elif code.startswith("FILE_RESERVATION_CONFLICT") or code.startswith("RESERVATION_CONFLICT"):
+        rejected_field = "constraints.paths"
+        http_status = 409
+        allowed_correction = (
+            "Inspect active reservations via PREPARED_CHANGE_LIFECYCLE action=INSPECT_RESERVATIONS; "
+            "coordinate with the reservation owner or wait for expiration without unilateral release."
+        )
+    elif code.startswith("PREPARED_") or code.startswith("RESERVATION_"):
+        rejected_field = "constraints"
+        http_status = 409 if ("CONFLICT" in code or "NOT_ACTIVE" in code or "DRIFT" in code) else 422
+        allowed_correction = (
+            "Check PREPARED_CHANGE_LIFECYCLE action_required_constraints via list_capabilities and verify "
+            "prepared_id, package_sha256, base_head_sha, and live_sha_intact."
+        )
     elif code == "SCHEMA_VALIDATION_ERROR":
         rejected_field = "request_schema"
         allowed_correction = (
@@ -3160,6 +3191,22 @@ def _verify_authorization_scope(
         )
         if "*" not in granted and req_val not in granted:
             raise WorkerIngressError("SCOPE_AUTHORIZATION_DENIED")
+
+
+def _is_non_code_lifecycle_mutation(
+    capability_code: str,
+    constraints: Any,
+) -> bool:
+    """Allow non-executable prepared-change and authorization metadata lifecycle actions during head drift."""
+    cap = str(capability_code or "").strip().upper()
+    if not isinstance(constraints, Mapping):
+        return False
+    action = str(constraints.get("action") or "").strip().upper()
+    if cap == "PREPARED_CHANGE_LIFECYCLE":
+        return action in {"PREPARE", "RESERVE", "RELEASE_RESERVATION", "RELEASE_PREPARED"}
+    if cap == "GATE_AUTHORIZATION_LIFECYCLE":
+        return action in {"REQUEST_CONSENT", "MATERIALIZE", "REVOKE", "INVALIDATE_STALE"}
+    return False
 
 
 def _is_convergence_recovery_request(
@@ -3294,10 +3341,17 @@ def preflight_semantic_objective(
         _requester_from_authenticated_user(current_user, project="EDARSAHUB")
         if requested_mode == "MUTATION":
             _assert_mutation_rbac(current_user)
-            if enforce_runtime_convergence and not _is_convergence_recovery_request(
-                capability.code,
-                bounded_context,
-                payload.get("constraints"),
+            if (
+                enforce_runtime_convergence
+                and not _is_convergence_recovery_request(
+                    capability.code,
+                    bounded_context,
+                    payload.get("constraints"),
+                )
+                and not _is_non_code_lifecycle_mutation(
+                    capability.code,
+                    payload.get("constraints"),
+                )
             ):
                 _require_mutation_runtime_convergence()
 

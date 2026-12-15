@@ -185,15 +185,19 @@ def submit_worker_objective(
         from .service import build_semantic_diagnostic
 
         message = str(exc)
-        code = (
-            status.HTTP_422_UNPROCESSABLE_ENTITY
-            if message.startswith("SEMANTIC_")
-            else status.HTTP_400_BAD_REQUEST
-        )
         diagnostic = exc.diagnostic or build_semantic_diagnostic(
             message,
             request_payload=request.model_dump(exclude_none=True),
         )
+        diag_status = diagnostic.get("http_status") if isinstance(diagnostic, dict) else None
+        if isinstance(diag_status, int) and 400 <= diag_status < 500:
+            code = diag_status
+        else:
+            code = (
+                status.HTTP_422_UNPROCESSABLE_ENTITY
+                if message.startswith("SEMANTIC_")
+                else status.HTTP_400_BAD_REQUEST
+            )
         raise HTTPException(status_code=code, detail=diagnostic) from exc
 
     _raise_for_submit_status(result)
