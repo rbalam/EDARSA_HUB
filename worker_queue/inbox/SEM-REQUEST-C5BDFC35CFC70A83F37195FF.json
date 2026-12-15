@@ -1,0 +1,46 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 10,
+        "paths": [
+          "backend/modules/auth/service.py",
+          "backend/tests/test_usuarios_permissions_backend_p0.py"
+        ],
+        "search_terms": [
+          "unauthorized_suc",
+          "unauthorized_wh",
+          "branch_companies",
+          "wh_companies"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-C5BDFC35CFC70A83F37195FF",
+  "mode": "READ_ONLY",
+  "objective": "Refresh exact SHA256 on current converged HEAD 857f72155e47c1b95afe978621e4451feae03bc9 of Security Usuarios backend auth service and existing hermetic P0 tests, prerequisite for new non-overlapping authorization against insertion of invalid branch and warehouse codes. No writes.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
