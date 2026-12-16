@@ -72,6 +72,14 @@ def test_usuarios_unverified_selected_catalogs_fail_closed_for_missing_unknown_a
 # ============================================================================
 
 
+def test_usuarios_role_permission_tree_batch_and_diff():
+    src = _usuarios_source()
+    for required in ('rbac-permission-tree', 'modulo_padre_id', 'Conceder rama',
+                     'Quitar rama', 'Parcial', 'rbac-permission-diff',
+                     'setRoleFormData(previous =>'):
+        assert required in src
+
+
 def test_usuarios_js_handles_http_errors_and_traceability_on_save():
     src = _usuarios_source()
     assert "formatPermissionsSaveError" in src

@@ -3468,38 +3468,93 @@ const Usuarios = () => {
                 Selecciona las acciones efectivas permitidas para cada módulo.
               </p>
 
-              <div className="max-h-[420px] overflow-auto border rounded-lg">
-                <table className="w-full text-sm">
-                  <thead className="sticky top-0 z-10 bg-zinc-50 border-b">
-                    <tr>
-                      <th className="text-left px-3 py-2 font-medium">
-                        Módulo
-                      </th>
-                      <th className="text-left px-3 py-2 font-medium">
-                        Acciones RBAC
-                      </th>
-                    </tr>
-                  </thead>
+              {(() => {
+                // Recorrer exclusivamente la jerarquía de Usuario_Modulos devuelta por SQL.
+                const nodes = modulos.filter(m => m && m.id != null);
+                const byId = new Map(nodes.map(m => [String(m.id), m]));
+                const kids = new Map();
+                const roots = [];
+                nodes.forEach(node => {
+                  const parent = node.modulo_padre_id ?? node.padre_id;
+                  if (parent != null && byId.has(String(parent)) && String(parent) !== String(node.id)) {
+                    if (!kids.has(String(parent))) kids.set(String(parent), []);
+                    kids.get(String(parent)).push(node);
+                  } else roots.push(node);
+                });
+                const collect = (node, seen = new Set()) => {
+                  const id = String(node.id);
+                  if (seen.has(id)) return [];
+                  seen.add(id);
+                  return [
+                    ...(node.acciones || []).map(a => ({
+                      modulo_id: id, accion_id: Number(a.accion_id), accion_codigo: a.accion_codigo || ''
+                    })),
+                    ...(kids.get(id) || []).flatMap(child => collect(child, seen))
+                  ].filter(p => Number.isInteger(p.accion_id));
+                };
+                const token = p => `${String(p.modulo_id)}:${Number(p.accion_id)}`;
+                const current = new Set((roleFormData.permisos || []).map(token));
+                const initial = new Set((editingRole?.permisos || []).map(token));
+                const bulk = (node, enable) => {
+                  const pairs = collect(node);
+                  const target = new Set(pairs.map(token));
+                  setRoleFormData(previous => {
+                    const retained = (previous.permisos || []).filter(p => !target.has(token(p)));
+                    return {...previous, permisos: enable ? [...retained, ...pairs] : retained};
+                  });
+                };
+                const search = searchRoles.trim().toLocaleLowerCase();
+                const matches = (node, seen = new Set()) => {
+                  if (seen.has(String(node.id))) return false;
+                  seen.add(String(node.id));
+                  return !search ||
+                    [node.nombre, node.codigo, ...(node.acciones || []).map(a => a.accion_nombre || a.accion_codigo)]
+                      .some(x => String(x || '').toLocaleLowerCase().includes(search)) ||
+                    (kids.get(String(node.id)) || []).some(child => matches(child, seen));
+                };
+                const branch = (node, seen = new Set()) => {
+                  if (seen.has(String(node.id)) || !matches(node)) return null;
+                  const visited = new Set(seen); visited.add(String(node.id));
+                  const entries = collect(node);
+                  const n = entries.filter(p => current.has(token(p))).length;
+                  const summary = !entries.length ? 'Sin acciones' : n === 0 ? 'Ninguno' :
+                    n === entries.length ? 'Todos' : 'Parcial';
+                  return (
+                    <details key={String(node.id)} open={Boolean(search)} className="border-b p-3">
+                      <summary className="cursor-pointer flex justify-between gap-2">
+                        <span>{node.nombre || node.codigo} <span className="text-xs text-zinc-500">{node.codigo}</span></span>
+                        <span className="text-xs">{summary}: {n}/{entries.length}</span>
+                      </summary>
+                      <div className="ml-3 mt-2 space-y-2 border-l pl-3">
+                        {entries.length > 0 && <div className="flex gap-2" data-testid="rbac-tree-bulk-actions">
+                          <Button type="button" size="sm" variant="outline" onClick={() => bulk(node, true)}>Conceder rama</Button>
+                          <Button type="button" size="sm" variant="outline" onClick={() => bulk(node, false)}>Quitar rama</Button>
+                        </div>}
+                        {(node.acciones || []).map(a => <label key={`${node.id}:${a.accion_id}`} className="flex items-center gap-2 text-xs">
+                          <Checkbox checked={hasRolePermission(node.id, a.accion_id)} onCheckedChange={() => togglePermiso(node, a)}/>
+                          {a.accion_nombre || a.accion_codigo}
+                        </label>)}
+                        {(kids.get(String(node.id)) || []).map(child => branch(child, visited))}
+                      </div>
+                    </details>
+                  );
+                };
+                return <div data-testid="rbac-permission-tree">
+                  <Label htmlFor="rbac-tree-search">Buscar módulo o acción (compartido con filtro de roles)</Label>
+                  <Input id="rbac-tree-search" value={searchRoles} onChange={e => setSearchRoles(e.target.value)}
+                    placeholder="Buscar por módulo, pantalla o acción" className="mb-2"/>
+                  <div role="tree" aria-label="Árbol de permisos por menú" className="max-h-[420px] overflow-auto rounded-lg border">
+                    {(roots.length ? roots : nodes).filter(matches).map(node => branch(node))}
+                  </div>
+                  <p data-testid="rbac-permission-diff" className="mt-2 text-xs text-zinc-600">
+                    Vista previa: {[...current].filter(x => !initial.has(x)).length} por conceder y
+                    {' '}{[...initial].filter(x => !current.has(x)).length} por retirar.
+                    Confirmar guardado del rol para aplicar los cambios.
+                  </p>
+                </div>;
+              })()}
 
-                  <tbody>
-                    {modulos
-                      .filter((modulo) => (modulo.acciones || []).length > 0)
-                      .map((modulo) => (
-                        <tr
-                          key={`rbac-module-${modulo.id}`}
-                          className="border-b align-top"
-                        >
-                          <td className="px-3 py-3 min-w-[220px]">
-                            <p className="font-medium text-zinc-900">
-                              {modulo.nombre}
-                            </p>
-
-                            <p className="text-xs text-zinc-500">
-                              {modulo.codigo}
-                            </p>
-
-                            {modulo.padre_nombre && (
-                              <p className="text-xs text-zinc-400 mt-1">
+              <p className="text-xs text-zinc-400 mt-1">
                                 {modulo.padre_nombre}
                               </p>
                             )}
