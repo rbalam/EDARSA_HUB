@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 2,
+        "paths": [
+          "backend/tests/test_worker_m4_passive_coordination_notice.py",
+          "tools/mirror_sync/worker_cross_domain_handoff.py"
+        ],
+        "search_terms": [
+          "_is_informational_broadcast_notice",
+          "_is_passive_coordination_notice",
+          "acknowledge_coordination_notice",
+          "preserve_individual_authorizations",
+          "unassigned_no_executor",
+          "informational_coordination_notice",
+          "test_coordination_is_repeatable_and_does_not_forge_receipt",
+          "classify_handoff_request",
+          "acknowledge_non_blocking_notice",
+          "coordination_notice",
+          "notification_only"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-593C9A7117504D11D3681674",
+  "mode": "READ_ONLY",
+  "objective": "Resolver exclusivamente el cambio concurrente detectado en worker_cross_domain_handoff.py después de PREP-WORKER_CONTROL-67C068A79BEF: recuperar SHA vigente en 1e42d63b18b5 y comprobar si ya implementa avisos pasivos o criterios equivalentes para no duplicar la corrección. Verificar presencia de prueba de regresión exacta del paquete, sin repetir la auditoría previa de 181ac76165cd. Solo repository_contract_audit, actions=[], production_allowed=false. No ejecutar ni modificar avisos, archivos, SQL, credenciales o worktrees.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
