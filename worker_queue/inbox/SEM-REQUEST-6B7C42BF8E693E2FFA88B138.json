@@ -1,0 +1,72 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "  const handleConfigurarNiveles = async (catalogoId, niveles) => {\n    try {\n      await api.put(`/sistema/catalogos/${catalogoId}/niveles`, { niveles_aprobacion: niveles });\n\n      toast.success(`Niveles de aprobación actualizados a ${niveles}`);\n      loadCatalogosDisponibles();\n    } catch (error) {\n      toast.error('Error al configurar niveles');\n    }\n  };",
+      "path": "frontend/src/pages/Usuarios.js",
+      "replacement": "  const handleConfigurarNiveles = async (catalogoId, niveles) => {\n    const nivel = Number(niveles);\n    if (!Number.isInteger(nivel) || nivel < 1 || nivel > 3) {\n      toast.error('Seleccione entre 1 y 3 niveles de aprobación');\n      return;\n    }\n    try {\n      await api.put(`/sistema/catalogos/${encodeURIComponent(catalogoId)}/niveles`, {\n        niveles_aprobacion: nivel,\n      });\n      toast.success(`Niveles de aprobación actualizados a ${nivel}`);\n      await loadCatalogosDisponibles();\n    } catch (error) {\n      const code = error?.response?.status;\n      const detail = error?.response?.data?.detail;\n      const message = typeof detail === 'string' ? detail : detail?.message;\n      toast.error(code === 403\n        ? 'No tiene el permiso RBAC_ADMIN para configurar niveles'\n        : message || 'No se pudieron guardar los niveles; la configuración anterior se conserva');\n      await loadCatalogosDisponibles();\n    }\n  };",
+      "source_sha256": "806a91b3468d137514eb2b025d5841fe6922e5c6b2bd350c74fb4ac3b6929f56",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    def upsert_niveles_catalogo(self, catalogo_id, body, current_user):\n        sql_check = \"\"\"\n        SELECT TOP 1 CatalogoConfigID\n        FROM Sistema_CatalogosConfig\n        WHERE CodigoCatalogo = %s AND TipoConfiguracion = 'NIVELES_APROBACION'\n        \"\"\"\n        sql_insert = \"\"\"\n        INSERT INTO Sistema_CatalogosConfig (\n            CodigoCatalogo, NombreCatalogo, Descripcion, TipoConfiguracion,\n            EmpresaID, UnidadNegocioID, SucursalID, ConfigJSON,\n            Activo, CreatedAt, CreatedBy\n        )\n        VALUES (%s, %s, %s, 'NIVELES_APROBACION', %s, %s, %s, %s, 1, GETDATE(), %s)\n        \"\"\"\n        sql_update = \"\"\"\n        UPDATE Sistema_CatalogosConfig\n        SET ConfigJSON = %s, UpdatedAt = GETDATE(), UpdatedBy = %s\n        WHERE CatalogoConfigID = %s\n        \"\"\"\n        with get_sql_connection() as conn:\n            cur = conn.cursor()\n            cur.execute(sql_check, (catalogo_id,))\n            row = cur.fetchone()\n            if row:\n                cur.execute(sql_update, (\n                    body.get(\"config_json\"),\n                    current_user.get(\"email\") or str(ensure_sql_user_id(cur, current_user)),\n                    row[0]\n                ))\n            else:\n                cur.execute(sql_insert, (\n                    catalogo_id,\n                    body.get(\"nombre_catalogo\") or catalogo_id,\n                    body.get(\"descripcion\"),\n                    body.get(\"empresa_id\"),\n                    body.get(\"unidad_negocio_id\"),\n                    body.get(\"sucursal_id\"),\n                    body.get(\"config_json\"),\n                    current_user.get(\"email\") or str(ensure_sql_user_id(cur, current_user))\n                ))\n            conn.commit()\n            return 1\n\n",
+      "path": "backend/modules/catalogos_workflow_sql/repository.py",
+      "replacement": "    def upsert_niveles_catalogo(self, catalogo_id, body, current_user):\n        \"\"\"Canonical SQL update: one 1..3-level configuration per existing catalog.\"\"\"\n        from fastapi import HTTPException\n        import json\n\n        if not isinstance(body, dict):\n            raise HTTPException(status_code=400, detail=\"Configuración inválida\")\n        codigo = str(catalogo_id or \"\").strip()\n        if not codigo:\n            raise HTTPException(status_code=400, detail=\"Código de catálogo requerido\")\n        try:\n            if \"niveles_aprobacion\" in body:\n                raw = body[\"niveles_aprobacion\"]\n            else:\n                legacy = body.get(\"config_json\")\n                parsed = json.loads(legacy) if isinstance(legacy, str) else legacy\n                raw = parsed.get(\"niveles_aprobacion\") if isinstance(parsed, dict) else None\n            if isinstance(raw, bool) or str(raw) not in {\"1\", \"2\", \"3\"}:\n                raise ValueError(\"invalid level\")\n            nivel = int(raw)\n        except (ValueError, TypeError, json.JSONDecodeError):\n            raise HTTPException(status_code=400, detail=\"Niveles de aprobación: seleccione 1, 2 o 3\")\n\n        config_json = json.dumps({\"niveles_aprobacion\": nivel}, separators=(\",\", \":\"))\n        with get_sql_connection() as conn:\n            cur = conn.cursor()\n            try:\n                # Do not manufacture orphan catalog codes. Existing SQL catalog is authority.\n                cur.execute(\"\"\"\n                    SELECT TOP 1 CatalogoConfigID\n                    FROM Sistema_CatalogosConfig\n                    WHERE CodigoCatalogo = %s AND ISNULL(Activo, 1) = 1\n                    ORDER BY CASE WHEN TipoConfiguracion = 'NIVELES_APROBACION' THEN 0 ELSE 1 END, CatalogoConfigID\n                \"\"\", (codigo,))\n                row = cur.fetchone()\n                if not row:\n                    raise HTTPException(status_code=404, detail=\"Catálogo no encontrado\")\n                cur.execute(\"\"\"\n                    SELECT TOP 1 CatalogoConfigID\n                    FROM Sistema_CatalogosConfig\n                    WHERE CodigoCatalogo = %s AND TipoConfiguracion = 'NIVELES_APROBACION'\n                      AND ISNULL(Activo, 1) = 1\n                \"\"\", (codigo,))\n                level_row = cur.fetchone()\n                actor = current_user.get(\"email\") or str(ensure_sql_user_id(cur, current_user))\n                if level_row:\n                    cur.execute(\"\"\"\n                        UPDATE Sistema_CatalogosConfig\n                        SET ConfigJSON = %s, UpdatedAt = GETDATE(), UpdatedBy = %s\n                        WHERE CatalogoConfigID = %s AND ISNULL(Activo, 1) = 1\n                    \"\"\", (config_json, actor, level_row[0]))\n                else:\n                    cur.execute(\"\"\"\n                        INSERT INTO Sistema_CatalogosConfig (\n                            CodigoCatalogo, NombreCatalogo, Descripcion, TipoConfiguracion,\n                            EmpresaID, UnidadNegocioID, SucursalID, ConfigJSON,\n                            Activo, CreatedAt, CreatedBy\n                        )\n                        SELECT TOP 1 CodigoCatalogo, NombreCatalogo, Descripcion,\n                               'NIVELES_APROBACION', EmpresaID, UnidadNegocioID,\n                               SucursalID, %s, 1, GETDATE(), %s\n                        FROM Sistema_CatalogosConfig\n                        WHERE CatalogoConfigID = %s AND ISNULL(Activo, 1) = 1\n                    \"\"\", (config_json, actor, row[0]))\n                conn.commit()\n                return 1\n            except Exception:\n                conn.rollback()\n                raise\n\n",
+      "source_sha256": "9308e6a647ca4ee88c7f2941c18e6fc450a0d0cb8a1f754c60dcc0f747ae35ae",
+      "type": "replace_text"
+    },
+    {
+      "anchor": "from fastapi.testclient import TestClient",
+      "path": "backend/tests/test_catalogos_workflow_privileged_routes_rbac.py",
+      "replacement": "\n\n\ndef test_catalog_level_contract_is_validated_and_written_to_existing_sql(monkeypatch):\n    \"\"\"Hermetic SQL contract test: 1..3, update, insert, and invalid 400 without DML.\"\"\"\n    import json\n    from fastapi import HTTPException\n    from modules.catalogos_workflow_sql import repository as repo_module\n\n    class Cursor:\n        def __init__(self, existing=True, level_row=True):\n            self.existing = existing\n            self.level_row = level_row\n            self.calls = []\n            self.selects = 0\n        def execute(self, sql, params):\n            self.calls.append((sql, params))\n            if sql.lstrip().upper().startswith(\"SELECT\"):\n                self.selects += 1\n        def fetchone(self):\n            return ((12,) if self.existing else None) if self.selects == 1 else ((14,) if self.level_row else None)\n\n    class Conn:\n        def __init__(self, cursor):\n            self._cursor = cursor\n            self.committed = False\n            self.rolled_back = False\n        def __enter__(self):\n            return self\n        def __exit__(self, *_args):\n            return False\n        def cursor(self):\n            return self._cursor\n        def commit(self):\n            self.committed = True\n        def rollback(self):\n            self.rolled_back = True\n\n    for level in (1, 2, 3):\n        cursor = Cursor()\n        conn = Conn(cursor)\n        monkeypatch.setattr(repo_module, \"get_sql_connection\", lambda: conn)\n        assert repo_module.CatalogosWorkflowSQLRepository().upsert_niveles_catalogo(\n            \"BANCOS\", {\"niveles_aprobacion\": level}, {\"email\": \"security@example.invalid\"}\n        ) == 1\n        assert conn.committed and not conn.rolled_back\n        writes = [(sql, args) for sql, args in cursor.calls if sql.lstrip().upper().startswith((\"UPDATE\", \"INSERT\"))]\n        assert len(writes) == 1\n        assert json.loads(writes[0][1][0])[\"niveles_aprobacion\"] == level\n\n    cursor = Cursor(existing=True, level_row=False)\n    conn = Conn(cursor)\n    monkeypatch.setattr(repo_module, \"get_sql_connection\", lambda: conn)\n    repo_module.CatalogosWorkflowSQLRepository().upsert_niveles_catalogo(\n        \"BANCOS\", {\"niveles_aprobacion\": 2}, {\"email\": \"security@example.invalid\"}\n    )\n    assert any(q.lstrip().upper().startswith(\"INSERT\") for q, _ in cursor.calls)\n\n    cursor = Cursor()\n    conn = Conn(cursor)\n    monkeypatch.setattr(repo_module, \"get_sql_connection\", lambda: conn)\n    with pytest.raises(HTTPException) as error:\n        repo_module.CatalogosWorkflowSQLRepository().upsert_niveles_catalogo(\n            \"BANCOS\", {\"niveles_aprobacion\": 4}, {\"email\": \"security@example.invalid\"}\n        )\n    assert error.value.status_code == 400\n    assert cursor.calls == []\n\n    cursor = Cursor(existing=False)\n    conn = Conn(cursor)\n    monkeypatch.setattr(repo_module, \"get_sql_connection\", lambda: conn)\n    with pytest.raises(HTTPException) as error:\n        repo_module.CatalogosWorkflowSQLRepository().upsert_niveles_catalogo(\n            \"NOEXISTE\", {\"niveles_aprobacion\": 2}, {\"email\": \"security@example.invalid\"}\n        )\n    assert error.value.status_code == 404\n    assert conn.rolled_back and not conn.committed\n\n\ndef test_usuarios_approval_level_ui_uses_numeric_contract_and_error_detail():\n    source = (Path(__file__).resolve().parents[2] / \"frontend\" / \"src\" / \"pages\" / \"Usuarios.js\").read_text(encoding=\"utf-8\")\n    assert 'niveles_aprobacion: nivel' in source\n    assert \"No tiene el permiso RBAC_ADMIN\" in source\n    assert \"await loadCatalogosDisponibles()\" in source\n",
+      "source_sha256": "dde703496aa0845e76c19211a68470cc3bde2a7ad3a071b5adee1f5b67ba33ad",
+      "type": "insert_after"
+    }
+  ],
+  "authorization_ref": "GO-SEC-RBAC-USUARIOS-CATALOG-LEVELS-SQL-CONTRACT-P0-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/catalogos_workflow_sql/repository.py",
+        "backend/tests/test_catalogos_workflow_privileged_routes_rbac.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_catalogos_workflow_privileged_routes_rbac.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-6B7C42BF8E693E2FFA88B138",
+  "mode": "MUTATION",
+  "objective": "Materialized Security Usuarios P0 SQL catalog approval level correction: validate numeric level 1..3, write JSON ConfigJSON using existing Sistema_CatalogosConfig catalog code, require real catalog, preserve SQL RBAC_ADMIN existing route, rollback on errors; UI show actionable error and refresh authoritative value, hermetic tests update insert invalid and 404. No production or new schema, 3 authorized files.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
