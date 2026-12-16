@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 5,
+        "paths": [
+          "frontend/src/pages/Usuarios.js",
+          "backend/tests/test_usuarios_scope_ui_contract.py"
+        ],
+        "search_terms": [
+          "rbac-permission-tree",
+          "test_usuarios_role_permission_tree_batch_and_diff",
+          "roleFormData",
+          "branch",
+          "matches"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-9FBCFF35444F3BFC084A1336",
+  "mode": "READ_ONLY",
+  "objective": "Verificar exclusivamente la huella del cambio recién observado en Usuarios.js en ab96b5909490 y conservar la del test del árbol de permisos. Comparar con la reparación autorizable existente sin aplicar de nuevo el parche ni alterar el trabajo de AGY. Sin SQL, escritura ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
