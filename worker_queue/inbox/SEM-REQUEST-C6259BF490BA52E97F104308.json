@@ -1,0 +1,61 @@
+{
+  "actions": [
+    {
+      "anchor": "register_pytest_certification_suite(\n    PytestCertificationSuite(\n        bounded_context=\"CAVAS_CORPORATIVAS\",\n        paths=(\n            \"backend/tests/test_cavas_corporativas_domain.py\",\n            \"backend/tests/test_cavas_corporativas_repository.py\",\n            \"backend/tests/test_cavas_corporativas_routes.py\",\n            \"backend/tests/test_cavas_corporativas_service.py\",\n        ),\n        isolation=\"HERMETIC_READONLY\",\n    )\n)",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "register_pytest_certification_suite(\n    PytestCertificationSuite(\n        bounded_context=\"UNIVERSAL_AI_INTEGRATION\",\n        paths=(\n            \"backend/tests/test_ai_gateway_policy_adapter.py\",\n            \"backend/tests/test_ai_inference_authority_p1c_p5.py\",\n        ),\n        isolation=\"HERMETIC_READONLY\",\n    )\n)\n\n",
+      "source_sha256": "cc115e040868f3e7cfa4cebcf71c5a4c6543a0c953c5094ccc63e67216adbecb",
+      "type": "insert_before"
+    }
+  ],
+  "authorization_ref": "GO-WK-INGRESS-GATEWAY-SUITE-844FB3B9B14A-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_ai_gateway_policy_adapter.py",
+        "backend/tests/test_ai_inference_authority_p1c_p5.py",
+        "backend/tests/test_compras_sql_profile_and_pytest_suite_contract.py",
+        "backend/tests/test_worker_m4_autonomous_engineering_governance.py",
+        "backend/tests/test_worker_mcp_dev_ingress_gate_b.py",
+        "backend/tests/test_worker_pytest_certification_readonly.py",
+        "backend/tests/test_worker_runtime_convergence_gate_b1.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-C6259BF490BA52E97F104308",
+  "mode": "MUTATION",
+  "objective": "Preparar sin ejecución una suite fija hermética de solo lectura para UNIVERSAL_AI_INTEGRATION con los dos archivos existentes del adaptador y la autoridad de inferencia. Conservar íntegra la definición contigua de CAVAS_CORPORATIVAS y rechazar si no coincide exactamente una vez. Sin parámetros arbitrarios, llamadas de red, SQL, cambios de RBAC ni Producción. No certificar runtime con simulaciones.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_INGRESS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_INGRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
