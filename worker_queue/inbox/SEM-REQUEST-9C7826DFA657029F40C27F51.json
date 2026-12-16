@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/core/scheduler/jobs/sync_comercial_endpoints_job.py",
+          "backend/core/scheduler/scheduler_manager.py"
+        ],
+        "search_terms": [
+          "ownership",
+          "scheduler",
+          "sync_comercial_endpoints",
+          "lock",
+          "concurrency",
+          "idempotency",
+          "handoff"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-9C7826DFA657029F40C27F51",
+  "mode": "READ_ONLY",
+  "objective": "Ejecutar la capacidad asignada por el handoff existente HO-FINMARGENES-COMERCIALANALY-86890E80680F85E4. Auditar de forma READ_ONLY los cambios locales legítimos del dominio COMERCIAL_ANALYTICS en los archivos Scheduler indicados, identificar ownership, dependencias, concurrencia y pasos de reconciliación sin pérdida. No modificar archivos, publicar commits ni tocar Producción. Entregar resolución para reanudar el handoff original.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
