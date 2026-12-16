@@ -1,0 +1,55 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 10,
+        "paths": [
+          "backend/modules/worker_ingress/service.py",
+          "tools/mirror_sync/worker_cross_domain_handoff.py",
+          "backend/tests/test_worker_14_toast_multidomain_handoff_recovery.py",
+          "frontend/src/pages/Usuarios.js"
+        ],
+        "search_terms": [
+          "handoff",
+          "dispatch_request_key",
+          "evaluate_handoff_semantic_satisfaction",
+          "preflight_semantic_objective",
+          "rbac-permission-tree",
+          "branch",
+          "matches",
+          "toast",
+          "test_worker_14",
+          "pytest",
+          "requested_capability"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-57B066D810F34F2F4DE21399",
+  "mode": "READ_ONLY",
+  "objective": "Cotejo de preservación tras el realineamiento de Git y MCP. Obtener las huellas actuales de los tres archivos del commit de Worker 14 y Usuarios.js para compararlas con las evidencias de 3f454b428287. Usar la revisión actual de Desarrollo sin cambios, reinicios, datos operativos, SQL, Producción ni interferir con AGY. No acreditar build o recuperación de archivos por el mero estado de Git.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
