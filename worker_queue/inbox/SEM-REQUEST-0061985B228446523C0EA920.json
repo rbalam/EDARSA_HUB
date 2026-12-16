@@ -1,0 +1,65 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 12,
+        "paths": [
+          "tools/mirror_sync/universal_job_dispatcher.py",
+          "tools/mirror_sync/universal_job_bridge.py",
+          "tools/mirror_sync/worker_job_factory.py",
+          "backend/modules/worker_ingress/service.py",
+          "backend/tests/test_worker_frontend_build_certification_contract.py",
+          "backend/tests/test_worker_frontend_build_failure_evidence.py",
+          "backend/tests/test_usuarios_scope_ui_contract.py"
+        ],
+        "search_terms": [
+          "frontend_build_required",
+          "frontend_build_certification",
+          "frontend_build_evidence",
+          "frontend_build_passed",
+          "frontend_build_failed",
+          "frontend_build_skipped",
+          "frontend_build_status",
+          "development_mutation_bounded",
+          "check_file_syntax",
+          "changed_files",
+          "validate_prepublish_contract",
+          "run_check_process",
+          "integrate",
+          "jsx",
+          "tsx",
+          "package.json",
+          "yarn.lock",
+          "verify_expected_hash"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-0061985B228446523C0EA920",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-SECRBAC-WORKERCONTROLP-655664978510C668 SEC_RBAC->WORKER_CONTROL_PLANE] P0 Worker 14.0. Plan de prevención transversal para el responsable WORKER_CONTROL_PLANE. SEM-REQUEST-71EF5B467F4FD5494AEA73F3 quedó INTEGRATED y CERTIFIED con pruebas PASS, sin validación operativa, y Usuarios.js dejó JSX huérfano en 181ac76165cd. Se reportan antecedentes en Servidores.js y WorkflowDetailDrawer.jsx. Reutilizar la evidencia SEM-REQUEST-6A3683672ABA45A220AF4FF1 sobre frontend_build y la herramienta canónica del dispatcher. Aislar la diferencia entre la certificación de compilación independiente y el requisito ante mutaciones de producto. Verificar y preparar el control de compilación sobre el candidato completo aislado antes de integrar todo cambio de frontend, incluida configuración y dependencias. Cubrir altas, bajas y renombres. Exigir evidencia de compilación vinculada a base y árbol propuesto, conservar ESLint, navegación y pruebas. Bloquear compilación fallida, no ejecutada, vencida o sin evidencia. Probar JSX roto pese a contratos PASS, arreglo, cambio exclusivo de backend y base desactualizada. Entregar cambio mínimo, pruebas y reversión para autorización independiente. Autorizar únicamente la comprobación acotada de contratos de solo lectura. Sin escritura de código, permisos, SQL o Producción. No repetir la corrección JSX ni auditorías previas.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
