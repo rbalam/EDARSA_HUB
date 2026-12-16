@@ -1,0 +1,63 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 5,
+        "paths": [
+          "backend/tests/test_integrations_center_gate5b.py",
+          "backend/tests/test_servidores_universal_m4_e2e_security_hermetic.py",
+          "tools/mirror_sync/hermetic_pytest_plugin.py"
+        ],
+        "search_terms": [
+          "pyodbc",
+          "requests",
+          "httpx",
+          "socket",
+          "smtp",
+          "subprocess",
+          "monkeypatch",
+          "fixture",
+          "mock",
+          "fake_",
+          "synthetic",
+          "connect",
+          "get_connection",
+          "TestClient",
+          "noSqlCursor",
+          "read_text",
+          "write_text",
+          "HERMETIC_READONLY",
+          "block",
+          "deny"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-42FFFAAD1FAE66E529B24230",
+  "mode": "READ_ONLY",
+  "objective": "Prepublicación M7 verificar hashes actuales y referencias a dependencias externas de los dos tests candidatos en HEAD alineado. Aislamiento con plugin hermético, revisar reglas y errores arquitectónicos aplicables. Solo repository_contract_audit actions=[] production_allowed=false sin ejecutar tests, red, SQL ni cambios.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
