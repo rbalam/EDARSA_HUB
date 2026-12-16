@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/modules/agent_harness/ai_inference_authority.py",
+          "backend/modules/ia_assistant/inference_policy.py",
+          "backend/tests/test_ai_inference_authority_p1c_p5.py",
+          "backend/tests/test_jarvis_gateway_ia_bridge.py",
+          "backend/tests/test_jarvis_p1c_sql_authority_mapping.py"
+        ],
+        "search_terms": [
+          "GovernedInferenceOrchestrator",
+          "SQLInferenceAuthorityRepository",
+          "execute_governed_public_inference",
+          "test_",
+          "FailClosedSQLInferenceAuthorityRepository",
+          "InMemoryInferenceAuthorityRepository"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-5F3920BF365BF147F46671F8",
+  "mode": "READ_ONLY",
+  "objective": "JARVIS M2/M3: inspeccion acotada del contrato y pruebas faltantes sobre autoridad empresarial SQL, Gateway Jarvis y FinOps; contrastar implementacion vigente con pruebas existentes y encontrar riesgos de duplicacion, secret egress, provider gateway y tarifas; no ejecutar cambios ni repetir consultas SQL P1B ni pruebas M4.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "UNIVERSAL_AI_INTEGRATION",
+    "conflict_domains": [
+      "UNIVERSAL_AI_INTEGRATION"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
