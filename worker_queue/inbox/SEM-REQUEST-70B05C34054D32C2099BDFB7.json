@@ -1,0 +1,45 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/server.py"
+        ],
+        "search_terms": [
+          "generate_excel",
+          "Diferencia_Costo",
+          "diferencia_cantidad",
+          "REPORTES_VER"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-70B05C34054D32C2099BDFB7",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-INVENTARIOSFIS-CONEXIONESCOMU-56A9DF0EDC0F3F59 INVENTARIOS_FISICOS->CONEXIONES_COMUNICACIONES] Escalamiento P0 Inventarios Fisicos M6 (X-05) al propietario de backend/server.py: en backend/server.py:1730-7091 se auditaron 4 defectos P0 de reportes/inventarios: (1) generate_excel suma $0.00 por mismatch Diferencia_Costo vs diferencia_costo; (2) comparativo 4 cortes roto por llave diferencia vs diferencia_cantidad y cache sin unidad_negocio_pk; (3) SKU con cantidad 0 eliminado en SoftRestaurant (:6181); (4) falta permiso explicito REPORTES_VER en /reports/export/*. Sin tocar Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
