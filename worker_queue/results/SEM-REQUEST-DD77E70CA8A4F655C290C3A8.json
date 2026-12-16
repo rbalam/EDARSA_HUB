@@ -1,0 +1,154 @@
+{
+  "base_sha": "65b2f6205c2a9ad03d748433601c31020af8e3b7",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-16T23:05:10Z",
+  "execution_base_sha": "65b2f6205c2a9ad03d748433601c31020af8e3b7",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-DD77E70CA8A4F655C290C3A8",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-16T23:08:36Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "tools",
+            "connections": [],
+            "file_sha256": "0c1b5f2dee9a3dba35d1e319713c5acbf614bbd50f5fa4b2520c84cca8339a2e",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "datetime",
+              "re",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "preview_activation"
+            ],
+            "path": "tools/mirror_sync/worker_result_status.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "0c1b5f2dee9a3dba35d1e319713c5acbf614bbd50f5fa4b2520c84cca8339a2e",
+            "size_bytes": 18987,
+            "symbols": [
+              "_contains_sensitive_key",
+              "_derive_work_completion",
+              "build_differentiated_evidence",
+              "build_job_status",
+              "utc_now",
+              "validate_operational_preview_evidence"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "57ad5fcd55e95be3bdbef1760b25710fae714906d8b4753ae896196365bfb87b",
+            "helpers": [],
+            "imports": [
+              "dataclasses",
+              "datetime",
+              "modules.fabric_marketplace.domain",
+              "modules.fabric_marketplace.security_policy",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "artifact_sha256"
+            ],
+            "path": "backend/tests/test_fabric_marketplace_security_policy.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "57ad5fcd55e95be3bdbef1760b25710fae714906d8b4753ae896196365bfb87b",
+            "size_bytes": 3127,
+            "symbols": [
+              "evidence",
+              "install",
+              "other",
+              "publish",
+              "test_evidence_mismatch_denied",
+              "test_missing_and_wrong_scope_denied",
+              "test_private_cross_organization_denied",
+              "test_valid_decisions"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "9e14ba8961e7bc6ce02a607ef96f49a37fb7251e95696c99b2f19f2f241770ed",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "concurrent.futures",
+              "json",
+              "modules.worker_ingress",
+              "os",
+              "pathlib",
+              "pytest",
+              "sys",
+              "tools.mirror_sync",
+              "tools.mirror_sync.worker_result_reader",
+              "tools.mirror_sync.worker_result_status"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "preview_activation"
+            ],
+            "path": "backend/tests/test_worker_operational_parity_rbac_knowledge_align3.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "9e14ba8961e7bc6ce02a607ef96f49a37fb7251e95696c99b2f19f2f241770ed",
+            "size_bytes": 20964,
+            "symbols": [
+              "_certified_result_payload",
+              "_fake_publish",
+              "_redirect_maintenance",
+              "_repair_job",
+              "_sql_down",
+              "_valid_preview_evidence",
+              "_worker",
+              "test_concurrency_safe_rbac_status_and_knowledge_loop",
+              "test_knowledge_loop_contains_all_seven_historical_lessons_and_taxonomy",
+              "test_knowledge_loop_prevents_duplicate_historical_repairs",
+              "test_m05_auto_loop_blocks_unauthorized_repair_before_planner",
+              "test_m05_rbac_authorized_and_unauthorized_fail_closed_before_publish",
+              "test_m05_readonly_mutation_separation_and_cross_bounded_context_denied",
+              "test_m07_four_lifecycle_stages_and_differentiated_evidence",
+              "test_m07_invalid_mismatched_or_sensitive_preview_evidence_fails_closed"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "ab96b5909490374806317697f815f5083c161bb6",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 3,
+          "scanned_files": 949,
+          "skipped_sensitive": 35
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-16T23:05:10Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
