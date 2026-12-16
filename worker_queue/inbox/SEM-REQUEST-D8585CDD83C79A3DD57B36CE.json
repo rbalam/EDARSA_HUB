@@ -1,0 +1,79 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "from pathlib import Path\n\nP = Path(__file__).resolve().parents[1] / 'modules' / 'inteligencia_comercial' / 'iscam_routes.py'\n\ndef sec(text,a,b): return text.split(a,1)[1].split(b,1)[0]\n\ndef test_ventas_drill_usa_uuid_unidad():\n    t=P.read_text(encoding='utf-8')\n    s=sec(t,'@iscam_router.get(\"/ventas-periodos/productos\")','# ============================================================================\\n# 2) RESUMEN DE CUENTAS')\n    assert s.count('UnidadesService.resolver_pk(unidad)') >= 2\n    assert '(str(unidad_pk), periodo)' in s\n    assert '(str(unidad_pk), periodo, producto)' in s\n\ndef test_cuentas_detalle_usa_uuid_unidad():\n    t=P.read_text(encoding='utf-8')\n    s=sec(t,'# 2) RESUMEN DE CUENTAS','# 3) COMANDAS DE VENTA')\n    assert s.count('UnidadesService.resolver_pk(unidad)') >= 2\n    assert '(str(unidad_pk), folio)' in s\n    assert '(str(unidad_pk), d, h)' in s\n\ndef test_comandas_usa_uuid_unidad():\n    t=P.read_text(encoding='utf-8')\n    s=sec(t,'# 3) COMANDAS DE VENTA','# 4) VENTAS POR FORMAS DE PAGO')\n    assert 'UnidadesService.resolver_pk(unidad)' in s\n    assert '(str(unidad_pk), d, h)' in s\n    assert '(limit, str(unidad_pk), d, h)' in s\n",
+      "path": "backend/tests/test_iscam_detail_unit_scope_r12.py",
+      "replacement": "from pathlib import Path\n\nP = Path(__file__).resolve().parents[1] / 'modules' / 'inteligencia_comercial' / 'iscam_routes.py'\n\ndef sec(text,a,b): return text.split(a,1)[1].split(b,1)[0]\n\ndef test_ventas_drill_usa_uuid_unidad():\n    t=P.read_text(encoding='utf-8')\n    header=sec(t,'@iscam_router.get(\"/ventas-periodos\")','@iscam_router.get(\"/freshness\")')\n    assert 'UnidadesService.resolver_pk(unidad)' in header\n    s=sec(t,'@iscam_router.get(\"/ventas-periodos/productos\")','# ============================================================================\\n# 2) RESUMEN DE CUENTAS')\n    assert s.count('UnidadesService.resolver_codigo(unidad)') >= 2\n    assert '(str(unidad_pk), periodo)' in s\n    assert '(str(unidad_pk), periodo, producto)' in s\n\ndef test_cuentas_detalle_usa_uuid_unidad():\n    t=P.read_text(encoding='utf-8')\n    s=sec(t,'# 2) RESUMEN DE CUENTAS','# 3) COMANDAS DE VENTA')\n    assert 'UnidadesService.resolver_pk(unidad)' in s\n    assert s.count('UnidadesService.resolver_codigo(unidad)') >= 2\n    assert '(str(unidad_pk), folio)' in s\n    assert '(str(unidad_pk), d, h)' in s\n\ndef test_comandas_usa_uuid_unidad():\n    t=P.read_text(encoding='utf-8')\n    s=sec(t,'# 3) COMANDAS DE VENTA','# 4) VENTAS POR FORMAS DE PAGO')\n    assert 'UnidadesService.resolver_codigo(unidad)' in s\n    assert '(str(unidad_pk), d, h)' in s\n    assert '(limit, str(unidad_pk), d, h)' in s\n",
+      "source_sha256": "9b3bcf1cc2de5d843eadd4eb0c2e8435aa00346e9ae8ef23e81ac7a4b40fc27b",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def _block():\n    text = Path('modules/inteligencia_comercial/iscam_routes.py').read_text(encoding='utf-8')\n    return text.split('@iscam_router.get(\\\"/ventas-periodos\\\")', 1)[1].split('@iscam_router.get(\\\"/ventas-periodos/productos\\\")', 1)[0]",
+      "path": "backend/tests/test_iscam_ventas_periodos_runtime_v2_contract_r2c.py",
+      "replacement": "def _block():\n    text = Path('modules/inteligencia_comercial/iscam_routes.py').read_text(encoding='utf-8')\n    return text.split('@iscam_router.get(\\\"/ventas-periodos\\\")', 1)[1].split('@iscam_router.get(\\\"/freshness\\\")', 1)[0]",
+      "source_sha256": "518d5e8ab2daf1e2e2e914475ca7371920f9b9e7c734b395a8c4affea3d2c487",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_softrestaurant_closed_sales_period_is_assigned_by_apertura_not_cierre():\n    text = Path('modules/comercial_v2/sync_comercial_edarsahub.py').read_text(encoding='utf-8')\n    block = text.split('QUERY_SOFTRESTAURANT_VENTAS_CERRADAS_DIA =', 1)[1].split('QUERY_SOFTRESTAURANT_VENTAS_ABIERTAS =', 1)[0]\n    assert \"apertura BETWEEN '{inicio_operativo}' AND '{fin_operativo}'\" in block\n    assert 'cierre IS NOT NULL' in block\n    assert 'cierre BETWEEN' not in block\n    assert 'AND cancelado = 0' in block",
+      "path": "backend/tests/test_iscam_ventas_periodos_executive_parity_r3.py",
+      "replacement": "def test_softrestaurant_closed_sales_period_is_assigned_by_apertura_not_cierre():\n    text = Path('modules/comercial_v2/sync_comercial_edarsahub.py').read_text(encoding='utf-8')\n    block = text.split('QUERY_SOFTRESTAURANT_VENTAS_CERRADAS_DIA =', 1)[1].split('QUERY_SOFTRESTAURANT_VENTAS_ABIERTAS =', 1)[0]\n    assert \"DATEADD(hour, -{offset_hours}, tr.apertura)\" in block\n    assert 'offset_hours = 9' in block\n    assert 'cierre BETWEEN' not in block\n    assert 'cierre IS NOT NULL' not in block\n    assert 'AND ch.cancelado = 0' in block",
+      "source_sha256": "fa2307bca7079c22cbe2e60cb7f4df23a07ee136409752712702015305ed182c",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-COMERCIAL-ISCAM-5-TESTS-RECONCILIATION-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_iscam_detail_unit_scope_r12.py",
+        "backend/tests/test_iscam_ventas_periodos_runtime_v2_contract_r2c.py",
+        "backend/tests/test_iscam_ventas_periodos_executive_parity_r3.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_iscam_detail_code_scope_r20.py",
+        "backend/tests/test_iscam_detail_unit_scope_r12.py",
+        "backend/tests/test_iscam_freshness_manual_sync_r31.py",
+        "backend/tests/test_iscam_ventas_periodos_executive_parity_r3.py",
+        "backend/tests/test_iscam_ventas_periodos_runtime_v2_contract_r2c.py",
+        "backend/tests/test_softrestaurant_canonical_window_join_r40.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-D8585CDD83C79A3DD57B36CE",
+  "mode": "MUTATION",
+  "objective": "Macrolote D ISCAM (handoff HO-BOSCERTIFICATI-COMERCIALANALY-F0FE7AD7E28E4C58): reconciliar las 5 pruebas contractuales historicas fallidas sin eliminar pruebas ni debilitar aserciones, alineandolas a los contratos canonicos vigentes R20 (7c47e5d617: PK en KPIs y codigo en VentasDetalleProducto verificado HRLectura), R31 (745f2c68f8: delimitador /freshness en _block()) y R18/R40 (3d035d0b25: corte operativo transversal -9h sobre tr.apertura sin cierre).",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
