@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "frontend/src/pages/Usuarios.js",
+          "backend/modules/admin_sql/routes.py",
+          "backend/modules/auth/service.py"
+        ],
+        "search_terms": [
+          "loadUsers",
+          "get_users",
+          "searchTerm",
+          "filteredUsers",
+          "pagination",
+          "page_size",
+          "sucursal",
+          "empresa",
+          "estado"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-8699707D872AB4B0BB91C28E",
+  "mode": "READ_ONLY",
+  "objective": "Menú Usuarios P10 READ_ONLY: evaluar listado de usuarios para búsqueda por nombre/usuario/estado, filtros por rol empresa unidad negocio sucursal, paginación y carga eficiente, accesibilidad estados vacíos y evitar exposición transversal fuera de alcance SQL; revisar contrato frontend Usuarios.js y backend admin_sql get_users y auth get_users; no tocar implementación P0-P9 ni AGY, producir brechas concretas para futuro Gate único.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
