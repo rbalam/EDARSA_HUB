@@ -393,8 +393,15 @@ def _can_recycle_orphan_publisher_branch(
     rel: str,
     expected_payload: str | None,
     agent_id: str,
+    queue_base: str | None = None,
 ) -> bool:
-    """Verify an orphan local publisher branch matches the exact canonical draft."""
+    """Verify an orphan local publisher branch can be safely recycled.
+
+    Safe to recycle only when no active Agent Guard claim exists and EITHER:
+    1. The branch sits at or behind ``queue_base`` (zero unique unpushed commits,
+       e.g. a prior publish failed before creating its enqueue commit), OR
+    2. Its single commit modifies exclusively ``rel`` with exact ``expected_payload``.
+    """
     if expected_payload is None:
         return False
     if _agent_guard_claim_active(agent_id):
@@ -402,6 +409,16 @@ def _can_recycle_orphan_publisher_branch(
     branch_sha = git("rev-parse", branch, check=False).stdout.strip()
     if not re.fullmatch(r"[0-9a-f]{40}", branch_sha):
         return False
+    if queue_base and re.fullmatch(r"[0-9a-f]{40}", queue_base):
+        anc = git(
+            "merge-base",
+            "--is-ancestor",
+            branch_sha,
+            queue_base,
+            check=False,
+        )
+        if anc.returncode == 0:
+            return True
     parents_res = git("rev-list", "--parents", "-n", "1", branch_sha, check=False)
     if parents_res.returncode != 0:
         return False
@@ -571,6 +588,7 @@ def _prepare_queue_worktree(
             rel=rel,
             expected_payload=expected_payload,
             agent_id=agent_id,
+            queue_base=queue_base,
         ):
             deleted = git("branch", "-D", branch, check=False)
             if deleted.returncode == 0:
@@ -926,12 +944,37 @@ def _publish_serialized(
                     f"STAGED_SCOPE_MISMATCH:{staged}"
                 )
 
-            git(
-                "commit",
-                "-m",
-                f"orchestrator: enqueue {job_id}",
-                cwd=worktree,
-            )
+            try:
+                git(
+                    "commit",
+                    "-m",
+                    f"orchestrator: enqueue {job_id}",
+                    cwd=worktree,
+                )
+            except Exception:
+                # Roll back ONLY the exact self-staged request file (already durably
+                # persisted in DRAFTS) so _cleanup_queue_worktree does not leak a
+                # 305 MB worktree on /app when commit fails (e.g. storage/hook error).
+                # Any unexpected dirty files remain untouched and preserved.
+                cur_status = [
+                    line
+                    for line in git(
+                        "status",
+                        "--porcelain=v1",
+                        "--untracked-files=all",
+                        cwd=worktree,
+                        check=False,
+                    ).stdout.splitlines()
+                    if line.strip()
+                ]
+                if cur_status == [f"A  {rel}"] and (DRAFTS / f"{job_id}.json").is_file():
+                    git("reset", "-q", "HEAD", "--", rel, cwd=worktree, check=False)
+                    try:
+                        if target.is_file() and target.read_text(encoding="utf-8") == expected_payload:
+                            target.unlink()
+                    except OSError:
+                        pass
+                raise
 
             candidate = git(
                 "rev-parse",
