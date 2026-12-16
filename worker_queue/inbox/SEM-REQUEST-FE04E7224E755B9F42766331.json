@@ -1,0 +1,71 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 35,
+        "paths": [
+          "tools/mirror_sync/worker_cross_domain_handoff.py",
+          "tools/mirror_sync/worker_control_plane.py",
+          "tools/mirror_sync/universal_job_dispatcher.py",
+          "backend/modules/worker_ingress/",
+          "backend/modules/agent_harness/autonomous_engineering.py",
+          "backend/modules/worker_console/",
+          "backend/tests/test_bos_autonomous_engineering_g2_handoff_cycles.py",
+          "backend/tests/test_bos_auton_eng_g2_handoff_cycles_unblock.py",
+          "backend/tests/test_worker_universal_multichat_handoff_p2.py",
+          "backend/tests/test_universal_worker_scope_concurrency_policy.py",
+          "backend/tests/test_worker_aap08a_administrative_authorization.py"
+        ],
+        "search_terms": [
+          "acknowledge_coordination_notice",
+          "preserve_individual_authorizations",
+          "acknowledged_non_blocking",
+          "informational_coordination_notice",
+          "acknowledge_non_blocking_notice",
+          "acknowledge_notice",
+          "_is_informational_broadcast_notice",
+          "acknowledge_handoff",
+          "notice_only",
+          "notification_only",
+          "handoff_no_executor_stalled",
+          "unassigned_handoffs_zero_backlog",
+          "unassigned_no_executor",
+          "max_concurrent_mutations",
+          "max_parallel_mutations",
+          "mutation_slots",
+          "domain_writer",
+          "scope_concurrency",
+          "reconcile_handoff_backlog_and_unblock_cycles",
+          "triage_unassigned_handoffs"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-FE04E7224E755B9F42766331",
+  "mode": "READ_ONLY",
+  "objective": "Resolver en el receptor la ruta canónica de acuse de avisos sin ejecución como HO-WORKERCONTROLP-BOSARCHITECTUR-7791CB0EE50ABDCA. Verificar en un solo bloque los criterios y operaciones publicados de clasificación de avisos informativos, reservas y autorizaciones individuales, límites de concurrencia y exclusión de avisos de la cola de acciones. No reiterar revisión de sucesores de SEM-REQUEST-0CD2C64535029A10EF93DC56 ni tratar resultados estáticos como acuse formal. No reenviar, sustituir ni ejecutar el aviso, sin cambiar permisos, SQL ni Producción. Solo repository_contract_audit, actions=[], production_allowed=false.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_ARCHITECTURE",
+    "conflict_domains": [
+      "BOS_ARCHITECTURE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
