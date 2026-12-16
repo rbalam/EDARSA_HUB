@@ -1,0 +1,62 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 32,
+        "paths": [
+          "backend/modules/worker_mcp/",
+          "backend/tests/test_worker_authorization_consent_bridge_g1.py",
+          "backend/tests/test_worker_oauth_consent_scope_regression_p0.py"
+        ],
+        "search_terms": [
+          "HTMLResponse",
+          "RedirectResponse",
+          "human_portal_origin",
+          "human_consent",
+          "consent_page",
+          "consent_review",
+          "approval_page",
+          "consent_form",
+          "consent_request_id",
+          "session_required",
+          "interactive_consent",
+          "render_consent",
+          "login_required",
+          "login_url",
+          "return_to",
+          "require_login",
+          "approval_url",
+          "human_approval",
+          "independent_portal"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-359669954BFF9C29CB0C2DB1",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-WORKERCONTROLP-WORKERMCP-FB220BB9F70A90E5 WORKER_CONTROL_PLANE->WORKER_MCP] P0 WK14 solicitado por el titular. La pantalla de aprobación del backend debe ser accesible con el frontend principal averiado. Analizar en el módulo propietario WORKER_MCP la presentación HTML de la revisión y la continuidad de la autenticación humana canónica sin dependencia del bundle React principal. Reutilizar SEM-REQUEST-7A0654868D9B1EB11B4C8D50 y SEM-REQUEST-08B39706ADFDF0FD2A8D5D74, sin repetirlos. Documentar el punto de integración mínimo y las pruebas de aceptar o rechazar con sesión vigente o expirada, denegar una identidad distinta y no permitir doble consumo ni cambio de alcance. Sin credenciales alternativas, sin nuevos proveedores, sin abrir sesiones, sin modificar permisos ni código ni autorizar nada. Solo diagnóstico de contratos soportados, sin Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_MCP",
+    "conflict_domains": [
+      "WORKER_MCP"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
