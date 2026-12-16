@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "frontend/src/",
+          "backend/modules/comercial_analytics/",
+          "backend/modules/costos_margenes/"
+        ],
+        "search_terms": [
+          "Sync_Productos",
+          "productos_venta",
+          "Producto_MapeoOrigen",
+          "productos_activos",
+          "producto_activo",
+          "get_receta_producto",
+          "get_productos_con_costos"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-4235C8365E452A98E3D21301",
+  "mode": "READ_ONLY",
+  "objective": "Identificar consumidores de catálogo vigente e histórico, filtros de estado y relación producto-receta/precios; solo evidencia residual frontend y comercial, sin modificar ni ejecutar servicios.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
