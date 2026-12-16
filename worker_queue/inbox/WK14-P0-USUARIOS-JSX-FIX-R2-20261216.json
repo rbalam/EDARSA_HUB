@@ -1,0 +1,53 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "              })()}\n\n              <p className=\"text-xs text-zinc-400 mt-1\">\n                                {modulo.padre_nombre}\n                              </p>\n                            )}\n                          </td>\n\n                          <td className=\"px-3 py-3\">\n                            <div className=\"flex flex-wrap gap-x-4 gap-y-2\">\n                              {(modulo.acciones || []).map((accion) => {\n                                const checkboxId =\n                                  `rbac-${modulo.id}-${accion.accion_id}`;\n\n                                return (\n                                  <div\n                                    key={checkboxId}\n                                    className=\"flex items-center gap-2\"\n                                  >\n                                    <Checkbox\n                                      id={checkboxId}\n                                      checked={hasRolePermission(\n                                        modulo.id,\n                                        accion.accion_id\n                                      )}\n                                      onCheckedChange={() =>\n                                        togglePermiso(modulo, accion)\n                                      }\n                                    />\n\n                                    <label\n                                      htmlFor={checkboxId}\n                                      className=\"cursor-pointer text-xs\"\n                                    >\n                                      {accion.accion_nombre ||\n                                        accion.accion_codigo}\n                                    </label>\n                                  </div>\n                                );\n                              })}\n                            </div>\n                          </td>\n                        </tr>\n                      ))}\n                  </tbody>\n                </table>\n              </div>\n\n              <p className=\"text-xs text-zinc-400 mt-1\">\n                {roleFormData.permisos.length} permiso(s) módulo/acción seleccionado(s)\n              </p>\n            </div>\n",
+      "path": "frontend/src/pages/Usuarios.js",
+      "replacement": "              })()}\n\n              <p className=\"text-xs text-zinc-400 mt-1\">\n                {roleFormData.permisos.length} permiso(s) módulo/acción seleccionado(s)\n              </p>\n            </div>\n",
+      "source_sha256": "9b5376b472f838a25011010426663f0ad12b20310eb4e89170232ac519e527b5",
+      "type": "replace_text"
+    }
+  ],
+  "base_sha": "65b2f6205c2a9ad03d748433601c31020af8e3b7",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_usuarios_scope_ui_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "directory": "frontend",
+      "type": "frontend_build"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "WK14-P0-USUARIOS-JSX-FIX-R2-20261216",
+  "mode": "DEVELOPMENT_REPO_CHANGE",
+  "objective": "Recuperacion P0 Worker 14.0 (Fase 1): integrar la correccion preservada de ab96b5909490 en frontend/src/pages/Usuarios.js eliminando exclusivamente las 46 lineas JSX huerfanas sin reaplicar 181ac76165cd, validando test_usuarios_scope_ui_contract y frontend_build.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "WORKER-14-P0-RECOVERY",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "ANTIGRAVITY"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
