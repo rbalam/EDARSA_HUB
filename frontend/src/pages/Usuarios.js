@@ -3555,52 +3555,6 @@ const Usuarios = () => {
               })()}
 
               <p className="text-xs text-zinc-400 mt-1">
-                                {modulo.padre_nombre}
-                              </p>
-                            )}
-                          </td>
-
-                          <td className="px-3 py-3">
-                            <div className="flex flex-wrap gap-x-4 gap-y-2">
-                              {(modulo.acciones || []).map((accion) => {
-                                const checkboxId =
-                                  `rbac-${modulo.id}-${accion.accion_id}`;
-
-                                return (
-                                  <div
-                                    key={checkboxId}
-                                    className="flex items-center gap-2"
-                                  >
-                                    <Checkbox
-                                      id={checkboxId}
-                                      checked={hasRolePermission(
-                                        modulo.id,
-                                        accion.accion_id
-                                      )}
-                                      onCheckedChange={() =>
-                                        togglePermiso(modulo, accion)
-                                      }
-                                    />
-
-                                    <label
-                                      htmlFor={checkboxId}
-                                      className="cursor-pointer text-xs"
-                                    >
-                                      {accion.accion_nombre ||
-                                        accion.accion_codigo}
-                                    </label>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                  </tbody>
-                </table>
-              </div>
-
-              <p className="text-xs text-zinc-400 mt-1">
                 {roleFormData.permisos.length} permiso(s) módulo/acción seleccionado(s)
               </p>
             </div>
