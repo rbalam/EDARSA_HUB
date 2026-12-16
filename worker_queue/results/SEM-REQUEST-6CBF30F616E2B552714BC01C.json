@@ -1,0 +1,28 @@
+{
+  "base_sha": "1e9e2c1b04b918bbcfef0b20c6b16310ab2d32fb",
+  "blockers": [],
+  "candidate_sha": "844fb3b9b14a77e90f2c536c88ea7aeb723502e8",
+  "certification": "PENDING_AUDIT_EVIDENCE",
+  "completed_at_utc": "2026-12-16T03:42:30Z",
+  "development_sha": "844fb3b9b14a77e90f2c536c88ea7aeb723502e8",
+  "execution_base_sha": "1e9e2c1b04b918bbcfef0b20c6b16310ab2d32fb",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [
+    "backend/modules/worker_console/contract.py"
+  ],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-6CBF30F616E2B552714BC01C",
+  "percent_complete": 95,
+  "production_touched": false,
+  "published_at_utc": "2026-12-16T03:42:33Z",
+  "quality_gate": "PASS",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-16T03:42:21Z",
+  "status": "INTEGRATED",
+  "summary_es": "ChatGPT envio cambios exactos; el Worker uso worktree aislado, writer lock y compare-and-swap remoto, publico solo fast-forward y certifico topology 0/0 sin merge, rebase ni force. Produccion no fue tocada.",
+  "tests": "PASS",
+  "work_completion": "PENDING_CERTIFICATION"
+}
