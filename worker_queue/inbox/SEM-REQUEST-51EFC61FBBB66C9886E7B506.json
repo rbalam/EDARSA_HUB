@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 25,
+        "paths": [
+          "backend/tests/",
+          "tools/mirror_sync/",
+          "backend/modules/worker_ingress/"
+        ],
+        "search_terms": [
+          "test_servidores_universal_m4_e2e_security_hermetic",
+          "TestMacroloteBE2ESyntheticLifecycle",
+          "SyntheticHealthConnection",
+          "test_b10_multi_tenant_permissions_and_isolation",
+          "test_d4_frontend_universal_servers_contract",
+          "_wire_synthetic_server_registry",
+          "test_c7_escrituras_concurrentes_health"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-51EFC61FBBB66C9886E7B506",
+  "mode": "READ_ONLY",
+  "objective": "M7 localizar en HEAD alineado posible renombre del archivo M4 ausente en SEM-REQUEST-42FFFAAD1FAE66E529B24230. Identificar por símbolos únicos históricos, detectar referencias rotas sin modificar. Solo repository_contract_audit actions=[] production_allowed=false sin SQL ni red.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
