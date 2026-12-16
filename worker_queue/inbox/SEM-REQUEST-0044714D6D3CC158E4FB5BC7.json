@@ -1,0 +1,46 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/modules/cava_socios/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "COA_Expedientes",
+          "COA_ExpedienteEventos",
+          "CAVA_COA",
+          "CavaSocios_InvestigacionVinculos"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-0044714D6D3CC158E4FB5BC7",
+  "mode": "READ_ONLY",
+  "objective": "Identificar referencias COA exclusivamente en codigo y pruebas CAVA_SOCIOS para desacoplamiento ordenado por propietario; preservar B7 y RBAC, sin modificar archivos ni SQL.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CAVA_SOCIOS",
+    "conflict_domains": [
+      "CAVA_SOCIOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
