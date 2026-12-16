@@ -1,0 +1,66 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 64,
+        "paths": [
+          "backend/modules/worker_ingress/",
+          "backend/tests/test_worker_authorization_consent_bridge_g1.py",
+          "backend/tests/test_worker_oauth_consent_scope_regression_p0.py",
+          "backend/tests/test_worker_autonomous_runtime_recovery_g1.py",
+          "backend/tests/test_worker_mcp_dev_ingress_gate_b.py",
+          "tools/mirror_sync/worker_lifecycle_recovery.py"
+        ],
+        "search_terms": [
+          "HTMLResponse",
+          "RedirectResponse",
+          "render_consent",
+          "consent_view",
+          "consent_screen",
+          "consent_approval",
+          "human_consent",
+          "consent_status",
+          "auth_required",
+          "interactive_human",
+          "consent_request_id",
+          "approval_url",
+          "scope_digest",
+          "login_url",
+          "return_to",
+          "redirect_to_login",
+          "login_required",
+          "session_required",
+          "require_interactive",
+          "browser_consent"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-7A0654868D9B1EB11B4C8D50",
+  "mode": "READ_ONLY",
+  "objective": "P0 continuidad del consentimiento si React no compila. Complementar SEM-REQUEST-08B39706ADFDF0FD2A8D5D74 con los contratos de vista y pruebas del consentimiento interactivo. Determinar responsabilidades de la presentación HTML del servidor, retorno al login y validación canónica de la aprobación. Mantener proveedor de identidad, RBAC, sesión, caducidad y alcance. Sin acciones de sesión, cambios de permisos, revisión de credenciales o SQL, sin aprobar ni modificar nada, sin Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_INGRESS",
+    "conflict_domains": [
+      "WORKER_INGRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
