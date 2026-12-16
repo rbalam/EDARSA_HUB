@@ -1,0 +1,54 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 2,
+        "paths": [
+          "backend/modules/compras/native_e2e_repository.py",
+          "frontend/src/pages/Compras.js"
+        ],
+        "search_terms": [
+          "documento",
+          "archivo",
+          "adjunto",
+          "digitalizado",
+          "evidencia",
+          "recepcion",
+          "factura",
+          "xml",
+          "pdf",
+          "expediente",
+          "folio",
+          "uuid"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-AD4212A452F34C739D880F04",
+  "mode": "READ_ONLY",
+  "objective": "Identificar contratos canonicos de relacion factura-orden-recepcion y evidencias digitalizadas en Compras para consumir desde expediente CxP, sin duplicar almacenamiento, sin repetir certificacion de compras, sin escribir SQL ni archivos. Determinar identidad de relacion y brechas de consulta de documentos y anexos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMPRAS",
+    "conflict_domains": [
+      "COMPRAS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
