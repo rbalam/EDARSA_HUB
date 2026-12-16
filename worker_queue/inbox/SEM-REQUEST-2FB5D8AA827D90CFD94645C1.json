@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 5,
+        "paths": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/tests/test_communications_gate5d_sql_first.py",
+          "backend/tests/test_notifications_dispatcher_fail_closed.py"
+        ],
+        "search_terms": [
+          "register_pytest_certification_suite",
+          "test_gate5d_uses_canonical_sql_objects",
+          "test_notifications_disabled_by_default",
+          "test_notifications_dispatcher_fail_closed.py",
+          "test_communications_gate5d_sql_first.py"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-2FB5D8AA827D90CFD94645C1",
+  "mode": "READ_ONLY",
+  "objective": "N6 verificar vigencia SHA conjunta de registro y candidatos respecto a HEAD 181ac76165cd tras paquete Gateway PREP-WORKER_INGRESS-2753A3A3E731 antes de consentimiento. Solo repository_contract_audit actions=[] production_allowed=false. Sin SQL ni red.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_INGRESS",
+    "conflict_domains": [
+      "WORKER_INGRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
