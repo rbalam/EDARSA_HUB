@@ -1,0 +1,57 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "Worker y la sincronización automática están detenidos",
+      "path": "backend/modules/worker_console/contract.py",
+      "replacement": "sistema detectó una señal de parada. Revisa por separado el Worker V4 y la sincronización anterior",
+      "source_sha256": "df9ae9b5d6d032be8610b2c0e84c1970bf3892c04537084113762a5ab06b8334",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-WK-CONSOLE-STOP-MENSAJE-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_console/contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_console_contract.py",
+        "backend/tests/test_worker_gate_m2_console_rbac_sql.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-6CBF30F616E2B552714BC01C",
+  "mode": "MUTATION",
+  "objective": "Preparar solamente el cambio de texto de la alerta agregada de la consola en Desarrollo. Respetar el estado STOPPED, RBAC, la señal de parada de ambas fuentes y la sincronización. Si la frase exacta no está una sola vez, rechazar. No reservar, ejecutar, publicar código ni cambiar controles.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONSOLE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONSOLE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
