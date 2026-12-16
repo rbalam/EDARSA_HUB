@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 35,
+        "paths": [
+          "backend/modules/agent_harness/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "provider_agnostic",
+          "inference_authority",
+          "FinOps",
+          "gateway",
+          "autonomous_engineering",
+          "model_router"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-9415094CF86880D598AD4C4D",
+  "mode": "READ_ONLY",
+  "objective": "Identificar evidencia exacta de implementación Gateway IA provider-agnostic, validación fail-closed y pruebas de Agent Harness para cerrar exclusivamente la brecha M4 sin duplicar trabajos certificados ni modificar ejecución.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "UNIVERSAL_AI_INTEGRATION",
+    "conflict_domains": [
+      "UNIVERSAL_AI_INTEGRATION"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
