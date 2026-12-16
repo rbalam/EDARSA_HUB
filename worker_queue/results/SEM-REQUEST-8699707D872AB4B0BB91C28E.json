@@ -1,0 +1,257 @@
+{
+  "base_sha": "1e9e2c1b04b918bbcfef0b20c6b16310ab2d32fb",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-16T03:34:21Z",
+  "execution_base_sha": "1e9e2c1b04b918bbcfef0b20c6b16310ab2d32fb",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-8699707D872AB4B0BB91C28E",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-16T03:34:27Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "ee0c504df60c5707935b8383b2b5cf818e3736b1055c400dfc7ebbbff0daa8bd",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "empresa",
+              "estado",
+              "loadusers",
+              "sucursal"
+            ],
+            "path": "frontend/src/pages/Usuarios.js",
+            "rbac_contracts": [
+              "Sistema_RBAC"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "ee0c504df60c5707935b8383b2b5cf818e3736b1055c400dfc7ebbbff0daa8bd",
+            "size_bytes": 163915,
+            "symbols": [],
+            "tables_referenced": [
+              "Usuario_EmpresasAsignacion"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.admin_sql",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "6d1945aa800506fe1593b95484dda54b45b5491c9ef1cd7969683c38bd2babe4",
+            "helpers": [],
+            "imports": [
+              "core.auth.sql_user_identity",
+              "core.config.edarsahub_sql",
+              "core.corporate_filters.service",
+              "core.rbac.middleware",
+              "core.rbac_helper_sql",
+              "core.security",
+              "core.sql_first.connection_factory",
+              "core.unidades_service",
+              "fastapi",
+              "fastapi.concurrency",
+              "json",
+              "logging",
+              "modules.admin_sql",
+              "modules.auth.service",
+              "re",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "empresa",
+              "estado",
+              "get_users",
+              "sucursal"
+            ],
+            "path": "backend/modules/admin_sql/routes.py",
+            "rbac_contracts": [
+              "Usuario_Roles",
+              "Usuario_RolesContexto",
+              "get_current_user"
+            ],
+            "routes": [
+              "/catalogos-disponibles",
+              "/permisos-catalogos",
+              "/roles",
+              "/roles/modulos",
+              "/roles/{role_id}",
+              "/servers",
+              "/users",
+              "/users/scope-catalog",
+              "/users/{user_id}/activation-readiness",
+              "/users/{user_id}/empresas",
+              "/users/{user_id}/toggle-activo",
+              "/usuarios-asignables"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "6d1945aa800506fe1593b95484dda54b45b5491c9ef1cd7969683c38bd2babe4",
+            "size_bytes": 71448,
+            "symbols": [
+              "_execute_query_batch",
+              "_has_explicit_users_menu_permission",
+              "_require_global_role_admin",
+              "create_role_sql",
+              "delete_role_sql",
+              "execute_query",
+              "execute_write",
+              "get_catalogos_disponibles",
+              "get_modulos",
+              "get_roles",
+              "get_servers",
+              "get_user_activation_readiness",
+              "get_users",
+              "get_users_scope_catalog",
+              "get_usuarios_asignables",
+              "is_admin",
+              "require_admin",
+              "require_users_menu_access",
+              "save_permisos_catalogos",
+              "toggle_user_activo",
+              "update_role_sql",
+              "update_user_empresas_sql"
+            ],
+            "tables_referenced": [
+              "Inventario_Almacenes",
+              "Servidores_Conexiones",
+              "Sesiones",
+              "Sistema_CatalogosConfig",
+              "Sistema_CatalogosPermisos",
+              "Sistema_Empresas",
+              "Sistema_EmpresasServidores",
+              "Sistema_Modulos",
+              "Sistema_ModulosMenus",
+              "Sistema_SucursalServidorMapeo",
+              "Sistema_Sucursales",
+              "Usuario_Acciones",
+              "Usuario_Catalogo",
+              "Usuario_EmpresasAsignacion",
+              "Usuario_Modulos",
+              "Usuario_PermisosCatalogosFlujo",
+              "Usuario_PermisosRolModulo",
+              "Usuario_Roles",
+              "Usuario_RolesAsignacion",
+              "Usuario_RolesContexto"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.auth",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "cf992f299ca9b012aa336489f22a5277cea84ac0333823c61666edabfb4c0fc6",
+            "helpers": [],
+            "imports": [
+              "core.alcance_helper",
+              "core.corporate_filters.service",
+              "core.rbac_helper",
+              "core.security",
+              "core.sql_first.connection_factory",
+              "core.unidades_service",
+              "datetime",
+              "fastapi",
+              "logging",
+              "modules.auth",
+              "modules.auth.password_reset",
+              "modules.auth.schemas",
+              "pymssql",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "empresa",
+              "get_users",
+              "sucursal"
+            ],
+            "path": "backend/modules/auth/service.py",
+            "rbac_contracts": [
+              "Usuario_Roles",
+              "Usuario_RolesContexto"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "cf992f299ca9b012aa336489f22a5277cea84ac0333823c61666edabfb4c0fc6",
+            "size_bytes": 94373,
+            "symbols": [
+              "_can_manage_user",
+              "_cursor_row_to_dict",
+              "_cursor_rows_to_dicts",
+              "_dedupe_codes",
+              "_extract_row_val",
+              "_g1_dedupe_codes",
+              "_g1_normalize_server_map",
+              "_get_role_level",
+              "_normalize_server_map",
+              "_p5_extract_usuario_id_from_payload",
+              "_parse_bool_flag",
+              "_resolve_actor_sql_identity_on_cursor",
+              "assert_user_activation_ready",
+              "create_role",
+              "create_user_admin",
+              "delete_role",
+              "delete_user",
+              "evaluate_user_activation_readiness",
+              "get_roles",
+              "get_user_by_id",
+              "get_users",
+              "login_user",
+              "register_user",
+              "update_role",
+              "update_user",
+              "update_user_permissions"
+            ],
+            "tables_referenced": [
+              "Inventario_Almacenes",
+              "Servidores_Conexiones",
+              "Sistema_Empresas",
+              "Sistema_EmpresasServidores",
+              "Sistema_SucursalServidorMapeo",
+              "Sistema_Sucursales",
+              "Usuario_Acciones",
+              "Usuario_AlmacenesAsignacion",
+              "Usuario_Catalogo",
+              "Usuario_EmpresasAsignacion",
+              "Usuario_Modulos",
+              "Usuario_PermisosRolModulo",
+              "Usuario_Roles",
+              "Usuario_RolesAsignacion",
+              "Usuario_RolesContexto",
+              "Usuario_ServidoresAsignacion",
+              "Usuario_SucursalesAsignacion"
+            ]
+          }
+        ],
+        "head_sha": "1e9e2c1b04b918bbcfef0b20c6b16310ab2d32fb",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 3,
+          "scanned_files": 3,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-16T03:34:21Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
