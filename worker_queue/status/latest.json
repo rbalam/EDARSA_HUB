@@ -4,235 +4,247 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "43f79a41814dc02424f1048709616f253aa8dbb0",
-  "generated_at_utc": "2026-12-16T02:15:02Z",
+  "generated_at_utc": "2026-12-16T02:16:34Z",
   "history": {
-    "done_total_local": 3912,
+    "done_total_local": 3914,
     "pending_total_local": 0,
     "processing_total_local": 0,
     "rejected_total_local": 1551,
-    "results_total_local": 2516
+    "results_total_local": 2518
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 2709,
+      "age_seconds": 2801,
       "job_id": "COSTOS-MARGENES-MACROLOTE-A-SYNC-AUDIT-R1-20261216",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2581,
+      "age_seconds": 2673,
       "job_id": "COSTOS-MARGENES-MACROLOTE-A2-SCHEDULER-PRES-R1-20261216",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2705,
+      "age_seconds": 2798,
       "job_id": "COSTOS-MARGENES-MACROLOTE-B-INSUMOS-A030002-R1-20261216",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2577,
+      "age_seconds": 2670,
       "job_id": "COSTOS-MARGENES-MACROLOTE-B-INSUMOS-A030002-R2-20261216",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2283,
+      "age_seconds": 2375,
       "job_id": "COSTOS-MARGENES-MACROLOTE-B3-CATALOGO-PRES-R1-20261216",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2160,
+      "age_seconds": 2252,
       "job_id": "COSTOS-MARGENES-MACROLOTE-B3-CATALOGO-PRES-R2-20261216",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2081,
+      "age_seconds": 2173,
       "job_id": "COSTOS-MARGENES-MACROLOTE-B3-CATALOGO-PRES-R3-20261216",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1968,
+      "age_seconds": 2060,
       "job_id": "COSTOS-MARGENES-MACROLOTE-B3-CATALOGO-PRES-R4-20261216",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1084,
+      "age_seconds": 1177,
       "job_id": "SEM-REQUEST-135739ADFC3FA4D3DE6FD9B9",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2044,
+      "age_seconds": 2136,
       "job_id": "SEM-REQUEST-17EB12D2D50DCF7C4F15B791",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2275,
+      "age_seconds": 2367,
       "job_id": "SEM-REQUEST-1B1ECB1C542469D6E93F2DE1",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2391,
+      "age_seconds": 2483,
       "job_id": "SEM-REQUEST-2395E827D879641B48685411",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1215,
+      "age_seconds": 1307,
       "job_id": "SEM-REQUEST-4235C8365E452A98E3D21301",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2487,
+      "age_seconds": 2579,
       "job_id": "SEM-REQUEST-4CBB4ED517B0AA768BBE9305",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 112,
+      "age_seconds": 47,
+      "job_id": "SEM-REQUEST-4E22DD40C1B32C9285C95C3E",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 204,
       "job_id": "SEM-REQUEST-5643C06C92A7535F03775B08",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 570,
+      "age_seconds": 662,
       "job_id": "SEM-REQUEST-60AC2E3966A33A128D633961",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 964,
+      "age_seconds": 1056,
       "job_id": "SEM-REQUEST-651B90187D63B420E87AFCDA",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 566,
+      "age_seconds": 658,
       "job_id": "SEM-REQUEST-6ABED079E52C57E0105CE92A",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2286,
+      "age_seconds": 2378,
       "job_id": "SEM-REQUEST-6B7C42BF8E693E2FFA88B138",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1720,
+      "age_seconds": 1812,
       "job_id": "SEM-REQUEST-6FE24854F63120709265F24A",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 961,
+      "age_seconds": 1053,
       "job_id": "SEM-REQUEST-735E60A5B0F732F8E36146EB",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 894,
+      "age_seconds": 987,
       "job_id": "SEM-REQUEST-7C60E6595DD9EB47553B1A2A",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1241,
+      "age_seconds": 1333,
       "job_id": "SEM-REQUEST-7FD18CBF708EE61015FD4513",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3,
+      "age_seconds": 95,
       "job_id": "SEM-REQUEST-923E5FADDAB662DBB6CB02DB",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1080,
+      "age_seconds": 1172,
       "job_id": "SEM-REQUEST-94F805AF2604EB68E3DB4161",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 844,
+      "age_seconds": 936,
       "job_id": "SEM-REQUEST-954B1B9932D23FB95B79D421",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 37,
+      "age_seconds": 129,
       "job_id": "SEM-REQUEST-AD4212A452F34C739D880F04",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 872,
+      "age_seconds": 964,
       "job_id": "SEM-REQUEST-B33F29B1E3F9CB71EA46F345",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1926,
+      "age_seconds": 2019,
       "job_id": "SEM-REQUEST-BD6BA25D530A13CCF4428CC1",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1299,
+      "age_seconds": 1391,
       "job_id": "SEM-REQUEST-CC501F0BCD01BA1C8301F4B0",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1569,
+      "age_seconds": 1661,
       "job_id": "SEM-REQUEST-D12B967BEC41E1AEAFA748AC",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1543,
+      "age_seconds": 1635,
       "job_id": "SEM-REQUEST-D7542C5A59AD0C12B1E30B7F",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 563,
+      "age_seconds": 655,
       "job_id": "SEM-REQUEST-D77DF62A845DCAE24D2093C8",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1082,
+      "age_seconds": 1174,
       "job_id": "SEM-REQUEST-D8585CDD83C79A3DD57B36CE",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 944,
+      "age_seconds": 1036,
       "job_id": "SEM-REQUEST-D8585CDD83C79A3DD57B36CE-RESUME-1",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 870,
+      "age_seconds": 11,
+      "job_id": "SEM-REQUEST-DC5F3CC6B00FEB60931CB1D4",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 962,
       "job_id": "SEM-REQUEST-E292F285A00CC094B68C0674",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 789,
+      "age_seconds": 881,
       "job_id": "SEM-REQUEST-E9C4E5141DDBAF11B9CBA639",
       "reason": null,
       "state": "RESULT_READY"
@@ -246,15 +258,15 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 37,
+  "queue_result_ready_recent": 39,
   "queue_running": 0,
   "remote_development_sha": "43f79a41814dc02424f1048709616f253aa8dbb0",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-16T02:14:37Z",
-    "last_receive_utc": "2026-12-16T02:14:31Z",
-    "last_terminal_utc": "2026-12-16T02:14:59Z",
+    "last_cycle_utc": "2026-12-16T02:16:32Z",
+    "last_receive_utc": "2026-12-16T02:16:27Z",
+    "last_terminal_utc": "2026-12-16T02:16:23Z",
     "pid": "89",
     "runtime_fingerprint": {
       "active_mcp_backend_tree_sha": "bfa057e3d7ac348a1fffac7477e4dccb6824251ca92cb1e60e6f1cc76d134861",
