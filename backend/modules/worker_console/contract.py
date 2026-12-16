@@ -1583,7 +1583,7 @@ def get_operational_stop_status(
     if mirror_stop_active:
         operational_state = "STOPPED"
         human_guidance_es = (
-            "Parada de emergencia activa: el Worker y la sincronización automática están detenidos. "
+            "Parada de emergencia activa: el sistema detectó una señal de parada. Revisa por separado el Worker V4 y la sincronización anterior. "
             "No se procesarán nuevos trabajos hasta que una persona autorizada revise el motivo y retire la bandera "
             "de parada. Producción permanece protegida sin cambios."
         )
