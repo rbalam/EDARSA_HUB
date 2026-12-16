@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-C04BC51FDB0D10D0375564A8"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-041C3833CD9A97EA67DEC587",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-FINMARGENES-CENTROCONTROLS-B0B2CAB8097BC58B FIN_MARGENES->CENTRO_CONTROL_SECURITY] Integrar visibilidad READ_ONLY en Centro de Control del contrato canonico de 8 alertas de rentabilidad e impacto economico real (Macrolote K) expuesto en GET /api/costos-margenes/alertas-rentabilidad/impacto-economico (Gate 3B), respetando RBAC contextual por unidad/empresa y sin modificar backend/core/centro_control desde FIN_MARGENES.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CENTRO_CONTROL_SECURITY",
+    "conflict_domains": [
+      "CENTRO_CONTROL_SECURITY"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "P1",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
