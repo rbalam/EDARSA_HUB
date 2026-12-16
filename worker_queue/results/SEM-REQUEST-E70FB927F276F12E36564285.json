@@ -1,0 +1,235 @@
+{
+  "base_sha": "181ac76165cd241d9381e49fe98cd093a8b6e119",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-16T20:51:25Z",
+  "execution_base_sha": "181ac76165cd241d9381e49fe98cd093a8b6e119",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-E70FB927F276F12E36564285",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-16T20:55:59Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "89e8349875a03e8308edacff6d165103bea3395bb40e3e0066d5d8d34103553b",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "align_head_first",
+              "blocker",
+              "blockerexplanation",
+              "pending_preview_validation",
+              "runtime_not_converged",
+              "unassigned_no_executor"
+            ],
+            "path": "frontend/src/pages/WorkerConsole.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "89e8349875a03e8308edacff6d165103bea3395bb40e3e0066d5d8d34103553b",
+            "size_bytes": 68136,
+            "symbols": [],
+            "tables_referenced": [
+              "Sys_Worker_Incidents",
+              "Sys_Worker_Jobs"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.worker_console",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "342d006af83270b297171eab46137c5a67257bcccfb3f8bf465ec0bc7bf8c10c",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.sql_first.db",
+              "datetime",
+              "decimal",
+              "json",
+              "logging",
+              "modules.worker_ingress",
+              "os",
+              "pathlib",
+              "re",
+              "tools.mirror_sync",
+              "tools.mirror_sync.worker_maintenance_history_readonly",
+              "tools.mirror_sync.worker_result_integrity",
+              "tools.mirror_sync.worker_result_reader",
+              "tools.mirror_sync.worker_result_status",
+              "typing"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "align_head_first",
+              "blocker",
+              "certified_read_only",
+              "explain_blocker_plain_es",
+              "pending_preview_validation",
+              "runtime_not_converged",
+              "unassigned_no_executor"
+            ],
+            "path": "backend/modules/worker_console/contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "342d006af83270b297171eab46137c5a67257bcccfb3f8bf465ec0bc7bf8c10c",
+            "size_bytes": 71882,
+            "symbols": [
+              "WorkerConsoleSqlError",
+              "_clean_token",
+              "_json_safe_value",
+              "_parse_blockers",
+              "_parse_iso_utc_filter",
+              "_parse_marker",
+              "_parse_utc_timestamp",
+              "_run_readonly_all",
+              "_run_readonly_one",
+              "_safe_json",
+              "_serialize_capability_row",
+              "_serialize_incident_row",
+              "_serialize_job_row",
+              "_serialize_recovery_row",
+              "build_worker_incident_provenance_readonly_queries",
+              "explain_blocker_plain_es",
+              "extract_job",
+              "get_cross_domain_handoffs_overview",
+              "get_knowledge_lessons_breakdown",
+              "get_operational_stop_status",
+              "get_operator_overview",
+              "get_worker_self_healing_snapshot",
+              "interpret_result",
+              "list_pending_human_authorizations",
+              "query_capabilities",
+              "query_dashboard_summary",
+              "query_incidents",
+              "query_job_detail",
+              "query_jobs",
+              "read_json_file",
+              "state_dir",
+              "validate_job"
+            ],
+            "tables_referenced": [
+              "Sys_Worker_",
+              "Sys_Worker_Capabilities",
+              "Sys_Worker_Incidents",
+              "Sys_Worker_Jobs",
+              "Sys_Worker_RecoveryEvents"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "a6e6b66ef4b6515e8b7c53523cdfd1a974c00aa441bbbd54a2cb9ae3ece9340f",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "datetime",
+              "fastapi",
+              "fastapi.testclient",
+              "json",
+              "modules.worker_console",
+              "os",
+              "pathlib",
+              "re",
+              "sys",
+              "unittest.mock"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "align_head_first",
+              "blocker",
+              "expired",
+              "explain_blocker_plain_es",
+              "runtime_not_converged",
+              "unassigned_no_executor"
+            ],
+            "path": "backend/tests/test_worker_console_usability_ml06.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a6e6b66ef4b6515e8b7c53523cdfd1a974c00aa441bbbd54a2cb9ae3ece9340f",
+            "size_bytes": 17974,
+            "symbols": [
+              "_make_client",
+              "test_explain_blocker_plain_es_maps_canonical_tokens_and_unknown",
+              "test_frontend_usability_and_accessibility_ml06_contracts",
+              "test_get_operational_stop_status_reports_running_paused_stopped_and_automation",
+              "test_list_pending_human_authorizations_sanitizes_and_filters_expired",
+              "test_operator_overview_endpoint_rbac_fail_closed_and_readonly",
+              "test_self_healing_snapshot_preserves_certified_count_and_adds_verified_dynamic"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "88f69a64a9f5e64e60588f338955ddc2569f934f709ce41f02f1b8dacc077dc1",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "json",
+              "modules.agent_harness",
+              "modules.worker_ingress",
+              "pathlib",
+              "pytest",
+              "sys",
+              "tools.mirror_sync"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "dependency_satisfied",
+              "executor_status",
+              "unassigned_no_executor"
+            ],
+            "path": "backend/tests/test_worker_m4_autonomous_engineering_governance.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "88f69a64a9f5e64e60588f338955ddc2569f934f709ce41f02f1b8dacc077dc1",
+            "size_bytes": 10315,
+            "symbols": [
+              "test_autonomous_engineering_capability_wired_into_universal_worker_v4",
+              "test_provider_interchangeability_and_failover_without_vendor_lock_in",
+              "test_sql_dev_prod_isolation_guard_fail_closed_matrix",
+              "test_unassigned_handoff_triage_and_non_compensatory_m4_scorecard"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "3f454b428287f341c66d1ff437d9b51790cb9b38",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 4,
+          "scanned_files": 6,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-16T20:51:24Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
