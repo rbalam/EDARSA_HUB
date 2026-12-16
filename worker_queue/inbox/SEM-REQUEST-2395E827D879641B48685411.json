@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "frontend/src/pages/Usuarios.js",
+          "backend/modules/catalogos_workflow_compat/routes.py",
+          "backend/modules/catalogos_workflow_sql/repository.py",
+          "backend/modules/catalogos_workflow_sql/routes.py",
+          "backend/tests/test_catalogos_workflow_privileged_routes_rbac.py"
+        ],
+        "search_terms": [
+          "handleConfigurarNiveles",
+          "niveles_aprobacion",
+          "config_json",
+          "upsert_niveles_catalogo",
+          "RBAC_ADMIN"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-2395E827D879641B48685411",
+  "mode": "READ_ONLY",
+  "objective": "Diagnóstico READ_ONLY de incidente UX Seguridad Usuarios: al cambiar niveles de aprobación de 1 a 2 muestra 'Error al configurar niveles'. Verificar ruta frontend handleConfigurarNiveles vs backend catalogos_workflow_compat y repository SQL config_json, RBAC_ADMIN, pruebas existentes, ownership; registrar evidencia del contrato sin mutar, sin tocar Producción. Preparar especificación árbol permisos agrupados menú/módulo/acción, selección masiva y efectiva sin nuevo RBAC.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
