@@ -1,0 +1,82 @@
+{
+  "base_sha": "1e9e2c1b04b918bbcfef0b20c6b16310ab2d32fb",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-16T02:58:23Z",
+  "execution_base_sha": "1e9e2c1b04b918bbcfef0b20c6b16310ab2d32fb",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-B8C343910152B4D84A0141DA",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-16T03:00:06Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "6351e284f712f8db49484e89ae374f9feb7af4dd43880925b0d8559acc2ecab1",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "json",
+              "pathlib",
+              "re"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "bos_architecture_program_manifest",
+              "g4_master_completion_order",
+              "g5_three_lane_governance",
+              "g7_m4_certification_criteria",
+              "g8_permanent_governance",
+              "ho-bosarchitectur-arquitectura-8c57b93b0c6fc130",
+              "ho-bosarchitectur-workercontrolp-b408e916821a5435",
+              "production_touched"
+            ],
+            "path": "backend/tests/test_bos_architecture_g3_g8_governance.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "6351e284f712f8db49484e89ae374f9feb7af4dd43880925b0d8559acc2ecab1",
+            "size_bytes": 9131,
+            "symbols": [
+              "_load_manifest",
+              "_norm_route",
+              "test_bos_architecture_deliverables_exist_and_production_untouched",
+              "test_g3_maturity_is_valid_and_honest_no_false_m4",
+              "test_g3_sql_catalog_reconciliation_and_no_artificial_modules",
+              "test_g4_master_completion_order_is_complete_and_acyclic_dag",
+              "test_g5_g7_g8_reuse_existing_canonical_infrastructure_only",
+              "test_program_progress_math_is_honest_and_exact"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "1e9e2c1b04b918bbcfef0b20c6b16310ab2d32fb",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 1,
+          "scanned_files": 3,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-16T02:58:23Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
