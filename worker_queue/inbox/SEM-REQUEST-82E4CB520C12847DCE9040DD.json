@@ -1,0 +1,63 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "            nivel_anterior = float(botella['NivelActual'] or 100)\n            porcentaje_consumido = float(data.get('porcentaje_consumido', 100))",
+      "path": "backend/modules/cava_socios/service.py",
+      "replacement": "            # Do not mistake an actual 0 or NULL level for a full bottle.\n            nivel_actual = botella['NivelActual']\n            if nivel_actual is None:\n                raise ValueError('Nivel actual de botella no disponible')\n            nivel_anterior = float(nivel_actual)\n            if not 0 <= nivel_anterior <= 100:\n                raise ValueError('Nivel actual de botella fuera de rango')\n            porcentaje_consumido = float(data.get('porcentaje_consumido', 100))",
+      "source_sha256": "8bb3d94d4c631b05ddcec6131911e14d0842a3d57c4751afc42f4f49299a0669",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"Hermetic Cavas zero and missing level guard.\"\"\"\nfrom unittest.mock import Mock\nimport pytest\nfrom modules.cava_socios.service import CavaSociosService\n\n@pytest.mark.parametrize(\"level, expected\", [(0, \"No hay suficiente contenido\"), (None, \"Nivel actual de botella no disponible\")])\ndef test_consumption_zero_and_missing_level_do_not_write(level, expected):\n    conn=Mock()\n    cur=Mock()\n    conn.cursor.return_value=cur\n    cur.fetchone.return_value={\"EstatusBotella\":\"EN_CAVA\",\"NivelActual\":level}\n    service=CavaSociosService()\n    service._get_connection=lambda:conn\n    with pytest.raises(ValueError, match=expected):\n        service.registrar_consumo(\"bottle\",\"unit\",{\"porcentaje_consumido\":1},\"actor\")\n    assert cur.execute.call_count==1\n    conn.commit.assert_not_called()\n    conn.rollback.assert_called_once()\n    conn.close.assert_called_once()\n",
+      "path": "backend/tests/test_cava_socios_consumo_nivel_guard.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-CAVA-SOCIOS-G1-P0-01B7-NIVEL-FBFC7E1E2513",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/cava_socios/service.py",
+        "backend/tests/test_cava_socios_consumo_nivel_guard.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_cava_socios.py",
+        "backend/tests/test_cava_socios_consumo_nivel_guard.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-82E4CB520C12847DCE9040DD",
+  "mode": "MUTATION",
+  "objective": "M02 B7 recuperar paquete guard nivel cero/nulo en desarrollo, solamente PREPARE, validar hashes actuales, pruebas hermeticas y rollback; no publicar codigo ni ejecutar SQL.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CAVA_SOCIOS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "CAVA_SOCIOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
