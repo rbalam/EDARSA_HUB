@@ -1,0 +1,70 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 64,
+        "paths": [
+          "tools/mirror_sync/worker_mutation_materializer.py",
+          "tools/mirror_sync/worker_deliverable_contract.py",
+          "tools/mirror_sync/worker_job_factory.py",
+          "tools/mirror_sync/universal_job_dispatcher.py",
+          "tools/mirror_sync/worker_result_integrity.py",
+          "backend/tests/test_universal_job_dispatcher_python_runtime.py",
+          "backend/tests/test_worker_frontend_build_certification_contract.py",
+          "backend/tests/test_worker_frontend_build_failure_evidence.py",
+          "backend/tests/test_worker_frontend_build_result_publisher_contract.py",
+          "backend/tests/test_usuarios_scope_ui_contract.py"
+        ],
+        "search_terms": [
+          "frontend_build_required",
+          "frontend_build_certification",
+          "frontend_build_evidence",
+          "frontend_toolchain",
+          "candidate_tree",
+          "tree_sha",
+          "target_paths",
+          "changed_paths",
+          "changed_files",
+          "frontend_paths",
+          "frontend_files",
+          "frontend_dir",
+          "materialize",
+          "node_modules",
+          "yarn",
+          "jsx",
+          "babel",
+          "package.json",
+          "frontend_build_failed",
+          "run_check_process"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-8A59AA4883D260B629DE952F",
+  "mode": "READ_ONLY",
+  "objective": "P0 compilación antes de integrar. Continuar HO-SECRBAC-WORKERCONTROLP-655664978510C668 sin repetir los diagnósticos SEM-REQUEST-0061985B228446523C0EA920 y SEM-REQUEST-6A3683672ABA45A220AF4FF1. Comprobar específicamente el contrato de materialización de cambios sobre archivos, la clasificación de rutas del frontend y la asociación de evidencia al candidato en esta revisión. Identificar los puntos mínimos para pruebas negativas previas a la integración, sin ejecutar código, sin cambios ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
