@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/costos_margenes/repository.py",
+          "backend/modules/costos_margenes/routes.py",
+          "backend/modules/costos_margenes/schemas.py",
+          "frontend/src/pages/comercial/CostosMargenes.jsx",
+          "backend/modules/comercial_v2/"
+        ],
+        "search_terms": [
+          "get_sync_status",
+          "sync-status",
+          "SYNC-RECETAS",
+          "fecha_sincronizacion",
+          "ultima_sincronizacion",
+          "sync_id",
+          "fecha_actualizacion",
+          "costo_insumo"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-FA3682A485AE8DFDA1A56873",
+  "mode": "READ_ONLY",
+  "objective": "Auditar READ_ONLY la procedencia exacta del timestamp mostrado como Estado de Sincronización en Costos y Márgenes. Identificar en get_sync_status, endpoint /sync-status, fuente SQL, tabla/campo, sistema/unidad/servidor, tipo de sincronización (recetas, insumos, costos, catálogo), zona horaria y reglas de selección de la última ejecución. Determinar si el 13/08/2026 corresponde a Sync de recetas o de costos y si el indicador puede quedar obsoleto aunque los costos se hayan actualizado por otro flujo. No leer secretos, no modificar archivos ni datos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_MARGENES",
+    "conflict_domains": [
+      "FIN_MARGENES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
