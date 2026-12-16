@@ -2,19 +2,20 @@
  * OperativoDashboard.jsx - Contenedor Principal del Dashboard Operativo
  * CAB-003 | Fase 2A - Subfase 2A.8
  * EDARSA HUB
- * 
+ *
  * Centraliza filtros y orquesta los componentes hijos.
  * Consume únicamente operativoApi.js para llamadas HTTP.
  */
 
 import { useState, useEffect, useCallback } from 'react';
-import { 
-  RefreshCw, 
-  Search, 
-  Filter, 
+import {
+  RefreshCw,
+  Search,
+  Filter,
   X,
   Activity,
-  Building2
+  Building2,
+  Smartphone
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -27,6 +28,7 @@ import AlertasBanner from './AlertasBanner';
 import WorkflowList from './WorkflowList';
 import TareaList from './TareaList';
 import WorkflowDetailDrawer from './WorkflowDetailDrawer';
+import CapturaMovilPanel from './CapturaMovilPanel';
 import {
   getDashboardResumen,
   getDashboardAlertas,
@@ -38,30 +40,30 @@ const OperativoDashboard = () => {
   // ============================================
   // ESTADOS
   // ============================================
-  
+
   // Datos
   const [resumen, setResumen] = useState(null);
   const [alertas, setAlertas] = useState([]);
   const [workflows, setWorkflows] = useState([]);
   const [tareas, setTareas] = useState([]);
-  
+
   // Unidad de Negocio (filtro canónico). El frontend envía SOLO la unidad
   // (unidad_codigo). NO resuelve server_id: eso lo hace el backend.
   const [unidadesNegocio, setUnidadesNegocio] = useState([]);
   const [selectedUnidad, setSelectedUnidad] = useState('');
-  
+
   // Estados de carga
   const [loadingResumen, setLoadingResumen] = useState(true);
   const [loadingAlertas, setLoadingAlertas] = useState(true);
   const [loadingWorkflows, setLoadingWorkflows] = useState(true);
   const [loadingTareas, setLoadingTareas] = useState(true);
-  
+
   // Errores
   const [errorResumen, setErrorResumen] = useState(null);
   const [errorAlertas, setErrorAlertas] = useState(null);
   const [errorWorkflows, setErrorWorkflows] = useState(null);
   const [errorTareas, setErrorTareas] = useState(null);
-  
+
   // Filtros
   const [filtros, setFiltros] = useState({
     busquedaId: '',
@@ -69,10 +71,11 @@ const OperativoDashboard = () => {
     usuarioAsignado: '',
     soloVencidas: false,
   });
-  
+
   const [mostrarFiltros, setMostrarFiltros] = useState(false);
   const [ultimaActualizacion, setUltimaActualizacion] = useState(null);
   const [selectedWorkflowId, setSelectedWorkflowId] = useState(null);
+  const [mostrarCapturaMovil, setMostrarCapturaMovil] = useState(false);
 
   // ============================================
   // FUNCIONES DE CARGA
@@ -113,7 +116,7 @@ const OperativoDashboard = () => {
       if (filtros.busquedaId) params.procesado_id = filtros.busquedaId;
       if (selectedUnidad) params.unidad = selectedUnidad;
       params.limit = 50;
-      
+
       const data = await getWorkflows(params);
       setWorkflows(Array.isArray(data) ? data : data.items || data.workflows || []);
     } catch (err) {
@@ -132,7 +135,7 @@ const OperativoDashboard = () => {
       if (filtros.soloVencidas) params.vencidas = true;
       if (selectedUnidad) params.unidad = selectedUnidad;
       params.limit = 50;
-      
+
       const data = await getTareas(params);
       setTareas(Array.isArray(data) ? data : data.items || data.tareas || []);
     } catch (err) {
@@ -212,10 +215,10 @@ const OperativoDashboard = () => {
     });
   };
 
-  const hayFiltrosActivos = 
-    filtros.busquedaId || 
-    filtros.estadoWorkflow || 
-    filtros.usuarioAsignado || 
+  const hayFiltrosActivos =
+    filtros.busquedaId ||
+    filtros.estadoWorkflow ||
+    filtros.usuarioAsignado ||
     filtros.soloVencidas;
 
   // ============================================
@@ -235,7 +238,7 @@ const OperativoDashboard = () => {
             Seguimiento de Inventarios Físicos · Diferencias, Justificaciones, Auditoría y Responsabilidad
           </p>
         </div>
-        
+
         <div className="flex items-center gap-2">
           {/* Selector de Unidad de Negocio */}
           <div className="flex items-center gap-2" data-testid="operativo-unidad-filter">
@@ -257,6 +260,15 @@ const OperativoDashboard = () => {
               Actualizado: {ultimaActualizacion.toLocaleTimeString('es-MX')}
             </span>
           )}
+          <Button
+            variant={mostrarCapturaMovil ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setMostrarCapturaMovil((prev) => !prev)}
+            data-testid="toggle-captura-movil"
+          >
+            <Smartphone className="h-4 w-4 mr-1" />
+            Captura Móvil
+          </Button>
           <Button
             variant="outline"
             size="sm"
@@ -285,9 +297,19 @@ const OperativoDashboard = () => {
         </div>
       </div>
 
+      {/* Captura Móvil y Sesiones Recuperables (M5-C) */}
+      {mostrarCapturaMovil && (
+        <CapturaMovilPanel
+          unidadSeleccionada={selectedUnidad}
+          unidadesNegocio={unidadesNegocio}
+          onClose={() => setMostrarCapturaMovil(false)}
+          onUpdated={cargarTodo}
+        />
+      )}
+
       {/* Panel de Filtros */}
       {mostrarFiltros && (
-        <div 
+        <div
           className="rounded-lg border border-zinc-200 bg-white p-4 space-y-4"
           data-testid="filtros-panel"
         >
@@ -304,7 +326,7 @@ const OperativoDashboard = () => {
               </button>
             )}
           </div>
-          
+
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {/* Búsqueda por ID */}
             <div>
@@ -380,10 +402,10 @@ const OperativoDashboard = () => {
       {/* KPIs y SLA */}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
         <div className="lg:col-span-3">
-          <KPICards 
-            data={resumen} 
-            loading={loadingResumen} 
-            error={errorResumen} 
+          <KPICards
+            data={resumen}
+            loading={loadingResumen}
+            error={errorResumen}
           />
         </div>
         <div className="lg:col-span-1">
@@ -401,7 +423,7 @@ const OperativoDashboard = () => {
         </div>
         <div className="lg:col-span-1">
           {/* Alertas */}
-          <AlertasBanner 
+          <AlertasBanner
             alertas={alertas}
             loading={loadingAlertas}
             error={errorAlertas}
