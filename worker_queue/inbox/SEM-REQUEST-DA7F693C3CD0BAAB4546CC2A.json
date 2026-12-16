@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/modules/finanzas",
+          "frontend/src/components/finanzas"
+        ],
+        "search_terms": [
+          "estado_cuenta",
+          "estado_de_cuenta",
+          "estadoCuenta",
+          "confirmacion_saldo",
+          "disputa",
+          "saldo_proveedor",
+          "conciliacion_proveedor"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-DA7F693C3CD0BAAB4546CC2A",
+  "mode": "READ_ONLY",
+  "objective": "Identificar contratos existentes de estados de cuenta por proveedor, confirmacion de saldos, disputas y diferencias externas, reutilizando conciliacion canonica; frente independiente sin modificar archivos AGY ni repetir auditoria documental R1 o R3. Entregar rutas, simbolos, tablas y brechas de cobertura.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FINANZAS_CXP",
+    "conflict_domains": [
+      "FINANZAS_CXP"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
