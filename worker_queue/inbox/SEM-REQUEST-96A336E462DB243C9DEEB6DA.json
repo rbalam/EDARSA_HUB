@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/cava_socios/",
+          "backend/tests/test_cava_socios.py"
+        ],
+        "search_terms": [
+          "UPDLOCK",
+          "HOLDLOCK",
+          "idempotency",
+          "rowcount",
+          "ConsumoCreate",
+          "monto_descorche",
+          "TarifaDescorche",
+          "CapacidadMaxima",
+          "reposicion",
+          "registrar_retiro",
+          "get_configuracion"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-96A336E462DB243C9DEEB6DA",
+  "mode": "READ_ONLY",
+  "objective": "CAVA_SOCIOS macroblock differential READ_ONLY: identify contract evidence for concurrency and idempotency of bottle consumption and withdrawal, canonical configurable corkage pricing, membership capacity and replenishment, custody transitions and API validation. Reuse prior certified consumption and SQL audits; focus on previously unverified controls and tests. No COA, no SQL execution or changes.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CAVA_SOCIOS",
+    "conflict_domains": [
+      "CAVA_SOCIOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
