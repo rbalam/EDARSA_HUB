@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 10,
+        "paths": [
+          "tools/mirror_sync/worker_runtime_recovery.py",
+          "tools/mirror_sync/git_divergence_guard.py",
+          "backend/tests/test_git_divergence_guard_r1.py",
+          "backend/tests/test_git_divergence_guard_cli_and_finalize_parity.py"
+        ],
+        "search_terms": [
+          "fast_forward",
+          "align_head",
+          "recover",
+          "divergence",
+          "incident_id"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-CEB494E09209C02B14DB32B3",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-FINMARGENES-WORKERCONTROLP-1F9E7845D7306A86 FIN_MARGENES->WORKER_CONTROL_PLANE] Worker 14.0 P0 operativo. Evidencia directa de Worker Console con RBAC HRLectura: 107 incidentes visibles de dbo.Sys_Worker_Incidents, 0 OPEN, 0 ESCALATED, búsquedas de RUNTIME_NOT_CONVERGED, ALIGN_HEAD_FIRST, GIT_DIVERGENCE, 3f454b42 y 181ac761 sin resultados. SQL certificado SEM-REQUEST-34791BB889502315309AE628 identifica 17 REPAIR_REQUIRED HIGH, estado ausente en selector. Verificar estos 17 por vía canónica. No asumir ausencia. Convergencia actual local 3f454b428287f341c66d1ff437d9b51790cb9b38 remoto 181ac76165cd241d9381e49fe98cd093a8b6e119. Resolver vía operativa para HEAD sin incidente indexado. Verificar mecanismo autorizado de reconciliación Git por Control Plane, sin inventar ID ni forzar WORKER_REPAIR_BOUNDED. Vincular incidente existente o devolver procedimiento canónico de alta si corresponde. Entregar ruta exacta, evidencia y responsable de recuperación. Reutilizar HO-FINMARGENES-WORKERCONTROLP-AEB3A43FB00D9A03 para cambio estructural y HO-FINMARGENES-WORKERCONSOLE-1E623C67CF70BC81 para SQL. Alcance actual READ_ONLY sin cambios, push, reset, pérdidas locales ni Producción. No cerrar por auditoría genérica.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
