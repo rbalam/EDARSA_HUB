@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "frontend/src/pages/Usuarios.js",
+          "backend/modules/admin_sql/routes.py",
+          "backend/tests/test_usuarios_scope_ui_contract.py",
+          "backend/tests/test_bos_usuarios_rbac_implementation_r1.py"
+        ],
+        "search_terms": [
+          "modulo_padre_id",
+          "togglePermiso",
+          "hasRolePermission",
+          "acciones",
+          "modulos",
+          "handleRoleSubmit"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-D12B967BEC41E1AEAFA748AC",
+  "mode": "READ_ONLY",
+  "objective": "Auditar READ_ONLY el contrato actual de árbol jerárquico de permisos de roles del Menú Usuarios para siguiente Gate: Usuario_Modulos con modulo_padre_id, acciones y roles/modulos, Usuarios.js tabla plana con togglePermiso; verificar rutas y pruebas existentes sin modificar código ni worktrees ni Producción. Objetivo de diseño: árbol menú/submenú/pantalla/acción basado en SQL, búsqueda, expandir, contraer, selección masiva parcial, vista diff, preserving RBAC. Sin duplicar Gates certificados.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
