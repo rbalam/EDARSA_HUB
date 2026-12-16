@@ -1,0 +1,62 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    \"CATALOGO_AMPLIADO_NOTIFICATIONS\": frozenset({\n        \"backend/database/migrations/20261210_002_catalogo_ampliado_nestor_enterprise_menu.sql\",\n        \"backend/database/migrations/20261210_002_catalogo_ampliado_nestor_enterprise_menu_rollback.sql\",\n        \"backend/database/validation/20261210_002_catalogo_ampliado_nestor_enterprise_menu_validation.sql\",\n        \"backend/database/rollback/20261210_002_catalogo_ampliado_nestor_enterprise_menu_rollback.sql\",\n    }),\n}",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "    \"CATALOGO_AMPLIADO_NOTIFICATIONS\": frozenset({\n        \"backend/database/migrations/20261210_002_catalogo_ampliado_nestor_enterprise_menu.sql\",\n        \"backend/database/migrations/20261210_002_catalogo_ampliado_nestor_enterprise_menu_rollback.sql\",\n        \"backend/database/validation/20261210_002_catalogo_ampliado_nestor_enterprise_menu_validation.sql\",\n        \"backend/database/rollback/20261210_002_catalogo_ampliado_nestor_enterprise_menu_rollback.sql\",\n    }),\n    \"FIN_MARGENES\": frozenset({\n        \"backend/core/scheduler/config.py\",\n        \"backend/core/scheduler/scheduler_manager.py\",\n        \"backend/tools/run_soft_insumos_github_owner.py\",\n        \".github/workflows/softrestaurant-insumos-catalog-clock.yml\",\n    }),\n}",
+      "source_sha256": "bd3681f285c2b4731816986fa967adbf1dcde61a4fe3d08776eae15acb73390d",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"\nPrueba de contrato — P0 STALE SYNC Macrolote C0 (ownership exacto FIN_MARGENES).\n\nVerifica que unicamente los 4 archivos exactos del scheduler y reloj de insumos/recetas\nqueden autorizados para el bounded_context FIN_MARGENES sin ampliar raices globales.\n\"\"\"\n\nimport pytest\nfrom modules.worker_ingress import semantic_capabilities as sem_caps\n\n\nEXPECTED_FIN_MARGENES_PATHS = frozenset({\n    \"backend/core/scheduler/config.py\",\n    \"backend/core/scheduler/scheduler_manager.py\",\n    \"backend/tools/run_soft_insumos_github_owner.py\",\n    \".github/workflows/softrestaurant-insumos-catalog-clock.yml\",\n})\n\n\ndef test_fin_margenes_exact_context_ownership():\n    owned = sem_caps._dev_context_owned_paths(\"FIN_MARGENES\")\n    assert owned == EXPECTED_FIN_MARGENES_PATHS\n    for p in EXPECTED_FIN_MARGENES_PATHS:\n        assert sem_caps._dev_validate_path(p, context=\"FIN_MARGENES\") == p\n\n\ndef test_fin_margenes_no_global_root_expansion():\n    assert \"backend/core/\" not in sem_caps._G3_ROOTS\n    assert \".github/\" not in sem_caps._G3_ROOTS\n    with pytest.raises(sem_caps.SemanticCapabilityError):\n        sem_caps._dev_validate_path(\"backend/core/db.py\", context=\"FIN_MARGENES\")\n    with pytest.raises(sem_caps.SemanticCapabilityError):\n        sem_caps._dev_validate_path(\".github/workflows/otro.yml\", context=\"FIN_MARGENES\")\n",
+      "path": "backend/tests/test_costos_margenes_macrolote_c0_ownership.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-COSTOS-MARGENES-MACROLOTE-C0-SCHEDULER-OWNERSHIP-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_costos_margenes_macrolote_c0_ownership.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_costos_margenes_macrolote_c0_ownership.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-9EA89A93860364B0882C88CC",
+  "mode": "MUTATION",
+  "objective": "P0 STALE SYNC Macrolote C0 (prerrequisito de gobernanza): habilitar ownership exacto de 4 rutas de scheduler/reloj para FIN_MARGENES en semantic_capabilities.py sin ampliar raices globales, desbloqueando el registro canonico del Gate C1.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_MARGENES",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "FIN_MARGENES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
