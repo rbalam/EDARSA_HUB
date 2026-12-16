@@ -1,0 +1,144 @@
+{
+  "base_sha": "43f79a41814dc02424f1048709616f253aa8dbb0",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-16T02:05:31Z",
+  "execution_base_sha": "43f79a41814dc02424f1048709616f253aa8dbb0",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-60AC2E3966A33A128D633961",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-16T02:22:01Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "get_sql_connection",
+              "pyodbc",
+              "readonly_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "c75908f187b0313434b8c2a1dd7687f2083930d4c8519776ccb4c39459925d79",
+            "helpers": [
+              "get_sql_connection",
+              "readonly_sql_connection"
+            ],
+            "imports": [
+              "__future__",
+              "ast",
+              "concurrent.futures",
+              "contextlib",
+              "core.config.edarsahub_config",
+              "core.rbac_helper_sql",
+              "core.refresh_tokens",
+              "core.security",
+              "core.sql_first.connection_factory",
+              "core.sql_first.db",
+              "datetime",
+              "fastapi",
+              "fastapi.testclient",
+              "hashlib",
+              "json",
+              "modules.catalogo_ampliado",
+              "modules.catalogo_ampliado.routes",
+              "os",
+              "pathlib",
+              "pytest",
+              "sys",
+              "typing"
+            ],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "db_name",
+              "delete",
+              "edarsahub_qa",
+              "empresa",
+              "monkeypatch",
+              "notification",
+              "rollback",
+              "skip"
+            ],
+            "path": "backend/tests/test_catalogo_ampliado_nestor_qa_e2e.py",
+            "rbac_contracts": [
+              "Usuario_Roles"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "c75908f187b0313434b8c2a1dd7687f2083930d4c8519776ccb4c39459925d79",
+            "size_bytes": 33129,
+            "symbols": [
+              "_FakeConn",
+              "_FakeCursor",
+              "__init__",
+              "_assign_e1",
+              "_fake_get_conn",
+              "_fake_get_pymssql",
+              "_forbid_external_sql",
+              "_forbid_shared_readonly",
+              "_guarded_get_edarsahub_connection",
+              "_guarded_get_edarsahub_pymssql_connection",
+              "_qa_get",
+              "_qa_put",
+              "_verify_live_connection_database",
+              "assert_isolated_qa_database_name",
+              "assert_isolated_qa_sql_config",
+              "close",
+              "cursor",
+              "execute",
+              "fetchone",
+              "isolated_qa_sql_connections",
+              "test_nestor_v1_e2e_on_accredited_edarsahub_qa_lab",
+              "test_qa_e2e_guard_refuses_shared_and_production_databases",
+              "test_qa_e2e_isolated_connection_factory_guard_blocks_shared_db_and_external_egress",
+              "test_qa_e2e_module_reuses_canonical_connection_factory_without_direct_pymssql"
+            ],
+            "tables_referenced": [
+              "Gobierno_AlertaEvento",
+              "Gobierno_AlertaRegla",
+              "Gobierno_Documento",
+              "Gobierno_DocumentoMovimiento",
+              "Gobierno_DocumentoVersion",
+              "Gobierno_EmpresaConfiguracion",
+              "Gobierno_Persona",
+              "Gobierno_PersonaEmpresaRol",
+              "Gobierno_PersonaVinculo",
+              "Gobierno_RolCorporativoCatalogo",
+              "Gobierno_TipoDocumento",
+              "Sistema_Empresas",
+              "Usuario_Catalogo",
+              "Usuario_Roles",
+              "Usuario_RolesAsignacion"
+            ]
+          }
+        ],
+        "head_sha": "43f79a41814dc02424f1048709616f253aa8dbb0",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 1,
+          "scanned_files": 1,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-16T02:05:31Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
