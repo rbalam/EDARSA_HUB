@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 3,
+        "paths": [
+          "backend/modules/costos_margenes/repository.py",
+          "backend/modules/costos_margenes/routes.py",
+          "frontend/src/pages/comercial/CostosMargenes.jsx"
+        ],
+        "search_terms": [
+          "costos",
+          "margen",
+          "run_in_threadpool",
+          "AbortController",
+          "solo_con_receta"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-DFEF700822334C569264448B",
+  "mode": "READ_ONLY",
+  "objective": "Gate 2 Costos y Márgenes, validar las huellas posteriores a Gate 1 integrado para contrastar la especificación de rendimiento y UX de Agy, sin repetir pruebas ni publicar cambios. Verificar repositorio, ruta y página.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_MARGENES",
+    "conflict_domains": [
+      "FIN_MARGENES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
