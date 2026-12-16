@@ -1,0 +1,60 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 80,
+        "paths": [
+          "backend/modules/comercial_analytics/",
+          "backend/modules/inteligencia_comercial/",
+          "backend/modules/comercial_v2/",
+          "backend/modules/comercial/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "top_productos",
+          "ventas_cero",
+          "sin_ventas",
+          "disponibilidad",
+          "margen_contribucion",
+          "costo_receta",
+          "afinidad",
+          "market_basket",
+          "elasticidad",
+          "canibalizacion",
+          "venta_cruzada",
+          "cancelado_origen",
+          "anticipo",
+          "cava",
+          "producto_id"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-E459F95911B527C4D51A8F3E",
+  "mode": "READ_ONLY",
+  "objective": "Macrolote independiente M6: identificar contratos existentes de ingenieria de menu, ranking Top 19, ventas cero con disponibilidad, afinidad por ticket, margen receta vigente y elasticidad. Reutilizar detalle producto, catalogos y costos canonicos; distinguir anticipo/cava financiero de venta efectiva. No tocar paquetes AGY, no repetir auditoria meseros ni prediccion, no modificar archivos ni SQL.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
