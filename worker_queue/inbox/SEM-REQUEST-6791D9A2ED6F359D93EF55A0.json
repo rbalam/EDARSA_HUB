@@ -1,0 +1,45 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/modules/worker_ingress/semantic_capabilities.py"
+        ],
+        "search_terms": [
+          "_DEV_CONTEXT_PATH_OWNERSHIP",
+          "INTEGRATIONS_TOAST",
+          "toast_robot",
+          "CORE_GROWTH_FORBIDDEN"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-6791D9A2ED6F359D93EF55A0",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-INTEGRATIONSTO-WORKERCONTROLP-C1F7B6E718E78E72 INTEGRATIONS_TOAST->WORKER_CONTROL_PLANE] TOAST GATE B — dependencia de ownership exacto en _DEV_CONTEXT_PATH_OWNERSHIP para habilitar integracion aislada del wiring runtime del Robot Universal Toast POS tras certificacion 100% de Gate A (SEM-REQUEST-2565F2402F7E59791B786A0B, commit d0bd017266f7cdf5c08151191320e93d84c295ca). Rutas existentes preservadas en recovery/preserved-local-toast-robot-wip-20261210 (a082d8d1a18255b1bf096942b5ab1250a6821e21) y /tmp/edarsahub-recovery/HO-ARQCOMMITS-WORKERRUNTIMEC-EC2B978DFF8B47E1/five_runtime_files_tracked.patch: backend/server.py, backend/core/centro_control/routes.py, backend/core/scheduler/config.py, backend/core/scheduler/scheduler_manager.py. Nota de arquitectura: evitar CORE_GROWTH_FORBIDDEN moviendo el wrapper toast_sync_job a backend/modules/integrations_runtime/toast_robot/scheduler_job.py (dentro de _G3_ROOTS) en lugar de crear archivo nuevo en backend/core/. Conservar toast_sync_diario deshabilitado por defecto (SCHEDULER_TOAST_SYNC_ENABLED=false), sin SQL, sin tocar NetPay/MPro/SR ni Produccion. Esta solicitud solo prepara ownership y autorizacion independiente para Gate B.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
