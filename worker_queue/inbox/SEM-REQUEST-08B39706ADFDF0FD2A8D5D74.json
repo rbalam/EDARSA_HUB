@@ -1,0 +1,62 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 34,
+        "paths": [
+          "backend/modules/worker_ingress/",
+          "backend/tests/",
+          "tools/mirror_sync/",
+          "frontend/src/"
+        ],
+        "search_terms": [
+          "human_portal_origin",
+          "consent_portal",
+          "consent_login",
+          "login_required_for_consent",
+          "oauth_consent_page",
+          "login_recovery",
+          "preview_login_recovery",
+          "restore_preview_frontend",
+          "recover_preview_frontend",
+          "frontend_recovery",
+          "recover_frontend",
+          "standalone_login",
+          "frontend_last_known_good",
+          "last_good_build",
+          "frontend_build_recovery",
+          "frontend_preview_recovery",
+          "preview_frontend_recovery",
+          "human_consent_page"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-08B39706ADFDF0FD2A8D5D74",
+  "mode": "READ_ONLY",
+  "objective": "Continuidad de Preview para el usuario que no puede iniciar sesión por el JSX roto en Usuarios.js 3561. Identificar exclusivamente si existe una pantalla oficial y soportada de recuperación del frontend o consentimiento humano accesible cuando la aplicación React no compila. Revisar contratos documentados de interfaz, pruebas de experiencia y recuperación del runtime ya instalado. Conservar login, RBAC y OAuth completos. Sin buscar datos de acceso, sin abrir sesiones, sin aprobar, sin código nuevo, sin modificar Preview, SQL ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_INGRESS",
+    "conflict_domains": [
+      "WORKER_INGRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
