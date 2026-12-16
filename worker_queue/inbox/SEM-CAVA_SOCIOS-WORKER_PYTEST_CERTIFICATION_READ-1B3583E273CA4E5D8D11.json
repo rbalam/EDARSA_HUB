@@ -1,0 +1,45 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "isolation": "HERMETIC_READONLY",
+      "paths": [
+        "backend/tests/test_cava_socios_domain.py",
+        "backend/tests/test_cava_socios_adapter_sdk.py",
+        "backend/tests/test_cava_socios_blind_audit.py",
+        "backend/tests/test_cava_socios_blind_audit_operational_service.py",
+        "backend/tests/test_cava_socios_cienfuegos_legacy_adapter.py",
+        "backend/tests/test_cava_socios_cienfuegos_legacy_dryrun.py",
+        "backend/tests/test_cava_socios_evidence_chain.py",
+        "backend/tests/test_cava_socios_migration_engine.py",
+        "backend/tests/test_cavas_gate12e_bos_persona_link_contract.py"
+      ],
+      "type": "pytest"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-CAVA_SOCIOS-WORKER_PYTEST_CERTIFICATION_READ-1B3583E273CA4E5D8D11",
+  "mode": "READ_ONLY",
+  "objective": "CAVA_SOCIOS G1 M3 baseline hermetic pytest certification via Universal Worker V4 (READ_ONLY).",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CAVA_SOCIOS",
+    "conflict_domains": [
+      "CAVA_SOCIOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
