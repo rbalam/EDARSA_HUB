@@ -1,0 +1,1094 @@
+{
+  "base_sha": "43f79a41814dc02424f1048709616f253aa8dbb0",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_SQL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-16T02:16:23Z",
+  "execution_base_sha": "43f79a41814dc02424f1048709616f253aa8dbb0",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-DC5F3CC6B00FEB60931CB1D4",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-16T02:19:52Z",
+  "quality_gate": "PASS",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "sql_readonly_evidence": {
+    "checks": [
+      {
+        "connection": "readonly_sql_connection:default",
+        "evidence": [
+          {
+            "columns": [
+              "database_name"
+            ],
+            "name": "bos_catalog_identity",
+            "row_count_returned": 1,
+            "rows": [
+              [
+                "EDARSAHUB"
+              ]
+            ],
+            "truncated": false
+          },
+          {
+            "columns": [
+              "module_id",
+              "module_code",
+              "module_name",
+              "is_active",
+              "display_order",
+              "total_rows"
+            ],
+            "name": "bos_modules",
+            "row_count_returned": 29,
+            "rows": [
+              [
+                1,
+                "DIRECCION",
+                "Dirección / Tablero Ejecutivo",
+                true,
+                1,
+                "29"
+              ],
+              [
+                2,
+                "COMERCIAL",
+                "Comercial / Ventas",
+                true,
+                2,
+                "29"
+              ],
+              [
+                3,
+                "COMANDERO_RESTAURANTERO",
+                "Comandero Restaurantero",
+                true,
+                3,
+                "29"
+              ],
+              [
+                4,
+                "COMPRAS",
+                "Compras",
+                true,
+                4,
+                "29"
+              ],
+              [
+                5,
+                "INVENTARIOS",
+                "Inventarios / Operaciones",
+                true,
+                5,
+                "29"
+              ],
+              [
+                6,
+                "TABLAJERIA",
+                "Tablajería / Producción",
+                true,
+                6,
+                "29"
+              ],
+              [
+                7,
+                "CAVA_SOCIOS",
+                "Cava de Socios",
+                true,
+                7,
+                "29"
+              ],
+              [
+                8,
+                "FINANZAS",
+                "Finanzas",
+                true,
+                8,
+                "29"
+              ],
+              [
+                9,
+                "HOST_TO_HOST",
+                "Host to Host Bancario",
+                true,
+                9,
+                "29"
+              ],
+              [
+                10,
+                "EDARSA_GO",
+                "EDARSA GO / Cobros",
+                true,
+                10,
+                "29"
+              ],
+              [
+                11,
+                "CONTABILIDAD",
+                "Contabilidad",
+                true,
+                11,
+                "29"
+              ],
+              [
+                12,
+                "RH",
+                "Recursos Humanos",
+                true,
+                12,
+                "29"
+              ],
+              [
+                13,
+                "ACTIVOS_FIJOS",
+                "Activos Fijos",
+                true,
+                13,
+                "29"
+              ],
+              [
+                14,
+                "CRM",
+                "CRM / Relaciones",
+                true,
+                14,
+                "29"
+              ],
+              [
+                15,
+                "COMISIONES",
+                "Comisiones",
+                true,
+                15,
+                "29"
+              ],
+              [
+                16,
+                "PORTAL_PROVEEDORES",
+                "Portal de Proveedores",
+                true,
+                16,
+                "29"
+              ],
+              [
+                17,
+                "PORTAL_COMISIONISTAS",
+                "Portal de Comisionistas",
+                true,
+                17,
+                "29"
+              ],
+              [
+                18,
+                "PORTAL_CLIENTES",
+                "Portal de Clientes",
+                true,
+                18,
+                "29"
+              ],
+              [
+                19,
+                "CHEF_IA",
+                "Chef IA / Calidad",
+                true,
+                19,
+                "29"
+              ],
+              [
+                20,
+                "IA",
+                "Inteligencia Artificial",
+                true,
+                20,
+                "29"
+              ],
+              [
+                21,
+                "CALIDAD",
+                "Calidad / Auditoría",
+                true,
+                21,
+                "29"
+              ],
+              [
+                22,
+                "PROYECTOS",
+                "Proyectos / Tareas",
+                true,
+                22,
+                "29"
+              ],
+              [
+                23,
+                "MARKETING",
+                "Marketing",
+                true,
+                23,
+                "29"
+              ],
+              [
+                24,
+                "REPORTES_BI",
+                "Reportes BI / Analítica",
+                true,
+                24,
+                "29"
+              ],
+              [
+                25,
+                "INTEGRACIONES",
+                "Integraciones / Conectores",
+                true,
+                25,
+                "29"
+              ],
+              [
+                26,
+                "CATALOGOS",
+                "Catálogos Maestros",
+                true,
+                26,
+                "29"
+              ],
+              [
+                27,
+                "SISTEMA",
+                "Administración Sistema",
+                true,
+                27,
+                "29"
+              ],
+              [
+                28,
+                "POS_GENERICO",
+                "Punto de Venta Genérico",
+                true,
+                3,
+                "29"
+              ],
+              [
+                29,
+                "ARBITROA",
+                "ARBITROA",
+                true,
+                28,
+                "29"
+              ]
+            ],
+            "truncated": false
+          },
+          {
+            "columns": [
+              "menu_id",
+              "module_id",
+              "parent_menu_id",
+              "menu_code",
+              "menu_name",
+              "route",
+              "is_active",
+              "display_order",
+              "total_rows"
+            ],
+            "name": "bos_module_menus",
+            "row_count_returned": 69,
+            "rows": [
+              [
+                24,
+                1,
+                null,
+                "direccion.tablero",
+                "Tablero Ejecutivo",
+                "/tablero-ejecutivo",
+                true,
+                1,
+                "69"
+              ],
+              [
+                25,
+                2,
+                null,
+                "comercial.dashboard",
+                "Dashboard Comercial",
+                "/comercial",
+                true,
+                1,
+                "69"
+              ],
+              [
+                26,
+                2,
+                null,
+                "comercial.clientes",
+                "Clientes",
+                "/comercial/clientes",
+                true,
+                2,
+                "69"
+              ],
+              [
+                27,
+                2,
+                null,
+                "comercial.cotizaciones",
+                "Cotizaciones",
+                "/crm/cotizaciones",
+                true,
+                3,
+                "69"
+              ],
+              [
+                28,
+                2,
+                null,
+                "comercial.pedidos",
+                "Pedidos",
+                "/crm/pedidos",
+                true,
+                4,
+                "69"
+              ],
+              [
+                29,
+                2,
+                null,
+                "comercial.remisiones",
+                "Remisiones",
+                "/crm/remisiones",
+                true,
+                5,
+                "69"
+              ],
+              [
+                30,
+                2,
+                null,
+                "comercial.costos",
+                "Costos y Márgenes",
+                "/comercial/costos-margenes",
+                true,
+                6,
+                "69"
+              ],
+              [
+                76,
+                2,
+                null,
+                "comercial.catalogo_enriquecido",
+                "Catálogo Enriquecido",
+                "/comercial/catalogo-enriquecido",
+                true,
+                7,
+                "69"
+              ],
+              [
+                79,
+                2,
+                null,
+                "comercial.pricing_ia",
+                "Pricing IA",
+                "/comercial/pricing-ia",
+                true,
+                8,
+                "69"
+              ],
+              [
+                88,
+                2,
+                null,
+                "comercial.inteligencia",
+                "Inteligencia Comercial",
+                "/inteligencia-comercial",
+                true,
+                9,
+                "69"
+              ],
+              [
+                65,
+                3,
+                null,
+                "comandero.mesas",
+                "Mesas",
+                "/comandero/mesas",
+                false,
+                1,
+                "69"
+              ],
+              [
+                66,
+                3,
+                null,
+                "comandero.comandas",
+                "Comandas",
+                "/comandero/comandas",
+                false,
+                2,
+                "69"
+              ],
+              [
+                67,
+                3,
+                null,
+                "comandero.cuentas",
+                "Cuentas",
+                "/comandero/cuentas",
+                false,
+                3,
+                "69"
+              ],
+              [
+                68,
+                3,
+                null,
+                "comandero.cortes",
+                "Cortes",
+                "/comandero/cortes",
+                false,
+                4,
+                "69"
+              ],
+              [
+                85,
+                3,
+                null,
+                "comandero.dashboard",
+                "Comandero",
+                "/comandero",
+                true,
+                5,
+                "69"
+              ],
+              [
+                37,
+                4,
+                null,
+                "compras.dashboard",
+                "Dashboard Compras",
+                "/compras",
+                true,
+                1,
+                "69"
+              ],
+              [
+                38,
+                4,
+                null,
+                "compras.proveedores",
+                "Proveedores",
+                "/compras/proveedores",
+                true,
+                2,
+                "69"
+              ],
+              [
+                39,
+                4,
+                null,
+                "compras.ordenes",
+                "Órdenes de Compra",
+                "/compras/ordenes",
+                true,
+                3,
+                "69"
+              ],
+              [
+                40,
+                5,
+                null,
+                "inventarios.dashboard",
+                "Operaciones",
+                "/reportes",
+                true,
+                1,
+                "69"
+              ],
+              [
+                41,
+                5,
+                null,
+                "inventarios.existencias",
+                "Existencias",
+                "/inventarios/existencias",
+                true,
+                2,
+                "69"
+              ],
+              [
+                42,
+                6,
+                null,
+                "tablajeria.dashboard",
+                "Dashboard",
+                "/tablajeria/dashboard",
+                true,
+                1,
+                "69"
+              ],
+              [
+                43,
+                6,
+                null,
+                "tablajeria.ordenes",
+                "Órdenes",
+                "/tablajeria/ordenes",
+                true,
+                2,
+                "69"
+              ],
+              [
+                44,
+                6,
+                null,
+                "tablajeria.captura",
+                "Captura Directa",
+                "/tablajeria/captura-directa",
+                true,
+                3,
+                "69"
+              ],
+              [
+                45,
+                6,
+                null,
+                "tablajeria.plantillas",
+                "Plantillas",
+                "/tablajeria/plantillas",
+                true,
+                4,
+                "69"
+              ],
+              [
+                46,
+                7,
+                null,
+                "cava.dashboard",
+                "Dashboard",
+                "/cava-socios",
+                true,
+                1,
+                "69"
+              ],
+              [
+                47,
+                7,
+                null,
+                "cava.socios",
+                "Socios",
+                "/cava-socios/socios",
+                true,
+                2,
+                "69"
+              ],
+              [
+                1078,
+                7,
+                null,
+                "cava.corporativas",
+                "Cavas Corporativas",
+                "/cavas-corporativas",
+                true,
+                3,
+                "69"
+              ],
+              [
+                48,
+                8,
+                null,
+                "finanzas.dashboard",
+                "Dashboard Finanzas",
+                "/finanzas",
+                true,
+                1,
+                "69"
+              ],
+              [
+                86,
+                8,
+                null,
+                "finanzas.super_caja",
+                "Super Caja",
+                "/super-caja",
+                true,
+                2,
+                "69"
+              ],
+              [
+                72,
+                10,
+                null,
+                "edarsa_go.cobros",
+                "EDARSA GO",
+                "/edarsa-go",
+                true,
+                1,
+                "69"
+              ],
+              [
+                73,
+                10,
+                null,
+                "edarsa_go.links",
+                "Links de Pago",
+                "/edarsa-go/links",
+                true,
+                2,
+                "69"
+              ],
+              [
+                49,
+                12,
+                null,
+                "rh.dashboard",
+                "Recursos Humanos",
+                "/recursos-humanos",
+                true,
+                1,
+                "69"
+              ],
+              [
+                50,
+                12,
+                null,
+                "rh.importador",
+                "Importador RH",
+                "/importador-rh",
+                true,
+                2,
+                "69"
+              ],
+              [
+                31,
+                14,
+                null,
+                "crm.dashboard",
+                "Dashboard CRM",
+                "/crm/dashboard",
+                true,
+                1,
+                "69"
+              ],
+              [
+                32,
+                14,
+                null,
+                "crm.cuentas",
+                "Cuentas",
+                "/crm/cuentas",
+                true,
+                2,
+                "69"
+              ],
+              [
+                33,
+                14,
+                null,
+                "crm.solicitudes",
+                "Solicitudes Alta",
+                "/crm/solicitudes-alta",
+                true,
+                3,
+                "69"
+              ],
+              [
+                34,
+                14,
+                null,
+                "crm.leads",
+                "Leads",
+                "/crm/leads",
+                true,
+                4,
+                "69"
+              ],
+              [
+                35,
+                14,
+                null,
+                "crm.oportunidades",
+                "Oportunidades",
+                "/crm/oportunidades",
+                true,
+                5,
+                "69"
+              ],
+              [
+                36,
+                14,
+                null,
+                "crm.pipeline",
+                "Pipeline",
+                "/crm/pipeline",
+                true,
+                6,
+                "69"
+              ],
+              [
+                80,
+                14,
+                null,
+                "crm.actividades",
+                "Actividades",
+                "/crm/actividades",
+                true,
+                7,
+                "69"
+              ],
+              [
+                81,
+                14,
+                null,
+                "crm.operaciones",
+                "Operaciones",
+                "/crm/operaciones",
+                true,
+                8,
+                "69"
+              ],
+              [
+                82,
+                14,
+                null,
+                "crm.implementaciones",
+                "Implementaciones",
+                "/crm/implementaciones",
+                true,
+                9,
+                "69"
+              ],
+              [
+                83,
+                14,
+                null,
+                "crm.postventa",
+                "Postventa",
+                "/crm/postventa",
+                true,
+                10,
+                "69"
+              ],
+              [
+                84,
+                14,
+                null,
+                "crm.kpis",
+                "KPIs",
+                "/crm/kpis",
+                true,
+                11,
+                "69"
+              ],
+              [
+                69,
+                16,
+                null,
+                "portal.proveedores",
+                "Portal Proveedores",
+                "/portal/proveedores",
+                true,
+                1,
+                "69"
+              ],
+              [
+                87,
+                16,
+                null,
+                "portal.proveedores_admin",
+                "Administración Proveedores",
+                "/proveedores",
+                true,
+                2,
+                "69"
+              ],
+              [
+                70,
+                17,
+                null,
+                "portal.comisionistas",
+                "Portal Comisionistas",
+                "/portal/comisionistas",
+                true,
+                1,
+                "69"
+              ],
+              [
+                71,
+                18,
+                null,
+                "portal.clientes",
+                "Portal Clientes",
+                "/portal/clientes",
+                true,
+                1,
+                "69"
+              ],
+              [
+                74,
+                19,
+                null,
+                "chef_ia.calidad",
+                "Chef IA",
+                "/chef-ia",
+                true,
+                1,
+                "69"
+              ],
+              [
+                1077,
+                20,
+                null,
+                "ia.assistant",
+                "Asistente IA",
+                "/ia",
+                true,
+                1,
+                "69"
+              ],
+              [
+                51,
+                24,
+                null,
+                "bi.reportes",
+                "Reportes BI",
+                "/reportes-bi",
+                true,
+                1,
+                "69"
+              ],
+              [
+                52,
+                26,
+                null,
+                "catalogos.general",
+                "Catálogos",
+                "/catalogos",
+                true,
+                1,
+                "69"
+              ],
+              [
+                53,
+                27,
+                null,
+                "sistema.control",
+                "Centro de Control",
+                "/centro-control",
+                true,
+                1,
+                "69"
+              ],
+              [
+                54,
+                27,
+                null,
+                "sistema.servidores",
+                "Servidores",
+                "/servidores",
+                true,
+                2,
+                "69"
+              ],
+              [
+                55,
+                27,
+                null,
+                "sistema.scheduler",
+                "Programación",
+                "/scheduler",
+                true,
+                3,
+                "69"
+              ],
+              [
+                56,
+                27,
+                null,
+                "sistema.automatizaciones",
+                "Automatizaciones",
+                "/automatizaciones",
+                true,
+                4,
+                "69"
+              ],
+              [
+                57,
+                27,
+                null,
+                "sistema.asignaciones",
+                "Asignaciones",
+                "/configuracion/asignaciones",
+                true,
+                5,
+                "69"
+              ],
+              [
+                58,
+                27,
+                null,
+                "sistema.sql",
+                "Catálogo SQL",
+                "/catalogo-consultas",
+                true,
+                6,
+                "69"
+              ],
+              [
+                59,
+                27,
+                null,
+                "sistema.explorador",
+                "Explorador BD",
+                "/explorador-bd",
+                true,
+                7,
+                "69"
+              ],
+              [
+                60,
+                27,
+                null,
+                "sistema.alertas",
+                "Alertas",
+                "/alertas",
+                true,
+                8,
+                "69"
+              ],
+              [
+                61,
+                27,
+                null,
+                "sistema.usuarios",
+                "Usuarios",
+                "/usuarios",
+                true,
+                9,
+                "69"
+              ],
+              [
+                62,
+                27,
+                null,
+                "sistema.config",
+                "Config. Operativa",
+                "/admin/configuracion-operativa",
+                true,
+                10,
+                "69"
+              ],
+              [
+                75,
+                27,
+                null,
+                "sistema.tareas",
+                "Mis Tareas",
+                "/mis-tareas",
+                true,
+                0,
+                "69"
+              ],
+              [
+                77,
+                27,
+                null,
+                "sistema.sync_monitor",
+                "Monitor de Sincronización",
+                "/admin/sync-monitor",
+                true,
+                3,
+                "69"
+              ],
+              [
+                78,
+                27,
+                null,
+                "sistema.centro_excepciones",
+                "Centro de Excepciones",
+                "/admin/centro-excepciones",
+                true,
+                11,
+                "69"
+              ],
+              [
+                1080,
+                27,
+                null,
+                "sistema.worker_console",
+                "Universal Worker Console",
+                "/worker-console",
+                true,
+                12,
+                "69"
+              ],
+              [
+                63,
+                28,
+                null,
+                "pos.dashboard",
+                "Punto de Venta",
+                "/pos/generico",
+                true,
+                1,
+                "69"
+              ],
+              [
+                64,
+                28,
+                null,
+                "pos.caja",
+                "Caja",
+                "/pos/caja",
+                true,
+                2,
+                "69"
+              ],
+              [
+                1079,
+                29,
+                null,
+                "arbitroa.inicio",
+                "ARBITROA",
+                "/arbitroa",
+                true,
+                1,
+                "69"
+              ]
+            ],
+            "truncated": false
+          },
+          {
+            "columns": [
+              "module_total",
+              "active_module_total",
+              "menu_total",
+              "active_menu_total",
+              "orphan_menu_total"
+            ],
+            "name": "bos_catalog_totals",
+            "row_count_returned": 1,
+            "rows": [
+              [
+                "29",
+                "29",
+                "69",
+                "65",
+                "0"
+              ]
+            ],
+            "truncated": false
+          }
+        ],
+        "mode": "READ_ONLY_SQL",
+        "status": "PASS"
+      }
+    ]
+  },
+  "started_at_utc": "2026-12-16T02:16:21Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente auditorias SQL de solo lectura mediante la conexion canonica HRLectura, materializo todos los entregables requeridos y no modifico repositorio, base ni Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
