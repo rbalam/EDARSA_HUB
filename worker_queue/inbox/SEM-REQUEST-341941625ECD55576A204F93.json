@@ -1,0 +1,40 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "source_result": {
+          "branch": "worker/results",
+          "job_id": "SEM-REQUEST-D9C4224C8BE4448F94752900",
+          "path": "worker_queue/results/SEM-REQUEST-D9C4224C8BE4448F94752900.json"
+        }
+      },
+      "type": "worker_result_semantic_extract"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-341941625ECD55576A204F93",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-FINMARGENES-WORKERCONTROLP-B00E5FC528E3F119 FIN_MARGENES->WORKER_CONTROL_PLANE] Para WK Worker 14.0 y coordinación con Agy. GO FIN_MARGENES A2. Reutilizar SEM-REQUEST-9C7826DFA657029F40C27F51, SEM-REQUEST-D9C4224C8BE4448F94752900 y SEM-REQUEST-C205E62BB16991262294F882. Coordinar devolución formal con evidencia terminal de HO-FINMARGENES-COMERCIALANALY-86890E80680F85E4 y HO-FINMARGENES-WORKERCONTROLP-A6CC05D1131E2CFE. Resolver asignación compatible de HO-FINMARGENES-CENTROCONTROLS-B0B2CAB8097BC58B sin duplicar solicitudes. Revalidar hashes de paquetes contra HEAD vigente, preparar sucesores y consentimientos específicos si cambian. Coordinar en paralelo por propietario Gate 1 seguridad, exportación y precios, Gate 2 Cloudflare, rendimiento y UX tras integrar Gate 1, Gate 3A Scheduler C1 y Gate 3B alertas de impacto K. Devolver informe consolidado a FIN_MARGENES con resultados, dependencias, certificaciones y bloqueos. Aviso de coordinación únicamente, sin autorizar mutaciones, repetir trabajos certificados, push manual, intervención en worktrees ajenos, SQL compartido ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
