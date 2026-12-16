@@ -1,0 +1,1499 @@
+{
+  "base_sha": "bf3ca751a41a84398323592da962ad2c2c0da62a",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_SQL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-16T01:29:53Z",
+  "execution_base_sha": "bf3ca751a41a84398323592da962ad2c2c0da62a",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "COSTOS-MARGENES-MACROLOTE-A-SYNC-AUDIT-R1-20261216",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-16T01:29:57Z",
+  "quality_gate": "PASS",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "sql_readonly_evidence": {
+    "checks": [
+      {
+        "connection": "readonly_sql_connection:default",
+        "evidence": [
+          {
+            "columns": [
+              "db_name",
+              "login_name",
+              "db_user",
+              "server_now"
+            ],
+            "name": "identity_check",
+            "row_count_returned": 1,
+            "rows": [
+              [
+                "EDARSAHUB",
+                "HRLectura",
+                "HRLectura",
+                "2026-12-15 19:29:52.4189105"
+              ]
+            ],
+            "truncated": false
+          },
+          {
+            "columns": [
+              "unidad_pk",
+              "codigo",
+              "nombre",
+              "server_id",
+              "sucursal_origen_id",
+              "system_type",
+              "activo"
+            ],
+            "name": "unidades_negocio_activas",
+            "row_count_returned": 5,
+            "rows": [
+              [
+                "19E076FB-C6DE-4EA5-84AB-1CAA9E86082C",
+                "130MID",
+                "130° MERIDA",
+                "a5547321-1139-4d2b-9d53-182ca737b6b6",
+                null,
+                "SoftRestaurant",
+                true
+              ],
+              [
+                "B06EE652-0370-4267-B0A8-DA6FC39B590A",
+                "CIENFUEGOS",
+                "CIENFUEGOS",
+                "6d053c22-523e-48c0-b72b-96081e2d781b",
+                null,
+                "SoftRestaurant",
+                true
+              ],
+              [
+                "DFB86008-1B81-472A-9E50-8A0821DEC4B2",
+                "ESTELAR",
+                "LA ESTELAR",
+                "a5ff0e25-f029-43db-b634-d4ac814c904f",
+                null,
+                "SoftRestaurant",
+                true
+              ],
+              [
+                "9BC05CED-6B2B-4A0A-AA90-CE649B78E12C",
+                "130QRO",
+                "130° QUERETARO",
+                "1b230a06-ffaf-4c70-bd27-b1be3579dea6",
+                "0021",
+                "MPRO",
+                true
+              ],
+              [
+                "23CA0B76-6580-4874-BA9B-672B122CA197",
+                "ORIGEN",
+                "ORIGEN",
+                "1b230a06-ffaf-4c70-bd27-b1be3579dea6",
+                "0023",
+                "MPRO",
+                true
+              ]
+            ],
+            "truncated": false
+          },
+          {
+            "columns": [
+              "table_name"
+            ],
+            "name": "tablas_sync_costos_presentaciones_scheduler",
+            "row_count_returned": 89,
+            "rows": [
+              [
+                "ActivoFijo_OrdenTrabajoCostos"
+              ],
+              [
+                "BAK_Sistema_ModulosMenus_SchedulerMove_20260623_120031"
+              ],
+              [
+                "BAK_Sistema_ModulosMenus_SyncMonitor_20260623_102721"
+              ],
+              [
+                "Comercial_ClasificacionesProducto"
+              ],
+              [
+                "Comercial_CostosMargenesConfiguracion"
+              ],
+              [
+                "Comercial_CostosMargenesConfiguracionUsuario"
+              ],
+              [
+                "Comercial_Inteligencia_VentasDetalleProducto"
+              ],
+              [
+                "Comercial_MPRO_MenuPOS_Sync"
+              ],
+              [
+                "Comercial_PricingBenchmarkProducto"
+              ],
+              [
+                "Comercial_Productos_Enriquecidos"
+              ],
+              [
+                "Comercial_RecetasSnapshot"
+              ],
+              [
+                "Comercial_RecetasSnapshotDetalle"
+              ],
+              [
+                "Comercial_SyncLog_v2"
+              ],
+              [
+                "Comercial_SyncLog_v2_backup_migracion_codigos_20260513_0558"
+              ],
+              [
+                "Compras_Inventarios_Fisicos_Detalle_Sync"
+              ],
+              [
+                "Compras_Inventarios_Fisicos_Sync"
+              ],
+              [
+                "Compras_Inventarios_Fisicos_SyncRuns"
+              ],
+              [
+                "Compras_Inventarios_Movimientos_Sync"
+              ],
+              [
+                "Compras_Requisiciones_Sync"
+              ],
+              [
+                "Compras_Sync_Checkpoint"
+              ],
+              [
+                "Compras_Sync_Log"
+              ],
+              [
+                "CRM_ERPSyncLog"
+              ],
+              [
+                "CRM_Integracion_SyncLog"
+              ],
+              [
+                "CRM_IntegracionesSyncLog"
+              ],
+              [
+                "Finanzas_CortesCaja_SyncLog"
+              ],
+              [
+                "Finanzas_CuadresZ_SyncLog"
+              ],
+              [
+                "Finanzas_CxP_Sync"
+              ],
+              [
+                "Finanzas_PropinasTPV_SyncLog"
+              ],
+              [
+                "Operaciones_Tablaje_Costos"
+              ],
+              [
+                "Operaciones_Tablaje_SyncErrores"
+              ],
+              [
+                "Operaciones_Tablaje_SyncLog"
+              ],
+              [
+                "Producto_Catalogo"
+              ],
+              [
+                "Producto_Equivalentes"
+              ],
+              [
+                "Producto_Familias"
+              ],
+              [
+                "Producto_Lineas"
+              ],
+              [
+                "Producto_MapeoOrigen"
+              ],
+              [
+                "Producto_Marcas"
+              ],
+              [
+                "Producto_Presentaciones"
+              ],
+              [
+                "Producto_SubFamilias"
+              ],
+              [
+                "Producto_Sustitutos"
+              ],
+              [
+                "RH_Homologacion_Equivalencias"
+              ],
+              [
+                "Scheduler_BitacoraJobs"
+              ],
+              [
+                "Scheduler_DistributedLocks"
+              ],
+              [
+                "Scheduler_InventariosProcesados"
+              ],
+              [
+                "Scheduler_PedidosProcesados"
+              ],
+              [
+                "Sistema_Sync_Capacidades"
+              ],
+              [
+                "Sistema_Sync_Catalogo"
+              ],
+              [
+                "Sistema_Sync_ResyncLog"
+              ],
+              [
+                "Sistema_SyncPOS_Bitacora"
+              ],
+              [
+                "Sistema_SyncPOS_Config"
+              ],
+              [
+                "Sistema_SyncPOS_EstadoUnidad"
+              ],
+              [
+                "Sistema_SyncPOS_Faltantes"
+              ],
+              [
+                "Sync_Catalogo_Filtros"
+              ],
+              [
+                "Sync_Control_Ejecuciones"
+              ],
+              [
+                "Sync_Control_Evidencias"
+              ],
+              [
+                "Sync_Customers"
+              ],
+              [
+                "Sync_Impuestos_Origen"
+              ],
+              [
+                "Sync_Inventory"
+              ],
+              [
+                "Sync_KPI_Ventas_Unidades"
+              ],
+              [
+                "Sync_Logs"
+              ],
+              [
+                "Sync_Menus"
+              ],
+              [
+                "Sync_Mesas"
+              ],
+              [
+                "Sync_Metas_Comerciales"
+              ],
+              [
+                "Sync_Movimientos_Detalle"
+              ],
+              [
+                "Sync_PAX_Detalle"
+              ],
+              [
+                "Sync_Precios_Historicos"
+              ],
+              [
+                "Sync_Productos"
+              ],
+              [
+                "Sync_Productos_Compuestos"
+              ],
+              [
+                "Sync_Productos_Elaborados"
+              ],
+              [
+                "Sync_Productos_Familias"
+              ],
+              [
+                "Sync_Productos_Insumos"
+              ],
+              [
+                "Sync_Productos_Recetas"
+              ],
+              [
+                "Sync_Productos_SubFamilias"
+              ],
+              [
+                "Sync_Purchases"
+              ],
+              [
+                "Sync_Response_Cache"
+              ],
+              [
+                "Sync_Sales"
+              ],
+              [
+                "Sync_Ticket_Perfecto"
+              ],
+              [
+                "Sync_Token_Ledger"
+              ],
+              [
+                "Sync_Ventas_Historicas"
+              ],
+              [
+                "Sync_Ventas_PorDiaSemana"
+              ],
+              [
+                "Sync_Ventas_PorHora"
+              ],
+              [
+                "Sync_Vtiger_Contactos"
+              ],
+              [
+                "Sync_Vtiger_Cuentas"
+              ],
+              [
+                "Sync_Vtiger_Leads"
+              ],
+              [
+                "Sync_Vtiger_Log"
+              ],
+              [
+                "Sync_Vtiger_Oportunidades"
+              ],
+              [
+                "Sys_Scheduler_JobConfig"
+              ],
+              [
+                "Sys_Scheduler_Jobs"
+              ],
+              [
+                "Sys_Scheduler_RuntimeState"
+              ]
+            ],
+            "truncated": false
+          },
+          {
+            "columns": [
+              "SyncType",
+              "total_runs",
+              "ok_runs",
+              "fail_or_partial_runs",
+              "last_started_mx",
+              "last_finished_mx",
+              "last_success_mx",
+              "sum_proc",
+              "sum_err"
+            ],
+            "name": "sync_control_por_tipo",
+            "row_count_returned": 9,
+            "rows": [
+              [
+                "SYNC_RECETAS",
+                122,
+                122,
+                0,
+                "2026-12-15 07:52:11.0000000",
+                "2026-12-15 07:55:55.0000000",
+                "2026-12-15 07:55:55.0000000",
+                767261,
+                0
+              ],
+              [
+                "HISTORICAL_ATOMIC",
+                2,
+                0,
+                2,
+                "2026-10-09 13:58:38.0362516",
+                null,
+                null,
+                0,
+                0
+              ],
+              [
+                "HISTORICAL_PARENT",
+                1,
+                0,
+                1,
+                "2026-10-09 13:58:38.0352487",
+                null,
+                null,
+                0,
+                0
+              ],
+              [
+                "VENTAS_DIA_ABIERTAS",
+                4672,
+                2269,
+                2403,
+                "2026-08-06 14:55:27.4040000",
+                "2026-07-12 10:28:23.5520000",
+                "2026-07-12 10:28:23.5520000",
+                23125,
+                9559
+              ],
+              [
+                "VENTAS_POR_HORA",
+                5,
+                4,
+                1,
+                "2026-07-23 18:16:35.0000000",
+                "2026-07-23 18:20:03.0000000",
+                "2026-07-23 18:20:03.0000000",
+                2734,
+                0
+              ],
+              [
+                "COMPRAS_SYNC",
+                26,
+                14,
+                12,
+                "2026-07-18 13:27:25.3170000",
+                "2026-07-18 13:27:25.3170000",
+                "2026-06-04 10:11:32.3760000",
+                149,
+                90
+              ],
+              [
+                "DETECT_NUEVOS",
+                1,
+                0,
+                1,
+                "2026-05-22 18:37:15.4740000",
+                "2026-05-22 18:37:16.2210000",
+                null,
+                0,
+                0
+              ],
+              [
+                "VENTAS_POR_DIA_SEMANA",
+                2,
+                2,
+                0,
+                "2026-05-15 13:04:47.0000000",
+                "2026-05-15 13:04:49.0000000",
+                "2026-05-15 13:04:49.0000000",
+                28,
+                0
+              ],
+              [
+                "VENTAS_HISTORICAS",
+                3,
+                3,
+                0,
+                "2026-05-15 10:57:34.0000000",
+                "2026-05-15 10:57:37.0000000",
+                "2026-05-15 10:57:37.0000000",
+                48,
+                0
+              ]
+            ],
+            "truncated": false
+          },
+          {
+            "columns": [
+              "SyncRunID",
+              "SyncType",
+              "Status",
+              "IsDryRun",
+              "StartedAtMexico",
+              "FinishedAtMexico",
+              "DurationSeconds",
+              "RegistrosProcesados",
+              "RegistrosInsertados",
+              "RegistrosActualizados",
+              "RegistrosError"
+            ],
+            "name": "sync_control_ultimas_ejecuciones_recetas_catalogos",
+            "row_count_returned": 40,
+            "rows": [
+              [
+                "SYNC-RECETAS-20261215075211-13251be0",
+                "SYNC_RECETAS",
+                "SUCCESS",
+                false,
+                "2026-12-15 07:52:11.0000000",
+                "2026-12-15 07:55:55.0000000",
+                223,
+                6554,
+                6554,
+                0,
+                0
+              ],
+              [
+                "SYNC-RECETAS-20261214075413-7fcbf9eb",
+                "SYNC_RECETAS",
+                "SUCCESS",
+                false,
+                "2026-12-14 07:54:13.0000000",
+                "2026-12-14 07:59:16.0000000",
+                302,
+                6554,
+                6554,
+                0,
+                0
+              ],
+              [
+                "SYNC-RECETAS-20261213152201-27f69fb8",
+                "SYNC_RECETAS",
+                "SUCCESS",
+                false,
+                "2026-12-13 15:22:01.0000000",
+                "2026-12-13 15:27:26.0000000",
+                325,
+                6554,
+                6554,
+                0,
+                0
+              ],
+              [
+                "SYNC-RECETAS-20261212221853-4b78e980",
+                "SYNC_RECETAS",
+                "SUCCESS",
+                false,
+                "2026-12-12 22:18:53.0000000",
+                "2026-12-12 22:22:43.0000000",
+                229,
+                6554,
+                6554,
+                0,
+                0
+              ],
+              [
+                "SYNC-RECETAS-20261212032730-09511c89",
+                "SYNC_RECETAS",
+                "SUCCESS",
+                false,
+                "2026-12-12 03:27:30.0000000",
+                "2026-12-12 03:37:27.0000000",
+                596,
+                6554,
+                6554,
+                0,
+                0
+              ],
+              [
+                "SYNC-RECETAS-20261211085545-2945aad8",
+                "SYNC_RECETAS",
+                "SUCCESS",
+                false,
+                "2026-12-11 08:55:45.0000000",
+                "2026-12-11 09:01:35.0000000",
+                350,
+                6552,
+                6552,
+                0,
+                0
+              ],
+              [
+                "SYNC-RECETAS-20261210162836-c547f405",
+                "SYNC_RECETAS",
+                "SUCCESS",
+                false,
+                "2026-12-10 16:28:36.0000000",
+                "2026-12-10 16:33:58.0000000",
+                321,
+                6552,
+                6552,
+                0,
+                0
+              ],
+              [
+                "SYNC-RECETAS-20261209205429-97efcd80",
+                "SYNC_RECETAS",
+                "SUCCESS",
+                false,
+                "2026-12-09 20:54:29.0000000",
+                "2026-12-09 21:01:40.0000000",
+                431,
+                6552,
+                6552,
+                0,
+                0
+              ],
+              [
+                "SYNC-RECETAS-20261209050652-92134de3",
+                "SYNC_RECETAS",
+                "SUCCESS",
+                false,
+                "2026-12-09 05:06:52.0000000",
+                "2026-12-09 05:13:42.0000000",
+                410,
+                6544,
+                6544,
+                0,
+                0
+              ],
+              [
+                "SYNC-RECETAS-20261208120819-ee34541f",
+                "SYNC_RECETAS",
+                "SUCCESS",
+                false,
+                "2026-12-08 12:08:19.0000000",
+                "2026-12-08 12:12:34.0000000",
+                255,
+                6544,
+                6544,
+                0,
+                0
+              ],
+              [
+                "SYNC-RECETAS-20261207195243-11ea8f85",
+                "SYNC_RECETAS",
+                "SUCCESS",
+                false,
+                "2026-12-07 19:52:43.0000000",
+                "2026-12-07 20:02:53.0000000",
+                609,
+                6544,
+                6544,
+                0,
+                0
+              ],
+              [
+                "SYNC-RECETAS-20261207015431-07a4be91",
+                "SYNC_RECETAS",
+                "SUCCESS",
+                false,
+                "2026-12-07 01:54:31.0000000",
+                "2026-12-07 02:04:21.0000000",
+                590,
+                6544,
+                6544,
+                0,
+                0
+              ],
+              [
+                "SYNC-RECETAS-20261206142233-2481d7d2",
+                "SYNC_RECETAS",
+                "SUCCESS",
+                false,
+                "2026-12-06 14:22:33.0000000",
+                "2026-12-06 14:31:50.0000000",
+                557,
+                6544,
+                6544,
+                0,
+                0
+              ],
+              [
+                "SYNC-RECETAS-20261206012025-29a5d0d7",
+                "SYNC_RECETAS",
+                "SUCCESS",
+                false,
+                "2026-12-06 01:20:25.0000000",
+                "2026-12-06 01:25:49.0000000",
+                323,
+                6544,
+                6544,
+                0,
+                0
+              ],
+              [
+                "SYNC-RECETAS-20261205142143-00d6f0cd",
+                "SYNC_RECETAS",
+                "SUCCESS",
+                false,
+                "2026-12-05 14:21:43.0000000",
+                "2026-12-05 14:26:22.0000000",
+                279,
+                6544,
+                6544,
+                0,
+                0
+              ],
+              [
+                "SYNC-RECETAS-20261205013155-19bf7409",
+                "SYNC_RECETAS",
+                "SUCCESS",
+                false,
+                "2026-12-05 01:31:55.0000000",
+                "2026-12-05 01:35:42.0000000",
+                226,
+                6544,
+                6544,
+                0,
+                0
+              ],
+              [
+                "SYNC-RECETAS-20261204144319-191ebc7f",
+                "SYNC_RECETAS",
+                "SUCCESS",
+                false,
+                "2026-12-04 14:43:19.0000000",
+                "2026-12-04 14:47:18.0000000",
+                238,
+                6542,
+                6542,
+                0,
+                0
+              ],
+              [
+                "SYNC-RECETAS-20261204015043-976c9539",
+                "SYNC_RECETAS",
+                "SUCCESS",
+                false,
+                "2026-12-04 01:50:43.0000000",
+                "2026-12-04 01:54:35.0000000",
+                231,
+                6542,
+                6542,
+                0,
+                0
+              ],
+              [
+                "SYNC-RECETAS-20261203010031-2af43b4f",
+                "SYNC_RECETAS",
+                "SUCCESS",
+                false,
+                "2026-12-03 01:00:31.0000000",
+                "2026-12-03 01:14:09.0000000",
+                817,
+                6542,
+                6542,
+                0,
+                0
+              ],
+              [
+                "SYNC-RECETAS-20261201200627-cfc9e85d",
+                "SYNC_RECETAS",
+                "SUCCESS",
+                false,
+                "2026-12-01 20:06:27.0000000",
+                "2026-12-01 20:09:43.0000000",
+                196,
+                6542,
+                6542,
+                0,
+                0
+              ],
+              [
+                "SYNC-RECETAS-20261130195039-3faab06e",
+                "SYNC_RECETAS",
+                "SUCCESS",
+                false,
+                "2026-11-30 19:50:39.0000000",
+                "2026-11-30 19:53:57.0000000",
+                197,
+                6542,
+                6542,
+                0,
+                0
+              ],
+              [
+                "SYNC-RECETAS-20261130020021-e907ace3",
+                "SYNC_RECETAS",
+                "SUCCESS",
+                false,
+                "2026-11-30 02:00:21.0000000",
+                "2026-11-30 02:09:52.0000000",
+                571,
+                6535,
+                6535,
+                0,
+                0
+              ],
+              [
+                "SYNC-RECETAS-20261129142518-1e89e5e0",
+                "SYNC_RECETAS",
+                "SUCCESS",
+                false,
+                "2026-11-29 14:25:18.0000000",
+                "2026-11-29 14:32:08.0000000",
+                410,
+                6535,
+                6535,
+                0,
+                0
+              ],
+              [
+                "SYNC-RECETAS-20261129011155-82850ef0",
+                "SYNC_RECETAS",
+                "SUCCESS",
+                false,
+                "2026-11-29 01:11:55.0000000",
+                "2026-11-29 01:19:47.0000000",
+                471,
+                6535,
+                6535,
+                0,
+                0
+              ],
+              [
+                "SYNC-RECETAS-20261128135603-a71300d2",
+                "SYNC_RECETAS",
+                "SUCCESS",
+                false,
+                "2026-11-28 13:56:03.0000000",
+                "2026-11-28 14:02:39.0000000",
+                395,
+                6535,
+                6535,
+                0,
+                0
+              ],
+              [
+                "SYNC-RECETAS-20261128013740-eb1065d2",
+                "SYNC_RECETAS",
+                "SUCCESS",
+                false,
+                "2026-11-28 01:37:40.0000000",
+                "2026-11-28 01:41:12.0000000",
+                211,
+                6535,
+                6535,
+                0,
+                0
+              ],
+              [
+                "SYNC-RECETAS-20261127150717-05010fb0",
+                "SYNC_RECETAS",
+                "SUCCESS",
+                false,
+                "2026-11-27 15:07:17.0000000",
+                "2026-11-27 15:16:37.0000000",
+                560,
+                6535,
+                6535,
+                0,
+                0
+              ],
+              [
+                "SYNC-RECETAS-20261127021429-7e41a1fd",
+                "SYNC_RECETAS",
+                "SUCCESS",
+                false,
+                "2026-11-27 02:14:29.0000000",
+                "2026-11-27 02:19:50.0000000",
+                320,
+                6534,
+                6534,
+                0,
+                0
+              ],
+              [
+                "SYNC-RECETAS-20261126152543-18dfc9fd",
+                "SYNC_RECETAS",
+                "SUCCESS",
+                false,
+                "2026-11-26 15:25:43.0000000",
+                "2026-11-26 15:32:13.0000000",
+                389,
+                6534,
+                6534,
+                0,
+                0
+              ],
+              [
+                "SYNC-RECETAS-20261126020514-61c61c0c",
+                "SYNC_RECETAS",
+                "SUCCESS",
+                false,
+                "2026-11-26 02:05:14.0000000",
+                "2026-11-26 02:08:35.0000000",
+                201,
+                6534,
+                6534,
+                0,
+                0
+              ],
+              [
+                "SYNC-RECETAS-20261125153630-3cb7cd16",
+                "SYNC_RECETAS",
+                "SUCCESS",
+                false,
+                "2026-11-25 15:36:30.0000000",
+                "2026-11-25 15:42:27.0000000",
+                357,
+                6534,
+                6534,
+                0,
+                0
+              ],
+              [
+                "SYNC-RECETAS-20261125021929-996ca031",
+                "SYNC_RECETAS",
+                "SUCCESS",
+                false,
+                "2026-11-25 02:19:29.0000000",
+                "2026-11-25 02:23:38.0000000",
+                248,
+                6528,
+                6528,
+                0,
+                0
+              ],
+              [
+                "SYNC-RECETAS-20261124162001-9f83e913",
+                "SYNC_RECETAS",
+                "SUCCESS",
+                false,
+                "2026-11-24 16:20:01.0000000",
+                "2026-11-24 16:29:50.0000000",
+                588,
+                6528,
+                6528,
+                0,
+                0
+              ],
+              [
+                "SYNC-RECETAS-20261124034509-05edd384",
+                "SYNC_RECETAS",
+                "SUCCESS",
+                false,
+                "2026-11-24 03:45:09.0000000",
+                "2026-11-24 03:50:04.0000000",
+                295,
+                6528,
+                6528,
+                0,
+                0
+              ],
+              [
+                "SYNC-RECETAS-20261123174806-211a31a8",
+                "SYNC_RECETAS",
+                "SUCCESS",
+                false,
+                "2026-11-23 17:48:06.0000000",
+                "2026-11-23 17:52:29.0000000",
+                263,
+                6528,
+                6528,
+                0,
+                0
+              ],
+              [
+                "SYNC-RECETAS-20261123012520-2d3639fe",
+                "SYNC_RECETAS",
+                "SUCCESS",
+                false,
+                "2026-11-23 01:25:20.0000000",
+                "2026-11-23 01:35:13.0000000",
+                593,
+                6528,
+                6528,
+                0,
+                0
+              ],
+              [
+                "SYNC-RECETAS-20261122132954-cced058a",
+                "SYNC_RECETAS",
+                "SUCCESS",
+                false,
+                "2026-11-22 13:29:54.0000000",
+                "2026-11-22 13:33:13.0000000",
+                198,
+                6528,
+                6528,
+                0,
+                0
+              ],
+              [
+                "SYNC-RECETAS-20261122003525-a11dea9c",
+                "SYNC_RECETAS",
+                "SUCCESS",
+                false,
+                "2026-11-22 00:35:25.0000000",
+                "2026-11-22 00:42:14.0000000",
+                409,
+                6528,
+                6528,
+                0,
+                0
+              ],
+              [
+                "SYNC-RECETAS-20261121130719-7102ca30",
+                "SYNC_RECETAS",
+                "SUCCESS",
+                false,
+                "2026-11-21 13:07:19.0000000",
+                "2026-11-21 13:10:17.0000000",
+                177,
+                3968,
+                3968,
+                0,
+                0
+              ],
+              [
+                "SYNC-RECETAS-20261121005709-69d6c31e",
+                "SYNC_RECETAS",
+                "SUCCESS",
+                false,
+                "2026-11-21 00:57:09.0000000",
+                "2026-11-21 01:03:52.0000000",
+                403,
+                3968,
+                3968,
+                0,
+                0
+              ]
+            ],
+            "truncated": false
+          },
+          {
+            "columns": [
+              "entidad",
+              "server_id",
+              "SystemType",
+              "total_rows",
+              "active_rows",
+              "min_sync",
+              "max_sync",
+              "min_run_id",
+              "max_run_id"
+            ],
+            "name": "sync_entidades_frescura_por_servidor",
+            "row_count_returned": 15,
+            "rows": [
+              [
+                "Sync_Productos",
+                "1B230A06-FFAF-4C70-BD27-B1BE3579DEA6",
+                "MPRO",
+                7957,
+                5411,
+                "2026-06-08 15:39:26.3548369",
+                "2026-06-08 15:45:38.9630665",
+                "SYNC-RECETAS-20260608153917-6f4960f9",
+                "SYNC-RECETAS-20260608153917-6f4960f9"
+              ],
+              [
+                "Sync_Productos",
+                "6D053C22-523E-48C0-B72B-96081E2D781B",
+                "SOFTRESTAURANT_PRO",
+                2033,
+                964,
+                "2026-06-08 15:29:01.3787923",
+                "2026-06-28 00:56:24.8569125",
+                "SYNC-RECETAS-20260608152726-0b670f41",
+                "SYNC-RECETAS-20260628005256-76a6ee7d"
+              ],
+              [
+                "Sync_Productos",
+                "A5547321-1139-4D2B-9D53-182CA737B6B6",
+                "SOFTRESTAURANT_PRO",
+                1866,
+                950,
+                "2026-06-08 15:29:20.6918121",
+                "2026-06-08 15:31:02.5215908",
+                "SYNC-RECETAS-20260608152919-35f4783c",
+                "SYNC-RECETAS-20260608152919-35f4783c"
+              ],
+              [
+                "Sync_Productos",
+                "A5FF0E25-F029-43DB-B634-D4AC814C904F",
+                "SOFTRESTAURANT_PRO",
+                620,
+                431,
+                "2026-08-13 13:03:35.7717877",
+                "2026-08-13 13:04:05.3765853",
+                "SYNC-RECETAS-20260813130334-a45040dc",
+                "SYNC-RECETAS-20260813130334-a45040dc"
+              ],
+              [
+                "Sync_Productos_Elaborados",
+                "6D053C22-523E-48C0-B72B-96081E2D781B",
+                "SOFTRESTAURANT_PRO",
+                1874,
+                1874,
+                "2026-06-28 19:08:03.2305088",
+                "2026-06-28 19:09:32.2048353",
+                "SYNC-RECETAS-20260628190327-0a5ddc99",
+                "SYNC-RECETAS-20260628190327-0a5ddc99"
+              ],
+              [
+                "Sync_Productos_Elaborados",
+                "A5547321-1139-4D2B-9D53-182CA737B6B6",
+                "SOFTRESTAURANT_PRO",
+                1435,
+                1435,
+                "2026-05-24 13:50:59.6416521",
+                "2026-05-24 13:51:57.2888708",
+                "SYNC-RECETAS-20260524133926-b652313f",
+                "SYNC-RECETAS-20260524133926-b652313f"
+              ],
+              [
+                "Sync_Productos_Elaborados",
+                "A5FF0E25-F029-43DB-B634-D4AC814C904F",
+                "SOFTRESTAURANT_PRO",
+                615,
+                615,
+                "2026-05-24 13:42:29.6264318",
+                "2026-05-24 13:42:53.4136488",
+                "SYNC-RECETAS-20260524133926-b652313f",
+                "SYNC-RECETAS-20260524133926-b652313f"
+              ],
+              [
+                "Sync_Productos_Insumos",
+                "1B230A06-FFAF-4C70-BD27-B1BE3579DEA6",
+                "MPRO",
+                5414,
+                5414,
+                "2026-05-24 13:52:05.9957200",
+                "2026-05-24 13:59:43.2399613",
+                "SYNC-RECETAS-20260524133926-b652313f",
+                "SYNC-RECETAS-20260524133926-b652313f"
+              ],
+              [
+                "Sync_Productos_Insumos",
+                "6D053C22-523E-48C0-B72B-96081E2D781B",
+                "SOFTRESTAURANT_PRO",
+                2577,
+                2577,
+                "2026-12-15 07:53:49.8924686",
+                "2026-12-15 07:55:03.1528448",
+                "SYNC-RECETAS-20261215075211-13251be0",
+                "SYNC-RECETAS-20261215075211-13251be0"
+              ],
+              [
+                "Sync_Productos_Insumos",
+                "A5547321-1139-4D2B-9D53-182CA737B6B6",
+                "SOFTRESTAURANT_PRO",
+                2735,
+                2735,
+                "2026-05-24 13:44:08.6748147",
+                "2026-12-15 07:53:33.2930680",
+                "SYNC-RECETAS-20260524133926-b652313f",
+                "SYNC-RECETAS-20261215075211-13251be0"
+              ],
+              [
+                "Sync_Productos_Insumos",
+                "A5FF0E25-F029-43DB-B634-D4AC814C904F",
+                "SOFTRESTAURANT_PRO",
+                1245,
+                1245,
+                "2026-05-24 13:39:31.4124709",
+                "2026-12-15 07:55:54.8340718",
+                "SYNC-RECETAS-20260524133926-b652313f",
+                "SYNC-RECETAS-20261215075211-13251be0"
+              ],
+              [
+                "Sync_Productos_Recetas",
+                "1B230A06-FFAF-4C70-BD27-B1BE3579DEA6",
+                "MPRO",
+                2779,
+                2723,
+                "2026-05-24 14:04:05.9397496",
+                "2026-10-21 21:48:23.9338771",
+                "SYNC-RECETAS-20260524133926-b652313f",
+                "SYNC-RECETAS-20261021214637-ecceb8b7"
+              ],
+              [
+                "Sync_Productos_Recetas",
+                "6D053C22-523E-48C0-B72B-96081E2D781B",
+                "SOFTRESTAURANT_PRO",
+                4234,
+                4234,
+                "2026-05-24 14:55:26.5904616",
+                "2026-06-28 19:06:46.3699295",
+                "SYNC-RECETAS-20260524145132-968ad406",
+                "SYNC-RECETAS-20260628190327-0a5ddc99"
+              ],
+              [
+                "Sync_Productos_Recetas",
+                "A5547321-1139-4D2B-9D53-182CA737B6B6",
+                "SOFTRESTAURANT_PRO",
+                4999,
+                4999,
+                "2026-05-24 13:46:21.5314831",
+                "2026-05-24 13:49:53.0487325",
+                "SYNC-RECETAS-20260524133926-b652313f",
+                "SYNC-RECETAS-20260524133926-b652313f"
+              ],
+              [
+                "Sync_Productos_Recetas",
+                "A5FF0E25-F029-43DB-B634-D4AC814C904F",
+                "SOFTRESTAURANT_PRO",
+                1583,
+                1583,
+                "2026-05-24 13:40:48.4456321",
+                "2026-05-24 13:41:55.9256778",
+                "SYNC-RECETAS-20260524133926-b652313f",
+                "SYNC-RECETAS-20260524133926-b652313f"
+              ]
+            ],
+            "truncated": false
+          },
+          {
+            "columns": [
+              "SyncRunID",
+              "SystemType",
+              "server_id",
+              "rows_cnt",
+              "active_cnt",
+              "min_dt",
+              "max_dt"
+            ],
+            "name": "sync_productos_run_ids_recientes",
+            "row_count_returned": 5,
+            "rows": [
+              [
+                "SYNC-RECETAS-20260813130334-a45040dc",
+                "SOFTRESTAURANT_PRO",
+                "A5FF0E25-F029-43DB-B634-D4AC814C904F",
+                620,
+                431,
+                "2026-08-13 13:03:35.7717877",
+                "2026-08-13 13:04:05.3765853"
+              ],
+              [
+                "SYNC-RECETAS-20260628005256-76a6ee7d",
+                "SOFTRESTAURANT_PRO",
+                "6D053C22-523E-48C0-B72B-96081E2D781B",
+                1672,
+                798,
+                "2026-06-28 00:55:05.1680546",
+                "2026-06-28 00:56:24.8569125"
+              ],
+              [
+                "SYNC-RECETAS-20260608153917-6f4960f9",
+                "MPRO",
+                "1B230A06-FFAF-4C70-BD27-B1BE3579DEA6",
+                7957,
+                5411,
+                "2026-06-08 15:39:26.3548369",
+                "2026-06-08 15:45:38.9630665"
+              ],
+              [
+                "SYNC-RECETAS-20260608152919-35f4783c",
+                "SOFTRESTAURANT_PRO",
+                "A5547321-1139-4D2B-9D53-182CA737B6B6",
+                1866,
+                950,
+                "2026-06-08 15:29:20.6918121",
+                "2026-06-08 15:31:02.5215908"
+              ],
+              [
+                "SYNC-RECETAS-20260608152726-0b670f41",
+                "SOFTRESTAURANT_PRO",
+                "6D053C22-523E-48C0-B72B-96081E2D781B",
+                361,
+                166,
+                "2026-06-08 15:29:01.3787923",
+                "2026-06-08 15:29:19.2120976"
+              ]
+            ],
+            "truncated": false
+          },
+          {
+            "columns": [
+              "SyncRunID",
+              "SystemType",
+              "server_id",
+              "rows_cnt",
+              "active_cnt",
+              "min_dt",
+              "max_dt"
+            ],
+            "name": "sync_recetas_run_ids_recientes",
+            "row_count_returned": 8,
+            "rows": [
+              [
+                "SYNC-RECETAS-20261021214637-ecceb8b7",
+                "MPRO",
+                "1B230A06-FFAF-4C70-BD27-B1BE3579DEA6",
+                2723,
+                2723,
+                "2026-10-21 21:46:38.6138309",
+                "2026-10-21 21:48:23.9338771"
+              ],
+              [
+                "SYNC-RECETAS-20260729192957-4235d86b",
+                "MPRO",
+                "1B230A06-FFAF-4C70-BD27-B1BE3579DEA6",
+                32,
+                0,
+                "2026-07-29 19:30:08.7834468",
+                "2026-07-29 19:32:02.2845818"
+              ],
+              [
+                "SYNC-RECETAS-20260628190327-0a5ddc99",
+                "MPRO",
+                "1B230A06-FFAF-4C70-BD27-B1BE3579DEA6",
+                14,
+                0,
+                "2026-06-28 19:13:53.8718017",
+                "2026-06-28 19:15:48.7708371"
+              ],
+              [
+                "SYNC-RECETAS-20260628190327-0a5ddc99",
+                "SOFTRESTAURANT_PRO",
+                "6D053C22-523E-48C0-B72B-96081E2D781B",
+                4227,
+                4227,
+                "2026-06-28 19:03:44.4731088",
+                "2026-06-28 19:06:46.3699295"
+              ],
+              [
+                "SYNC-RECETAS-20260524145132-968ad406",
+                "SOFTRESTAURANT_PRO",
+                "6D053C22-523E-48C0-B72B-96081E2D781B",
+                7,
+                7,
+                "2026-05-24 14:55:26.5904616",
+                "2026-05-24 14:56:58.4743342"
+              ],
+              [
+                "SYNC-RECETAS-20260524133926-b652313f",
+                "MPRO",
+                "1B230A06-FFAF-4C70-BD27-B1BE3579DEA6",
+                10,
+                0,
+                "2026-05-24 14:04:05.9397496",
+                "2026-05-24 14:05:45.6799285"
+              ],
+              [
+                "SYNC-RECETAS-20260524133926-b652313f",
+                "SOFTRESTAURANT_PRO",
+                "A5547321-1139-4D2B-9D53-182CA737B6B6",
+                4999,
+                4999,
+                "2026-05-24 13:46:21.5314831",
+                "2026-05-24 13:49:53.0487325"
+              ],
+              [
+                "SYNC-RECETAS-20260524133926-b652313f",
+                "SOFTRESTAURANT_PRO",
+                "A5FF0E25-F029-43DB-B634-D4AC814C904F",
+                1583,
+                1583,
+                "2026-05-24 13:40:48.4456321",
+                "2026-05-24 13:41:55.9256778"
+              ]
+            ],
+            "truncated": false
+          },
+          {
+            "columns": [
+              "SyncRunID",
+              "SystemType",
+              "server_id",
+              "rows_cnt",
+              "active_cnt",
+              "min_dt",
+              "max_dt"
+            ],
+            "name": "sync_insumos_run_ids_recientes",
+            "row_count_returned": 6,
+            "rows": [
+              [
+                "SYNC-RECETAS-20261215075211-13251be0",
+                "SOFTRESTAURANT_PRO",
+                "A5FF0E25-F029-43DB-B634-D4AC814C904F",
+                1244,
+                1244,
+                "2026-12-15 07:55:20.0823134",
+                "2026-12-15 07:55:54.8340718"
+              ],
+              [
+                "SYNC-RECETAS-20261215075211-13251be0",
+                "SOFTRESTAURANT_PRO",
+                "6D053C22-523E-48C0-B72B-96081E2D781B",
+                2577,
+                2577,
+                "2026-12-15 07:53:49.8924686",
+                "2026-12-15 07:55:03.1528448"
+              ],
+              [
+                "SYNC-RECETAS-20261215075211-13251be0",
+                "SOFTRESTAURANT_PRO",
+                "A5547321-1139-4D2B-9D53-182CA737B6B6",
+                2733,
+                2733,
+                "2026-12-15 07:52:12.2946142",
+                "2026-12-15 07:53:33.2930680"
+              ],
+              [
+                "SYNC-RECETAS-20260524133926-b652313f",
+                "MPRO",
+                "1B230A06-FFAF-4C70-BD27-B1BE3579DEA6",
+                5414,
+                5414,
+                "2026-05-24 13:52:05.9957200",
+                "2026-05-24 13:59:43.2399613"
+              ],
+              [
+                "SYNC-RECETAS-20260524133926-b652313f",
+                "SOFTRESTAURANT_PRO",
+                "A5547321-1139-4D2B-9D53-182CA737B6B6",
+                2,
+                2,
+                "2026-05-24 13:44:08.6748147",
+                "2026-05-24 13:44:47.3870244"
+              ],
+              [
+                "SYNC-RECETAS-20260524133926-b652313f",
+                "SOFTRESTAURANT_PRO",
+                "A5FF0E25-F029-43DB-B634-D4AC814C904F",
+                1,
+                1,
+                "2026-05-24 13:39:31.4124709",
+                "2026-05-24 13:39:31.4124709"
+              ]
+            ],
+            "truncated": false
+          },
+          {
+            "columns": [
+              "server_id",
+              "SystemType",
+              "productos_activos",
+              "con_flag_receta",
+              "mapeos_activos",
+              "mapeos_duplicados"
+            ],
+            "name": "sync_productos_vs_mapeo_cardinalidad",
+            "row_count_returned": 4,
+            "rows": [
+              [
+                "1B230A06-FFAF-4C70-BD27-B1BE3579DEA6",
+                "MPRO",
+                5411,
+                436,
+                5414,
+                0
+              ],
+              [
+                "A5547321-1139-4D2B-9D53-182CA737B6B6",
+                "SOFTRESTAURANT_PRO",
+                950,
+                920,
+                2629,
+                0
+              ],
+              [
+                "6D053C22-523E-48C0-B72B-96081E2D781B",
+                "SOFTRESTAURANT_PRO",
+                964,
+                923,
+                3640,
+                0
+              ],
+              [
+                "A5FF0E25-F029-43DB-B634-D4AC814C904F",
+                "SOFTRESTAURANT_PRO",
+                431,
+                402,
+                1202,
+                0
+              ]
+            ],
+            "truncated": false
+          }
+        ],
+        "mode": "READ_ONLY_SQL",
+        "status": "PASS"
+      }
+    ]
+  },
+  "started_at_utc": "2026-12-16T01:29:51Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente auditorias SQL de solo lectura mediante la conexion canonica HRLectura, materializo todos los entregables requeridos y no modifico repositorio, base ni Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
