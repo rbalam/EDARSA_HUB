@@ -1,0 +1,123 @@
+{
+  "base_sha": "181ac76165cd241d9381e49fe98cd093a8b6e119",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-16T21:01:53Z",
+  "execution_base_sha": "181ac76165cd241d9381e49fe98cd093a8b6e119",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-03A8489E66550491B7838437",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-16T21:01:57Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "bc3d57ff9d393b775200b2d6523d9aaf6fc136a0c21e640f035b70f087bbb97e",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "branch",
+              "matches",
+              "rbac-permission-tree"
+            ],
+            "path": "frontend/src/pages/Usuarios.js",
+            "rbac_contracts": [
+              "Sistema_RBAC"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "bc3d57ff9d393b775200b2d6523d9aaf6fc136a0c21e640f035b70f087bbb97e",
+            "size_bytes": 166286,
+            "symbols": [],
+            "tables_referenced": [
+              "Usuario_EmpresasAsignacion"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "01240660bbfeac0eff3de611296d04eecd7d81af371e367a61d0d7a88f7c8170",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "fastapi",
+              "modules.auth",
+              "os",
+              "pathlib",
+              "pymssql",
+              "pytest",
+              "typing",
+              "unittest.mock"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rbac-permission-tree",
+              "test_usuarios_role_permission_tree_batch_and_diff"
+            ],
+            "path": "backend/tests/test_usuarios_scope_ui_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "01240660bbfeac0eff3de611296d04eecd7d81af371e367a61d0d7a88f7c8170",
+            "size_bytes": 19283,
+            "symbols": [
+              "_FakeSQLConnection",
+              "_FakeSQLCursor",
+              "__init__",
+              "_usuarios_js_path",
+              "_usuarios_source",
+              "close",
+              "commit",
+              "cursor",
+              "execute",
+              "fetchone",
+              "rollback",
+              "test_update_user_permissions_blocks_privilege_escalation_keys_400",
+              "test_update_user_permissions_denies_unauthorized_and_hierarchy_and_scope_403",
+              "test_update_user_permissions_empty_sucursales_warehouses_and_sql_rollback",
+              "test_update_user_permissions_rejects_unknown_keys_and_invalid_types_400",
+              "test_update_user_permissions_returns_404_when_user_missing_or_inactive",
+              "test_update_user_permissions_valid_save_commits_servers_sucursales_and_warehouses",
+              "test_usuarios_js_distinguishes_catalog_states_and_allows_retry",
+              "test_usuarios_js_handles_http_errors_and_traceability_on_save",
+              "test_usuarios_js_integrated_create_reactivate_modal_and_g1_readiness_handling",
+              "test_usuarios_js_removes_dead_proveedores_mount_and_lazy_loads_secondary_tabs",
+              "test_usuarios_js_removes_fail_open_empty_means_all_labels_and_separates_warehouses",
+              "test_usuarios_js_supports_four_independent_views_and_bulk_selection",
+              "test_usuarios_role_permission_tree_batch_and_diff",
+              "test_usuarios_unverified_selected_catalogs_fail_closed_for_missing_unknown_and_idle_states"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "3f454b428287f341c66d1ff437d9b51790cb9b38",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 2,
+          "scanned_files": 2,
+          "skipped_sensitive": 0
+        },
+        "truncated": true
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-16T21:01:53Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
