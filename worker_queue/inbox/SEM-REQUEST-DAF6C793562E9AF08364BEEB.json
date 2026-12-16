@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 35,
+        "paths": [
+          "backend/tests/conftest.py",
+          "tools/mirror_sync/",
+          "backend/modules/worker_ingress/"
+        ],
+        "search_terms": [
+          "autouse",
+          "test_api_connections_alta_universal_p0.py",
+          "test_notifications_dispatcher_fail_closed.py",
+          "test_communications_gate5d_sql_first.py",
+          "HERMETIC_READONLY",
+          "test_servidores_ejecutar_permission_discrepancy.py"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-DAF6C793562E9AF08364BEEB",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-CONEXIONESCOMU-WORKERCONTROLP-085ED425E25070D7 CONEXIONES_COMUNICACIONES->WORKER_CONTROL_PLANE] N5. Revisar registro canonico de suites y dependencias compartidas de fixtures de las dos candidatas de N4 antes de ampliar suite fija del dominio. Sin ejecutar pytest ni SQL, sin envios ni cambios. Solo repository_contract_audit con actions=[], production_allowed=false. Contrastar alcance de fixtures automaticas, clientes y conexiones externas. No certificar aislamiento por coincidencias de texto.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
