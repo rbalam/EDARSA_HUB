@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "profile_code": "WORKER_OPERATIONS_STATE_SUMMARY",
+      "queries": [
+        {
+          "name": "worker_jobs_by_stage",
+          "sql": "SELECT LifecycleStage, CertificationStatus, COUNT_BIG(*) AS total_jobs FROM dbo.Sys_Worker_Jobs GROUP BY LifecycleStage, CertificationStatus ORDER BY LifecycleStage, CertificationStatus"
+        },
+        {
+          "name": "worker_incidents_by_state",
+          "sql": "SELECT IncidentState, Severity, COUNT_BIG(*) AS total_incidents FROM dbo.Sys_Worker_Incidents GROUP BY IncidentState, Severity ORDER BY IncidentState, Severity"
+        },
+        {
+          "name": "worker_capabilities_summary",
+          "sql": "SELECT CapabilityKind, CertificationStatus, COUNT_BIG(*) AS total_capabilities FROM dbo.Sys_Worker_Capabilities GROUP BY CapabilityKind, CertificationStatus ORDER BY CapabilityKind, CertificationStatus"
+        }
+      ],
+      "source": "EDARSAHUB",
+      "type": "sql_readonly_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-34791BB889502315309AE628",
+  "mode": "READ_ONLY_SQL",
+  "objective": "[HANDOFF HO-FINMARGENES-WORKERCONSOLE-1E623C67CF70BC81 FIN_MARGENES->WORKER_CONSOLE] WORKER_CONSOLE: localizar mediante query_incidents con RBAC el incidente activo exacto del 409 RUNTIME_NOT_CONVERGED / ALIGN_HEAD_FIRST de Edarsahub_Desarrollo local 1e42d63b18b52e94e4c38fc4742897e6f1e576d5 remoto 181ac76165cd241d9381e49fe98cd093a8b6e119, asociado al bloqueo de PREP-FIN_MARGENES-07EB75A628E8, PREP-FIN_MARGENES-47F17E54A70F y PREP-FIN_MARGENES-6BA319F1314A. El preflight falló antes de publicar. Devolver a FIN_MARGENES ID canónico si RBAC permite o vincular internamente al handoff HO-FINMARGENES-WORKERRUNTIMEC-3A1B7BCCBD8315DF. Si no existe acreditar ausencia y vía canónica de registro. Verificar disponibilidad de RUNTIME_CONVERGENCE_RECOVERY. No confundir diagnóstico ni fingerprint con incidente. Reusar historial SEM-REQUEST-1D13CAC76B06C4CC627965D4. Sin crear incidentes ni reparar, sin DML, Producción ni push.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONSOLE",
+    "conflict_domains": [
+      "WORKER_CONSOLE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
