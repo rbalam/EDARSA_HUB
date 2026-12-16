@@ -1,0 +1,910 @@
+{
+  "base_sha": "844fb3b9b14a77e90f2c536c88ea7aeb723502e8",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-16T03:47:29Z",
+  "execution_base_sha": "844fb3b9b14a77e90f2c536c88ea7aeb723502e8",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-E89A35C911F1ABC37CB78B17",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-16T04:20:04Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.finanzas",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "d2bb827c3707c48f0e38af186f419439d02342f2a2ccc12ca0cd196ddf14df32",
+            "helpers": [],
+            "imports": [
+              "core.auditoria_helpers",
+              "core.security",
+              "core.sql_first.db",
+              "datetime",
+              "decimal",
+              "fastapi",
+              "gzip",
+              "json",
+              "modules.finanzas._sql_read_session",
+              "modules.finanzas.access",
+              "modules.finanzas.cxp_conciliacion_integral",
+              "modules.finanzas.cxp_pagos_ciclo_p2",
+              "modules.finanzas.cxp_tesoreria_p1",
+              "modules.finanzas.payment_executor.producer",
+              "pydantic",
+              "typing",
+              "urllib.parse",
+              "uuid"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "presupuesto",
+              "vencimiento"
+            ],
+            "path": "backend/modules/finanzas/cuentas_por_pagar.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [
+              "/decision-dashboard",
+              "/decision-dashboard/drilldown",
+              "/decision-pago-masivo",
+              "/proveedores",
+              "/resumen",
+              "/sucursales",
+              "/{factura_id}",
+              "/{factura_id}/decision-pago",
+              "/{factura_id}/decision-pago/autorizacion"
+            ],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "d2bb827c3707c48f0e38af186f419439d02342f2a2ccc12ca0cd196ddf14df32",
+            "size_bytes": 114868,
+            "symbols": [
+              "ActualizarDecisionPago",
+              "ActualizarDecisionPagoMasivo",
+              "AutorizarDecisionPago",
+              "_accepts_gzip",
+              "_build_proveedores_groups",
+              "_cxp_amount_matches_authorization",
+              "_cxp_authorization_entity_id",
+              "_cxp_authorization_visibility",
+              "_cxp_batch_authorization_visibility",
+              "_cxp_build_where",
+              "_cxp_create_canonical_authorization",
+              "_cxp_decision_dashboard_aggregates",
+              "_cxp_decision_projection",
+              "_cxp_decision_row_for_hash",
+              "_cxp_decisiones_schema_ready",
+              "_cxp_enqueue_pago_origen",
+              "_cxp_factura_dict",
+              "_cxp_fiscal_projection",
+              "_cxp_fiscal_schema_ready",
+              "_cxp_get_canonical_authorization",
+              "_cxp_invalidate_canonical_authorization",
+              "_cxp_listar_canonico",
+              "_cxp_listar_sql_paginado",
+              "_cxp_project_authorization_state",
+              "_cxp_proveedores_canonico",
+              "_cxp_queue_schema_ready",
+              "_cxp_require_decisiones_schema",
+              "_cxp_require_queue_schema",
+              "_cxp_resolve_canonical_authorization",
+              "_cxp_resumen_canonico",
+              "_cxp_row_for_ref",
+              "_cxp_rows_canonico",
+              "_cxp_rows_for_refs",
+              "_cxp_sucursales_canonico",
+              "_cxp_update_autorizacion",
+              "_cxp_upsert_decision",
+              "_decision_dashboard_canonico",
+              "_decision_dashboard_canonico_impl",
+              "_decision_dashboard_compras",
+              "_decision_dashboard_drilldown",
+              "_decision_dashboard_period",
+              "_execute_cxp_write",
+              "_get_cxp_usuario_id",
+              "_include_prefixed_subrouter",
+              "_json_default",
+              "_month_span_inclusive",
+              "_normalizar_importe_decision",
+              "_parse_cxp_factura_ref",
+              "_parse_qvalue",
+              "_q",
+              "_validar_fecha_corte",
+              "actualizar_decision_pago",
+              "actualizar_decision_pago_masivo",
+              "autorizar_decision_pago",
+              "get_decision_dashboard",
+              "get_decision_dashboard_drilldown",
+              "get_factura_detalle",
+              "get_resumen_cuentas_por_pagar",
+              "listar_facturas_pendientes",
+              "listar_proveedores_con_saldo",
+              "listar_sucursales_cxp",
+              "set_finanzas_repository",
+              "set_mpro_repository",
+              "set_softrestaurant_repository"
+            ],
+            "tables_referenced": [
+              "Compras_DocumentosFiscales",
+              "Compras_DocumentosFiscalesEstatus",
+              "Compras_DocumentosFiscalesRelaciones",
+              "Compras_Recepciones",
+              "Finanzas_Cat_CuentasBancarias",
+              "Finanzas_CxP_DecisionesPago",
+              "Finanzas_CxP_PagosOrigenQueue",
+              "Finanzas_CxP_Sync",
+              "Finanzas_Presupuestos",
+              "Finanzas_SaldosBancarios",
+              "Proveedor_Catalogo",
+              "Sistema_Empresas",
+              "Unidades_Negocio",
+              "Usuario_Autorizaciones",
+              "Usuario_AutorizacionesDetalle",
+              "Usuario_TiposAutorizacion",
+              "sp_Usuario_CrearAutorizacion",
+              "sp_Usuario_ResolverAutorizacion"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.finanzas",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "ecb3284f47a7b0399868cf73f60fcc770360f5a7769511f54f8d8814d0aa9d63",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.security",
+              "core.sql_first.db",
+              "csv",
+              "datetime",
+              "decimal",
+              "fastapi",
+              "fastapi.responses",
+              "io",
+              "modules.finanzas._sql_read_session",
+              "modules.finanzas.access",
+              "modules.finanzas.utils_bancarios",
+              "typing"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "liquidez",
+              "presupuesto"
+            ],
+            "path": "backend/modules/finanzas/cxp_conciliacion_integral.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [
+              "/export"
+            ],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "ecb3284f47a7b0399868cf73f60fcc770360f5a7769511f54f8d8814d0aa9d63",
+            "size_bytes": 46131,
+            "symbols": [
+              "_build_finding",
+              "_coerce_date",
+              "_get_conciliacion_integral_11_dominios_impl",
+              "_ppd_deadline",
+              "_q",
+              "_register_domain",
+              "_sanitize_csv_cell",
+              "_table_exists",
+              "_to_decimal",
+              "_unit_where",
+              "endpoint_conciliacion_integral",
+              "endpoint_conciliacion_integral_export",
+              "get_conciliacion_integral_11_dominios",
+              "render_conciliacion_csv"
+            ],
+            "tables_referenced": [
+              "COA_ExpedienteEventos",
+              "COA_Expedientes",
+              "Compras_ConciliacionSAT",
+              "Compras_DocumentosFiscales",
+              "Compras_DocumentosFiscalesRelaciones",
+              "Compras_Ordenes",
+              "Compras_Recepciones",
+              "Finanzas_AuditoriaFinanciera",
+              "Finanzas_Cat_CuentasBancarias",
+              "Finanzas_CuentasPorPagar",
+              "Finanzas_CxP_DecisionesPago",
+              "Finanzas_CxP_PagosOrigenQueue",
+              "Finanzas_CxP_Sync",
+              "Finanzas_Pagos",
+              "Finanzas_Presupuestos",
+              "Finanzas_SaldosBancarios",
+              "Proveedor_Bancos",
+              "Proveedor_Catalogo",
+              "Sys_Scheduler_RuntimeState",
+              "Unidades_Negocio",
+              "Usuario_Autorizaciones",
+              "Usuario_TiposAutorizacion"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.finanzas",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "13e2a322e9951119bd40dd855d2fd9f9ed5ca9c493dcfe76f0ab285c1557e9cd",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.security",
+              "core.sql_first.db",
+              "datetime",
+              "decimal",
+              "fastapi",
+              "hashlib",
+              "modules.finanzas.access",
+              "modules.finanzas.payment_executor.models",
+              "modules.finanzas.utils_bancarios",
+              "pydantic",
+              "re",
+              "typing"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "vencimiento"
+            ],
+            "path": "backend/modules/finanzas/cxp_pagos_ciclo_p2.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [
+              "/cancelar",
+              "/cierre-obligacion",
+              "/estado/{factura_id}",
+              "/instruccion-bancaria",
+              "/parciales/{factura_id}",
+              "/rechazo-bancario",
+              "/reprogramar",
+              "/reversion"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "13e2a322e9951119bd40dd855d2fd9f9ed5ca9c493dcfe76f0ab285c1557e9cd",
+            "size_bytes": 69578,
+            "symbols": [
+              "CancelarOrdenRequest",
+              "CierreObligacionRequest",
+              "InstruccionBancariaRequest",
+              "RechazoBancarioRequest",
+              "ReprogramarPagoRequest",
+              "ReversionPagoRequest",
+              "_build_idempotency_key",
+              "_build_offline_instruction_layout",
+              "_coerce_date",
+              "_column_exists",
+              "_get_usuario_id",
+              "_ppd_deadline_for_payment",
+              "_registrar_auditoria_financiera_tx",
+              "_resolve_factura_hash_and_unit",
+              "_st",
+              "_table_exists",
+              "_to_decimal",
+              "_to_float",
+              "_validar_cuenta_origen",
+              "cancelar_orden_pago_tx",
+              "clasificar_estados_cuatro_ejes",
+              "construir_ciclo_11_etapas",
+              "emitir_instruccion_bancaria_offline_tx",
+              "endpoint_cancelar_orden",
+              "endpoint_ciclo_estado",
+              "endpoint_ciclo_parciales",
+              "endpoint_cierre_obligacion",
+              "endpoint_emitir_instruccion_bancaria",
+              "endpoint_rechazo_bancario",
+              "endpoint_reprogramar_pago",
+              "endpoint_revertir_pago",
+              "get_ciclo_estado_factura",
+              "registrar_rechazo_bancario_tx",
+              "reprogramar_orden_pago_tx",
+              "revertir_pago_confirmado_tx"
+            ],
+            "tables_referenced": [
+              "Compras_DocumentosFiscales",
+              "Compras_DocumentosFiscalesRelaciones",
+              "Finanzas_AuditoriaFinanciera",
+              "Finanzas_Cat_CuentasBancarias",
+              "Finanzas_CuentasPorPagar",
+              "Finanzas_CxP_DecisionesPago",
+              "Finanzas_CxP_PagosOrigenQueue",
+              "Finanzas_CxP_Sync",
+              "Finanzas_Pagos",
+              "Proveedor_Bancos",
+              "Sistema_Empresas",
+              "Unidades_Negocio",
+              "Usuario_Autorizaciones",
+              "Usuario_TiposAutorizacion"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.finanzas",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "e6242bdf2e2b688c4853da04ef6fc575e09577ffc533edd67852d5b4e002e823",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.auditoria_helpers",
+              "core.security",
+              "core.sql_first.db",
+              "datetime",
+              "decimal",
+              "fastapi",
+              "logging",
+              "modules.finanzas",
+              "modules.finanzas._sql_read_session",
+              "modules.finanzas.access",
+              "modules.finanzas.cuentas_por_pagar",
+              "modules.finanzas.payment_executor.producer",
+              "modules.finanzas.utils_bancarios",
+              "os",
+              "pydantic",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [
+              "mpro",
+              "sap"
+            ],
+            "matched_terms": [
+              "liquidez",
+              "presupuesto",
+              "vencimiento"
+            ],
+            "path": "backend/modules/finanzas/cxp_tesoreria_p1.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [
+              "/conciliacion",
+              "/confirmacion-pago",
+              "/cuentas-autorizadas",
+              "/disponibilidad",
+              "/excepciones",
+              "/excepciones/solicitar",
+              "/priorizacion",
+              "/programacion",
+              "/scheduler-estado",
+              "/trazabilidad/{factura_id}"
+            ],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "e6242bdf2e2b688c4853da04ef6fc575e09577ffc533edd67852d5b4e002e823",
+            "size_bytes": 102053,
+            "symbols": [
+              "ConfirmarPagoEfectivoRequest",
+              "ProgramarPagoRequest",
+              "SolicitarExcepcionRequest",
+              "_clasificar_prioridad_obligacion",
+              "_coerce_date",
+              "_coerce_datetime",
+              "_column_exists",
+              "_env_int",
+              "_evaluar_excepciones_financieras_impl",
+              "_execute_write",
+              "_get_usuario_id",
+              "_ppd_deadline_for_payment",
+              "_q",
+              "_table_exists",
+              "_to_decimal",
+              "_to_float",
+              "_unit_where",
+              "_validar_cuenta_origen_en_alcance",
+              "_verificar_excepcion_autorizada",
+              "confirmar_pago_efectivo_tx",
+              "endpoint_conciliacion",
+              "endpoint_confirmar_pago_efectivo",
+              "endpoint_cuentas_autorizadas",
+              "endpoint_disponibilidad",
+              "endpoint_listar_excepciones",
+              "endpoint_listar_programacion",
+              "endpoint_priorizacion",
+              "endpoint_programar_pago",
+              "endpoint_scheduler_estado",
+              "endpoint_solicitar_excepcion",
+              "endpoint_trazabilidad_factura",
+              "evaluar_excepciones_financieras",
+              "get_conciliacion_integral",
+              "get_cuentas_autorizadas",
+              "get_disponibilidad_fondos",
+              "get_disponibilidad_presupuestal",
+              "get_obligaciones_priorizadas",
+              "get_scheduler_estado_cxp",
+              "get_trazabilidad_factura",
+              "listar_programacion_pagos"
+            ],
+            "tables_referenced": [
+              "Compras_DocumentosFiscales",
+              "Compras_DocumentosFiscalesRelaciones",
+              "Finanzas_Cat_CuentasBancarias",
+              "Finanzas_CuentasPorPagar",
+              "Finanzas_CxP_DecisionesPago",
+              "Finanzas_CxP_PagosOrigenQueue",
+              "Finanzas_CxP_Sync",
+              "Finanzas_EstatusPago",
+              "Finanzas_Pagos",
+              "Finanzas_Presupuestos",
+              "Finanzas_SaldosBancarios",
+              "Global_Cat_Bancos",
+              "Global_Cat_FormaPagoSAT",
+              "Proveedor_Catalogo",
+              "Proveedor_CuentasBancarias",
+              "Sistema_Empresas",
+              "Sistema_SyncPOS_Bitacora",
+              "Sys_Scheduler_RuntimeState",
+              "Unidades_Negocio",
+              "Usuario_Autorizaciones",
+              "Usuario_TiposAutorizacion",
+              "sp_Usuario_CrearAutorizacion"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.finanzas",
+            "connections": [],
+            "file_sha256": "3f88f60c2fa31de9d8c3fd8a5218a9d4a80e573e66a31ef7aa816b4cb6d604ba",
+            "helpers": [],
+            "imports": [
+              "asyncio",
+              "core.corporate_filters.service",
+              "core.db",
+              "core.security",
+              "core.server_registry",
+              "core.unidades_service",
+              "datetime",
+              "fastapi",
+              "logging",
+              "server",
+              "typing"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "presupuesto"
+            ],
+            "path": "backend/modules/finanzas/health.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [
+              "/quick",
+              "/servers/{server_id}",
+              "/tables"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "3f88f60c2fa31de9d8c3fd8a5218a9d4a80e573e66a31ef7aa816b4cb6d604ba",
+            "size_bytes": 16275,
+            "symbols": [
+              "check_edarsahub_tables",
+              "check_server_connectivity",
+              "get_finanzas_health",
+              "get_finanzas_health_quick",
+              "get_server_health",
+              "get_tables_status"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.finanzas",
+            "connections": [],
+            "file_sha256": "ee4dff897ce0e8a2c182615d8249b17bf0bce98cdacffebd9be68c037d124e6d",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "datetime",
+              "logging",
+              "typing"
+            ],
+            "integrations": [
+              "netpay"
+            ],
+            "matched_terms": [
+              "vencimiento"
+            ],
+            "path": "backend/modules/finanzas/repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "ee4dff897ce0e8a2c182615d8249b17bf0bce98cdacffebd9be68c037d124e6d",
+            "size_bytes": 17872,
+            "symbols": [
+              "FinanzasRepository",
+              "__init__",
+              "actualizar_config_tpv",
+              "actualizar_decision_pago",
+              "actualizar_decision_pago_masivo",
+              "crear_tablas",
+              "get_config_tpv_sucursal",
+              "get_cortes_caja",
+              "get_facturas_pendientes",
+              "get_finanzas_repository",
+              "get_todas_config_tpv",
+              "inicializar_config_tpv",
+              "registrar_deposito_efectivo",
+              "registrar_deposito_tarjetas"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.finanzas",
+            "connections": [],
+            "file_sha256": "e9faf013b9628718465a8ec046316c6cc77b3e5cd433dad92c2fb8b7942b42e8",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.server_registry",
+              "core.unidades_service",
+              "datetime",
+              "logging",
+              "sql_subprocess_helper",
+              "typing"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "vencimiento"
+            ],
+            "path": "backend/modules/finanzas/repository_mpro.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "e9faf013b9628718465a8ec046316c6cc77b3e5cd433dad92c2fb8b7942b42e8",
+            "size_bytes": 14509,
+            "symbols": [
+              "FinanzasRepositoryMPRO",
+              "__init__",
+              "_execute_query",
+              "_get_credentials",
+              "get_cuentas_por_pagar",
+              "get_proveedores",
+              "get_resumen_antiguedad",
+              "get_resumen_por_proveedor",
+              "get_resumen_por_sucursal",
+              "get_sucursales"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.finanzas",
+            "connections": [],
+            "file_sha256": "a08de44775716f0578e1de63315229510cd8b73bdcc7033192bdc6ef39af4594",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.db",
+              "core.server_registry",
+              "core.unidades_service",
+              "datetime",
+              "logging",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "vencimiento"
+            ],
+            "path": "backend/modules/finanzas/repository_real.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a08de44775716f0578e1de63315229510cd8b73bdcc7033192bdc6ef39af4594",
+            "size_bytes": 21925,
+            "symbols": [
+              "FinanzasRepositoryReal",
+              "__init__",
+              "_execute_query",
+              "_get_server",
+              "get_config_tpv",
+              "get_cortes_caja",
+              "get_cuentas_por_pagar",
+              "get_cxp_por_proveedor",
+              "get_estatus_cierre",
+              "get_estatus_pago",
+              "get_pendientes_deposito",
+              "get_resumen_cxp",
+              "get_resumen_ingresos",
+              "get_sucursales",
+              "marcar_deposito"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.finanzas",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "148f892c5844f546434eaf316f3085e8f8b033c6b5f5a5e6737055f4dca48dbc",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.sql_first.db",
+              "core.unidades_service",
+              "datetime",
+              "decimal",
+              "logging",
+              "modules.comercial_v2.sync_comercial_edarsahub",
+              "os",
+              "sql_subprocess_helper",
+              "typing"
+            ],
+            "integrations": [
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "vencimiento"
+            ],
+            "path": "backend/modules/finanzas/repository_softrestaurant.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "148f892c5844f546434eaf316f3085e8f8b033c6b5f5a5e6737055f4dca48dbc",
+            "size_bytes": 25810,
+            "symbols": [
+              "FinanzasRepositorySoftRestaurant",
+              "__init__",
+              "_build_softrestaurant_servers",
+              "_execute_query",
+              "_execute_query_subprocess",
+              "_get_connection",
+              "_resolve_sucursal_filter",
+              "get_cuentas_por_pagar",
+              "get_nombre_tipo",
+              "get_resumen_antiguedad",
+              "get_resumen_por_sucursal",
+              "get_resumen_por_tipo",
+              "get_sucursales",
+              "get_tipo_proveedor"
+            ],
+            "tables_referenced": [
+              "Servidores_Conexiones",
+              "Unidades_Negocio"
+            ]
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "045d8672af7da8ca2046618ed60233a11980a92af684322324aad9270bd73c2a",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "liquidez",
+              "presupuesto"
+            ],
+            "path": "frontend/src/components/finanzas/FinanzasCicloPagosConciliacion.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "045d8672af7da8ca2046618ed60233a11980a92af684322324aad9270bd73c2a",
+            "size_bytes": 39304,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "dbbd24fc06ea85e31d44b5ed851a5c720054f43e03ae6c7cfa2c15670df375e0",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "vencimiento"
+            ],
+            "path": "frontend/src/components/finanzas/FinanzasCuentasPorPagar.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "dbbd24fc06ea85e31d44b5ed851a5c720054f43e03ae6c7cfa2c15670df375e0",
+            "size_bytes": 61788,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "f5112e4747cb6d3b810c44a19b1341be0c95c339d732d3f9f9bf787deee67835",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "vencimiento"
+            ],
+            "path": "frontend/src/components/finanzas/FinanzasCuentasPorPagar.test.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "f5112e4747cb6d3b810c44a19b1341be0c95c339d732d3f9f9bf787deee67835",
+            "size_bytes": 7584,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "9abd1b625cef19afb713438710c6b0b2ad6932a98faff46adf8b481fdcab462a",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "presupuesto"
+            ],
+            "path": "frontend/src/components/finanzas/FinanzasDashboard.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "9abd1b625cef19afb713438710c6b0b2ad6932a98faff46adf8b481fdcab462a",
+            "size_bytes": 16853,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "26682059d5060c929d6e59783dc0ab211a4803f93df0187372636fac68ceb72d",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "presupuesto"
+            ],
+            "path": "frontend/src/components/finanzas/FinanzasDecisionPago.test.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "26682059d5060c929d6e59783dc0ab211a4803f93df0187372636fac68ceb72d",
+            "size_bytes": 4504,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "563f54ea38bdd2862604576cecc092c2c6943d55ef3d81fa4de8b40330bd9ba9",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "presupuesto"
+            ],
+            "path": "frontend/src/components/finanzas/FinanzasPresupuestos.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "563f54ea38bdd2862604576cecc092c2c6943d55ef3d81fa4de8b40330bd9ba9",
+            "size_bytes": 9208,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "6f693e63f9ed26752a182219d835b3c9faacc43b38a6676465d5b17cf0e068c7",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "presupuesto"
+            ],
+            "path": "frontend/src/components/finanzas/FinanzasTesoreriaCxP.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "6f693e63f9ed26752a182219d835b3c9faacc43b38a6676465d5b17cf0e068c7",
+            "size_bytes": 41330,
+            "symbols": [],
+            "tables_referenced": [
+              "Proveedor_CuentasBancarias"
+            ]
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "4ad8e4b1e6f20bd6ed1f6b38c5ce626323b42c873c83586595ce61151827ab9f",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "bbva",
+              "mpro"
+            ],
+            "matched_terms": [
+              "presupuesto"
+            ],
+            "path": "frontend/src/components/finanzas/FinanzasTesoreriaCxP.test.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "4ad8e4b1e6f20bd6ed1f6b38c5ce626323b42c873c83586595ce61151827ab9f",
+            "size_bytes": 8872,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "a0c08f8cd6f584d740a7900d2c38f18089384d37f175a1f6068e84bc54a040d9",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "presupuesto"
+            ],
+            "path": "frontend/src/components/finanzas/index.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a0c08f8cd6f584d740a7900d2c38f18089384d37f175a1f6068e84bc54a040d9",
+            "size_bytes": 796,
+            "symbols": [],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "844fb3b9b14a77e90f2c536c88ea7aeb723502e8",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 18,
+          "scanned_files": 105,
+          "skipped_sensitive": 40
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-16T03:47:27Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
