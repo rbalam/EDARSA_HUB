@@ -881,6 +881,12 @@ _DEV_CONTEXT_PATH_OWNERSHIP: dict[str, frozenset[str]] = {
         "backend/database/validation/20261210_002_catalogo_ampliado_nestor_enterprise_menu_validation.sql",
         "backend/database/rollback/20261210_002_catalogo_ampliado_nestor_enterprise_menu_rollback.sql",
     }),
+    "FIN_MARGENES": frozenset({
+        "backend/core/scheduler/config.py",
+        "backend/core/scheduler/scheduler_manager.py",
+        "backend/tools/run_soft_insumos_github_owner.py",
+        ".github/workflows/softrestaurant-insumos-catalog-clock.yml",
+    }),
 }
 
 _DEV_SHA256_RE = _g3_re.compile(r"^[0-9a-f]{64}$")
