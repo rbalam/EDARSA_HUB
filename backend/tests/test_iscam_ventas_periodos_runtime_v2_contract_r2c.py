@@ -3,7 +3,7 @@ from pathlib import Path
 
 def _block():
     text = Path('modules/inteligencia_comercial/iscam_routes.py').read_text(encoding='utf-8')
-    return text.split('@iscam_router.get(\"/ventas-periodos\")', 1)[1].split('@iscam_router.get(\"/ventas-periodos/productos\")', 1)[0]
+    return text.split('@iscam_router.get(\"/ventas-periodos\")', 1)[1].split('@iscam_router.get(\"/freshness\")', 1)[0]
 
 
 def test_iscam_ventas_periodos_reuses_exact_executive_contract():
