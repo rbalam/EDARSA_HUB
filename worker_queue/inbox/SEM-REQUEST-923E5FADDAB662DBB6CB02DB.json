@@ -1,0 +1,57 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 4,
+        "paths": [
+          "frontend/src/components/finanzas/FinanzasCuentasPorPagar.jsx",
+          "frontend/src/components/finanzas/FinanzasTesoreriaCxP.jsx",
+          "frontend/src/components/finanzas/FinanzasDecisionPago.jsx",
+          "backend/modules/finanzas/cuentas_por_pagar.py"
+        ],
+        "search_terms": [
+          "xml",
+          "pdf",
+          "documento",
+          "adjuntar",
+          "comprobante",
+          "transferencia",
+          "complemento",
+          "recepcion",
+          "pagos",
+          "uuid",
+          "expediente",
+          "download",
+          "upload"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-923E5FADDAB662DBB6CB02DB",
+  "mode": "READ_ONLY",
+  "objective": "Auditar brecha funcional reportada por usuario: expediente por factura en UI CxP/Tesoreria/Decision de pago. Identificar contratos existentes para visualizar XML PDF, entrada digitalizada, historial de abonos, adjuntar y visualizar comprobante bancario, complementos PPD por pago, estados documental/fiscal y relaciones. Reutilizar componentes y endpoints; no repetir auditorias R3, no modificar archivos ni SQL.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FINANZAS_CXP",
+    "conflict_domains": [
+      "FINANZAS_CXP"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
