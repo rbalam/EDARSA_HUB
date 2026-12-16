@@ -1,0 +1,89 @@
+{
+  "base_sha": "43f79a41814dc02424f1048709616f253aa8dbb0",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-16T02:15:47Z",
+  "execution_base_sha": "43f79a41814dc02424f1048709616f253aa8dbb0",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-4E22DD40C1B32C9285C95C3E",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-16T02:16:27Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "a98da832d290a7783bd8ecb5ccae98dba400626471ca4fe17757099e03820d8c",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "ast",
+              "datetime",
+              "hashlib",
+              "json",
+              "modules.worker_ingress",
+              "pathlib",
+              "pytest",
+              "subprocess",
+              "sys",
+              "tools.mirror_sync",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "file_reservation_conflict",
+              "reservation",
+              "source_sha256"
+            ],
+            "path": "backend/tests/test_worker_aap07_prepared_change_and_reservations.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a98da832d290a7783bd8ecb5ccae98dba400626471ca4fe17757099e03820d8c",
+            "size_bytes": 36800,
+            "symbols": [
+              "_actor_resolver",
+              "_extract_mcp_tool_names",
+              "_init_hermetic_repo",
+              "_resolve",
+              "_sample_change_spec",
+              "_sha256_bytes",
+              "test_aap07a_reservation_blocks_on_agent_guard_claim_and_invalid_inputs",
+              "test_aap07a_reservation_lifecycle_idempotency_conflicts_ttl_and_safe_release",
+              "test_aap07b_prepared_change_lifecycle_integrity_drift_and_release",
+              "test_aap07b_rejects_broken_python_syntax_via_prepublish_parity",
+              "test_prepared_change_lifecycle_capability_end_to_end_via_ingress_and_6_mcp_tools",
+              "test_prepared_packages_and_reservations_are_never_recovered_as_executable_drafts"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "43f79a41814dc02424f1048709616f253aa8dbb0",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 1,
+          "scanned_files": 3,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-16T02:15:47Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
