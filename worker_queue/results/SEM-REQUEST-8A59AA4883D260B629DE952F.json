@@ -1,0 +1,392 @@
+{
+  "base_sha": "65b2f6205c2a9ad03d748433601c31020af8e3b7",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-16T23:05:08Z",
+  "execution_base_sha": "65b2f6205c2a9ad03d748433601c31020af8e3b7",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-8A59AA4883D260B629DE952F",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-16T23:09:41Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "tools",
+            "connections": [],
+            "file_sha256": "92f170b5f63a26483b775148eabad796ab0cc7f8741053e63eb6102ebce728ba",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "hashlib",
+              "os",
+              "pathlib",
+              "re",
+              "stat",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "materialize"
+            ],
+            "path": "tools/mirror_sync/worker_mutation_materializer.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "92f170b5f63a26483b775148eabad796ab0cc7f8741053e63eb6102ebce728ba",
+            "size_bytes": 5616,
+            "symbols": [
+              "_atomic_write",
+              "_sha",
+              "_valid_sha",
+              "apply_mutation",
+              "is_v2_mutation_action",
+              "preview_mutation"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "tools",
+            "connections": [],
+            "file_sha256": "7656ef5d3dd44eff0e868bc27f66c7b221654d26c828389552ebbeb1d3912b19",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "dataclasses",
+              "re",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "materialize"
+            ],
+            "path": "tools/mirror_sync/worker_deliverable_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "7656ef5d3dd44eff0e868bc27f66c7b221654d26c828389552ebbeb1d3912b19",
+            "size_bytes": 12350,
+            "symbols": [
+              "DeliverableEvaluation",
+              "_materialize_leaf",
+              "_normalize_json_path_selector",
+              "_normalize_object_selector",
+              "_normalize_source",
+              "deliverable_payload_present",
+              "evaluate_deliverables",
+              "materialize_deliverables",
+              "normalize_deliverable_specs",
+              "normalize_materialized_deliverables",
+              "normalize_required_deliverables",
+              "resolve_check_source",
+              "resolve_json_path"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "tools",
+            "connections": [],
+            "file_sha256": "916098833a67ca73c2646195a1603d63f5ec72f42612be0dd62b2c1931911dcd",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "asyncio",
+              "datetime",
+              "fcntl",
+              "git_divergence_guard",
+              "hashlib",
+              "hermetic_pytest_plugin",
+              "hmac",
+              "json",
+              "modules.api_connections.repository",
+              "os",
+              "pathlib",
+              "re",
+              "readonly_audit_profiles",
+              "shutil",
+              "subprocess",
+              "sys",
+              "tempfile",
+              "time",
+              "tools.mirror_sync.hermetic_pytest_plugin",
+              "tools.mirror_sync.readonly_audit_profiles",
+              "tools.mirror_sync.worker_deliverable_contract",
+              "tools.mirror_sync.worker_lifecycle_recovery",
+              "tools.mirror_sync.worker_mutation_materializer",
+              "typing",
+              "worker_concurrency",
+              "worker_deliverable_contract",
+              "worker_lifecycle_recovery",
+              "worker_mutation_materializer",
+              "worker_scheduling",
+              "worker_slot_runtime"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "changed_files",
+              "changed_paths",
+              "frontend_build_certification",
+              "frontend_build_failed",
+              "frontend_build_required",
+              "materialize",
+              "node_modules",
+              "run_check_process",
+              "target_paths",
+              "yarn"
+            ],
+            "path": "tools/mirror_sync/universal_job_dispatcher.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "916098833a67ca73c2646195a1603d63f5ec72f42612be0dd62b2c1931911dcd",
+            "size_bytes": 176984,
+            "symbols": [
+              "_cleanup_residual_worker_worktree",
+              "_compute_matching_target_dirty_paths",
+              "_effective_readonly_tracked_status",
+              "_load_preferred_job",
+              "_native_decision_contract_required",
+              "_native_decision_from_repository_contract_audit",
+              "_promote_native_decision_from_semantic_extract",
+              "_revalidate_signed_package_hop_for_dispatcher",
+              "_revalidate_sql_migration_authorization",
+              "_select_pending_job",
+              "_semantic_extract_payload",
+              "apply_action",
+              "build_comercial_audit_checks",
+              "changed_files",
+              "claim_one",
+              "create_commit",
+              "dispatch",
+              "ensure_dirs",
+              "evaluate_objective_criteria",
+              "git",
+              "git_changed_paths",
+              "git_is_ancestor",
+              "heartbeat_active_slot",
+              "integrate",
+              "load_backend_runtime_env",
+              "load_envelope",
+              "main",
+              "now",
+              "prepare_worktree",
+              "process_one",
+              "release_agent_guard_claim",
+              "resolve_canonical_python",
+              "resolve_repository_credential_helper",
+              "run",
+              "run_check",
+              "run_check_process",
+              "safe_path",
+              "sha256_file",
+              "summarize_iscam_detail_backfill_output",
+              "summarize_softrestaurant_output",
+              "validate_scope",
+              "verify_expected_hash",
+              "write_json"
+            ],
+            "tables_referenced": [
+              "Comercial_Inteligencia_VentasDetalleProducto",
+              "Comercial_Ventas_Dia_Abiertas_v2",
+              "Sync_Control_Ejecuciones"
+            ]
+          },
+          {
+            "candidate_ownership": "tools",
+            "connections": [],
+            "file_sha256": "5a5efa0392307ab0ac96da37a663fc5c65c3680117519f1b2097e1a4d1af3642",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "dataclasses",
+              "enum",
+              "hashlib",
+              "json",
+              "pathlib",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "materialize"
+            ],
+            "path": "tools/mirror_sync/worker_result_integrity.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "5a5efa0392307ab0ac96da37a663fc5c65c3680117519f1b2097e1a4d1af3642",
+            "size_bytes": 10707,
+            "symbols": [
+              "ResultIdentity",
+              "ResultInspection",
+              "ResultState",
+              "_require_field",
+              "classify_source_consistency",
+              "compare_result_identity",
+              "inspect_result_file",
+              "is_terminal_result_path",
+              "is_terminal_status",
+              "result_identity_from_bytes",
+              "validate_terminal_result_file",
+              "validate_terminal_result_payload"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "7b5e363a855f53ae604e438d56e00b08999eea31d6a64feb804821856bca2e7b",
+            "helpers": [],
+            "imports": [
+              "importlib.util",
+              "os",
+              "pathlib",
+              "sys",
+              "types"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "frontend_toolchain",
+              "node_modules",
+              "run_check_process",
+              "yarn"
+            ],
+            "path": "backend/tests/test_universal_job_dispatcher_python_runtime.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "7b5e363a855f53ae604e438d56e00b08999eea31d6a64feb804821856bca2e7b",
+            "size_bytes": 12188,
+            "symbols": [
+              "FakePopen",
+              "__init__",
+              "install_fake_check_process",
+              "kill",
+              "load_dispatcher",
+              "test_all_internal_python_subprocesses_are_canonical",
+              "test_backend_runtime_env_does_not_override_process_env",
+              "test_dispatcher_falls_back_to_sys_executable",
+              "test_dispatcher_prefers_executable_repo_python",
+              "test_dispatcher_prefers_runtime_virtualenv",
+              "test_frontend_build_reuses_canonical_frontend_toolchain",
+              "test_integrate_push_uses_only_repository_local_credential_helper",
+              "test_py_compile_uses_canonical_python",
+              "test_pytest_loads_missing_backend_runtime_env",
+              "test_pytest_uses_canonical_python",
+              "wait",
+              "wrapped_run_check_process"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "c8dfce0c7120bf7f06c99178cb2c670378261835c081e18667bf2634d3ab3334",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "frontend_build_certification",
+              "frontend_build_required"
+            ],
+            "path": "backend/tests/test_worker_frontend_build_certification_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "c8dfce0c7120bf7f06c99178cb2c670378261835c081e18667bf2634d3ab3334",
+            "size_bytes": 1917,
+            "symbols": [
+              "_read",
+              "test_bridge_accepts_frontend_build_certification_without_actions_required_branch",
+              "test_bridge_restricts_frontend_build_certification_checks",
+              "test_dispatcher_runs_frontend_build_certification_without_product_actions",
+              "test_git_guard_does_not_require_writer_lock_for_frontend_build_certification"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "063a7682d64676eb512923763b87ed076efccd5ab431888a66c57b945b988e24",
+            "helpers": [],
+            "imports": [
+              "importlib.util",
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "frontend_build_evidence"
+            ],
+            "path": "backend/tests/test_worker_frontend_build_failure_evidence.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "063a7682d64676eb512923763b87ed076efccd5ab431888a66c57b945b988e24",
+            "size_bytes": 1580,
+            "symbols": [
+              "_load",
+              "test_frontend_build_failure_evidence_is_published_and_redacted"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "42a42126821814cf0e9bf06ed981a7ea8baa37696f02274ffd2b53aa4695ab8e",
+            "helpers": [],
+            "imports": [
+              "importlib.util",
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "frontend_build_certification"
+            ],
+            "path": "backend/tests/test_worker_frontend_build_result_publisher_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "42a42126821814cf0e9bf06ed981a7ea8baa37696f02274ffd2b53aa4695ab8e",
+            "size_bytes": 1892,
+            "symbols": [
+              "_publisher_module",
+              "test_frontend_build_certified_result_publishes_certified_frontend_build",
+              "test_frontend_build_certified_result_requires_no_file_changes"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "ab96b5909490374806317697f815f5083c161bb6",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 8,
+          "scanned_files": 10,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-16T23:05:07Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
