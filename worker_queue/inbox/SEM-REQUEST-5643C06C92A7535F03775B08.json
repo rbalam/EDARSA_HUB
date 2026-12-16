@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/modules/comercial_analytics/repository_tickets.py",
+          "backend/modules/costos_margenes/repository.py",
+          "backend/modules/costos_margenes/costeo_receta.py",
+          "frontend/src/portal-inteligencia/pages/VentasFamiliaPage.jsx"
+        ],
+        "search_terms": [
+          "margen",
+          "costo_historico",
+          "costo_unitario",
+          "rentabilidad",
+          "ticket_promedio",
+          "cobertura",
+          "fecha_operacion"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-5643C06C92A7535F03775B08",
+  "mode": "READ_ONLY",
+  "objective": "Identificar contrato existente de rentabilidad por ticket, producto y familia, reutilizando repositorios de costos y ventas; verificar costo historico, margen, denominadores y cobertura, sin modificar archivos ni interferir con proyecciones.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
