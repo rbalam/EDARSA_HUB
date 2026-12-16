@@ -1,0 +1,45 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "tools/mirror_sync/worker_cross_domain_handoff.py"
+        ],
+        "search_terms": [
+          "_build_dispatch_job_for_handoff",
+          "dispatch_request_key",
+          "update_pending_handoff",
+          "evaluate_handoff_semantic_satisfaction"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-438D12277D4A42BC8F6D3D99",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-INTEGRATIONSTO-WORKERCONTROLP-02F0F83952CBAEE0 INTEGRATIONS_TOAST->WORKER_CONTROL_PLANE] WK Worker 13.0 / WORKER_CONTROL_PLANE: incidente específico de continuidad Toast. En HO-INTEGRATIONSTO-SECRBAC-846D67CA1C3B8F57 se aceptó actualización con resultado SEM-REQUEST-CD7C5F8D9F77EE13B315860D y semantic_assessment parcial (2 criterios met, 2 unmet); lectura posterior conservó job pero restauró evaluación genérica sin met_criteria. Reconciliar persistencia y validación de assessment basado en evidencia terminal, sin aceptar afirmaciones no demostradas. Además verificar si sigue vigente el defecto histórico de _build_dispatch_job_for_handoff con clave fija handoff-ID tras reasignación autorizada: 409 por fingerprint distinto, reapertura breaker; afecta HO-INTEGRATIONSTO-SCHEDULER-CEF0499FF09AAC19, HO-INTEGRATIONSTO-CONEXIONESCOMU-41A5410D6486837F, HO-INTEGRATIONSTO-COMERCIALANALY-0D0DD7923B759809. Distinguir recuperación ya aplicada de defecto vigente; reutilizar auditoría transversal WK-MULTIDOMAIN-BACKLOG-RECOVERY-AUDIT-R1-20261207. Preservar historial, identidad, RBAC, fail-closed, deduplicación y breaker. Si se requiere modificación, preparar plan mínimo con pruebas de replay, revisión autorizada, concurrencia y rechazo de evidencia no demostrada; consentimiento separado. No repetir auditorías ni modificar código, estados históricos, SQL o Producción. Retornar solución verificable al origen.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
