@@ -1,0 +1,2612 @@
+{
+  "schema": "edarsahub.bos-architecture-program.v1",
+  "generated_at_utc": "2026-12-16T02:55:16Z",
+  "branch": "Edarsahub_Desarrollo",
+  "production_touched": false,
+  "continuity": {
+    "reused_handoffs": [
+      "HO-BOSARCHITECTUR-WORKERCONTROLP-B408E916821A5435",
+      "HO-BOSARCHITECTUR-ARQUITECTURA-8C57B93B0C6FC130"
+    ],
+    "certified_source_evidences": [
+      "SEM-REQUEST-EEF08AD2B95AF426550FA47B",
+      "SEM-REQUEST-DC5F3CC6B00FEB60931CB1D4",
+      "SEM-REQUEST-D50B86CA3799B5AEDDDE0E64"
+    ],
+    "not_republished_packages": [
+      "PREP-WORKER_CONTROL-0A253EC9E5BF"
+    ]
+  },
+  "program_progress": {
+    "previous_certified_percent": 33.3,
+    "previous_gates_certified": 3,
+    "new_certified_percent": 77.8,
+    "new_gates_certified": 7,
+    "gates_total": 9,
+    "immediate_target_percent": 77.8,
+    "final_target_percent": 100.0,
+    "gates": [
+      {
+        "gate": "G0",
+        "name": "Continuidad, alcance y gobierno base",
+        "status": "CERTIFIED",
+        "certified": true,
+        "evidence": [
+          "SEM-REQUEST-A8A5175988B8EC066D7926AB"
+        ]
+      },
+      {
+        "gate": "G1",
+        "name": "Enterprise Capability Map y regla REUSE-first",
+        "status": "CERTIFIED",
+        "certified": true,
+        "evidence": [
+          "EDARSAHUB-ENTERPRISE-CAPABILITY-MAP-GATE1-R2-20260914",
+          "docs/BOS/BOS_ENTERPRISE_CAPABILITY_MAP_GATE1_DOSSIER_V1.md"
+        ]
+      },
+      {
+        "gate": "G2",
+        "name": "Contratos navegación frontend, reparación Ingress y perfil SQL G3",
+        "status": "CERTIFIED",
+        "certified": true,
+        "evidence": [
+          "SEM-REQUEST-EEF08AD2B95AF426550FA47B",
+          "SEM-REQUEST-DC5F3CC6B00FEB60931CB1D4",
+          "SEM-REQUEST-D50B86CA3799B5AEDDDE0E64"
+        ]
+      },
+      {
+        "gate": "G3",
+        "name": "Matriz nominal completa de módulos y reconciliación SQL/Frontend",
+        "status": "CERTIFIED",
+        "certified": true,
+        "evidence": [
+          "docs/BOS/architecture/BOS_G3_NOMINAL_MODULE_MATRIX_AND_RECONCILIATION.md",
+          "backend/tests/test_bos_architecture_g3_g8_governance.py"
+        ]
+      },
+      {
+        "gate": "G4",
+        "name": "Orden maestro de terminación por dependencias reales (DAG 8 olas)",
+        "status": "CERTIFIED",
+        "certified": true,
+        "evidence": [
+          "docs/BOS/architecture/BOS_G4_G5_MASTER_ORDER_AND_GOVERNANCE.md",
+          "backend/tests/test_bos_architecture_g3_g8_governance.py"
+        ]
+      },
+      {
+        "gate": "G5",
+        "name": "Gobierno de 3 carriles, simultaneidad y excepciones sobre infraestructura existente",
+        "status": "CERTIFIED",
+        "certified": true,
+        "evidence": [
+          "docs/BOS/architecture/BOS_G4_G5_MASTER_ORDER_AND_GOVERNANCE.md",
+          "backend/tests/test_bos_architecture_g3_g8_governance.py"
+        ]
+      },
+      {
+        "gate": "G6",
+        "name": "Ejecución coordinada transversal y cierre de bloqueos multi-dominio",
+        "status": "IN_PROGRESS",
+        "certified": false,
+        "evidence": [
+          "docs/BOS/architecture/BOS_G6_TRANSVERSAL_COORDINATION_LEDGER.md",
+          "HO-BOSARCHITECTUR-WORKERCONTROLP-B408E916821A5435",
+          "HO-BOSARCHITECTUR-ARQUITECTURA-8C57B93B0C6FC130"
+        ],
+        "blockers": [
+          "Handoffs funcionales pendientes en SEC_RBAC (14), CONEXIONES_COMUNICACIONES (7), SCHEDULER (4), MASTER_DATA (2), WORKER_CONTROL_PLANE (50) y consentimientos PENDING_HUMAN_CONSENT"
+        ]
+      },
+      {
+        "gate": "G7",
+        "name": "Consolidación de criterios integrales de certificación M4 (10 dimensiones)",
+        "status": "CERTIFIED",
+        "certified": true,
+        "evidence": [
+          "docs/BOS/architecture/BOS_G7_G8_M4_CERTIFICATION_AND_PERMANENT_GOVERNANCE.md",
+          "backend/tests/test_bos_architecture_g3_g8_governance.py"
+        ],
+        "notes": "Criterios contractuales M4 consolidados y probados; certificación operativa M4 de módulos empresariales permanece 0/29 y Autonomous Engineering M4 scorecard avanzó de 4/6 (66.7%) a 5/6 P0 (83.3%) tras reconciliar backlog sin ejecutor (16->0) hasta cierre funcional G6."
+      },
+      {
+        "gate": "G8",
+        "name": "Gobierno permanente reutilizando infraestructura existente",
+        "status": "PARTIAL_ESTABLISHED",
+        "certified": false,
+        "evidence": [
+          "docs/BOS/architecture/BOS_G7_G8_M4_CERTIFICATION_AND_PERMANENT_GOVERNANCE.md",
+          "backend/tests/test_bos_architecture_g3_g8_governance.py"
+        ],
+        "blockers": [
+          "Controles codificados y probados; adopción operativa permanente pendiente de cierre G6 (0 handoffs sin ejecutor y verificador runtime multi-proveedor)."
+        ]
+      }
+    ]
+  },
+  "reconciliation": {
+    "sql_source_job_id": "SEM-REQUEST-DC5F3CC6B00FEB60931CB1D4",
+    "sql_database": "EDARSAHUB",
+    "sql_totals": {
+      "module_total": 29,
+      "active_module_total": 29,
+      "menu_total": 69,
+      "active_menu_total": 65,
+      "inactive_menu_total": 4,
+      "orphan_menu_total": 0,
+      "active_modules_without_sql_menus": 8
+    },
+    "frontend_contracts": {
+      "source_job_id": "SEM-REQUEST-D50B86CA3799B5AEDDDE0E64",
+      "navigation_registry_groups": 8,
+      "navigation_registry_module_mappings": 28,
+      "navigation_registry_menu_mappings": 76,
+      "navigation_registry_planned_items": 54,
+      "navigation_registry_legacy_active_ids": 52,
+      "navigation_registry_route_exemptions": [
+        "/cavas-corporativas",
+        "/catalogo-ampliado"
+      ],
+      "enterprise_menu_config_paths_count": 42,
+      "app_js_effective_routes_count": 97,
+      "route_baseline_count": 89,
+      "tab_baseline_signatures_count": 51,
+      "tab_registry_governed_tabs_count": 9
+    },
+    "discrepancies": {
+      "sql_modules_missing_in_registry_module_mappings": [
+        "ARBITROA"
+      ],
+      "registry_module_mappings_missing_in_sql": [],
+      "sql_modules_without_sql_menus": [
+        "ACTIVOS_FIJOS",
+        "CALIDAD",
+        "COMISIONES",
+        "CONTABILIDAD",
+        "HOST_TO_HOST",
+        "INTEGRACIONES",
+        "MARKETING",
+        "PROYECTOS"
+      ],
+      "sql_inactive_menus": [
+        "comandero.comandas",
+        "comandero.cortes",
+        "comandero.cuentas",
+        "comandero.mesas"
+      ],
+      "sql_menus_missing_in_registry_menu_mappings": [
+        "arbitroa.inicio",
+        "cava.corporativas"
+      ],
+      "registry_menu_mappings_missing_in_sql": [
+        "cava.auditoria_ciega",
+        "cava.consumos",
+        "cava.inventario",
+        "coa.dashboard",
+        "comercial.cajas_incidencias",
+        "gobierno.catalogo_ampliado",
+        "sistema.calendario_corporativo",
+        "sistema.sync_historical",
+        "tablajeria.lotes_proveedor"
+      ],
+      "sql_routes_missing_in_app_js": [
+        "/arbitroa",
+        "/comandero/comandas",
+        "/comandero/cortes",
+        "/comandero/cuentas",
+        "/comandero/mesas"
+      ],
+      "sql_active_routes_missing_in_app_js": [
+        "/arbitroa"
+      ],
+      "app_js_routes_added_since_baseline": [
+        "/admin/calendario-corporativo",
+        "/catalogo-ampliado",
+        "/cava-socios/auditoria-ciega",
+        "/cavas-corporativas",
+        "/coa",
+        "/comercial/cajas/incidencias",
+        "/sync-historical",
+        "/tablajeria/lotes-proveedor",
+        "/worker-console"
+      ],
+      "route_baseline_routes_removed_from_app_js": [
+        "/mi-seguridad"
+      ],
+      "duplicate_sql_routes": []
+    },
+    "historical_33_vs_29_explanation": {
+      "sql_canonical_active_modules": 29,
+      "historical_target_modules": 33,
+      "delta_count": 4,
+      "artificial_modules_created": 0,
+      "resolution_policy": "Mantener exactamente los 29 módulos canónicos en dbo.Sistema_Modulos sin crear 4 módulos artificiales; documentar explícitamente las 4 capacidades empresariales construidas fuera de la tabla maestra (2 no registradas aún en SQL: COA y CATALOGO_AMPLIADO; 2 anidadas como submenús SQL pese a operar con backend/portal propio: CAVAS_CORPORATIVAS e INTELIGENCIA_COMERCIAL). Verticales futuros (HOSPITALITY, EDARSAHUB_SERVICES, LOGISTICS, PRIMARY_INDUSTRIES) quedan clasificados como expansión post-V1.0.",
+      "delta_modules": [
+        "COA",
+        "CATALOGO_AMPLIADO",
+        "CAVAS_CORPORATIVAS",
+        "INTELIGENCIA_COMERCIAL"
+      ]
+    }
+  },
+  "maturity_summary_sql_29": {
+    "M3": 10,
+    "M2": 6,
+    "M1": 11,
+    "M0": 2
+  },
+  "canonical_modules_sql_29": [
+    {
+      "module_id": 1,
+      "module_code": "DIRECCION",
+      "module_name": "Dirección / Tablero Ejecutivo",
+      "catalog_status": "CATALOGADO_SQL",
+      "sql_active": true,
+      "display_order": 1,
+      "owner_domain": "BOS_EXECUTIVE",
+      "navigation_group": "direccion-inteligencia",
+      "in_module_mappings": true,
+      "sql_menu_count": 1,
+      "sql_active_menu_count": 1,
+      "sql_inactive_menu_count": 0,
+      "menus": [
+        {
+          "menu_id": 24,
+          "menu_code": "direccion.tablero",
+          "menu_name": "Tablero Ejecutivo",
+          "route": "/tablero-ejecutivo",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        }
+      ],
+      "tabs_governed": [],
+      "dependencies": [
+        "SISTEMA",
+        "CATALOGOS",
+        "COMERCIAL",
+        "FINANZAS",
+        "INVENTARIOS"
+      ],
+      "completion_wave": 7,
+      "maturity": "M3",
+      "terminal_evidence": [
+        "BOS-V1-GATE-E-E3D-STALE-SECURITY-FIX-R1-20261028 (commit cecb42b1)",
+        "edarsahub-iscam-executive-parity-r3-carlos-20260905t015800z (CERTIFIED)",
+        "9 backend tests (bos_direction_*, tablero_ejecutivo)"
+      ],
+      "blockers": [
+        "HO-BOSCERTIFICATI-BOSEXECUTIVE-2629C03EDE04098F (BLK-04 remediación pendiente)",
+        "Ruta huérfana legacy /admin/dashboard-ejecutivo pendiente decisión de retiro o enlace"
+      ],
+      "next_action": "Cerrar BLK-04 y ejecutar prueba funcional E2E + rendimiento M4 sobre /tablero-ejecutivo",
+      "pending_certification_criteria": [
+        "E2E funcional multiunidad",
+        "Rendimiento P95 bajo carga",
+        "Evidencia UX operativa M4"
+      ]
+    },
+    {
+      "module_id": 2,
+      "module_code": "COMERCIAL",
+      "module_name": "Comercial / Ventas",
+      "catalog_status": "CATALOGADO_SQL",
+      "sql_active": true,
+      "display_order": 2,
+      "owner_domain": "COMERCIAL_ANALYTICS",
+      "navigation_group": "comercial-clientes",
+      "in_module_mappings": true,
+      "sql_menu_count": 9,
+      "sql_active_menu_count": 9,
+      "sql_inactive_menu_count": 0,
+      "menus": [
+        {
+          "menu_id": 25,
+          "menu_code": "comercial.dashboard",
+          "menu_name": "Dashboard Comercial",
+          "route": "/comercial",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 26,
+          "menu_code": "comercial.clientes",
+          "menu_name": "Clientes",
+          "route": "/comercial/clientes",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 27,
+          "menu_code": "comercial.cotizaciones",
+          "menu_name": "Cotizaciones",
+          "route": "/crm/cotizaciones",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 28,
+          "menu_code": "comercial.pedidos",
+          "menu_name": "Pedidos",
+          "route": "/crm/pedidos",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 29,
+          "menu_code": "comercial.remisiones",
+          "menu_name": "Remisiones",
+          "route": "/crm/remisiones",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 30,
+          "menu_code": "comercial.costos",
+          "menu_name": "Costos y Márgenes",
+          "route": "/comercial/costos-margenes",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 76,
+          "menu_code": "comercial.catalogo_enriquecido",
+          "menu_name": "Catálogo Enriquecido",
+          "route": "/comercial/catalogo-enriquecido",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 79,
+          "menu_code": "comercial.pricing_ia",
+          "menu_name": "Pricing IA",
+          "route": "/comercial/pricing-ia",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 88,
+          "menu_code": "comercial.inteligencia",
+          "menu_name": "Inteligencia Comercial",
+          "route": "/inteligencia-comercial",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        }
+      ],
+      "tabs_governed": [],
+      "dependencies": [
+        "SISTEMA",
+        "CATALOGOS",
+        "INTEGRACIONES"
+      ],
+      "completion_wave": 4,
+      "maturity": "M3",
+      "terminal_evidence": [
+        "SEM-REQUEST-D8585CDD83C79A3DD57B36CE-RESUME-1 (commit 43f79a41)",
+        "SEM-REQUEST-135739ADFC3FA4D3DE6FD9B9 (commit 1001984e)",
+        "131 backend tests (comercial, iscam, pricing_ia, costos_margenes)"
+      ],
+      "blockers": [
+        "HO-BOSCERTIFICATI-COMERCIALANALY-F0FE7AD7E28E4C58 (reconciliación pruebas base ISCAM)",
+        "HO-COMERCIALANALY-SCHEDULER-E89368932385675D (calendario dias_mes en sync_comercial_endpoints_job)",
+        "Menú frontend comercial.cajas_incidencias (/comercial/cajas/incidencias) no registrado en SQL"
+      ],
+      "next_action": "Cerrar paquetes FIN_MARGENES Macrolotes A/B/C0 y reconciliar pruebas base ISCAM + calendario",
+      "pending_certification_criteria": [
+        "Cierre P0 stale sync costos/márgenes",
+        "E2E autenticado todos los submenús",
+        "Rendimiento P95"
+      ]
+    },
+    {
+      "module_id": 3,
+      "module_code": "COMANDERO_RESTAURANTERO",
+      "module_name": "Comandero Restaurantero",
+      "catalog_status": "CATALOGADO_SQL",
+      "sql_active": true,
+      "display_order": 3,
+      "owner_domain": "COMERCIAL_POS",
+      "navigation_group": "portales-satelites",
+      "in_module_mappings": true,
+      "sql_menu_count": 5,
+      "sql_active_menu_count": 1,
+      "sql_inactive_menu_count": 4,
+      "menus": [
+        {
+          "menu_id": 65,
+          "menu_code": "comandero.mesas",
+          "menu_name": "Mesas",
+          "route": "/comandero/mesas",
+          "sql_active": false,
+          "in_app_js": false,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 66,
+          "menu_code": "comandero.comandas",
+          "menu_name": "Comandas",
+          "route": "/comandero/comandas",
+          "sql_active": false,
+          "in_app_js": false,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 67,
+          "menu_code": "comandero.cuentas",
+          "menu_name": "Cuentas",
+          "route": "/comandero/cuentas",
+          "sql_active": false,
+          "in_app_js": false,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 68,
+          "menu_code": "comandero.cortes",
+          "menu_name": "Cortes",
+          "route": "/comandero/cortes",
+          "sql_active": false,
+          "in_app_js": false,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 85,
+          "menu_code": "comandero.dashboard",
+          "menu_name": "Comandero",
+          "route": "/comandero",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        }
+      ],
+      "tabs_governed": [],
+      "dependencies": [
+        "SISTEMA",
+        "CATALOGOS",
+        "INTEGRACIONES",
+        "INVENTARIOS"
+      ],
+      "completion_wave": 4,
+      "maturity": "M2",
+      "terminal_evidence": [
+        "SEM-REQUEST-AB028DC21324D637A9B424D9 (commit bbe843e5)",
+        "2 backend tests (pos_comanda_schema_metadata_profile)"
+      ],
+      "blockers": [
+        "4 submenús inactivos en SQL sin rutas montadas en App.js (/comandero/mesas, comandas, cuentas, cortes)",
+        "HO-COMERCIALPOS-ATENCIONOMNICA-E9738FB74704B396 y HO-COMERCIALPOS-RH-8FC01B5FF0C6DC39 pendientes"
+      ],
+      "next_action": "Consolidar ciclo operativo POS en /comandero y resolver contratos transversales con RH y Omnicanal",
+      "pending_certification_criteria": [
+        "Pruebas backend+frontend ciclo completo comanda-cuenta-corte",
+        "RBAC por sucursal",
+        "E2E operativo"
+      ]
+    },
+    {
+      "module_id": 4,
+      "module_code": "COMPRAS",
+      "module_name": "Compras",
+      "catalog_status": "CATALOGADO_SQL",
+      "sql_active": true,
+      "display_order": 4,
+      "owner_domain": "COMPRAS",
+      "navigation_group": "operaciones-abasto",
+      "in_module_mappings": true,
+      "sql_menu_count": 3,
+      "sql_active_menu_count": 3,
+      "sql_inactive_menu_count": 0,
+      "menus": [
+        {
+          "menu_id": 37,
+          "menu_code": "compras.dashboard",
+          "menu_name": "Dashboard Compras",
+          "route": "/compras",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 38,
+          "menu_code": "compras.proveedores",
+          "menu_name": "Proveedores",
+          "route": "/compras/proveedores",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 39,
+          "menu_code": "compras.ordenes",
+          "menu_name": "Órdenes de Compra",
+          "route": "/compras/ordenes",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        }
+      ],
+      "tabs_governed": [
+        "compras.dashboard.operacion-nativa"
+      ],
+      "dependencies": [
+        "SISTEMA",
+        "CATALOGOS",
+        "INTEGRACIONES"
+      ],
+      "completion_wave": 3,
+      "maturity": "M3",
+      "terminal_evidence": [
+        "SEM-REQUEST-B604F18513B0FA3388780F10 (commit c650dc58)",
+        "14 backend tests (compras, operacion nativa, policy rules)"
+      ],
+      "blockers": [
+        "POST /api/compras/productos-para-captura mantiene excepción LIVE temporal diferida hasta poblar detalle sync",
+        "HO-COMPRAS-BOSCERTIFICATI-5A50A3967BAFCA91 y HO-COMPRAS-ARQUITECTURA-3EF73782FC7D370A/C05C359074DF6D4A"
+      ],
+      "next_action": "Implementar sync de detalle de compras para retirar excepción LIVE y cerrar certificación M4",
+      "pending_certification_criteria": [
+        "Migración NO-LIVE de captura productos",
+        "E2E requisición-OC-recepción",
+        "Rendimiento y UX"
+      ]
+    },
+    {
+      "module_id": 5,
+      "module_code": "INVENTARIOS",
+      "module_name": "Inventarios / Operaciones",
+      "catalog_status": "CATALOGADO_SQL",
+      "sql_active": true,
+      "display_order": 5,
+      "owner_domain": "INVENTARIOS_FISICOS",
+      "navigation_group": "operaciones-abasto",
+      "in_module_mappings": true,
+      "sql_menu_count": 2,
+      "sql_active_menu_count": 2,
+      "sql_inactive_menu_count": 0,
+      "menus": [
+        {
+          "menu_id": 40,
+          "menu_code": "inventarios.dashboard",
+          "menu_name": "Operaciones",
+          "route": "/reportes",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 41,
+          "menu_code": "inventarios.existencias",
+          "menu_name": "Existencias",
+          "route": "/inventarios/existencias",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        }
+      ],
+      "tabs_governed": [
+        "operaciones.workflow-detail.pasos"
+      ],
+      "dependencies": [
+        "SISTEMA",
+        "CATALOGOS",
+        "INTEGRACIONES",
+        "COMPRAS"
+      ],
+      "completion_wave": 3,
+      "maturity": "M3",
+      "terminal_evidence": [
+        "SEM-REQUEST-6FE24854F63120709265F24A (commit a254e43e, Captura Móvil M5C L3)",
+        "SEM-REQUEST-BD6BA25D530A13CCF4428CC1 (commit a38ff034, Offline Sync M5C L2)",
+        "SEM-REQUEST-17EB12D2D50DCF7C4F15B791 (commit 13c35ae5, Backend Sesiones M5C L1)",
+        "30 backend tests"
+      ],
+      "blockers": [
+        "Submenú activo inventarios.existencias (/inventarios/existencias) renderiza ComingSoonPage",
+        "HO-INVENTARIOSFIS-SECRBAC-E61B83B9ABB01467 (P0 seguridad Gate 8 Inventarios)",
+        "PREP-INVENTARIOS_FI-2AE75BBA1F2F (L4 certificación hermética pendiente de ejecución)"
+      ],
+      "next_action": "Ejecutar L4 certificación hermética M5C, resolver P0 RBAC Gate 8 y reemplazar ComingSoonPage de existencias",
+      "pending_certification_criteria": [
+        "Reemplazar ComingSoonPage /inventarios/existencias",
+        "Cierre RBAC P0 Gate 8",
+        "E2E + stress M5C"
+      ]
+    },
+    {
+      "module_id": 6,
+      "module_code": "TABLAJERIA",
+      "module_name": "Tablajería / Producción",
+      "catalog_status": "CATALOGADO_SQL",
+      "sql_active": true,
+      "display_order": 6,
+      "owner_domain": "TABLAJERIA",
+      "navigation_group": "operaciones-abasto",
+      "in_module_mappings": true,
+      "sql_menu_count": 4,
+      "sql_active_menu_count": 4,
+      "sql_inactive_menu_count": 0,
+      "menus": [
+        {
+          "menu_id": 42,
+          "menu_code": "tablajeria.dashboard",
+          "menu_name": "Dashboard",
+          "route": "/tablajeria/dashboard",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 43,
+          "menu_code": "tablajeria.ordenes",
+          "menu_name": "Órdenes",
+          "route": "/tablajeria/ordenes",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 44,
+          "menu_code": "tablajeria.captura",
+          "menu_name": "Captura Directa",
+          "route": "/tablajeria/captura-directa",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 45,
+          "menu_code": "tablajeria.plantillas",
+          "menu_name": "Plantillas",
+          "route": "/tablajeria/plantillas",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        }
+      ],
+      "tabs_governed": [],
+      "dependencies": [
+        "SISTEMA",
+        "CATALOGOS",
+        "INVENTARIOS",
+        "COMPRAS"
+      ],
+      "completion_wave": 3,
+      "maturity": "M2",
+      "terminal_evidence": [
+        "TABLAJERIA-G2C-SQL-TYPES-MIGRATION-PACKAGE-R1-20261205 (commit 0e30a100)",
+        "5 backend tests"
+      ],
+      "blockers": [
+        "HO-TABLAJERIA-WORKERCONTROLP-2CE9827664436FDD (P0 transferencia funcional)",
+        "HO-TABLAJERIAINVE-TABLAJERIA-4EBA2E9C489F2BE5 (tablajería inversa pendiente)",
+        "Menú frontend tablajeria.lotes_proveedor (/tablajeria/lotes-proveedor) no registrado en SQL",
+        "Rutas duplicadas legacy /produccion/tablajeria/* vs /tablajeria/*"
+      ],
+      "next_action": "Reconciliar submenú lotes_proveedor en SQL, resolver P0 transferencia funcional y consolidar rutas",
+      "pending_certification_criteria": [
+        "Cierre ciclo órdenes-rendimientos-mermas-costeo",
+        "RBAC completo",
+        "E2E operativo"
+      ]
+    },
+    {
+      "module_id": 7,
+      "module_code": "CAVA_SOCIOS",
+      "module_name": "Cava de Socios",
+      "catalog_status": "CATALOGADO_SQL",
+      "sql_active": true,
+      "display_order": 7,
+      "owner_domain": "CAVA_SOCIOS",
+      "navigation_group": "portales-satelites",
+      "in_module_mappings": true,
+      "sql_menu_count": 3,
+      "sql_active_menu_count": 3,
+      "sql_inactive_menu_count": 0,
+      "menus": [
+        {
+          "menu_id": 46,
+          "menu_code": "cava.dashboard",
+          "menu_name": "Dashboard",
+          "route": "/cava-socios",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 47,
+          "menu_code": "cava.socios",
+          "menu_name": "Socios",
+          "route": "/cava-socios/socios",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 1078,
+          "menu_code": "cava.corporativas",
+          "menu_name": "Cavas Corporativas",
+          "route": "/cavas-corporativas",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": false
+        }
+      ],
+      "tabs_governed": [],
+      "dependencies": [
+        "SISTEMA",
+        "CATALOGOS",
+        "COMERCIAL",
+        "FINANZAS"
+      ],
+      "completion_wave": 4,
+      "maturity": "M3",
+      "terminal_evidence": [
+        "SEM-REQUEST-079CD921E1B1DEB93EFE6577 (commit b6cee6a3)",
+        "30 backend tests (cava_socios, cavas_corporativas)"
+      ],
+      "blockers": [
+        "Menú SQL activo cava.corporativas (/cavas-corporativas) ausente en enterpriseNavigationRegistry.json.menuMappings",
+        "3 menús frontend (cava.auditoria_ciega, cava.consumos, cava.inventario) no registrados en SQL",
+        "HO-CAVASCORPORATI-BOSCERTIFICATI-7C31914DAF035AAA pendiente"
+      ],
+      "next_action": "Reconciliar menús SQL/Registry de Cava Socios y Cavas Corporativas y ejecutar cierre M4",
+      "pending_certification_criteria": [
+        "Paridad SQL/Registry menús",
+        "E2E custodia-consumos-auditoría ciega",
+        "Rendimiento y UX"
+      ]
+    },
+    {
+      "module_id": 8,
+      "module_code": "FINANZAS",
+      "module_name": "Finanzas",
+      "catalog_status": "CATALOGADO_SQL",
+      "sql_active": true,
+      "display_order": 8,
+      "owner_domain": "FINANZAS_CXP",
+      "navigation_group": "finanzas-rentabilidad",
+      "in_module_mappings": true,
+      "sql_menu_count": 2,
+      "sql_active_menu_count": 2,
+      "sql_inactive_menu_count": 0,
+      "menus": [
+        {
+          "menu_id": 48,
+          "menu_code": "finanzas.dashboard",
+          "menu_name": "Dashboard Finanzas",
+          "route": "/finanzas",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 86,
+          "menu_code": "finanzas.super_caja",
+          "menu_name": "Super Caja",
+          "route": "/super-caja",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        }
+      ],
+      "tabs_governed": [
+        "finanzas.tesoreria-cxp.subtabs"
+      ],
+      "dependencies": [
+        "SISTEMA",
+        "CATALOGOS",
+        "COMPRAS",
+        "COMERCIAL",
+        "INTEGRACIONES"
+      ],
+      "completion_wave": 5,
+      "maturity": "M3",
+      "terminal_evidence": [
+        "SEM-REQUEST-58FF229E5F977A70C171BBFD (commit c89b7e5e)",
+        "Slice 2.5 CxP (migración 034 + 17/17 tests contrato en CURRENT.md)",
+        "36 backend tests (finanzas, cxp, tesoreria, cajas)"
+      ],
+      "blockers": [
+        "CxP Slice 3 bloqueado en espera de decisión humana de aprovisionamiento de roles contextuales (0/5 unidades con GERENCIA/DIRECCION)",
+        "HO-FINANZASCXP-PORTALPROVEEDO-C05E9E1C3AFA40ED y HO-FINANZASCXP-WORKERRUNTIMEC-32CC33F85694C64E pendientes"
+      ],
+      "next_action": "Aprobar aprovisionamiento contextual de roles CxP Slice 3 y completar expediente documental 360 con Portal Proveedores",
+      "pending_certification_criteria": [
+        "Aprovisionamiento RBAC contextual 5/5 unidades",
+        "E2E decisión de pago y Super Caja",
+        "Rendimiento P95"
+      ]
+    },
+    {
+      "module_id": 9,
+      "module_code": "HOST_TO_HOST",
+      "module_name": "Host to Host Bancario",
+      "catalog_status": "CATALOGADO_SQL",
+      "sql_active": true,
+      "display_order": 9,
+      "owner_domain": "FINANZAS_CXP",
+      "navigation_group": "finanzas-rentabilidad",
+      "in_module_mappings": true,
+      "sql_menu_count": 0,
+      "sql_active_menu_count": 0,
+      "sql_inactive_menu_count": 0,
+      "menus": [],
+      "tabs_governed": [],
+      "dependencies": [
+        "SISTEMA",
+        "INTEGRACIONES",
+        "FINANZAS"
+      ],
+      "completion_wave": 5,
+      "maturity": "M1",
+      "terminal_evidence": [
+        "docs/BOS/UNIVERSAL_BANKING_GATE1_CANONICAL_MINIMAL_DOMAIN_DESIGN.md (Gate 1 diseño)",
+        "8 auditorías READ_ONLY bancarias"
+      ],
+      "blockers": [
+        "0 menús SQL registrados y 0 rutas funcionales en App.js (comingSoon)",
+        "Sin conectores productivos certificados BBVA/Banorte ni pruebas E2E"
+      ],
+      "next_action": "Completar Gate 2-4 de Universal Banking Connector (adaptadores BBVA/Banorte) tras cierre de Finanzas CxP",
+      "pending_certification_criteria": [
+        "Diseño DDL + Backend adaptadores bancarios",
+        "Menús SQL + UI",
+        "Seguridad/RBAC + E2E sandbox"
+      ]
+    },
+    {
+      "module_id": 10,
+      "module_code": "EDARSA_GO",
+      "module_name": "EDARSA GO / Cobros",
+      "catalog_status": "CATALOGADO_SQL",
+      "sql_active": true,
+      "display_order": 10,
+      "owner_domain": "COMERCIAL_POS",
+      "navigation_group": "portales-satelites",
+      "in_module_mappings": true,
+      "sql_menu_count": 2,
+      "sql_active_menu_count": 2,
+      "sql_inactive_menu_count": 0,
+      "menus": [
+        {
+          "menu_id": 72,
+          "menu_code": "edarsa_go.cobros",
+          "menu_name": "EDARSA GO",
+          "route": "/edarsa-go",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 73,
+          "menu_code": "edarsa_go.links",
+          "menu_name": "Links de Pago",
+          "route": "/edarsa-go/links",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        }
+      ],
+      "tabs_governed": [],
+      "dependencies": [
+        "SISTEMA",
+        "FINANZAS",
+        "INTEGRACIONES",
+        "COMERCIAL"
+      ],
+      "completion_wave": 8,
+      "maturity": "M1",
+      "terminal_evidence": [
+        "2 menús activos registrados en SQL (/edarsa-go, /edarsa-go/links)",
+        "1 auditoría READ_ONLY"
+      ],
+      "blockers": [
+        "Ambas rutas /edarsa-go y /edarsa-go/links renderizan ComingSoonPage en App.js",
+        "0 backend tests de dominio EDARSA GO / links de pago"
+      ],
+      "next_action": "Definir alcance V1.1/Ola 8 de cobros y links de pago reutilizando adaptador NetPay",
+      "pending_certification_criteria": [
+        "Implementación backend/SQL",
+        "Reemplazo ComingSoonPage",
+        "RBAC + seguridad PCI/tokens + E2E"
+      ]
+    },
+    {
+      "module_id": 11,
+      "module_code": "CONTABILIDAD",
+      "module_name": "Contabilidad",
+      "catalog_status": "CATALOGADO_SQL",
+      "sql_active": true,
+      "display_order": 11,
+      "owner_domain": "FINANZAS_CXP",
+      "navigation_group": "finanzas-rentabilidad",
+      "in_module_mappings": true,
+      "sql_menu_count": 0,
+      "sql_active_menu_count": 0,
+      "sql_inactive_menu_count": 0,
+      "menus": [],
+      "tabs_governed": [],
+      "dependencies": [
+        "SISTEMA",
+        "CATALOGOS",
+        "FINANZAS",
+        "COMPRAS",
+        "COMERCIAL"
+      ],
+      "completion_wave": 5,
+      "maturity": "M0",
+      "terminal_evidence": [
+        "Registro nominal en dbo.Sistema_Modulos (module_id=11, activo) y moduleMappings (comingSoon)"
+      ],
+      "blockers": [
+        "0 menús SQL, 0 rutas App.js, 0 módulo backend dedicado, 0 tests"
+      ],
+      "next_action": "Iniciar Gate 1 de dominio Contabilidad (pólizas, catálogo cuentas, cierres) una vez estabilizada Tesorería/Finanzas",
+      "pending_certification_criteria": [
+        "Arquitectura + DDL + Backend + Frontend + RBAC + E2E completo"
+      ]
+    },
+    {
+      "module_id": 12,
+      "module_code": "RH",
+      "module_name": "Recursos Humanos",
+      "catalog_status": "CATALOGADO_SQL",
+      "sql_active": true,
+      "display_order": 12,
+      "owner_domain": "RH",
+      "navigation_group": "personas-organizacion",
+      "in_module_mappings": true,
+      "sql_menu_count": 2,
+      "sql_active_menu_count": 2,
+      "sql_inactive_menu_count": 0,
+      "menus": [
+        {
+          "menu_id": 49,
+          "menu_code": "rh.dashboard",
+          "menu_name": "Recursos Humanos",
+          "route": "/recursos-humanos",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 50,
+          "menu_code": "rh.importador",
+          "menu_name": "Importador RH",
+          "route": "/importador-rh",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        }
+      ],
+      "tabs_governed": [],
+      "dependencies": [
+        "SISTEMA",
+        "CATALOGOS",
+        "FINANZAS"
+      ],
+      "completion_wave": 6,
+      "maturity": "M3",
+      "terminal_evidence": [
+        "SEM-REQUEST-C9D022680893C498F2BE5C57 (commit 590ddafb)",
+        "25 backend tests (rh, nomina, integridad, asistencia, custodia)"
+      ],
+      "blockers": [
+        "HO-RH-WORKERCONTROLP-56B815BE3C0C7824 (P1 asistencia G3A)",
+        "HO-RHGLOBALHCM-WORKERCONTROLP-173B9B9E9F7020F5 (perfil RH_PAYROLL_SYNC_PREFLIGHT)",
+        "HO-RRHHCUSTODIA-WORKERCONTROLP-D10329C465C12781 y HO-COMERCIALPOS-RH-8FC01B5FF0C6DC39"
+      ],
+      "next_action": "Resolver handoffs de asistencia G3A, perfil sync nómina y contrato horas efectivas con Comercial POS",
+      "pending_certification_criteria": [
+        "Cierre asistencia + nómina sync",
+        "RBAC contextual unidades",
+        "E2E completo + rendimiento"
+      ]
+    },
+    {
+      "module_id": 13,
+      "module_code": "ACTIVOS_FIJOS",
+      "module_name": "Activos Fijos",
+      "catalog_status": "CATALOGADO_SQL",
+      "sql_active": true,
+      "display_order": 13,
+      "owner_domain": "OPERACIONES",
+      "navigation_group": "operaciones-abasto",
+      "in_module_mappings": true,
+      "sql_menu_count": 0,
+      "sql_active_menu_count": 0,
+      "sql_inactive_menu_count": 0,
+      "menus": [],
+      "tabs_governed": [],
+      "dependencies": [
+        "SISTEMA",
+        "CATALOGOS",
+        "COMPRAS",
+        "FINANZAS"
+      ],
+      "completion_wave": 6,
+      "maturity": "M1",
+      "terminal_evidence": [
+        "Módulo backend inicial backend/modules/activos/",
+        "Registro nominal en dbo.Sistema_Modulos (module_id=13) y moduleMappings (comingSoon)"
+      ],
+      "blockers": [
+        "0 menús SQL, 0 rutas App.js, 0 tests automatizados"
+      ],
+      "next_action": "Auditar backend/modules/activos/ y definir contrato Gate 1-2 de inventario de activos y depreciación",
+      "pending_certification_criteria": [
+        "DDL + API + Menús SQL + UI + RBAC + E2E"
+      ]
+    },
+    {
+      "module_id": 14,
+      "module_code": "CRM",
+      "module_name": "CRM / Relaciones",
+      "catalog_status": "CATALOGADO_SQL",
+      "sql_active": true,
+      "display_order": 14,
+      "owner_domain": "CRM",
+      "navigation_group": "comercial-clientes",
+      "in_module_mappings": true,
+      "sql_menu_count": 11,
+      "sql_active_menu_count": 11,
+      "sql_inactive_menu_count": 0,
+      "menus": [
+        {
+          "menu_id": 31,
+          "menu_code": "crm.dashboard",
+          "menu_name": "Dashboard CRM",
+          "route": "/crm/dashboard",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 32,
+          "menu_code": "crm.cuentas",
+          "menu_name": "Cuentas",
+          "route": "/crm/cuentas",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 33,
+          "menu_code": "crm.solicitudes",
+          "menu_name": "Solicitudes Alta",
+          "route": "/crm/solicitudes-alta",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 34,
+          "menu_code": "crm.leads",
+          "menu_name": "Leads",
+          "route": "/crm/leads",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 35,
+          "menu_code": "crm.oportunidades",
+          "menu_name": "Oportunidades",
+          "route": "/crm/oportunidades",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 36,
+          "menu_code": "crm.pipeline",
+          "menu_name": "Pipeline",
+          "route": "/crm/pipeline",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 80,
+          "menu_code": "crm.actividades",
+          "menu_name": "Actividades",
+          "route": "/crm/actividades",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 81,
+          "menu_code": "crm.operaciones",
+          "menu_name": "Operaciones",
+          "route": "/crm/operaciones",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 82,
+          "menu_code": "crm.implementaciones",
+          "menu_name": "Implementaciones",
+          "route": "/crm/implementaciones",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 83,
+          "menu_code": "crm.postventa",
+          "menu_name": "Postventa",
+          "route": "/crm/postventa",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 84,
+          "menu_code": "crm.kpis",
+          "menu_name": "KPIs",
+          "route": "/crm/kpis",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        }
+      ],
+      "tabs_governed": [],
+      "dependencies": [
+        "SISTEMA",
+        "CATALOGOS",
+        "COMERCIAL"
+      ],
+      "completion_wave": 4,
+      "maturity": "M2",
+      "terminal_evidence": [
+        "BOS-AGENTS-IA-TRANSVERSAL-GATE3-CRM-COMERCIAL-R1-20261027 (commit e10fedde)",
+        "11/11 menús activos en SQL y App.js",
+        "CONSENT-CRM-P0-ACTIVIDADES-SECURITY-TESTS-G2-FF1C4E852C2B (APPROVED)"
+      ],
+      "blockers": [
+        "HO-CONEXIONESCOMU-SECRBAC-D02B4660347F582E (P0 seguridad rutas minutas y acuerdos CRM)",
+        "Cobertura baja de pruebas automatizadas (1 test dedicado) pendiente ejecución G2 seguridad actividades"
+      ],
+      "next_action": "Ejecutar consentimiento aprobado CRM-P0-ACTIVIDADES-SECURITY-TESTS-G2 y cerrar P0 RBAC minutas/acuerdos",
+      "pending_certification_criteria": [
+        "Suite seguridad/RBAC CRM completa",
+        "Pruebas E2E pipeline-cuentas-actividades-postventa",
+        "Rendimiento"
+      ]
+    },
+    {
+      "module_id": 15,
+      "module_code": "COMISIONES",
+      "module_name": "Comisiones",
+      "catalog_status": "CATALOGADO_SQL",
+      "sql_active": true,
+      "display_order": 15,
+      "owner_domain": "FINANZAS_CXP",
+      "navigation_group": "finanzas-rentabilidad",
+      "in_module_mappings": true,
+      "sql_menu_count": 0,
+      "sql_active_menu_count": 0,
+      "sql_inactive_menu_count": 0,
+      "menus": [],
+      "tabs_governed": [],
+      "dependencies": [
+        "SISTEMA",
+        "COMERCIAL",
+        "FINANZAS",
+        "RH"
+      ],
+      "completion_wave": 5,
+      "maturity": "M0",
+      "terminal_evidence": [
+        "Registro nominal en dbo.Sistema_Modulos (module_id=15) y moduleMappings (comingSoon)"
+      ],
+      "blockers": [
+        "0 menús SQL, 0 rutas App.js, 0 módulo backend dedicado, 0 tests"
+      ],
+      "next_action": "Diseñar dominio Comisiones (reglas de cálculo + liquidación) reutilizando ventas canónicas y COA",
+      "pending_certification_criteria": [
+        "Arquitectura + DDL + Backend + Frontend + RBAC + E2E completo"
+      ]
+    },
+    {
+      "module_id": 16,
+      "module_code": "PORTAL_PROVEEDORES",
+      "module_name": "Portal de Proveedores",
+      "catalog_status": "CATALOGADO_SQL",
+      "sql_active": true,
+      "display_order": 16,
+      "owner_domain": "PORTAL_PROVEEDORES",
+      "navigation_group": "portales-satelites",
+      "in_module_mappings": true,
+      "sql_menu_count": 2,
+      "sql_active_menu_count": 2,
+      "sql_inactive_menu_count": 0,
+      "menus": [
+        {
+          "menu_id": 69,
+          "menu_code": "portal.proveedores",
+          "menu_name": "Portal Proveedores",
+          "route": "/portal/proveedores",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 87,
+          "menu_code": "portal.proveedores_admin",
+          "menu_name": "Administración Proveedores",
+          "route": "/proveedores",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        }
+      ],
+      "tabs_governed": [],
+      "dependencies": [
+        "SISTEMA",
+        "CATALOGOS",
+        "COMPRAS",
+        "FINANZAS",
+        "INTEGRACIONES"
+      ],
+      "completion_wave": 8,
+      "maturity": "M2",
+      "terminal_evidence": [
+        "SEM-REQUEST-9DA0F37C2225672B46B6399B (commit a35ee1ee)",
+        "2/2 menús SQL activos (/portal/proveedores, /proveedores)"
+      ],
+      "blockers": [
+        "HO-ACCESOWEBPORTA-WORKERCONTROLP-6BC132BE1EDD4BB4 (validación HTTP/DNS/TLS routing externo)",
+        "HO-FINANZASCXP-PORTALPROVEEDO-C05E9E1C3AFA40ED (expediente documental 360)",
+        "Cobertura de pruebas automatizadas dedicada insuficiente"
+      ],
+      "next_action": "Integrar expediente documental 360 con CxP/CFDI y validar acceso web externo + pruebas E2E",
+      "pending_certification_criteria": [
+        "Validación DNS/TLS/auth portal externo",
+        "E2E carga CFDI y pagos",
+        "Seguridad OWASP/RBAC"
+      ]
+    },
+    {
+      "module_id": 17,
+      "module_code": "PORTAL_COMISIONISTAS",
+      "module_name": "Portal de Comisionistas",
+      "catalog_status": "CATALOGADO_SQL",
+      "sql_active": true,
+      "display_order": 17,
+      "owner_domain": "PORTAL_PROVEEDORES",
+      "navigation_group": "portales-satelites",
+      "in_module_mappings": true,
+      "sql_menu_count": 1,
+      "sql_active_menu_count": 1,
+      "sql_inactive_menu_count": 0,
+      "menus": [
+        {
+          "menu_id": 70,
+          "menu_code": "portal.comisionistas",
+          "menu_name": "Portal Comisionistas",
+          "route": "/portal/comisionistas",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        }
+      ],
+      "tabs_governed": [],
+      "dependencies": [
+        "SISTEMA",
+        "COMERCIAL",
+        "COMISIONES",
+        "PORTAL_PROVEEDORES"
+      ],
+      "completion_wave": 8,
+      "maturity": "M1",
+      "terminal_evidence": [
+        "1 menú SQL activo (/portal/comisionistas)"
+      ],
+      "blockers": [
+        "Ruta /portal/comisionistas renderiza ComingSoonPage en App.js",
+        "Depende del módulo COMISIONES (M0) y patrón auth de portales externos"
+      ],
+      "next_action": "Posponer construcción hasta cierre de módulo COMISIONES en Ola 5",
+      "pending_certification_criteria": [
+        "Backend + auth portal externo + reemplazo ComingSoonPage + E2E"
+      ]
+    },
+    {
+      "module_id": 18,
+      "module_code": "PORTAL_CLIENTES",
+      "module_name": "Portal de Clientes",
+      "catalog_status": "CATALOGADO_SQL",
+      "sql_active": true,
+      "display_order": 18,
+      "owner_domain": "CRM",
+      "navigation_group": "portales-satelites",
+      "in_module_mappings": true,
+      "sql_menu_count": 1,
+      "sql_active_menu_count": 1,
+      "sql_inactive_menu_count": 0,
+      "menus": [
+        {
+          "menu_id": 71,
+          "menu_code": "portal.clientes",
+          "menu_name": "Portal Clientes",
+          "route": "/portal/clientes",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        }
+      ],
+      "tabs_governed": [],
+      "dependencies": [
+        "SISTEMA",
+        "COMERCIAL",
+        "CRM",
+        "FINANZAS"
+      ],
+      "completion_wave": 8,
+      "maturity": "M1",
+      "terminal_evidence": [
+        "1 menú SQL activo (/portal/clientes)"
+      ],
+      "blockers": [
+        "Ruta /portal/clientes renderiza ComingSoonPage en App.js",
+        "Sin backend de portal externo de clientes ni pruebas E2E"
+      ],
+      "next_action": "Definir alcance Ola 8 reutilizando autenticación dual probada en Portal Proveedores / Inteligencia",
+      "pending_certification_criteria": [
+        "Backend + auth externa + UI funcional + RBAC + E2E"
+      ]
+    },
+    {
+      "module_id": 19,
+      "module_code": "CHEF_IA",
+      "module_name": "Chef IA / Calidad",
+      "catalog_status": "CATALOGADO_SQL",
+      "sql_active": true,
+      "display_order": 19,
+      "owner_domain": "IA_ASSISTANT",
+      "navigation_group": "finanzas-rentabilidad",
+      "in_module_mappings": true,
+      "sql_menu_count": 1,
+      "sql_active_menu_count": 1,
+      "sql_inactive_menu_count": 0,
+      "menus": [
+        {
+          "menu_id": 74,
+          "menu_code": "chef_ia.calidad",
+          "menu_name": "Chef IA",
+          "route": "/chef-ia",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        }
+      ],
+      "tabs_governed": [],
+      "dependencies": [
+        "SISTEMA",
+        "IA",
+        "INVENTARIOS",
+        "COMERCIAL"
+      ],
+      "completion_wave": 7,
+      "maturity": "M1",
+      "terminal_evidence": [
+        "1 menú SQL activo (/chef-ia)"
+      ],
+      "blockers": [
+        "Ruta /chef-ia renderiza ComingSoonPage en App.js",
+        "0 backend tests de dominio Chef IA"
+      ],
+      "next_action": "Alinear con IA / Agent Harness y Costos/Recetas antes de habilitar interfaz operativa",
+      "pending_certification_criteria": [
+        "Backend gobernado AI Gateway + UI funcional + RBAC + E2E"
+      ]
+    },
+    {
+      "module_id": 20,
+      "module_code": "IA",
+      "module_name": "Inteligencia Artificial",
+      "catalog_status": "CATALOGADO_SQL",
+      "sql_active": true,
+      "display_order": 20,
+      "owner_domain": "IA_ASSISTANT",
+      "navigation_group": "direccion-inteligencia",
+      "in_module_mappings": true,
+      "sql_menu_count": 1,
+      "sql_active_menu_count": 1,
+      "sql_inactive_menu_count": 0,
+      "menus": [
+        {
+          "menu_id": 1077,
+          "menu_code": "ia.assistant",
+          "menu_name": "Asistente IA",
+          "route": "/ia",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        }
+      ],
+      "tabs_governed": [],
+      "dependencies": [
+        "SISTEMA",
+        "CATALOGOS",
+        "COMERCIAL",
+        "FINANZAS"
+      ],
+      "completion_wave": 7,
+      "maturity": "M3",
+      "terminal_evidence": [
+        "SEM-REQUEST-514E8A690671C548BEDE42C1 (commit 9934021e)",
+        "Commit 7e5df55da9 (AI inference authority P1C-P4, FinOps, multi-provider adapters)",
+        "22 backend tests (ia_assistant, agent_harness, jarvis)"
+      ],
+      "blockers": [
+        "autonomous_engineering_governed_provider_agnostic = false en M4 scorecard (falta verificador runtime metrado de proveedor)",
+        "HO-JARVIS-WORKERCONTROLP-D425FD76CD0FCB53 pendiente"
+      ],
+      "next_action": "Integrar verificador canónico de ejecución runtime multi-proveedor y cerrar handoff Jarvis",
+      "pending_certification_criteria": [
+        "Evidencia runtime de failover/FinOps",
+        "E2E /ia con RBAC contextual",
+        "Rendimiento/límites"
+      ]
+    },
+    {
+      "module_id": 21,
+      "module_code": "CALIDAD",
+      "module_name": "Calidad / Auditoría",
+      "catalog_status": "CATALOGADO_SQL",
+      "sql_active": true,
+      "display_order": 21,
+      "owner_domain": "LINE_CHECK",
+      "navigation_group": "control-calidad-gestion",
+      "in_module_mappings": true,
+      "sql_menu_count": 0,
+      "sql_active_menu_count": 0,
+      "sql_inactive_menu_count": 0,
+      "menus": [],
+      "tabs_governed": [],
+      "dependencies": [
+        "SISTEMA",
+        "CATALOGOS",
+        "INVENTARIOS",
+        "RH"
+      ],
+      "completion_wave": 6,
+      "maturity": "M1",
+      "terminal_evidence": [
+        "Router backend/modules/production_quality montado en server.py",
+        "3 backend tests"
+      ],
+      "blockers": [
+        "0 menús SQL registrados y 0 rutas en App.js",
+        "HO-LINECHECK-WORKERCONTROLP-510EFEB9215E3CF2 (ownership production_quality pendiente)"
+      ],
+      "next_action": "Resolver ownership de production_quality y registrar menú/rutas canónicas de Calidad/Line Check",
+      "pending_certification_criteria": [
+        "Menú SQL + UI + RBAC + E2E operativo"
+      ]
+    },
+    {
+      "module_id": 22,
+      "module_code": "PROYECTOS",
+      "module_name": "Proyectos / Tareas",
+      "catalog_status": "CATALOGADO_SQL",
+      "sql_active": true,
+      "display_order": 22,
+      "owner_domain": "PLANEACION_GESTION_TRABAJO",
+      "navigation_group": "control-calidad-gestion",
+      "in_module_mappings": true,
+      "sql_menu_count": 0,
+      "sql_active_menu_count": 0,
+      "sql_inactive_menu_count": 0,
+      "menus": [],
+      "tabs_governed": [],
+      "dependencies": [
+        "SISTEMA",
+        "RH",
+        "CATALOGOS"
+      ],
+      "completion_wave": 6,
+      "maturity": "M1",
+      "terminal_evidence": [
+        "1 backend test + infraestructura transversal Mis Tareas (/mis-tareas bajo SISTEMA)"
+      ],
+      "blockers": [
+        "0 menús SQL bajo PROYECTOS y 0 rutas /proyectos en App.js",
+        "HO-PLANEACIONGEST-WORKERCONTROLP-47AEF2DABC85E4E4 (Gate 3 seguridad pendiente)"
+      ],
+      "next_action": "Cerrar Gate 3 seguridad Planeación y Gestión del Trabajo reutilizando primitivas de tareas/workflows",
+      "pending_certification_criteria": [
+        "Backend dominio + Menú SQL + UI + RBAC + E2E"
+      ]
+    },
+    {
+      "module_id": 23,
+      "module_code": "MARKETING",
+      "module_name": "Marketing",
+      "catalog_status": "CATALOGADO_SQL",
+      "sql_active": true,
+      "display_order": 23,
+      "owner_domain": "MARKETING",
+      "navigation_group": "control-calidad-gestion",
+      "in_module_mappings": true,
+      "sql_menu_count": 0,
+      "sql_active_menu_count": 0,
+      "sql_inactive_menu_count": 0,
+      "menus": [],
+      "tabs_governed": [],
+      "dependencies": [
+        "SISTEMA",
+        "COMERCIAL",
+        "CRM",
+        "IA"
+      ],
+      "completion_wave": 7,
+      "maturity": "M1",
+      "terminal_evidence": [
+        "Contratos arquitectónicos Gates 1-5 en docs/ARCHITECTURE/BOS_MARKETING_INTELLIGENCE_CONTENT_FACTORY_*",
+        "7 auditorías READ_ONLY + 1 test"
+      ],
+      "blockers": [
+        "0 menús SQL, 0 rutas funcionales en App.js (comingSoon), sin implementación operativa integrada"
+      ],
+      "next_action": "Ejecutar implementación controlada Ola 7 reutilizando AI Gateway y CRM una vez estabilizados Ola 4 y IA",
+      "pending_certification_criteria": [
+        "DDL + Backend + Frontend + AI Policy + RBAC + E2E"
+      ]
+    },
+    {
+      "module_id": 24,
+      "module_code": "REPORTES_BI",
+      "module_name": "Reportes BI / Analítica",
+      "catalog_status": "CATALOGADO_SQL",
+      "sql_active": true,
+      "display_order": 24,
+      "owner_domain": "BOS_EXECUTIVE",
+      "navigation_group": "direccion-inteligencia",
+      "in_module_mappings": true,
+      "sql_menu_count": 1,
+      "sql_active_menu_count": 1,
+      "sql_inactive_menu_count": 0,
+      "menus": [
+        {
+          "menu_id": 51,
+          "menu_code": "bi.reportes",
+          "menu_name": "Reportes BI",
+          "route": "/reportes-bi",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        }
+      ],
+      "tabs_governed": [],
+      "dependencies": [
+        "SISTEMA",
+        "CATALOGOS",
+        "COMERCIAL",
+        "FINANZAS",
+        "INVENTARIOS"
+      ],
+      "completion_wave": 7,
+      "maturity": "M2",
+      "terminal_evidence": [
+        "1 menú SQL activo (/reportes-bi -> <ReportesBI />)",
+        "Backend backend/modules/reporteador_bi + 1 test"
+      ],
+      "blockers": [
+        "Cobertura mínima de pruebas automatizadas (1 test) y sin certificación E2E/rendimiento M4"
+      ],
+      "next_action": "Fortalecer contratos NO-LIVE, RBAC multiunidad y suite de pruebas backend/E2E de Reportes BI",
+      "pending_certification_criteria": [
+        "Paridad KPIs canónicos",
+        "RBAC por unidad",
+        "Suite pruebas + rendimiento P95"
+      ]
+    },
+    {
+      "module_id": 25,
+      "module_code": "INTEGRACIONES",
+      "module_name": "Integraciones / Conectores",
+      "catalog_status": "CATALOGADO_SQL",
+      "sql_active": true,
+      "display_order": 25,
+      "owner_domain": "CONEXIONES_COMUNICACIONES",
+      "navigation_group": "plataforma-integraciones",
+      "in_module_mappings": true,
+      "sql_menu_count": 0,
+      "sql_active_menu_count": 0,
+      "sql_inactive_menu_count": 0,
+      "menus": [],
+      "tabs_governed": [
+        "sistema.servidores.api-factory",
+        "sistema.servidores.remote-access"
+      ],
+      "dependencies": [
+        "SISTEMA",
+        "CATALOGOS"
+      ],
+      "completion_wave": 2,
+      "maturity": "M2",
+      "terminal_evidence": [
+        "SEM-REQUEST-36C3F6C0C69896066DBEF5B2 (commit 834c9931)",
+        "76 backend tests (integrations_center, integrations_runtime, toast, api_connections, servidores)",
+        "43 jobs integrados en Desarrollo"
+      ],
+      "blockers": [
+        "0 menús SQL registrados bajo módulo INTEGRACIONES (su UI vive hoy bajo SISTEMA: /servidores, /admin/sync-monitor, /scheduler)",
+        "7 handoffs abiertos en CONEXIONES_COMUNICACIONES (SQL DEV/PROD, SFTP Toast, OAuth M2M, MPro almacenes)",
+        "Handlers reales de re-sync pendientes en Sistema_Sync_Catalogo (solo comercial_ventas_cerradas implementado)"
+      ],
+      "next_action": "Resolver los 7 handoffs de CONEXIONES_COMUNICACIONES, decidir enlace de menú y completar handlers reales de re-sync",
+      "pending_certification_criteria": [
+        "Cierre handoffs P0/M2 Toast/MPro/SQL",
+        "Handlers reales catálogo sync",
+        "E2E conectividad + RBAC"
+      ]
+    },
+    {
+      "module_id": 26,
+      "module_code": "CATALOGOS",
+      "module_name": "Catálogos Maestros",
+      "catalog_status": "CATALOGADO_SQL",
+      "sql_active": true,
+      "display_order": 26,
+      "owner_domain": "MASTER_DATA",
+      "navigation_group": "plataforma-integraciones",
+      "in_module_mappings": true,
+      "sql_menu_count": 1,
+      "sql_active_menu_count": 1,
+      "sql_inactive_menu_count": 0,
+      "menus": [
+        {
+          "menu_id": 52,
+          "menu_code": "catalogos.general",
+          "menu_name": "Catálogos",
+          "route": "/catalogos",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        }
+      ],
+      "tabs_governed": [],
+      "dependencies": [
+        "SISTEMA"
+      ],
+      "completion_wave": 1,
+      "maturity": "M3",
+      "terminal_evidence": [
+        "SEM-REQUEST-6B7C42BF8E693E2FFA88B138 (commit 64680d95)",
+        "24 backend tests (catalogos, master_data, unidades_negocio)",
+        "15 jobs integrados en Desarrollo"
+      ],
+      "blockers": [
+        "HO-BOSCERTIFICATI-MASTERDATA-EA77C456EE986DB1 (desfase catálogo productos SoftRestaurant sin ejecutor asignado)",
+        "HO-COMUNICACIONES-MASTERDATA-F27E474F276A950D (prerrequisito datos maestros CFDI/CxP)",
+        "Cambios locales concurrentes de onboarding en workspace compartida pendientes de cierre en su dominio"
+      ],
+      "next_action": "Asignar y cerrar los 2 handoffs de MASTER_DATA y certificar paridad de catálogos maestros multiunidad",
+      "pending_certification_criteria": [
+        "Reconciliación catálogo productos SoftRestaurant",
+        "E2E CRUD + onboarding con RBAC",
+        "Rendimiento"
+      ]
+    },
+    {
+      "module_id": 27,
+      "module_code": "SISTEMA",
+      "module_name": "Administración Sistema",
+      "catalog_status": "CATALOGADO_SQL",
+      "sql_active": true,
+      "display_order": 27,
+      "owner_domain": "WORKER_CONTROL_PLANE",
+      "navigation_group": "plataforma-integraciones",
+      "in_module_mappings": true,
+      "sql_menu_count": 14,
+      "sql_active_menu_count": 14,
+      "sql_inactive_menu_count": 0,
+      "menus": [
+        {
+          "menu_id": 53,
+          "menu_code": "sistema.control",
+          "menu_name": "Centro de Control",
+          "route": "/centro-control",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 54,
+          "menu_code": "sistema.servidores",
+          "menu_name": "Servidores",
+          "route": "/servidores",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 55,
+          "menu_code": "sistema.scheduler",
+          "menu_name": "Programación",
+          "route": "/scheduler",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 56,
+          "menu_code": "sistema.automatizaciones",
+          "menu_name": "Automatizaciones",
+          "route": "/automatizaciones",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 57,
+          "menu_code": "sistema.asignaciones",
+          "menu_name": "Asignaciones",
+          "route": "/configuracion/asignaciones",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 58,
+          "menu_code": "sistema.sql",
+          "menu_name": "Catálogo SQL",
+          "route": "/catalogo-consultas",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 59,
+          "menu_code": "sistema.explorador",
+          "menu_name": "Explorador BD",
+          "route": "/explorador-bd",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 60,
+          "menu_code": "sistema.alertas",
+          "menu_name": "Alertas",
+          "route": "/alertas",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 61,
+          "menu_code": "sistema.usuarios",
+          "menu_name": "Usuarios",
+          "route": "/usuarios",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 62,
+          "menu_code": "sistema.config",
+          "menu_name": "Config. Operativa",
+          "route": "/admin/configuracion-operativa",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 75,
+          "menu_code": "sistema.tareas",
+          "menu_name": "Mis Tareas",
+          "route": "/mis-tareas",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 77,
+          "menu_code": "sistema.sync_monitor",
+          "menu_name": "Monitor de Sincronización",
+          "route": "/admin/sync-monitor",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 78,
+          "menu_code": "sistema.centro_excepciones",
+          "menu_name": "Centro de Excepciones",
+          "route": "/admin/centro-excepciones",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 1080,
+          "menu_code": "sistema.worker_console",
+          "menu_name": "Universal Worker Console",
+          "route": "/worker-console",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        }
+      ],
+      "tabs_governed": [
+        "sistema.servidores.api-factory",
+        "sistema.servidores.remote-access"
+      ],
+      "dependencies": [],
+      "completion_wave": 1,
+      "maturity": "M3",
+      "terminal_evidence": [
+        "SEM-REQUEST-EEF08AD2B95AF426550FA47B (commit dbe96d4f, Ingress + BOS G3 profile)",
+        "Commit 857f72155e (ML-06 Worker Console & Centro de Control a11y UX)",
+        "Commit 11fa61d355 (ML-00..03 MCP/Ingress/SQL metadata)",
+        "105 backend tests + 74 jobs integrados"
+      ],
+      "blockers": [
+        "14 handoffs abiertos en SEC_RBAC (incluidos 2 P0) y 50 en WORKER_CONTROL_PLANE + 4 en SCHEDULER",
+        "2 menús frontend de SISTEMA (sistema.calendario_corporativo, sistema.sync_historical) ausentes en SQL",
+        "Rutas legacy huérfanas /admin/dba-credential, /auditorias-programadas, /operativo fuera de menú SQL",
+        "m4_non_compensatory_scorecard en 5/6 P0 (83.3%) tras cerrar unassigned_handoffs_zero_backlog (16->0); resta provider_runtime_evidence"
+      ],
+      "next_action": "Cerrar handoffs P0 de SEC_RBAC/SCHEDULER/WORKER_CONTROL_PLANE, reconciliar menús SQL y llevar M4 scorecard a 6/6",
+      "pending_certification_criteria": [
+        "0 handoffs sin ejecutor",
+        "Cierre P0 RBAC",
+        "M4 scorecard 6/6 P0 + E2E completo"
+      ]
+    },
+    {
+      "module_id": 28,
+      "module_code": "POS_GENERICO",
+      "module_name": "Punto de Venta Genérico",
+      "catalog_status": "CATALOGADO_SQL",
+      "sql_active": true,
+      "display_order": 3,
+      "owner_domain": "COMERCIAL_POS",
+      "navigation_group": "portales-satelites",
+      "in_module_mappings": true,
+      "sql_menu_count": 2,
+      "sql_active_menu_count": 2,
+      "sql_inactive_menu_count": 0,
+      "menus": [
+        {
+          "menu_id": 63,
+          "menu_code": "pos.dashboard",
+          "menu_name": "Punto de Venta",
+          "route": "/pos/generico",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        },
+        {
+          "menu_id": 64,
+          "menu_code": "pos.caja",
+          "menu_name": "Caja",
+          "route": "/pos/caja",
+          "sql_active": true,
+          "in_app_js": true,
+          "in_navigation_registry": true
+        }
+      ],
+      "tabs_governed": [],
+      "dependencies": [
+        "SISTEMA",
+        "CATALOGOS",
+        "COMERCIAL",
+        "FINANZAS"
+      ],
+      "completion_wave": 4,
+      "maturity": "M1",
+      "terminal_evidence": [
+        "SEM-REQUEST-9A69A6FECC3B8AE165F69B6B (commit d4c7b7d2)",
+        "2 menús SQL activos (/pos/generico, /pos/caja)"
+      ],
+      "blockers": [
+        "Ambas rutas /pos/generico y /pos/caja renderizan ComingSoonPage en App.js",
+        "0 backend tests dedicados a POS genérico"
+      ],
+      "next_action": "Reemplazar ComingSoonPage conectando al motor POS canónico tras estabilizar Comandero y Super Caja",
+      "pending_certification_criteria": [
+        "Backend + UI operativa + corte caja + RBAC + E2E"
+      ]
+    },
+    {
+      "module_id": 29,
+      "module_code": "ARBITROA",
+      "module_name": "ARBITROA",
+      "catalog_status": "CATALOGADO_SQL",
+      "sql_active": true,
+      "display_order": 28,
+      "owner_domain": "ARQUITECTURA",
+      "navigation_group": "MISSING_IN_REGISTRY",
+      "in_module_mappings": false,
+      "sql_menu_count": 1,
+      "sql_active_menu_count": 1,
+      "sql_inactive_menu_count": 0,
+      "menus": [
+        {
+          "menu_id": 1079,
+          "menu_code": "arbitroa.inicio",
+          "menu_name": "ARBITROA",
+          "route": "/arbitroa",
+          "sql_active": true,
+          "in_app_js": false,
+          "in_navigation_registry": false
+        }
+      ],
+      "tabs_governed": [],
+      "dependencies": [
+        "SISTEMA",
+        "CATALOGOS"
+      ],
+      "completion_wave": 8,
+      "maturity": "M1",
+      "terminal_evidence": [
+        "Migración SQL 20260918_001_arbitroa_a4_foundation ejecutada",
+        "docs/BOS/ARBITROA_BOS_MASTER_ARCHITECTURE_V1.md + A2/A3/A4",
+        "2 backend tests (backend/modules/arbitroa/)"
+      ],
+      "blockers": [
+        "Único módulo SQL activo ausente en enterpriseNavigationRegistry.json (moduleMappings y menuMappings)",
+        "Única ruta SQL activa (/arbitroa, arbitroa.inicio) sin <Route> montada en frontend/src/App.js"
+      ],
+      "next_action": "Registrar ARBITROA en enterpriseNavigationRegistry.json y montar ruta protegida /arbitroa en App.js antes de pruebas funcionales",
+      "pending_certification_criteria": [
+        "Mapeo registry + montaje App.js",
+        "UI funcional + RBAC",
+        "E2E completo"
+      ]
+    }
+  ],
+  "historical_delta_modules_4": [
+    {
+      "delta_index": 1,
+      "module_code": "COA",
+      "module_name": "COA - Operaciones Administrativas",
+      "catalog_status": "NO_CATALOGADO_EN_SQL_SIN_CREAR_ARTIFICIAL",
+      "sql_relation": "No existe fila en dbo.Sistema_Modulos ni dbo.Sistema_ModulosMenus; existe en App.js (/coa), enterpriseNavigationRegistry.json (coa.dashboard) y enterpriseMenuConfig.js (Satélites).",
+      "owner_domain": "FINANZAS_CXP",
+      "routes": [
+        "/coa"
+      ],
+      "tabs_governed": [],
+      "dependencies": [
+        "SISTEMA",
+        "CATALOGOS",
+        "FINANZAS",
+        "RH"
+      ],
+      "completion_wave": 5,
+      "maturity": "M2",
+      "terminal_evidence": [
+        "COA_FISCAL_STATUS_SEED_DEVELOPMENT capability registrada",
+        "Ruta /coa -> <COAHome />"
+      ],
+      "blockers": [
+        "Pendiente decisión de gobierno: registrar en dbo.Sistema_Modulos o consolidar como submenú de FINANZAS"
+      ],
+      "next_action": "Decidir registro SQL canónico (módulo vs submenú de FINANZAS) sin duplicar",
+      "pending_certification_criteria": [
+        "Alineación catálogo SQL",
+        "RBAC contextual",
+        "E2E operativo"
+      ]
+    },
+    {
+      "delta_index": 2,
+      "module_code": "CATALOGO_AMPLIADO",
+      "module_name": "Gobierno Corporativo / Catálogo Ampliado (NESTOR)",
+      "catalog_status": "NO_CATALOGADO_EN_SQL_SIN_CREAR_ARTIFICIAL",
+      "sql_relation": "Migración 20261210_002_catalogo_ampliado_nestor_enterprise_menu.sql preparada pero aún no reflejada en dbo.Sistema_Modulos; ya activo en App.js (/catalogo-ampliado), enterpriseNavigationRegistry.json (gobierno.catalogo_ampliado) y 4 tabs en enterpriseTabRegistry.json.",
+      "owner_domain": "CATALOGO_AMPLIADO_NOTIFICATIONS",
+      "routes": [
+        "/catalogo-ampliado"
+      ],
+      "tabs_governed": [
+        "gobierno.catalogo_ampliado.personas-relaciones",
+        "gobierno.catalogo_ampliado.gestion-documental",
+        "gobierno.catalogo_ampliado.vigencias-cumplimiento",
+        "gobierno.catalogo_ampliado.administracion-empresarial"
+      ],
+      "dependencies": [
+        "SISTEMA",
+        "CATALOGOS",
+        "CONEXIONES_COMUNICACIONES"
+      ],
+      "completion_wave": 1,
+      "maturity": "M3",
+      "terminal_evidence": [
+        "SEM-REQUEST-019FAA51FA64873E73E80552 (commit 7cacbf29, QA E2E NESTOR V1)",
+        "4 tabs registrados en enterpriseTabRegistry.json"
+      ],
+      "blockers": [
+        "HO-CATALOGOAMPLIA-SECRBAC-16F6129003F45191 y HO-CATALOGOAMPLIA-CONEXIONESCOMU-B5F7FC27C0367C68",
+        "Ejecución controlada en DEV de migración menú SQL pendiente de autorización SQL"
+      ],
+      "next_action": "Cerrar handoffs SEC_RBAC y CONEXIONES_COMUNICACIONES y aplicar migración SQL menú autorizada",
+      "pending_certification_criteria": [
+        "Migración SQL menú en DEV",
+        "Verificación visibilidad dbo.Operativo",
+        "Certificación M4"
+      ]
+    },
+    {
+      "delta_index": 3,
+      "module_code": "CAVAS_CORPORATIVAS",
+      "module_name": "Cavas Corporativas",
+      "catalog_status": "ANIDADO_COMO_SUBMENU_EN_SQL_NO_CREAR_ARTIFICIAL",
+      "sql_relation": "Existe como submenú SQL cava.corporativas (menu_id=1078) dentro de CAVA_SOCIOS, aunque posee módulo backend independiente (backend/modules/cavas_corporativas/), ruta independiente /cavas-corporativas (en routeExemptions) y dominio propio CAVAS_CORPORATIVAS.",
+      "owner_domain": "CAVAS_CORPORATIVAS",
+      "routes": [
+        "/cavas-corporativas"
+      ],
+      "tabs_governed": [],
+      "dependencies": [
+        "SISTEMA",
+        "CATALOGOS",
+        "CAVA_SOCIOS",
+        "COMERCIAL"
+      ],
+      "completion_wave": 4,
+      "maturity": "M3",
+      "terminal_evidence": [
+        "backend/modules/cavas_corporativas/ + backend/tests/test_cava_socios_frente3_authenticated_m3.py",
+        "Menú SQL menu_id=1078 activo"
+      ],
+      "blockers": [
+        "Ausente en enterpriseNavigationRegistry.json.menuMappings (cae a heurística)",
+        "HO-CAVASCORPORATI-BOSCERTIFICATI-7C31914DAF035AAA pendiente"
+      ],
+      "next_action": "Agregar mapeo cava.corporativas en enterpriseNavigationRegistry.json (manteniendo pertenencia bajo CAVA_SOCIOS sin inflar catálogo SQL)",
+      "pending_certification_criteria": [
+        "Mapeo en enterpriseNavigationRegistry.json",
+        "Cierre handoff BOS_CERTIFICATION",
+        "E2E M4"
+      ]
+    },
+    {
+      "delta_index": 4,
+      "module_code": "INTELIGENCIA_COMERCIAL",
+      "module_name": "Portal Inteligencia Comercial / ISCAM",
+      "catalog_status": "ANIDADO_COMO_SUBMENU_EN_SQL_NO_CREAR_ARTIFICIAL",
+      "sql_relation": "Existe como submenú SQL comercial.inteligencia (menu_id=88) dentro de COMERCIAL, pero opera como portal externo/dual independiente (/inteligencia-comercial/* -> PortalInteligenciaApp), con módulo RBAC propio (INTELIGENCIA_COMERCIAL, ID 59) y backend dedicado (backend/modules/inteligencia_comercial/).",
+      "owner_domain": "COMERCIAL_ANALYTICS",
+      "routes": [
+        "/inteligencia-comercial/*"
+      ],
+      "tabs_governed": [],
+      "dependencies": [
+        "SISTEMA",
+        "CATALOGOS",
+        "COMERCIAL",
+        "FINANZAS"
+      ],
+      "completion_wave": 7,
+      "maturity": "M3",
+      "terminal_evidence": [
+        "SEM-REQUEST-D8585CDD83C79A3DD57B36CE-RESUME-1 (commit 43f79a41)",
+        "Tests ISCAM paridad ejecutiva y scoping por unidad"
+      ],
+      "blockers": [
+        "HO-BOSCERTIFICATI-COMERCIALANALY-F0FE7AD7E28E4C58",
+        "Subdominio externo pendiente con soporte infraestructura"
+      ],
+      "next_action": "Cerrar reconciliación de pruebas base ISCAM y mantener como subdominio satélite de COMERCIAL sin duplicar fila SQL",
+      "pending_certification_criteria": [
+        "Suite ISCAM 100% PASS",
+        "Validación visual portal externo",
+        "Rendimiento P95"
+      ]
+    }
+  ],
+  "g4_master_completion_order": [
+    {
+      "wave": 1,
+      "name": "Fundamentos SQL, RBAC, Conexiones Base y Catálogos Maestros",
+      "modules": [
+        "SISTEMA",
+        "CATALOGOS"
+      ],
+      "non_sql_tracks": [
+        "CATALOGO_AMPLIADO"
+      ],
+      "parallel_tracks": [
+        {
+          "track": "1A",
+          "domains": [
+            "SEC_RBAC",
+            "WORKER_CONTROL_PLANE"
+          ],
+          "scope": "RBAC fail-closed, identidad SQL, M4 scorecard 6/6, cero handoffs sin ejecutor"
+        },
+        {
+          "track": "1B",
+          "domains": [
+            "MASTER_DATA",
+            "CATALOGO_AMPLIADO_NOTIFICATIONS"
+          ],
+          "scope": "Catálogos maestros, Unidades_Negocio, paridad productos SoftRestaurant y menú SQL Catálogo Ampliado"
+        }
+      ],
+      "entry_criteria": [
+        "overall_converged=true",
+        "production_touched=false"
+      ],
+      "exit_criteria": [
+        "0 handoffs P0 abiertos en SEC_RBAC/MASTER_DATA",
+        "Paridad SQL/Frontend de navegación SISTEMA/CATALOGOS"
+      ]
+    },
+    {
+      "wave": 2,
+      "name": "Navegación Unificada, Scheduler, Sincronizaciones e Integraciones",
+      "modules": [
+        "INTEGRACIONES"
+      ],
+      "non_sql_tracks": [],
+      "parallel_tracks": [
+        {
+          "track": "2A",
+          "domains": [
+            "CONEXIONES_COMUNICACIONES"
+          ],
+          "scope": "Servidores Universales, aislamiento SQL DEV/PROD, SFTP/OAuth M2M Toast, MPro almacenes"
+        },
+        {
+          "track": "2B",
+          "domains": [
+            "SCHEDULER"
+          ],
+          "scope": "Handlers reales en Sistema_Sync_Catalogo, calendario comercial y retiro de menú legacy Layout.js"
+        }
+      ],
+      "entry_criteria": [
+        "Ola 1 RBAC/Catálogos base estable"
+      ],
+      "exit_criteria": [
+        "Conectores críticos saludables",
+        "Re-sync real habilitado",
+        "Menú Enterprise único consolidado"
+      ]
+    },
+    {
+      "wave": 3,
+      "name": "Abasto, Compras, Inventarios, Producción y Costos",
+      "modules": [
+        "COMPRAS",
+        "INVENTARIOS",
+        "TABLAJERIA"
+      ],
+      "non_sql_tracks": [],
+      "parallel_tracks": [
+        {
+          "track": "3A",
+          "domains": [
+            "COMPRAS"
+          ],
+          "scope": "Sync detalle compras para eliminar excepción LIVE temporal + E2E Operación Nativa"
+        },
+        {
+          "track": "3B",
+          "domains": [
+            "INVENTARIOS_FISICOS"
+          ],
+          "scope": "Cierre M5C L4 certificación hermética + reemplazo ComingSoonPage existencias"
+        },
+        {
+          "track": "3C",
+          "domains": [
+            "TABLAJERIA"
+          ],
+          "scope": "Cierre transferencia funcional P0 + consolidación rutas /tablajeria y menú lotes_proveedor"
+        }
+      ],
+      "entry_criteria": [
+        "Ola 1-2 Catálogos, RBAC y Sincronizaciones operativas"
+      ],
+      "exit_criteria": [
+        "Cero endpoints LIVE en operación",
+        "Ciclo Compra->Inventario->Tablajería certificado E2E"
+      ]
+    },
+    {
+      "wave": 4,
+      "name": "Comercial, POS, CRM y Cajas",
+      "modules": [
+        "COMERCIAL",
+        "COMANDERO_RESTAURANTERO",
+        "POS_GENERICO",
+        "CRM",
+        "CAVA_SOCIOS"
+      ],
+      "non_sql_tracks": [
+        "CAVAS_CORPORATIVAS"
+      ],
+      "parallel_tracks": [
+        {
+          "track": "4A",
+          "domains": [
+            "COMERCIAL_ANALYTICS",
+            "FIN_MARGENES"
+          ],
+          "scope": "Macrolotes A/B/C0/C1 costos-márgenes, paridad KPIs ventas_total con IVA, pruebas ISCAM"
+        },
+        {
+          "track": "4B",
+          "domains": [
+            "COMERCIAL_POS"
+          ],
+          "scope": "Consolidación Comandero + Super Caja + POS Genérico"
+        },
+        {
+          "track": "4C",
+          "domains": [
+            "CRM"
+          ],
+          "scope": "Seguridad G2 actividades + cierre P0 minutas/acuerdos + suite E2E"
+        },
+        {
+          "track": "4D",
+          "domains": [
+            "CAVA_SOCIOS",
+            "CAVAS_CORPORATIVAS"
+          ],
+          "scope": "Paridad menús SQL/Registry + certificación E2E custodia/consumos/auditoría ciega"
+        }
+      ],
+      "entry_criteria": [
+        "Ola 1-2 completadas; Ola 3 en ejecución o cerrada para costos/inventarios"
+      ],
+      "exit_criteria": [
+        "KPIs comerciales 100% canónicos backend",
+        "RBAC CRM/POS/Cavas verificado E2E"
+      ]
+    },
+    {
+      "wave": 5,
+      "name": "Finanzas, Tesorería, Bancos, Comisiones y Contabilidad",
+      "modules": [
+        "FINANZAS",
+        "HOST_TO_HOST",
+        "COMISIONES",
+        "CONTABILIDAD"
+      ],
+      "non_sql_tracks": [
+        "COA"
+      ],
+      "parallel_tracks": [
+        {
+          "track": "5A",
+          "domains": [
+            "FINANZAS_CXP"
+          ],
+          "scope": "CxP Slice 3 (tras decisión aprovisionamiento roles contextuales) + expediente 360 + Super Caja"
+        },
+        {
+          "track": "5B",
+          "domains": [
+            "FINANZAS_CXP"
+          ],
+          "scope": "Universal Banking Connector (HOST_TO_HOST BBVA/Banorte), alineación COA"
+        },
+        {
+          "track": "5C",
+          "domains": [
+            "FINANZAS_CXP"
+          ],
+          "scope": "Diseño e implementación gradual de COMISIONES y CONTABILIDAD"
+        }
+      ],
+      "entry_criteria": [
+        "Ola 3 Compras y Ola 4 Comercial/Cajas estables"
+      ],
+      "exit_criteria": [
+        "CxP 5/5 unidades con matriz contextual real",
+        "Trazabilidad financiera sin datos demo"
+      ]
+    },
+    {
+      "wave": 6,
+      "name": "Recursos Humanos, Calidad, Activos y Operación",
+      "modules": [
+        "RH",
+        "CALIDAD",
+        "PROYECTOS",
+        "ACTIVOS_FIJOS"
+      ],
+      "non_sql_tracks": [],
+      "parallel_tracks": [
+        {
+          "track": "6A",
+          "domains": [
+            "RH"
+          ],
+          "scope": "Asistencia G3A, perfil sync nómina, custodia y contrato horas efectivas POS"
+        },
+        {
+          "track": "6B",
+          "domains": [
+            "LINE_CHECK",
+            "PLANEACION_GESTION_TRABAJO",
+            "OPERACIONES"
+          ],
+          "scope": "Habilitación controlada de CALIDAD, PROYECTOS y ACTIVOS_FIJOS"
+        }
+      ],
+      "entry_criteria": [
+        "Ola 1-2 completas; coordinación con Ola 5 para nómina/activos"
+      ],
+      "exit_criteria": [
+        "RH certificado M4",
+        "Módulos operativos con menús SQL y RBAC"
+      ]
+    },
+    {
+      "wave": 7,
+      "name": "Dirección, Inteligencia Comercial, BI, IA y Marketing",
+      "modules": [
+        "DIRECCION",
+        "REPORTES_BI",
+        "IA",
+        "CHEF_IA",
+        "MARKETING"
+      ],
+      "non_sql_tracks": [
+        "INTELIGENCIA_COMERCIAL"
+      ],
+      "parallel_tracks": [
+        {
+          "track": "7A",
+          "domains": [
+            "BOS_EXECUTIVE",
+            "COMERCIAL_ANALYTICS"
+          ],
+          "scope": "Cierre BLK-04 Tablero Ejecutivo, Reportes BI NO-LIVE y Portal Inteligencia Comercial"
+        },
+        {
+          "track": "7B",
+          "domains": [
+            "IA_ASSISTANT",
+            "MARKETING"
+          ],
+          "scope": "Verificador runtime multi-proveedor AI Gateway, Chef IA y Marketing Content Factory"
+        }
+      ],
+      "entry_criteria": [
+        "Olas 3, 4 y 5 con KPIs canónicos estables"
+      ],
+      "exit_criteria": [
+        "Dirección 100% consolidada sin fuentes LIVE",
+        "AI Gateway con evidencia runtime verificada"
+      ]
+    },
+    {
+      "wave": 8,
+      "name": "Portales Externos, ARBITROA y Expansión Vertical",
+      "modules": [
+        "PORTAL_PROVEEDORES",
+        "PORTAL_COMISIONISTAS",
+        "PORTAL_CLIENTES",
+        "EDARSA_GO",
+        "ARBITROA"
+      ],
+      "non_sql_tracks": [
+        "HOSPITALITY",
+        "EDARSAHUB_SERVICES",
+        "LOGISTICS",
+        "PRIMARY_INDUSTRIES"
+      ],
+      "parallel_tracks": [
+        {
+          "track": "8A",
+          "domains": [
+            "PORTAL_PROVEEDORES",
+            "COMUNICACIONES_CFDI"
+          ],
+          "scope": "Portal Proveedores expediente 360 + validación DNS/TLS/auth externa"
+        },
+        {
+          "track": "8B",
+          "domains": [
+            "ARQUITECTURA",
+            "COMERCIAL_POS",
+            "CRM"
+          ],
+          "scope": "Montaje /arbitroa en frontend/registry, EDARSA GO, Portales Comisionistas/Clientes y verticales post-V1.0"
+        }
+      ],
+      "entry_criteria": [
+        "Olas 4, 5 y 7 estables según dominio"
+      ],
+      "exit_criteria": [
+        "Portales externos autenticados y certificados OWASP/E2E",
+        "ARBITROA navegable y verificado"
+      ]
+    }
+  ],
+  "g5_three_lane_governance": {
+    "reused_canonical_infrastructure": [
+      "tools/mirror_sync/worker_scheduling.py",
+      "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "tools/mirror_sync/worker_control_plane.py",
+      "tools/mirror_sync/git_divergence_guard.py",
+      "tools/mirror_sync/gate_chain_publisher.py",
+      "backend/modules/worker_ingress/semantic_capabilities.py",
+      "backend/modules/agent_harness/autonomous_engineering.py",
+      "backend/core/bos_evidence_collector.py"
+    ],
+    "parallel_infrastructure_created": false,
+    "lanes": [
+      {
+        "lane_id": "LANE_1_INFRASTRUCTURE_AND_STABILITY",
+        "name": "Infraestructura y estabilidad",
+        "priority_class": "P0",
+        "capacity_share_pct": 35,
+        "max_concurrent_mutations": 2,
+        "scope": "Convergencia runtime, SQL/RBAC P0, conexiones críticas, Scheduler, seguridad auth/WS, self-healing y guardrails del Worker.",
+        "admission_gate": "Incidentes P0 o bloqueos transversales verificados con evidencia terminal."
+      },
+      {
+        "lane_id": "LANE_2_ENTERPRISE_COMPLETION_AND_CERTIFICATION",
+        "name": "Terminación y certificación empresarial",
+        "priority_class": "HIGH",
+        "capacity_share_pct": 55,
+        "max_concurrent_mutations": 3,
+        "scope": "Avance de módulos existentes M1/M2 -> M3 -> M4 siguiendo las Olas 1-8 de G4, paralelizando dominios con alcance de archivos disjunto.",
+        "admission_gate": "Respetar orden maestro G4, cero solapamiento de rutas (disjoint scope guard) y reutilización de paquetes/handoffs existentes."
+      },
+      {
+        "lane_id": "LANE_3_JUSTIFIED_OPERATIONAL_EXCEPTIONS",
+        "name": "Excepciones operativas justificadas",
+        "priority_class": "NORMAL",
+        "capacity_share_pct": 10,
+        "max_concurrent_mutations": 1,
+        "scope": "Urgencias operativas acotadas fuera de ola (ej. ajuste comercial/fiscal inmediato o piloto autorizado).",
+        "admission_gate": "Requiere justificación de negocio explícita, alcance acotado, TTL definido, plan de reversión y no bloquear Carril 1 ni degradar RBAC/NO-LIVE."
+      }
+    ],
+    "simultaneity_limits": {
+      "max_active_mutation_slots_global": 4,
+      "max_active_writers_per_domain": 1,
+      "disjoint_scope_required": true,
+      "overlap_behavior": "FAIL_CLOSED_GIT_WORKTREE_CONCURRENT_SCOPE_CONFLICT",
+      "production_direct_writes_allowed": false
+    }
+  },
+  "g7_m4_certification_criteria": {
+    "non_compensatory": true,
+    "readonly_audit_never_equals_m4": true,
+    "code_integration_without_functional_validation_never_equals_m4": true,
+    "dimensions": [
+      {
+        "id": "M4-01",
+        "dimension": "Arquitectura",
+        "criteria": "Una sola fuente de verdad, sin duplicidad de lógica/motores/colas, dominio propietario fuera de core.",
+        "canonical_verifier": "backend/modules/agent_harness/autonomous_engineering.py"
+      },
+      {
+        "id": "M4-02",
+        "dimension": "SQL",
+        "criteria": "EDARSAHUB SQL canónico (sin MongoDB operativo), NO-LIVE en tableros/reportes, migraciones + rollback + validation + aislamiento DEV/PROD.",
+        "canonical_verifier": "backend/modules/agent_harness/sql_environment_isolation.py"
+      },
+      {
+        "id": "M4-03",
+        "dimension": "Backend",
+        "criteria": "Contratos deterministas, fail-closed, cálculo KPI en backend (ventas_total con IVA), py_compile y pytest 100% PASS sin xfail/skip artificiosos.",
+        "canonical_verifier": "tools/mirror_sync/universal_job_dispatcher.py"
+      },
+      {
+        "id": "M4-04",
+        "dimension": "Frontend",
+        "criteria": "Registrado en dbo.Sistema_ModulosMenus + enterpriseNavigationRegistry.json + App.js + enterpriseTabRegistry.json (sin ComingSoonPage en rutas activas).",
+        "canonical_verifier": "frontend/src/config/enterpriseNavigationRegistry.js"
+      },
+      {
+        "id": "M4-05",
+        "dimension": "RBAC",
+        "criteria": "RBAC backend autoritativo por usuario/rol/permiso/contexto (empresa/unidad/sucursal), fail-closed, cero fallback SUPERADMIN ni wildcards.",
+        "canonical_verifier": "backend/core/rbac_sql/service.py"
+      },
+      {
+        "id": "M4-06",
+        "dimension": "Integraciones",
+        "criteria": "Adaptadores desacoplados sobre infraestructura compartida, credenciales cifradas/sin secretos en repo, trazabilidad en bitácora y Scheduler canónico.",
+        "canonical_verifier": "backend/core/scheduler/scheduler_manager.py"
+      },
+      {
+        "id": "M4-07",
+        "dimension": "Rendimiento",
+        "criteria": "Validación de carga aislada, latencias dentro de umbral operativo, índices SQL verificados y sin consultas N+1/bloqueos.",
+        "canonical_verifier": "backend/modules/qa_stress/isolated_load_executor.py"
+      },
+      {
+        "id": "M4-08",
+        "dimension": "Pruebas funcionales E2E",
+        "criteria": "Flujos reales positivos y negativos autenticados (backend + UI/API), sin mocks productivos, verificando persistencia y reglas de negocio.",
+        "canonical_verifier": "backend/tests/test_worker_m4_integral_certification.py"
+      },
+      {
+        "id": "M4-09",
+        "dimension": "Experiencia operativa",
+        "criteria": "UX clara en español natural, estados vacíos/error honestos, accesibilidad y operabilidad verificada por usuario/operador.",
+        "canonical_verifier": "backend/modules/agent_harness/autonomous_engineering.py"
+      },
+      {
+        "id": "M4-10",
+        "dimension": "Evidencia terminal",
+        "criteria": "Commit en Edarsahub_Desarrollo publicado (0/0), tests PASS, artefactos limpios, trazabilidad de SHA en evidencia y production_touched=false.",
+        "canonical_verifier": "backend/core/bos_evidence_collector.py"
+      }
+    ]
+  },
+  "g8_permanent_governance": {
+    "reuses_existing_infrastructure_only": true,
+    "controls": [
+      {
+        "id": "GOV-01",
+        "control": "Control de nuevos desarrollos",
+        "mechanism": "Ningún módulo nuevo entra a Desarrollo sin auditoría previa de reutilización (REUSE->CONSOLIDATE->EXTRACT->EXTEND->CREATE), ownership explícito y ficha en bos_architecture_program_manifest.json.",
+        "enforced_by": "backend/modules/worker_ingress/semantic_capabilities.py"
+      },
+      {
+        "id": "GOV-02",
+        "control": "Prevención de duplicidades",
+        "mechanism": "Prohibido crear motores, colas, catálogos, menús, endpoints o handoffs duplicados; detección automática por fingerprint y catálogo único.",
+        "enforced_by": "tools/mirror_sync/worker_cross_domain_handoff.py"
+      },
+      {
+        "id": "GOV-03",
+        "control": "Control de simultaneidad",
+        "mechanism": "Aislamiento por worktree disjunto, 1 writer por dominio, máximo 4 mutaciones concurrentes globales y rechazo fail-closed ante solapamiento de archivos.",
+        "enforced_by": "tools/mirror_sync/git_divergence_guard.py"
+      },
+      {
+        "id": "GOV-04",
+        "control": "Terminación prioritaria",
+        "mechanism": "Prioridad estricta a cerrar módulos M2/M3 existentes hasta M4 sobre las Olas 1-8 antes de abrir iniciativas greenfield.",
+        "enforced_by": "tools/mirror_sync/worker_scheduling.py"
+      },
+      {
+        "id": "GOV-05",
+        "control": "Gestión de deuda técnica",
+        "mechanism": "Toda deuda detectada (menús SQL/Registry desalineados, rutas huérfanas, excepciones LIVE, xfail/legacy) queda inventariada con propietario y ola de retiro.",
+        "enforced_by": "docs/BOS/architecture/bos_architecture_program_manifest.json"
+      },
+      {
+        "id": "GOV-06",
+        "control": "Excepciones justificadas",
+        "mechanism": "Carril 3 acotado al 10% de capacidad con justificación de negocio, TTL explícito, rollback verificado y prohibición de debilitar RBAC/NO-LIVE.",
+        "enforced_by": "tools/mirror_sync/worker_lifecycle_recovery.py"
+      },
+      {
+        "id": "GOV-07",
+        "control": "Prevención de regresiones",
+        "mechanism": "Guardrails obligatorios (validate_repository_artifacts.py, py_compile, pytest hermético, git_diff_check y contract tests de arquitectura).",
+        "enforced_by": "scripts/agent_guardrails/validate_repository_artifacts.py"
+      },
+      {
+        "id": "GOV-08",
+        "control": "Trazabilidad de certificación",
+        "mechanism": "Separación estricta entre programación y certificación; cada Gate y cada módulo vincula job_id terminal, commit SHA en Edarsahub_Desarrollo y production_touched=false.",
+        "enforced_by": "backend/core/bos_evidence_collector.py"
+      }
+    ]
+  }
+}
