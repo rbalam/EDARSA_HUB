@@ -1,0 +1,69 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    tiene_inmediato = inmediato[\"dias\"] > 0\n    tiene_anual = anual[\"dias\"] > 0\n    return {\n        \"modo_periodo\": modo.value,\n        \"etiquetas\": asdict(etiquetas),\n        \"periodos\": {\n            \"actual\": _rango_to_dict(periodos.actual),\n            \"inmediato\": _rango_to_dict(periodos.inmediato),\n            \"anual\": _rango_to_dict(periodos.anual),\n            \"periodo_cerrado\": periodos.periodo_cerrado,\n            \"fecha_corte_datos\": periodos.actual.fin.isoformat(),\n        },\n        \"actual\": actual,\n        \"comparativos\": {\n            \"inmediato\": {\n                **inmediato,\n                \"var_ventas\": calcular_variacion(\n                    actual[\"ventas\"], inmediato[\"ventas\"] if tiene_inmediato else None\n                ),\n                \"var_pax\": calcular_variacion(\n                    actual[\"pax\"], inmediato[\"pax\"] if tiene_inmediato else None\n                ),\n                \"var_cheques\": calcular_variacion(\n                    actual[\"cheques\"], inmediato[\"cheques\"] if tiene_inmediato else None\n                ),\n                \"var_proyeccion\": calcular_variacion(\n                    proyeccion_total,\n                    inmediato[\"ventas\"] if tiene_inmediato else None,\n                ),\n            },\n            \"anual\": {\n                **anual,\n                \"var_ventas\": calcular_variacion(\n                    actual[\"ventas\"], anual[\"ventas\"] if tiene_anual else None\n                ),\n                \"var_pax\": calcular_variacion(\n                    actual[\"pax\"], anual[\"pax\"] if tiene_anual else None\n                ),\n                \"var_cheques\": calcular_variacion(\n                    actual[\"cheques\"], anual[\"cheques\"] if tiene_anual else None\n                ),\n                \"var_proyeccion\": calcular_variacion(\n                    proyeccion_total,\n                    anual[\"ventas\"] if tiene_anual else None,\n                ),\n            },\n        },",
+      "path": "backend/modules/comercial_v2/periodos_routes.py",
+      "replacement": "    tiene_inmediato = inmediato[\"dias\"] > 0\n    tiene_anual = anual[\"dias\"] > 0\n    if modo is not ModoPeriodo.VENTAS_DIA and not periodos.periodo_cerrado:\n        periodos_completos = resolver_periodos_comparables(\n            modo=modo,\n            fecha_inicio=fecha_inicio,\n            fecha_fin=fecha_fin,\n            fecha_corte_datos=fecha_fin,\n        )\n        inmediato_completo = _consultar_agregado(\n            inicio=periodos_completos.inmediato.inicio,\n            fin=periodos_completos.inmediato.fin,\n            unidades=unidades,\n        )\n        anual_completo = _consultar_agregado(\n            inicio=periodos_completos.anual.inicio,\n            fin=periodos_completos.anual.fin,\n            unidades=unidades,\n        )\n        base_proy_inmediato = (\n            inmediato_completo[\"ventas\"] if inmediato_completo[\"dias\"] > 0 else None\n        )\n        base_proy_anual = (\n            anual_completo[\"ventas\"] if anual_completo[\"dias\"] > 0 else None\n        )\n    else:\n        base_proy_inmediato = inmediato[\"ventas\"] if tiene_inmediato else None\n        base_proy_anual = anual[\"ventas\"] if tiene_anual else None\n    return {\n        \"modo_periodo\": modo.value,\n        \"etiquetas\": asdict(etiquetas),\n        \"periodos\": {\n            \"actual\": _rango_to_dict(periodos.actual),\n            \"inmediato\": _rango_to_dict(periodos.inmediato),\n            \"anual\": _rango_to_dict(periodos.anual),\n            \"periodo_cerrado\": periodos.periodo_cerrado,\n            \"fecha_corte_datos\": periodos.actual.fin.isoformat(),\n        },\n        \"actual\": actual,\n        \"comparativos\": {\n            \"inmediato\": {\n                **inmediato,\n                \"ventas_periodo_completo\": base_proy_inmediato,\n                \"var_ventas\": calcular_variacion(\n                    actual[\"ventas\"], inmediato[\"ventas\"] if tiene_inmediato else None\n                ),\n                \"var_pax\": calcular_variacion(\n                    actual[\"pax\"], inmediato[\"pax\"] if tiene_inmediato else None\n                ),\n                \"var_cheques\": calcular_variacion(\n                    actual[\"cheques\"], inmediato[\"cheques\"] if tiene_inmediato else None\n                ),\n                \"var_proyeccion\": calcular_variacion(\n                    proyeccion_total,\n                    base_proy_inmediato,\n                ),\n            },\n            \"anual\": {\n                **anual,\n                \"ventas_periodo_completo\": base_proy_anual,\n                \"var_ventas\": calcular_variacion(\n                    actual[\"ventas\"], anual[\"ventas\"] if tiene_anual else None\n                ),\n                \"var_pax\": calcular_variacion(\n                    actual[\"pax\"], anual[\"pax\"] if tiene_anual else None\n                ),\n                \"var_cheques\": calcular_variacion(\n                    actual[\"cheques\"], anual[\"cheques\"] if tiene_anual else None\n                ),\n                \"var_proyeccion\": calcular_variacion(\n                    proyeccion_total,\n                    base_proy_anual,\n                ),\n            },\n        },",
+      "source_sha256": "c0c2a0eed07f42b4b18a304f152df45324cd5aa772b21fc97227dfa3d6ebb0fe",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_r2_comercial_v2_dashboard_expone_fecha_corte_datos_y_periodo_cerrado():\n    \"\"\"Verifica que /v2/comercial/dashboard expone fecha_corte_datos y periodo_cerrado.\"\"\"\n    from pathlib import Path\n\n    src = (Path(__file__).resolve().parents[1] / \"modules\" / \"comercial_v2\" / \"routes.py\").read_text(encoding=\"utf-8\")\n    assert '\"fecha_corte_datos\": fecha_fin_efectiva_calc.isoformat()' in src\n    assert '\"periodo_cerrado\": len(fechas_pendientes_calc) == 0' in src",
+      "path": "backend/tests/test_comercial_p0_kpi_recovery_and_parity.py",
+      "replacement": "def test_r2_comercial_v2_dashboard_expone_fecha_corte_datos_y_periodo_cerrado():\n    \"\"\"Verifica que /v2/comercial/dashboard expone fecha_corte_datos y periodo_cerrado.\"\"\"\n    from pathlib import Path\n\n    src = (Path(__file__).resolve().parents[1] / \"modules\" / \"comercial_v2\" / \"routes.py\").read_text(encoding=\"utf-8\")\n    assert '\"fecha_corte_datos\": fecha_fin_efectiva_calc.isoformat()' in src\n    assert '\"periodo_cerrado\": len(fechas_pendientes_calc) == 0' in src\n\n\ndef test_r3_var_proyeccion_mes_abierto_compara_contra_meses_completos(monkeypatch):\n    \"\"\"En mes abierto, var_ventas compara a igual corte (1..8) mientras var_proyeccion\n    compara proyeccion mensual completa contra meses comparativos completos (sin inflar +200%).\"\"\"\n    dataset = _fake_daily_dataset()\n    _patch_periodos_queries(monkeypatch, dataset)\n\n    contrato = periodos_routes.construir_contrato_periodo_interno(\n        modo=ModoPeriodo.MENSUAL,\n        fecha_inicio=date(2026, 12, 1),\n        fecha_fin=date(2026, 12, 31),\n        fecha_corte_datos=date(2026, 12, 8),\n        unidades=list(CINCO_UNIDADES),\n    )\n\n    nov_completo = sum(dataset[(u, date(2026, 11, d))][\"ventas\"] for u in CINCO_UNIDADES for d in range(1, 31))\n    dic_2025_completo = sum(dataset[(u, date(2025, 12, d))][\"ventas\"] for u in CINCO_UNIDADES for d in range(1, 32))\n    assert contrato[\"comparativos\"][\"inmediato\"][\"ventas_periodo_completo\"] == pytest.approx(nov_completo, rel=1e-4)\n    assert contrato[\"comparativos\"][\"anual\"][\"ventas_periodo_completo\"] == pytest.approx(dic_2025_completo, rel=1e-4)\n    assert abs(contrato[\"comparativos\"][\"inmediato\"][\"var_proyeccion\"]) < 25.0\n    assert abs(contrato[\"comparativos\"][\"anual\"][\"var_proyeccion\"]) < 25.0",
+      "source_sha256": "9c81dc1d33b83f713057d76f80ace8befe32999ae81f34c1b62deb1b5ba1f627",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-COMERCIAL-PROJECTION-PARITY-RESIDUAL-R3",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/comercial_v2/periodos_routes.py",
+        "backend/tests/test_comercial_p0_kpi_recovery_and_parity.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_comercial_p0_kpi_recovery_and_parity.py",
+        "backend/tests/test_comercial_periodos_agregados.py",
+        "backend/tests/test_comercial_temporal_selection.py",
+        "backend/tests/test_comercial_v2_periodos.py",
+        "backend/tests/test_comercial_v2_ventas_dia_fecha_operativa.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-135739ADFC3FA4D3DE6FD9B9",
+  "mode": "MUTATION",
+  "objective": "Macrolote B+C Residual R3 (continuacion de R2 4ac13b29ff): corregir en backend/modules/comercial_v2/periodos_routes.py el calculo de var_proyeccion en mes abierto para comparar la proyeccion mensual completa contra meses comparativos completos (preservando var_ventas a igual corte), con regresion determinista en test_comercial_p0_kpi_recovery_and_parity.py.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
