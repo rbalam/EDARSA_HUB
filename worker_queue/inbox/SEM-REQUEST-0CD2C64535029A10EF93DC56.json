@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "tools/mirror_sync/worker_cross_domain_handoff.py",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "CROSS_DOMAIN_HANDOFF_REGISTER",
+          "existing_handoff_id",
+          "ASSIGN_COMPATIBLE_CAPABILITY",
+          "HANDOFF_SUCCESSOR_ID_FIELDS_INVALID",
+          "requested_capability",
+          "successor_spec"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-0CD2C64535029A10EF93DC56",
+  "mode": "READ_ONLY",
+  "objective": "Inspeccionar de forma acotada y READ_ONLY el contrato canónico de comunicación entre dominios y asignación de ejecutor compatible: cómo resolver handoffs existentes en QUEUED_IN_TARGET_DOMAIN con UNASSIGNED_NO_EXECUTOR y next_allowed_action=ASSIGN_COMPATIBLE_CAPABILITY; identificar campos exactos requeridos por CROSS_DOMAIN_HANDOFF_REGISTER para asignar/reutilizar un existing_handoff_id sin crear handoff duplicado. Revisar implementación y pruebas existentes. No modificar nada.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
