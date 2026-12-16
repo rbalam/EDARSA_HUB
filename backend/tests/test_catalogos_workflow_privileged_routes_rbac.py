@@ -6,6 +6,90 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+
+def test_catalog_level_contract_is_validated_and_written_to_existing_sql(monkeypatch):
+    """Hermetic SQL contract test: 1..3, update, insert, and invalid 400 without DML."""
+    import json
+    from fastapi import HTTPException
+    from modules.catalogos_workflow_sql import repository as repo_module
+
+    class Cursor:
+        def __init__(self, existing=True, level_row=True):
+            self.existing = existing
+            self.level_row = level_row
+            self.calls = []
+            self.selects = 0
+        def execute(self, sql, params):
+            self.calls.append((sql, params))
+            if sql.lstrip().upper().startswith("SELECT"):
+                self.selects += 1
+        def fetchone(self):
+            return ((12,) if self.existing else None) if self.selects == 1 else ((14,) if self.level_row else None)
+
+    class Conn:
+        def __init__(self, cursor):
+            self._cursor = cursor
+            self.committed = False
+            self.rolled_back = False
+        def __enter__(self):
+            return self
+        def __exit__(self, *_args):
+            return False
+        def cursor(self):
+            return self._cursor
+        def commit(self):
+            self.committed = True
+        def rollback(self):
+            self.rolled_back = True
+
+    for level in (1, 2, 3):
+        cursor = Cursor()
+        conn = Conn(cursor)
+        monkeypatch.setattr(repo_module, "get_sql_connection", lambda: conn)
+        assert repo_module.CatalogosWorkflowSQLRepository().upsert_niveles_catalogo(
+            "BANCOS", {"niveles_aprobacion": level}, {"email": "security@example.invalid"}
+        ) == 1
+        assert conn.committed and not conn.rolled_back
+        writes = [(sql, args) for sql, args in cursor.calls if sql.lstrip().upper().startswith(("UPDATE", "INSERT"))]
+        assert len(writes) == 1
+        assert json.loads(writes[0][1][0])["niveles_aprobacion"] == level
+
+    cursor = Cursor(existing=True, level_row=False)
+    conn = Conn(cursor)
+    monkeypatch.setattr(repo_module, "get_sql_connection", lambda: conn)
+    repo_module.CatalogosWorkflowSQLRepository().upsert_niveles_catalogo(
+        "BANCOS", {"niveles_aprobacion": 2}, {"email": "security@example.invalid"}
+    )
+    assert any(q.lstrip().upper().startswith("INSERT") for q, _ in cursor.calls)
+
+    cursor = Cursor()
+    conn = Conn(cursor)
+    monkeypatch.setattr(repo_module, "get_sql_connection", lambda: conn)
+    with pytest.raises(HTTPException) as error:
+        repo_module.CatalogosWorkflowSQLRepository().upsert_niveles_catalogo(
+            "BANCOS", {"niveles_aprobacion": 4}, {"email": "security@example.invalid"}
+        )
+    assert error.value.status_code == 400
+    assert cursor.calls == []
+
+    cursor = Cursor(existing=False)
+    conn = Conn(cursor)
+    monkeypatch.setattr(repo_module, "get_sql_connection", lambda: conn)
+    with pytest.raises(HTTPException) as error:
+        repo_module.CatalogosWorkflowSQLRepository().upsert_niveles_catalogo(
+            "NOEXISTE", {"niveles_aprobacion": 2}, {"email": "security@example.invalid"}
+        )
+    assert error.value.status_code == 404
+    assert conn.rolled_back and not conn.committed
+
+
+def test_usuarios_approval_level_ui_uses_numeric_contract_and_error_detail():
+    source = (Path(__file__).resolve().parents[2] / "frontend" / "src" / "pages" / "Usuarios.js").read_text(encoding="utf-8")
+    assert 'niveles_aprobacion: nivel' in source
+    assert "No tiene el permiso RBAC_ADMIN" in source
+    assert "await loadCatalogosDisponibles()" in source
+
+
 ROOT = Path(__file__).resolve().parents[1] / "modules"
 ROUTES = {
     "catalogos_workflow_compat/routes.py": (

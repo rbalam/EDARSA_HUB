@@ -431,13 +431,25 @@ const Usuarios = () => {
   };
 
   const handleConfigurarNiveles = async (catalogoId, niveles) => {
+    const nivel = Number(niveles);
+    if (!Number.isInteger(nivel) || nivel < 1 || nivel > 3) {
+      toast.error('Seleccione entre 1 y 3 niveles de aprobación');
+      return;
+    }
     try {
-      await api.put(`/sistema/catalogos/${catalogoId}/niveles`, { niveles_aprobacion: niveles });
-
-      toast.success(`Niveles de aprobación actualizados a ${niveles}`);
-      loadCatalogosDisponibles();
+      await api.put(`/sistema/catalogos/${encodeURIComponent(catalogoId)}/niveles`, {
+        niveles_aprobacion: nivel,
+      });
+      toast.success(`Niveles de aprobación actualizados a ${nivel}`);
+      await loadCatalogosDisponibles();
     } catch (error) {
-      toast.error('Error al configurar niveles');
+      const code = error?.response?.status;
+      const detail = error?.response?.data?.detail;
+      const message = typeof detail === 'string' ? detail : detail?.message;
+      toast.error(code === 403
+        ? 'No tiene el permiso RBAC_ADMIN para configurar niveles'
+        : message || 'No se pudieron guardar los niveles; la configuración anterior se conserva');
+      await loadCatalogosDisponibles();
     }
   };
 
