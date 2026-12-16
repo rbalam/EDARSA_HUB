@@ -1,0 +1,59 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 80,
+        "paths": [
+          "backend/modules/comercial_v2/",
+          "backend/modules/comercial_analytics/",
+          "backend/modules/inteligencia_comercial/",
+          "backend/tests/",
+          "frontend/src/pages/TableroEjecutivo.js"
+        ],
+        "search_terms": [
+          "backtest",
+          "walk_forward",
+          "MAPE",
+          "WAPE",
+          "MASE",
+          "intervalo_confianza",
+          "prediction_interval",
+          "CANIRAC",
+          "canirac",
+          "ocupacion_hotelera",
+          "factores_externos",
+          "explicabilidad",
+          "forecast_bias",
+          "recomendacion"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-6ABED079E52C57E0105CE92A",
+  "mode": "READ_ONLY",
+  "objective": "Frente independiente M5 del mismo Tablero Ejecutivo: localizar contratos existentes de backtesting temporal, intervalos de prediccion, explicabilidad de factores externos CANIRAC ocupacion hotelera, alertas y seguimiento de recomendaciones. No repetir auditorias de extrapolacion R2/R3 ni modificar archivos AGY, no entrenar modelos ni consultar fuentes LIVE. Identificar reutilizacion y brechas verificables para evaluacion fuera de muestra por unidad y dia operativo.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_EXECUTIVE",
+    "conflict_domains": [
+      "BOS_EXECUTIVE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
