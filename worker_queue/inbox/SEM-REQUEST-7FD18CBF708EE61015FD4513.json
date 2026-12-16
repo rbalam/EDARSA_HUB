@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/core/",
+          "backend/modules/backfill_corporativo/"
+        ],
+        "search_terms": [
+          "sync_productos",
+          "sincronizar_productos",
+          "Sync_Productos",
+          "_backfill_productos",
+          "sync_productos_venta"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-7FD18CBF708EE61015FD4513",
+  "mode": "READ_ONLY",
+  "objective": "Auditar exclusivamente productores de Sync_Productos y programación existente, distinguir inserción, actualización y bajas por identidad origen/unidad. Complemento residual de SEM-REQUEST-1B1ECB1C542469D6E93F2DE1 cuya evidencia fue truncada. No ejecutar sincronización ni conexión LIVE.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "MASTER_DATA",
+    "conflict_domains": [
+      "MASTER_DATA"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
