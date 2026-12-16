@@ -96,6 +96,107 @@ def _safe_str(val) -> str:
     return str(val)
 
 
+def get_recetas_insumos_freshness_telemetry(cursor, now_mexico: datetime) -> Dict[str, Any]:
+    """
+    Lee frescura independiente de recetas, insumos, productos y elaborados desde
+    tablas canónicas (Sync_Productos*, Sync_Control_Ejecuciones) usando umbrales
+    configurables por proceso vía variables de entorno. Solo lectura.
+    """
+    import os
+
+    thresholds_hours = {
+        "PRODUCTOS": max(1, int(os.environ.get("COSTOS_STALE_HOURS_PRODUCTOS", "24"))),
+        "INSUMOS_COSTOS": max(1, int(os.environ.get("COSTOS_STALE_HOURS_INSUMOS_COSTOS", "24"))),
+        "RECETAS": max(1, int(os.environ.get("COSTOS_STALE_HOURS_RECETAS", "48"))),
+        "ELABORADOS": max(1, int(os.environ.get("COSTOS_STALE_HOURS_ELABORADOS", "48"))),
+    }
+    table_map = {
+        "PRODUCTOS": "dbo.Sync_Productos",
+        "INSUMOS_COSTOS": "dbo.Sync_Productos_Insumos",
+        "RECETAS": "dbo.Sync_Productos_Recetas",
+        "ELABORADOS": "dbo.Sync_Productos_Elaborados",
+    }
+    entidades: List[Dict[str, Any]] = []
+    for key, table_name in table_map.items():
+        try:
+            cursor.execute(
+                f"""
+                SELECT
+                    MAX(SyncedAtMexico) AS last_sync,
+                    COUNT(*) AS total_rows
+                FROM {table_name}
+                """
+            )
+            row = cursor.fetchone() or {}
+            last_dt = _safe_datetime(row.get("last_sync"))
+            age_hours = None
+            status = "SIN_DATOS"
+            if last_dt is not None:
+                now_cmp = now_mexico.replace(tzinfo=None) if now_mexico.tzinfo else now_mexico
+                last_cmp = last_dt.replace(tzinfo=None) if last_dt.tzinfo else last_dt
+                age_hours = round(max(0.0, (now_cmp - last_cmp).total_seconds() / 3600.0), 2)
+                status = "STALE" if age_hours > thresholds_hours[key] else "FRESH"
+            entidades.append({
+                "entidad": key,
+                "tabla": table_name,
+                "last_sync": last_dt.isoformat() if last_dt else None,
+                "age_hours": age_hours,
+                "threshold_hours": thresholds_hours[key],
+                "total_rows": int(row.get("total_rows") or 0),
+                "status": status,
+            })
+        except Exception as exc:
+            entidades.append({
+                "entidad": key,
+                "tabla": table_name,
+                "last_sync": None,
+                "age_hours": None,
+                "threshold_hours": thresholds_hours[key],
+                "total_rows": 0,
+                "status": "ERROR",
+                "error": str(exc)[:120],
+            })
+
+    recientes_control: List[Dict[str, Any]] = []
+    try:
+        cursor.execute("""
+            SELECT TOP 15
+                SyncRunID,
+                SyncType,
+                CAST(ServerID AS NVARCHAR(36)) AS ServerID,
+                Status,
+                RegistrosProcesados,
+                RegistrosError,
+                ErrorMessage,
+                FinishedAtMexico
+            FROM dbo.Sync_Control_Ejecuciones
+            ORDER BY FinishedAtMexico DESC
+        """)
+        for r in (cursor.fetchall() or []):
+            fin_dt = _safe_datetime(r.get("FinishedAtMexico"))
+            recientes_control.append({
+                "sync_run_id": _safe_str(r.get("SyncRunID")),
+                "sync_type": _safe_str(r.get("SyncType")),
+                "server_id": _norm_server_id(r.get("ServerID")) or None,
+                "status": _safe_str(r.get("Status")),
+                "records": int(r.get("RegistrosProcesados") or 0),
+                "errors": int(r.get("RegistrosError") or 0),
+                "error_message": _safe_str(r.get("ErrorMessage")) or None,
+                "finished_at": fin_dt.isoformat() if fin_dt else None,
+            })
+    except Exception:
+        pass
+
+    any_stale = any(e["status"] in ("STALE", "SIN_DATOS", "ERROR") for e in entidades)
+    return {
+        "source": "dbo.Sync_Control_Ejecuciones+dbo.Sync_Productos*",
+        "any_stale": any_stale,
+        "thresholds_hours": thresholds_hours,
+        "entidades": entidades,
+        "ultimas_ejecuciones_control": recientes_control,
+    }
+
+
 def get_sync_monitor_data() -> Dict[str, Any]:
     """
     Obtiene datos consolidados del monitor de sincronización.
@@ -264,7 +365,9 @@ def get_sync_monitor_data() -> Dict[str, Any]:
         """)
         # cursor as_dict ya retorna dicts
         ultimos_comercial = cursor.fetchall()
-        
+
+        recetas_insumos_freshness = get_recetas_insumos_freshness_telemetry(cursor, now)
+
         conn.close()
         
         # Procesar servidores con estado calculado
@@ -433,6 +536,7 @@ def get_sync_monitor_data() -> Dict[str, Any]:
             "procesos": procesos,
             "errores": errores[:20],
             "ultimos_syncs": ultimos_syncs,
+            "recetas_insumos_freshness": recetas_insumos_freshness,
             "sync_logs_genericos": [
                 {
                     "id": row.get("id"),

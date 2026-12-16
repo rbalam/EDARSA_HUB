@@ -41,13 +41,69 @@ MEXICO_TZ = ZoneInfo("America/Mexico_City")
 # FUNCIONES PÚBLICAS
 # ============================================================================
 
+def _resolver_sync_type_canonico(config: SyncRecetasConfig) -> str:
+    """Determina el SyncType canónico por entidad independiente (sin mezclar estados)."""
+    if config.sync_type_override and str(config.sync_type_override).strip():
+        return str(config.sync_type_override).strip().upper()[:50]
+    activos = []
+    if config.sync_familias:
+        activos.append("FAMILIAS")
+    if config.sync_productos:
+        activos.append("PRODUCTOS")
+    if config.sync_insumos:
+        activos.append("INSUMOS")
+    if config.sync_recetas:
+        activos.append("RECETAS")
+    if config.sync_elaborados:
+        activos.append("ELABORADOS")
+    if getattr(config, "sync_presentaciones", False):
+        activos.append("PRESENTACIONES")
+    if activos == ["INSUMOS"]:
+        return "SYNC_INSUMOS_COSTOS"
+    if activos == ["PRODUCTOS"] or activos == ["FAMILIAS", "PRODUCTOS"]:
+        return "SYNC_PRODUCTOS_PRECIOS"
+    if activos == ["RECETAS"]:
+        return "SYNC_RECETAS_ESTRUCTURA"
+    if activos == ["ELABORADOS"]:
+        return "SYNC_ELABORADOS"
+    if activos == ["PRESENTACIONES"]:
+        return "SYNC_PRESENTACIONES"
+    return "SYNC_RECETAS"
+
+
+def construir_llave_identidad_namespace(
+    *,
+    server_id: str,
+    codigo_fuente: str,
+    namespace: str,
+    almacen_tipo: Optional[str] = None,
+) -> str:
+    """
+    Construye una llave de identidad acotada por namespace (INSUMO vs PRESENTACION)
+    y servidor para prevenir colisiones de códigos POS entre almacenes
+    (ej. A700023 insumo camarón vs A700023 presentación langosta) sin reasignar
+    códigos fuente arbitrariamente.
+    """
+    ns = str(namespace or "").strip().upper()
+    if ns not in {"INSUMO", "PRESENTACION", "PRODUCTO", "ELABORADO"}:
+        raise ValueError(f"Namespace de artículo inválido: {namespace}")
+    srv = str(server_id or "").strip().upper()
+    cod = str(codigo_fuente or "").strip().upper()
+    alm = str(almacen_tipo or "DEFAULT").strip().upper()
+    if not srv or not cod:
+        raise ValueError("server_id y codigo_fuente son obligatorios para identidad de artículo")
+    return f"{ns}:{srv}:{alm}:{cod}"
+
+
 def ejecutar_sync_recetas_dry_run(
     server_ids: List[str] = None,
     sync_familias: bool = True,
     sync_productos: bool = True,
     sync_insumos: bool = True,
     sync_recetas: bool = True,
-    sync_elaborados: bool = True
+    sync_elaborados: bool = True,
+    sync_presentaciones: bool = False,
+    sync_type_override: Optional[str] = None,
 ) -> SyncRecetasResult:
     """
     Ejecuta sincronización en modo DRY-RUN (sin escribir en BD).
@@ -60,6 +116,8 @@ def ejecutar_sync_recetas_dry_run(
         sync_insumos=sync_insumos,
         sync_recetas=sync_recetas,
         sync_elaborados=sync_elaborados,
+        sync_presentaciones=sync_presentaciones,
+        sync_type_override=sync_type_override,
         dry_run=True
     )
     return _ejecutar_sync(config)
@@ -71,7 +129,9 @@ def ejecutar_sync_recetas_real(
     sync_productos: bool = True,
     sync_insumos: bool = True,
     sync_recetas: bool = True,
-    sync_elaborados: bool = True
+    sync_elaborados: bool = True,
+    sync_presentaciones: bool = False,
+    sync_type_override: Optional[str] = None,
 ) -> SyncRecetasResult:
     """
     Ejecuta sincronización REAL (escribe en BD).
@@ -79,7 +139,7 @@ def ejecutar_sync_recetas_real(
     """
     if not server_ids:
         raise ValueError("server_ids es requerido para sincronización real")
-    
+
     config = SyncRecetasConfig(
         server_ids=server_ids,
         sync_familias=sync_familias,
@@ -87,6 +147,8 @@ def ejecutar_sync_recetas_real(
         sync_insumos=sync_insumos,
         sync_recetas=sync_recetas,
         sync_elaborados=sync_elaborados,
+        sync_presentaciones=sync_presentaciones,
+        sync_type_override=sync_type_override,
         dry_run=False
     )
     return _ejecutar_sync(config)
@@ -99,14 +161,17 @@ def ejecutar_sync_recetas_real(
 def _ejecutar_sync(config: SyncRecetasConfig) -> SyncRecetasResult:
     """Ejecuta la sincronización según configuración."""
     
-    sync_run_id = f"SYNC-RECETAS-{datetime.now(MEXICO_TZ).strftime('%Y%m%d%H%M%S')}-{str(uuid.uuid4())[:8]}"
+    sync_type = _resolver_sync_type_canonico(config)
+    prefix = sync_type.replace("_", "-")
+    sync_run_id = f"{prefix}-{datetime.now(MEXICO_TZ).strftime('%Y%m%d%H%M%S')}-{str(uuid.uuid4())[:8]}"
     started_at = datetime.now(MEXICO_TZ)
-    
+
     result = SyncRecetasResult(
         sync_run_id=sync_run_id,
         success=False,
         is_dry_run=config.dry_run,
-        started_at=started_at
+        started_at=started_at,
+        sync_type=sync_type,
     )
     
     try:
@@ -394,7 +459,7 @@ def _obtener_insumos_sr(host, port, database, username, password) -> List[Insumo
     LEFT JOIN gruposi g ON i.idgruposi = g.idgruposi
     WHERE i.descripcion IS NOT NULL AND i.descripcion != ''
     """
-    rows = execute_sql_query(host, port, database, username, password, query) or []
+    rows = _execute_pos_query_strict(host, port, database, username, password, query)
     
     return [
         InsumoSync(
@@ -429,7 +494,7 @@ def _obtener_productos_sr(host, port, database, username, password) -> List[Prod
     LEFT JOIN grupos g ON p.idgrupo = g.idgrupo
     WHERE p.descripcion IS NOT NULL AND p.descripcion != ''
     """
-    rows = execute_sql_query(host, port, database, username, password, query) or []
+    rows = _execute_pos_query_strict(host, port, database, username, password, query)
     # CATALOGO-CANONICO-C1: SoftRestaurant grupos.clasificacion -> Categoria canonica.
     # En SoftRestaurant Cienfuegos: 1=BEBIDAS, 2=ALIMENTOS, 3=OTROS.
     _CLASIF_SR = {'1': 'BEBIDAS', '2': 'ALIMENTOS', '3': 'OTROS'}
@@ -589,7 +654,7 @@ def _obtener_elaborados_sr(host, port, database, username, password) -> List[Ela
     WHERE e.cantidad > 0
     ORDER BY e.idelaborado, e.idinsumo
     """
-    rows = execute_sql_query(host, port, database, username, password, query) or []
+    rows = _execute_pos_query_strict(host, port, database, username, password, query)
     
     result = []
     for r in rows:
@@ -960,7 +1025,7 @@ def _obtener_insumos_mpro(host, port, database, username, password) -> List[Insu
     WHERE p.Es_Cve_Estado = 'AC'
     AND p.Pr_Descripcion IS NOT NULL
     """
-    rows = execute_sql_query(host, port, database, username, password, query) or []
+    rows = _execute_pos_query_strict(host, port, database, username, password, query)
     
     return [
         InsumoSync(
@@ -1057,7 +1122,7 @@ def _obtener_productos_mpro(host, port, database, username, password) -> List[Pr
     LEFT JOIN ImpuestosPriorizados ip ON p.Pr_Cve_Producto = ip.Pr_Cve_Producto AND ip.rn = 1
     WHERE p.Pr_Descripcion IS NOT NULL
     """
-    rows = execute_sql_query(host, port, database, username, password, query) or []
+    rows = _execute_pos_query_strict(host, port, database, username, password, query)
     
     productos = []
     for r in rows:
@@ -1826,34 +1891,73 @@ def _guardar_elaborados(server_id: str, system_type: str, elaborados: List[Elabo
                 result['errores'].append(f"Error elaborado {elab.insumo_elaborado_codigo_fuente}: {str(e)[:80]}")
 
 
+def _sql_escape_literal(value: Optional[str], max_len: int = 400) -> str:
+    """Escapa texto para inserción controlada en bitácora SQL."""
+    if value is None:
+        return ""
+    return str(value).replace("'", "''")[:max_len]
+
+
 def _registrar_ejecucion(result: SyncRecetasResult) -> None:
-    """Registra la ejecución en Sync_Control_Ejecuciones."""
-    try:
+    """
+    Registra la ejecución en Sync_Control_Ejecuciones con trazabilidad por
+    entidad (SyncType), por servidor (ServerID) e idempotencia por IdempotencyKey.
+    """
+    sync_type = _sql_escape_literal(getattr(result, "sync_type", None) or "SYNC_RECETAS", 50)
+    started_str = result.started_at.strftime("%Y-%m-%d %H:%M:%S")
+    finished_str = result.finished_at.strftime("%Y-%m-%d %H:%M:%S")
+
+    def _upsert_log_row(
+        *,
+        run_id: str,
+        server_id: Optional[str],
+        system_type: Optional[str],
+        status: str,
+        procesados: int,
+        insertados: int,
+        actualizados: int,
+        errores_count: int,
+        error_msg: Optional[str],
+        idem_key: str,
+    ) -> None:
+        srv_sql = f"'{_sql_escape_literal(server_id, 36)}'" if server_id else "NULL"
+        sys_sql = f"'{_sql_escape_literal(system_type, 40)}'" if system_type else "NULL"
+        err_sql = f"'{_sql_escape_literal(error_msg, 500)}'" if error_msg else "NULL"
+        idem_esc = _sql_escape_literal(idem_key, 150)
+        run_esc = _sql_escape_literal(run_id, 100)
         query = f"""
-        INSERT INTO Sync_Control_Ejecuciones (
-            SyncRunID, SyncType, FechaInicio, FechaFin, IsDryRun, Status,
-            RegistrosProcesados, RegistrosInsertados, RegistrosActualizados, RegistrosError,
-            StartedAtMexico, FinishedAtMexico, DurationSeconds, CreatedAt,
-            StartedAtUTC, FinishedAtUTC, IdempotencyKey
-        ) VALUES (
-            '{result.sync_run_id}',
-            'SYNC_RECETAS',
-            '{result.started_at.strftime("%Y-%m-%d %H:%M:%S")}',
-            '{result.finished_at.strftime("%Y-%m-%d %H:%M:%S")}',
-            {1 if result.is_dry_run else 0},
-            '{'SUCCESS' if result.success else 'PARTIAL'}',
-            {result.total_productos + result.total_insumos + result.total_lineas_receta},
-            {result.registros_insertados},
-            {result.registros_actualizados},
-            {result.registros_error},
-            '{result.started_at.strftime("%Y-%m-%d %H:%M:%S")}',
-            '{result.finished_at.strftime("%Y-%m-%d %H:%M:%S")}',
-            {result.duration_seconds},
-            '{result.started_at.strftime("%Y-%m-%d %H:%M:%S")}',
-            SYSUTCDATETIME(),
-            SYSUTCDATETIME(),
-            'SYNC_RECETAS:{result.sync_run_id}'
+        IF NOT EXISTS (
+            SELECT 1 FROM Sync_Control_Ejecuciones WHERE IdempotencyKey = '{idem_esc}'
         )
+        BEGIN
+            INSERT INTO Sync_Control_Ejecuciones (
+                SyncRunID, SyncType, ServerID, SystemType, FechaInicio, FechaFin, IsDryRun, Status,
+                RegistrosProcesados, RegistrosInsertados, RegistrosActualizados, RegistrosError,
+                ErrorMessage, StartedAtMexico, FinishedAtMexico, DurationSeconds, CreatedAt,
+                StartedAtUTC, FinishedAtUTC, IdempotencyKey
+            ) VALUES (
+                '{run_esc}',
+                '{sync_type}',
+                {srv_sql},
+                {sys_sql},
+                '{started_str}',
+                '{finished_str}',
+                {1 if result.is_dry_run else 0},
+                '{status}',
+                {int(procesados)},
+                {int(insertados)},
+                {int(actualizados)},
+                {int(errores_count)},
+                {err_sql},
+                '{started_str}',
+                '{finished_str}',
+                {float(result.duration_seconds)},
+                '{started_str}',
+                SYSUTCDATETIME(),
+                SYSUTCDATETIME(),
+                '{idem_esc}'
+            )
+        END
         """
         execute_sql_query(
             EDARSAHUB_CONFIG['host'],
@@ -1863,5 +1967,60 @@ def _registrar_ejecucion(result: SyncRecetasResult) -> None:
             EDARSAHUB_CONFIG['password'],
             query
         )
+
+    try:
+        if result.success:
+            global_status = "SUCCESS"
+        elif result.servidores_exitosos > 0:
+            global_status = "PARTIAL"
+        else:
+            global_status = "FAILED"
+
+        global_error = " | ".join(result.errores[:3]) if result.errores else None
+        _upsert_log_row(
+            run_id=result.sync_run_id,
+            server_id=None,
+            system_type=None,
+            status=global_status,
+            procesados=(
+                result.total_productos
+                + result.total_insumos
+                + result.total_lineas_receta
+                + result.total_elaborados
+            ),
+            insertados=result.registros_insertados,
+            actualizados=result.registros_actualizados,
+            errores_count=result.registros_error,
+            error_msg=global_error,
+            idem_key=f"{sync_type}:{result.sync_run_id}",
+        )
+
+        # Registro trazable independiente por servidor
+        for srv_id, srv_res in (result.resultados_por_servidor or {}).items():
+            if not srv_id or not isinstance(srv_res, dict):
+                continue
+            srv_errs = srv_res.get("errores") or []
+            if srv_res.get("error"):
+                srv_errs = [str(srv_res.get("error"))] + list(srv_errs)
+            srv_err_count = int(srv_res.get("errores_count", 0) or 0) + (1 if srv_res.get("error") else 0)
+            srv_status = "FAILED" if (srv_err_count > 0 or srv_errs) else "SUCCESS"
+            srv_proc = (
+                int(srv_res.get("productos", 0) or 0)
+                + int(srv_res.get("insumos", 0) or 0)
+                + int(srv_res.get("lineas_receta", 0) or 0)
+                + int(srv_res.get("elaborados", 0) or 0)
+            )
+            _upsert_log_row(
+                run_id=result.sync_run_id,
+                server_id=str(srv_id),
+                system_type=srv_res.get("system_type"),
+                status=srv_status,
+                procesados=srv_proc,
+                insertados=int(srv_res.get("insertados", 0) or 0),
+                actualizados=int(srv_res.get("actualizados", 0) or 0),
+                errores_count=srv_err_count,
+                error_msg=" | ".join(str(e) for e in srv_errs[:3]) if srv_errs else None,
+                idem_key=f"{sync_type}:{result.sync_run_id}:{str(srv_id).upper()}",
+            )
     except Exception as e:
         result.warnings.append(f"No se pudo registrar ejecución: {str(e)[:100]}")
