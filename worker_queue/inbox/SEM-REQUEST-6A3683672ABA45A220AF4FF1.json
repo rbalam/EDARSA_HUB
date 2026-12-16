@@ -1,0 +1,63 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 90,
+        "paths": [
+          "tools/mirror_sync/",
+          "backend/modules/worker_ingress/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "frontend_build",
+          "build_frontend",
+          "craco",
+          "yarn_build",
+          "npm_build",
+          "validate_navigation",
+          "frontend_compile",
+          "frontend_syntax",
+          "frontend_validation",
+          "frontend_preflight",
+          "frontend_quality",
+          "frontend_artifact",
+          "frontend_changed",
+          "frontend_smoke",
+          "jsx_syntax",
+          "validate_frontend",
+          "webpack",
+          "react-scripts",
+          "build_required",
+          "babel_parser"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-6A3683672ABA45A220AF4FF1",
+  "mode": "READ_ONLY",
+  "objective": "Identificar controles canónicos del Worker V4 para compilar el candidato del frontend en aislamiento antes de integrar y publicar. Incidente Usuarios.js de SEM-REQUEST-71EF5B467F4FD5494AEA73F3 con pruebas de contrato PASS y fallo JSX en Preview. Localizar controles existentes de build, navegación, detección de cambios JS y precedentes en pruebas para evitar duplicarlos. Solo contratos y evidencia, sin ejecutar compilaciones ni alterar archivos, roles, worktrees o Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
