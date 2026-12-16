@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 25,
+        "paths": [
+          "backend/tests/test_bos_architecture_g3_g8_governance.py",
+          "frontend/src/config/enterpriseNavigationRegistry.json",
+          "frontend/src/config/enterpriseTabRegistry.json"
+        ],
+        "search_terms": [
+          "bos_architecture_program_manifest",
+          "HO-BOSARCHITECTUR-ARQUITECTURA-8C57B93B0C6FC130",
+          "HO-BOSARCHITECTUR-WORKERCONTROLP-B408E916821A5435",
+          "production_touched",
+          "g4_master_completion_order",
+          "g5_three_lane_governance",
+          "g7_m4_certification_criteria",
+          "g8_permanent_governance"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-B8C343910152B4D84A0141DA",
+  "mode": "READ_ONLY",
+  "objective": "Auditar en solo lectura el contrato G3-G8 publicado en Edarsahub_Desarrollo commit 1e9e2c1b04b918bbcfef0b20c6b16310ab2d32fb (backend/tests/test_bos_architecture_g3_g8_governance.py y contratos de navegacion frontend) para acreditar evidencia terminal y vincularla a los handoffs originales HO-BOSARCHITECTUR-ARQUITECTURA-8C57B93B0C6FC130 y HO-BOSARCHITECTUR-WORKERCONTROLP-B408E916821A5435 sin tocar Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "ARQUITECTURA",
+    "conflict_domains": [
+      "ARQUITECTURA"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
