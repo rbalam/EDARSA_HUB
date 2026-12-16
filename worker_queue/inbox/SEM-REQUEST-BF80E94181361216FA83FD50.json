@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "backend/modules/worker_ingress/",
+          "backend/modules/worker_console/",
+          "tools/mirror_sync/worker_control_plane.py",
+          "tools/mirror_sync/worker_repair_planner.py",
+          "tools/mirror_sync/worker_repair_execution.py",
+          "tools/mirror_sync/worker_repair_capability_registry.py"
+        ],
+        "search_terms": [
+          "RUNTIME_NOT_CONVERGED",
+          "ALIGN_HEAD_FIRST",
+          "incident_id",
+          "query_incidents",
+          "RUNTIME_CONVERGENCE_RECOVERY"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-BF80E94181361216FA83FD50",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-FINMARGENES-WORKERCONTROLP-AEB3A43FB00D9A03 FIN_MARGENES->WORKER_CONTROL_PLANE] WK Worker 14.0 / WORKER_CONTROL_PLANE. P0 transversal. Corregir trazabilidad del 409 RUNTIME_NOT_CONVERGED / ALIGN_HEAD_FIRST previo a publicar jobs. Caso FIN_MARGENES HEAD actual 3f454b428287f341c66d1ff437d9b51790cb9b38 frente a 181ac76165cd241d9381e49fe98cd093a8b6e119. Distinguir del evento previo HEAD 1e42d63b frente a 181ac761, Gates 1, 3A y 3B. Reutilizar HO-FINMARGENES-WORKERCONSOLE-1E623C67CF70BC81, HO-FINMARGENES-WORKERRUNTIMEC-3A1B7BCCBD8315DF y evidencia SEM-REQUEST-1D13CAC76B06C4CC627965D4. Confirmar si falta registro o solo exposición. Preservar preflight READ_ONLY. Resolver incidente activo exacto por entorno, rama, HEAD y firma, y si falta, registrar una sola vez mediante el flujo autorizado de incidentes con deduplicación concurrente. Incluir incident_id en el 409 bajo RBAC o referencia opaca resoluble y estado explícito si no existe. Admitir consulta sin exigir job de reparación previo. Vincular caso actual y devolver ID a FIN_MARGENES por canal autorizado. Validar Capability Registry, Repair Planner y Execution Bridge. Encadenar diagnóstico, reparación autorizada, convergencia verificada y reintento único con request_key original, hashes y permisos vigentes. Esta etapa solo lectura: localizar contratos, preparar cambio reversible y consentimiento específico de Desarrollo, respetar Máximas de Oro. Sin SQL compartido, reset, push manual, cambios en worktrees ni Producción. Devolver plan, pruebas de concurrencia, RBAC, fallo cerrado y regresión, rollback y evidencia terminal. No cerrar con auditoría genérica.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
