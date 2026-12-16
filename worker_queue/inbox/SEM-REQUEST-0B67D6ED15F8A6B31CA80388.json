@@ -1,0 +1,40 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "source_result": {
+          "branch": "worker/results",
+          "job_id": "SEM-REQUEST-4E22DD40C1B32C9285C95C3E",
+          "path": "worker_queue/results/SEM-REQUEST-4E22DD40C1B32C9285C95C3E.json"
+        }
+      },
+      "type": "worker_result_semantic_extract"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-0B67D6ED15F8A6B31CA80388",
+  "mode": "READ_ONLY",
+  "objective": "Reconciliar evidencia terminal existente del G5 recuperado SEM-REQUEST-4E22DD40C1B32C9285C95C3E con handoff HO-ARQCOMMITS-WORKERCONTROLP-03CD7F30A69D5A8D; extraer criterios satisfechos y faltantes sin repetir auditoria ni mutar.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "ARQ_COMMITS",
+    "conflict_domains": [
+      "ARQ_COMMITS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
