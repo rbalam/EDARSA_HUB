@@ -1,0 +1,72 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "def _can_recycle_orphan_publisher_branch(\n    *,\n    branch: str,\n    rel: str,\n    expected_payload: str | None,\n    agent_id: str,\n) -> bool:\n    \"\"\"Verify an orphan local publisher branch matches the exact canonical draft.\"\"\"\n    if expected_payload is None:\n        return False\n    if _agent_guard_claim_active(agent_id):\n        return False\n    branch_sha = git(\"rev-parse\", branch, check=False).stdout.strip()\n    if not re.fullmatch(r\"[0-9a-f]{40}\", branch_sha):\n        return False",
+      "path": "tools/mirror_sync/gate_chain_publisher.py",
+      "replacement": "def _can_recycle_orphan_publisher_branch(\n    *,\n    branch: str,\n    rel: str,\n    expected_payload: str | None,\n    agent_id: str,\n    queue_base: str | None = None,\n) -> bool:\n    \"\"\"Verify an orphan local publisher branch can be safely recycled.\n\n    Safe to recycle only when no active Agent Guard claim exists and EITHER:\n    1. The branch sits at or behind ``queue_base`` (zero unique unpushed commits,\n       e.g. a prior publish failed before creating its enqueue commit), OR\n    2. Its single commit modifies exclusively ``rel`` with exact ``expected_payload``.\n    \"\"\"\n    if expected_payload is None:\n        return False\n    if _agent_guard_claim_active(agent_id):\n        return False\n    branch_sha = git(\"rev-parse\", branch, check=False).stdout.strip()\n    if not re.fullmatch(r\"[0-9a-f]{40}\", branch_sha):\n        return False\n    if queue_base and re.fullmatch(r\"[0-9a-f]{40}\", queue_base):\n        anc = git(\n            \"merge-base\",\n            \"--is-ancestor\",\n            branch_sha,\n            queue_base,\n            check=False,\n        )\n        if anc.returncode == 0:\n            return True",
+      "source_sha256": "0f004baa2abee1e8bf5a4dd23d14e236abe219e98b90443ef082436569fba221",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            rel=rel,\n            expected_payload=expected_payload,\n            agent_id=agent_id,\n        ):",
+      "path": "tools/mirror_sync/gate_chain_publisher.py",
+      "replacement": "            rel=rel,\n            expected_payload=expected_payload,\n            agent_id=agent_id,\n            queue_base=queue_base,\n        ):",
+      "source_sha256": "e3c8428329d2b58e42a30e4f5745e7485b7662bf099c25a4ddc9f0fcbdaada83",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            git(\n                \"commit\",\n                \"-m\",\n                f\"orchestrator: enqueue {job_id}\",\n                cwd=worktree,\n            )",
+      "path": "tools/mirror_sync/gate_chain_publisher.py",
+      "replacement": "            try:\n                git(\n                    \"commit\",\n                    \"-m\",\n                    f\"orchestrator: enqueue {job_id}\",\n                    cwd=worktree,\n                )\n            except Exception:\n                # Roll back ONLY the exact self-staged request file (already durably\n                # persisted in DRAFTS) so _cleanup_queue_worktree does not leak a\n                # 305 MB worktree on /app when commit fails (e.g. storage/hook error).\n                # Any unexpected dirty files remain untouched and preserved.\n                cur_status = [\n                    line\n                    for line in git(\n                        \"status\",\n                        \"--porcelain=v1\",\n                        \"--untracked-files=all\",\n                        cwd=worktree,\n                        check=False,\n                    ).stdout.splitlines()\n                    if line.strip()\n                ]\n                if cur_status == [f\"A  {rel}\"] and (DRAFTS / f\"{job_id}.json\").is_file():\n                    git(\"reset\", \"-q\", \"HEAD\", \"--\", rel, cwd=worktree, check=False)\n                    try:\n                        if target.is_file() and target.read_text(encoding=\"utf-8\") == expected_payload:\n                            target.unlink()\n                    except OSError:\n                        pass\n                raise",
+      "source_sha256": "2c89b1c93222393b331307157928eefcdc32faaca4559f756f0bcb5f2eb4b063",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-ML3-PUBLISHER-ORPHAN-RECOVERY-R1",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/gate_chain_publisher.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_gate_chain_publisher.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-95E5209120545B6CF8E32C8A",
+  "mode": "MUTATION",
+  "objective": "ML3 publisher hardening: recycle orphan queue-publisher branches at/behind queue_base and clean self-staged file on commit failure (Development only, preserved from ML1)",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
