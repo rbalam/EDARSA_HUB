@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/modules/catalogo/routes.py",
+          "backend/modules/costos_margenes/routes.py"
+        ],
+        "search_terms": [
+          "clasificacion",
+          "familia",
+          "subfamilia",
+          "grupo",
+          "unidad",
+          "exportar_productos_csv",
+          "request_resolver"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-9099DD81C7B62A71EC2F276F",
+  "mode": "READ_ONLY",
+  "objective": "Auditar frente independiente de clasificaciones grupo/subgrupo y alcance empresa/unidad del menu de productos de venta; verificar filtros canonicos, aislamiento y consistencia de exportacion frente a pantalla, sin repetir auditorias de sincronizacion, identidad ni costeo. Sin cambios ni LIVE.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "MASTER_DATA",
+    "conflict_domains": [
+      "MASTER_DATA"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
