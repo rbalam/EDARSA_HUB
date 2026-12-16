@@ -1,0 +1,68 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 12,
+        "paths": [
+          "frontend/src/pages/Servidores.js",
+          "frontend/src/pages/servidoresUtils.js",
+          "frontend/src/pages/Servidores.test.jsx",
+          "backend/core/connection_resolver.py",
+          "backend/modules/integrations_center/service.py",
+          "backend/modules/integrations_center/routes.py",
+          "backend/tests/test_api_connections_alta_universal_p0.py",
+          "backend/tests/test_integrations_center_gate5b.py"
+        ],
+        "search_terms": [
+          "sql",
+          "api",
+          "rest",
+          "oauth",
+          "webhook",
+          "mcp",
+          "h2h",
+          "sftp",
+          "smtp",
+          "imap",
+          "rdp",
+          "ssh",
+          "soap",
+          "graphql",
+          "websocket",
+          "vtiger",
+          "api_key",
+          "tipo_conexion",
+          "base_url",
+          "visible_en_operaciones"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-7A44893F79E071F98623D487",
+  "mode": "READ_ONLY",
+  "objective": "V1.2 matriz de cobertura por tipo de conexión en menú, resolución, catálogo y pruebas. Comparar referencias específicas a protocolos y autenticación por capa, diferencial respecto al inventario 9D7972AD7A85AFD6D3CA02FE. Solo evidencia estática, sin inferir operatividad. repository_contract_audit, actions=[], production_allowed=false. Sin SQL, LIVE, cambios ni trabajo de AGY.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
