@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "backend/core/communications/dispatcher/dispatcher.py",
+          "backend/core/communications/notifications/dedup.py",
+          "backend/core/communications/notifications/service.py",
+          "backend/modules/integrations_center/communications_routes.py",
+          "backend/modules/integrations_center/api_factory_contract.py"
+        ],
+        "search_terms": [
+          "NOTIFICACIONES_VER",
+          "SERVIDORES_VER",
+          "get_current_user",
+          "dedup",
+          "idempotency",
+          "permission",
+          "authorization",
+          "dispatch"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-9417F32B17C772E011CF035C",
+  "mode": "READ_ONLY",
+  "objective": "GATE N2: verificar exclusivamente contrato de acceso a notificaciones del menu Conexiones y Comunicaciones: fachada integrations_center/communications, aislamiento NOTIFICACIONES_VER frente a SERVIDORES_VER, RBAC fail-closed, deduplicacion del dispatcher y prohibicion de envio real en pruebas. Reutilizar auditoria general certificada SEM-REQUEST-238421F9894172E0A7C732FC; este objetivo es cotejo acotado de contratos de seguridad y dedup, sin correo SMTP real ni SQL LIVE, sin archivos AGY ni CRM, sin mutaciones ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMMUNICATIONS",
+    "conflict_domains": [
+      "COMMUNICATIONS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
