@@ -1312,6 +1312,23 @@ async def listar_subfamilias(
 
 # ==================== EXPORTACIÓN ====================
 
+COSTOS_MARGENES_EXPORTAR = "comercial.costos_margenes_EXPORTAR"
+_CSV_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _sanitize_csv_cell(value):
+    """Previene CSV Formula Injection neutralizando prefijos ejecutables en hojas de cálculo."""
+    if value is None:
+        return ""
+    if isinstance(value, (int, float)):
+        return value
+    text = str(value)
+    stripped = text.lstrip(" ")
+    if stripped and stripped[0] in _CSV_FORMULA_PREFIXES:
+        return "'" + text
+    return text
+
+
 @router.get("/exportar")
 async def exportar_productos_csv(
     current_user: dict = Depends(get_current_user),
@@ -1319,29 +1336,20 @@ async def exportar_productos_csv(
     unidad_negocio_pk: Optional[str] = Query(None, description="DEPRECATED: usar unidad"),
     servidor_id: Optional[str] = Query(None, description="DEPRECATED: usar 'unidad'"),
     familia: Optional[str] = Query(None, description="Filtrar por familia"),
+    subfamilia: Optional[str] = Query(None, description="Filtrar por subfamilia"),
+    busqueda: Optional[str] = Query(None, description="Buscar por código o nombre"),
     sistema: Optional[str] = Query(None, description="Filtrar por sistema (SOFTRESTAURANT_PRO, MPRO)"),
-    solo_con_receta: bool = Query(False, description="Solo productos con receta"),
+    solo_con_receta: bool = Query(True, description="Solo productos con receta"),
+    margen_bajo: bool = Query(False, description="Solo productos con margen debajo del efectivo"),
+    incluir_inactivos: bool = Query(False, description="Incluir productos inactivos"),
 ):
     """
-    Exporta productos con costos y márgenes a CSV.
-    
+    Exporta productos con costos y márgenes a CSV (12/12 columnas).
+
     **Fuente**: EDARSAHUB SQL (NO-LIVE)
-    
-    **Permisos requeridos**: comercial.costos_margenes.exportar
-    
-    **FASE 1C-3E**: 
-    - Exportación de solo lectura
-    - No modifica datos
-    - Respeta filtros del usuario
-    - Límite de 10,000 registros por exportación
-    
-    **Formato CSV**:
-    - Codificación UTF-8 con BOM
-    - Separador: coma
-    - Incluye encabezados
+    **Permiso SQL canónico**: comercial.costos_margenes_EXPORTAR (Modulo=comercial.costos_margenes, Accion=EXPORTAR)
     """
-    # FASE 1C-3E: Verificar permisos
-    permission = _verify_costos_margenes_access(current_user)
+    permission = _verify_costos_margenes_access(current_user, COSTOS_MARGENES_EXPORTAR)
     servidor_id_filtro, servidores_ids_filtro, access_denied, unidad_pk_filtro = await _resolve_servidor_filtro(
         current_user,
         unidad or unidad_negocio_pk,
@@ -1356,9 +1364,8 @@ async def exportar_productos_csv(
                 "mensaje": "Use unidad o unidad_negocio_pk para validar alcance RBAC",
             },
         )
-    
+
     try:
-        # Obtener datos (máximo 10,000 para evitar sobrecarga)
         productos, total = get_productos_con_costos(
             unidad_negocio_pk=unidad_pk_filtro,
             servidor_id=servidor_id_filtro,
@@ -1366,47 +1373,58 @@ async def exportar_productos_csv(
             page=1,
             page_size=10000,
             familia=familia,
+            subfamilia=subfamilia,
+            busqueda=busqueda,
             sistema_origen=sistema,
-            solo_con_receta=solo_con_receta
+            solo_con_receta=solo_con_receta,
+            incluir_inactivos=incluir_inactivos,
         )
-        
+
+        if margen_bajo and productos:
+            resueltos = _resolver_margen_efectivo_productos(
+                productos,
+                unidad_pk=unidad_pk_filtro,
+                servidor_id=servidor_id_filtro,
+                current_user=current_user,
+            )
+            productos = [
+                p for p in resueltos
+                if p.get("margen_efectivo") is not None
+                and p.get("margen_porcentaje") is not None
+                and float(p["margen_porcentaje"]) < float(p["margen_efectivo"])
+            ]
+
         if not productos:
             raise HTTPException(
-                status_code=404, 
-                detail="No se encontraron productos con los filtros especificados"
+                status_code=404,
+                detail="No se encontraron productos con los filtros especificados",
             )
-        
-        # Crear archivo CSV en memoria
+
         output = io.StringIO()
-        
-        # Agregar BOM para Excel (UTF-8)
         output.write('\ufeff')
-        
-        # Encabezados
+
         fieldnames = [
-            'Código', 'Nombre', 'Familia', 'SubFamilia', 'Sistema', 
+            'Código', 'Nombre', 'Familia', 'SubFamilia', 'Sistema',
             'Precio Venta', 'Costo Receta', 'Margen Bruto $', 'Margen %',
-            'Tiene Receta', 'Componentes Receta', 'Insumos Directos'
+            'Tiene Receta', 'Componentes Receta', 'Insumos Directos',
         ]
-        
         writer = csv.DictWriter(output, fieldnames=fieldnames)
         writer.writeheader()
-        
-        # Escribir productos
+
         for p in productos:
             writer.writerow({
-                'Código': p.get('codigo', ''),
-                'Nombre': p.get('nombre', ''),
-                'Familia': p.get('familia', ''),
-                'SubFamilia': p.get('subfamilia', ''),
-                'Sistema': p.get('sistema', ''),
-                'Precio Venta': p.get('precio_venta', 0),
-                'Costo Receta': p.get('costo_receta', 0),
-                'Margen Bruto $': p.get('margen_bruto_pesos', 0),
-                'Margen %': p.get('margen_porcentaje', 0),
+                'Código': _sanitize_csv_cell(p.get('codigo', '')),
+                'Nombre': _sanitize_csv_cell(p.get('nombre', '')),
+                'Familia': _sanitize_csv_cell(p.get('familia', '')),
+                'SubFamilia': _sanitize_csv_cell(p.get('subfamilia', '')),
+                'Sistema': _sanitize_csv_cell(p.get('sistema', '')),
+                'Precio Venta': p.get('precio_venta', 0) if p.get('precio_venta') is not None else 0,
+                'Costo Receta': p.get('costo_receta', 0) if p.get('costo_receta') is not None else 0,
+                'Margen Bruto $': p.get('margen_bruto_pesos', 0) if p.get('margen_bruto_pesos') is not None else 0,
+                'Margen %': p.get('margen_porcentaje', 0) if p.get('margen_porcentaje') is not None else 0,
                 'Tiene Receta': 'Sí' if p.get('tiene_receta') else 'No',
-                'Componentes Receta': p.get('total_componentes_receta', 0),
-                'Insumos Directos': p.get('total_insumos_directos', 0),
+                'Componentes Receta': p.get('total_componentes_receta', 0) or 0,
+                'Insumos Directos': p.get('total_insumos_directos', 0) or 0,
             })
         
         # Preparar respuesta

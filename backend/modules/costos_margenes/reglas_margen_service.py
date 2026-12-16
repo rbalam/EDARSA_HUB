@@ -759,14 +759,19 @@ def obtener_umbrales() -> List[Dict]:
     return obtener_umbrales_severidad()
 
 
-def obtener_estadisticas() -> Dict:
+def obtener_estadisticas(
+    empresa_id: Optional[int] = None,
+    sucursal_id: Optional[int] = None,
+    server_id: Optional[str] = None,
+) -> Dict:
     """
-    Obtiene estadísticas de las reglas configuradas.
-
-    Returns:
-        Dict con estadísticas
+    Obtiene estadísticas de las reglas configuradas respetando alcance.
     """
-    return obtener_estadisticas_reglas()
+    return obtener_estadisticas_reglas(
+        empresa_id=empresa_id,
+        sucursal_id=sucursal_id,
+        server_id=server_id,
+    )
 
 
 def _seleccionar_regla_margen_desde_contexto(

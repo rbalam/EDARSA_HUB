@@ -95,19 +95,30 @@ def _rule_is_global(regla: Dict[str, Any]) -> bool:
 
 def _rule_is_in_scope(regla: Dict[str, Any], scope: UnidadScope) -> bool:
     empresa_id = getattr(scope, "empresa_id", None)
-    scope_values = {
-        "empresa_id": empresa_id,
-        "sucursal_id": scope.sucursal_origen_id,
-        "server_id": scope.server_id,
-    }
-    return all(
-        regla.get(field) is None
-        or (
-            scope_value is not None
-            and str(regla.get(field)) == str(scope_value)
-        )
-        for field, scope_value in scope_values.items()
+    regla_empresa = regla.get("empresa_id") if "empresa_id" in regla else regla.get("EmpresaID")
+    regla_sucursal = regla.get("sucursal_id") if "sucursal_id" in regla else regla.get("SucursalID")
+    regla_server = regla.get("server_id") if "server_id" in regla else regla.get("ServerID")
+
+    # Fail-closed en servidor compartido (ej. MPRO 130QRO/ORIGEN): si la regla tiene
+    # empresa_id o sucursal_id, debe coincidir exactamente con el alcance de la unidad.
+    checks = (
+        (regla_empresa, empresa_id, False),
+        (regla_sucursal, scope.sucursal_origen_id, False),
+        (regla_server, scope.server_id, True),
     )
+    for r_val, s_val, case_insensitive in checks:
+        if r_val is None:
+            continue
+        if s_val is None:
+            return False
+        left = str(r_val).strip()
+        right = str(s_val).strip()
+        if case_insensitive:
+            if left.lower() != right.lower():
+                return False
+        elif left != right:
+            return False
+    return True
 
 
 async def _get_scoped_rule(
@@ -193,7 +204,7 @@ async def listar_reglas_endpoint(
 ):
     """
     Lista reglas de margen esperado.
-    
+
     Permite filtrar por nivel de aplicación, estado, empresa y sucursal.
     """
     try:
@@ -229,7 +240,7 @@ async def crear_regla_endpoint(
 ):
     """
     Crea una nueva regla de margen esperado.
-    
+
     Valida:
     - Nivel de aplicación válido
     - Porcentajes en rango
@@ -300,7 +311,7 @@ async def actualizar_regla_endpoint(
 ):
     """
     Actualiza una regla de margen existente.
-    
+
     Solo actualiza los campos proporcionados.
     """
     try:
@@ -340,7 +351,7 @@ async def desactivar_regla_endpoint(
 ):
     """
     Desactiva una regla de margen (no la elimina).
-    
+
     La regla desactivada ya no participa en la resolución de jerarquía.
     """
     try:
@@ -378,10 +389,10 @@ async def resolver_regla_endpoint(
     """
     Resuelve la regla de margen aplicable usando la jerarquía:
     Producto > Subfamilia > Familia > Grupo
-    
+
     Este endpoint es útil para probar la resolución de reglas.
     Devuelve la regla que se aplicaría y desde qué nivel.
-    
+
     Ejemplos:
     - Si hay regla para el producto específico, se usa esa
     - Si no, busca en subfamilia
@@ -422,10 +433,10 @@ async def evaluar_margen_endpoint(
 ):
     """
     Evalúa el margen de un producto contra su margen esperado.
-    
+
     Este endpoint es útil para probar la evaluación de alertas.
     Determina si hay alerta, la severidad y la pérdida estimada.
-    
+
     NOTA: Este es un endpoint de prueba. El motor de evaluación masiva
     se implementará en COSTOS-ALERTAS-001-E.
     """
@@ -468,7 +479,7 @@ async def obtener_umbrales_endpoint(
 ):
     """
     Obtiene los umbrales de severidad configurados.
-    
+
     Los umbrales determinan qué severidad se asigna a una alerta
     basado en la diferencia de puntos porcentuales entre
     el margen esperado y el margen actual.
@@ -494,7 +505,7 @@ async def obtener_estadisticas_endpoint(
 ):
     """
     Obtiene estadísticas de las reglas configuradas.
-    
+
     Incluye:
     - Total de reglas
     - Reglas activas
@@ -502,12 +513,16 @@ async def obtener_estadisticas_endpoint(
     - Margen promedio configurado
     """
     try:
-        await _resolve_scope(
+        scope = await _resolve_scope(
             current_user,
             unidad,
             COSTOS_MARGENES_VER,
         )
-        return obtener_estadisticas()
+        return obtener_estadisticas(
+            empresa_id=scope.empresa_id,
+            sucursal_id=scope.sucursal_origen_id,
+            server_id=scope.server_id,
+        )
     except HTTPException:
         raise
     except Exception as e:

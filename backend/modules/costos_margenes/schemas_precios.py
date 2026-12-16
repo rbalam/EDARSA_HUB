@@ -68,27 +68,28 @@ class SimulacionPrecioResponse(BaseModel):
     server_id: str
     system_type: str
     familia: Optional[str] = None
-    
+
     # Valores actuales
     precio_actual: float
     costo_actual: float
-    margen_actual_pesos: float
-    margen_actual_porcentaje: float
-    
+    margen_actual_pesos: Optional[float] = None
+    margen_actual_porcentaje: Optional[float] = None
+
     # Valores simulados
     precio_simulado: float
-    margen_simulado_pesos: float
-    margen_simulado_porcentaje: float
-    
+    precio_simulado_neto: Optional[float] = None
+    margen_simulado_pesos: Optional[float] = None
+    margen_simulado_porcentaje: Optional[float] = None
+
     # Variación
     variacion_pesos: float
     variacion_porcentaje: float
-    
+
     # Análisis
     margen_objetivo: Optional[float] = None
     recomendacion: RecomendacionPrecio
     impacto_estimado: Optional[str] = None
-    
+
     # Metadata
     sync_run_id: Optional[str] = None
     fecha_datos_costo: Optional[datetime] = None
@@ -121,7 +122,7 @@ class SolicitudCambioPrecioResponse(BaseModel):
     """Respuesta completa de una solicitud."""
     solicitud_id: str
     folio_solicitud: str
-    
+
     # Producto
     producto_id: str
     codigo_producto: str
@@ -130,43 +131,47 @@ class SolicitudCambioPrecioResponse(BaseModel):
     system_type: str
     familia_codigo: Optional[str] = None
     familia_nombre: Optional[str] = None
-    
+
     # Precios
     precio_actual: float
     precio_solicitado: float
     variacion_pesos: float
     variacion_porcentaje: float
-    
+
+    # Alcance canónico multiempresa
+    empresa_id: Optional[str] = None
+    unidad_negocio_pk: Optional[str] = None
+
     # Costos y márgenes
     costo_actual: float
-    margen_actual_pesos: float
-    margen_actual_porcentaje: float
-    margen_solicitado_pesos: float
-    margen_solicitado_porcentaje: float
+    margen_actual_pesos: Optional[float] = None
+    margen_actual_porcentaje: Optional[float] = None
+    margen_solicitado_pesos: Optional[float] = None
+    margen_solicitado_porcentaje: Optional[float] = None
     margen_objetivo: Optional[float] = None
-    
+
     # Referencia
     sync_run_id: Optional[str] = None
     fecha_datos_costo: Optional[datetime] = None
-    
+
     # Solicitud
     motivo: str
     justificacion: Optional[str] = None
     estatus: EstatusSolicitud
-    
+
     # Solicitante
     solicitante_usuario_id: str
     solicitante_email: str
     solicitante_nombre: Optional[str] = None
     fecha_solicitud: Optional[datetime] = None
-    
+
     # Autorización
     autorizador_usuario_id: Optional[str] = None
     autorizador_email: Optional[str] = None
     autorizador_nombre: Optional[str] = None
     fecha_autorizacion: Optional[datetime] = None
     comentario_autorizacion: Optional[str] = None
-    
+
     # Aplicación
     modificador_usuario_id: Optional[str] = None
     modificador_email: Optional[str] = None
@@ -174,14 +179,14 @@ class SolicitudCambioPrecioResponse(BaseModel):
     fecha_aplicacion: Optional[datetime] = None
     comentario_aplicacion: Optional[str] = None
     precio_aplicado: Optional[float] = None
-    
+
     # Auditoría
     fecha_creacion: datetime
     fecha_modificacion: datetime
-    
+
     # Acciones disponibles según estado y permisos
     acciones_disponibles: List[str] = []
-    
+
     source_type: str = "EDARSAHUB_SQL"
 
 

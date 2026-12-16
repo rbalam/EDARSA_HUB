@@ -11,10 +11,64 @@ IMPORTANTE:
 import uuid
 from datetime import datetime
 from typing import Optional, List, Dict, Tuple
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
+
+import pymssql
 
 from core.db import execute_sql_query_params
 from core.server_registry import EDARSAHUB_CONFIG
+from modules.costos_margenes.redondeo import redondear_a_multiplo
+
+
+class ConcurrentTransitionError(ValueError):
+    """Conflicto de concurrencia al transicionar una solicitud de cambio de precio."""
+
+
+class DuplicatePriceRequestError(ValueError):
+    """Solicitud activa duplicada para el mismo producto, unidad y precio."""
+
+
+def _to_dec(value, default: Decimal = Decimal("0")) -> Decimal:
+    if value is None:
+        return default
+    if isinstance(value, Decimal):
+        return value
+    try:
+        return Decimal(str(value))
+    except Exception:
+        return default
+
+
+def _q2(value: Decimal) -> Decimal:
+    return value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def empresa_id_to_canonical_uuid(empresa_id) -> Optional[str]:
+    """Convierte EmpresaID canónico (int o UUID) a UUID determinista para columnas UNIQUEIDENTIFIER."""
+    if empresa_id is None:
+        return None
+    text = str(empresa_id).strip()
+    if not text:
+        return None
+    try:
+        return str(uuid.UUID(text))
+    except ValueError:
+        return str(uuid.uuid5(uuid.NAMESPACE_DNS, f"edarsahub.empresa.{int(text)}"))
+
+
+def _open_tx_connection():
+    host, port, database, username, password = _get_edarsahub_connection()
+    return pymssql.connect(
+        server=host,
+        port=port,
+        user=username,
+        password=password,
+        database=database,
+        autocommit=False,
+        login_timeout=15,
+        timeout=30,
+        as_dict=True,
+    )
 
 
 def _get_edarsahub_connection():
@@ -151,104 +205,81 @@ def calcular_simulacion(
     margen_objetivo: Optional[float] = None,
     precio_actual_neto: Optional[float] = None,
     tasa_impuesto: Optional[float] = None,
+    multiplo_redondeo: Optional[Decimal] = None,
+    metodo_redondeo: Optional[str] = None,
 ) -> Dict:
     """
-    Calcula una simulación sin modificar BD.
+    Calcula una simulación exacta en Decimal sin modificar BD.
 
     Contrato:
     - precio_actual y precio_nuevo son precios públicos finales.
     - el margen se calcula siempre sobre precio neto sin impuestos.
     - la tasa de impuesto proviene del producto canónico.
+    - si multiplo_redondeo y metodo_redondeo están configurados, aplica redondeo canónico.
     """
-    precio_actual = _safe_decimal(precio_actual)
-    costo_actual = _safe_decimal(costo_actual)
-    precio_nuevo = _safe_decimal(precio_nuevo)
+    d_precio_actual = _to_dec(precio_actual)
+    d_costo_actual = _to_dec(costo_actual)
+    d_precio_nuevo = _to_dec(precio_nuevo)
+    if multiplo_redondeo is not None and metodo_redondeo:
+        d_precio_nuevo = redondear_a_multiplo(
+            d_precio_nuevo,
+            multiplo_redondeo,
+            metodo_redondeo,
+        )
 
-    precio_actual_neto = (
-        _safe_decimal(precio_actual_neto)
+    d_precio_actual_neto = (
+        _to_dec(precio_actual_neto)
         if precio_actual_neto is not None
         else None
     )
+    d_tasa = _to_dec(tasa_impuesto) if tasa_impuesto is not None else None
+    d_margen_obj = _to_dec(margen_objetivo) if margen_objetivo is not None else None
 
-    tasa = (
-        _safe_decimal(tasa_impuesto)
-        if tasa_impuesto is not None
-        else None
-    )
-
-    if (
-        tasa is not None
-        and tasa >= 0
-    ):
-        factor_impuesto = (
-            1.0
-            + (
-                tasa
-                / 100.0
-            )
-        )
+    if d_tasa is not None and d_tasa >= Decimal("0"):
+        factor_impuesto = Decimal("1") + (d_tasa / Decimal("100"))
     else:
         factor_impuesto = None
 
-    precio_nuevo_neto = (
-        precio_nuevo
-        / factor_impuesto
-        if (
-            precio_nuevo > 0
-            and factor_impuesto is not None
-            and factor_impuesto > 0
-        )
+    if d_precio_actual_neto is None and d_precio_actual > 0 and factor_impuesto and factor_impuesto > 0:
+        d_precio_actual_neto = d_precio_actual / factor_impuesto
+
+    d_precio_nuevo_neto = (
+        d_precio_nuevo / factor_impuesto
+        if (d_precio_nuevo > 0 and factor_impuesto is not None and factor_impuesto > 0)
         else None
     )
 
-    if (
-        precio_actual_neto is not None
-        and precio_actual_neto > 0
-    ):
-        margen_actual_pesos = (
-            precio_actual_neto
-            - costo_actual
-        )
-
-        margen_actual_porcentaje = (
-            margen_actual_pesos
-            / precio_actual_neto
-            * 100
-        )
+    if d_precio_actual_neto is not None and d_precio_actual_neto > 0:
+        d_margen_actual_pesos = _q2(d_precio_actual_neto - d_costo_actual)
+        d_margen_actual_pct = _q2((d_precio_actual_neto - d_costo_actual) / d_precio_actual_neto * Decimal("100"))
     else:
-        margen_actual_pesos = None
-        margen_actual_porcentaje = None
+        d_margen_actual_pesos = None
+        d_margen_actual_pct = None
 
-    if (
-        precio_nuevo_neto is not None
-        and precio_nuevo_neto > 0
-    ):
-        margen_simulado_pesos = (
-            precio_nuevo_neto
-            - costo_actual
-        )
-
-        margen_simulado_porcentaje = (
-            margen_simulado_pesos
-            / precio_nuevo_neto
-            * 100
-        )
+    if d_precio_nuevo_neto is not None and d_precio_nuevo_neto > 0:
+        d_margen_sim_pesos = _q2(d_precio_nuevo_neto - d_costo_actual)
+        d_margen_sim_pct = _q2((d_precio_nuevo_neto - d_costo_actual) / d_precio_nuevo_neto * Decimal("100"))
     else:
-        margen_simulado_pesos = None
-        margen_simulado_porcentaje = None
+        d_margen_sim_pesos = None
+        d_margen_sim_pct = None
 
-    variacion_pesos = (
-        precio_nuevo
-        - precio_actual
+    d_var_pesos = _q2(d_precio_nuevo - d_precio_actual)
+    d_var_pct = (
+        _q2((d_var_pesos / d_precio_actual) * Decimal("100"))
+        if d_precio_actual > 0
+        else Decimal("0.00")
     )
 
-    variacion_porcentaje = (
-        variacion_pesos
-        / precio_actual
-        * 100
-        if precio_actual > 0
-        else 0
-    )
+    precio_nuevo = float(_q2(d_precio_nuevo))
+    costo_actual = float(_q2(d_costo_actual))
+    precio_nuevo_neto = float(_q2(d_precio_nuevo_neto)) if d_precio_nuevo_neto is not None else None
+    margen_actual_pesos = float(d_margen_actual_pesos) if d_margen_actual_pesos is not None else None
+    margen_actual_porcentaje = float(d_margen_actual_pct) if d_margen_actual_pct is not None else None
+    margen_simulado_pesos = float(d_margen_sim_pesos) if d_margen_sim_pesos is not None else None
+    margen_simulado_porcentaje = float(d_margen_sim_pct) if d_margen_sim_pct is not None else None
+    variacion_pesos = float(d_var_pesos)
+    variacion_porcentaje = float(d_var_pct)
+    margen_objetivo = float(d_margen_obj) if d_margen_obj is not None else None
 
     if factor_impuesto is None:
         recomendacion = "SIN_DATOS"
@@ -437,12 +468,20 @@ def crear_solicitud_cambio_precio(
     simulacion_id: Optional[str] = None,
     ip: Optional[str] = None,
     unidad_negocio_pk: Optional[str] = None,
+    empresa_id: Optional[object] = None,
+    multiplo_redondeo: Optional[Decimal] = None,
+    metodo_redondeo: Optional[str] = None,
 ) -> Dict:
     """
-    Crea una nueva solicitud de cambio de precio en estado BORRADOR.
+    Crea una nueva solicitud de cambio de precio en estado BORRADOR de forma atómica,
+    con EmpresaID y UnidadNegocioID obligatorios (fail-closed) y prevención de duplicados activos.
     NO modifica precios oficiales.
     """
-    conn = _get_edarsahub_connection()
+    if not unidad_negocio_pk:
+        raise ValueError("UNIDAD_NEGOCIO_REQUERIDA")
+    empresa_uuid = empresa_id_to_canonical_uuid(empresa_id)
+    if not empresa_uuid:
+        raise ValueError("EMPRESA_ID_REQUERIDO")
 
     datos_producto = obtener_datos_producto_para_simulacion(producto_id, server_id)
     if not datos_producto:
@@ -453,27 +492,33 @@ def crear_solicitud_cambio_precio(
         datos_producto['costo_actual'],
         precio_solicitado,
         datos_producto.get('margen_objetivo'),
-        precio_actual_neto=(
-            datos_producto.get(
-                'precio_sin_impuestos'
-            )
-        ),
-        tasa_impuesto=(
-            datos_producto.get(
-                'tasa_impuesto'
-            )
-        ),
+        precio_actual_neto=datos_producto.get('precio_sin_impuestos'),
+        tasa_impuesto=datos_producto.get('tasa_impuesto'),
+        multiplo_redondeo=multiplo_redondeo,
+        metodo_redondeo=metodo_redondeo,
     )
+    precio_final = simulacion['precio_simulado']
 
     solicitud_id = str(uuid.uuid4())
     folio = _generar_folio()
+    historial_id = str(uuid.uuid4())
 
-    query = """
+    dup_query = """
+    SELECT TOP 1 CAST(SolicitudID AS NVARCHAR(36)) AS SolicitudID, FolioSolicitud, Estatus
+    FROM Comercial_SolicitudesCambioPrecio WITH (UPDLOCK, HOLDLOCK)
+    WHERE ProductoID = %s
+      AND ServerID = %s
+      AND UnidadNegocioID = %s
+      AND EmpresaID = %s
+      AND PrecioSolicitado = %s
+      AND Estatus IN ('BORRADOR', 'SOLICITADA', 'EN_REVISION')
+    """
+    insert_query = """
     INSERT INTO Comercial_SolicitudesCambioPrecio (
         SolicitudID, FolioSolicitud,
         ProductoID, CodigoProducto, NombreProducto,
         ServerID, SystemType, FamiliaCodigoFuente, FamiliaNombre,
-        UnidadNegocioID,
+        EmpresaID, UnidadNegocioID,
         PrecioActual, PrecioSolicitado, VariacionPesos, VariacionPorcentaje,
         CostoActual, MargenActualPesos, MargenActualPorcentaje,
         MargenSolicitadoPesos, MargenSolicitadoPorcentaje, MargenObjetivo,
@@ -485,7 +530,7 @@ def crear_solicitud_cambio_precio(
         %s, %s,
         %s, %s, %s,
         %s, %s, %s, %s,
-        %s,
+        %s, %s,
         %s, %s, %s, %s,
         %s, %s, %s,
         %s, %s, %s,
@@ -495,7 +540,18 @@ def crear_solicitud_cambio_precio(
         %s
     )
     """
-    params = (
+    hist_query = """
+    INSERT INTO Comercial_SolicitudesCambioPrecioHistorial (
+        HistorialID, SolicitudID, Accion, EstatusAnterior, EstatusNuevo,
+        UsuarioID, UsuarioEmail, UsuarioNombre,
+        Comentario, ValorAnterior, ValorNuevo, IPAccion
+    ) VALUES (
+        %s, %s, 'CREAR', NULL, 'BORRADOR',
+        %s, %s, %s,
+        'Solicitud creada', NULL, 'BORRADOR', %s
+    )
+    """
+    insert_params = (
         solicitud_id,
         folio,
         datos_producto['producto_id'],
@@ -505,16 +561,17 @@ def crear_solicitud_cambio_precio(
         datos_producto['system_type'],
         datos_producto.get('familia_codigo'),
         datos_producto.get('familia_nombre'),
-        unidad_negocio_pk,
+        empresa_uuid,
+        str(unidad_negocio_pk),
         datos_producto['precio_actual'],
-        precio_solicitado,
+        precio_final,
         simulacion['variacion_pesos'],
         simulacion['variacion_porcentaje'],
         datos_producto['costo_actual'],
-        datos_producto['margen_actual_pesos'],
-        datos_producto['margen_actual_porcentaje'],
-        simulacion['margen_simulado_pesos'],
-        simulacion['margen_simulado_porcentaje'],
+        simulacion['margen_actual_pesos'] if simulacion['margen_actual_pesos'] is not None else 0,
+        simulacion['margen_actual_porcentaje'] if simulacion['margen_actual_porcentaje'] is not None else 0,
+        simulacion['margen_simulado_pesos'] if simulacion['margen_simulado_pesos'] is not None else 0,
+        simulacion['margen_simulado_porcentaje'] if simulacion['margen_simulado_porcentaje'] is not None else 0,
         datos_producto.get('margen_objetivo'),
         datos_producto.get('sync_run_id'),
         datos_producto.get('fecha_datos_costo'),
@@ -526,18 +583,46 @@ def crear_solicitud_cambio_precio(
         ip,
     )
 
-    execute_sql_query_params(*conn, query, params)
-
-    _registrar_historial(
-        conn, solicitud_id, 'CREAR', None, 'BORRADOR',
-        usuario_id, usuario_email, usuario_nombre,
-        'Solicitud creada', None, None, ip
-    )
+    tx_conn = _open_tx_connection()
+    try:
+        cur = tx_conn.cursor(as_dict=True)
+        cur.execute(
+            dup_query,
+            (
+                datos_producto['producto_id'],
+                datos_producto['server_id'],
+                str(unidad_negocio_pk),
+                empresa_uuid,
+                precio_final,
+            ),
+        )
+        existing = cur.fetchone()
+        if existing:
+            tx_conn.rollback()
+            raise DuplicatePriceRequestError(
+                f"Ya existe una solicitud activa ({existing.get('FolioSolicitud')}) para este producto y precio"
+            )
+        cur.execute(insert_query, insert_params)
+        cur.execute(hist_query, (historial_id, solicitud_id, usuario_id, usuario_email, usuario_nombre, ip))
+        tx_conn.commit()
+    except Exception:
+        try:
+            tx_conn.rollback()
+        except Exception:
+            pass
+        raise
+    finally:
+        try:
+            tx_conn.close()
+        except Exception:
+            pass
 
     return {
         'solicitud_id': solicitud_id,
         'folio_solicitud': folio,
-        'estatus': 'BORRADOR'
+        'estatus': 'BORRADOR',
+        'empresa_id': empresa_uuid,
+        'unidad_negocio_pk': str(unidad_negocio_pk),
     }
 
 
@@ -564,11 +649,12 @@ def listar_solicitudes(
     page: int = 1,
     page_size: int = 20,
     unidad_negocio_pk: Optional[str] = None,
+    empresa_id: Optional[object] = None,
 ) -> Tuple[List[Dict], int]:
-    """Lista solicitudes con filtros y paginación."""
+    """Lista solicitudes con aislamiento estricto empresa/unidad (fail-closed en MPRO compartido)."""
     conn = _get_edarsahub_connection()
 
-    where_clauses = ["1=1"]
+    where_clauses = ["UnidadNegocioID IS NOT NULL", "EmpresaID IS NOT NULL"]
     params = []
     if estatus:
         where_clauses.append("Estatus = %s")
@@ -576,7 +662,12 @@ def listar_solicitudes(
     if unidad_negocio_pk:
         where_clauses.append("UnidadNegocioID = %s")
         params.append(str(unidad_negocio_pk))
-    elif server_id:
+    if empresa_id is not None:
+        empresa_uuid = empresa_id_to_canonical_uuid(empresa_id)
+        if empresa_uuid:
+            where_clauses.append("EmpresaID = %s")
+            params.append(empresa_uuid)
+    if server_id and not unidad_negocio_pk:
         where_clauses.append("CAST(ServerID AS NVARCHAR(36)) = %s")
         params.append(str(server_id))
     if solicitante_id:
@@ -632,37 +723,23 @@ def cambiar_estatus_solicitud(
     usuario_nombre: Optional[str] = None,
     comentario: Optional[str] = None,
     ip: Optional[str] = None,
-    campos_adicionales: Optional[Dict] = None
+    campos_adicionales: Optional[Dict] = None,
+    estatus_esperado: Optional[str] = None,
 ) -> Dict:
     """
-    Cambia el estatus de una solicitud y registra en historial.
-    Valida transiciones permitidas.
+    Cambia el estatus de una solicitud y registra historial en UNA sola transacción atómica
+    con verificación optimista/pesimista (UPDLOCK + WHERE Estatus = @estatus_actual + rowcount==1).
     """
-    conn = _get_edarsahub_connection()
-
-    solicitud = obtener_solicitud(solicitud_id)
-    if not solicitud:
-        raise ValueError(f"Solicitud no encontrada: {solicitud_id}")
-
-    estatus_actual = solicitud['estatus']
-
     transiciones_validas = {
         'BORRADOR': ['SOLICITADA', 'CANCELADA'],
-        'SOLICITADA': ['EN_REVISION', 'CANCELADA'],
+        'SOLICITADA': ['EN_REVISION', 'APROBADA', 'RECHAZADA', 'CANCELADA'],
         'EN_REVISION': ['APROBADA', 'RECHAZADA', 'SOLICITADA'],
-        'APROBADA': ['APLICADA', 'ERROR_APLICACION', 'CANCELADA'],
+        'APROBADA': ['APLICADA', 'ERROR_APLICACION'],
         'RECHAZADA': [],
         'CANCELADA': [],
         'APLICADA': [],
         'ERROR_APLICACION': ['APROBADA'],
     }
-
-    if nuevo_estatus not in transiciones_validas.get(estatus_actual, []):
-        raise ValueError(
-            f"Transición no permitida: {estatus_actual} → {nuevo_estatus}. "
-            f"Transiciones válidas: {transiciones_validas.get(estatus_actual, [])}"
-        )
-
     accion_map = {
         'SOLICITADA': 'ENVIAR',
         'EN_REVISION': 'REVISAR',
@@ -674,60 +751,128 @@ def cambiar_estatus_solicitud(
     }
     accion = accion_map.get(nuevo_estatus, 'CAMBIAR_ESTATUS')
 
-    set_clauses = [
-        "Estatus = %s",
-        "FechaModificacion = GETDATE()",
-    ]
-    params = [nuevo_estatus]
+    tx_conn = _open_tx_connection()
+    try:
+        cur = tx_conn.cursor(as_dict=True)
+        cur.execute(
+            """
+            SELECT TOP 1 Estatus, PrecioSolicitado
+            FROM Comercial_SolicitudesCambioPrecio WITH (UPDLOCK, HOLDLOCK)
+            WHERE SolicitudID = %s
+            """,
+            (str(solicitud_id),),
+        )
+        row = cur.fetchone()
+        if not row:
+            tx_conn.rollback()
+            raise ValueError(f"Solicitud no encontrada: {solicitud_id}")
 
-    if nuevo_estatus == 'SOLICITADA':
-        set_clauses.append("FechaSolicitud = GETDATE()")
-    elif nuevo_estatus in ['APROBADA', 'RECHAZADA']:
-        set_clauses.extend([
-            "AutorizadorUsuarioID = %s",
-            "AutorizadorEmail = %s",
-            "AutorizadorNombre = %s",
-            "FechaAutorizacion = GETDATE()",
-            "ComentarioAutorizacion = %s",
-        ])
-        params.extend([usuario_id, usuario_email, usuario_nombre, comentario])
-    elif nuevo_estatus == 'APLICADA':
-        set_clauses.extend([
-            "ModificadorUsuarioID = %s",
-            "ModificadorEmail = %s",
-            "ModificadorNombre = %s",
-            "FechaAplicacion = GETDATE()",
-            "ComentarioAplicacion = %s",
-            "PrecioAplicado = %s",
-        ])
-        params.extend([
-            usuario_id,
-            usuario_email,
-            usuario_nombre,
-            comentario,
-            solicitud['precio_solicitado'],
-        ])
+        estatus_actual = str(row['Estatus'])
+        if estatus_esperado and estatus_actual != estatus_esperado:
+            tx_conn.rollback()
+            raise ConcurrentTransitionError(
+                f"Conflicto de concurrencia: se esperaba {estatus_esperado} pero el estatus vigente es {estatus_actual}"
+            )
+        if nuevo_estatus not in transiciones_validas.get(estatus_actual, []):
+            tx_conn.rollback()
+            raise ValueError(
+                f"Transición no permitida: {estatus_actual} → {nuevo_estatus}. "
+                f"Transiciones válidas: {transiciones_validas.get(estatus_actual, [])}"
+            )
 
-    update_query = f"""
-    UPDATE Comercial_SolicitudesCambioPrecio
-    SET {", ".join(set_clauses)}
-    WHERE SolicitudID = %s
-    """
-    params.append(str(solicitud_id))
+        set_clauses = [
+            "Estatus = %s",
+            "FechaModificacion = GETDATE()",
+        ]
+        params = [nuevo_estatus]
 
-    execute_sql_query_params(*conn, update_query, tuple(params))
+        if nuevo_estatus == 'SOLICITADA':
+            set_clauses.append("FechaSolicitud = GETDATE()")
+        elif nuevo_estatus in ['APROBADA', 'RECHAZADA']:
+            set_clauses.extend([
+                "AutorizadorUsuarioID = %s",
+                "AutorizadorEmail = %s",
+                "AutorizadorNombre = %s",
+                "FechaAutorizacion = GETDATE()",
+                "ComentarioAutorizacion = %s",
+            ])
+            params.extend([usuario_id, usuario_email, usuario_nombre, comentario])
+        elif nuevo_estatus == 'APLICADA':
+            set_clauses.extend([
+                "ModificadorUsuarioID = %s",
+                "ModificadorEmail = %s",
+                "ModificadorNombre = %s",
+                "FechaAplicacion = GETDATE()",
+                "ComentarioAplicacion = %s",
+                "PrecioAplicado = %s",
+            ])
+            params.extend([
+                usuario_id,
+                usuario_email,
+                usuario_nombre,
+                comentario,
+                _safe_decimal(row.get('PrecioSolicitado')),
+            ])
 
-    _registrar_historial(
-        conn, solicitud_id, accion, estatus_actual, nuevo_estatus,
-        usuario_id, usuario_email, usuario_nombre,
-        comentario, estatus_actual, nuevo_estatus, ip
-    )
+        update_query = f"""
+        UPDATE Comercial_SolicitudesCambioPrecio
+        SET {", ".join(set_clauses)}
+        WHERE SolicitudID = %s AND Estatus = %s
+        """
+        params.extend([str(solicitud_id), estatus_actual])
+        cur.execute(update_query, tuple(params))
+        if cur.rowcount != 1:
+            tx_conn.rollback()
+            raise ConcurrentTransitionError(
+                f"Transición concurrente detectada para solicitud {solicitud_id}"
+            )
+
+        historial_id = str(uuid.uuid4())
+        cur.execute(
+            """
+            INSERT INTO Comercial_SolicitudesCambioPrecioHistorial (
+                HistorialID, SolicitudID, Accion, EstatusAnterior, EstatusNuevo,
+                UsuarioID, UsuarioEmail, UsuarioNombre,
+                Comentario, ValorAnterior, ValorNuevo, IPAccion
+            ) VALUES (
+                %s, %s, %s, %s, %s,
+                %s, %s, %s,
+                %s, %s, %s, %s
+            )
+            """,
+            (
+                historial_id,
+                str(solicitud_id),
+                accion,
+                estatus_actual,
+                nuevo_estatus,
+                usuario_id,
+                usuario_email,
+                usuario_nombre,
+                comentario,
+                estatus_actual,
+                nuevo_estatus,
+                ip,
+            ),
+        )
+        tx_conn.commit()
+    except Exception:
+        try:
+            tx_conn.rollback()
+        except Exception:
+            pass
+        raise
+    finally:
+        try:
+            tx_conn.close()
+        except Exception:
+            pass
 
     return {
         'solicitud_id': solicitud_id,
         'estatus_anterior': estatus_actual,
         'estatus_nuevo': nuevo_estatus,
-        'accion': accion
+        'accion': accion,
     }
 
 
@@ -812,6 +957,7 @@ def _mapear_solicitud(r: Dict) -> Dict:
         'fecha_creacion': r['FechaCreacion'],
         'fecha_modificacion': r['FechaModificacion'],
         'unidad_negocio_pk': str(r['UnidadNegocioID']) if r.get('UnidadNegocioID') else None,
+        'empresa_id': str(r['EmpresaID']) if r.get('EmpresaID') else None,
     }
 
 
