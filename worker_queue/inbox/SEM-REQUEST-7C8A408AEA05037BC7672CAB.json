@@ -1,0 +1,38 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "isolation": "HERMETIC_READONLY",
+      "paths": [
+        "backend/tests/test_ai_gateway_policy_adapter.py",
+        "backend/tests/test_ai_inference_authority_p1c_p5.py"
+      ],
+      "type": "pytest"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-7C8A408AEA05037BC7672CAB",
+  "mode": "READ_ONLY",
+  "objective": "Validar de extremo a extremo la nueva vía canónica del Worker para la suite fija de UNIVERSAL_AI_INTEGRATION en Desarrollo tras integración 1a1468e195a15a88dd57af0486f25d92f95ffdb5. Ejecutar en aislamiento HERMETIC_READONLY las dos pruebas registradas de política de Gateway IA y autoridad de inferencia. Solo checks pytest canónicos, actions=[], production_allowed=false, sin llamadas a proveedores, consumo real, red externa, escritura SQL ni modificaciones. No considerar verificada la conmutación con proveedores reales.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "UNIVERSAL_AI_INTEGRATION",
+    "conflict_domains": [
+      "UNIVERSAL_AI_INTEGRATION"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
