@@ -1,0 +1,57 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "frontend/src/pages/comercial/CostosMargenes.jsx",
+          "backend/modules/costos_margenes/routes.py",
+          "backend/modules/costos_margenes/repository.py",
+          "backend/modules/costos_margenes/schemas.py"
+        ],
+        "search_terms": [
+          "soloConReceta",
+          "solo_con_receta",
+          "con_receta",
+          "Agrupar",
+          "agrupar",
+          "groupBy",
+          "group_by",
+          "listar_productos",
+          "get_productos_con_costos",
+          "timeout",
+          "limit",
+          "offset",
+          "fetchall"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-30749677F50A648E61A6A5D7",
+  "mode": "READ_ONLY",
+  "objective": "Auditar READ_ONLY el flujo exacto de Costos y Márgenes al activar 'Solo con receta' y 'Agrupar'. Identificar estado inicial/default de ambos controles en frontend, handlers, parámetros enviados, endpoint invocado, filtros SQL, agrupación, cardinalidad, límites/paginación, timeout y manejo de error. Contrastar el endpoint de productos con el modo sin filtros y aislar qué combinación provoca respuesta incompleta Cloudflare. No modificar archivos ni datos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_MARGENES",
+    "conflict_domains": [
+      "FIN_MARGENES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
