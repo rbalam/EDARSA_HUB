@@ -588,6 +588,32 @@ def construir_contrato_periodo_interno(
     )
     tiene_inmediato = inmediato["dias"] > 0
     tiene_anual = anual["dias"] > 0
+    if modo is not ModoPeriodo.VENTAS_DIA and not periodos.periodo_cerrado:
+        periodos_completos = resolver_periodos_comparables(
+            modo=modo,
+            fecha_inicio=fecha_inicio,
+            fecha_fin=fecha_fin,
+            fecha_corte_datos=fecha_fin,
+        )
+        inmediato_completo = _consultar_agregado(
+            inicio=periodos_completos.inmediato.inicio,
+            fin=periodos_completos.inmediato.fin,
+            unidades=unidades,
+        )
+        anual_completo = _consultar_agregado(
+            inicio=periodos_completos.anual.inicio,
+            fin=periodos_completos.anual.fin,
+            unidades=unidades,
+        )
+        base_proy_inmediato = (
+            inmediato_completo["ventas"] if inmediato_completo["dias"] > 0 else None
+        )
+        base_proy_anual = (
+            anual_completo["ventas"] if anual_completo["dias"] > 0 else None
+        )
+    else:
+        base_proy_inmediato = inmediato["ventas"] if tiene_inmediato else None
+        base_proy_anual = anual["ventas"] if tiene_anual else None
     return {
         "modo_periodo": modo.value,
         "etiquetas": asdict(etiquetas),
@@ -602,6 +628,7 @@ def construir_contrato_periodo_interno(
         "comparativos": {
             "inmediato": {
                 **inmediato,
+                "ventas_periodo_completo": base_proy_inmediato,
                 "var_ventas": calcular_variacion(
                     actual["ventas"], inmediato["ventas"] if tiene_inmediato else None
                 ),
@@ -613,11 +640,12 @@ def construir_contrato_periodo_interno(
                 ),
                 "var_proyeccion": calcular_variacion(
                     proyeccion_total,
-                    inmediato["ventas"] if tiene_inmediato else None,
+                    base_proy_inmediato,
                 ),
             },
             "anual": {
                 **anual,
+                "ventas_periodo_completo": base_proy_anual,
                 "var_ventas": calcular_variacion(
                     actual["ventas"], anual["ventas"] if tiene_anual else None
                 ),
@@ -629,7 +657,7 @@ def construir_contrato_periodo_interno(
                 ),
                 "var_proyeccion": calcular_variacion(
                     proyeccion_total,
-                    anual["ventas"] if tiene_anual else None,
+                    base_proy_anual,
                 ),
             },
         },

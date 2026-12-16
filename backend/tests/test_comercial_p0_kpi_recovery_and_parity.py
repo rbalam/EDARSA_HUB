@@ -391,3 +391,25 @@ def test_r2_comercial_v2_dashboard_expone_fecha_corte_datos_y_periodo_cerrado():
     src = (Path(__file__).resolve().parents[1] / "modules" / "comercial_v2" / "routes.py").read_text(encoding="utf-8")
     assert '"fecha_corte_datos": fecha_fin_efectiva_calc.isoformat()' in src
     assert '"periodo_cerrado": len(fechas_pendientes_calc) == 0' in src
+
+
+def test_r3_var_proyeccion_mes_abierto_compara_contra_meses_completos(monkeypatch):
+    """En mes abierto, var_ventas compara a igual corte (1..8) mientras var_proyeccion
+    compara proyeccion mensual completa contra meses comparativos completos (sin inflar +200%)."""
+    dataset = _fake_daily_dataset()
+    _patch_periodos_queries(monkeypatch, dataset)
+
+    contrato = periodos_routes.construir_contrato_periodo_interno(
+        modo=ModoPeriodo.MENSUAL,
+        fecha_inicio=date(2026, 12, 1),
+        fecha_fin=date(2026, 12, 31),
+        fecha_corte_datos=date(2026, 12, 8),
+        unidades=list(CINCO_UNIDADES),
+    )
+
+    nov_completo = sum(dataset[(u, date(2026, 11, d))]["ventas"] for u in CINCO_UNIDADES for d in range(1, 31))
+    dic_2025_completo = sum(dataset[(u, date(2025, 12, d))]["ventas"] for u in CINCO_UNIDADES for d in range(1, 32))
+    assert contrato["comparativos"]["inmediato"]["ventas_periodo_completo"] == pytest.approx(nov_completo, rel=1e-4)
+    assert contrato["comparativos"]["anual"]["ventas_periodo_completo"] == pytest.approx(dic_2025_completo, rel=1e-4)
+    assert abs(contrato["comparativos"]["inmediato"]["var_proyeccion"]) < 25.0
+    assert abs(contrato["comparativos"]["anual"]["var_proyeccion"]) < 25.0
