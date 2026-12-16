@@ -394,7 +394,13 @@ class CavaSociosService:
             if botella['EstatusBotella'] != 'EN_CAVA':
                 raise ValueError(f"Botella no disponible. Estado: {botella['EstatusBotella']}")
 
-            nivel_anterior = float(botella['NivelActual'] or 100)
+            # Do not mistake an actual 0 or NULL level for a full bottle.
+            nivel_actual = botella['NivelActual']
+            if nivel_actual is None:
+                raise ValueError('Nivel actual de botella no disponible')
+            nivel_anterior = float(nivel_actual)
+            if not 0 <= nivel_anterior <= 100:
+                raise ValueError('Nivel actual de botella fuera de rango')
             porcentaje_consumido = float(data.get('porcentaje_consumido', 100))
 
             if porcentaje_consumido > nivel_anterior:
