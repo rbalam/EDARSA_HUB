@@ -1,0 +1,62 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 2,
+        "paths": [
+          "backend/tests/test_communications_gate5d_sql_first.py",
+          "backend/tests/test_notifications_dispatcher_fail_closed.py"
+        ],
+        "search_terms": [
+          "requests",
+          "httpx",
+          "pyodbc",
+          "smtp",
+          "socket",
+          "subprocess",
+          "monkeypatch",
+          "fixture",
+          "mock",
+          "patch",
+          "read_text",
+          "write_text",
+          "get_connection",
+          "os.environ",
+          "TestClient",
+          "importlib",
+          "pathlib",
+          "execute",
+          "connect",
+          "send"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-E1F2790B3ECAB9F2CDEC7909",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-CONEXIONESCOMU-WORKERCONTROLP-3A853C353769A910 CONEXIONES_COMUNICACIONES->WORKER_CONTROL_PLANE] N4 Worker 14.0. Verificar referencias a dependencias y efectos externos en dos candidatos de notificaciones para posible ampliacion de la suite fija HERMETIC_READONLY de CONEXIONES_COMUNICACIONES. Reusar N3, excluir test_integrations_center_communications_gate5d.py en alcance PLATFORM_RUNTIME. Solo repository_contract_audit, actions=[], production_allowed=false. Devolver hashes y simbolos para revision de aislamiento. Sin ejecutar pytest, SQL, envios, cambios de registro ni AGY. No equiparar analisis estatico con certificacion funcional.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
