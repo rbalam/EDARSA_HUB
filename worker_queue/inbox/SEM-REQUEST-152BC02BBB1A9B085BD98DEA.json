@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-82E4CB520C12847DCE9040DD"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-152BC02BBB1A9B085BD98DEA",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-CAVASOCIOS-WORKERCONTROLP-C1954E35FEEB3C15 CAVA_SOCIOS->WORKER_CONTROL_PLANE] Worker 14.0 / WORKER_CONTROL_PLANE: comunicar macrolote CAVA_SOCIOS; agrupar entregables, revisar por hitos y preservar autorizaciones individuales.\nB7 YA INTEGRADO/CERTIFICADO: SEM-REQUEST-82E4CB520C12847DCE9040DD, commit 611e1a66207d1c1063072521d07e4d4ac096d42e, tests/quality_gate PASS, production_touched=false. PREP-CAVA_SOCIOS-FBFC7E1E2513 no debe reenviarse. SEM-REQUEST-2268944B46E210022764938D tambien esta CERTIFIED_READ_ONLY y confirma hashes resultantes. Validacion operativa B7 pendiente.\nEl MCP vuelve a responder. Ultima convergencia: HEAD_NOT_ALIGNED, local 1e42d63b18b5 frente a remoto 181ac76165cd. Correlacionar recuperaciones existentes antes de mutar.\nRevision de paquetes existentes: PREP-AUTH_RBAC-91E3878A50AE ignora RestriccionPropietario/RequiereAutorizacion, afirma transaccion activa sin comprobarla y altera contrato legacy sin cobertura; usar handoff HO-CAVASOCIOS-AUTHRBAC-15F707970EA2E66C.\nPREP-CAVA_SOCIOS-33BC9751A56F (B5D) depende del resolver. PREP-CAVA_SOCIOS-2A5D56FA9BAE (M2) acepta autorizacion por referencia no vacia, persiste en dos fases y no prueba primera llamada publica ni recuperacion entre fases. PREP-CAVA_SOCIOS-8150DC0AD7E0 (M3) prueba fakes/RLock, no SQL real, UAT ni UX.\nCoordinar correcciones con propietarios en secuencia AUTH_RBAC->B5D->M2->M3; revision independiente en paralelo. Recuperar detalle terminal B7 sin reejecutarlo y devolver acuse trazable/siguiente accion a CAVA_SOCIOS. Reutilizar reservas y certificaciones. Este mensaje solo autoriza lectura y coordinacion: sin mutaciones nuevas, SQL compartido, cambios COA ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
