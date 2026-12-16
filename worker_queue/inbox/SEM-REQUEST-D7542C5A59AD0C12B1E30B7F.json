@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/modules/backfill_corporativo/service.py",
+          "backend/modules/costos_margenes/repository.py",
+          "backend/modules/costos_margenes/routes.py",
+          "backend/modules/catalogo/routes.py"
+        ],
+        "search_terms": [
+          "sync_productos",
+          "_backfill_productos",
+          "get_sync_status",
+          "Producto_MapeoOrigen",
+          "activo",
+          "suspendido",
+          "UPDATE",
+          "MERGE"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-D7542C5A59AD0C12B1E30B7F",
+  "mode": "READ_ONLY",
+  "objective": "Cerrar residual específico del barrido certificado SEM-REQUEST-1B1ECB1C542469D6E93F2DE1 para expediente HO-BOSCERTIFICATI-MASTERDATA-EA77C456EE986DB1: obtener evidencia acotada de actualización de productos existentes, mapping de estado y filtros históricos en backfill, costos y catálogo. No repetir barrido general, no SQL LIVE, no cambios, no certificar conciliación física.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "MASTER_DATA",
+    "conflict_domains": [
+      "MASTER_DATA"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
