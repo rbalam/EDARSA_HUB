@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/core/scheduler/jobs/auditorias_job.py",
+          "backend/core/scheduler/jobs/inventarios_detector_job.py",
+          "backend/core/scheduler/locks/distributed_lock.py"
+        ],
+        "search_terms": [
+          "await",
+          "DistributedLock",
+          "auditorias_job",
+          "inventarios_detector"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-36CA9A6D56808E06C23AD6FE",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-INVENTARIOSFIS-SCHEDULER-54273C8CE376F442 INVENTARIOS_FISICOS->SCHEDULER] Escalamiento P0 Inventarios Fisicos M6 (X-03): backend/core/scheduler/jobs/auditorias_job.py:61-75 ejecuta await sobre metodos sincronos provocando TypeError 100% en corridas programadas; ademas inventarios_detector y auditorias_scheduler requieren DistributedLock canonico SQL para evitar doble ejecucion multi-worker. Sin tocar Produccion ni SQL compartido.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SCHEDULER",
+    "conflict_domains": [
+      "SCHEDULER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
