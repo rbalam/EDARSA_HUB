@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/",
+          "backend/core/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "sync_productos",
+          "sincronizar_productos",
+          "productos_venta",
+          "ProductosVenta",
+          "productosventa",
+          "Comercial_Productos",
+          "MERGE",
+          "producto_id_externo",
+          "descripcion_producto"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-1B1ECB1C542469D6E93F2DE1",
+  "mode": "READ_ONLY",
+  "objective": "Auditar código de sincronización canónica de productos de venta, actualización de existentes, bajas, identidad externa por unidad, Scheduler y consumidores; fase de repositorio del handoff HO-BOSCERTIFICATI-MASTERDATA-EA77C456EE986DB1. Sin consultas LIVE, sin cambios ni ejecución de sincronización.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "MASTER_DATA",
+    "conflict_domains": [
+      "MASTER_DATA"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
