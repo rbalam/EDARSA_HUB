@@ -1,0 +1,126 @@
+{
+  "base_sha": "43f79a41814dc02424f1048709616f253aa8dbb0",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-16T02:00:29Z",
+  "execution_base_sha": "43f79a41814dc02424f1048709616f253aa8dbb0",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-B33F29B1E3F9CB71EA46F345",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-16T02:04:03Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.costos_margenes",
+            "connections": [],
+            "file_sha256": "3e09cb69c9bd114964e4f7882336d3aa6b13ef47cc793451355fe33c847ba93a",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "datetime",
+              "decimal",
+              "typing"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "cantidad",
+              "costo",
+              "margen",
+              "unidad"
+            ],
+            "path": "backend/modules/costos_margenes/costeo_receta.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "3e09cb69c9bd114964e4f7882336d3aa6b13ef47cc793451355fe33c847ba93a",
+            "size_bytes": 16437,
+            "symbols": [
+              "_es_insumo_vigente",
+              "_seleccionar_costo_insumo",
+              "_sql_unidad_canonica",
+              "normalizar_metodo_costo",
+              "normalizar_unidad",
+              "resolver_factor_conversion",
+              "round_decimal",
+              "sql_costo_total_linea_vigente",
+              "to_decimal",
+              "valuar_linea_receta"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.costos_margenes",
+            "connections": [],
+            "file_sha256": "515170cf702d1614bf6d1005e6acc6c048fd075ecd94b077d12dc716e72712c9",
+            "helpers": [],
+            "imports": [
+              "core.db",
+              "core.server_registry",
+              "datetime",
+              "decimal",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "costo",
+              "iva",
+              "margen",
+              "precio",
+              "unidad"
+            ],
+            "path": "backend/modules/costos_margenes/repository_precios.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "515170cf702d1614bf6d1005e6acc6c048fd075ecd94b077d12dc716e72712c9",
+            "size_bytes": 26553,
+            "symbols": [
+              "_generar_folio",
+              "_get_edarsahub_connection",
+              "_mapear_solicitud",
+              "_registrar_historial",
+              "_safe_decimal",
+              "calcular_simulacion",
+              "cambiar_estatus_solicitud",
+              "crear_solicitud_cambio_precio",
+              "guardar_simulacion",
+              "listar_solicitudes",
+              "obtener_datos_producto_para_simulacion",
+              "obtener_historial_solicitud",
+              "obtener_solicitud"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "43f79a41814dc02424f1048709616f253aa8dbb0",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 2,
+          "scanned_files": 2,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-16T02:00:29Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
