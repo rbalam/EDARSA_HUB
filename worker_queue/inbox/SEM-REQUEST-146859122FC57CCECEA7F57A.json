@@ -1,0 +1,61 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 25,
+        "paths": [
+          "frontend/src/",
+          "backend/tests/test_worker_console_contract.py",
+          "backend/tests/test_worker_gate_m2_console_rbac_sql.py",
+          "backend/modules/worker_console/contract.py"
+        ],
+        "search_terms": [
+          "operator-overview",
+          "worker-console",
+          "WorkerConsole",
+          "operational_stop",
+          "operational_state",
+          "mirror_stop_active",
+          "emergency_stop_active",
+          "universal_worker_stop",
+          "worker_stop_active",
+          "stop_flags",
+          "stop_status",
+          "stopStatus",
+          "operationalStop",
+          "mirror_sync_stopped",
+          "mirror_sync_stop",
+          "stop_reasons",
+          "get_operational_stop_status"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-146859122FC57CCECEA7F57A",
+  "mode": "READ_ONLY",
+  "objective": "Completar solo el hueco del inventario truncado SEM-REQUEST-969735C131FC3E18EE4E0D10. Identificar el consumidor de operator-overview y los indicadores concretos existentes de parada por componente. Preparar pruebas del contrato de presentación sin alterar señales, permisos, SQL ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONSOLE",
+    "conflict_domains": [
+      "WORKER_CONSOLE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
