@@ -1,0 +1,68 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "queries": [
+        {
+          "name": "identity_check",
+          "sql": "SELECT DB_NAME() AS db_name, SUSER_SNAME() AS login_name, USER_NAME() AS db_user"
+        },
+        {
+          "name": "producto_catalogo_a030002_insumos",
+          "sql": "SELECT ProductoID, CodigoProducto, SKU, ClaveAlterna, NombreProducto, TipoProducto, EsInventariable, PermiteCompra, UnidadInventario, UnidadVenta, UnidadCompra, PrecioVentaBase, PrecioCostoBase, PesoNeto, Volumen, Observaciones, Activo, FechaAlta, FechaModificacion FROM dbo.Producto_Catalogo WHERE ProductoID IN (9057, 9471, 11716, 10666, 6202, 7316, 10379, 10419, 10164) ORDER BY ProductoID"
+        },
+        {
+          "name": "inventario_fisico_cienfuegos_6_insumos_latest",
+          "sql": "WITH ranked AS (SELECT codigo_producto, nombre_producto, unidad, existencia_teorica, existencia_fisica, costo_unitario, almacen, folio, fecha, sync_timestamp, sync_status, ROW_NUMBER() OVER (PARTITION BY codigo_producto ORDER BY fecha DESC, sync_timestamp DESC, id DESC) AS rn FROM dbo.Compras_Inventarios_Fisicos_Detalle_Sync WHERE CAST(server_id AS NVARCHAR(36)) = '6D053C22-523E-48C0-B72B-96081E2D781B' AND (codigo_producto IN ('A400001','A400018','A700158','A700023','A400028','A100294','A100276','A400094','A400104') OR UPPER(ISNULL(nombre_producto,'')) LIKE '%MICROGREEN%' OR UPPER(ISNULL(nombre_producto,'')) LIKE '%BROTE%')) SELECT codigo_producto, nombre_producto, unidad, existencia_teorica, existencia_fisica, costo_unitario, almacen, folio, fecha, sync_timestamp, sync_status FROM ranked WHERE rn <= 2 ORDER BY codigo_producto, rn"
+        },
+        {
+          "name": "compras_sync_log_summary",
+          "sql": "SELECT sync_type, COUNT(*) AS runs, SUM(CASE WHEN status='OK' THEN 1 ELSE 0 END) AS ok_runs, SUM(CASE WHEN status<>'OK' THEN 1 ELSE 0 END) AS fail_runs, MAX(sync_end) AS last_end, MAX(CASE WHEN status='OK' THEN sync_end END) AS last_ok_end, SUM(ISNULL(records_synced,0)) AS total_recs FROM dbo.Compras_Sync_Log GROUP BY sync_type ORDER BY MAX(sync_end) DESC"
+        },
+        {
+          "name": "compras_recepciones_ordenes_6_insumos",
+          "sql": "SELECT 'RECEPCION' AS src, ProductoID, COUNT(*) AS rows_cnt, MAX(CostoUnitario) AS max_cu, MAX(CreatedAt) AS last_dt FROM dbo.Compras_RecepcionesDetalle WHERE ProductoID IN (9057, 9471, 11716, 10666, 6202, 7316) GROUP BY ProductoID UNION ALL SELECT 'ORDEN', ProductoID, COUNT(*), MAX(PrecioUnitario), MAX(CreatedAt) FROM dbo.Compras_OrdenesDetalle WHERE ProductoID IN (9057, 9471, 11716, 10666, 6202, 7316) GROUP BY ProductoID"
+        },
+        {
+          "name": "movimientos_detalle_6_insumos_latest",
+          "sql": "WITH ranked AS (SELECT md.ProductoID, m.TipoMovimientoID, m.FechaMovimiento, md.Cantidad, md.CostoUnitario, m.Folio, m.Observaciones, ROW_NUMBER() OVER (PARTITION BY md.ProductoID ORDER BY m.FechaMovimiento DESC, md.MovimientoDetalleID DESC) AS rn FROM dbo.Inventario_MovimientosDetalle md JOIN dbo.Inventario_Movimientos m ON m.MovimientoID = md.MovimientoID WHERE md.ProductoID IN (9057, 9471, 11716, 10666, 6202, 7316)) SELECT ProductoID, TipoMovimientoID, FechaMovimiento, Cantidad, CostoUnitario, Folio, Observaciones FROM ranked WHERE rn <= 3 ORDER BY ProductoID, rn"
+        },
+        {
+          "name": "sync_purchases_and_precios_stats",
+          "sql": "SELECT 'Sync_Purchases' AS tbl, COUNT(*) AS cnt FROM dbo.Sync_Purchases UNION ALL SELECT 'Sync_Precios_Historicos', COUNT(*) FROM dbo.Sync_Precios_Historicos UNION ALL SELECT 'Producto_Presentaciones', COUNT(*) FROM dbo.Producto_Presentaciones UNION ALL SELECT 'Producto_Equivalentes', COUNT(*) FROM dbo.Producto_Equivalentes"
+        },
+        {
+          "name": "compras_inventarios_movimientos_sync_brotes",
+          "sql": "SELECT TOP 15 * FROM dbo.Compras_Inventarios_Movimientos_Sync WHERE CAST(server_id AS NVARCHAR(36)) = '6D053C22-523E-48C0-B72B-96081E2D781B' ORDER BY 1 DESC"
+        }
+      ],
+      "source": "EDARSAHUB",
+      "type": "sql_readonly_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "COSTOS-MARGENES-MACROLOTE-B3-CATALOGO-PRES-R3-20261216",
+  "mode": "READ_ONLY_SQL",
+  "objective": "Macrolote B3 R3 Costos y Margenes: conciliar bajo HRLectura Producto_Catalogo, Compras_Inventarios_Fisicos_Detalle_Sync, Compras_Sync_Log, Compras_RecepcionesDetalle, Compras_OrdenesDetalle, Inventario_MovimientosDetalle y Sync_Precios_Historicos para los 6 insumos de A030002 AGUACHILE CIENFUEGOS.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "costos-margenes-macrolote-abcd",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_MARGENES",
+    "conflict_domains": [
+      "FIN_MARGENES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 2,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
