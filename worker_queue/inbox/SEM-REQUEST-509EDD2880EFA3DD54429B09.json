@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 35,
+        "paths": [
+          "backend/modules/backfill_corporativo/service.py",
+          "backend/modules/alertas_estrategicas/",
+          "backend/core/"
+        ],
+        "search_terms": [
+          "sync_productos",
+          "_log_backfill",
+          "last_success",
+          "last_sync",
+          "sync_status",
+          "freshness",
+          "Alerta_Sistema"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-509EDD2880EFA3DD54429B09",
+  "mode": "READ_ONLY",
+  "objective": "Auditar exclusivamente observabilidad del catálogo productos de venta: registro de última sincronización exitosa, errores, conteos, alertas de desfase y mecanismos existentes de recuperación. Identificar integración con Scheduler y Centro de Control sin repetir auditoría de lógica de actualización, sin cambios ni LIVE.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "MASTER_DATA",
+    "conflict_domains": [
+      "MASTER_DATA"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
