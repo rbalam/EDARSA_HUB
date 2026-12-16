@@ -1,0 +1,45 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 3,
+        "paths": [
+          "frontend/src/pages/Usuarios.js"
+        ],
+        "search_terms": [
+          "rbac-permission-tree",
+          "roleFormData.permisos",
+          "modulo.padre_nombre",
+          "Usuarios"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-0E0348B863D54602EBCA4687",
+  "mode": "READ_ONLY",
+  "objective": "Reconciliar R2 PREP-SEC_RBAC-233A8ECCB005 obsoleto contra el archivo actual de Usuarios.js tras cambio a ab96b590: obtener hash y referencias al árbol y contador para comparar con SHA posterior previsto bc3d57ff9d393b775200b2d6523d9aaf6fc136a0c21e640f035b70f087bbb97e. No repetir auditoría de HEAD anterior ni aplicar parche. Solo repository_contract_audit actions=[] production_allowed=false, sin SQL ni cambios.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
