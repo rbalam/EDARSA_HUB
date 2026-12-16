@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "frontend/src/"
+        ],
+        "search_terms": [
+          "IAAssistant",
+          "ia-assistant",
+          "Jarvis",
+          "jarvis",
+          "iaAssistant",
+          "IA_ASSISTANT"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-D47CCADAD90BD4BF933A2CFE",
+  "mode": "READ_ONLY",
+  "objective": "JARVIS M6 UX: identificar exclusivamente rutas y componentes frontend actuales del menu de IA Assistant y Jarvis, incluyendo estados de sesion, mensajes, experiencia de accesibilidad, errores y permisos; devolver evidencia puntual de ownership, wiring y brechas sin modificar archivos, sin duplicar auditorias certificadas de Gateway o SQL.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "IA_ASSISTANT",
+    "conflict_domains": [
+      "IA_ASSISTANT"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
