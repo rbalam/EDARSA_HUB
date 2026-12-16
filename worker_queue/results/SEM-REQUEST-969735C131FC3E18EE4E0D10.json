@@ -1,0 +1,1381 @@
+{
+  "base_sha": "1e9e2c1b04b918bbcfef0b20c6b16310ab2d32fb",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-16T03:25:36Z",
+  "execution_base_sha": "1e9e2c1b04b918bbcfef0b20c6b16310ab2d32fb",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-969735C131FC3E18EE4E0D10",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-16T03:25:51Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.worker_console",
+            "connections": [],
+            "file_sha256": "0331eab4de2e973e2a8f6ac45b58ad8c5958ca95689d65d2fe1dddde190dbab5",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "worker_console"
+            ],
+            "path": "backend/modules/worker_console/__init__.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "0331eab4de2e973e2a8f6ac45b58ad8c5958ca95689d65d2fe1dddde190dbab5",
+            "size_bytes": 77,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.worker_console",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "df9ae9b5d6d032be8610b2c0e84c1970bf3892c04537084113762a5ab06b8334",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.sql_first.db",
+              "datetime",
+              "decimal",
+              "json",
+              "logging",
+              "modules.worker_ingress",
+              "os",
+              "pathlib",
+              "re",
+              "tools.mirror_sync",
+              "tools.mirror_sync.worker_maintenance_history_readonly",
+              "tools.mirror_sync.worker_result_integrity",
+              "tools.mirror_sync.worker_result_reader",
+              "tools.mirror_sync.worker_result_status",
+              "typing"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "emergency_stop",
+              "mirror_sync",
+              "worker_console"
+            ],
+            "path": "backend/modules/worker_console/contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "df9ae9b5d6d032be8610b2c0e84c1970bf3892c04537084113762a5ab06b8334",
+            "size_bytes": 71837,
+            "symbols": [
+              "WorkerConsoleSqlError",
+              "_clean_token",
+              "_json_safe_value",
+              "_parse_blockers",
+              "_parse_iso_utc_filter",
+              "_parse_marker",
+              "_parse_utc_timestamp",
+              "_run_readonly_all",
+              "_run_readonly_one",
+              "_safe_json",
+              "_serialize_capability_row",
+              "_serialize_incident_row",
+              "_serialize_job_row",
+              "_serialize_recovery_row",
+              "build_worker_incident_provenance_readonly_queries",
+              "explain_blocker_plain_es",
+              "extract_job",
+              "get_cross_domain_handoffs_overview",
+              "get_knowledge_lessons_breakdown",
+              "get_operational_stop_status",
+              "get_operator_overview",
+              "get_worker_self_healing_snapshot",
+              "interpret_result",
+              "list_pending_human_authorizations",
+              "query_capabilities",
+              "query_dashboard_summary",
+              "query_incidents",
+              "query_job_detail",
+              "query_jobs",
+              "read_json_file",
+              "state_dir",
+              "validate_job"
+            ],
+            "tables_referenced": [
+              "Sys_Worker_",
+              "Sys_Worker_Capabilities",
+              "Sys_Worker_Incidents",
+              "Sys_Worker_Jobs",
+              "Sys_Worker_RecoveryEvents"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.worker_console",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "1cadf9485e602174e7253894475106851b51f9ba0d03ec3f062e7c4f294f3b0a",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.security",
+              "core.sql_first.db",
+              "datetime",
+              "fastapi",
+              "logging",
+              "modules.worker_console",
+              "pathlib",
+              "re",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "worker_console"
+            ],
+            "path": "backend/modules/worker_console/routes.py",
+            "rbac_contracts": [
+              "Usuario_Roles",
+              "get_current_user"
+            ],
+            "routes": [
+              "/audit",
+              "/capabilities",
+              "/dashboard",
+              "/handoffs",
+              "/incidents",
+              "/job/{job_id}",
+              "/jobs",
+              "/jobs/{state}",
+              "/lifecycle/{job_id}",
+              "/operator-overview",
+              "/result/{job_id}",
+              "/self-healing",
+              "/tablajerias/checklist",
+              "/validate"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "1cadf9485e602174e7253894475106851b51f9ba0d03ec3f062e7c4f294f3b0a",
+            "size_bytes": 34651,
+            "symbols": [
+              "_audit_access",
+              "_check_sql_worker_console_authority",
+              "_enforce_tenant_and_domain_scope",
+              "_find_in_state",
+              "_job_id_from_name",
+              "_list_state",
+              "_raise_sql_unavailable",
+              "_read_reconciled_result_doc",
+              "_read_txt",
+              "_tail",
+              "audit",
+              "dashboard",
+              "get_canonical_job_detail",
+              "lifecycle",
+              "list_canonical_jobs",
+              "list_capabilities",
+              "list_incidents",
+              "list_jobs_by_queue_state",
+              "require_worker_console_access",
+              "result",
+              "tablajerias_checklist",
+              "validate",
+              "worker_cross_domain_handoffs_overview",
+              "worker_operator_overview",
+              "worker_self_healing_overview"
+            ],
+            "tables_referenced": [
+              "Sys_Worker_",
+              "Sys_Worker_Capabilities",
+              "Sys_Worker_Incidents",
+              "Sys_Worker_Jobs",
+              "Usuario_Acciones",
+              "Usuario_Catalogo",
+              "Usuario_Modulos",
+              "Usuario_PermisosRolModulo",
+              "Usuario_Roles",
+              "Usuario_RolesAsignacion"
+            ]
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "8cbb524b5ac2cc043730cad8d0c061176c1dcdee08c429fccec08b228ec3a987",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "worker_console"
+            ],
+            "path": "frontend/src/config/enterpriseNavigationRegistry.json",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "8cbb524b5ac2cc043730cad8d0c061176c1dcdee08c429fccec08b228ec3a987",
+            "size_bytes": 42591,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "7e53d802584c23d781eaad12582dc33007a052b4669e1200735330f3ccdb0975",
+            "helpers": [],
+            "imports": [
+              "core.scheduler.jobs.sync_comercial_abiertas_v2_job",
+              "datetime",
+              "modules.comercial_v2",
+              "modules.comercial_v2.ticket_contract",
+              "pytest",
+              "re",
+              "requests",
+              "tools.mirror_sync.sql_readonly_audit",
+              "zoneinfo"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "mirror_sync"
+            ],
+            "path": "backend/tests/live_canary_requests/ticket_sources_readonly_r9.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "7e53d802584c23d781eaad12582dc33007a052b4669e1200735330f3ccdb0975",
+            "size_bytes": 2333,
+            "symbols": [
+              "read_api",
+              "test_real_local_customer_and_ticket_schema"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "03660e9340a9a24710b0cfc7446b9a9fe1fac4bc581be17603539cf2091f441e",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "mirror_sync"
+            ],
+            "path": "backend/tests/preview_dirty_capture_iscam_estelar_r4_evidence.json",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "03660e9340a9a24710b0cfc7446b9a9fe1fac4bc581be17603539cf2091f441e",
+            "size_bytes": 5558,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "17a1933655551d8ac850c11a9cc956277317cd2d38f88278df22e0643916bdc7",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "datetime",
+              "json",
+              "modules.worker_ingress",
+              "multiprocessing",
+              "os",
+              "pathlib",
+              "pytest",
+              "signal",
+              "subprocess",
+              "sys",
+              "threading",
+              "time",
+              "tools.mirror_sync"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "mirror_sync",
+              "worker_console"
+            ],
+            "path": "backend/tests/test_agent_guard_recovery_g2.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "17a1933655551d8ac850c11a9cc956277317cd2d38f88278df22e0643916bdc7",
+            "size_bytes": 18186,
+            "symbols": [
+              "_hold_lock_child",
+              "_seed_certified_source_job",
+              "_seed_recovery_handoff",
+              "fake_publish_serialized",
+              "test_g2_contention_vs_real_agent_guard_error_classification",
+              "test_g2_handoff_reconcile_eliminates_oscillation_and_avoids_redundant_writes",
+              "test_g2_handoff_reconciles_already_certified_source_job_with_fingerprint_and_identity",
+              "test_g2_handoff_refuses_to_close_on_fingerprint_mismatch_domain_mismatch_or_failed_evidence",
+              "test_g2_publish_idempotency_serialized_returns_exists_on_second_caller",
+              "test_g2_publisher_lock_interprocess_timeout_is_claim_busy_and_recovers_after_crash",
+              "test_g2_publisher_lock_serializes_concurrent_threads_and_releases_on_error",
+              "worker"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "6cb3315bd67e444ec74d21f340911c29451a3da067406262030f542cc89b8f44",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "json",
+              "modules.worker_console",
+              "pathlib",
+              "sys",
+              "tools.mirror_sync"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "mirror_sync",
+              "worker_console"
+            ],
+            "path": "backend/tests/test_agent_guard_recovery_g3_supervision.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "6cb3315bd67e444ec74d21f340911c29451a3da067406262030f542cc89b8f44",
+            "size_bytes": 7186,
+            "symbols": [
+              "fake_scan",
+              "test_g3_deduplication_interval_cache_and_worktree_size_cache",
+              "test_g3_hysteresis_prevents_storage_alert_flapping",
+              "test_g3_worker_console_and_centro_control_expose_agent_guard_supervision"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "a965453b887940be70c237855b0f7a0cfe1b8c9810d4c2e6f136a0aa48e1f3ea",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "json",
+              "pytest",
+              "tools.mirror_sync",
+              "tools.mirror_sync.gate_chain_controller"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "mirror_sync"
+            ],
+            "path": "backend/tests/test_autonomous_execution_policy_v1_gate_c.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a965453b887940be70c237855b0f7a0cfe1b8c9810d4c2e6f136a0aa48e1f3ea",
+            "size_bytes": 6077,
+            "symbols": [
+              "_tmpl",
+              "test_orchestrator_persists_policy_decision_and_honors_safe_cancellation_and_restart",
+              "test_policy_classifies_three_canonical_tiers_correctly",
+              "test_policy_enforces_limits_retries_timeout_circuit_breaker_and_cancellation"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "6685582c024e3654ebc47681adc48690c95121390d2df2ed0660ecc4dff9b1c1",
+            "helpers": [],
+            "imports": [
+              "importlib.util",
+              "pathlib",
+              "subprocess",
+              "time"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "mirror_sync"
+            ],
+            "path": "backend/tests/test_bootstrap_watchdog_safety_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "6685582c024e3654ebc47681adc48690c95121390d2df2ed0660ecc4dff9b1c1",
+            "size_bytes": 20201,
+            "symbols": [
+              "_load_watchdog_for_test",
+              "body",
+              "fake_run",
+              "test_all_watchdog_supervisor_restarts_are_production_guarded",
+              "test_bootstrap_can_recover_stale_universal_worker_without_mirror_dependency",
+              "test_bootstrap_dirty_shared_app_defers",
+              "test_bootstrap_explicitly_excludes_production",
+              "test_bootstrap_installs_and_starts_universal_worker_independently",
+              "test_bootstrap_may_restart_mirror_only_after_ff",
+              "test_bootstrap_never_stashes_or_uses_destructive_git",
+              "test_bootstrap_only_allows_strict_fast_forward",
+              "test_bootstrap_owns_control_plane_runtime_convergence",
+              "test_bootstrap_recovers_stale_preview_backend_out_of_band",
+              "test_bootstrap_requires_explicit_persistent_authorization",
+              "test_bootstrap_state_writes_are_outside_shared_worktree",
+              "test_confirmed_stopped_fatal_or_exited_backend_recovers_immediately",
+              "test_consecutive_failures_require_threshold_before_restart",
+              "test_control_plane_convergence_remains_fail_closed",
+              "test_control_plane_convergence_requires_clean_canonical_development",
+              "test_control_plane_convergence_requires_runtime_ack",
+              "test_control_plane_convergence_uses_dependency_identity_not_head_only",
+              "test_cooldown_blocks_running_unhealthy_but_not_confirmed_stopped",
+              "test_healthy_probe_resets_consecutive_failure_counter",
+              "test_mirror_enable_requires_health_gate_before_clearing_kill_switch",
+              "test_mirror_supervisor_does_not_autostart",
+              "test_persistent_unhealthy_route_recovers_after_threshold",
+              "test_pod_bootstrap_forces_fail_closed_state",
+              "test_regression_unconfirmed_restart_never_poisons_cooldown_stamp",
+              "test_supervisor_restart_timeout_exceeds_stopwaitsecs_and_handles_timeout_expired",
+              "test_transient_probe_timeout_does_not_restart_running_backend",
+              "timeout_run"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "be9b08fd0d11282e42164056a7ddab8f18423c37c852ca9857a87338537bbe4e",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "modules.agent_harness.evidence",
+              "modules.agent_harness.planner",
+              "modules.agent_harness.registry",
+              "modules.agent_harness.router",
+              "modules.agent_harness.worker_compiler",
+              "pathlib",
+              "pytest",
+              "sys",
+              "tools.mirror_sync.universal_job_bridge"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "mirror_sync"
+            ],
+            "path": "backend/tests/test_bos_agent_harness_worker_compiler.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "be9b08fd0d11282e42164056a7ddab8f18423c37c852ca9857a87338537bbe4e",
+            "size_bytes": 11396,
+            "symbols": [
+              "request",
+              "route",
+              "skill",
+              "step",
+              "superadmin_rbac",
+              "test_compile_fails_for_non_worker_executor",
+              "test_compile_fails_on_route_step_mismatch",
+              "test_compile_for_publication_never_fabricates_requester_and_enforces_rbac",
+              "test_compile_for_publication_reuses_canonical_factory_and_rbac",
+              "test_compile_never_fabricates_v2_source_sha256_or_expected_occurrences",
+              "test_compile_preserves_core_growth_guard",
+              "test_compile_rejects_attempt_to_override_production_or_branch",
+              "test_compile_rejects_empty_actions_and_invalid_job_id",
+              "test_compile_rejects_shell_or_command_keys",
+              "test_compile_rejects_sql_readonly_check_in_mutation_adapter",
+              "test_compile_supports_v2_insert_and_append_actions_and_evidence_builder",
+              "test_compiler_carries_non_authoritative_harness_evidence",
+              "test_compiler_generates_worker_v2_job_accepted_by_canonical_bridge",
+              "v2_replace_action"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "06e616028c9a5b153570aa03791c0d4908e54c71801c8c2ced0c39113f4d6ac8",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "backend.modules.agent_harness",
+              "json",
+              "pathlib",
+              "pytest",
+              "sys",
+              "tools.mirror_sync",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "mirror_sync",
+              "worker_console"
+            ],
+            "path": "backend/tests/test_bos_auton_eng_g2_handoff_cycles_unblock.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "06e616028c9a5b153570aa03791c0d4908e54c71801c8c2ced0c39113f4d6ac8",
+            "size_bytes": 14319,
+            "symbols": [
+              "_base_handoff",
+              "_write_handoff",
+              "test_cycle_prevention_blocks_reverse_edge_when_prior_handoff_is_escalated",
+              "test_periodic_reconcile_preserves_governed_assignments_and_unblocks_go_context",
+              "test_proven_duplicate_consolidation_never_merges_distinct_objectives",
+              "test_reconcile_breaks_broadcast_and_bilateral_cycles_and_preserves_history",
+              "test_transient_sql_recovery_and_strict_mutation_human_gate"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "d6df1c7709ab7affa1a4465f980799ba54d77419b9fbdca05a6863fbfaddf683",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "backend.modules.agent_harness",
+              "hashlib",
+              "json",
+              "modules.agent_harness",
+              "pathlib",
+              "pytest",
+              "sys",
+              "tools.mirror_sync",
+              "tools.mirror_sync.worker_maintenance_history_readonly"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "emergency_stop",
+              "mirror_sync"
+            ],
+            "path": "backend/tests/test_bos_auton_eng_g6_ux_a11y_certification.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "d6df1c7709ab7affa1a4465f980799ba54d77419b9fbdca05a6863fbfaddf683",
+            "size_bytes": 12126,
+            "symbols": [
+              "test_knowledge_lesson_count_requires_certified_incident_and_result",
+              "test_real_frontend_ux_usability_accessibility_verifier_passes",
+              "test_sustained_autonomy_window_is_strictly_non_compensatory",
+              "test_ux_verifier_fails_closed_when_missing",
+              "write"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "7e0c58989935c7f62cf5d24f2b61af2cf04a180e6fe18a905367ff76fb046ff4",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "datetime",
+              "hashlib",
+              "json",
+              "modules.worker_ingress",
+              "pathlib",
+              "pytest",
+              "subprocess",
+              "sys",
+              "tools.mirror_sync"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "mirror_sync"
+            ],
+            "path": "backend/tests/test_bos_autonomous_engineering_g2_handoff_cycles.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "7e0c58989935c7f62cf5d24f2b61af2cf04a180e6fe18a905367ff76fb046ff4",
+            "size_bytes": 15501,
+            "symbols": [
+              "_make_readonly_repo_audit_result",
+              "_write_json",
+              "test_real_acceptance_ho_ventascomercia_comercialpos_semantic_assessment_contract",
+              "test_rh_readonly_request_cannot_invoke_mutating_recovery",
+              "test_truncated_evidence_validates_all_items_before_truncation_and_preserves_provenance"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "84a4d8cbf1bc8a8c6b755414853af3527c03238648120cd9fa70cd63ea6079f5",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.agent_capability_policy",
+              "json",
+              "modules.agent_harness",
+              "pathlib",
+              "pytest",
+              "sys"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "mirror_sync"
+            ],
+            "path": "backend/tests/test_bos_autonomous_engineering_master_plan_v1.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "84a4d8cbf1bc8a8c6b755414853af3527c03238648120cd9fa70cd63ea6079f5",
+            "size_bytes": 13580,
+            "symbols": [
+              "_budget_fail",
+              "_domain_exec",
+              "_exec",
+              "test_canonical_20_components_audit_and_risk_policy_reconciliation",
+              "test_certified_knowledge_loop_rejects_failed_results_and_3_domain_autonomy_proof",
+              "test_handoff_dependency_graph_cycle_detection_and_root_cause_clusters",
+              "test_independent_evaluation_separation_of_duties_and_non_compensatory_security",
+              "test_multi_ai_budget_exhausted_and_confidential_egress_fail_closed",
+              "test_multi_ai_failover_recovers_across_all_non_budget_failure_modes"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "e0254a37ac873dd26929fd8ccacb0bbf4ef01f7acad3e5818548dce051f2cfa8",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "json",
+              "modules.agent_harness",
+              "modules.qa_stress",
+              "modules.worker_ingress",
+              "pathlib",
+              "pytest",
+              "sys",
+              "tools.mirror_sync"
+            ],
+            "integrations": [
+              "netpay",
+              "twilio"
+            ],
+            "matched_terms": [
+              "emergency_stop",
+              "mirror_sync"
+            ],
+            "path": "backend/tests/test_bos_qa_stress_g2_executor_enablement.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "e0254a37ac873dd26929fd8ccacb0bbf4ef01f7acad3e5818548dce051f2cfa8",
+            "size_bytes": 13498,
+            "symbols": [
+              "test_automatic_emergency_stop_saturation_diagnosis_and_recovery",
+              "test_g7_separated_telemetry_and_integrity_or_telemetry_loss_emergency_stops",
+              "test_production_and_sql_isolation_fails_closed",
+              "test_real_measured_execution_and_recovery_probe",
+              "test_runtime_production_env_blocks_load_fail_closed",
+              "test_synthetic_tenant_generator_and_all_eight_progressive_tiers_plan",
+              "test_universal_worker_v4_governance_ingress_and_dispatcher_contract"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "4dd816b38df4986504c9b3dffba8d5fc0699cb6866ae518eeaa98207787c19f9",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "mirror_sync"
+            ],
+            "path": "backend/tests/test_bos_v1_gate_b_autonomous_operations_certification.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "4dd816b38df4986504c9b3dffba8d5fc0699cb6866ae518eeaa98207787c19f9",
+            "size_bytes": 980,
+            "symbols": [
+              "test_gate_b_contract_and_existing_autonomous_worker"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "dcb07ab9d68ee1206929844800f15bb054db4f64e4312fd3b5fee6e31035ef47",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "mirror_sync"
+            ],
+            "path": "backend/tests/test_catalogo_ampliado_backend_gate4.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "dcb07ab9d68ee1206929844800f15bb054db4f64e4312fd3b5fee6e31035ef47",
+            "size_bytes": 2002,
+            "symbols": [
+              "test_document_versions_are_append_only_and_kardexed",
+              "test_no_worker_or_production_contract_leak",
+              "test_repository_is_sql_first_and_typed_links",
+              "test_router_registered_under_api",
+              "test_routes_fail_closed_rbac_and_activation",
+              "text"
+            ],
+            "tables_referenced": [
+              "Gobierno_DocumentoVersion"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "f6873d92d238ca34e737201d1d986eb83b8b4c491dca60f9bafb1ce07e73d13f",
+            "helpers": [],
+            "imports": [
+              "modules.worker_ingress",
+              "pytest",
+              "tools.mirror_sync"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "mirror_sync"
+            ],
+            "path": "backend/tests/test_comercial_kpi_catalog_native_audit_profile.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "f6873d92d238ca34e737201d1d986eb83b8b4c491dca60f9bafb1ce07e73d13f",
+            "size_bytes": 3487,
+            "symbols": [
+              "test_definitions_include_inactive_records_and_runtime_fingerprint",
+              "test_profile_is_allowlisted_and_select_only",
+              "test_semantic_profile_reuses_native_queries_and_enforces_domain",
+              "test_unknown_profile_is_not_allowlisted"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "90d016aacdd2599ad529270909e403950738611055fae994cf4e65f647a15670",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "backend.modules.worker_ingress",
+              "pathlib",
+              "re",
+              "sys",
+              "tools.mirror_sync"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "mirror_sync"
+            ],
+            "path": "backend/tests/test_compras_sql_profile_and_pytest_suite_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "90d016aacdd2599ad529270909e403950738611055fae994cf4e65f647a15670",
+            "size_bytes": 3022,
+            "symbols": [
+              "test_compras_fixed_pytest_suite_registered_hermetic_and_paths_exist",
+              "test_compras_sql_readonly_profile_registered_sealed_and_metadata_only",
+              "test_cross_domain_handoff_allows_semantic_assessment_constraint"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "19dbe3945ec1f76ba1133a599d73fcd0985ee071238187ae50ba9cbf15938050",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "mirror_sync"
+            ],
+            "path": "backend/tests/test_destructive_diff_guard_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "19dbe3945ec1f76ba1133a599d73fcd0985ee071238187ae50ba9cbf15938050",
+            "size_bytes": 929,
+            "symbols": [
+              "test_critical_paths_are_protected",
+              "test_destructive_guard_exists",
+              "test_line_loss_threshold_is_30_percent",
+              "test_required_routes_are_guarded",
+              "test_server_router_collapse_is_guarded"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "f37d3f712c4f08d74b2e21e8a58746bcd116cb8cebc44844b5da42dfc4589575",
+            "helpers": [],
+            "imports": [
+              "importlib.util",
+              "pathlib",
+              "subprocess"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "mirror_sync"
+            ],
+            "path": "backend/tests/test_destructive_diff_guard_runtime_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "f37d3f712c4f08d74b2e21e8a58746bcd116cb8cebc44844b5da42dfc4589575",
+            "size_bytes": 2546,
+            "symbols": [
+              "fail_file_at",
+              "fake_run",
+              "load_guard",
+              "test_binary_file_at_is_utf8_decode_safe",
+              "test_historical_auth_backups_are_not_critical",
+              "test_noncritical_binary_path_is_not_read",
+              "test_runtime_auth_files_remain_critical",
+              "test_server_and_core_security_are_critical",
+              "test_sync_and_bootstrap_are_critical"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "112fc01c704bf339b0dc680b9365d2455a6de947ff5f0288f76f5fd48b982d2e",
+            "helpers": [],
+            "imports": [
+              "backend.tools",
+              "hashlib",
+              "pathlib",
+              "tools.mirror_sync"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "mirror_sync"
+            ],
+            "path": "backend/tests/test_frente1_sql_migration_gate19_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "112fc01c704bf339b0dc680b9365d2455a6de947ff5f0288f76f5fd48b982d2e",
+            "size_bytes": 2971,
+            "symbols": [
+              "test_frente1_migration_and_rollback_pass_runner_safety_and_schema_contracts",
+              "test_frente1_migration_scope_passes_gate19_normalization_and_ownership"
+            ],
+            "tables_referenced": [
+              "Global_Cat_Empresas",
+              "Sistema_Empresas"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "862de8370af8f98f0479ad4bab66dbdcf088f53d38292a879fe6d40819b4a69e",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "hashlib",
+              "pathlib",
+              "pytest",
+              "tools.mirror_sync",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "mirror_sync"
+            ],
+            "path": "backend/tests/test_frente5_sql_dev_rbac_servidores_ejecutar_contract.py",
+            "rbac_contracts": [
+              "Usuario_Roles"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "862de8370af8f98f0479ad4bab66dbdcf088f53d38292a879fe6d40819b4a69e",
+            "size_bytes": 13246,
+            "symbols": [
+              "_evaluate_synthetic_access",
+              "test_dev_only_sql_artifacts_exist_and_enforce_fail_closed_guardrails",
+              "test_gate19_blocks_migration_without_accredited_isolated_sql_dev",
+              "test_minimum_matrix_preserves_superadmin_dominance_over_admin_and_all_roles",
+              "test_synthetic_roles_multi_empresa_sucursal_and_missing_assignment_fail_closed"
+            ],
+            "tables_referenced": [
+              "Usuario_Roles"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "20ea14c1cad36c22cc00f5fbcd154f539127578905e9241ecd317097f0281d05",
+            "helpers": [],
+            "imports": [
+              "datetime",
+              "pathlib",
+              "sys",
+              "tools.mirror_sync.gate_chain_controller"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "mirror_sync"
+            ],
+            "path": "backend/tests/test_gate_chain_controller_foundation.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "20ea14c1cad36c22cc00f5fbcd154f539127578905e9241ecd317097f0281d05",
+            "size_bytes": 7161,
+            "symbols": [
+              "certified",
+              "chain",
+              "test_certified_gate_advances_only_to_declared_next_gate",
+              "test_existing_next_job_is_never_duplicated",
+              "test_existing_start_job_is_not_duplicated",
+              "test_max_hops_stops_chain",
+              "test_mutation_requires_declared_authorization",
+              "test_production_gate_is_fail_closed",
+              "test_rbac_scope_and_traceable_authorization_enforcement",
+              "test_start_gate_enforces_same_authorization_and_security_controls_as_subsequent_gates",
+              "test_start_gate_ready_without_existing_job",
+              "test_unknown_next_gate_is_invalid"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "7a8714e80248625c856c57b85a1929660ac5cc716f57eaa0efff9fe2adf5478a",
+            "helpers": [],
+            "imports": [
+              "json",
+              "pathlib",
+              "sys",
+              "tools.mirror_sync.gate_chain_orchestrator"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "mirror_sync"
+            ],
+            "path": "backend/tests/test_gate_chain_orchestrator.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "7a8714e80248625c856c57b85a1929660ac5cc716f57eaa0efff9fe2adf5478a",
+            "size_bytes": 3409,
+            "symbols": [
+              "certified",
+              "chain",
+              "put",
+              "template",
+              "test_complete_does_not_publish",
+              "test_disabled_ignored",
+              "test_dry_run_does_not_publish",
+              "test_duplicate_existing_prevents_publish",
+              "test_max_hops_fail_closed",
+              "test_ready_publishes_once_when_enabled",
+              "test_restart_persists_state",
+              "test_wait_does_not_publish"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "ade8413a0ca79e88f7043af1f6217f0330d6082d8456a188874191871dd6bb27",
+            "helpers": [],
+            "imports": [
+              "concurrent.futures",
+              "json",
+              "pathlib",
+              "pytest",
+              "sys",
+              "tools.mirror_sync",
+              "tools.mirror_sync.gate_chain_controller",
+              "tools.mirror_sync.gate_chain_publisher",
+              "tools.mirror_sync.universal_job_bridge",
+              "types"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "mirror_sync"
+            ],
+            "path": "backend/tests/test_gate_chain_publisher.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "ade8413a0ca79e88f7043af1f6217f0330d6082d8456a188874191871dd6bb27",
+            "size_bytes": 15014,
+            "symbols": [
+              "chain",
+              "decision",
+              "fake_git",
+              "source",
+              "template",
+              "test_arbitrary_shell_forbidden",
+              "test_arbitrary_sql_forbidden",
+              "test_build_plan_rejects_stale_tampered_or_unauthorized_ready_decision",
+              "test_duplicate_is_exists",
+              "test_invalid_schema",
+              "test_nonready_rejected",
+              "test_orphan_publisher_branch_recycling_is_strictly_fail_closed",
+              "test_plan_only_remains_non_mutating",
+              "test_plan_ready",
+              "test_production_forbidden",
+              "test_publisher_can_resume_exact_interrupted_publication",
+              "test_publisher_claim_scope_is_exact_job_request",
+              "test_publisher_explicitly_reports_production_untouched",
+              "test_publisher_has_optimistic_queue_concurrency_guard",
+              "test_publisher_is_idempotent",
+              "test_publisher_never_bypasses_hooks_or_force_pushes",
+              "test_publisher_preserves_failure_evidence",
+              "test_publisher_releases_agent_guard_claim",
+              "test_publisher_resume_keeps_canonical_authorized_push",
+              "test_publisher_resume_keeps_exact_scope_validation",
+              "test_publisher_resume_keeps_optimistic_concurrency",
+              "test_publisher_resume_never_force_pushes_or_bypasses_hooks",
+              "test_publisher_resume_reuses_existing_commit",
+              "test_publisher_uses_canonical_authorized_push",
+              "test_publisher_uses_registered_agent_guard_worktree",
+              "test_repository_contract_audit_supported",
+              "test_unsupported_action_rejected",
+              "test_unsupported_check_rejected",
+              "test_worker_result_semantic_extract_supported"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "7ed3a41633fb24664f268fe26d6bf68595bbd7e64219c7c118bf454bb3290908",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "pathlib",
+              "tools.mirror_sync",
+              "types"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "mirror_sync"
+            ],
+            "path": "backend/tests/test_gate_chain_publisher_orphan_recovery.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "7ed3a41633fb24664f268fe26d6bf68595bbd7e64219c7c118bf454bb3290908",
+            "size_bytes": 3962,
+            "symbols": [
+              "fake_git",
+              "test_can_recycle_orphan_branch_at_or_behind_queue_base",
+              "test_cannot_recycle_diverged_orphan_branch_with_unrelated_commit",
+              "test_cannot_recycle_orphan_branch_when_claim_is_active",
+              "test_source_rolls_back_only_self_staged_request_on_commit_failure"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "7494b9200ab5f60cbf0e64d45e703944a49b8634a4f9e127d617d622fb26a913",
+            "helpers": [],
+            "imports": [
+              "json",
+              "pathlib",
+              "sys",
+              "tools.mirror_sync.gate_chain_reconciler"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "mirror_sync"
+            ],
+            "path": "backend/tests/test_gate_chain_reconciler.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "7494b9200ab5f60cbf0e64d45e703944a49b8634a4f9e127d617d622fb26a913",
+            "size_bytes": 2677,
+            "symbols": [
+              "certified",
+              "chain",
+              "put",
+              "test_certified_terminal_advances",
+              "test_disabled_chain_is_ignored",
+              "test_multiple_states_fail_closed",
+              "test_noncertified_result_does_not_advance",
+              "test_pending_registered_job_is_adopted_and_waits",
+              "test_processing_registered_job_is_adopted_and_waits",
+              "test_rejected_registered_job_waits",
+              "test_result_plus_processing_conflict_fail_closed",
+              "test_unregistered_job_is_ignored"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "7d93f5b8c14b77be24a735b338244e8107f09bab6ae02431a833722b8caa3045",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "json",
+              "os",
+              "pathlib",
+              "subprocess",
+              "sys"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "mirror_sync"
+            ],
+            "path": "backend/tests/test_git_divergence_guard_cli_and_finalize_parity.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "7d93f5b8c14b77be24a735b338244e8107f09bab6ae02431a833722b8caa3045",
+            "size_bytes": 8789,
+            "symbols": [
+              "_git",
+              "_run_guard",
+              "_setup_repo_pair",
+              "test_cli_acquire_and_release_lock_exit_zero_and_busy_fails_closed",
+              "test_cli_inspect_refresh_and_doctor_exit_codes",
+              "test_finalize_local_snapshot_parity_with_publish_and_safety_guard",
+              "test_shared_app_safety_guard_lock_wrappers_work_under_strict_bash"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "ebebf6996edf814f8767438065abeb35928ccd95806b430c81ce2eeb74edbfe5",
+            "helpers": [],
+            "imports": [
+              "importlib.util",
+              "os",
+              "pathlib",
+              "pytest",
+              "subprocess"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "mirror_sync"
+            ],
+            "path": "backend/tests/test_git_divergence_guard_r1.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "ebebf6996edf814f8767438065abeb35928ccd95806b430c81ce2eeb74edbfe5",
+            "size_bytes": 11592,
+            "symbols": [
+              "commit",
+              "executable_lines",
+              "g",
+              "install_push_guard",
+              "load_guard",
+              "setup_pair",
+              "test_case_10_two_writers_only_one_lock",
+              "test_case_10b_dead_writer_is_recovered_without_waiting_full_ttl",
+              "test_case_10c_live_writer_still_blocks_even_when_lock_is_old",
+              "test_case_11_readonly_does_not_require_writer_lock",
+              "test_case_12_out_of_scope_file_fails",
+              "test_case_13_authorized_local_ahead_recovery_preserves_and_converges",
+              "test_case_14_unknown_local_ahead_owner_is_rejected",
+              "test_case_15_submit_convergence_true_divergence_preserves_both_histories",
+              "test_case_16_submit_convergence_real_conflict_blocks_without_moving_refs",
+              "test_case_1_sync_pass",
+              "test_case_2_local_ahead_controlled_policy",
+              "test_case_3_remote_ahead_blocks_write",
+              "test_case_4_diverged_3_6_blocked",
+              "test_case_5_staged_blocks",
+              "test_case_6_untracked_blocks",
+              "test_case_7_remote_moves_cancels_push",
+              "test_case_8_push_without_guard_fails_no_pass",
+              "test_case_9_authorized_fast_forward_topology_zero",
+              "test_dispatcher_uses_cas_and_no_replay_on_remote_move",
+              "test_runtime_contract_has_no_destructive_commands_or_persistent_push_guard"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "f7abdb2d132d145296536d8b4a2c147f4c64e2744c4fe4b2fe5ae1b158d0d24e",
+            "helpers": [],
+            "imports": [
+              "asyncio",
+              "io",
+              "modules.fase2_operativo.services.excel_service",
+              "modules.fase2_operativo.services.justificacion_service",
+              "modules.fase2_operativo.services.pdf_service",
+              "modules.qa_stress.isolated_load_executor",
+              "os",
+              "pytest",
+              "time",
+              "unittest.mock"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "emergency_stop"
+            ],
+            "path": "backend/tests/test_inventarios_fisicos_m4_stress_synthetic.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "f7abdb2d132d145296536d8b4a2c147f4c64e2744c4fe4b2fe5ae1b158d0d24e",
+            "size_bytes": 11362,
+            "symbols": [
+              "_attempt",
+              "atomic_create",
+              "atomic_exists",
+              "atomic_get_wf",
+              "test_bos_qa_stress_executor_dry_run_and_execute_for_inventarios_m4",
+              "test_concurrent_justifications_duplicate_sends_and_document_generation",
+              "test_emergency_stop_triggers_on_saturation_injection",
+              "test_synthetic_multitenant_isolation_and_10k_sku_volume"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "02613e09c8b667a35686175a069593add723776d6467c6a0b20211be77d888a3",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "asyncio",
+              "copy",
+              "modules.fase2_operativo.schemas.captura_movil",
+              "modules.fase2_operativo.services.captura_movil_service",
+              "modules.qa_stress.isolated_load_executor",
+              "os",
+              "pytest",
+              "time",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "emergency_stop"
+            ],
+            "path": "backend/tests/test_inventarios_fisicos_m5c_stress_synthetic.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "02613e09c8b667a35686175a069593add723776d6467c6a0b20211be77d888a3",
+            "size_bytes": 9907,
+            "symbols": [
+              "FastInMemoryRepo",
+              "__init__",
+              "guardar_sesion",
+              "listar_sesiones",
+              "obtener_sesion",
+              "test_m5c_10k_skus_multitenant_capture_reconciliation_and_replay_storm",
+              "test_m5c_stress_reuses_certified_bos_qa_stress_executor"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "e4ad11f470e2095a65577ae44522da6d429cdd404598af95b32910359debe920",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "mirror_sync"
+            ],
+            "path": "backend/tests/test_iscam_payments_only_bridge_r60.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "e4ad11f470e2095a65577ae44522da6d429cdd404598af95b32910359debe920",
+            "size_bytes": 1370,
+            "symbols": [
+              "_text",
+              "test_bridge_knows_payments_only_mode",
+              "test_bridge_payments_only_checks_are_readonly_only",
+              "test_bridge_payments_only_job_contract_is_closed",
+              "test_payments_only_does_not_fall_into_actions_required_branch"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "937f9dd908712f423b08e920889588eac0c588932b3c5bebc3f2d9681ceae26b",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "mirror_sync"
+            ],
+            "path": "backend/tests/test_iscam_payments_only_worker_mode_r57.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "937f9dd908712f423b08e920889588eac0c588932b3c5bebc3f2d9681ceae26b",
+            "size_bytes": 1434,
+            "symbols": [
+              "_mode_block",
+              "test_payments_only_mode_invokes_only_closed_payment_script",
+              "test_payments_only_mode_requires_explicit_dates_and_execute_confirmation",
+              "test_payments_only_operational_mode_is_closed"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "1e9e2c1b04b918bbcfef0b20c6b16310ab2d32fb",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 35,
+          "scanned_files": 845,
+          "skipped_sensitive": 249
+        },
+        "truncated": true
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-16T03:25:35Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
