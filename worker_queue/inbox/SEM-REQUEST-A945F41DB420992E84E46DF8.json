@@ -1,0 +1,62 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 45,
+        "paths": [
+          "backend/core/centro_control/",
+          "backend/modules/"
+        ],
+        "search_terms": [
+          "last_known_good",
+          "last_healthy_release",
+          "last_verified_build",
+          "previous_artifact",
+          "previous_release",
+          "rollback_artifact",
+          "verified_artifact",
+          "frontend_artifact",
+          "frontend_bundle",
+          "frontend_dist",
+          "frontend_build_dir",
+          "build_manifest",
+          "preview_activation",
+          "preview_rollback",
+          "activate_preview",
+          "rollback_preview",
+          "restore_preview",
+          "preview_recovery",
+          "preview_health",
+          "recover_preview"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-A945F41DB420992E84E46DF8",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-WORKERRUNTIMEC-CONTINUIDADOPE-C08E416F00F8AD4F WORKER_RUNTIME_CONVERGENCE->CONTINUIDAD_OPERATIVA] P0 WK14 para continuidad de acceso a Preview. Completar el análisis del frontend con los controles de activación ya presentes en Centro de Control y módulos de continuidad. Reutilizar SEM-REQUEST-DD77E70CA8A4F655C290C3A8 y SEM-REQUEST-47448DFC8A984AEAA876F311 sin repetir auditorías. Identificar al propietario y los controles de recuperación del artefacto compatible previamente verificado si /login deja de renderizar, con permiso explícito y trazabilidad. Distinguir reinicio de servicio y sustitución de artefacto. Solo contratos. No activar nada, no mover Git, no modificar archivos, credenciales ni permisos, no consultar SQL, sin Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONTINUIDAD_OPERATIVA",
+    "conflict_domains": [
+      "CONTINUIDAD_OPERATIVA"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
