@@ -1,0 +1,70 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "frontend/src/pages/Servidores.js",
+          "frontend/src/pages/servidoresUtils.js",
+          "frontend/src/pages/Servidores.test.jsx",
+          "frontend/src/components/servidores/",
+          "backend/core/",
+          "backend/modules/",
+          "backend/tests/test_servidores_universal_m4_e2e_security_hermetic.py",
+          "backend/tests/test_servidores_ejecutar_permission_discrepancy.py",
+          "backend/tests/test_api_connections_security_sql_first_p0.py",
+          "backend/tests/test_servidores_universal_sec_rbac_m4.py"
+        ],
+        "search_terms": [
+          "SERVIDORES_CREAR",
+          "SERVIDORES_EDITAR",
+          "SERVIDORES_ELIMINAR",
+          "SERVIDORES_EJECUTAR",
+          "SERVIDORES_VER",
+          "credential_ref",
+          "secret_ref",
+          "API_LOCAL",
+          "setConnectionType",
+          "handleTipoConexion",
+          "validateConnection",
+          "connectionSchema",
+          "connectionFields",
+          "getConnectionFields",
+          "register_adapter",
+          "get_adapter",
+          "SFTPClient",
+          "MCPClient",
+          "H2HAdapter",
+          "APIConnector"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-5BD62EF71AEDDDBC5057F33A",
+  "mode": "READ_ONLY",
+  "objective": "M3-M5 Servidores Universales. Ubicar controles por acción y referencias de credenciales en rutas de servidor, mecanismos de selección y validación de formulario en UI y puntos concretos de extensión de adaptadores en backend. Reusar M1-M2, sin repetir su inventario. Solo repository_contract_audit, actions=[], production_allowed=false, sin secretos ni valores de configuración, sin SQL, LIVE, modificaciones ni AGY. Solo símbolos y referencias, no inferir ejecución.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
