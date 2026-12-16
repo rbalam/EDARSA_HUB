@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 50,
+        "paths": [
+          "backend/modules/catalogos_workflow_sql/routes.py",
+          "backend/modules/catalogos_workflow_sql/repository.py",
+          "backend/modules/catalogos_workflow_compat/routes.py",
+          "backend/tests/test_catalogos_workflow_privileged_routes_rbac.py"
+        ],
+        "search_terms": [
+          "solicitante",
+          "aprobador",
+          "aprobar",
+          "liberar",
+          "niveles_aprobacion",
+          "RBAC_ADMIN",
+          "usuario_id"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-E292F285A00CC094B68C0674",
+  "mode": "READ_ONLY",
+  "objective": "Auditoría independiente READ_ONLY de separación de funciones en Menú Usuarios: verificar contratos de solicitante, aprobador, liberador, autoaprobación, niveles 1-3, permisos efectivos y alcance SQL en rutas workflow y repositorio; identificar controles y pruebas faltantes sin repetir auditoría de árbol ni reparación niveles, sin modificar archivos o producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
