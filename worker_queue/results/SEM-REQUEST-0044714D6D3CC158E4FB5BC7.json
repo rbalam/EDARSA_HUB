@@ -1,0 +1,347 @@
+{
+  "base_sha": "ce64a3e75503ba3f3136b910c0535a4246bfc564",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-16T23:58:13Z",
+  "execution_base_sha": "ce64a3e75503ba3f3136b910c0535a4246bfc564",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-0044714D6D3CC158E4FB5BC7",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-16T23:58:21Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.cava_socios",
+            "connections": [],
+            "file_sha256": "0d689cea51dcc69da55298313b6bbd57964819e53a12283888a765bb45cd0cfb",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "blind_audit",
+              "dataclasses",
+              "decimal",
+              "evidence_chain",
+              "investigation_scope",
+              "json",
+              "physical_discrepancy_rules",
+              "re",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "cava_coa"
+            ],
+            "path": "backend/modules/cava_socios/investigation_application.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "0d689cea51dcc69da55298313b6bbd57964819e53a12283888a765bb45cd0cfb",
+            "size_bytes": 9305,
+            "symbols": [
+              "InvestigationApplicationError",
+              "InvestigationOpening",
+              "InvestigationPersistenceUnavailable",
+              "InvestigationRepository",
+              "PersistedInvestigation",
+              "_digest",
+              "_hash",
+              "_level",
+              "create_or_get",
+              "prepare_investigation",
+              "register_investigation"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.cava_socios",
+            "connections": [],
+            "file_sha256": "3ff0ed35159b78bca41cf436c8a517f6e0b85de5416ed1206ed8b0370d7e7162",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.connections.edarsahub_writer_connection",
+              "investigation_application",
+              "investigation_scope",
+              "json",
+              "physical_discrepancy_rules",
+              "re",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "cavasocios_investigacionvinculos",
+              "coa_expedienteeventos",
+              "coa_expedientes"
+            ],
+            "path": "backend/modules/cava_socios/investigation_repository_sql.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "3ff0ed35159b78bca41cf436c8a517f6e0b85de5416ed1206ed8b0370d7e7162",
+            "size_bytes": 10691,
+            "symbols": [
+              "SQLConnection",
+              "SQLCursor",
+              "SQLInvestigationGuardError",
+              "SQLInvestigationRepository",
+              "__init__",
+              "_case_identity",
+              "_hex64",
+              "_require_writer",
+              "_row",
+              "autocommit",
+              "close",
+              "commit",
+              "create_or_get",
+              "cursor",
+              "execute",
+              "fetchone",
+              "rollback"
+            ],
+            "tables_referenced": [
+              "COA_ExpedienteEventos",
+              "COA_Expedientes",
+              "CavaSocios_AuditoriaCiega",
+              "CavaSocios_Botellas",
+              "CavaSocios_InvestigacionVinculos"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "2c47d1a780f11f72fe9b353c968a97b28066e8eb75d877e3facf0c00a6856862",
+            "helpers": [],
+            "imports": [
+              "pathlib",
+              "re"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "cavasocios_investigacionvinculos",
+              "coa_expedientes"
+            ],
+            "path": "backend/tests/test_cava_socios_investigation_migration_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "2c47d1a780f11f72fe9b353c968a97b28066e8eb75d877e3facf0c00a6856862",
+            "size_bytes": 2393,
+            "symbols": [
+              "test_canonical_context_and_idempotent_links",
+              "test_governance_and_collision_guard_before_ddl",
+              "test_rollback_only_empty_owned_tables_in_reverse_order"
+            ],
+            "tables_referenced": [
+              "COA_Expedientes",
+              "CavaSocios_Botellas",
+              "CavaSocios_Socios",
+              "Sistema_Gobierno_Tablas"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "pyodbc"
+            ],
+            "file_sha256": "8e50642aebd895dc2176577060caac00663b1b4ccd71ee5d4f1efdab7648f1d1",
+            "helpers": [],
+            "imports": [
+              "core.connections.edarsahub_writer_connection",
+              "dataclasses",
+              "modules.cava_socios.blind_audit",
+              "modules.cava_socios.investigation_application",
+              "modules.cava_socios.investigation_repository_sql",
+              "modules.cava_socios.investigation_scope",
+              "modules.cava_socios.physical_discrepancy_rules",
+              "pathlib",
+              "pytest",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "cavasocios_investigacionvinculos",
+              "coa_expedienteeventos",
+              "coa_expedientes"
+            ],
+            "path": "backend/tests/test_cava_socios_investigation_repository_sql.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "8e50642aebd895dc2176577060caac00663b1b4ccd71ee5d4f1efdab7648f1d1",
+            "size_bytes": 9400,
+            "symbols": [
+              "_Connection",
+              "_Cursor",
+              "__init__",
+              "_opening",
+              "_repository",
+              "autocommit",
+              "close",
+              "commit",
+              "cursor",
+              "evidence_check",
+              "execute",
+              "fetchone",
+              "rollback",
+              "scope_check",
+              "test_absent_sql_and_verifiers_fail_closed",
+              "test_changed_replay_fails_closed",
+              "test_exact_replay_returns_existing_case_without_writes",
+              "test_failure_before_commit_rolls_back_entire_triplet",
+              "test_fixed_parameterized_sql_and_atomic_triplet",
+              "test_no_live_connection_and_no_inventory_mutation",
+              "test_non_detected_case_rejected_before_opening_connection",
+              "test_pymssql_contract_atomic_header_link_event",
+              "test_wrong_writer_rejected_before_sql"
+            ],
+            "tables_referenced": [
+              "COA_ExpedienteEventos",
+              "COA_Expedientes",
+              "CavaSocios_Botellas",
+              "CavaSocios_InvestigacionVinculos"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "71124fd38cbc5678a8269b6b2d5f2c132a6d88c76608e9f4e98cf66e58a58dbc",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "datetime",
+              "decimal",
+              "fastapi",
+              "importlib",
+              "os",
+              "pytest"
+            ],
+            "integrations": [
+              "bbva",
+              "mpro"
+            ],
+            "matched_terms": [
+              "coa_expedientes"
+            ],
+            "path": "backend/tests/test_finanzas_cxp_conciliacion_integral_m4.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "71124fd38cbc5678a8269b6b2d5f2c132a6d88c76608e9f4e98cf66e58a58dbc",
+            "size_bytes": 9573,
+            "symbols": [
+              "fake_fetch",
+              "test_conciliacion_11_dominios_limpia_y_separacion_estados",
+              "test_conciliacion_detecta_instruccion_no_efectiva_y_discrepancias_multisistema",
+              "test_conciliacion_dominio_invalido_fail_closed"
+            ],
+            "tables_referenced": [
+              "COA_EXPEDIENTES",
+              "COMPRAS_CONCILIACIONSAT",
+              "COMPRAS_DOCUMENTOSFISCALES",
+              "FINANZAS_AUDITORIAFINANCIERA",
+              "FINANZAS_CAT_CUENTASBANCARIAS",
+              "FINANZAS_CXP_PAGOSORIGENQUEUE",
+              "FINANZAS_CXP_SYNC",
+              "FINANZAS_PRESUPUESTOS",
+              "SYS_SCHEDULER_RUNTIMESTATE"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "388f2e00e749353b3c38a43ecc212ad40401c0757d4649878b9a2b8f05008dfe",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "coa_expedientes"
+            ],
+            "path": "backend/tests/test_incidencias_caja_coa_migration_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "388f2e00e749353b3c38a43ecc212ad40401c0757d4649878b9a2b8f05008dfe",
+            "size_bytes": 2250,
+            "symbols": [
+              "test_ddl_is_bounded_to_edarsahub_and_governance",
+              "test_rollback_fails_closed_and_refuses_data_loss",
+              "test_unique_idempotence_and_canonical_references"
+            ],
+            "tables_referenced": [
+              "COA_Expedientes",
+              "Sistema_Gobierno_Tablas"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "f2d187c439201e65ea7f876308646b3ee8b0bdefa1d17ce2e9511aaccb7a7eee",
+            "helpers": [],
+            "imports": [
+              "pathlib",
+              "re"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "coa_expedientes"
+            ],
+            "path": "backend/tests/test_rh_integridad_case_sql_migration_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "f2d187c439201e65ea7f876308646b3ee8b0bdefa1d17ce2e9511aaccb7a7eee",
+            "size_bytes": 3478,
+            "symbols": [
+              "_code",
+              "test_fail_closed_defaults_and_case_gate",
+              "test_fail_closed_rollback_schema_and_foreign_keys",
+              "test_fk_types_reuse_canonical_authorities",
+              "test_future_cross_table_conflict_control_not_falsely_claimed",
+              "test_no_confidential_narratives_in_shared_tables",
+              "test_no_operational_sql_or_general_coa_mutation",
+              "test_no_parallel_public_uuid",
+              "test_only_five_domain_tables_and_reversible_order"
+            ],
+            "tables_referenced": [
+              "COA_Expedientes",
+              "RH_Integridad_CasoAccesoAuditoria",
+              "RH_Integridad_Casos",
+              "Usuario_Catalogo"
+            ]
+          }
+        ],
+        "head_sha": "65b2f6205c2a9ad03d748433601c31020af8e3b7",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 7,
+          "scanned_files": 904,
+          "skipped_sensitive": 7
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-16T23:58:09Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
