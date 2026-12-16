@@ -1,0 +1,62 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 64,
+        "paths": [
+          "tools/mirror_sync/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "last_known_good",
+          "last_verified_build",
+          "previous_artifact",
+          "previous_release",
+          "previous_build",
+          "rollback_artifact",
+          "verified_artifact",
+          "frontend_artifact",
+          "frontend_bundle",
+          "frontend_dist",
+          "frontend_build_dir",
+          "build_manifest",
+          "preview_activation",
+          "preview_rollback",
+          "activate_preview",
+          "rollback_preview",
+          "atomic_switch",
+          "artifact_digest",
+          "artifact_sha256",
+          "asset_manifest"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-DD77E70CA8A4F655C290C3A8",
+  "mode": "READ_ONLY",
+  "objective": "P0 recuperación de Preview sin realineamiento Git. Buscar en el mecanismo existente de activación, entrega y evidencia del Worker el soporte para identificar un artefacto del frontend ya verificado que pueda volver a servirse de forma atómica con autorización previa. Verificar integridad, compatibilidad con backend y pruebas de humo exigibles, sin reiniciar, ejecutar recuperación, modificar archivos, cambiar SQL ni tocar Producción. Diagnóstico específico distinto del incidente de convergencia ya atendido.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_RUNTIME_CONVERGENCE",
+    "conflict_domains": [
+      "WORKER_RUNTIME_CONVERGENCE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
