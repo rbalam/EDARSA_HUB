@@ -1,10 +1,10 @@
 {
-  "ahead_count": 2,
+  "ahead_count": 0,
   "behind_count": 0,
   "branch": "Edarsahub_Desarrollo",
-  "convergence_status": "LOCAL_AHEAD_ONLY",
+  "convergence_status": "SYNC",
   "development_sha": "181ac76165cd241d9381e49fe98cd093a8b6e119",
-  "generated_at_utc": "2026-12-16T21:04:58Z",
+  "generated_at_utc": "2026-12-16T21:06:42Z",
   "history": {
     "done_total_local": 4008,
     "pending_total_local": 0,
@@ -16,55 +16,55 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 184,
+      "age_seconds": 288,
       "job_id": "SEM-REQUEST-03A8489E66550491B7838437",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 636,
+      "age_seconds": 740,
       "job_id": "SEM-REQUEST-09761FB7E23DD47BF0D41D00",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 934,
+      "age_seconds": 1038,
       "job_id": "SEM-REQUEST-3294B54601EB997FAD4D8913",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 352,
+      "age_seconds": 456,
       "job_id": "SEM-REQUEST-34791BB889502315309AE628",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1083,
+      "age_seconds": 1188,
       "job_id": "SEM-REQUEST-36781738E1629D7D39C56120",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 815,
+      "age_seconds": 919,
       "job_id": "SEM-REQUEST-5BD62EF71AEDDDBC5057F33A",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 308,
+      "age_seconds": 412,
       "job_id": "SEM-REQUEST-CEB494E09209C02B14DB32B3",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 812,
+      "age_seconds": 916,
       "job_id": "SEM-REQUEST-E70FB927F276F12E36564285",
       "reason": null,
       "state": "RESULT_READY"
     }
   ],
-  "local_development_sha": "3f454b428287f341c66d1ff437d9b51790cb9b38",
+  "local_development_sha": "181ac76165cd241d9381e49fe98cd093a8b6e119",
   "oldest_pending_age_seconds": 0,
   "production_touched": false,
   "queue_blocked": 0,
@@ -78,32 +78,39 @@
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-16T21:04:26Z",
-    "last_receive_utc": "2026-12-16T21:04:56Z",
+    "last_cycle_utc": "2026-12-16T21:06:41Z",
+    "last_receive_utc": "2026-12-16T21:06:36Z",
     "last_terminal_utc": "2026-12-16T21:01:53Z",
-    "pid": "76",
+    "pid": "142999",
     "runtime_fingerprint": {
       "active_mcp_backend_tree_sha": "16eb8aaebf2e03667d372c1db8d841d66bce7dbe18d7171f49a630811481f3b5",
-      "active_worker_code_tree_sha": "7911d9d82e2ad2a27f23ecea5b1e717c2607382a",
+      "active_worker_code_tree_sha": "826a470212614e6a07ad7773b1ba90fee195aae7",
       "actual_generation": "20261117-universal-job-worker-lifecycle-v4",
       "branch": "Edarsahub_Desarrollo",
-      "development_sha": "3f454b428287f341c66d1ff437d9b51790cb9b38",
+      "development_sha": "181ac76165cd241d9381e49fe98cd093a8b6e119",
       "expected_generation": "20261117-universal-job-worker-lifecycle-v4",
       "generation_aligned": true,
       "mcp_backend_process_identity": {
-        "backend": null,
+        "backend": {
+          "alive": false,
+          "attested_starttime_ticks": 16597351,
+          "cmdline_match": false,
+          "cwd_canonical": false,
+          "live_starttime_ticks": null,
+          "pid": 744
+        },
         "mcp": null,
         "production_touched": false,
-        "reason": "RUNTIME_ATTESTATION_TREE_MISMATCH",
+        "reason": "BACKEND_PROCESS_NOT_RUNNING",
         "schema": "edarsahub.mcp-backend-process-verification.v1",
-        "status": "STALE_BACKEND_MCP_RUNTIME",
+        "status": "STALE_OR_MISMATCHED_BACKEND_MCP_PROCESS",
         "unauthorized_local_dependencies": [],
         "verified": false,
         "workspace_clean_for_identity_paths": true
       },
       "mcp_backend_runtime_verified": false,
       "mcp_backend_tree_aligned": false,
-      "mcp_backend_tree_sha": "ecd4d13a31cbed73ffc456e96c270a6110bc99020c41a0e8bc51dfbce42df707",
+      "mcp_backend_tree_sha": "16eb8aaebf2e03667d372c1db8d841d66bce7dbe18d7171f49a630811481f3b5",
       "production_touched": false,
       "required_capabilities": [
         "canonical_git_guard_refresh",
@@ -116,7 +123,7 @@
       ],
       "schema": "edarsahub.worker-runtime-fingerprint.v1",
       "worker_code_tree_aligned": true,
-      "worker_code_tree_sha": "7911d9d82e2ad2a27f23ecea5b1e717c2607382a"
+      "worker_code_tree_sha": "826a470212614e6a07ad7773b1ba90fee195aae7"
     }
   },
   "schema": "edarsahub.worker-health.v3",
