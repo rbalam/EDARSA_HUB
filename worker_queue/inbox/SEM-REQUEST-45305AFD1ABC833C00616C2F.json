@@ -1,0 +1,46 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/modules/fase2_operativo/routes/automatizacion_compras_routes.py",
+          "backend/modules/fase2_operativo/services/automatizacion_compras_service.py"
+        ],
+        "search_terms": [
+          "ejecutar_detector",
+          "bitacora",
+          "ServerID",
+          "unidad_negocio_pk"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-45305AFD1ABC833C00616C2F",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-INVENTARIOSFIS-COMPRAS-9B58444EE69AD83F INVENTARIOS_FISICOS->COMPRAS] Coordinacion P0 Inventarios Fisicos M6 (X-04) con dominio COMPRAS sobre backend/modules/fase2_operativo/routes/automatizacion_compras_routes.py:356-714: POST /compras/detector/ejecutar abre conexiones LIVE POS desde HTTP y pasa manager.db, /detector/bitacora expone registros globales sin tenant scope y el resto filtra solo por ServerID (bypass shared-server MPRO). Coordinar remediacion NO-LIVE y scope canonico unidad_negocio_pk.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMPRAS",
+    "conflict_domains": [
+      "COMPRAS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
