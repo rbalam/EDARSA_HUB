@@ -1,0 +1,64 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "              <div className=\"max-h-[420px] overflow-auto border rounded-lg\">\n                <table className=\"w-full text-sm\">\n                  <thead className=\"sticky top-0 z-10 bg-zinc-50 border-b\">\n                    <tr>\n                      <th className=\"text-left px-3 py-2 font-medium\">\n                        Módulo\n                      </th>\n                      <th className=\"text-left px-3 py-2 font-medium\">\n                        Acciones RBAC\n                      </th>\n                    </tr>\n                  </thead>\n\n                  <tbody>\n                    {modulos\n                      .filter((modulo) => (modulo.acciones || []).length > 0)\n                      .map((modulo) => (\n                        <tr\n                          key={`rbac-module-${modulo.id}`}\n                          className=\"border-b align-top\"\n                        >\n                          <td className=\"px-3 py-3 min-w-[220px]\">\n                            <p className=\"font-medium text-zinc-900\">\n                              {modulo.nombre}\n                            </p>\n\n                            <p className=\"text-xs text-zinc-500\">\n                              {modulo.codigo}\n                            </p>\n\n                            {modulo.padre_nombre && (\n                ",
+      "path": "frontend/src/pages/Usuarios.js",
+      "replacement": "              {(() => {\n                // Recorrer exclusivamente la jerarquía de Usuario_Modulos devuelta por SQL.\n                const nodes = modulos.filter(m => m && m.id != null);\n                const byId = new Map(nodes.map(m => [String(m.id), m]));\n                const kids = new Map();\n                const roots = [];\n                nodes.forEach(node => {\n                  const parent = node.modulo_padre_id ?? node.padre_id;\n                  if (parent != null && byId.has(String(parent)) && String(parent) !== String(node.id)) {\n                    if (!kids.has(String(parent))) kids.set(String(parent), []);\n                    kids.get(String(parent)).push(node);\n                  } else roots.push(node);\n                });\n                const collect = (node, seen = new Set()) => {\n                  const id = String(node.id);\n                  if (seen.has(id)) return [];\n                  seen.add(id);\n                  return [\n                    ...(node.acciones || []).map(a => ({\n                      modulo_id: id, accion_id: Number(a.accion_id), accion_codigo: a.accion_codigo || ''\n                    })),\n                    ...(kids.get(id) || []).flatMap(child => collect(child, seen))\n                  ].filter(p => Number.isInteger(p.accion_id));\n                };\n                const token = p => `${String(p.modulo_id)}:${Number(p.accion_id)}`;\n                const current = new Set((roleFormData.permisos || []).map(token));\n                const initial = new Set((editingRole?.permisos || []).map(token));\n                const bulk = (node, enable) => {\n                  const pairs = collect(node);\n                  const target = new Set(pairs.map(token));\n                  setRoleFormData(previous => {\n                    const retained = (previous.permisos || []).filter(p => !target.has(token(p)));\n                    return {...previous, permisos: enable ? [...retained, ...pairs] : retained};\n                  });\n                };\n                const search = searchRoles.trim().toLocaleLowerCase();\n                const matches = (node, seen = new Set()) => {\n                  if (seen.has(String(node.id))) return false;\n                  seen.add(String(node.id));\n                  return !search ||\n                    [node.nombre, node.codigo, ...(node.acciones || []).map(a => a.accion_nombre || a.accion_codigo)]\n                      .some(x => String(x || '').toLocaleLowerCase().includes(search)) ||\n                    (kids.get(String(node.id)) || []).some(child => matches(child, seen));\n                };\n                const branch = (node, seen = new Set()) => {\n                  if (seen.has(String(node.id)) || !matches(node)) return null;\n                  const visited = new Set(seen); visited.add(String(node.id));\n                  const entries = collect(node);\n                  const n = entries.filter(p => current.has(token(p))).length;\n                  const summary = !entries.length ? 'Sin acciones' : n === 0 ? 'Ninguno' :\n                    n === entries.length ? 'Todos' : 'Parcial';\n                  return (\n                    <details key={String(node.id)} open={Boolean(search)} className=\"border-b p-3\">\n                      <summary className=\"cursor-pointer flex justify-between gap-2\">\n                        <span>{node.nombre || node.codigo} <span className=\"text-xs text-zinc-500\">{node.codigo}</span></span>\n                        <span className=\"text-xs\">{summary}: {n}/{entries.length}</span>\n                      </summary>\n                      <div className=\"ml-3 mt-2 space-y-2 border-l pl-3\">\n                        {entries.length > 0 && <div className=\"flex gap-2\" data-testid=\"rbac-tree-bulk-actions\">\n                          <Button type=\"button\" size=\"sm\" variant=\"outline\" onClick={() => bulk(node, true)}>Conceder rama</Button>\n                          <Button type=\"button\" size=\"sm\" variant=\"outline\" onClick={() => bulk(node, false)}>Quitar rama</Button>\n                        </div>}\n                        {(node.acciones || []).map(a => <label key={`${node.id}:${a.accion_id}`} className=\"flex items-center gap-2 text-xs\">\n                          <Checkbox checked={hasRolePermission(node.id, a.accion_id)} onCheckedChange={() => togglePermiso(node, a)}/>\n                          {a.accion_nombre || a.accion_codigo}\n                        </label>)}\n                        {(kids.get(String(node.id)) || []).map(child => branch(child, visited))}\n                      </div>\n                    </details>\n                  );\n                };\n                return <div data-testid=\"rbac-permission-tree\">\n                  <Label htmlFor=\"rbac-tree-search\">Buscar módulo o acción (compartido con filtro de roles)</Label>\n                  <Input id=\"rbac-tree-search\" value={searchRoles} onChange={e => setSearchRoles(e.target.value)}\n                    placeholder=\"Buscar por módulo, pantalla o acción\" className=\"mb-2\"/>\n                  <div role=\"tree\" aria-label=\"Árbol de permisos por menú\" className=\"max-h-[420px] overflow-auto rounded-lg border\">\n                    {(roots.length ? roots : nodes).filter(matches).map(node => branch(node))}\n                  </div>\n                  <p data-testid=\"rbac-permission-diff\" className=\"mt-2 text-xs text-zinc-600\">\n                    Vista previa: {[...current].filter(x => !initial.has(x)).length} por conceder y\n                    {' '}{[...initial].filter(x => !current.has(x)).length} por retirar.\n                    Confirmar guardado del rol para aplicar los cambios.\n                  </p>\n                </div>;\n              })()}\n\n",
+      "source_sha256": "ee0c504df60c5707935b8383b2b5cf818e3736b1055c400dfc7ebbbff0daa8bd",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_usuarios_js_handles_http_errors_and_traceability_on_save():",
+      "path": "backend/tests/test_usuarios_scope_ui_contract.py",
+      "replacement": "def test_usuarios_role_permission_tree_batch_and_diff():\n    src = _usuarios_source()\n    for required in ('rbac-permission-tree', 'modulo_padre_id', 'Conceder rama',\n                     'Quitar rama', 'Parcial', 'rbac-permission-diff',\n                     'setRoleFormData(previous =>'):\n        assert required in src\n\n\ndef test_usuarios_js_handles_http_errors_and_traceability_on_save():",
+      "source_sha256": "eb56dc61b194a112342da48dc96ebaf6256b2811dbf12a43b9489d57f7928900",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-SEC-RBAC-USUARIOS-P1-P2-TREE-BULK-IMPLEMENTATION-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_usuarios_scope_ui_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_usuarios_scope_ui_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-71EF5B467F4FD5494AEA73F3",
+  "mode": "MUTATION",
+  "objective": "Implementar arbol SQL RBAC jerárquico y concesión/revocación masiva por rama, preview diff y prueba hermética en Menú Usuarios; no modificar otros dominios o producción; Worker writer lock y CAS.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
