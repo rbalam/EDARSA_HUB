@@ -1,0 +1,46 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/core/rbac/middleware.py",
+          "backend/core/rbac_sql/service.py"
+        ],
+        "search_terms": [
+          "RBACExplicitDependency",
+          "_authenticated_rbac_user",
+          "require_explicit_permission",
+          "Sesiones"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-1339BC26BD29899675D23CA4",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-INVENTARIOSFIS-SECRBAC-321E543B26ADA400 INVENTARIOS_FISICOS->SEC_RBAC] Escalamiento P0 Inventarios Fisicos M6 (X-01): RBACExplicitDependency.__call__ en backend/core/rbac/middleware.py:233-267 omite _authenticated_rbac_user(credentials) introducido en commit 44ca16c6da para RBACDependency, permitiendo JWTs revocados en dbo.Sesiones sobre ~90% de endpoints fase2_operativo. Reutiliza contexto de HO-INVENTARIOSFIS-SECRBAC-E61B83B9ABB01467 y HO-INVENTARIOSFIS-SECRBAC-197B30B799696967 sin repetirlos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
