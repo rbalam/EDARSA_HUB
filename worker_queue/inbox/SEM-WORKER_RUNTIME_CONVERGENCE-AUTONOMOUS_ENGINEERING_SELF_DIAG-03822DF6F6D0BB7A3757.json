@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "include_handoff_triage": true
+      },
+      "type": "autonomous_engineering_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-WORKER_RUNTIME_CONVERGENCE-AUTONOMOUS_ENGINEERING_SELF_DIAG-03822DF6F6D0BB7A3757",
+  "mode": "READ_ONLY",
+  "objective": "Diagnosticar nueva divergencia en Preview del 16 de diciembre, HEAD local ab96b5909490 con Usuarios.js corregido frente al remoto 65b2f6205c2a. Revisar si hay incidente y capacidad canónica para preservar el cambio local y conciliarlo sin descartar commits ni ejecutar correcciones. Identificar la intervención mínima admitida por contrato. Reutilizar resultados de revisión de Usuarios y diagnósticos previos. Únicamente triaje, sin publicación de código, sin ejecución de reparación, sin despliegues, sin Git de escritura, SQL ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_RUNTIME_CONVERGENCE",
+    "conflict_domains": [
+      "WORKER_RUNTIME_CONVERGENCE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
