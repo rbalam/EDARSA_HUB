@@ -264,13 +264,25 @@ async def obtener_historial_tarea(
 
 @router.post("/marcar-vencidas", response_model=OperacionResponse)
 async def marcar_tareas_vencidas(
+    unidad: Optional[str] = Query(None, description="Unidad de negocio canónica."),
     current_user: Dict[str, Any] = Depends(require_explicit_permission("WORKFLOW_GESTIONAR")),
 ):
-    """Marca tareas vencidas (requiere WORKFLOW_GESTIONAR)."""
+    """Marca tareas vencidas dentro del alcance de unidad autorizado (fail-closed)."""
     try:
         db = get_db()
+        scope = await resolve_unidad_scope(current_user, unidad=unidad)
+        if getattr(scope, "access_denied", False):
+            workflow_uuids = []
+        elif scope.effective_server_ids is not None:
+            wf_svc = WorkflowService(db)
+            workflow_uuids = await wf_svc.get_uuids_by_servers(
+                server_ids=scope.effective_server_ids,
+                sucursal_ids=scope.sucursal_labels,
+            )
+        else:
+            workflow_uuids = None
         tarea_svc = TareaService(db)
-        cantidad = await tarea_svc.marcar_vencidas()
+        cantidad = await tarea_svc.marcar_vencidas(workflow_ids=workflow_uuids)
         return OperacionResponse(
             success=True,
             message=f"{cantidad} tareas marcadas como vencidas",

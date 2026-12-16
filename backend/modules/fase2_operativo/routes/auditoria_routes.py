@@ -202,7 +202,12 @@ async def obtener_resumen_auditoria(
         audit_svc = AuditoriaService(db)
         pendientes = await audit_svc.obtener_workflows_pendientes_auditoria()
         scoped_pendientes = filter_records_by_workflow_scope(current_user, "AUDITORIAS_VER", pendientes)
-        resumen = await audit_svc.resumen_por_decision()
+        todas_decisiones = await audit_svc.listar_decisiones(limit=500)
+        scoped_decisiones = await _filter_decisiones_by_scope(db, current_user, "AUDITORIAS_VER", todas_decisiones)
+        resumen = {}
+        for dec in scoped_decisiones:
+            k = dec.get("decision") or "DESCONOCIDA"
+            resumen[k] = resumen.get(k, 0) + 1
         return {
             "decisiones_por_tipo": resumen,
             "workflows_pendientes_auditoria": len(scoped_pendientes),

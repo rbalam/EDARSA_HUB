@@ -64,12 +64,14 @@ class WorkflowRepository(BaseRepository):
         Se usa para filtrar Tareas_Inventario por unidad (esa tabla NO tiene
         server_id; el vínculo es workflow_id == workflow._id).
         """
+        if server_ids is not None and len(server_ids) == 0:
+            return []
         filters = {}
         if server_ids:
             filters["server_id"] = {"$in": server_ids}
         if sucursal_ids:
             filters["sucursal_id"] = {"$in": sucursal_ids}
-        cursor = self._sql_repo.find(filters)
+        cursor = self._sql_repo.find(filters, limit=None)
         uuids = []
         for doc in cursor:
             wid = doc.get("_id") or doc.get("id")
@@ -115,6 +117,8 @@ class WorkflowRepository(BaseRepository):
         Returns:
             Lista de workflows
         """
+        if server_ids is not None and len(server_ids) == 0:
+            return []
         filters = {"estado_workflow": estado}
         if server_ids:
             filters["server_id"] = {"$in": server_ids}
@@ -286,6 +290,8 @@ class WorkflowRepository(BaseRepository):
         # Construir pipeline de agregación
         pipeline = []
         
+        if server_ids is not None and len(server_ids) == 0:
+            return {}
         # Match por server_ids/sucursal_ids si se especifica
         match = {}
         if server_ids:
