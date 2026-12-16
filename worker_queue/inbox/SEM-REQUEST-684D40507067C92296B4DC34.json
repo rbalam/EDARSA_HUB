@@ -1,0 +1,60 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 18,
+        "paths": [
+          "backend/modules/worker_ingress/",
+          "backend/tests/test_worker_mcp_dev_ingress_gate_b.py",
+          "backend/tests/test_compras_sql_profile_and_pytest_suite_contract.py",
+          "backend/tests/test_worker_m4_autonomous_engineering_governance.py",
+          "backend/tests/test_ai_inference_authority_p1c_p5.py",
+          "backend/tests/test_ai_gateway_policy_adapter.py"
+        ],
+        "search_terms": [
+          "test_worker_console_contract.py",
+          "WORKER_PYTEST_CERTIFICATION_READONLY",
+          "UNIVERSAL_AI_INTEGRATION",
+          "fixed_suites",
+          "pytest_suites",
+          "pytest_suite",
+          "test_ai_gateway_policy_adapter.py",
+          "test_ai_inference_authority_p1c_p5.py",
+          "test_worker_gate_m2_console_rbac_sql.py",
+          "pytest",
+          "hermetic_readonly",
+          "test_ia_global_rbac_data_scope_r14.py",
+          "forbid_all_network",
+          "test_worker_mcp_dev_ingress_gate_b.py"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-684D40507067C92296B4DC34",
+  "mode": "READ_ONLY",
+  "objective": "Resolver el 422 SEMANTIC_BOUNDED_CONTEXT_UNSUPPORTED de UNIVERSAL_AI_INTEGRATION. Identificar el registro canónico de suites fijas, precedente de alta de dominio y pruebas de rechazo de parámetros para un paquete sin ejecución. Sin permisos adicionales, sin tocar colas ni credenciales.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_INGRESS",
+    "conflict_domains": [
+      "WORKER_INGRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
