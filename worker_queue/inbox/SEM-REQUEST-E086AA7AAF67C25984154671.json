@@ -1,0 +1,46 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/"
+        ],
+        "search_terms": [
+          "cursor.execute",
+          "sp_executesql",
+          "executemany",
+          "format",
+          "parameterized"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-E086AA7AAF67C25984154671",
+  "mode": "READ_ONLY",
+  "objective": "CYBERSECURITY macrolote M1-SQL: Inventario defensivo de consultas SQL dinámicas y parametrización en módulos de negocio; reutilizar certificaciones SEC_RBAC y SQL_CONNECTIONS_8OF10, no repetir matrices de permisos; identificar candidatos, no afirmar vulnerabilidad por coincidencia. READ_ONLY, sin secretos ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CYBERSECURITY",
+    "conflict_domains": [
+      "CYBERSECURITY"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
