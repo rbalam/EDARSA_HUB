@@ -1,0 +1,76 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "queries": [
+        {
+          "name": "identity_check",
+          "sql": "SELECT DB_NAME() AS db_name, SUSER_SNAME() AS login_name, USER_NAME() AS db_user, SYSDATETIME() AS server_now"
+        },
+        {
+          "name": "unidades_negocio_activas",
+          "sql": "SELECT CAST(id AS NVARCHAR(36)) AS unidad_pk, codigo, nombre, CAST(server_id AS NVARCHAR(36)) AS server_id, sucursal_origen_id, system_type, activo FROM dbo.Unidades_Negocio ORDER BY orden, nombre"
+        },
+        {
+          "name": "tablas_sync_costos_presentaciones_scheduler",
+          "sql": "SELECT t.name AS table_name FROM sys.tables t JOIN sys.schemas s ON s.schema_id = t.schema_id WHERE s.name = 'dbo' AND (t.name LIKE '%Sync%' OR t.name LIKE '%Receta%' OR t.name LIKE '%Insumo%' OR t.name LIKE '%Presentacion%' OR t.name LIKE '%Costo%' OR t.name LIKE '%Scheduler%' OR t.name LIKE '%Producto%' OR t.name LIKE '%Homolog%') ORDER BY t.name"
+        },
+        {
+          "name": "sync_control_por_tipo",
+          "sql": "SELECT SyncType, COUNT(*) AS total_runs, SUM(CASE WHEN Status = 'SUCCESS' THEN 1 ELSE 0 END) AS ok_runs, SUM(CASE WHEN Status <> 'SUCCESS' THEN 1 ELSE 0 END) AS fail_or_partial_runs, MAX(StartedAtMexico) AS last_started_mx, MAX(FinishedAtMexico) AS last_finished_mx, MAX(CASE WHEN Status = 'SUCCESS' THEN FinishedAtMexico END) AS last_success_mx, SUM(ISNULL(RegistrosProcesados,0)) AS sum_proc, SUM(ISNULL(RegistrosError,0)) AS sum_err FROM dbo.Sync_Control_Ejecuciones GROUP BY SyncType ORDER BY MAX(StartedAtMexico) DESC"
+        },
+        {
+          "name": "sync_control_ultimas_ejecuciones_recetas_catalogos",
+          "sql": "SELECT TOP 40 SyncRunID, SyncType, Status, IsDryRun, StartedAtMexico, FinishedAtMexico, DurationSeconds, RegistrosProcesados, RegistrosInsertados, RegistrosActualizados, RegistrosError FROM dbo.Sync_Control_Ejecuciones WHERE UPPER(ISNULL(SyncType,'')) LIKE '%RECET%' OR UPPER(ISNULL(SyncType,'')) LIKE '%PROD%' OR UPPER(ISNULL(SyncType,'')) LIKE '%INSUM%' OR UPPER(ISNULL(SyncType,'')) LIKE '%COST%' OR UPPER(ISNULL(SyncType,'')) LIKE '%PRES%' OR UPPER(ISNULL(SyncType,'')) LIKE '%CAT%' OR UPPER(ISNULL(SyncRunID,'')) LIKE '%RECET%' ORDER BY StartedAtMexico DESC"
+        },
+        {
+          "name": "sync_entidades_frescura_por_servidor",
+          "sql": "SELECT 'Sync_Productos' AS entidad, CAST(ServerID AS NVARCHAR(36)) AS server_id, SystemType, COUNT(*) AS total_rows, SUM(CASE WHEN ISNULL(Activo,1)=1 THEN 1 ELSE 0 END) AS active_rows, MIN(SyncedAtMexico) AS min_sync, MAX(SyncedAtMexico) AS max_sync, MIN(SyncRunID) AS min_run_id, MAX(SyncRunID) AS max_run_id FROM dbo.Sync_Productos GROUP BY ServerID, SystemType UNION ALL SELECT 'Sync_Productos_Recetas', CAST(ServerID AS NVARCHAR(36)), SystemType, COUNT(*), SUM(CASE WHEN ISNULL(Activo,1)=1 THEN 1 ELSE 0 END), MIN(SyncedAtMexico), MAX(SyncedAtMexico), MIN(SyncRunID), MAX(SyncRunID) FROM dbo.Sync_Productos_Recetas GROUP BY ServerID, SystemType UNION ALL SELECT 'Sync_Productos_Insumos', CAST(ServerID AS NVARCHAR(36)), SystemType, COUNT(*), SUM(CASE WHEN ISNULL(Activo,1)=1 THEN 1 ELSE 0 END), MIN(SyncedAtMexico), MAX(SyncedAtMexico), MIN(SyncRunID), MAX(SyncRunID) FROM dbo.Sync_Productos_Insumos GROUP BY ServerID, SystemType UNION ALL SELECT 'Sync_Productos_Elaborados', CAST(ServerID AS NVARCHAR(36)), SystemType, COUNT(*), SUM(CASE WHEN ISNULL(Activo,1)=1 THEN 1 ELSE 0 END), MIN(SyncedAtMexico), MAX(SyncedAtMexico), MIN(SyncRunID), MAX(SyncRunID) FROM dbo.Sync_Productos_Elaborados GROUP BY ServerID, SystemType ORDER BY entidad, SystemType, server_id"
+        },
+        {
+          "name": "sync_productos_run_ids_recientes",
+          "sql": "SELECT TOP 20 SyncRunID, SystemType, CAST(ServerID AS NVARCHAR(36)) AS server_id, COUNT(*) AS rows_cnt, SUM(CASE WHEN ISNULL(Activo,1)=1 THEN 1 ELSE 0 END) AS active_cnt, MIN(SyncedAtMexico) AS min_dt, MAX(SyncedAtMexico) AS max_dt FROM dbo.Sync_Productos GROUP BY SyncRunID, SystemType, ServerID ORDER BY MAX(SyncedAtMexico) DESC"
+        },
+        {
+          "name": "sync_recetas_run_ids_recientes",
+          "sql": "SELECT TOP 20 SyncRunID, SystemType, CAST(ServerID AS NVARCHAR(36)) AS server_id, COUNT(*) AS rows_cnt, SUM(CASE WHEN ISNULL(Activo,1)=1 THEN 1 ELSE 0 END) AS active_cnt, MIN(SyncedAtMexico) AS min_dt, MAX(SyncedAtMexico) AS max_dt FROM dbo.Sync_Productos_Recetas GROUP BY SyncRunID, SystemType, ServerID ORDER BY MAX(SyncedAtMexico) DESC"
+        },
+        {
+          "name": "sync_insumos_run_ids_recientes",
+          "sql": "SELECT TOP 20 SyncRunID, SystemType, CAST(ServerID AS NVARCHAR(36)) AS server_id, COUNT(*) AS rows_cnt, SUM(CASE WHEN ISNULL(Activo,1)=1 THEN 1 ELSE 0 END) AS active_cnt, MIN(SyncedAtMexico) AS min_dt, MAX(SyncedAtMexico) AS max_dt FROM dbo.Sync_Productos_Insumos GROUP BY SyncRunID, SystemType, ServerID ORDER BY MAX(SyncedAtMexico) DESC"
+        },
+        {
+          "name": "sync_productos_vs_mapeo_cardinalidad",
+          "sql": "SELECT CAST(p.ServerID AS NVARCHAR(36)) AS server_id, p.SystemType, COUNT(*) AS productos_activos, SUM(CASE WHEN ISNULL(p.TieneReceta,0)=1 THEN 1 ELSE 0 END) AS con_flag_receta, (SELECT COUNT(*) FROM dbo.Producto_MapeoOrigen pmo WHERE pmo.ServerID = p.ServerID AND pmo.Activo = 1) AS mapeos_activos, (SELECT COUNT(*) FROM (SELECT pmo2.ServerID, UPPER(LTRIM(RTRIM(pmo2.SystemType))) AS st, pmo2.CodigoFuente FROM dbo.Producto_MapeoOrigen pmo2 WHERE pmo2.ServerID = p.ServerID AND pmo2.Activo = 1 GROUP BY pmo2.ServerID, UPPER(LTRIM(RTRIM(pmo2.SystemType))), pmo2.CodigoFuente HAVING COUNT(*) > 1) d) AS mapeos_duplicados FROM dbo.Sync_Productos p WHERE p.Activo = 1 GROUP BY p.ServerID, p.SystemType ORDER BY p.SystemType, p.ServerID"
+        }
+      ],
+      "source": "EDARSAHUB",
+      "type": "sql_readonly_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "COSTOS-MARGENES-MACROLOTE-A-SYNC-AUDIT-R1-20261216",
+  "mode": "READ_ONLY_SQL",
+  "objective": "Macrolote A Costos y Margenes: auditar bajo HRLectura el estado canonico de sincronizacion de productos, recetas, insumos, costos, presentaciones y Scheduler en EDARSAHUB SQL, y esclarecer el origen de la fecha 13/08/2026 vs SYNC-RECETAS-20260628.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "costos-margenes-macrolote-abcd",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_MARGENES",
+    "conflict_domains": [
+      "FIN_MARGENES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 2,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
