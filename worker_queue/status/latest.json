@@ -4,25 +4,37 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "bf3ca751a41a84398323592da962ad2c2c0da62a",
-  "generated_at_utc": "2026-12-16T01:29:30Z",
+  "generated_at_utc": "2026-12-16T01:31:14Z",
   "history": {
-    "done_total_local": 3880,
+    "done_total_local": 3881,
     "pending_total_local": 0,
     "processing_total_local": 0,
-    "rejected_total_local": 1546,
-    "results_total_local": 2479
+    "rejected_total_local": 1547,
+    "results_total_local": 2481
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 953,
+      "age_seconds": 81,
+      "job_id": "COSTOS-MARGENES-MACROLOTE-A-SYNC-AUDIT-R1-20261216",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 77,
+      "job_id": "COSTOS-MARGENES-MACROLOTE-B-INSUMOS-A030002-R1-20261216",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 1056,
       "job_id": "SEM-REQUEST-30749677F50A648E61A6A5D7",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 902,
+      "age_seconds": 1006,
       "job_id": "SEM-REQUEST-FA3682A485AE8DFDA1A56873",
       "reason": null,
       "state": "RESULT_READY"
@@ -36,15 +48,15 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 2,
+  "queue_result_ready_recent": 4,
   "queue_running": 0,
   "remote_development_sha": "bf3ca751a41a84398323592da962ad2c2c0da62a",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-16T01:29:22Z",
-    "last_receive_utc": "2026-12-16T01:29:17Z",
-    "last_terminal_utc": "2026-12-16T01:14:28Z",
+    "last_cycle_utc": "2026-12-16T01:31:06Z",
+    "last_receive_utc": "2026-12-16T01:31:01Z",
+    "last_terminal_utc": "2026-12-16T01:29:56Z",
     "pid": "88",
     "runtime_fingerprint": {
       "active_mcp_backend_tree_sha": "bfa057e3d7ac348a1fffac7477e4dccb6824251ca92cb1e60e6f1cc76d134861",
