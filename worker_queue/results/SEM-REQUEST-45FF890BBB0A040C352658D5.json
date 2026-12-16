@@ -1,0 +1,145 @@
+{
+  "base_sha": "844fb3b9b14a77e90f2c536c88ea7aeb723502e8",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-16T03:49:40Z",
+  "execution_base_sha": "844fb3b9b14a77e90f2c536c88ea7aeb723502e8",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-45FF890BBB0A040C352658D5",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-16T03:50:21Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [],
+        "certification": "CERTIFIED_READ_ONLY",
+        "evidence_availability": {
+          "autonomous_engineering_evidence": "NOT_APPLICABLE",
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "qa_stress_evidence": "NOT_APPLICABLE",
+          "repository_contract_evidence": "COMPLETE",
+          "sql_readonly_evidence": "NOT_APPLICABLE",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "COMPLETE",
+        "evidence_summary": {
+          "check_count": 1,
+          "entries_returned": 1,
+          "matched_files": 1,
+          "scanned_files": 1,
+          "skipped_sensitive": 0
+        },
+        "evidence_truncated": false,
+        "failed_checks": [],
+        "files_changed": [],
+        "percent_complete": 100,
+        "production_touched": false,
+        "quality_gate": "PASS",
+        "repository_contract_evidence": {
+          "checks": [
+            {
+              "evidence": [
+                {
+                  "candidate_ownership": "tools",
+                  "connections": [],
+                  "file_sha256": "67537b2464c30ced43926b25217832ad16ac12a8d49950aeaa3e9d5b6b020926",
+                  "helpers": [],
+                  "imports": [
+                    "__future__",
+                    "argparse",
+                    "contextlib",
+                    "fcntl",
+                    "json",
+                    "os",
+                    "pathlib",
+                    "re",
+                    "subprocess",
+                    "sys",
+                    "tempfile",
+                    "time",
+                    "tools.mirror_sync.gate_chain_controller",
+                    "tools.mirror_sync.git_divergence_guard",
+                    "tools.mirror_sync.universal_job_bridge",
+                    "tools.mirror_sync.worker_job_factory",
+                    "tools.mirror_sync.worker_requester_rbac",
+                    "typing"
+                  ],
+                  "integrations": [],
+                  "matched_terms": [
+                    "idempotency",
+                    "orphan",
+                    "queue-publisher"
+                  ],
+                  "path": "tools/mirror_sync/gate_chain_publisher.py",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "sha256": "67537b2464c30ced43926b25217832ad16ac12a8d49950aeaa3e9d5b6b020926",
+                  "size_bytes": 40665,
+                  "symbols": [
+                    "_agent_guard_claim_active",
+                    "_atomic_submit_draft",
+                    "_can_recycle_orphan_publisher_branch",
+                    "_cleanup_queue_worktree",
+                    "_is_agent_guard_contention_output",
+                    "_prepare_queue_worktree",
+                    "_publish_serialized",
+                    "_publisher_lock_path",
+                    "_queue_publication_lock",
+                    "_queue_remote_head",
+                    "_release_agent_guard",
+                    "_safe_id",
+                    "_submit_convergence",
+                    "_submit_failure_status",
+                    "_submit_local_lifecycle",
+                    "_submit_remote_exists",
+                    "_walk",
+                    "build_plan",
+                    "gate_for",
+                    "git",
+                    "main",
+                    "publish",
+                    "run",
+                    "submit",
+                    "validate_template",
+                    "walk_with_path"
+                  ],
+                  "tables_referenced": []
+                }
+              ],
+              "head_sha": "844fb3b9b14a77e90f2c536c88ea7aeb723502e8",
+              "mode": "READ_ONLY_REPOSITORY",
+              "status": "PASS",
+              "summary": {
+                "matched_files": 1,
+                "scanned_files": 1,
+                "skipped_sensitive": 0
+              },
+              "truncated": false
+            }
+          ]
+        },
+        "result_status": "READ_ONLY_COMPLETE",
+        "source_completed_at_utc": "2026-12-16T03:48:01Z",
+        "source_job_id": "SEM-REQUEST-D9C4224C8BE4448F94752900",
+        "source_terminal": true,
+        "tests": "PASS",
+        "work_completion": "COMPLETE"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-16T03:49:40Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
