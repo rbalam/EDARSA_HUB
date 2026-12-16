@@ -1,0 +1,1474 @@
+{
+  "base_sha": "43f79a41814dc02424f1048709616f253aa8dbb0",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-16T02:05:36Z",
+  "execution_base_sha": "43f79a41814dc02424f1048709616f253aa8dbb0",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-6ABED079E52C57E0105CE92A",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-16T02:20:16Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.comercial_v2",
+            "connections": [],
+            "file_sha256": "6358b6227cfffb680c785ed5def1e8ddb09d087e1ebf5e6717394dd4237a9cd0",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "mape"
+            ],
+            "path": "backend/modules/comercial_v2/README.md",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "6358b6227cfffb680c785ed5def1e8ddb09d087e1ebf5e6717394dd4237a9cd0",
+            "size_bytes": 3706,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_v2",
+            "connections": [],
+            "file_sha256": "34c47de3bb4b5f3f71f9008bfd8574daa85314bacc6315dc5029e81843f7f66c",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "datetime",
+              "decimal",
+              "hashlib",
+              "schemas",
+              "typing"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "mape"
+            ],
+            "path": "backend/modules/comercial_v2/mappers.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "34c47de3bb4b5f3f71f9008bfd8574daa85314bacc6315dc5029e81843f7f66c",
+            "size_bytes": 12258,
+            "symbols": [
+              "calcular_hash_origen",
+              "calcular_hash_origen_mpro",
+              "calcular_hash_ventas_abiertas",
+              "map_mpro_ventas_abiertas",
+              "map_mpro_ventas_cerradas",
+              "map_softrestaurant_ventas_abiertas",
+              "map_softrestaurant_ventas_cerradas",
+              "safe_decimal",
+              "safe_int"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_v2",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "8b5b1ed7a9b3524566adf265ccf3d06e470660c054a4e005ea50db7b9b89142a",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "collections",
+              "core.context_resolver",
+              "core.corporate_filters.service",
+              "core.rbac_helper_sql",
+              "core.security",
+              "core.sql_first.db",
+              "core.unidades_service",
+              "core.user_access_context",
+              "core.utils.operational_window",
+              "datetime",
+              "dateutil.relativedelta",
+              "fastapi",
+              "feature_flag",
+              "logging",
+              "modules.comercial_v2.repository_readonly",
+              "periodos",
+              "repository_readonly",
+              "schemas_api",
+              "typing"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "mape"
+            ],
+            "path": "backend/modules/comercial_v2/routes.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [
+              "/dashboard",
+              "/health",
+              "/kpis-diarios",
+              "/kpis-diarios/{unidad_negocio_pk}",
+              "/kpis-mensuales",
+              "/sync-status",
+              "/unidades",
+              "/ventas-dia"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "8b5b1ed7a9b3524566adf265ccf3d06e470660c054a4e005ea50db7b9b89142a",
+            "size_bytes": 81249,
+            "symbols": [
+              "_calcular_dias_periodo",
+              "_calcular_totales_variaciones",
+              "_consultar_diario_proyeccion",
+              "_cv2_resolver_unidad_codigo",
+              "_cv2_resolver_unidad_pk",
+              "_cv2_unidades_codigos_activas",
+              "_get_variaciones_comparativas",
+              "_require_unidades_permitidas",
+              "_resolver_fechas_operativas_comercial",
+              "_resolver_unidad_codigo_runtime",
+              "_resolver_unidad_pk_runtime",
+              "_resolver_unidades_desde_contexto_rbac",
+              "_sql_literal_local",
+              "_unidad_runtime_where_sql",
+              "_unidades_runtime_where_sql",
+              "comercial_v2_dashboard",
+              "comercial_v2_health",
+              "comercial_v2_kpis_diarios",
+              "comercial_v2_kpis_diarios_unidad",
+              "comercial_v2_kpis_mensuales",
+              "comercial_v2_sync_status",
+              "comercial_v2_unidades",
+              "comercial_v2_ventas_dia",
+              "get_comercial_v2_router",
+              "get_mapeo_canonico_a_kpi",
+              "get_mapeo_kpi_a_canonico",
+              "get_unidades_permitidas_v2",
+              "serialize_response",
+              "sort_key"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_v2",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "40c44e823b60010c8d2d6233babd1422739e31e1cc4d5f9e4ecedf235b3c69b8",
+            "helpers": [],
+            "imports": [
+              "collections",
+              "core.connections.pos_runtime_resolver",
+              "core.server_registry",
+              "core.sql_first.connection_factory",
+              "core.unidades_service",
+              "datetime",
+              "decimal",
+              "logging",
+              "mappers",
+              "mpro_closed_api",
+              "repository_comercial_edarsahub",
+              "schemas",
+              "sys",
+              "time",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "mape"
+            ],
+            "path": "backend/modules/comercial_v2/sync_comercial_edarsahub.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "40c44e823b60010c8d2d6233babd1422739e31e1cc4d5f9e4ecedf235b3c69b8",
+            "size_bytes": 36609,
+            "symbols": [
+              "_agrupar_ventas_cerradas_por_fecha_operacion",
+              "_get_config_canonica_por_codigo",
+              "_get_config_value",
+              "_is_metric_key_for_operational_group",
+              "_is_number_for_operational_group",
+              "_normalizar_distinct_key",
+              "_normalizar_fecha_hora_value",
+              "_normalizar_fecha_operacion_value",
+              "_recalcular_derivados_ventas_cerradas",
+              "_resolver_unidad_negocio_pk_from_config",
+              "_resolver_unidad_negocio_pk_obligatoria",
+              "_row_to_dict",
+              "_sync_codigos_unidades_activas",
+              "_validar_payload_kpi_unidad_pk",
+              "build_softrestaurant_ventas_cerradas_query",
+              "execute_query_on_server",
+              "get_server_connection_config",
+              "sync_mpro_ventas_cerradas",
+              "sync_softrestaurant_ventas_cerradas",
+              "sync_todas_unidades_ventas_cerradas",
+              "sync_unidad_ventas_cerradas",
+              "test_sync_una_unidad_mpro",
+              "test_sync_una_unidad_softrestaurant"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.inteligencia_comercial",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "ed1b0a19d09c19eb12e2025762ac609bced3f2a646ff61263b0489552e754e5c",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "calendar",
+              "core.config.edarsahub_config",
+              "core.corporate_filters.service",
+              "core.kpis_canonicos.service",
+              "core.rbac",
+              "core.sql_first.db",
+              "core.unidades_service",
+              "datetime",
+              "fastapi",
+              "logging",
+              "os",
+              "pydantic",
+              "pymssql",
+              "typing"
+            ],
+            "integrations": [
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "mape"
+            ],
+            "path": "backend/modules/inteligencia_comercial/routes.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/admin/clasificar",
+              "/admin/familias-pendientes",
+              "/admin/productos-clasificacion",
+              "/alcohol",
+              "/casas",
+              "/clasificaciones",
+              "/dashboard",
+              "/dashboard/horarios",
+              "/dashboard/pax",
+              "/dashboard/tendencia",
+              "/familias",
+              "/health",
+              "/productos",
+              "/productos-subfamilia",
+              "/ticket-detalle",
+              "/tickets",
+              "/unidades"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "ed1b0a19d09c19eb12e2025762ac609bced3f2a646ff61263b0489552e754e5c",
+            "size_bytes": 78760,
+            "symbols": [
+              "ClasificarRequest",
+              "InteligenciaNoDataError",
+              "InteligenciaSQLSourceError",
+              "__init__",
+              "_build_unidad_to_sucursal",
+              "_build_unidades_validas",
+              "_desglose_periodo_canonico_portal",
+              "_detalle_where",
+              "_fecha_fin_exclusiva",
+              "_get_franjas_canonicas",
+              "_kpi_cero_portal",
+              "_kpi_float",
+              "_kpi_int",
+              "_kpi_num",
+              "_label_rango_personalizado",
+              "_normalizar_resumen_kpi_portal",
+              "_periodo_rango",
+              "_pic_codigo_to_nombre",
+              "_pic_codigos_activos",
+              "_pic_mapeo_codigo_nombre",
+              "_pic_unidades_activas",
+              "_real_alcohol",
+              "_real_casas",
+              "_real_clasificacion_nested",
+              "_real_detalle_total",
+              "_real_familias",
+              "_real_familias_nested",
+              "_real_horario",
+              "_real_productos_subfamilia",
+              "_real_ticket_lineas",
+              "_real_tickets",
+              "_real_top_productos",
+              "_resolver_rango",
+              "_resolver_unidad_codigo_runtime",
+              "_resolver_unidad_pk_runtime",
+              "_resumen_periodo_canonico_portal",
+              "_series_periodo_canonico_portal",
+              "_sql_literal",
+              "_trend_pct",
+              "_ultimo_dia_con_datos",
+              "_ultimo_dia_con_kpis",
+              "_unidad_codigo_filtro",
+              "_unidad_pk_filtro",
+              "_unidad_pks_canonicas_portal",
+              "_ventas_por_unidad_canonico_portal",
+              "_ventas_por_unidad_desde_resumen",
+              "admin_clasificar",
+              "admin_familias_pendientes",
+              "admin_listar_productos",
+              "execute_query",
+              "execute_write",
+              "get_analisis_pax",
+              "get_catalogo_clasificaciones",
+              "get_connection",
+              "get_dashboard_data",
+              "get_productos_subfamilia",
+              "get_reporte_alcohol",
+              "get_tendencia_diaria",
+              "get_ticket_detalle",
+              "get_tickets",
+              "get_top_productos",
+              "get_unidades_negocio",
+              "get_ventas_casas",
+              "get_ventas_familia",
+              "get_ventas_horario",
+              "health_check",
+              "normalizar_unidad",
+              "require_admin"
+            ],
+            "tables_referenced": [
+              "Comercial_KPIs_Diarios_v2",
+              "vw_Comercial_KPIs_Diarios_v2_Runtime"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "78a8207fd7fd286cbb5a67442451da9b47aec122a45deb80ff60bbd7f180cce6",
+            "helpers": [
+              "get_sql_connection",
+              "resolver_canonico"
+            ],
+            "imports": [
+              "core.inventarios.resolver_canonico",
+              "core.server_registry",
+              "core.sql_first.db",
+              "dotenv",
+              "os",
+              "sys"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "mape"
+            ],
+            "path": "backend/tests/diag_bridge_resolucion.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "78a8207fd7fd286cbb5a67442451da9b47aec122a45deb80ff60bbd7f180cce6",
+            "size_bytes": 1640,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "ea579e2071a9608bde9c083252cca0e3bbb57c0b5edeb0d086ac66187315cc11",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "core.db",
+              "core.secret_manager",
+              "core.sql_first.db",
+              "dotenv",
+              "sys"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "mape"
+            ],
+            "path": "backend/tests/seed_mpro_concepto_mapeo.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "ea579e2071a9608bde9c083252cca0e3bbb57c0b5edeb0d086ac66187315cc11",
+            "size_bytes": 4482,
+            "symbols": [
+              "clasificar",
+              "main"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "a77b19fb1e123fd14024c0555e9e60ce2488b5780a13b4561e8f5cb56ac47fc6",
+            "helpers": [
+              "resolver_canonico"
+            ],
+            "imports": [
+              "ast",
+              "pathlib"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "mape"
+            ],
+            "path": "backend/tests/test_canonizacion_productos_sin_legacy.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a77b19fb1e123fd14024c0555e9e60ce2488b5780a13b4561e8f5cb56ac47fc6",
+            "size_bytes": 1518,
+            "symbols": [
+              "_source",
+              "_string_literals",
+              "test_no_hardcode_mpro_scope_productivo",
+              "test_no_usa_mapeo_legacy",
+              "test_pasa_scope_sucursal_origen",
+              "test_reutiliza_resolver_canonico"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "bcc4a964ccce85be18f70302db2b731e2916a45dc98295d0c7dc8043ce12d44a",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "calendar",
+              "datetime",
+              "fastapi",
+              "modules.comercial",
+              "modules.comercial_v2",
+              "modules.comercial_v2.periodos",
+              "os",
+              "pathlib",
+              "pytest",
+              "statistics"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "backtest",
+              "mape"
+            ],
+            "path": "backend/tests/test_comercial_p0_kpi_recovery_and_parity.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "bcc4a964ccce85be18f70302db2b731e2916a45dc98295d0c7dc8043ce12d44a",
+            "size_bytes": 18463,
+            "symbols": [
+              "_fake_daily_dataset",
+              "_patch_periodos_queries",
+              "fake_agregado",
+              "fake_diario",
+              "fake_permitidas",
+              "fake_unidades_con_datos",
+              "fake_ventas_diarias",
+              "test_m1_contrato_ventas_dia_recupera_tres_kpis_en_cinco_unidades",
+              "test_m1_sin_datos_no_inventa_ceros_falsos_y_rbac_falla_cerrado",
+              "test_m2_incidente_domingo_6_diciembre_no_multiplica_por_31_entre_8",
+              "test_m2_paridad_tres_vias_usa_mismo_contrato_canonico",
+              "test_m3_backtesting_independiente_rolling_evalua_objetivo_5_pct",
+              "test_r2_comercial_service_elimina_extrapolacion_lineal_y_reutiliza_motor_canonico",
+              "test_r2_comercial_v2_dashboard_expone_fecha_corte_datos_y_periodo_cerrado",
+              "test_r3_var_proyeccion_mes_abierto_compara_contra_meses_completos"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "628653772d48003cf0ea49158edda960325c83a072fb8c711ea1ad4c1ffde02c",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "mape"
+            ],
+            "path": "backend/tests/test_estructura_service_unidad_negocio_uuid_canonica.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "628653772d48003cf0ea49158edda960325c83a072fb8c711ea1ad4c1ffde02c",
+            "size_bytes": 1130,
+            "symbols": [
+              "_source",
+              "test_estructura_organizacional_resuelve_uuid_canonico",
+              "test_mapeo_servidores_publica_uuid_canonico",
+              "test_no_usa_unidad_negocio_id_int_de_sistema_sucursales",
+              "test_resolucion_usa_server_y_sucursal_origen"
+            ],
+            "tables_referenced": [
+              "Sistema_SucursalServidorMapeo",
+              "Unidades_Negocio"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "def335b30e82195132d1e763ff0b9c4588992a5b632b63216bd9da05eafff968",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "copy",
+              "core.communications",
+              "datetime",
+              "modules.fin_document_edition",
+              "pytest",
+              "threading",
+              "time",
+              "typing",
+              "unittest.mock"
+            ],
+            "integrations": [
+              "mpro",
+              "sap",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "mape"
+            ],
+            "path": "backend/tests/test_fin_document_edition_g3ab.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "def335b30e82195132d1e763ff0b9c4588992a5b632b63216bd9da05eafff968",
+            "size_bytes": 79776,
+            "symbols": [
+              "_AdaptadorCertificadoFalso",
+              "_DestinatariosServidorMemoria",
+              "_LectorDocumentoMemoria",
+              "_MotorAutorizacionesMemoria",
+              "_RepositorioTransaccionalMemoria",
+              "_ResolverEntornoMemoria",
+              "_VerificadorContableMemoria",
+              "_VerificadorRelacionesMemoria",
+              "__init__",
+              "_entorno_desarrollo_verificado",
+              "_identidad",
+              "_make_service",
+              "_perm_resolver",
+              "_resolve",
+              "_run",
+              "_scope_resolver",
+              "actualizar_con_version",
+              "adquirir_reclamo_ejecucion",
+              "certificado",
+              "consultar_estado_ejecucion",
+              "crear_autorizacion",
+              "ejecutar_y_verificar_correccion",
+              "existe_solicitud_activa",
+              "finalizar_ejecucion_exitosa",
+              "guardar_nueva",
+              "invalidar_autorizacion",
+              "marcar_error_ejecucion_sin_efecto",
+              "marcar_pendiente_reconciliacion",
+              "obtener_autorizacion_vigente",
+              "obtener_contexto_contable",
+              "obtener_por_id",
+              "obtener_por_idempotency_key",
+              "obtener_valor_campo",
+              "resolver_autorizacion",
+              "resolver_destinatarios",
+              "resolver_entorno_destino",
+              "sistema_origen",
+              "sustituir_snapshot_para_prueba",
+              "test_01_cinco_campos_permitidos",
+              "test_02_rechazo_campos_no_autorizados",
+              "test_03_rechazo_tipos_documento_distintos",
+              "test_04_rechazo_documentos_mpro",
+              "test_05_rechazo_usuario_sin_permisos",
+              "test_06_aislamiento_empresa_unidad_sucursal_servidor",
+              "test_07_prevencion_autoautorizacion",
+              "test_08_segregacion_solicitante_autorizador_ejecutor",
+              "test_09_modificacion_invalida_autorizacion",
+              "test_10_idempotencia_exacta_y_conflicto",
+              "test_11_solicitudes_concurrentes_y_version_optimista",
+              "test_12_deteccion_valor_original_obsoleto",
+              "test_13_14_transiciones_historial_conciliacion_y_multicanal",
+              "test_15_rollback_ante_errores",
+              "test_16_no_ejecucion_sin_adaptador_certificado",
+              "test_17_prohibicion_produccion",
+              "test_18_contratos_canonicos_fail_closed_y_sin_regresiones",
+              "test_n01_autorizacion_sql_ausente_sello_no_basta",
+              "test_n02_autorizacion_sql_revocada_bloquea_ejecucion",
+              "test_n03_autorizacion_ajena_al_documento",
+              "test_n04_cambio_posterior_ownership_y_bloqueo_autorizacion_previa",
+              "test_n05_doble_ejecucion_concurrente_atomica",
+              "test_n06_caida_post_efecto_externo_y_reconciliacion_segura",
+              "test_n06b_estado_externo_desconocido_prohibe_reintento_ciego",
+              "test_n07_identidad_documental_cruzada_y_relaciones_entidad",
+              "test_n08_idempotencia_entre_usuarios_prohibida",
+              "test_n09_validacion_contable_bloqueos_servidor",
+              "test_n09b_impacto_fiscal_obliga_validacion_contable_ignorando_cliente",
+              "test_n10_manipulacion_permisos_y_alcance_cliente_bloqueados",
+              "test_n11_entorno_destino_desconocido_falla_cerrado",
+              "test_n12_mpro_compatible_arquitectura_pero_bloqueado_v1",
+              "test_n13_extensibilidad_motor_universal_sin_duplicacion",
+              "test_n14_repositorio_sql_falla_cerrado_sin_esquema_ddl",
+              "test_n15_reconciliacion_confirmado_no_ejecutado_y_desconocido",
+              "test_n16_rbac_sql_canonico_usa_runtime_y_rechaza_servidor_no_autorizado",
+              "test_n17_autorizacion_sql_divergente_falla_cerrado",
+              "verificar_relaciones"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "0a446fb3efc8b5f4b1cec661a6694f2830121474c82229438de81a81931a54ae",
+            "helpers": [],
+            "imports": [
+              "fastapi",
+              "modules.catalogos",
+              "modules.catalogos.repository",
+              "modules.catalogos.schemas",
+              "modules.sistema.estructura_service",
+              "pathlib",
+              "pytest"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "mape"
+            ],
+            "path": "backend/tests/test_frente1_master_data_empresas_almacenes_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "0a446fb3efc8b5f4b1cec661a6694f2830121474c82229438de81a81931a54ae",
+            "size_bytes": 5036,
+            "symbols": [
+              "fake_conn",
+              "fake_exec",
+              "fake_sql_rows",
+              "test_almacenes_listing_and_sync_use_canonical_sql_without_mongo",
+              "test_catalogos_listar_redirects_legacy_global_cat_empresas_and_handles_missing_table",
+              "test_catalogos_uses_canonical_sistema_empresas_without_global_cat_empresas_duplication",
+              "test_catalogos_verificar_tablas_requires_admin",
+              "test_estructura_service_isolates_unidades_per_empresa"
+            ],
+            "tables_referenced": [
+              "Inventario_Almacenes",
+              "Sistema_Empresas",
+              "Unidades_Negocio"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "f14f3b984ac0aa3f00d01abcc3ba44908d08b67935e6df0a79bba6a820587382",
+            "helpers": [],
+            "imports": [
+              "backend.modules.integrations_runtime.sucursal_scope"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "mape"
+            ],
+            "path": "backend/tests/test_integrations_runtime_sucursal_scope.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "f14f3b984ac0aa3f00d01abcc3ba44908d08b67935e6df0a79bba6a820587382",
+            "size_bytes": 4536,
+            "symbols": [
+              "FakeCursor",
+              "__init__",
+              "execute",
+              "fetchall",
+              "fetchone",
+              "test_branch_reassignment_fails_closed",
+              "test_duplicate_origin_fails_closed",
+              "test_idempotent_existing_mapping_returns_same_id",
+              "test_missing_canonical_server_is_rejected",
+              "test_new_mapping_uses_locking_hints_and_inserts",
+              "test_origin_reassignment_fails_closed"
+            ],
+            "tables_referenced": [
+              "Servidores_Conexiones",
+              "Sistema_SucursalServidorMapeo",
+              "Sistema_Sucursales"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "8e35257e537c3190144511335a9b2683d977a3e5471ac4a3ed3cd904c0132e06",
+            "helpers": [],
+            "imports": [
+              "core.inventarios.analysis_mpro_canonical",
+              "core.inventarios.sync_movimientos_canonico",
+              "pathlib"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "mape"
+            ],
+            "path": "backend/tests/test_inventory_analysis_mpro_canonical.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/reports/inventory-analysis"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "8e35257e537c3190144511335a9b2683d977a3e5471ac4a3ed3cd904c0132e06",
+            "size_bytes": 7238,
+            "symbols": [
+              "test_inventory_analysis_mpro_no_longer_returns_pending_guard",
+              "test_mpro_analysis_is_nolive_by_contract",
+              "test_mpro_analysis_preserves_unit_and_branch_scope",
+              "test_mpro_components_prefers_product_kit_contract",
+              "test_mpro_drilldown_preserves_origin_concept_labels",
+              "test_mpro_drilldown_reconciles_to_user_selected_movements",
+              "test_mpro_movement_sync_uses_control_1_not_transaction_quantity",
+              "test_mpro_report_and_drilldown_accept_same_warehouse_identifiers",
+              "test_mpro_report_filters_ledger_at_read_time_and_keeps_sales_separate",
+              "test_mpro_sales_only_apply_to_warehouse_0001",
+              "test_mpro_server_filters_show_complete_selectable_catalog",
+              "test_mpro_sync_keeps_all_concepts_without_deleting_historical_records",
+              "test_mpro_theoretical_does_not_double_count_sales",
+              "test_soft_movement_sql_source_remains_independent_from_mpro_ctrl1"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "2ac32235b4d1ea7f76ac6571b41c51f7ef25edfad2e4d7ede8f6d8100e86e738",
+            "helpers": [],
+            "imports": [
+              "core.inventarios.sync_movimientos_canonico",
+              "pathlib"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "mape"
+            ],
+            "path": "backend/tests/test_inventory_analysis_soft_canonical.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "2ac32235b4d1ea7f76ac6571b41c51f7ef25edfad2e4d7ede8f6d8100e86e738",
+            "size_bytes": 8870,
+            "symbols": [
+              "test_inventory_backfill_does_not_hardcode_unit_exclusions",
+              "test_inventory_github_owner_is_non_production_and_canonical",
+              "test_inventory_movement_authorization_does_not_touch_commercial_syncs",
+              "test_inventory_owner_can_scope_softrestaurant_without_mpro",
+              "test_report_payload_preserves_warehouse_type_for_backend_rule",
+              "test_soft_analysis_sources_are_canonical_nolive",
+              "test_soft_ledger_accepts_canonical_warehouse_id_scope",
+              "test_soft_movements_keep_resolvable_rows_when_some_are_pending",
+              "test_soft_movements_prefer_visible_inventory_code_for_same_canonical_product",
+              "test_soft_presentation_warehouses_do_not_apply_sales",
+              "test_soft_report_recovers_missing_final_detail_by_folio",
+              "test_soft_report_uses_canonical_activity_helper",
+              "test_soft_selected_concepts_are_resolvable_by_nature",
+              "test_soft_source_merge_prefers_movsinv_for_same_natural_key",
+              "test_soft_sync_compras_runs_almacenes_before_movimientos",
+              "test_soft_sync_prefixes_movsinv_natural_references",
+              "test_soft_sync_reads_both_inventory_movement_sources_without_sales_sync",
+              "test_soft_sync_retains_all_concepts_and_read_filter_controls_report"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "e39e84389c0302ff91cc81c0709eb4a8329242a83729284349651521a4ee0e8b",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "mape"
+            ],
+            "path": "backend/tests/test_inventory_analysis_warehouse_canonical_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "e39e84389c0302ff91cc81c0709eb4a8329242a83729284349651521a4ee0e8b",
+            "size_bytes": 739,
+            "symbols": [
+              "test_warehouse_catalog_is_sql_first_and_unit_scoped"
+            ],
+            "tables_referenced": [
+              "Inventario_Almacenes",
+              "Sistema_SucursalServidorMapeo",
+              "Unidades_Negocio"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "get_sql_connection"
+            ],
+            "file_sha256": "18bcd39d4ca041c707aa1e846f61bed53450c9ddd6f94f18a600311d96196145",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "__future__",
+              "core.unidades_service",
+              "fastapi",
+              "modules.auth",
+              "modules.catalogos",
+              "modules.catalogos.schemas",
+              "modules.catalogos.service",
+              "modules.corporate_filters",
+              "modules.sistema.estructura_service",
+              "pathlib",
+              "pytest",
+              "unittest.mock"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "mape"
+            ],
+            "path": "backend/tests/test_master_data_g3_empresas_catalogos.py",
+            "rbac_contracts": [
+              "Usuario_Roles"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "18bcd39d4ca041c707aa1e846f61bed53450c9ddd6f94f18a600311d96196145",
+            "size_bytes": 15708,
+            "symbols": [
+              "FakeConn",
+              "FakeCursor",
+              "__init__",
+              "close",
+              "cursor",
+              "execute",
+              "fake_bootstrap",
+              "fake_conn",
+              "fake_exec",
+              "fake_sql_rows",
+              "fetchall",
+              "fetchone",
+              "test_auth_context_service_incluye_empresas_nuevas_sin_mongomap_y_aisla_usuarios",
+              "test_auth_context_service_usa_get_sql_connection_importable",
+              "test_corporate_filters_resolve_filtra_dependientes_por_empresa",
+              "test_corporate_filters_unidades_negocio_resuelve_empresa_id_canonico",
+              "test_crear_empresa_autogenera_empresaid_y_codigo_sin_campos_tecnicos",
+              "test_crear_empresa_valida_duplicado_y_rfc_con_error_400_legible",
+              "test_dominios_y_estructuras_cubren_catalogos_canonicos_y_no_duplican_empresas",
+              "test_estructura_service_muestra_empresa_y_sucursal_sin_servidor_mapeado",
+              "test_frontend_catalogos_usa_selector_canonico_para_empresaid",
+              "test_sucursal_valida_integridad_referencial_empresa_y_autogenera_codigo"
+            ],
+            "tables_referenced": [
+              "Sistema_Empresas",
+              "Unidades_Negocio"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "675788b3d5572c93331b6ae9c5117fbcd7505061706dd4962dfd7a1512c9ca47",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "ast",
+              "contextlib",
+              "copy",
+              "core.communications",
+              "datetime",
+              "json",
+              "modules.agent_harness",
+              "modules.integrations_center.homologation",
+              "modules.master_data_onboarding",
+              "modules.master_data_onboarding.authority_policy",
+              "pathlib",
+              "pytest",
+              "re",
+              "tools.mirror_sync",
+              "typing",
+              "unittest.mock"
+            ],
+            "integrations": [
+              "bbva",
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "mape"
+            ],
+            "path": "backend/tests/test_master_data_onboarding_v1.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "675788b3d5572c93331b6ae9c5117fbcd7505061706dd4962dfd7a1512c9ca47",
+            "size_bytes": 73126,
+            "symbols": [
+              "_FakeExternalExecutor",
+              "_StubAuthorityProvider",
+              "_TransactionalSQLRunnerDouble",
+              "__init__",
+              "_accredited_ctx",
+              "_actors",
+              "_authority",
+              "_fake_fetch",
+              "_make_valid_clabe",
+              "_maybe_inject_failure",
+              "_payload_cliente",
+              "_payload_proveedor",
+              "autorizaciones",
+              "clientes",
+              "crm_historial",
+              "crm_solicitudes",
+              "ejecutar_alta_atomica",
+              "execute",
+              "fetch_all",
+              "obtener_nombramientos_gobierno",
+              "obtener_registros_matriz",
+              "proveedor_cuentas",
+              "proveedor_docs",
+              "proveedor_integracion",
+              "proveedores",
+              "tareas",
+              "test_acid_rollback_leaves_zero_partial_rows_on_mid_transaction_error",
+              "test_canonical_authority_provider_uses_persona_vinculo_join",
+              "test_cliente_end_to_end_workflow_with_correction_and_accredited_destinations",
+              "test_concurrency_applock_failure_and_optimistic_conflict_fail_closed",
+              "test_crm_bridge_reuses_crm_comercial_service_for_listing",
+              "test_fiscal_bank_security_clabe_vault_duplicates_and_masked_projections",
+              "test_independent_destination_partial_failure_and_targeted_retry",
+              "test_material_modification_invalidates_prior_authorization_in_sql",
+              "test_mid_loop_crash_and_restart_recovery_skips_already_ok_destination_idempotently",
+              "test_proveedor_expired_dg_appointment_blocks_authorization_and_pre_execution",
+              "test_proveedor_requires_accredited_director_general_never_direccion_or_superadmin",
+              "test_rejection_by_auditor_and_pre_execution_revoked_sql_auth_fail_closed",
+              "test_separation_of_duties_and_synthetic_or_cross_company_actors_rejected",
+              "test_static_guards_no_unsafe_counters_no_inmemory_prod_and_canonical_joins",
+              "transaction"
+            ],
+            "tables_referenced": [
+              "CRM_ClientesSolicitudesAlta",
+              "CRM_ClientesSolicitudesAltaHistorial",
+              "CRM_Cuentas",
+              "Cliente_Catalogo",
+              "Gobierno_PersonaVinculo",
+              "Proveedor_Bancos",
+              "Proveedor_Catalogo",
+              "Proveedor_CuentasBancarias",
+              "Proveedor_Documentos",
+              "Proveedor_EstatusProveedor",
+              "Proveedor_EstatusSincronizacion",
+              "Proveedor_Integracion",
+              "Proveedor_Monedas",
+              "Proveedor_RegimenFiscal",
+              "Proveedor_SistemasIntegracion",
+              "Proveedor_TipoDocumento",
+              "Proveedor_TipoProveedor",
+              "Sistema_Tareas",
+              "Usuario_Autorizaciones",
+              "sp_Usuario_CrearAutorizacion",
+              "sp_Usuario_ResolverAutorizacion"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "get_sql_connection",
+              "pyodbc"
+            ],
+            "file_sha256": "620ec98ef982f69fab414a6f5ddb60f92b43ed4a1c79759f02ddbfa67bbd0967",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "asyncio",
+              "core.connections.pos_connection_resolver",
+              "inspect",
+              "pathlib",
+              "pytest"
+            ],
+            "integrations": [
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "mape"
+            ],
+            "path": "backend/tests/test_pos_connection_resolver_rbac.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "620ec98ef982f69fab414a6f5ddb60f92b43ed4a1c79759f02ddbfa67bbd0967",
+            "size_bytes": 5020,
+            "symbols": [
+              "canonical_server",
+              "context_allowed",
+              "context_async",
+              "permission_allowed",
+              "permission_async",
+              "resolve",
+              "run",
+              "server_async",
+              "test_acepta_adaptadores_asincronos",
+              "test_api_publica_no_acepta_server_id_directo",
+              "test_deniega_mapeo_de_otra_unidad",
+              "test_deniega_server_id_inconsistente",
+              "test_deniega_servidor_inactivo",
+              "test_deniega_unidad_fuera_de_alcance",
+              "test_exige_permiso_explicito",
+              "test_exige_usuario_autenticado_con_email",
+              "test_modulo_no_abre_sql_pos_ni_descifra_secretos",
+              "test_rechaza_cualquier_campo_secreto",
+              "test_resuelve_metadata_segura_por_unidad"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "7204de72baeea3de290550f961d24d28d379802591b4461df617a21925318378",
+            "helpers": [],
+            "imports": [
+              "core.rbac_sql",
+              "core.rbac_sql.service"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "mape"
+            ],
+            "path": "backend/tests/test_rbac_sql_company_scope.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "7204de72baeea3de290550f961d24d28d379802591b4461df617a21925318378",
+            "size_bytes": 2399,
+            "symbols": [
+              "fake_fetch_all",
+              "test_can_access_empresa_keeps_superadmin_rule",
+              "test_can_access_empresa_uses_effective_company_scope",
+              "test_get_empresas_does_not_use_legacy_mongo_mapping",
+              "test_get_empresas_uses_canonical_server_branch_scope"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "f8a6a981c50487c752e4365d45d9169bb6f06299773575b278a4847d4d314863",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "core.rbac_sql.service",
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "mape"
+            ],
+            "path": "backend/tests/test_rbac_sql_sucursales_schema_real.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "f8a6a981c50487c752e4365d45d9169bb6f06299773575b278a4847d4d314863",
+            "size_bytes": 2024,
+            "symbols": [
+              "_source",
+              "test_build_context_preserva_sucursales",
+              "test_get_sucursales_usa_schema_real"
+            ],
+            "tables_referenced": [
+              "Usuario_SucursalesAsignacion"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "b8937033ad0e1aa235ec23ed734f24bd2eefcdff246271a9ca630eb2e3e43caf",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "core.rbac_sql.service",
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "mape"
+            ],
+            "path": "backend/tests/test_rbac_sql_unidades_canonicas.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "b8937033ad0e1aa235ec23ed734f24bd2eefcdff246271a9ca630eb2e3e43caf",
+            "size_bytes": 3021,
+            "symbols": [
+              "_functions",
+              "boom",
+              "test_can_access_unidad_fail_closed_sql_error",
+              "test_can_access_unidad_inputs_invalidos",
+              "test_can_access_unidad_match_exacto",
+              "test_get_unidades_no_usa_legacy",
+              "test_get_unidades_usa_scope_canonico",
+              "test_no_hardcodes_de_unidades"
+            ],
+            "tables_referenced": [
+              "Unidades_Negocio",
+              "Usuario_ServidoresAsignacion",
+              "Usuario_SucursalesAsignacion"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "0118d8613a5c0d2214cad32736e4db167464a360567c923416099a068559bd5c",
+            "helpers": [
+              "get_sql_connection",
+              "resolver_canonico"
+            ],
+            "imports": [
+              "core.inventarios",
+              "core.sql_first.db",
+              "dotenv",
+              "logging",
+              "pathlib",
+              "sys"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "mape"
+            ],
+            "path": "backend/tests/test_resolver_canonico.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "0118d8613a5c0d2214cad32736e4db167464a360567c923416099a068559bd5c",
+            "size_bytes": 7408,
+            "symbols": [
+              "fake_fetchall",
+              "test_almacen_inexistente_queda_pendiente",
+              "test_concepto_db_driven_resuelve_epc",
+              "test_concepto_no_mapeado_queda_pendiente",
+              "test_empresa_inexistente_pendiente",
+              "test_empresa_resuelve_por_codigo_unidad",
+              "test_product_resolver_normalizes_mpro_system_aliases",
+              "test_product_resolver_normalizes_softrestaurant_aliases",
+              "test_producto_codigo_inexistente_queda_pendiente",
+              "test_producto_real_se_resuelve_via_puente",
+              "test_producto_unidad_desconocida",
+              "test_sucursal_mpro_resuelve_con_origen",
+              "test_sucursal_mpro_sin_origen_sigue_ambiguo",
+              "test_sucursal_softrestaurant_resuelve_unica",
+              "test_tipo_movimiento_codigo_inexistente_queda_pendiente",
+              "test_tipo_movimiento_resuelve_codigo_canonico_existente"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "6487cdc999fa61cd28f89b03615f0a8999a3918dffa632c0520c546c8f3fd20c",
+            "helpers": [
+              "resolver_canonico"
+            ],
+            "imports": [
+              "core.inventarios"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "mape"
+            ],
+            "path": "backend/tests/test_resolver_product_system_alias_unit.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "6487cdc999fa61cd28f89b03615f0a8999a3918dffa632c0520c546c8f3fd20c",
+            "size_bytes": 1921,
+            "symbols": [
+              "_prepare",
+              "fake_fetchall",
+              "test_product_resolver_normalizes_mpro_system_aliases",
+              "test_product_resolver_normalizes_softrestaurant_aliases"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "543a3b2861b51c1d199b5c2c68dd7e8910be2c171baf59b7acfebefda1923300",
+            "helpers": [
+              "resolver_canonico"
+            ],
+            "imports": [
+              "core.inventarios.resolver_canonico",
+              "pathlib"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "mape"
+            ],
+            "path": "backend/tests/test_resolver_sucursal_sin_legacy.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "543a3b2861b51c1d199b5c2c68dd7e8910be2c171baf59b7acfebefda1923300",
+            "size_bytes": 2745,
+            "symbols": [
+              "setup_function",
+              "test_mpro_resuelve_unidades_sin_hardcode",
+              "test_mpro_sin_sucursal_origen_es_ambiguo",
+              "test_resolver_sucursal_no_depende_de_tabla_legacy",
+              "test_scope_mpro_inexistente_fail_closed",
+              "test_sucursal_softrestaurant_resuelve_por_unidad_canonica"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "2485f94207a9c96044205ce3f0698b2c0891d1a72402243f75e56b3c7c5449d8",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "mape"
+            ],
+            "path": "backend/tests/test_servidores_menu_rbac_contract.py",
+            "rbac_contracts": [
+              "menu-permissions"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "2485f94207a9c96044205ce3f0698b2c0891d1a72402243f75e56b3c7c5449d8",
+            "size_bytes": 3358,
+            "symbols": [
+              "test_enterprise_menu_sql_sigue_activo",
+              "test_menu_permissions_mapea_servidores_a_ver",
+              "test_menu_sql_usa_codigo_modulo_como_candidato",
+              "test_no_reemplazar_menu_sql_por_permiso_crud",
+              "test_servidores_evidencia_historica_con_fecha_en_listas_y_tarjetas",
+              "test_servidores_health_historico_sin_pings_automaticos",
+              "test_servidores_no_tiene_item_legacy_por_rol"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "7bb7fe35755d71dd3ebfcbf42508d3019fd650df4afc362d3a92d4c1043b9dcf",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "api",
+              "asyncio",
+              "core",
+              "core.connections",
+              "core.secret_manager",
+              "cryptography.fernet",
+              "datetime",
+              "fastapi",
+              "httpx",
+              "importlib.util",
+              "json",
+              "modules.api_connections",
+              "modules.integrations_center",
+              "modules.integrations_runtime",
+              "modules.sync_historicos",
+              "pathlib",
+              "pytest",
+              "sys",
+              "threading",
+              "time",
+              "typing",
+              "unittest.mock",
+              "uuid"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "mape"
+            ],
+            "path": "backend/tests/test_servidores_universal_m4_e2e_security_hermetic.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "7bb7fe35755d71dd3ebfcbf42508d3019fd650df4afc362d3a92d4c1043b9dcf",
+            "size_bytes": 47349,
+            "symbols": [
+              "SyntheticHealthConnection",
+              "SyntheticSqlStore",
+              "TestMacroloteASqlDevIsolationFailClosed",
+              "TestMacroloteBE2ESyntheticLifecycle",
+              "TestMacroloteCSecurityFailClosed",
+              "TestMacroloteDContractsDatesPerformanceTraceability",
+              "__init__",
+              "_base_dev_env",
+              "_ephemeral_synthetic_fernet_key",
+              "_load_sql_migration_dev_module",
+              "_wire_synthetic_server_registry",
+              "close",
+              "commit",
+              "cursor",
+              "execute",
+              "fail_probe",
+              "fake_check_dup",
+              "fake_exec",
+              "fake_execute_sql_write",
+              "fake_get_after",
+              "fake_get_by_id",
+              "fake_list_sql",
+              "fake_require_op_mapping",
+              "fetchone",
+              "open_conn",
+              "open_synth_conn",
+              "raise_sql_error",
+              "resolve_synth_cfg",
+              "rollback",
+              "seed_core_connection",
+              "test_b10_multi_tenant_permissions_and_isolation",
+              "test_b1_b2_b3_b4_b5_b9_datasource_full_synthetic_lifecycle",
+              "test_b6_b7_b8_simulated_probe_health_persistence_and_history",
+              "test_c1_sin_permiso_rejected_fail_closed",
+              "test_c2_empresa_equivocada_denied_fail_closed",
+              "test_c3_sucursal_equivocada_denied_fail_closed",
+              "test_c4_identificador_inexistente_returns_not_found",
+              "test_c5_conexion_core_protegida_against_create_edit_delete_and_leak",
+              "test_c6_reintento_duplicado_rejected_for_api_local",
+              "test_c7_escrituras_concurrentes_health_serializable_no_duplicates",
+              "test_c8_fallo_transaccional_rolls_back_and_fails_closed",
+              "test_d1_dates_utc_normalization_and_iso8601_audit_contract",
+              "test_d2_traceability_redacts_secrets_and_bounds_columns",
+              "test_d3_reasonable_performance_50_synthetic_connections",
+              "test_d4_frontend_universal_servers_contract_no_mongo_and_canonical_routes",
+              "test_hrlectura_and_canonical_writer_fallback_are_forbidden",
+              "test_preview_without_prod_reference_and_isolation_evidence_fails_closed",
+              "test_shared_prod_host_and_database_is_strictly_forbidden",
+              "worker"
+            ],
+            "tables_referenced": [
+              "SERVIDORES_CONEXIONESTADO"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "05eadaaf714907f3cd4290bc759e537cd09e3915aa7b61841e542caeff0b168c",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "mape"
+            ],
+            "path": "backend/tests/test_sync_historical_api_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "05eadaaf714907f3cd4290bc759e537cd09e3915aa7b61841e542caeff0b168c",
+            "size_bytes": 2218,
+            "symbols": [
+              "test_catalog_is_metadata_driven_not_static_lists",
+              "test_controls_are_cooperative_and_resumable",
+              "test_historical_api_contract_routes_exist",
+              "test_http_enqueues_canonical_worker_instead_of_running_sync",
+              "test_router_is_mounted_once_and_protected_sync_absent"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "43f79a41814dc02424f1048709616f253aa8dbb0",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 28,
+          "scanned_files": 916,
+          "skipped_sensitive": 200
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-16T02:05:34Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
