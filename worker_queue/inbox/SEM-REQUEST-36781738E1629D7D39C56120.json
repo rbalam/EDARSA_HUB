@@ -1,0 +1,68 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 90,
+        "paths": [
+          "frontend/src/pages/Servidores.js",
+          "frontend/src/pages/servidoresUtils.js",
+          "backend/modules/integrations_center/",
+          "backend/core/connection_resolver.py",
+          "backend/tests/test_api_connections_alta_universal_p0.py",
+          "backend/modules/",
+          "backend/core/",
+          "frontend/src/components/servidores/"
+        ],
+        "search_terms": [
+          "Sistema_TiposConexion",
+          "Sistema_TiposConexiones",
+          "Sistema_VersionesSistemas",
+          "Sistema_TiposSistemas",
+          "Sistema_SistemasExternos",
+          "Sistema_Conexiones",
+          "get_catalogs",
+          "tipos_conexion",
+          "tiposConexion",
+          "connection_types",
+          "connectionTypes",
+          "ConnectionType",
+          "tipoConexionId",
+          "TipoConexionID",
+          "tipo_conexion_id",
+          "ConnectionAdapter",
+          "connection_registry",
+          "provider_schema",
+          "conexion_schema",
+          "catalogos_conexion"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-36781738E1629D7D39C56120",
+  "mode": "READ_ONLY",
+  "objective": "M2 Servidores Universales V1.2 localizar definiciones y consumidores de catálogos de tipos de conexión, versiones, registro de adaptadores y esquemas de configuración. Reusar M1 SEM-REQUEST-7A44893F79E071F98623D487 sin repetir inventario de protocolos. Comparar menú, API, acceso a datos y pruebas por símbolos, hashes y referencias. Solo repository_contract_audit actions=[] production_allowed=false sin escrituras, SQL ni conexiones LIVE.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
