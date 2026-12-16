@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 35,
+        "paths": [
+          "frontend/src/",
+          "backend/modules/costos_margenes/routes.py"
+        ],
+        "search_terms": [
+          "costos-margenes",
+          "costos_margenes",
+          "listar_productos",
+          "exportar_productos_csv",
+          "pagination",
+          "debounce"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-23DFD9BCFCFDFC6FB8434233",
+  "mode": "READ_ONLY",
+  "objective": "Auditar frente independiente de rendimiento y UX del menu productos de venta: localizar consumidores frontend de endpoints productos y costos, paginacion, debounce, cancelacion, ordenamiento, consultas repetidas, exportacion masiva y estados de carga. No repetir auditorias de identidad, costeo o cobertura de pruebas. Sin mutaciones ni LIVE.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "MASTER_DATA",
+    "conflict_domains": [
+      "MASTER_DATA"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
