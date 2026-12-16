@@ -1,0 +1,64 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "queries": [
+        {
+          "name": "identity_check",
+          "sql": "SELECT DB_NAME() AS db_name, SUSER_SNAME() AS login_name, USER_NAME() AS db_user"
+        },
+        {
+          "name": "a030002_producto",
+          "sql": "SELECT CAST(p.ProductoID AS NVARCHAR(36)) AS ProductoID, CAST(p.ServerID AS NVARCHAR(36)) AS ServerID, u.codigo AS unidad_codigo, p.SystemType, p.CodigoFuente, p.Nombre, p.FamiliaNombre, p.SubFamiliaNombre, p.PrecioVenta, p.PrecioSinImpuestos, p.TasaImpuesto, p.CostoReceta, p.CostoPromedio, p.TieneReceta, p.CantidadComponentesReceta, p.Activo, p.SyncRunID, p.SyncedAtMexico, p.FechaModificacion FROM dbo.Sync_Productos p LEFT JOIN dbo.Unidades_Negocio u ON TRY_CONVERT(UNIQUEIDENTIFIER, u.server_id) = p.ServerID AND u.activo = 1 WHERE p.CodigoFuente = 'A030002' OR UPPER(p.Nombre) LIKE '%AGUACHILE CIENFUEGOS%'"
+        },
+        {
+          "name": "a030002_receta_y_insumos",
+          "sql": "SELECT CAST(r.RecetaDetalleID AS NVARCHAR(36)) AS RecetaDetalleID, CAST(r.ServerID AS NVARCHAR(36)) AS ServerID, r.ProductoCodigoFuente, r.ComponenteCodigoFuente, r.ComponenteNombre, r.TipoComponente, r.Cantidad, r.UnidadMedida AS receta_unidad, r.CostoUnitario AS receta_cu, r.CostoTotal AS receta_ct, r.EsElaborado, r.RendimientoElaborado, r.Activo AS receta_activo, r.SyncRunID AS receta_sync_run, r.SyncedAtMexico AS receta_synced_at, CAST(i.InsumoID AS NVARCHAR(36)) AS insumo_id, i.Nombre AS insumo_nombre, i.UnidadMedida AS insumo_unidad, i.Costo AS insumo_costo, i.CostoPromedio AS insumo_cp, i.UltimoCosto AS insumo_uc, i.CostoEstandar AS insumo_ce, i.CostoConImpuestos AS insumo_cimp, i.Activo AS insumo_activo, i.SyncRunID AS insumo_sync_run, i.SyncedAtMexico AS insumo_synced_at FROM dbo.Sync_Productos_Recetas r LEFT JOIN dbo.Sync_Productos_Insumos i ON i.ServerID = r.ServerID AND LTRIM(RTRIM(i.CodigoFuente)) = LTRIM(RTRIM(r.ComponenteCodigoFuente)) WHERE r.ProductoCodigoFuente = 'A030002' ORDER BY r.Activo DESC, r.OrdenVisual, r.ComponenteNombre"
+        },
+        {
+          "name": "a030002_elaborados_componentes",
+          "sql": "SELECT CAST(e.ElaboradoDetalleID AS NVARCHAR(36)) AS ElaboradoDetalleID, CAST(e.ServerID AS NVARCHAR(36)) AS ServerID, e.InsumoElaboradoCodigoFuente, e.ComponenteCodigoFuente, e.ComponenteNombre, e.Cantidad, e.UnidadMedida AS elab_unidad, e.CostoUnitario AS elab_cu, e.CostoTotal AS elab_ct, e.Activo, e.SyncRunID, e.SyncedAtMexico, i.Nombre AS ins_nombre, i.UnidadMedida AS ins_unidad, i.Costo AS ins_costo, i.CostoPromedio AS ins_cp, i.UltimoCosto AS ins_uc, i.SyncedAtMexico AS ins_synced_at FROM dbo.Sync_Productos_Elaborados e LEFT JOIN dbo.Sync_Productos_Insumos i ON i.ServerID = e.ServerID AND LTRIM(RTRIM(i.CodigoFuente)) = LTRIM(RTRIM(e.ComponenteCodigoFuente)) WHERE e.InsumoElaboradoCodigoFuente IN (SELECT r.ComponenteCodigoFuente FROM dbo.Sync_Productos_Recetas r WHERE r.ProductoCodigoFuente = 'A030002') ORDER BY e.InsumoElaboradoCodigoFuente, e.ComponenteNombre"
+        },
+        {
+          "name": "seis_insumos_cienfuegos_sync_insumos",
+          "sql": "SELECT CAST(i.InsumoID AS NVARCHAR(36)) AS InsumoID, CAST(i.ServerID AS NVARCHAR(36)) AS ServerID, i.SystemType, i.CodigoFuente, i.Nombre, i.UnidadMedida, i.Costo, i.CostoPromedio, i.UltimoCosto, i.CostoEstandar, i.CostoConImpuestos, i.EsElaborado, i.RendimientoElaborado, i.GrupoInsumoNombre, i.Activo, i.SyncRunID, i.SyncedAtMexico, i.FechaModificacion FROM dbo.Sync_Productos_Insumos i WHERE i.ServerID = CAST('6D053C22-523E-48C0-B72B-96081E2D781B' AS UNIQUEIDENTIFIER) AND (UPPER(i.Nombre) LIKE '%AGUACATE%' OR UPPER(i.Nombre) LIKE '%BROTE%' OR UPPER(i.Nombre) LIKE '%MICRO%' OR UPPER(i.Nombre) LIKE '%CALLO%' OR UPPER(i.Nombre) LIKE '%CAMARON%' OR UPPER(i.Nombre) LIKE '%CEBOLLA MORAD%' OR UPPER(i.Nombre) LIKE '%CHILTEP%') ORDER BY i.Nombre, i.CodigoFuente"
+        },
+        {
+          "name": "a030002_homologacion_producto_mapeo",
+          "sql": "SELECT pmo.ProductoID AS producto_canonico_id, CAST(pmo.ServerID AS NVARCHAR(36)) AS server_id, pmo.SystemType, pmo.CodigoFuente, pmo.Activo, r.ComponenteCodigoFuente, r.ComponenteNombre FROM dbo.Sync_Productos_Recetas r LEFT JOIN dbo.Producto_MapeoOrigen pmo ON pmo.ServerID = r.ServerID AND LTRIM(RTRIM(pmo.CodigoFuente)) = LTRIM(RTRIM(r.ComponenteCodigoFuente)) WHERE r.ProductoCodigoFuente = 'A030002' ORDER BY r.ComponenteNombre"
+        },
+        {
+          "name": "indexes_costos_margenes_tables",
+          "sql": "SELECT t.name AS table_name, i.name AS index_name, i.type_desc, i.is_unique, ic.is_included_column, ic.key_ordinal, c.name AS col_name FROM sys.tables t JOIN sys.schemas s ON s.schema_id = t.schema_id JOIN sys.indexes i ON i.object_id = t.object_id JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id WHERE s.name = 'dbo' AND t.name IN ('Sync_Productos','Sync_Productos_Recetas','Sync_Productos_Insumos','Sync_Productos_Elaborados','Producto_MapeoOrigen','Comercial_MPRO_MenuPOS_Sync') AND i.index_id > 0 ORDER BY t.name, i.name, ic.is_included_column, ic.key_ordinal, ic.index_column_id"
+        }
+      ],
+      "source": "EDARSAHUB",
+      "type": "sql_readonly_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "COSTOS-MARGENES-MACROLOTE-B-INSUMOS-A030002-R2-20261216",
+  "mode": "READ_ONLY_SQL",
+  "objective": "Macrolote B R2 Costos y Margenes: auditar bajo HRLectura A030002 AGUACHILE CIENFUEGOS, su receta completa, elaborados, los 6 insumos objetivo en Cienfuegos, homologacion en Producto_MapeoOrigen e indices de tablas de Costos y Margenes.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "costos-margenes-macrolote-abcd",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_MARGENES",
+    "conflict_domains": [
+      "FIN_MARGENES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 2,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
