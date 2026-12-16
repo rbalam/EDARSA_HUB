@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "include_handoff_triage": true
+      },
+      "type": "autonomous_engineering_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-30E8219C7A2684F7CF1534C0",
+  "mode": "READ_ONLY",
+  "objective": "Diagnóstico READ_ONLY de desalineación HEAD en Seguridad Usuarios tras consentimiento STALE_HEAD_OR_SHA_INVALIDATION. Local 1e42d63b18b52e94e4c38fc4742897e6f1e576d5, remote 181ac76165cd241d9381e49fe98cd093a8b6e119. Determinar si hay writer AGY en progreso y operación canónica segura, sin reset, no mutation, no tocar producción ni modificar worktree.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
