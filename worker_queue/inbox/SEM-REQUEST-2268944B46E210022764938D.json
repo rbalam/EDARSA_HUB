@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 10,
+        "paths": [
+          "backend/modules/cava_socios/service.py",
+          "backend/tests/test_cava_socios_consumo_nivel_guard.py",
+          "backend/tests/test_cava_socios.py"
+        ],
+        "search_terms": [
+          "NivelActual",
+          "nivel_actual",
+          "test_consumption_zero_and_missing_level_do_not_write",
+          "server"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-2268944B46E210022764938D",
+  "mode": "READ_ONLY",
+  "objective": "CAVA_SOCIOS conciliacion diferencial B7 tras cambio concurrente de service.py: verificar exclusivamente hashes actuales de service.py y test de nivel cero/nulo contra after_sha256 del paquete PREP-CAVA_SOCIOS-FBFC7E1E2513 y revisar imports de la suite de verificacion. Reutilizar M1/M2 certificados; no ejecutar pruebas, SQL ni modificar codigo. No es reauditoria funcional.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CAVA_SOCIOS",
+    "conflict_domains": [
+      "CAVA_SOCIOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
