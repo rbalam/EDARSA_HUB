@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "tools/mirror_sync/readonly_audit_profiles.py",
+          "backend/tests/test_compras_sql_profile_and_pytest_suite_contract.py",
+          "backend/tests/test_worker_pos_comanda_schema_metadata_profile.py"
+        ],
+        "search_terms": [
+          "SQL_LAB_METADATA_PROFILE_AUDIT",
+          "BOS_SALES",
+          "PYTEST_SUITE",
+          "HRLectura",
+          "COMANDA"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-BD8A91276E453AEEB912842E",
+  "mode": "READ_ONLY",
+  "objective": "Ejecutar capacidad asignada al handoff HO-BOSSALES-WORKERCONTROLP-B180A0261F361846. Recuperar exclusivamente contratos actuales de perfil metadata SQL LAB y suite fija para preparar paquete BOS_SALES, verificar colisión con paquete POS3 PREP-WORKER_CONTROL-75A655F9BDF6; reutilizar auditorías previas, no repetir inventario general ni modificar archivos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
