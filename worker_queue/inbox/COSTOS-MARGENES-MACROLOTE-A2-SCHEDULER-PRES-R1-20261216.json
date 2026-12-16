@@ -1,0 +1,72 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "queries": [
+        {
+          "name": "identity_check",
+          "sql": "SELECT DB_NAME() AS db_name, SUSER_SNAME() AS login_name, USER_NAME() AS db_user"
+        },
+        {
+          "name": "scheduler_and_pres_columns",
+          "sql": "SELECT t.name AS table_name, c.name AS column_name, ty.name AS type_name FROM sys.tables t JOIN sys.schemas s ON s.schema_id = t.schema_id JOIN sys.columns c ON c.object_id = t.object_id JOIN sys.types ty ON ty.user_type_id = c.user_type_id WHERE s.name = 'dbo' AND t.name IN ('Sys_Scheduler_Jobs','Sys_Scheduler_JobConfig','Scheduler_BitacoraJobs','Producto_Presentaciones','Producto_Catalogo','Producto_MapeoOrigen','Comercial_RecetasSnapshot','Sync_Precios_Historicos','Compras_Sync_Log','Sistema_SyncPOS_EstadoUnidad') ORDER BY t.name, c.column_id"
+        },
+        {
+          "name": "sys_scheduler_jobs_all",
+          "sql": "SELECT TOP 80 * FROM dbo.Sys_Scheduler_Jobs"
+        },
+        {
+          "name": "sys_scheduler_jobconfig_all",
+          "sql": "SELECT TOP 80 * FROM dbo.Sys_Scheduler_JobConfig"
+        },
+        {
+          "name": "sistema_syncpos_estado_unidad",
+          "sql": "SELECT TOP 60 * FROM dbo.Sistema_SyncPOS_EstadoUnidad"
+        },
+        {
+          "name": "producto_presentaciones_stats",
+          "sql": "SELECT COUNT(*) AS total_rows, SUM(CASE WHEN ISNULL(Activo,1)=1 THEN 1 ELSE 0 END) AS active_rows FROM dbo.Producto_Presentaciones"
+        },
+        {
+          "name": "comercial_recetas_snapshot_stats",
+          "sql": "SELECT TOP 20 * FROM dbo.Comercial_RecetasSnapshot ORDER BY 1 DESC"
+        },
+        {
+          "name": "compras_sync_log_recent",
+          "sql": "SELECT TOP 20 * FROM dbo.Compras_Sync_Log ORDER BY 1 DESC"
+        },
+        {
+          "name": "sync_precios_historicos_stats",
+          "sql": "SELECT COUNT(*) AS total_rows FROM dbo.Sync_Precios_Historicos"
+        }
+      ],
+      "source": "EDARSAHUB",
+      "type": "sql_readonly_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "COSTOS-MARGENES-MACROLOTE-A2-SCHEDULER-PRES-R1-20261216",
+  "mode": "READ_ONLY_SQL",
+  "objective": "Macrolote A complementario: auditar bajo HRLectura Scheduler, Sistema_SyncPOS, Producto_Presentaciones, Comercial_RecetasSnapshot, Sync_Precios_Historicos y Compras_Sync_Log para completar el mapa de frescura de las 5 entidades (productos, recetas, insumos, costos, presentaciones).",
+  "production_allowed": false,
+  "requester": {
+    "chat": "costos-margenes-macrolote-abcd",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_MARGENES",
+    "conflict_domains": [
+      "FIN_MARGENES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 2,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
