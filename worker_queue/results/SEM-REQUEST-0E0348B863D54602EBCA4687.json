@@ -1,0 +1,67 @@
+{
+  "base_sha": "65b2f6205c2a9ad03d748433601c31020af8e3b7",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-16T23:22:37Z",
+  "execution_base_sha": "65b2f6205c2a9ad03d748433601c31020af8e3b7",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-0E0348B863D54602EBCA4687",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-16T23:22:47Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "bc3d57ff9d393b775200b2d6523d9aaf6fc136a0c21e640f035b70f087bbb97e",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "rbac-permission-tree",
+              "roleformdata.permisos",
+              "usuarios"
+            ],
+            "path": "frontend/src/pages/Usuarios.js",
+            "rbac_contracts": [
+              "Sistema_RBAC"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "bc3d57ff9d393b775200b2d6523d9aaf6fc136a0c21e640f035b70f087bbb97e",
+            "size_bytes": 166286,
+            "symbols": [],
+            "tables_referenced": [
+              "Usuario_EmpresasAsignacion"
+            ]
+          }
+        ],
+        "head_sha": "ab96b5909490374806317697f815f5083c161bb6",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 1,
+          "scanned_files": 1,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-16T23:22:37Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
