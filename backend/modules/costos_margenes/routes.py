@@ -30,6 +30,7 @@ from modules.costos_margenes.schemas import (
     InsumosProductoResponse,
     InsumoConsolidado,
     SyncStatusResponse,
+    FrescuraProceso,
     ConteoTabla,
     ConteoPorSistema,
     ConteoPorServidor,
@@ -1000,10 +1001,21 @@ async def obtener_receta_producto(
                 unidad_medida=c['unidad_medida'],
                 costo_unitario=c.get('costo_unitario'),
                 costo_total=c.get('costo_total'),
+                costo_unitario_snapshot=c.get('costo_unitario_snapshot'),
+                costo_total_snapshot=c.get('costo_total_snapshot'),
                 porcentaje_costo_total=c.get('porcentaje_costo_total'),
                 nivel_jerarquico=c.get('nivel_jerarquico', 1),
                 es_elaborado=c.get('es_elaborado', False),
                 rendimiento_elaborado=c.get('rendimiento_elaborado'),
+                metodo_costo=c.get('metodo_costo'),
+                fuente_costo=c.get('fuente_costo'),
+                fecha_actualizacion_costo=c.get('fecha_actualizacion_costo'),
+                fecha_actualizacion_receta=c.get('fecha_actualizacion_receta'),
+                unidad_insumo=c.get('unidad_insumo'),
+                factor_conversion=c.get('factor_conversion'),
+                diferencia_homologacion=bool(c.get('diferencia_homologacion', False)),
+                motivo_homologacion=c.get('motivo_homologacion'),
+                alertas_componente=list(c.get('alertas_componente') or []),
             )
             for c in componentes
         ]
@@ -1106,30 +1118,46 @@ async def obtener_insumos_producto(
 
 @router.get("/sync-status", response_model=SyncStatusResponse)
 async def obtener_sync_status(
+    unidad: Optional[str] = Query(None, description="CANÓNICO: unidad de negocio (codigo o id)"),
+    unidad_negocio_pk: Optional[str] = Query(None, description="DEPRECATED: usar unidad"),
+    server_id: Optional[str] = Query(None, description="DEPRECATED: usar unidad"),
     current_user: dict = Depends(get_current_user)
 ):
     """
-    Obtiene estado de sincronización del módulo.
-    
-    **Fuente**: EDARSAHUB SQL
-    
-    **Permisos requeridos**: comercial.costos_margenes.ver_sync_status
-    
-    **Retorna**:
-    - Último sync_run_id
-    - Fecha última sincronización
-    - Conteos por tabla, sistema y servidor
-    - Estado general (EDARSAHUB_SQL, STALE, SIN_DATOS)
+    Obtiene estado de sincronización con frescura independiente por proceso y
+    aislamiento RBAC por unidad/servidor.
+
+    **Fuente**: EDARSAHUB SQL (NO-LIVE)
     """
-    # FASE 1C-3E: Verificar permisos
-    _verify_costos_margenes_access(current_user)
-    
+    permission = _verify_costos_margenes_access(current_user)
+    servidor_id_filtro, _, access_denied, _ = await _resolve_servidor_filtro(
+        current_user,
+        unidad or unidad_negocio_pk,
+        server_id,
+        permission,
+    )
+    if access_denied:
+        return SyncStatusResponse(
+            estado=SourceType.SIN_DATOS_EDARSAHUB,
+            costo_desactualizado=True,
+            advertencia_frescura="Sin acceso autorizado a la unidad solicitada.",
+        )
+
     try:
-        data = get_sync_status()
-        
+        data = get_sync_status(servidor_id=servidor_id_filtro)
+
         return SyncStatusResponse(
             ultimo_sync_run_id=data.get('ultimo_sync_run_id'),
             fecha_ultima_sincronizacion=data.get('fecha_ultima_sincronizacion'),
+            fecha_origen_dato=data.get('fecha_origen_dato'),
+            antiguedad_horas=data.get('antiguedad_horas'),
+            antiguedad_dias=data.get('antiguedad_dias'),
+            costo_desactualizado=bool(data.get('costo_desactualizado', False)),
+            advertencia_frescura=data.get('advertencia_frescura'),
+            servidor_id_filtro=data.get('servidor_id_filtro'),
+            procesos_frescura=[
+                FrescuraProceso(**p) for p in data.get('procesos_frescura', [])
+            ],
             registros_por_tabla=[
                 ConteoTabla(tabla=t['tabla'], registros=t['registros'])
                 for t in data.get('registros_por_tabla', [])
@@ -1152,8 +1180,10 @@ async def obtener_sync_status(
             warnings=data.get('warnings', []),
             estado=SourceType(data.get('estado', 'EDARSAHUB_SQL'))
         )
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error obteniendo sync status")
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=500, detail="Error obteniendo sync status")
 
 
 # ==================== UNIDADES DE NEGOCIO ====================

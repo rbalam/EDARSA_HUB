@@ -83,24 +83,78 @@ const SummaryCard = ({ title, value, icon: Icon, color = 'blue', subtitle }) => 
   </div>
 );
 
-const SyncStatusBadge = ({ status, lastSync, syncRunId }) => {
+const SyncStatusBadge = ({
+  status,
+  lastSync,
+  syncRunId,
+  fechaOrigenDato,
+  antiguedadHoras,
+  antiguedadDias,
+  costoDesactualizado,
+  advertenciaFrescura,
+  procesosFrescura = [],
+  errores = [],
+}) => {
   const statusConfig = {
-    'EDARSAHUB_SQL': { color: 'green', text: 'Sincronizado', icon: CheckCircle },
-    'STALE_EDARSAHUB_SQL': { color: 'yellow', text: 'Datos antiguos', icon: Clock },
+    'EDARSAHUB_SQL': { color: 'green', text: 'Sincronizado al día', icon: CheckCircle },
+    'STALE_EDARSAHUB_SQL': { color: 'yellow', text: 'Costo desactualizado', icon: Clock },
     'SIN_DATOS_EDARSAHUB': { color: 'red', text: 'Sin datos', icon: AlertCircle }
   };
-  
-  const config = statusConfig[status] || statusConfig['SIN_DATOS_EDARSAHUB'];
+
+  const effectiveStatus = costoDesactualizado && status === 'EDARSAHUB_SQL' ? 'STALE_EDARSAHUB_SQL' : status;
+  const config = statusConfig[effectiveStatus] || statusConfig['SIN_DATOS_EDARSAHUB'];
   const StatusIcon = config.icon;
-  
+
   return (
-    <div className="flex items-center gap-2 text-sm">
-      <StatusIcon className={`w-4 h-4 text-${config.color}-500`} />
-      <span className={`text-${config.color}-600 font-medium`}>{config.text}</span>
-      {lastSync && (
+    <div className="space-y-1.5 text-sm">
+      <div className="flex flex-wrap items-center gap-2">
+        <StatusIcon className={`w-4 h-4 text-${config.color}-500`} />
+        <span className={`text-${config.color}-600 font-medium`}>{config.text}</span>
+        {lastSync && (
+          <span className="text-gray-500 text-xs">
+            | Última sync: {new Date(lastSync).toLocaleString('es-MX')}
+          </span>
+        )}
         <span className="text-gray-400 text-xs">
-          | {new Date(lastSync).toLocaleString('es-MX')}
+          | Origen: {fechaOrigenDato ? new Date(fechaOrigenDato).toLocaleString('es-MX') : 'Sin fecha de origen en fuente'}
         </span>
+        {antiguedadHoras != null && (
+          <span className="text-gray-500 text-xs font-mono">
+            | Antigüedad máx: {antiguedadDias >= 1 ? `${antiguedadDias} d` : `${antiguedadHoras} h`}
+          </span>
+        )}
+        {syncRunId && (
+          <span className="text-gray-400 text-[11px] font-mono">({syncRunId})</span>
+        )}
+      </div>
+
+      {Array.isArray(procesosFrescura) && procesosFrescura.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {procesosFrescura.map((proc) => (
+            <span
+              key={proc.proceso}
+              className={`px-2 py-0.5 rounded text-[11px] border ${
+                proc.desactualizado
+                  ? 'bg-amber-50 border-amber-300 text-amber-800'
+                  : 'bg-emerald-50 border-emerald-200 text-emerald-700'
+              }`}
+              title={proc.advertencia || `${proc.proceso}: ${proc.total_registros} registros`}
+            >
+              {proc.proceso}: {proc.desactualizado ? 'Vencido' : 'Vigente'}
+              {proc.antiguedad_horas != null ? ` (${proc.antiguedad_dias >= 1 ? `${proc.antiguedad_dias}d` : `${proc.antiguedad_horas}h`})` : ' (sin sync)'}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {(costoDesactualizado || advertenciaFrescura || (errores && errores.length > 0)) && (
+        <div className="text-xs bg-amber-50 border border-amber-300 text-amber-900 rounded px-2.5 py-1.5">
+          <strong>Advertencia de frescura:</strong>{' '}
+          {advertenciaFrescura || 'Existen costos o recetas desactualizados; valide sincronización antes de tomar decisiones de precio.'}
+          {errores && errores.length > 0 && (
+            <span className="block text-red-700 mt-0.5">Último fallo: {errores[0]}</span>
+          )}
+        </div>
       )}
     </div>
   );
@@ -445,6 +499,19 @@ const RecetaModal = ({ isOpen, onClose, productoId, serverId, unidad, onVerSubRe
                             <span className="ml-2 text-xs bg-purple-100 text-purple-700 px-1 rounded cursor-pointer">
                               Elaborado
                             </span>
+                          )}
+                          {(comp.fuente_costo || comp.fecha_actualizacion_costo || comp.factor_conversion != null) && (
+                            <div className="text-[11px] text-gray-500 mt-0.5">
+                              {comp.fuente_costo || 'SNAPSHOT'}
+                              {comp.fecha_actualizacion_costo ? ` · ${new Date(comp.fecha_actualizacion_costo).toLocaleDateString('es-MX')}` : ''}
+                              {comp.unidad_insumo ? ` · Insumo: ${comp.unidad_insumo}` : ''}
+                              {comp.factor_conversion != null ? ` (x${comp.factor_conversion})` : ''}
+                            </div>
+                          )}
+                          {Array.isArray(comp.alertas_componente) && comp.alertas_componente.length > 0 && (
+                            <div className="text-[11px] text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded mt-0.5">
+                              {comp.alertas_componente[0]}
+                            </div>
                           )}
                         </td>
                         <td className="p-2 text-gray-500 text-xs">{comp.tipo_componente}</td>
@@ -1508,12 +1575,13 @@ const TabProductos = ({ onSimularPrecio }) => {
   
   const loadSyncStatus = useCallback(async () => {
     try {
-      const res = await api.get('/costos-margenes/sync-status');
+      const params = unidadNegocio ? `?unidad=${encodeURIComponent(unidadNegocio)}` : '';
+      const res = await api.get(`/costos-margenes/sync-status${params}`);
       setSyncStatus(res.data);
     } catch (err) {
       console.error('Error cargando sync status:', err);
     }
-  }, []);
+  }, [unidadNegocio]);
   
   const loadProductos = useCallback(async () => {
     setLoading(true);
@@ -1687,10 +1755,17 @@ const TabProductos = ({ onSimularPrecio }) => {
         <div className="bg-white rounded-lg shadow-sm border p-3">
           <div className="text-xs text-gray-500 mb-1">Estado de Sincronización</div>
           {syncStatus ? (
-            <SyncStatusBadge 
-              status={syncStatus.estado} 
+            <SyncStatusBadge
+              status={syncStatus.estado}
               lastSync={syncStatus.fecha_ultima_sincronizacion}
               syncRunId={syncStatus.ultimo_sync_run_id}
+              fechaOrigenDato={syncStatus.fecha_origen_dato}
+              antiguedadHoras={syncStatus.antiguedad_horas}
+              antiguedadDias={syncStatus.antiguedad_dias}
+              costoDesactualizado={syncStatus.costo_desactualizado}
+              advertenciaFrescura={syncStatus.advertencia_frescura}
+              procesosFrescura={syncStatus.procesos_frescura}
+              errores={syncStatus.errores}
             />
           ) : (
             <span className="text-gray-400">Cargando...</span>

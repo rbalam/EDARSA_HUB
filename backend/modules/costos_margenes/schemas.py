@@ -151,7 +151,20 @@ class ComponenteReceta(BaseModel):
     nivel_jerarquico: int = 1
     es_elaborado: bool = False
     rendimiento_elaborado: Optional[float] = None
-    
+
+    # Trazabilidad de costos por ingrediente (P0 STALE SYNC)
+    costo_unitario_snapshot: Optional[float] = None
+    costo_total_snapshot: Optional[float] = None
+    metodo_costo: Optional[str] = None
+    fuente_costo: Optional[str] = None
+    fecha_actualizacion_costo: Optional[datetime] = None
+    fecha_actualizacion_receta: Optional[datetime] = None
+    unidad_insumo: Optional[str] = None
+    factor_conversion: Optional[float] = None
+    diferencia_homologacion: bool = False
+    motivo_homologacion: Optional[str] = None
+    alertas_componente: List[str] = []
+
     # Subcomponentes si es elaborado/subreceta
     subcomponentes: Optional[List["ComponenteReceta"]] = None
 
@@ -176,9 +189,14 @@ class RecetaExpandida(BaseModel):
     # Componentes
     componentes: List[ComponenteReceta] = []
     
-    # Metadata
+    # Metadata y trazabilidad de frescura
     sync_run_id: Optional[str] = None
     ultima_sincronizacion: Optional[datetime] = None
+    fecha_actualizacion_receta: Optional[datetime] = None
+    fecha_actualizacion_insumos: Optional[datetime] = None
+    metodo_costo: Optional[str] = "VIGENTE"
+    costo_desactualizado: bool = False
+    advertencia_frescura: Optional[str] = None
     source_type: SourceType = SourceType.EDARSAHUB_SQL
     
     class Config:
@@ -315,26 +333,51 @@ class ConteoPorServidor(BaseModel):
     registros: int
 
 
+class FrescuraProceso(BaseModel):
+    """Frescura independiente por tipo de información sincronizada."""
+    proceso: str
+    estado: SourceType = SourceType.SIN_DATOS_EDARSAHUB
+    desactualizado: bool = True
+    ultima_sincronizacion: Optional[datetime] = None
+    fecha_origen_dato: Optional[datetime] = None
+    sync_run_id: Optional[str] = None
+    total_registros: int = 0
+    umbral_horas: int = 24
+    antiguedad_horas: Optional[float] = None
+    antiguedad_dias: Optional[float] = None
+    advertencia: Optional[str] = None
+
+    class Config:
+        use_enum_values = True
+
+
 class SyncStatusResponse(BaseModel):
-    """Estado de sincronización."""
-    
+    """Estado de sincronización con frescura independiente por proceso."""
+
     ultimo_sync_run_id: Optional[str] = None
     fecha_ultima_sincronizacion: Optional[datetime] = None
-    
+    fecha_origen_dato: Optional[datetime] = None
+    antiguedad_horas: Optional[float] = None
+    antiguedad_dias: Optional[float] = None
+    costo_desactualizado: bool = False
+    advertencia_frescura: Optional[str] = None
+    servidor_id_filtro: Optional[str] = None
+    procesos_frescura: List[FrescuraProceso] = []
+
     # Conteos
     registros_por_tabla: List[ConteoTabla] = []
     registros_por_sistema: List[ConteoPorSistema] = []
     registros_por_servidor: List[ConteoPorServidor] = []
-    
+
     total_registros: int = 0
-    
+
     # Errores conocidos
     errores: List[str] = []
     warnings: List[str] = []
-    
+
     # Estado general
     estado: SourceType = SourceType.EDARSAHUB_SQL
-    
+
     class Config:
         use_enum_values = True
 

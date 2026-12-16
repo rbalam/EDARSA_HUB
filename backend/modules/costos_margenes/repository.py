@@ -11,6 +11,15 @@ from decimal import Decimal
 
 from core.db import execute_sql_query, execute_sql_query_params
 from core.server_registry import EDARSAHUB_CONFIG
+from modules.costos_margenes.costeo_receta import (
+    evaluate_process_freshness,
+    get_freshness_thresholds_hours,
+    parse_mexico_datetime,
+    round_decimal,
+    sql_costo_total_linea_vigente,
+    validar_presentacion_y_anomalias_componente,
+    valuar_linea_receta,
+)
 
 
 def _get_edarsahub_connection() -> Tuple[str, int, str, str, str]:
@@ -61,6 +70,7 @@ def get_resumen_costos_margenes(
     comercial_where = _mpro_comercial_where('p')
     menu_pos_where = _mpro_menu_pos_where('p')
 
+    costo_vigente_sql = sql_costo_total_linea_vigente('r', 'i')
     productos_query = f"""
     WITH receta_activa AS (
         SELECT
@@ -68,12 +78,16 @@ def get_resumen_costos_margenes(
             r.ProductoCodigoFuente,
             COUNT_BIG(*) AS componentes,
             SUM(
-                ISNULL(
-                    r.CostoTotal,
-                    0
+                COALESCE(
+                    {costo_vigente_sql},
+                    ISNULL(r.CostoTotal, 0)
                 )
             ) AS costo_receta
         FROM Sync_Productos_Recetas r
+        LEFT JOIN Sync_Productos_Insumos i
+          ON i.ServerID = r.ServerID
+         AND LTRIM(RTRIM(i.CodigoFuente)) = LTRIM(RTRIM(r.ComponenteCodigoFuente))
+         AND ISNULL(i.Activo, 1) = 1
         WHERE ISNULL(r.Activo, 1) = 1
         GROUP BY
             r.ServerID,
@@ -492,8 +506,17 @@ def get_productos_con_costos(
         p.PrecioSinImpuestos as precio_sin_impuestos,
         p.TasaImpuesto as tasa_impuesto,
         COALESCE(
-            (SELECT SUM(r.CostoTotal)
+            (SELECT SUM(
+                 COALESCE(
+                     {sql_costo_total_linea_vigente('r', 'i_cost')},
+                     ISNULL(r.CostoTotal, 0)
+                 )
+             )
              FROM Sync_Productos_Recetas r
+             LEFT JOIN Sync_Productos_Insumos i_cost
+               ON i_cost.ServerID = r.ServerID
+              AND LTRIM(RTRIM(i_cost.CodigoFuente)) = LTRIM(RTRIM(r.ComponenteCodigoFuente))
+              AND ISNULL(i_cost.Activo, 1) = 1
              WHERE r.ProductoCodigoFuente = p.CodigoFuente
              AND r.ServerID = p.ServerID
              AND ISNULL(r.Activo, 1) = 1),
@@ -692,17 +715,30 @@ def get_receta_producto(producto_id: str, server_id: Optional[str] = None) -> Tu
         r.ComponenteCodigoFuente as codigo_fuente,
         r.ComponenteNombre as nombre,
         COALESCE(r.TipoComponente, 'INSUMO_DIRECTO') as tipo_componente,
-        r.Cantidad as Cantidad,
+        r.Cantidad as cantidad,
         COALESCE(r.UnidadMedida, 'PZA') as unidad_medida,
         r.CostoUnitario as costo_unitario,
         r.CostoTotal as costo_total,
         r.PorcentajeCostoTotal as porcentaje_costo_total,
         COALESCE(r.NivelExplosion, 1) as nivel_jerarquico,
         CAST(r.EsElaborado AS BIT) as es_elaborado,
-        r.RendimientoElaborado as rendimiento_elaborado
+        r.RendimientoElaborado as rendimiento_elaborado,
+        r.SyncedAtMexico as receta_synced_at,
+        CAST(i.InsumoID AS NVARCHAR(36)) as insumo_id,
+        i.UnidadMedida as insumo_unidad_medida,
+        i.Costo as insumo_costo,
+        i.CostoPromedio as insumo_costo_promedio,
+        i.UltimoCosto as insumo_ultimo_costo,
+        i.CostoEstandar as insumo_costo_estandar,
+        i.SyncedAtMexico as insumo_synced_at
     FROM Sync_Productos_Recetas r
+    LEFT JOIN Sync_Productos_Insumos i
+      ON i.ServerID = r.ServerID
+     AND LTRIM(RTRIM(i.CodigoFuente)) = LTRIM(RTRIM(r.ComponenteCodigoFuente))
+     AND ISNULL(i.Activo, 1) = 1
     WHERE r.ProductoCodigoFuente = %s
     AND CAST(r.ServerID AS NVARCHAR(36)) = %s
+    AND ISNULL(r.Activo, 1) = 1
     ORDER BY r.OrdenVisual, r.ComponenteNombre
     """
 
@@ -710,28 +746,53 @@ def get_receta_producto(producto_id: str, server_id: Optional[str] = None) -> Tu
         *conn, receta_query, (str(codigo_fuente), str(srv_id))
     ) or []
 
-    # Primero calcular el costo total de todos los componentes para el %
-    costo_total_receta = sum(_safe_decimal(row.get('costo_total'), 0) for row in receta_result)
+    valuaciones = []
+    costo_total_decimal = Decimal('0')
+    for row in receta_result:
+        val = valuar_linea_receta(row, metodo_costo='VIGENTE', fuente_snapshot='SYNC_PRODUCTOS_RECETAS')
+        anom = validar_presentacion_y_anomalias_componente(
+            codigo_fuente=row.get('codigo_fuente'),
+            nombre=row.get('nombre'),
+            cantidad=val['cantidad_decimal'],
+            unidad_receta=val['unidad_medida'],
+            unidad_insumo=val['unidad_insumo'],
+            namespace_origen='INSUMO',
+        )
+        costo_total_decimal += val['costo_total_decimal']
+        valuaciones.append((row, val, anom))
 
     componentes = []
-    for row in receta_result:
-        costo_comp = _safe_decimal(row.get('costo_total'), 0)
-        # Calcular porcentaje dinámicamente
-        porcentaje = round((costo_comp / costo_total_receta * 100), 2) if costo_total_receta > 0 else 0
-
+    for row, val, anom in valuaciones:
+        ct_dec = val['costo_total_decimal']
+        porcentaje = (
+            round_decimal((ct_dec / costo_total_decimal) * Decimal('100'), 2)
+            if costo_total_decimal > 0
+            else 0.0
+        )
         componentes.append({
             'componente_id': row.get('componente_id', ''),
             'codigo_fuente': row.get('codigo_fuente', ''),
             'nombre': row.get('nombre', ''),
             'tipo_componente': row.get('tipo_componente', 'INSUMO_DIRECTO'),
-            'cantidad': _safe_decimal(row.get('cantidad'), 0),
-            'unidad_medida': row.get('unidad_medida', 'PZA'),
-            'costo_unitario': _safe_decimal(row.get('costo_unitario')),
-            'costo_total': costo_comp,
+            'cantidad': val['cantidad'],
+            'unidad_medida': val['unidad_medida'],
+            'costo_unitario': val['costo_unitario'],
+            'costo_total': val['costo_total'],
+            'costo_unitario_snapshot': val['costo_unitario_snapshot'],
+            'costo_total_snapshot': val['costo_total_snapshot'],
             'porcentaje_costo_total': porcentaje,
             'nivel_jerarquico': row.get('nivel_jerarquico', 1),
             'es_elaborado': bool(row.get('es_elaborado')),
             'rendimiento_elaborado': _safe_decimal(row.get('rendimiento_elaborado')),
+            'metodo_costo': val['metodo_costo'],
+            'fuente_costo': val['fuente_costo'],
+            'fecha_actualizacion_costo': val['fecha_actualizacion_costo'],
+            'fecha_actualizacion_receta': val['fecha_actualizacion_receta'],
+            'unidad_insumo': val['unidad_insumo'],
+            'factor_conversion': val['factor_conversion'],
+            'diferencia_homologacion': val['diferencia_homologacion'],
+            'motivo_homologacion': val['motivo_homologacion'],
+            'alertas_componente': anom['alertas'],
         })
 
     return producto, componentes
@@ -920,96 +981,195 @@ def get_insumos_producto(producto_id: str, server_id: Optional[str] = None) -> T
 
 # ==================== SYNC STATUS ====================
 
-def get_sync_status() -> Dict[str, Any]:
+def get_sync_status(servidor_id: Optional[str] = None) -> Dict[str, Any]:
     """
-    Obtiene estado de sincronización.
-    Fuente: EDARSAHUB SQL
+    Obtiene estado de sincronización con frescura independiente por tipo de dato
+    (productos, insumos/costos, recetas, elaborados, presentaciones) y alcance por
+    servidor/unidad. Fail-closed: nunca muestra datos vencidos como sincronizados.
+    Fuente: EDARSAHUB SQL (NO-LIVE)
     """
     conn = _get_edarsahub_connection()
+    srv_filter = str(servidor_id).strip() if servidor_id else None
 
-    # Último sync
-    sync_query = """
-    SELECT TOP 1 SyncRunID, SyncedAtMexico
-    FROM Sync_Productos
-    ORDER BY SyncedAtMexico DESC
-    """
-    sync_result = execute_sql_query(*conn, sync_query)
+    def _run_scoped(query_all: str, query_srv: str):
+        if srv_filter:
+            return execute_sql_query_params(*conn, query_srv, (srv_filter,)) or []
+        return execute_sql_query(*conn, query_all) or []
 
-    # Conteos por tabla
-    tablas = [
-        'Sync_Productos',
-        'Sync_Productos_Familias',
-        'Sync_Productos_SubFamilias',
-        'Sync_Productos_Insumos',
-        'Sync_Productos_Recetas',
-        'Sync_Productos_Elaborados'
+    # Frescura independiente por tabla/entidad
+    entidades_spec = [
+        ("PRODUCTOS", "Sync_Productos", True),
+        ("INSUMOS_COSTOS", "Sync_Productos_Insumos", True),
+        ("RECETAS", "Sync_Productos_Recetas", True),
+        ("ELABORADOS", "Sync_Productos_Elaborados", True),
     ]
-
-    conteos_tabla = []
+    thresholds = get_freshness_thresholds_hours()
+    procesos_frescura: List[Dict[str, Any]] = []
+    conteos_tabla: List[Dict[str, Any]] = []
     total_registros = 0
-    for tabla in tablas:
-        count_query = f"SELECT COUNT(*) as cnt FROM {tabla}"
-        result = execute_sql_query(*conn, count_query)
-        cnt = result[0].get('cnt', 0) if result else 0
-        total_registros += cnt
-        conteos_tabla.append({'tabla': tabla, 'registros': cnt})
+    warnings: List[str] = []
+    errores: List[str] = []
 
-    # Conteos por sistema
-    sistema_query = """
-    SELECT SystemType as sistema, COUNT(*) as cnt
-    FROM Sync_Productos
-    GROUP BY SystemType
-    """
-    sistema_result = execute_sql_query(*conn, sistema_query) or []
+    sync_info: Dict[str, Any] = {}
+    for proceso_key, tabla, _critica in entidades_spec:
+        q_all = f"""
+        SELECT
+            COUNT(*) AS cnt,
+            MAX(SyncedAtMexico) AS ultima_sync,
+            (SELECT TOP 1 SyncRunID FROM {tabla} ORDER BY SyncedAtMexico DESC) AS sync_run_id
+        FROM {tabla}
+        """
+        q_srv = f"""
+        SELECT
+            COUNT(*) AS cnt,
+            MAX(SyncedAtMexico) AS ultima_sync,
+            (SELECT TOP 1 SyncRunID FROM {tabla} WHERE CAST(ServerID AS NVARCHAR(36)) = %s ORDER BY SyncedAtMexico DESC) AS sync_run_id
+        FROM {tabla}
+        WHERE CAST(ServerID AS NVARCHAR(36)) = %s
+        """
+        if srv_filter:
+            rows = execute_sql_query_params(*conn, q_srv, (srv_filter, srv_filter)) or []
+        else:
+            rows = execute_sql_query(*conn, q_all) or []
+        row = rows[0] if rows else {}
+        cnt = int(row.get("cnt", 0) or 0)
+        total_registros += cnt
+        conteos_tabla.append({"tabla": tabla, "registros": cnt})
+
+        ev = evaluate_process_freshness(
+            proceso=proceso_key,
+            ultima_sincronizacion=row.get("ultima_sync"),
+            total_registros=cnt,
+            fecha_origen_dato=None,  # Nunca inventar fecha de origen si POS no la expone
+            sync_run_id=row.get("sync_run_id"),
+            threshold_hours=thresholds.get(proceso_key),
+        )
+        procesos_frescura.append(ev)
+        if ev.get("advertencia"):
+            warnings.append(ev["advertencia"])
+        if proceso_key == "PRODUCTOS":
+            sync_info = {
+                "SyncRunID": row.get("sync_run_id"),
+                "SyncedAtMexico": ev.get("ultima_sincronizacion"),
+            }
+
+    # Familias y SubFamilias para conteo completo retrocompatible
+    for extra_tabla in ("Sync_Productos_Familias", "Sync_Productos_SubFamilias"):
+        rows = _run_scoped(
+            f"SELECT COUNT(*) as cnt FROM {extra_tabla}",
+            f"SELECT COUNT(*) as cnt FROM {extra_tabla} WHERE CAST(ServerID AS NVARCHAR(36)) = %s",
+        )
+        cnt = int((rows[0].get("cnt", 0) if rows else 0) or 0)
+        total_registros += cnt
+        conteos_tabla.append({"tabla": extra_tabla, "registros": cnt})
+
+    # Presentaciones (tabla corporativa dbo.Producto_Presentaciones)
+    try:
+        pres_rows = execute_sql_query(
+            *conn,
+            "SELECT COUNT(*) AS cnt, MAX(FechaAlta) AS ultima_sync FROM dbo.Producto_Presentaciones",
+        ) or []
+        pres_row = pres_rows[0] if pres_rows else {}
+        pres_ev = evaluate_process_freshness(
+            proceso="PRESENTACIONES",
+            ultima_sincronizacion=pres_row.get("ultima_sync"),
+            total_registros=int(pres_row.get("cnt", 0) or 0),
+            fecha_origen_dato=None,
+            sync_run_id=None,
+            threshold_hours=thresholds.get("PRESENTACIONES"),
+        )
+        procesos_frescura.append(pres_ev)
+        if pres_ev.get("advertencia"):
+            warnings.append(pres_ev["advertencia"])
+    except Exception as exc:
+        warnings.append(f"PRESENTACIONES: no verificable ({str(exc)[:80]})")
+
+    # Errores recientes en Sync_Control_Ejecuciones
+    try:
+        err_rows = _run_scoped(
+            """
+            SELECT TOP 5 SyncType, Status, ErrorMessage, FinishedAtMexico
+            FROM Sync_Control_Ejecuciones
+            WHERE Status IN ('FAILED', 'ERROR', 'PARTIAL')
+            ORDER BY FinishedAtMexico DESC
+            """,
+            """
+            SELECT TOP 5 SyncType, Status, ErrorMessage, FinishedAtMexico
+            FROM Sync_Control_Ejecuciones
+            WHERE Status IN ('FAILED', 'ERROR', 'PARTIAL')
+              AND (ServerID IS NULL OR CAST(ServerID AS NVARCHAR(36)) = %s)
+            ORDER BY FinishedAtMexico DESC
+            """,
+        )
+        for er in err_rows:
+            msg = er.get("ErrorMessage") or f"{er.get('SyncType')} -> {er.get('Status')}"
+            errores.append(f"[{er.get('SyncType') or 'SYNC'}] {msg}")
+    except Exception:
+        pass
+
+    # Conteos por sistema y servidor
+    sistema_result = _run_scoped(
+        "SELECT SystemType as sistema, COUNT(*) as cnt FROM Sync_Productos GROUP BY SystemType",
+        "SELECT SystemType as sistema, COUNT(*) as cnt FROM Sync_Productos WHERE CAST(ServerID AS NVARCHAR(36)) = %s GROUP BY SystemType",
+    )
     conteos_sistema = [{'sistema': r['sistema'], 'registros': r['cnt']} for r in sistema_result]
 
-    # Conteos por servidor
-    servidor_query = """
-    SELECT
-        CAST(p.ServerID AS NVARCHAR(36)) as servidor_id,
-        p.SystemType as sistema,
-        COUNT(*) as cnt
-    FROM Sync_Productos p
-    GROUP BY p.ServerID, p.SystemType
-    """
-    servidor_result = execute_sql_query(*conn, servidor_query) or []
+    servidor_result = _run_scoped(
+        """
+        SELECT CAST(p.ServerID AS NVARCHAR(36)) as servidor_id, p.SystemType as sistema, COUNT(*) as cnt
+        FROM Sync_Productos p GROUP BY p.ServerID, p.SystemType
+        """,
+        """
+        SELECT CAST(p.ServerID AS NVARCHAR(36)) as servidor_id, p.SystemType as sistema, COUNT(*) as cnt
+        FROM Sync_Productos p WHERE CAST(p.ServerID AS NVARCHAR(36)) = %s GROUP BY p.ServerID, p.SystemType
+        """,
+    )
     conteos_servidor = [
         {
             'servidor_id': r['servidor_id'],
-            'servidor_nombre': None,  # Podría obtenerse de tabla Servidores
+            'servidor_nombre': None,
             'sistema': r['sistema'],
-            'registros': r['cnt']
+            'registros': r['cnt'],
         }
         for r in servidor_result
     ]
 
-    sync_info = sync_result[0] if sync_result else {}
-
-    # Determinar estado
-    estado = 'EDARSAHUB_SQL'
+    # Estado global fail-closed: si cualquier proceso core está STALE o SIN_DATOS, reflejarlo explícitamente
+    core_procesos = [p for p in procesos_frescura if p["proceso"] in {"PRODUCTOS", "INSUMOS_COSTOS", "RECETAS", "ELABORADOS"}]
+    any_core_stale = any(p["desactualizado"] for p in core_procesos)
     if total_registros == 0:
         estado = 'SIN_DATOS_EDARSAHUB'
-    elif sync_info.get('SyncedAtMexico'):
-        # Si la última sync fue hace más de 24 horas, marcar como STALE
-        from datetime import timezone, timedelta
-        ultima = sync_info.get('SyncedAtMexico')
-        if ultima:
-            try:
-                if isinstance(ultima, datetime):
-                    if (datetime.now() - ultima).days > 1:
-                        estado = 'STALE_EDARSAHUB_SQL'
-            except (TypeError, AttributeError):
-                pass
+    elif any_core_stale:
+        estado = 'STALE_EDARSAHUB_SQL'
+    else:
+        estado = 'EDARSAHUB_SQL'
+
+    ages = [p["antiguedad_horas"] for p in core_procesos if p.get("antiguedad_horas") is not None]
+    max_age_hours = max(ages) if ages else None
+    max_age_days = round(max_age_hours / 24.0, 2) if max_age_hours is not None else None
+    stale_names = [p["proceso"] for p in core_procesos if p["desactualizado"]]
+    advertencia_frescura = (
+        f"Datos desactualizados en: {', '.join(stale_names)} (antigüedad máx. {max_age_days:.1f} días)."
+        if stale_names and max_age_days is not None
+        else (f"Datos desactualizados o faltantes en: {', '.join(stale_names)}." if stale_names else None)
+    )
 
     return {
         'ultimo_sync_run_id': sync_info.get('SyncRunID'),
         'fecha_ultima_sincronizacion': sync_info.get('SyncedAtMexico'),
+        'fecha_origen_dato': None,
+        'antiguedad_horas': max_age_hours,
+        'antiguedad_dias': max_age_days,
+        'costo_desactualizado': any_core_stale or total_registros == 0,
+        'advertencia_frescura': advertencia_frescura,
+        'servidor_id_filtro': srv_filter,
+        'procesos_frescura': procesos_frescura,
         'registros_por_tabla': conteos_tabla,
         'registros_por_sistema': conteos_sistema,
         'registros_por_servidor': conteos_servidor,
         'total_registros': total_registros,
-        'errores': [],
-        'warnings': [],
+        'errores': errores,
+        'warnings': warnings,
         'estado': estado,
     }
 
