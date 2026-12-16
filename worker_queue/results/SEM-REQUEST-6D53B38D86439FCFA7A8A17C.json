@@ -1,0 +1,95 @@
+{
+  "base_sha": "844fb3b9b14a77e90f2c536c88ea7aeb723502e8",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_SQL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-16T03:49:04Z",
+  "execution_base_sha": "844fb3b9b14a77e90f2c536c88ea7aeb723502e8",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-6D53B38D86439FCFA7A8A17C",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-16T04:15:31Z",
+  "quality_gate": "PASS",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "sql_readonly_evidence": {
+    "checks": [
+      {
+        "connection": "readonly_sql_connection:default",
+        "evidence": [
+          {
+            "columns": [
+              "server_name",
+              "db_name",
+              "login_name",
+              "db_user"
+            ],
+            "name": "nestor_menu_sql_identity",
+            "row_count_returned": 1,
+            "rows": [
+              [
+                "ns559627",
+                "EDARSAHUB",
+                "HRLectura",
+                "HRLectura"
+              ]
+            ],
+            "truncated": false
+          },
+          {
+            "columns": [
+              "ModuloID",
+              "Codigo",
+              "Nombre",
+              "Orden",
+              "Activo"
+            ],
+            "name": "catalogos_module_status",
+            "row_count_returned": 1,
+            "rows": [
+              [
+                26,
+                "CATALOGOS",
+                "Catálogos Maestros",
+                26,
+                true
+              ]
+            ],
+            "truncated": false
+          },
+          {
+            "columns": [
+              "MenuID",
+              "ModuloID",
+              "modulo_codigo",
+              "MenuPadreID",
+              "Codigo",
+              "Nombre",
+              "Icono",
+              "Ruta",
+              "Orden",
+              "RequierePermiso",
+              "Activo"
+            ],
+            "name": "nestor_menu_row",
+            "row_count_returned": 0,
+            "rows": [],
+            "truncated": false
+          }
+        ],
+        "mode": "READ_ONLY_SQL",
+        "status": "PASS"
+      }
+    ]
+  },
+  "started_at_utc": "2026-12-16T03:49:03Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente auditorias SQL de solo lectura mediante la conexion canonica HRLectura, materializo todos los entregables requeridos y no modifico repositorio, base ni Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
