@@ -1,0 +1,57 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 15,
+        "paths": [
+          "frontend/src/components/fase2_operativo/ResponsabilidadAccionesModal.jsx",
+          "frontend/src/components/fase2_operativo/ResponsabilidadCard.jsx",
+          "frontend/src/components/fase2_operativo/ResponsabilidadPendientesPanel.jsx",
+          "frontend/src/components/fase2_operativo/SLACard.jsx",
+          "frontend/src/components/fase2_operativo/AlertasBanner.jsx"
+        ],
+        "search_terms": [
+          "confirm",
+          "role",
+          "permission",
+          "disabled",
+          "aria-label",
+          "aria-live",
+          "error",
+          "loading",
+          "cargo",
+          "justificacion",
+          "sla",
+          "retry"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-D77DF62A845DCAE24D2093C8",
+  "mode": "READ_ONLY",
+  "objective": "Frente independiente del menú Inventarios Físicos: auditar controles de responsabilidad económica, justificaciones, SLA y acciones de workflow en interfaz operativa existente, excluyendo todos los archivos reservados M5C L1-L4. Reutilizar auditoría UX previa SEM-REQUEST-5312853C914BEADCF920E6AD y limitar a contratos de seguridad y accesibilidad posteriores a las integraciones M5C. Identificar controles de confirmación, permisos, errores, estados pendientes y accesibilidad; no afirmar comportamiento runtime a partir de coincidencias estáticas. Sin cambios ni SQL ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INVENTARIOS_FISICOS",
+    "conflict_domains": [
+      "INVENTARIOS_FISICOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
