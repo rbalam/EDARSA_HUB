@@ -634,6 +634,17 @@ register_pytest_certification_suite(
 )
 register_pytest_certification_suite(
     PytestCertificationSuite(
+        bounded_context="UNIVERSAL_AI_INTEGRATION",
+        paths=(
+            "backend/tests/test_ai_gateway_policy_adapter.py",
+            "backend/tests/test_ai_inference_authority_p1c_p5.py",
+        ),
+        isolation="HERMETIC_READONLY",
+    )
+)
+
+register_pytest_certification_suite(
+    PytestCertificationSuite(
         bounded_context="CAVAS_CORPORATIVAS",
         paths=(
             "backend/tests/test_cavas_corporativas_domain.py",
