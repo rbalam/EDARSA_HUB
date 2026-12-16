@@ -1,0 +1,46 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "sql_injection",
+          "session_revocation",
+          "tenant_isolation",
+          "refresh_token_reuse",
+          "authentication_bypass"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-E7B13137CE0D256804D336CD",
+  "mode": "READ_ONLY",
+  "objective": "CYBERSECURITY macrolote M2-AUTH: Inventario focalizado de pruebas de autenticación, aislamiento y revocación; reutilizar G0A/G0B y SEC_RBAC, identificar cobertura faltante sin repetir auditorías de código Core. READ_ONLY, sin secretos ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CYBERSECURITY",
+    "conflict_domains": [
+      "CYBERSECURITY"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
