@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "source_job_id": "SEM-REQUEST-95E5209120545B6CF8E32C8A"
+      },
+      "type": "worker_maintenance_history_readonly"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-08F76850AD1FA4D7BD23C88A",
+  "mode": "READ_ONLY",
+  "objective": "Knowledge Loop M4 posterior a ML3 en Desarrollo. Verificar exclusivamente el vínculo de la reparación certificada del publicador SEM-REQUEST-95E5209120545B6CF8E32C8A con incidentes activos y comparar las procedencias de las capacidades aprendidas contra el corte del 11-dic. Devolver huellas y conteos, sin exponer identificadores de incidentes ni alterar registros, permisos, SQL ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_REPAIR_KNOWLEDGE_LOOP",
+    "conflict_domains": [
+      "WORKER_REPAIR_KNOWLEDGE_LOOP"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
