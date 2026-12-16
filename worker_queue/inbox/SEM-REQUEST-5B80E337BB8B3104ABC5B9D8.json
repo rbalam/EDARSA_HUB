@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "supply_chain",
+          "artifact_signature",
+          "deployment_gate",
+          "backup_restore",
+          "kill_switch",
+          "dependency_scan"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-5B80E337BB8B3104ABC5B9D8",
+  "mode": "READ_ONLY",
+  "objective": "CYBERSECURITY macrolote M4-M6: Inventario focalizado de pruebas de integridad de despliegue, dependencias, respaldo y contención; reutilizar G0A/G0B y WORKER_CONTROL_PLANE; identificar cobertura faltante, no afirmar configuración efectiva. READ_ONLY, sin secretos ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CYBERSECURITY",
+    "conflict_domains": [
+      "CYBERSECURITY"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
