@@ -1256,6 +1256,93 @@ class SchedulerManager:
         finally:
             await lock.release()
 
+    async def _run_sync_recetas_entidad_job(self, job_id: str, **sync_flags):
+        """Ejecuta sincronización independiente por entidad reutilizando DistributedLock, heartbeat y JobLogger."""
+        job_config = self.config.jobs.get(job_id)
+        if not job_config or not job_config.enabled:
+            logger.debug("[%s] Deshabilitado por configuración", job_id.upper())
+            return
+
+        lock_manager = get_lock_manager(self.db)
+        lock = lock_manager.get_lock(job_id)
+        if not await lock.acquire(timeout_seconds=job_config.timeout_seconds):
+            logger.warning("[%s] Lock distribuido ocupado (APScheduler/GitHub Actions) - ejecución omitida", job_id.upper())
+            return
+
+        await lock.start_heartbeat_loop(interval_seconds=max(30, min(120, job_config.timeout_seconds // 6)))
+        job_logger = get_job_logger()
+        log_entry = await job_logger.start_execution(job_id)
+        try:
+            from core.server_registry import _get_servers_from_sql
+            from modules.sync_recetas.sync_recetas import ejecutar_sync_recetas_real
+
+            servers = await asyncio.to_thread(_get_servers_from_sql, True)
+            server_ids = [
+                str(s.get("id"))
+                for s in (servers or [])
+                if s.get("id")
+                and str(s.get("system_type") or "").upper() in ("SOFTRESTAURANT", "SOFTRESTAURANT_PRO", "MPRO", "ENTERPRISE")
+            ]
+            if not server_ids:
+                await job_logger.finish_execution(
+                    log_entry=log_entry,
+                    status="failed",
+                    error_detail="NO_ACTIVE_POS_SERVERS",
+                )
+                return
+
+            result = await asyncio.to_thread(
+                ejecutar_sync_recetas_real,
+                server_ids=server_ids,
+                **sync_flags,
+            )
+            await job_logger.finish_execution(
+                log_entry=log_entry,
+                status="success" if result.success else "failed",
+                processed_count=int(
+                    result.total_productos + result.total_insumos + result.total_lineas_receta + result.total_elaborados
+                ),
+                success_count=int(result.servidores_exitosos),
+                error_count=int(result.servidores_con_error),
+                message=f"sync_run_id={result.sync_run_id} ok={result.servidores_exitosos}/{result.total_servidores}",
+                error_detail=" | ".join(result.errores[:3]) if result.errores else None,
+            )
+        except Exception as e:
+            logger.error("[%s] Error: %s", job_id.upper(), e)
+            await job_logger.finish_execution(
+                log_entry=log_entry,
+                status="failed",
+                error_detail=str(e)[:250],
+            )
+            raise
+        finally:
+            await lock.stop_heartbeat_loop()
+            await lock.release()
+
+    async def _run_sync_recetas_insumos_costos_job(self):
+        return await self._run_sync_recetas_entidad_job(
+            "sync_recetas_insumos_costos",
+            sync_familias=False, sync_productos=False, sync_insumos=True, sync_recetas=False, sync_elaborados=False,
+        )
+
+    async def _run_sync_recetas_productos_precios_job(self):
+        return await self._run_sync_recetas_entidad_job(
+            "sync_recetas_productos_precios",
+            sync_familias=True, sync_productos=True, sync_insumos=False, sync_recetas=False, sync_elaborados=False,
+        )
+
+    async def _run_sync_recetas_estructura_job(self):
+        return await self._run_sync_recetas_entidad_job(
+            "sync_recetas_estructura",
+            sync_familias=False, sync_productos=False, sync_insumos=False, sync_recetas=True, sync_elaborados=False,
+        )
+
+    async def _run_sync_recetas_elaborados_job(self):
+        return await self._run_sync_recetas_entidad_job(
+            "sync_recetas_elaborados",
+            sync_familias=False, sync_productos=False, sync_insumos=False, sync_recetas=False, sync_elaborados=True,
+        )
+
     def register_jobs(self):
         """Registra todos los jobs configurados."""
         if self._scheduler is None:
@@ -1815,7 +1902,39 @@ class SchedulerManager:
                 "Job BOS_DIRECTION_STATUS registrado: intervalo=%ss",
                 bos_direction_config.interval_seconds,
             )
-    
+
+        # Gate 3A / Macrolote C1: Jobs independientes de Costos y Márgenes
+        for _rec_job_id, _rec_fn in (
+            ("sync_recetas_insumos_costos", self._run_sync_recetas_insumos_costos_job),
+            ("sync_recetas_productos_precios", self._run_sync_recetas_productos_precios_job),
+            ("sync_recetas_estructura", self._run_sync_recetas_estructura_job),
+            ("sync_recetas_elaborados", self._run_sync_recetas_elaborados_job),
+        ):
+            _rec_cfg = self.config.jobs.get(_rec_job_id)
+            if _rec_cfg and _rec_cfg.enabled:
+                _rec_trigger = (
+                    CronTrigger.from_crontab(_rec_cfg.cron_expression)
+                    if _rec_cfg.cron_expression
+                    else IntervalTrigger(seconds=_rec_cfg.interval_seconds)
+                )
+                self._scheduler.add_job(
+                    _rec_fn,
+                    trigger=_rec_trigger,
+                    id=_rec_job_id,
+                    name=_rec_cfg.job_name,
+                    replace_existing=True,
+                    max_instances=_rec_cfg.max_instances,
+                    coalesce=_rec_cfg.coalesce,
+                    misfire_grace_time=_rec_cfg.misfire_grace_time,
+                )
+                self._jobs[_rec_job_id] = _rec_cfg
+                logger.info(
+                    "Job %s registrado: cron=%s intervalo=%ss",
+                    _rec_job_id.upper(),
+                    _rec_cfg.cron_expression,
+                    _rec_cfg.interval_seconds,
+                )
+
     async def start(self, exclude_job_ids=None):
         """Inicia el scheduler con opcion de excluir owners externos."""
         if not self.config.enabled:

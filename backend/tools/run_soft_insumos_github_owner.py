@@ -47,14 +47,38 @@ def main() -> int:
         }))
         return 1
 
-    result = ejecutar_sync_recetas_real(
-        server_ids=soft_ids,
-        sync_familias=False,
-        sync_productos=False,
-        sync_insumos=True,
-        sync_recetas=False,
-        sync_elaborados=False,
-    )
+    scope = str(os.environ.get("SYNC_SCOPE", "INSUMOS_COSTOS") or "INSUMOS_COSTOS").strip().upper()
+    scope_map = {
+        "INSUMOS_COSTOS": ("sync_recetas_insumos_costos", dict(sync_familias=False, sync_productos=False, sync_insumos=True, sync_recetas=False, sync_elaborados=False)),
+        "PRODUCTOS_PRECIOS": ("sync_recetas_productos_precios", dict(sync_familias=True, sync_productos=True, sync_insumos=False, sync_recetas=False, sync_elaborados=False)),
+        "RECETAS_ESTRUCTURA": ("sync_recetas_estructura", dict(sync_familias=False, sync_productos=False, sync_insumos=False, sync_recetas=True, sync_elaborados=False)),
+        "ELABORADOS": ("sync_recetas_elaborados", dict(sync_familias=False, sync_productos=False, sync_insumos=False, sync_recetas=False, sync_elaborados=True)),
+        "FULL": ("sync_recetas_full", dict(sync_familias=True, sync_productos=True, sync_insumos=True, sync_recetas=True, sync_elaborados=True)),
+    }
+    if scope not in scope_map:
+        raise ValueError(f"SYNC_SCOPE_INVALID:{scope}")
+
+    lock_job_id, sync_flags = scope_map[scope]
+
+    # Coordinación anti-solapamiento con APScheduler mediante el DistributedLock SQL canónico
+    import asyncio
+    from core.scheduler.locks import get_lock_manager
+
+    async def _run_with_canonical_lock():
+        lock = get_lock_manager().get_lock(lock_job_id)
+        if not await lock.acquire(timeout_seconds=1200):
+            return None
+        await lock.start_heartbeat_loop(interval_seconds=60)
+        try:
+            return await asyncio.to_thread(ejecutar_sync_recetas_real, server_ids=soft_ids, **sync_flags)
+        finally:
+            await lock.stop_heartbeat_loop()
+            await lock.release()
+
+    result = asyncio.run(_run_with_canonical_lock())
+    if result is None:
+        print(json.dumps({"status": "SKIPPED_LOCK_ACTIVE", "lock_job_id": lock_job_id, "scope": scope, "production_touched": False}))
+        return 0
 
     payload = {
         "status": "SUCCESS" if result.success else "ERROR",
