@@ -1,0 +1,50 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "<p className=\"text-xs text-slate-400\">OpenAI GPT-5.5 · EDARSA HUB</p>",
+      "path": "frontend/src/pages/IAAsistente.jsx",
+      "replacement": "<p className=\"text-xs text-slate-400\">EDARSAHUB · Modelo autorizado según contexto</p>",
+      "source_sha256": "484052f2b93b42cc817ea32f95862072c69c1e708a2cee4126a545a2d0972501",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-JARVIS-M6-UX-HEADER-HEAD284-GATE-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_ia_assistant_egress_boundary.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-328FFBE4845F4B43C27966F5",
+  "mode": "MUTATION",
+  "objective": "Jarvis M6 UX: preparar paquete reversible de cabecera frontend, sin ejecutar mutacion ni modificar Produccion, para autorizacion posterior",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "IA_ASSISTANT",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "IA_ASSISTANT"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
