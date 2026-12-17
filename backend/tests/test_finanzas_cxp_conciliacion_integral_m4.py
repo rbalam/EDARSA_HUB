@@ -188,3 +188,64 @@ def test_conciliacion_dominio_invalido_fail_closed():
     with pytest.raises(HTTPException) as exc:
         mod.get_conciliacion_integral_11_dominios(dominio_filtro="DOMINIO_INVENTADO")
     assert exc.value.status_code == 400
+
+
+
+# CxP 360: inspect the isolated candidate without importing application services.
+def _cxp360_tree(relative_path):
+    import ast
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    source = (root / relative_path).read_text(encoding="utf-8-sig")
+    return ast.parse(source, filename=relative_path)
+
+
+@pytest.mark.parametrize("module_path", [
+    "modules/finanzas/cuentas_por_pagar.py",
+    "routes/portal_proveedores_repository_sql.py",
+])
+def test_cxp360_shared_fiscal_sql_contract(module_path):
+    import ast
+    import re
+
+    tree = _cxp360_tree(module_path)
+    imports = {node.module for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)}
+    imports.update(alias.name for node in ast.walk(tree) if isinstance(node, ast.Import)
+                   for alias in node.names)
+    assert "core.sql_first.db" in imports
+    literals = [node.value for node in ast.walk(tree)
+                if isinstance(node, ast.Constant) and isinstance(node.value, str)]
+    names = set(re.findall(r"\b[a-z_][a-z_0-9]*\b", "\n".join(literals).lower()))
+    required = {"compras_documentosfiscales", "compras_documentosfiscalesestatus",
+                "compras_documentosfiscalesrelaciones", "compras_recepciones"}
+    assert not required - names, (module_path, sorted(required - names))
+
+
+@pytest.mark.parametrize("handler,service", [
+    ("upload_invoice", "upload_cfdi_document"),
+    ("upload_ppd_complement", "upload_ppd_complement_document"),
+])
+def test_cxp360_portal_upload_delegation(handler, service):
+    import ast
+
+    tree = _cxp360_tree("routes/portal_proveedores.py")
+    handlers = [n for n in tree.body
+                if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == handler]
+    assert len(handlers) == 1, handler
+    calls = [n.func for stmt in handlers[0].body for n in ast.walk(stmt)
+             if isinstance(n, ast.Call)]
+    assert any(getattr(fn, "attr", None) == service or getattr(fn, "id", None) == service
+               for fn in calls), (handler, service)
+
+
+def test_cxp360_finance_has_no_duplicate_portal_writers():
+    import ast
+
+    tree = _cxp360_tree("modules/finanzas/cuentas_por_pagar.py")
+    reserved = {"upload_cfdi_document", "upload_ppd_complement_document",
+                "resolve_cfdi_identity"}
+    duplicates = {node.name for node in ast.walk(tree)
+                  if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                  and node.name in reserved}
+    assert not duplicates, sorted(duplicates)
