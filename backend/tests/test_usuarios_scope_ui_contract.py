@@ -72,6 +72,78 @@ def test_usuarios_unverified_selected_catalogs_fail_closed_for_missing_unknown_a
 # ============================================================================
 
 
+def test_usuarios_candidate_jsx_parses_and_rejects_orphan_table_cell():
+    """Parse the candidate itself. Do not load React, issue HTTP requests or save permissions."""
+    import json
+    import os
+    from pathlib import Path
+    import shutil
+    import subprocess
+
+    root = Path(__file__).resolve().parents[2]
+    frontend = root / "frontend"
+    page = Path(_usuarios_js_path()).resolve(strict=True)
+    assert page == frontend / "src" / "pages" / "Usuarios.js", (
+        "La prueba de Usuarios debe leer la revisión candidata del Worker"
+    )
+    node = shutil.which("node")
+    assert node, "Falta Node en el entorno de verificación del frontend"
+    # Use the same installed Babel as the frontend. Read only the candidate's JSX.
+    tool_root = frontend
+    parser_package = Path("node_modules") / "@babel" / "parser" / "package.json"
+    node_dirs = [Path(p) for p in os.environ.get("NODE_PATH", "").split(os.pathsep) if p]
+    inherited = any((p / "@babel" / "parser" / "package.json").is_file() for p in node_dirs)
+    if not inherited and not (frontend / parser_package).is_file():
+        # A linked worktree contains tracked files but normally no node_modules.
+        common = subprocess.run(
+            ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
+            cwd=root, text=True, capture_output=True, timeout=10, check=True,
+        ).stdout.strip()
+        tool_root = Path(common).resolve(strict=True).parent / "frontend"
+        for filename in ("package.json", "yarn.lock", "package-lock.json", "pnpm-lock.yaml"):
+            candidate_file, installed_file = frontend / filename, tool_root / filename
+            if filename == "package.json" or candidate_file.exists() or installed_file.exists():
+                assert candidate_file.read_bytes() == installed_file.read_bytes(), (
+                    f"Las dependencias de la revisión no coinciden en {filename}"
+                )
+        assert (tool_root / parser_package).is_file(), "Falta @babel/parser en el frontend canónico"
+    script = r"""
+const fs = require("fs");
+const parser = require("@babel/parser");
+const options = {sourceType: "module", plugins: ["jsx"], errorRecovery: false};
+const cases = JSON.parse(fs.readFileSync(0, "utf8"));
+const results = cases.map(source => {
+  try {
+    parser.parse(source, options);
+    return {ok: true};
+  } catch (err) {
+    if (err.code !== "BABEL_PARSER_SYNTAX_ERROR" || !err.loc) throw err;
+    return {ok: false, line: err.loc.line, column: err.loc.column,
+            reason: err.reasonCode || "syntax"};
+  }
+});
+process.stdout.write(JSON.stringify(results));
+"""
+    good = "const Example = () => <div><p>{label}</p></div>;"
+    orphan = "const Example = () => <div><p>{label}</p></td></div>;"
+    candidate = page.read_text(encoding="utf-8")
+    assert candidate.strip(), "Usuarios.js está vacío"
+    result = subprocess.run(
+        [node, "-e", script],
+        cwd=tool_root,
+        input=json.dumps([good, orphan, candidate]),
+        text=True,
+        capture_output=True,
+        timeout=45,
+        check=False,
+    )
+    assert result.returncode == 0, (
+        "Falló el analizador Babel del frontend canónico"
+    )
+    valid, invalid, actual = json.loads(result.stdout)
+    assert valid["ok"] and not invalid["ok"], "El control JSX no detecta una celda huérfana"
+    assert actual["ok"], f"Usuarios.js contiene JSX inválido en {actual}"
+
 def test_usuarios_role_permission_tree_batch_and_diff():
     src = _usuarios_source()
     for required in ('rbac-permission-tree', 'modulo_padre_id', 'Conceder rama',
