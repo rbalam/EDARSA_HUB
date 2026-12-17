@@ -1,0 +1,50 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "              <div\n                key={s.sesion_id}\n                data-testid={`ia-sesion-${s.sesion_id}`}\n                onClick={() => abrirSesion(s.sesion_id)}\n                className={`group flex cursor-pointer items-center justify-between rounded-lg px-3 py-2.5 text-sm transition-colors ${\n                  sesionActiva === s.sesion_id ? 'bg-slate-100 text-slate-900' : 'text-slate-600 hover:bg-slate-50'\n                }`}\n              >\n                <span className=\"truncate pr-2\">{s.titulo}</span>\n                <button\n                  data-testid={`ia-eliminar-sesion-${s.sesion_id}`}\n                  aria-label={`Eliminar conversación ${s.titulo || ''}`}\n                  onClick={(e) => borrarSesion(e, s.sesion_id)}\n                  className=\"opacity-0 group-hover:opacity-100 focus:opacity-100 group-focus-within:opacity-100 text-slate-400 hover:text-red-500 transition-opacity\"\n                >\n                  <Trash2 className=\"h-4 w-4\" />\n                </button>\n              </div>",
+      "path": "frontend/src/pages/IAAsistente.jsx",
+      "replacement": "              <div\n                key={s.sesion_id}\n                className={`group flex items-center justify-between rounded-lg text-sm transition-colors ${\n                  sesionActiva === s.sesion_id ? 'bg-slate-100 text-slate-900' : 'text-slate-600 hover:bg-slate-50'\n                }`}\n              >\n                <button\n                  type=\"button\"\n                  data-testid={`ia-sesion-${s.sesion_id}`}\n                  aria-current={sesionActiva === s.sesion_id ? 'true' : undefined}\n                  onClick={() => abrirSesion(s.sesion_id)}\n                  className=\"min-w-0 flex-1 rounded-l-lg px-3 py-2.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600\"\n                >\n                  <span className=\"block truncate\">{s.titulo}</span>\n                </button>\n                <button\n                  type=\"button\"\n                  data-testid={`ia-eliminar-sesion-${s.sesion_id}`}\n                  aria-label={`Eliminar conversación ${s.titulo || ''}`}\n                  onClick={(e) => borrarSesion(e, s.sesion_id)}\n                  className=\"rounded-r-lg px-3 py-2.5 opacity-0 group-hover:opacity-100 focus:opacity-100 group-focus-within:opacity-100 text-slate-400 hover:text-red-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600 transition-opacity\"\n                >\n                  <Trash2 className=\"h-4 w-4\" />\n                </button>\n              </div>",
+      "source_sha256": "c7c252fcea2c248035d5e01a73fd1283621ce8b475111635398ae55b1cf3ba27",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-JARVIS-M9-SESSION-KEYBOARD-HEADDE6F-GATE-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_ia_assistant_egress_boundary.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-E109B809C3198D65DA5C7256",
+  "mode": "MUTATION",
+  "objective": "Jarvis M9 UX: preparar refactor semántico de selección y eliminación de sesiones en panel IAAsistente.jsx, eliminando div onClick y proporcionando botones independientes accesibles por teclado, foco visible y aria-current. Un replace_text atómico, sin tocar datos, SQL, Gateway, RBAC ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "IA_ASSISTANT",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "IA_ASSISTANT"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
