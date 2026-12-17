@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "tools/mirror_sync/git_divergence_guard.py",
+          "tools/mirror_sync/worker_runtime_fingerprint.py",
+          "tools/mirror_sync/worker_control_plane.py"
+        ],
+        "search_terms": [
+          "ALIGN_HEAD_FIRST",
+          "HEAD_NOT_ALIGNED",
+          "RUNTIME_CONVERGENCE_RECOVERY",
+          "overall_converged"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-040C8EEAD3FE3C0714A2DBAC",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-FINMARGENES-WORKERRUNTIMEC-117BACDB6D8D6DE1 FIN_MARGENES->WORKER_RUNTIME_CONVERGENCE] Worker 14.0, coordinar recuperación de convergencia en Preview para Gate 2 FIN_MARGENES PREP-FIN_MARGENES-1330162567D4, autorización materializada. 409 ALIGN_HEAD_FIRST local 65b2f6205c2a9ad03d748433601c31020af8e3b7 remoto 890dfd2c9fdb5dcf3eef0e3acd98281da5d4035d. Identificar y devolver incident_id de este par, verificar ascendencia y preservación de Usuarios.js y system_deps.txt con SEC_RBAC. Reutilizar recuperación canónica autorizada si procede o indicar bloqueo preciso. No reutilizar incidente AB96B590 sin correlación, no reset, push manual, cambios en worktrees compartidos ni Producción. No ejecutar Gate 2 desde el receptor.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_RUNTIME_CONVERGENCE",
+    "conflict_domains": [
+      "WORKER_RUNTIME_CONVERGENCE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
