@@ -1,0 +1,40 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "source_result": {
+          "branch": "worker/results",
+          "job_id": "SEM-REQUEST-B8C343910152B4D84A0141DA",
+          "path": "worker_queue/results/SEM-REQUEST-B8C343910152B4D84A0141DA.json"
+        }
+      },
+      "type": "worker_result_semantic_extract"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-8B80327DF8BA86AF78C97A26",
+  "mode": "READ_ONLY",
+  "objective": "Consolidar evidencia semántica del cierre arquitectónico G3-G8 ya certificado por el dominio ARQUITECTURA, SEM-REQUEST-B8C343910152B4D84A0141DA, para identificar la próxima dependencia real del orden maestro de 8 olas y la madurez de 33 módulos, preservando handoffs cerrados. Solo lectura sin SQL LIVE, mutaciones, duplicaciones ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_ARCHITECTURE",
+    "conflict_domains": [
+      "BOS_ARCHITECTURE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
