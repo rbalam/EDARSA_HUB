@@ -1,0 +1,162 @@
+{
+  "base_sha": "de6f89fdd166fff72d034b81d3a61b057342cacb",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_SQL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-17T06:17:14Z",
+  "execution_base_sha": "de6f89fdd166fff72d034b81d3a61b057342cacb",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-FB72E177D83FBB75368F979B",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-17T07:05:26Z",
+  "quality_gate": "PASS",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "sql_readonly_evidence": {
+    "checks": [
+      {
+        "connection": "readonly_sql_connection:default",
+        "evidence": [
+          {
+            "columns": [
+              "LifecycleStage",
+              "CertificationStatus",
+              "total_jobs"
+            ],
+            "name": "worker_jobs_by_stage",
+            "row_count_returned": 11,
+            "rows": [
+              [
+                "ACTIVE_IN_PREVIEW",
+                "CERTIFIED",
+                "4"
+              ],
+              [
+                "CERTIFIED",
+                "CERTIFIED",
+                "1021"
+              ],
+              [
+                "CERTIFIED",
+                "CERTIFIED_FRONTEND_BUILD",
+                "20"
+              ],
+              [
+                "CERTIFIED",
+                "CERTIFIED_OPERATIONAL",
+                "198"
+              ],
+              [
+                "CERTIFIED",
+                "CERTIFIED_READ_ONLY",
+                "2982"
+              ],
+              [
+                "DRAFT",
+                "NOT_CERTIFIED",
+                "24"
+              ],
+              [
+                "INTEGRATED",
+                "NOT_CERTIFIED",
+                "8"
+              ],
+              [
+                "INTEGRATED",
+                "PENDING_AUDIT_EVIDENCE",
+                "80"
+              ],
+              [
+                "INVALID",
+                "CERTIFIED_READ_ONLY",
+                "5"
+              ],
+              [
+                "INVALID",
+                "NOT_CERTIFIED",
+                "241"
+              ],
+              [
+                "REJECTED",
+                "NOT_CERTIFIED",
+                "1288"
+              ]
+            ],
+            "truncated": false
+          },
+          {
+            "columns": [
+              "IncidentState",
+              "Severity",
+              "total_incidents"
+            ],
+            "name": "worker_incidents_by_state",
+            "row_count_returned": 4,
+            "rows": [
+              [
+                "CERTIFIED",
+                "MEDIUM",
+                "5"
+              ],
+              [
+                "REJECTED",
+                "MEDIUM",
+                "5"
+              ],
+              [
+                "REPAIR_REQUIRED",
+                "HIGH",
+                "17"
+              ],
+              [
+                "SUPERSEDED",
+                "MEDIUM",
+                "80"
+              ]
+            ],
+            "truncated": false
+          },
+          {
+            "columns": [
+              "CapabilityKind",
+              "CertificationStatus",
+              "total_capabilities"
+            ],
+            "name": "worker_capabilities_summary",
+            "row_count_returned": 3,
+            "rows": [
+              [
+                "KNOWLEDGE_LESSON",
+                "CERTIFIED",
+                "6"
+              ],
+              [
+                "KNOWLEDGE_LESSON",
+                "PENDING_CERTIFICATION",
+                "1"
+              ],
+              [
+                "LEARNED_REPAIR",
+                "CERTIFIED",
+                "4"
+              ]
+            ],
+            "truncated": false
+          }
+        ],
+        "mode": "READ_ONLY_SQL",
+        "status": "PASS"
+      }
+    ]
+  },
+  "started_at_utc": "2026-12-17T06:17:13Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente auditorias SQL de solo lectura mediante la conexion canonica HRLectura, materializo todos los entregables requeridos y no modifico repositorio, base ni Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
