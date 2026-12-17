@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "profile_code": "BOS_MODULE_NAVIGATION_CATALOG_V1",
+      "queries": [
+        {
+          "name": "bos_catalog_identity",
+          "sql": "SELECT DB_NAME() AS database_name"
+        },
+        {
+          "name": "bos_modules",
+          "sql": "SELECT ModuloID AS module_id, Codigo AS module_code, Nombre AS module_name, Activo AS is_active, Orden AS display_order, COUNT_BIG(*) OVER() AS total_rows FROM dbo.Sistema_Modulos ORDER BY ModuloID"
+        },
+        {
+          "name": "bos_module_menus",
+          "sql": "SELECT MenuID AS menu_id, ModuloID AS module_id, MenuPadreID AS parent_menu_id, Codigo AS menu_code, Nombre AS menu_name, Ruta AS route, Activo AS is_active, Orden AS display_order, COUNT_BIG(*) OVER() AS total_rows FROM dbo.Sistema_ModulosMenus ORDER BY ModuloID, MenuID"
+        },
+        {
+          "name": "bos_catalog_totals",
+          "sql": "SELECT (SELECT COUNT_BIG(*) FROM dbo.Sistema_Modulos) AS module_total, (SELECT COUNT_BIG(*) FROM dbo.Sistema_Modulos WHERE Activo=1) AS active_module_total, (SELECT COUNT_BIG(*) FROM dbo.Sistema_ModulosMenus) AS menu_total, (SELECT COUNT_BIG(*) FROM dbo.Sistema_ModulosMenus WHERE Activo=1) AS active_menu_total, (SELECT COUNT_BIG(*) FROM dbo.Sistema_ModulosMenus m LEFT JOIN dbo.Sistema_Modulos s ON s.ModuloID=m.ModuloID WHERE s.ModuloID IS NULL) AS orphan_menu_total"
+        }
+      ],
+      "source": "EDARSAHUB",
+      "type": "sql_readonly_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-B74547D452EB3C8AFC20178E",
+  "mode": "READ_ONLY_SQL",
+  "objective": "Obtener la matriz SQL canónica vigente de módulos y navegación para establecer cobertura real de certificación M4, sólo esquema y conteos de integridad; no validar operatividad E2E, no replicar catálogos, no modificar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_CERTIFICATION",
+    "conflict_domains": [
+      "BOS_CERTIFICATION"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
