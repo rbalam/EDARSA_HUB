@@ -29,6 +29,7 @@ from ..repositories.captura_movil_repository import (
     ENVELOPE_SCHEMA_VERSION,
     FORBIDDEN_HUMAN_WRITE_TABLES,
     LINKED_SEC_RBAC_HANDOFFS,
+    CapturaCASConflictError,
     CapturaMovilRepository,
 )
 from ..schemas.captura_movil import (
@@ -191,6 +192,30 @@ class CapturaMovilService:
             self._session_locks[key] = lock
         return lock
 
+    async def _guardar_sesion_cas(
+        self,
+        session_doc: Dict[str, Any],
+        *,
+        expected_version: Optional[int],
+        auth_context: Mapping[str, Any],
+        codigo_producto: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Persiste sesión pasando expected_version para CAS atómico en SQL sin romper repos legacy."""
+        ctx = dict(auth_context)
+        if expected_version is not None:
+            ctx["expected_version"] = int(expected_version)
+        try:
+            return await self.repo.guardar_sesion(session_doc, auth_context=ctx)
+        except CapturaCASConflictError as cas_exc:
+            server_partidas = (cas_exc.server_doc or {}).get("partidas") or {}
+            raise ConflictoConcurrenciaError(
+                sesion_id=cas_exc.sesion_id,
+                expected_version=cas_exc.expected_version,
+                server_version=cas_exc.server_version,
+                codigo_producto=codigo_producto,
+                server_item=server_partidas.get(codigo_producto) if codigo_producto else None,
+            ) from cas_exc
+
     async def crear_o_recuperar_sesion(
         self,
         request: CrearSesionCapturaRequest,
@@ -213,6 +238,13 @@ class CapturaMovilService:
         unidad_nombre = str(unidad_meta.get("nombre") or unidad_meta.get("unidad_negocio_nombre") or unidad_pk).strip()
         if not unidad_pk or not server_id:
             raise CapturaMovilError("Contexto canónico de unidad de negocio incompleto.", status_code=400)
+        is_shared_server = bool(unidad_meta.get("es_servidor_compartido"))
+        if is_shared_server and not str(unidad_meta.get("sucursal_origen_id") or "").strip():
+            raise CapturaMovilError(
+                "Servidor compartido MPRO requiere sucursal_origen_id canónica para abrir captura móvil.",
+                status_code=400,
+                code="SHARED_SERVER_SUCURSAL_REQUIRED",
+            )
 
         scope_lock = self._lock_for(f"open:{unidad_pk}:{request.almacen_id}")
         async with scope_lock:
@@ -448,15 +480,20 @@ class CapturaMovilService:
             ses["version"] = current_version + 1
             ses["actualizado_en_utc"] = now
 
+            first_sku_for_cas = pending_items[0].codigo_producto if pending_items else None
             try:
-                saved = await self.repo.guardar_sesion(
+                saved = await self._guardar_sesion_cas(
                     ses,
+                    expected_version=current_version,
+                    codigo_producto=first_sku_for_cas,
                     auth_context={
                         "actor_id": actor_id,
                         "actor_sql_id": actor_sql_id,
                         "unidad_negocio_pk": ses["unidad_negocio_pk"],
                     },
                 )
+            except ConflictoConcurrenciaError:
+                raise
             except Exception as exc:
                 # Estado previo intacto en repositorio; propagar fallo limpio sin corrupción
                 raise CapturaMovilError(
@@ -597,8 +634,10 @@ class CapturaMovilService:
             ses["version"] = current_version + 1
             ses["actualizado_en_utc"] = now
 
-            saved = await self.repo.guardar_sesion(
+            saved = await self._guardar_sesion_cas(
                 ses,
+                expected_version=current_version,
+                codigo_producto=request.codigo_producto,
                 auth_context={
                     "actor_id": actor_id,
                     "actor_sql_id": actor_sql_id,
@@ -670,14 +709,26 @@ class CapturaMovilService:
                     },
                 )
 
-            # Segregación de Funciones (SoD): el autorizador de cierre no puede haber sido capturador
+            # Segregación de Funciones (SoD): el autorizador de cierre no puede haber sido capturador (id, email ni sql_id)
             capturadores = {str(c) for c in (ses.get("capturadores_ids") or []) if str(c)}
             capturadores_emails = {
                 str(p.get("capturado_por_email") or "").strip().lower()
                 for p in partidas.values()
                 if p.get("capturado_por_email")
             }
-            if str(actor_id) in capturadores or actor_email.strip().lower() in capturadores_emails:
+            capturadores_sql_ids = {
+                int(p.get("capturado_por_sql_id"))
+                for p in partidas.values()
+                if p.get("capturado_por_sql_id") is not None
+            }
+            for rec_ev in ses.get("historial_reconteos") or []:
+                if isinstance(rec_ev, Mapping) and rec_ev.get("usuario_sql_id") is not None:
+                    capturadores_sql_ids.add(int(rec_ev["usuario_sql_id"]))
+            if (
+                str(actor_id) in capturadores
+                or actor_email.strip().lower() in capturadores_emails
+                or int(actor_sql_id) in capturadores_sql_ids
+            ):
                 raise SegregacionFuncionesError(
                     "Segregación de funciones (SoD): el usuario que capturó o recontó la sesión no puede autorizar su propio cierre."
                 )
@@ -699,14 +750,18 @@ class CapturaMovilService:
             }
 
             try:
-                saved = await self.repo.guardar_sesion(
+                saved = await self._guardar_sesion_cas(
                     ses,
+                    expected_version=current_version,
                     auth_context={
                         "actor_id": actor_id,
                         "actor_sql_id": actor_sql_id,
                         "unidad_negocio_pk": ses["unidad_negocio_pk"],
                     },
                 )
+            except ConflictoConcurrenciaError:
+                # NUNCA ejecutar rollback compensatorio sobre una versión más reciente en servidor
+                raise
             except Exception as exc:
                 # Rollback compensatorio explícito si fallara persistencia posterior
                 try:
@@ -822,14 +877,17 @@ class CapturaMovilService:
             ses["actualizado_en_utc"] = now
 
             try:
-                saved = await self.repo.guardar_sesion(
+                saved = await self._guardar_sesion_cas(
                     ses,
+                    expected_version=current_version,
                     auth_context={
                         "actor_id": actor_id,
                         "actor_sql_id": actor_sql_id,
                         "unidad_negocio_pk": ses["unidad_negocio_pk"],
                     },
                 )
+            except ConflictoConcurrenciaError:
+                raise
             except Exception as exc:
                 try:
                     await self.repo.guardar_sesion(snapshot_before)
@@ -886,8 +944,9 @@ class CapturaMovilService:
                 "cancelado_por_email": actor_email,
                 "cancelado_en_utc": now,
             }
-            saved = await self.repo.guardar_sesion(
+            saved = await self._guardar_sesion_cas(
                 ses,
+                expected_version=current_version,
                 auth_context={
                     "actor_id": actor_id,
                     "actor_sql_id": actor_sql_id,

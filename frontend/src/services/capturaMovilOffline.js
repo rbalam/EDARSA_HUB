@@ -23,6 +23,37 @@ const SESSION_KEY_PREFIX = 'm5c_session:';
 const CATALOG_ALMACENES_PREFIX = 'm5c_almacenes:';
 const CATALOG_PRODUCTOS_PREFIX = 'm5c_productos:';
 
+export function resolveUnitCacheKey(unidadRef) {
+  return String(unidadRef || '').trim().toUpperCase();
+}
+
+export async function propagateSyncedSessionVersion(syncedSession) {
+  if (!syncedSession?.sesion_id || typeof syncedSession.version !== 'number') return 0;
+  const items = typeof syncManager.getOutboxItems === 'function'
+    ? await syncManager.getOutboxItems()
+    : [];
+  let updated = 0;
+  for (const item of items) {
+    if (
+      item?.session_id === syncedSession.sesion_id &&
+      item?.status === 'PENDING' &&
+      Number(item.expected_version || 0) < Number(syncedSession.version)
+    ) {
+      item.expected_version = syncedSession.version;
+      if (typeof localDB.set === 'function' && STORES?.CAPTURA_OUTBOX) {
+        await localDB.set(
+          STORES.CAPTURA_OUTBOX,
+          item.client_event_id,
+          item,
+          syncManager.TTL_CONFIG?.[STORES.CAPTURA_OUTBOX] || 10080
+        );
+      }
+      updated += 1;
+    }
+  }
+  return updated;
+}
+
 /**
  * Genera un identificador idempotente determinista o único para un evento móvil.
  */
@@ -216,6 +247,7 @@ export function registerCapturaOfflineHandlers({
     const syncedSession = res?.data?.sesion || res?.data;
     if (syncedSession?.sesion_id) {
       await saveSessionSnapshot(syncedSession);
+      await propagateSyncedSessionVersion(syncedSession);
       onSessionSynced?.(syncedSession);
     }
     return res;
@@ -229,6 +261,7 @@ export function registerCapturaOfflineHandlers({
     const syncedSession = res?.data;
     if (syncedSession?.sesion_id) {
       await saveSessionSnapshot(syncedSession);
+      await propagateSyncedSessionVersion(syncedSession);
       onSessionSynced?.(syncedSession);
     }
     return res;
@@ -302,6 +335,8 @@ export async function resumeAndFlushSession(sesionId) {
 
 const capturaMovilOffline = {
   OP_TYPES,
+  resolveUnitCacheKey,
+  propagateSyncedSessionVersion,
   buildClientEventId,
   saveSessionSnapshot,
   loadSessionSnapshot,

@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from core.auth.sql_user_identity import resolve_sql_usuario_id
 from core.inventarios.resolver_canonico import resolver_sucursal_id
 from core.rbac.middleware import require_explicit_permission
+from core.unidades_service import UnidadesService
 
 from ..access import (
     get_allowed_unidad_pks,
@@ -76,6 +77,20 @@ def _assert_session_unit_scope(
         )
 
 
+def _is_shared_server_unit(unidad_meta: Mapping[str, Any]) -> bool:
+    """Determina desde dbo.Unidades_Negocio si el servidor es compartido (sin hardcodes de sistema)."""
+    server_key = str((unidad_meta or {}).get("server_id") or "").strip().casefold()
+    if not server_key:
+        return False
+    units = UnidadesService.get_all() or []
+    count = sum(
+        1
+        for u in units
+        if str((u or {}).get("server_id") or "").strip().casefold() == server_key
+    )
+    return count > 1
+
+
 def _translate_domain_error(exc: CapturaMovilError) -> HTTPException:
     return HTTPException(status_code=exc.status_code, detail=exc.detail)
 
@@ -92,13 +107,22 @@ async def listar_almacenes_captura(
         raise HTTPException(status_code=400, detail="Debe especificar una unidad de negocio válida.")
     unidad_meta = get_unidad_metadata(unidad_pk)
     server_id = str(unidad_meta.get("server_id") or "").strip()
+    if not server_id:
+        raise HTTPException(status_code=400, detail="Unidad sin servidor canónico configurado.")
+    shared_server = _is_shared_server_unit(unidad_meta)
     sucursal_origen = str(unidad_meta.get("sucursal_origen_id") or "").strip() or None
+    if shared_server and not sucursal_origen:
+        raise HTTPException(
+            status_code=400,
+            detail="Unidad en servidor compartido requiere sucursal_origen_id canónica (fail-closed).",
+        )
     sucursal_res = resolver_sucursal_id(server_id, sucursal_origen) if server_id else None
     sucursal_int = int(sucursal_res.canonical_id) if (sucursal_res and sucursal_res.resuelto) else None
     almacenes = await service.repo.listar_almacenes_canonicos(
         sucursal_id=sucursal_int,
         server_id=server_id,
-        sucursal_codigo=sucursal_origen or str(unidad_meta.get("codigo") or "").strip() or None,
+        sucursal_codigo=sucursal_origen or (None if shared_server else (str(unidad_meta.get("codigo") or "").strip() or None)),
+        shared_server=shared_server,
     )
     return {
         "success": True,
@@ -125,6 +149,15 @@ async def buscar_productos_captura(
         raise HTTPException(status_code=400, detail="Debe especificar una unidad de negocio válida.")
     unidad_meta = get_unidad_metadata(unidad_pk)
     server_id = str(unidad_meta.get("server_id") or "").strip()
+    if not server_id:
+        raise HTTPException(status_code=400, detail="Unidad sin servidor canónico configurado.")
+    shared_server = _is_shared_server_unit(unidad_meta)
+    sucursal_origen = str(unidad_meta.get("sucursal_origen_id") or "").strip() or None
+    if shared_server and not sucursal_origen:
+        raise HTTPException(
+            status_code=400,
+            detail="Unidad en servidor compartido requiere sucursal_origen_id canónica (fail-closed).",
+        )
     productos = await service.repo.buscar_productos_catalogo(
         server_id=server_id,
         unidad_negocio_pk=unidad_pk,
@@ -132,6 +165,8 @@ async def buscar_productos_captura(
         query=q,
         codigo_barras=codigo_barras,
         limit=limit,
+        shared_server=shared_server,
+        sucursal_codigo=sucursal_origen,
     )
     return {
         "success": True,
@@ -175,7 +210,8 @@ async def crear_o_recuperar_sesion(
     unidad_pk, _ = resolve_operativo_unit_filter(current_user, request.unidad_ref, ("WORKFLOW_GESTIONAR",))
     if not unidad_pk:
         raise HTTPException(status_code=400, detail="Unidad de negocio canónica requerida.")
-    unidad_meta = get_unidad_metadata(unidad_pk)
+    unidad_meta = dict(get_unidad_metadata(unidad_pk))
+    unidad_meta["es_servidor_compartido"] = _is_shared_server_unit(unidad_meta)
     try:
         resultado = await service.crear_o_recuperar_sesion(
             request,

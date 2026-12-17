@@ -49,6 +49,26 @@ class CapturaRepositoryError(RuntimeError):
     """Error controlado del repositorio SQL-First de captura móvil."""
 
 
+class CapturaCASConflictError(CapturaRepositoryError):
+    """Conflicto atómico Compare-And-Swap (CAS) detectado bajo UPDLOCK/HOLDLOCK en SQL."""
+
+    def __init__(
+        self,
+        *,
+        sesion_id: str,
+        expected_version: int,
+        server_version: int,
+        server_doc: Optional[Dict[str, Any]] = None,
+    ) -> None:
+        super().__init__(
+            f"CAS_VERSION_CONFLICT:{sesion_id}:expected={expected_version}:actual={server_version}"
+        )
+        self.sesion_id = sesion_id
+        self.expected_version = int(expected_version)
+        self.server_version = int(server_version)
+        self.server_doc = server_doc
+
+
 def _utc_now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -90,7 +110,18 @@ class CapturaMovilRepository:
         sucursal_id: Optional[int],
         server_id: str,
         sucursal_codigo: Optional[str],
+        shared_server: bool = False,
     ) -> List[Dict[str, Any]]:
+        clean_server = str(server_id or "").strip()
+        clean_branch = str(sucursal_codigo or "").strip()
+        if not clean_server:
+            return []
+        if shared_server and sucursal_id is None and not clean_branch:
+            logger.warning(
+                "[CAPTURA_MOVIL] Fail-closed: shared_server=%s sin sucursal_id ni sucursal_codigo.",
+                clean_server,
+            )
+            return []
         conn = self._open_connection()
         try:
             cursor = conn.cursor(as_dict=True)
@@ -115,11 +146,13 @@ class CapturaMovilRepository:
                     return rows
 
             # Respaldo read-only sobre encabezados canónicos sincronizados (NO-LIVE, scope unidad/sucursal)
-            params: List[Any] = [server_id]
+            if shared_server and not clean_branch:
+                return []
+            params: List[Any] = [clean_server]
             branch_sql = ""
-            if sucursal_codigo:
+            if clean_branch:
                 branch_sql = " AND (sucursal_id = %s OR sucursal = %s)"
-                params.extend([sucursal_codigo, sucursal_codigo])
+                params.extend([clean_branch, clean_branch])
             cursor.execute(
                 f"""
                 SELECT DISTINCT
@@ -148,12 +181,14 @@ class CapturaMovilRepository:
         sucursal_id: Optional[int],
         server_id: str,
         sucursal_codigo: Optional[str],
+        shared_server: bool = False,
     ) -> List[Dict[str, Any]]:
         return await asyncio.to_thread(
             self._list_almacenes_sync,
             sucursal_id=sucursal_id,
             server_id=server_id,
             sucursal_codigo=sucursal_codigo,
+            shared_server=shared_server,
         )
 
     def _search_productos_sync(
@@ -165,7 +200,20 @@ class CapturaMovilRepository:
         query: Optional[str],
         codigo_barras: Optional[str],
         limit: int,
+        shared_server: bool = False,
+        sucursal_codigo: Optional[str] = None,
     ) -> List[Dict[str, Any]]:
+        clean_server = str(server_id or "").strip()
+        clean_unit = str(unidad_negocio_pk or "").strip()
+        clean_branch = str(sucursal_codigo or "").strip()
+        if not clean_server:
+            return []
+        if shared_server and (not clean_unit and not clean_branch):
+            logger.warning(
+                "[CAPTURA_MOVIL] Fail-closed catálogo productos: shared_server=%s sin unidad/sucursal.",
+                clean_server,
+            )
+            return []
         conn = self._open_connection()
         try:
             cursor = conn.cursor(as_dict=True)
@@ -173,10 +221,22 @@ class CapturaMovilRepository:
                 "LOWER(d.server_id) = LOWER(%s)",
                 "d.sync_status IN ('ACTIVE', 'REPLACED')",
             ]
-            params: List[Any] = [server_id]
-            if unidad_negocio_pk:
+            params: List[Any] = [clean_server]
+            if shared_server:
+                if clean_unit and clean_branch:
+                    where_parts.append(
+                        "(d.unidad_negocio_id = %s OR (d.unidad_negocio_id IS NULL AND (d.sucursal_id = %s OR d.sucursal = %s)))"
+                    )
+                    params.extend([clean_unit, clean_branch, clean_branch])
+                elif clean_unit:
+                    where_parts.append("d.unidad_negocio_id = %s")
+                    params.append(clean_unit)
+                else:
+                    where_parts.append("(d.sucursal_id = %s OR d.sucursal = %s)")
+                    params.extend([clean_branch, clean_branch])
+            elif clean_unit:
                 where_parts.append("(d.unidad_negocio_id = %s OR d.unidad_negocio_id IS NULL)")
-                params.append(unidad_negocio_pk)
+                params.append(clean_unit)
             if almacen_id:
                 where_parts.append("(d.almacen_id = %s OR d.almacen = %s)")
                 params.extend([almacen_id, almacen_id])
@@ -204,7 +264,7 @@ class CapturaMovilRepository:
                     SELECT
                         d.*,
                         ROW_NUMBER() OVER (
-                            PARTITION BY d.server_id, d.almacen_id, d.codigo_producto
+                            PARTITION BY d.server_id, COALESCE(CAST(d.unidad_negocio_id AS VARCHAR(100)), d.sucursal_id, d.sucursal, ''), d.almacen_id, d.codigo_producto
                             ORDER BY CASE WHEN d.sync_status = 'ACTIVE' THEN 0 ELSE 1 END, d.sync_timestamp DESC
                         ) AS _rn
                     FROM dbo.Compras_Inventarios_Fisicos_Detalle_Sync d
@@ -256,6 +316,8 @@ class CapturaMovilRepository:
         query: Optional[str] = None,
         codigo_barras: Optional[str] = None,
         limit: int = 100,
+        shared_server: bool = False,
+        sucursal_codigo: Optional[str] = None,
     ) -> List[Dict[str, Any]]:
         return await asyncio.to_thread(
             self._search_productos_sync,
@@ -265,6 +327,8 @@ class CapturaMovilRepository:
             query=query,
             codigo_barras=codigo_barras,
             limit=limit,
+            shared_server=shared_server,
+            sucursal_codigo=sucursal_codigo,
         )
 
     def _save_session_document_sync(
@@ -272,19 +336,23 @@ class CapturaMovilRepository:
         session_doc: Dict[str, Any],
         *,
         auth_context: Optional[Mapping[str, Any]] = None,
+        expected_version: Optional[int] = None,
     ) -> Dict[str, Any]:
         assert_not_sync_staging_table(CANONICAL_PROVISIONAL_TABLE)
         sesion_id = str(session_doc["sesion_id"])
         estado = str(session_doc["estado"])[:20]
+        eff_expected = expected_version
+        if eff_expected is None and isinstance(auth_context, Mapping) and auth_context.get("expected_version") is not None:
+            eff_expected = int(auth_context["expected_version"])
         payload_json = json.dumps(session_doc, ensure_ascii=False, sort_keys=True)
         conn = self._open_connection()
         try:
             cursor = conn.cursor(as_dict=True)
             self._run_rbac_cursor_hook(cursor, auth_context)
-            # Bloqueo pesimista sobre el registro de cabecera de sesión en Auditoria_Inventario_Provisional
+            # Bloqueo pesimista + Compare-And-Swap (CAS) atómico sobre la cabecera de sesión
             cursor.execute(
                 """
-                SELECT TOP 1 id
+                SELECT TOP 1 id, notas
                 FROM dbo.Auditoria_Inventario_Provisional WITH (UPDLOCK, HOLDLOCK)
                 WHERE codigo_producto = %s
                   AND unidad_negocio_id = %s
@@ -300,6 +368,24 @@ class CapturaMovilRepository:
             )
             existing = cursor.fetchone()
             if existing:
+                if eff_expected is not None:
+                    live_doc: Optional[Dict[str, Any]] = None
+                    raw_live = existing.get("notas")
+                    if raw_live:
+                        try:
+                            parsed_live = json.loads(str(raw_live))
+                            if isinstance(parsed_live, dict):
+                                live_doc = parsed_live
+                        except Exception:
+                            live_doc = None
+                    live_version = int((live_doc or {}).get("version") or 1)
+                    if live_version != int(eff_expected):
+                        raise CapturaCASConflictError(
+                            sesion_id=sesion_id,
+                            expected_version=int(eff_expected),
+                            server_version=live_version,
+                            server_doc=live_doc,
+                        )
                 cursor.execute(
                     """
                     UPDATE dbo.Auditoria_Inventario_Provisional
@@ -373,11 +459,13 @@ class CapturaMovilRepository:
         session_doc: Dict[str, Any],
         *,
         auth_context: Optional[Mapping[str, Any]] = None,
+        expected_version: Optional[int] = None,
     ) -> Dict[str, Any]:
         return await asyncio.to_thread(
             self._save_session_document_sync,
             session_doc,
             auth_context=auth_context,
+            expected_version=expected_version,
         )
 
     def _load_sessions_sync(
