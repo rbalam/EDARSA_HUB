@@ -1,0 +1,64 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 5,
+        "paths": [
+          "frontend/src/pages/Servidores.js",
+          "frontend/src/pages/servidoresUtils.js",
+          "frontend/src/pages/Servidores.test.jsx",
+          "backend/tests/test_api_connections_alta_universal_p0.py"
+        ],
+        "search_terms": [
+          "getservererrormessage",
+          "getapierrormessage",
+          "formatapierror",
+          "geterrorMessage",
+          "getfriendlyerror",
+          "normalizeapierror",
+          "error.config",
+          "error.response",
+          "error.response.data",
+          "response.status",
+          "response.data.detail",
+          "errorcode",
+          "error_code",
+          "access_denied",
+          "forbidden",
+          "check-duplicate",
+          "replication-policy",
+          "test_cyc_preview_create_http_metadata_without_network",
+          "handlesaveapi",
+          "handleapisubmit"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-942627C11907BA091B7277BE",
+  "mode": "READ_ONLY",
+  "objective": "Tras alta sintética HTTP 8017 integrada, determinar puntos de separación de errores entre el guardado, visibilidad, política de réplica y prueba en la UI. Corroborar hash de prueba integrada, detectar consumidores de errores por operación e identificar si el helper recibe respuesta y operación. No contactar API ni consultar valores privados.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
