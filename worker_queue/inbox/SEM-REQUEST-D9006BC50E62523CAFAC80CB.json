@@ -1,0 +1,42 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "action": "VERIFY_ISOLATION",
+        "external_integrations_mode": "SYNTHETIC_MOCK_ONLY",
+        "git_branch": "Edarsahub_Desarrollo",
+        "sql_database_name": "SYNTHETIC_LAB_MEMORY",
+        "sql_target_mode": "SYNTHETIC_IN_MEMORY",
+        "synthetic_tenant_prefix": "SYNTH-CORP-",
+        "target_env": "SYNTHETIC_IN_MEMORY_LAB"
+      },
+      "type": "qa_stress_isolated_load"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-D9006BC50E62523CAFAC80CB",
+  "mode": "READ_ONLY",
+  "objective": "Ejecutar exclusivamente verificacion segura de compatibilidad de la capacidad QA_STRESS_ISOLATED_LOAD_EXECUTE para validacion funcional operativa en Preview con datos previamente sincronizados de SQL Server EDARSAHUB; reutilizar dependencias y handoffs existentes BOS_QA_STRESS con SQL_CONNECTIONS, SEC_RBAC y WORKER_CONTROL_PLANE; NO acceder a Produccion, NO conexiones LIVE, NO sembrar ni alterar datos, NO ensayos de carga sobre SQL canonico compartido. Si solo existe laboratorio aislado sintetico y no cumple Preview real, fail closed e informar bloqueo exacto, sin presentar pruebas como certificacion M4.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_QA_STRESS",
+    "conflict_domains": [
+      "BOS_QA_STRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
