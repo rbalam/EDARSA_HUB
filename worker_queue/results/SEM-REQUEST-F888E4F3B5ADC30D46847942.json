@@ -1,0 +1,249 @@
+{
+  "base_sha": "c57bd360e5918a2efb7fabd04d4086fd8be085c7",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-17T00:44:32Z",
+  "execution_base_sha": "c57bd360e5918a2efb7fabd04d4086fd8be085c7",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-F888E4F3B5ADC30D46847942",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-17T00:44:59Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "d210622d9aa2572e5535c8af2abe7e7aa2e2d2a9a2d2e8a6004559a6140503f0",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "fastapi",
+              "json",
+              "modules.auth",
+              "os",
+              "pathlib",
+              "pymssql",
+              "pytest",
+              "shutil",
+              "subprocess",
+              "typing",
+              "unittest.mock"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "node_path",
+              "rbac-permission-tree",
+              "test_usuarios_candidate_jsx_parses_and_rejects_orphan_table_cell"
+            ],
+            "path": "backend/tests/test_usuarios_scope_ui_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "d210622d9aa2572e5535c8af2abe7e7aa2e2d2a9a2d2e8a6004559a6140503f0",
+            "size_bytes": 22705,
+            "symbols": [
+              "_FakeSQLConnection",
+              "_FakeSQLCursor",
+              "__init__",
+              "_usuarios_js_path",
+              "_usuarios_source",
+              "close",
+              "commit",
+              "cursor",
+              "execute",
+              "fetchone",
+              "rollback",
+              "test_update_user_permissions_blocks_privilege_escalation_keys_400",
+              "test_update_user_permissions_denies_unauthorized_and_hierarchy_and_scope_403",
+              "test_update_user_permissions_empty_sucursales_warehouses_and_sql_rollback",
+              "test_update_user_permissions_rejects_unknown_keys_and_invalid_types_400",
+              "test_update_user_permissions_returns_404_when_user_missing_or_inactive",
+              "test_update_user_permissions_valid_save_commits_servers_sucursales_and_warehouses",
+              "test_usuarios_candidate_jsx_parses_and_rejects_orphan_table_cell",
+              "test_usuarios_js_distinguishes_catalog_states_and_allows_retry",
+              "test_usuarios_js_handles_http_errors_and_traceability_on_save",
+              "test_usuarios_js_integrated_create_reactivate_modal_and_g1_readiness_handling",
+              "test_usuarios_js_removes_dead_proveedores_mount_and_lazy_loads_secondary_tabs",
+              "test_usuarios_js_removes_fail_open_empty_means_all_labels_and_separates_warehouses",
+              "test_usuarios_js_supports_four_independent_views_and_bulk_selection",
+              "test_usuarios_role_permission_tree_batch_and_diff",
+              "test_usuarios_unverified_selected_catalogs_fail_closed_for_missing_unknown_and_idle_states"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "bc3d57ff9d393b775200b2d6523d9aaf6fc136a0c21e640f035b70f087bbb97e",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "rbac-permission-tree",
+              "roleformdata.permisos"
+            ],
+            "path": "frontend/src/pages/Usuarios.js",
+            "rbac_contracts": [
+              "Sistema_RBAC"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "bc3d57ff9d393b775200b2d6523d9aaf6fc136a0c21e640f035b70f087bbb97e",
+            "size_bytes": 166286,
+            "symbols": [],
+            "tables_referenced": [
+              "Usuario_EmpresasAsignacion"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.worker_ingress",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "22777a1b258be46844090d09f208a36316a8f438b35302ae7087e23f9c6d60c1",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "__future__",
+              "dataclasses",
+              "hashlib",
+              "modules.agent_harness.sql_lab_metadata_policy",
+              "modules.qa_stress.isolated_load_executor",
+              "modules.worker_console",
+              "pathlib",
+              "re",
+              "subprocess",
+              "tools.mirror_sync",
+              "tools.mirror_sync.readonly_audit_profiles",
+              "tools.mirror_sync.worker_requester_rbac",
+              "typing"
+            ],
+            "integrations": [
+              "sap",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "conexiones_comunicaciones",
+              "test_integrations_center_gate5b.py"
+            ],
+            "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+            "rbac_contracts": [
+              "Usuario_Roles"
+            ],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler",
+              "scheduler_manager"
+            ],
+            "sha256": "22777a1b258be46844090d09f208a36316a8f438b35302ae7087e23f9c6d60c1",
+            "size_bytes": 245720,
+            "symbols": [
+              "PytestCertificationSuite",
+              "SemanticCapability",
+              "SemanticCapabilityError",
+              "SqlLabMetadataProfile",
+              "SqlReadonlyProfile",
+              "_autonomous_engineering_self_diagnose_builder",
+              "_capability_contract_details",
+              "_coa_gate6f_status_seed_builder",
+              "_cross_domain_handoff_register_submitter",
+              "_dev_apply_virtual_change",
+              "_dev_context_owned_paths",
+              "_dev_read_git_head_blob",
+              "_dev_validate_path",
+              "_development_mutation_bounded_builder",
+              "_g3_constraints",
+              "_g3_context",
+              "_g3_repository_builder",
+              "_g3_result_builder",
+              "_g3_scheduling",
+              "_gate_authorization_lifecycle_submitter",
+              "_handoff_supersede_submitter",
+              "_ia_p1b_scope",
+              "_maintenance_history_readonly_builder",
+              "_prepared_change_lifecycle_submitter",
+              "_qa_stress_isolated_load_builder",
+              "_read_only_canary_builder",
+              "_repository_contract_audit_builder",
+              "_sec_rbac_gate1b_sql_builder",
+              "_sql_connections_bootstrap_readonly_builder",
+              "_sql_lab_metadata_profile_audit_builder",
+              "_sql_migration_development_builder",
+              "_sql_readonly_profile_audit_builder",
+              "_validate_lab_metadata_only_query",
+              "_validate_pytest_suite_path",
+              "_validate_readonly_sql_query",
+              "_worker_incident_provenance_readonly_submitter",
+              "_worker_pytest_certification_readonly_builder",
+              "_worker_repair_bounded_submitter",
+              "_worker_result_detail_builder",
+              "capability_catalog",
+              "pytest_certification_suites",
+              "register_capability",
+              "register_pytest_certification_suite",
+              "register_sql_lab_metadata_profile",
+              "register_sql_readonly_profile",
+              "registered_capabilities",
+              "resolve_capability",
+              "sql_lab_metadata_profiles",
+              "sql_readonly_profiles"
+            ],
+            "tables_referenced": [
+              "Alertas_Sistema",
+              "Comercial_KPIs_Diarios_v2",
+              "Comercial_Metricas_Canonicas",
+              "Comercial_Metricas_Sinonimos",
+              "Comercial_Ventas_Dia_Abiertas_v2",
+              "Fiscal_DocumentosEmitidos",
+              "Fiscal_DocumentosEmitidosEstatus",
+              "RH_WhatsApp_OTP_Challenges",
+              "Scheduler_DistributedLocks",
+              "Servidores_Conexiones",
+              "Sesiones",
+              "Sistema_Modulos",
+              "Sistema_ModulosMenus",
+              "Sys_Worker_Capabilities",
+              "Sys_Worker_Incidents",
+              "Sys_Worker_Jobs",
+              "Unidades_Negocio",
+              "Usuario_Acciones",
+              "Usuario_Catalogo",
+              "Usuario_Modulos",
+              "Usuario_PermisosRolModulo",
+              "Usuario_Roles",
+              "Usuario_RolesAsignacion",
+              "vw_Comercial_KPIs_Diarios_v2_Runtime"
+            ]
+          }
+        ],
+        "head_sha": "c57bd360e5918a2efb7fabd04d4086fd8be085c7",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 3,
+          "scanned_files": 3,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-17T00:44:31Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
