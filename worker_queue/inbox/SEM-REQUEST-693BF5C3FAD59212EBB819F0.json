@@ -1,0 +1,40 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "source_result": {
+          "branch": "worker/results",
+          "job_id": "SEM-REQUEST-6A67646F12E1D4C648842068",
+          "path": "worker_queue/results/SEM-REQUEST-6A67646F12E1D4C648842068.json"
+        }
+      },
+      "type": "worker_result_semantic_extract"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-693BF5C3FAD59212EBB819F0",
+  "mode": "READ_ONLY",
+  "objective": "Extraer evidencia semántica del resultado terminal bloqueado de pytest existente SEM-REQUEST-6A67646F12E1D4C648842068. Delimitar contrato del fallo 1/34 test_tablero_fallback_sin_cifras_hardcodeadas: distinguir prueba desactualizada de regresión sin inventar evidencia. Proponer criterios de aceptación y reparación acotada; no ejecutar pruebas ni modificar código ni producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_MARGENES_RBAC",
+    "conflict_domains": [
+      "FIN_MARGENES_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
