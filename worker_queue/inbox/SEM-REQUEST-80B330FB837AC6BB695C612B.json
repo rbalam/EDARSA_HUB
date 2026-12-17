@@ -1,0 +1,55 @@
+{
+  "actions": [
+    {
+      "anchor": "\"backend/tests/test_api_connections_security_sql_first_p0.py\",",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "\n            \"backend/tests/test_integrations_center_gate5b.py\",",
+      "source_sha256": "459ab9dcd15999badf7f926b9ef505fc73c9ffdc853b196e8e3928a177990896",
+      "type": "insert_after"
+    }
+  ],
+  "authorization_ref": "GO-CYC-V12-M7A-GATE5B-R3-890DFD2C",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_integrations_center_gate5b.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-80B330FB837AC6BB695C612B",
+  "mode": "MUTATION",
+  "objective": "M7A R3 incorporar solo Gate5B en la suite HERMETIC_READONLY de CONEXIONES_COMUNICACIONES sobre versión alineada de Desarrollo. Conservar las tres entradas y demás dominios. Sin SQL real, red, cambios de AGY ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_INGRESS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_INGRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
