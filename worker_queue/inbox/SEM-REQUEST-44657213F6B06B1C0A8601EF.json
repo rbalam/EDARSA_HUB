@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "include_handoff_triage": true
+      },
+      "type": "autonomous_engineering_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-44657213F6B06B1C0A8601EF",
+  "mode": "READ_ONLY",
+  "objective": "Diagnosticar exclusivamente la divergencia actual HEAD local 366e2f205523ad0c4c5065cee157c1db2bdd0835 versus remoto Edarsahub_Desarrollo 38f23d8c65d5b2c41cc8a60fdff01e98a8de0da2, con catalogo y generacion alineados. Recomendar recuperación canónica sin tocar worktrees, no publicar, sin reparar ni modificar Produccion. Reusar historial certificado y detectar trabajo concurrente.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_RUNTIME_CONVERGENCE",
+    "conflict_domains": [
+      "WORKER_RUNTIME_CONVERGENCE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
