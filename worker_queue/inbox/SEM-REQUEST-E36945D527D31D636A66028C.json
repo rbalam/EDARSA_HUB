@@ -1,0 +1,71 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 35,
+        "paths": [
+          "backend/modules/integrations_center/routes.py",
+          "backend/modules/integrations_center/service.py",
+          "backend/modules/integrations_center/communications_routes.py",
+          "backend/tests/test_integrations_center_gate5b.py",
+          "backend/tests/test_integrations_center_communications_gate5d.py",
+          "backend/tests/test_servidores_menu_rbac_contract.py",
+          "frontend/src/pages/Servidores.js",
+          "frontend/src/pages/servidoresUtils.js",
+          "frontend/src/pages/Servidores.test.jsx",
+          "frontend/src/services/",
+          "frontend/src/components/servidores/"
+        ],
+        "search_terms": [
+          "integrations-center",
+          "communications",
+          "notificaciones_ver",
+          "notificaciones_editar",
+          "notificaciones_crear",
+          "servidores_ver",
+          "servidores_editar",
+          "getcommunications",
+          "loadcommunications",
+          "fetchcommunications",
+          "communicationstabs",
+          "communicationstab",
+          "queue-status",
+          "queue_status",
+          "list_configs",
+          "_safe_doc",
+          "_reject_secret_fields",
+          "get_communications_summary",
+          "communications_summary",
+          "communicationssummary"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-E36945D527D31D636A66028C",
+  "mode": "READ_ONLY",
+  "objective": "M12. Aislar el enlace real entre la fachada de comunicaciones, permisos de lectura y edición, consumidor de Servidores y cobertura de permisos diferenciados. Buscar referencias de ruta segmentada y nombres de consumidores frente a los tests existentes. Complementa M11 sin repetir la matriz de protocolos. Solo lectura sin credenciales, SQL ni LIVE.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
