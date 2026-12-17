@@ -1,0 +1,72 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "frontend/src/pages/Servidores.js",
+          "frontend/src/pages/servidoresUtils.js",
+          "frontend/src/pages/Servidores.test.jsx",
+          "backend/modules/api_connections/repository.py",
+          "backend/modules/api_connections/routes.py",
+          "backend/modules/integrations_runtime/toast_auth.py",
+          "backend/modules/integrations_runtime/toast_robot/",
+          "backend/tests/test_api_connections_alta_universal_p0.py",
+          "backend/tests/test_api_connections_security_sql_first_p0.py",
+          "backend/tests/test_servers_crud_explicit_rbac_contract.py",
+          "backend/tests/test_toast_universal_robot.py",
+          "backend/tests/test_integrations_center_gate5b.py"
+        ],
+        "search_terms": [
+          "resetForm",
+          "resetApiForm",
+          "setApiForm",
+          "setFormData",
+          "password_changed",
+          "has_password",
+          "has_api_key",
+          "api_key_configured",
+          "keep_existing",
+          "preserve_secret",
+          "credential_version",
+          "secret_version",
+          "credential_ref",
+          "service_principal",
+          "host_key",
+          "known_hosts",
+          "stale",
+          "sin_prueba",
+          "sync_failed",
+          "last_successful_sync"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-54A31195589E4B459A55293D",
+  "mode": "READ_ONLY",
+  "objective": "M8–M10 revisión diferencial de edición, intercambio de tipo y desacoplamiento de credenciales. Localizar indicadores de pruebas para limpieza al cambiar entre SQL y API, conservación o reemplazo de claves en edición y cobertura de pruebas de caducidad y aislamiento por conexión en la versión integrada. Verificar referencias de identidad de servicio y versión de credencial sin valores. Reutilizar M6 y FC6C6882, sin reiterar auditorías de protocolos. Solo repository_contract_audit actions=[] production_allowed=false, sin SQL, secretos, conexiones ni cambios.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
