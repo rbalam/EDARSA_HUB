@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 70,
+        "paths": [
+          "tools/mirror_sync/worker_cross_domain_handoff.py",
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/modules/worker_ingress/service.py"
+        ],
+        "search_terms": [
+          "ASSIGN_COMPATIBLE_CAPABILITY",
+          "HANDOFF_SUCCESSOR_ID_FIELDS_INVALID",
+          "IDEMPOTENCY_CONFLICT",
+          "requested_capability",
+          "auto_dispatch",
+          "executor_status"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-EE534B1E007E2D984B57B990",
+  "mode": "READ_ONLY",
+  "objective": "Auditar exclusivamente el contrato canónico de asignación de ejecutor para handoff previamente publicado HO-CAVASCORPORATI-WORKERCONTROLP-0545EBB83F7442E2, identificar por qué permanece ASSIGN_COMPATIBLE_CAPABILITY y cómo activar un trabajo de preparación de macrolotes B/C sin crear handoff duplicado ni idempotency conflict, frente a los errores HANDOFF_SUCCESSOR_ID_FIELDS_INVALID e IDEMPOTENCY_CONFLICT. Entregar mecanismos compatibles, requisitos y reparación gobernada con cero mutaciones.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
