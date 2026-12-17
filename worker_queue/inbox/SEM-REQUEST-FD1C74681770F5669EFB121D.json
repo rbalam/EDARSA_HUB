@@ -1,0 +1,40 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "source_result": {
+          "branch": "worker/results",
+          "job_id": "BOS-TOAST-GATE8-ADAPTER-CODE-AUDIT-R2-20261029",
+          "path": "worker_queue/results/BOS-TOAST-GATE8-ADAPTER-CODE-AUDIT-R2-20261029.json"
+        }
+      },
+      "type": "worker_result_semantic_extract"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-FD1C74681770F5669EFB121D",
+  "mode": "READ_ONLY",
+  "objective": "Extraer evidencia terminal sanitizada para reconciliar pendientes de TOAST y Servidores BOS, sin repetir auditorías ni acceder a Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "TOAST",
+    "conflict_domains": [
+      "TOAST"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
