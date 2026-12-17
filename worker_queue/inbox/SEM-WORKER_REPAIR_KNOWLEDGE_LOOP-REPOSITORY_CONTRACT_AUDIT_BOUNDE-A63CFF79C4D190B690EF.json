@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "tools/mirror_sync/",
+          "backend/modules/worker_mcp/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "certified_successor_observed",
+          "_superseded_linkage",
+          "_terminal_repair_certified",
+          "worker_incident_provenance_readonly",
+          "maintenance_history_evidence",
+          "reuse_certified_incident_fingerprints",
+          "pending_sample"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-WORKER_REPAIR_KNOWLEDGE_LOOP-REPOSITORY_CONTRACT_AUDIT_BOUNDE-A63CFF79C4D190B690EF",
+  "mode": "READ_ONLY",
+  "objective": "Localizar el contrato exacto de proyección y filtrado de sucesores por incidente entre el recolector, verificador de procedencia y respuesta MCP en el HEAD 10024402. Identificar puntos de extensión y pruebas existentes para el último criterio HO-WORKERREPAIRKN-WORKERCONTROLP-1BECCDA0EAB1640D. Sin consultar registros ni repetir la auditoría histórica.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_REPAIR_KNOWLEDGE_LOOP",
+    "conflict_domains": [
+      "WORKER_REPAIR_KNOWLEDGE_LOOP"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
