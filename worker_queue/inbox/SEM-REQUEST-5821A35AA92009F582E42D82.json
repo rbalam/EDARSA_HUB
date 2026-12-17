@@ -1,0 +1,45 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/core/scheduler/jobs/sync_comercial_endpoints_job.py",
+          "backend/core/scheduler/scheduler_manager.py"
+        ],
+        "search_terms": [
+          "dias_mes",
+          "fecha_operativa",
+          "proyeccion"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-5821A35AA92009F582E42D82",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-COMERCIALANALY-SCHEDULER-E89368932385675D COMERCIAL_ANALYTICS->SCHEDULER] Coordinar con SCHEDULER la corrección del remanente dias_mes = 30 aproximado en sync_comercial_endpoints_job.py líneas 227-232 reportado por AGY; recuperar contrato temporal canónico, preparar plan disjunto con R2, sin mutación ni producción; verificar calendario real y fecha operativa, pruebas de febrero bisiesto y meses 30/31, sin duplicar motor.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SCHEDULER",
+    "conflict_domains": [
+      "SCHEDULER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
