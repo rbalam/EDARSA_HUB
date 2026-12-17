@@ -258,6 +258,29 @@ def test_pillar_b_mcp_connector_incident_family_and_converged_runtime_reconcilia
     assert updated["production_touched"] is False
 
 
+def test_incident_reconciliation_is_sealed_scoped_and_pseudonymous():
+    cap = sem_caps.resolve_capability("SQL_READONLY_PROFILE_AUDIT")
+    req = {"bounded_context": "WORKER_CONSOLE", "mode": "READ_ONLY_SQL",
+           "capability": "SQL_READONLY_PROFILE_AUDIT",
+           "constraints": {"profile_code": "WORKER_INCIDENT_RECONCILIATION_V1"}}
+    spec = cap.builder(req)
+    assert spec["actions"] == []
+    check, = spec["checks"]
+    assert check["source"] == "EDARSAHUB"
+    query, = check["queries"]
+    sql = query["sql"]
+    assert sql.startswith("SELECT TOP (200) COUNT_BIG(*) OVER () AS scoped_total")
+    assert sql.count("HASHBYTES('SHA2_256'") == 3
+    assert sql.count("COLLATE Latin1_General_100_BIN2") == 3
+    assert "WHERE ProjectID IN (N'EDARSAHUB',N'EDARSAHUB-BOS')" in sql
+    for label in ("incident", "source_job", "repair_job"):
+        assert "END AS " + label + "_fingerprint" in sql
+    with pytest.raises(sem_caps.SemanticCapabilityError, match="DOMAIN_FORBIDDEN"):
+        cap.builder(dict(req, bounded_context="MARKETING"))
+    with pytest.raises(sem_caps.SemanticCapabilityError, match="CONSTRAINTS_UNSUPPORTED"):
+        cap.builder(dict(req, constraints=dict(req["constraints"], sql="SELECT 1")))
+
+
 def test_pillars_c_and_d_extensible_capabilities_and_reusable_sql_readonly_profiles():
     # Pillar C: New audited hermetic pytest suites registered
     suites = sem_caps.pytest_certification_suites()

@@ -2573,6 +2573,38 @@ register_sql_readonly_profile(
 )
 register_sql_readonly_profile(
     SqlReadonlyProfile(
+        profile_code="WORKER_INCIDENT_RECONCILIATION_V1",
+        description="Huellas de incidentes para cruce con mantenimiento. Rechazar muestras incompletas o ambiguas.",
+        bounded_contexts=("WORKER_CONSOLE",),
+        queries=(
+            {
+                "name": "worker_incident_fingerprints",
+                # Match the maintenance UTF-8 digest only for ASCII job tokens.
+                # NULL marks an absent or unrepresentable key, never a match.
+                "sql": (
+                    "SELECT TOP (200) COUNT_BIG(*) OVER () AS scoped_total, IncidentState, "
+                    "CASE WHEN LEN(CONCAT(IncidentID, N'#')) BETWEEN 2 AND 129 AND IncidentID COLLATE Latin1_General_100_BIN2 "
+                    "NOT LIKE N'%[^A-Za-z0-9._-]%' THEN LOWER(LEFT(CONVERT(char(64), "
+                    "HASHBYTES('SHA2_256', CONVERT(varchar(128), IncidentID)), 2), 20)) END "
+                    "AS incident_fingerprint, "
+                    "CASE WHEN LEN(CONCAT(SourceJobID, N'#')) BETWEEN 2 AND 129 AND SourceJobID COLLATE Latin1_General_100_BIN2 "
+                    "NOT LIKE N'%[^A-Za-z0-9._-]%' THEN LOWER(LEFT(CONVERT(char(64), "
+                    "HASHBYTES('SHA2_256', CONVERT(varchar(128), SourceJobID)), 2), 20)) END "
+                    "AS source_job_fingerprint, "
+                    "CASE WHEN LEN(CONCAT(RepairJobID, N'#')) BETWEEN 2 AND 129 AND RepairJobID COLLATE Latin1_General_100_BIN2 "
+                    "NOT LIKE N'%[^A-Za-z0-9._-]%' THEN LOWER(LEFT(CONVERT(char(64), "
+                    "HASHBYTES('SHA2_256', CONVERT(varchar(128), RepairJobID)), 2), 20)) END "
+                    "AS repair_job_fingerprint "
+                    "FROM dbo.Sys_Worker_Incidents "
+                    "WHERE ProjectID IN (N'EDARSAHUB',N'EDARSAHUB-BOS') "
+                    "ORDER BY IncidentID"
+                ),
+            },
+        ),
+    )
+)
+register_sql_readonly_profile(
+    SqlReadonlyProfile(
         profile_code="WORKER_OPERATIONS_STATE_SUMMARY",
         description="Resumen canonico READ_ONLY de dbo.Sys_Worker_Jobs, Sys_Worker_Incidents y Sys_Worker_Capabilities.",
         bounded_contexts=("WORKER_OPERATIONS", "WORKER_CONSOLE", "WORKER_SELF_HEALING", "CENTRO_CONTROL"),
