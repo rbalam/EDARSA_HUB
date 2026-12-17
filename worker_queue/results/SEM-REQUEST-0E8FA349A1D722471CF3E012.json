@@ -1,0 +1,450 @@
+{
+  "base_sha": "5ff4c14ad624b3f5469ab3953c7056915acabac4",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-17T07:42:16Z",
+  "execution_base_sha": "5ff4c14ad624b3f5469ab3953c7056915acabac4",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-0E8FA349A1D722471CF3E012",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-17T07:42:51Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.worker_ingress",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "43c77ec42be9aa6c895b84cbacdb0ced564ff1d336a5478090bed28747096519",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "__future__",
+              "dataclasses",
+              "hashlib",
+              "modules.agent_harness.sql_lab_metadata_policy",
+              "modules.qa_stress.isolated_load_executor",
+              "modules.worker_console",
+              "pathlib",
+              "re",
+              "subprocess",
+              "tools.mirror_sync",
+              "tools.mirror_sync.readonly_audit_profiles",
+              "tools.mirror_sync.worker_requester_rbac",
+              "typing"
+            ],
+            "integrations": [
+              "sap",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "fin_margenes",
+              "fin_margenes_rbac",
+              "fixed_suites",
+              "test_comercial_pricing_guardrails",
+              "test_costos_margenes_gate1_security_export_prices",
+              "test_costos_margenes_gate2_cloudflare_perf_ux",
+              "test_costos_margenes_gate3b_alertas_impacto_k",
+              "test_costos_margenes_listado_margen_atomico",
+              "test_costos_margenes_p0_stale_sync_macrolote_b",
+              "test_costos_margenes_resumen_canonico",
+              "test_scheduler_sync_recetas_p0_macrolote_c1",
+              "worker_pytest_certification_readonly"
+            ],
+            "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+            "rbac_contracts": [
+              "Usuario_Roles"
+            ],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler",
+              "scheduler_manager"
+            ],
+            "sha256": "43c77ec42be9aa6c895b84cbacdb0ced564ff1d336a5478090bed28747096519",
+            "size_bytes": 250950,
+            "symbols": [
+              "PytestCertificationSuite",
+              "SemanticCapability",
+              "SemanticCapabilityError",
+              "SqlLabMetadataProfile",
+              "SqlReadonlyProfile",
+              "_autonomous_engineering_self_diagnose_builder",
+              "_capability_contract_details",
+              "_coa_gate6f_status_seed_builder",
+              "_cross_domain_handoff_register_submitter",
+              "_dev_apply_virtual_change",
+              "_dev_context_owned_paths",
+              "_dev_read_git_head_blob",
+              "_dev_validate_path",
+              "_development_mutation_bounded_builder",
+              "_g3_constraints",
+              "_g3_context",
+              "_g3_repository_builder",
+              "_g3_result_builder",
+              "_g3_scheduling",
+              "_gate_authorization_lifecycle_submitter",
+              "_handoff_supersede_submitter",
+              "_ia_p1b_scope",
+              "_maintenance_history_readonly_builder",
+              "_prepared_change_lifecycle_submitter",
+              "_qa_stress_isolated_load_builder",
+              "_read_only_canary_builder",
+              "_repository_contract_audit_builder",
+              "_sec_rbac_gate1b_sql_builder",
+              "_sql_connections_bootstrap_readonly_builder",
+              "_sql_lab_metadata_profile_audit_builder",
+              "_sql_migration_development_builder",
+              "_sql_readonly_profile_audit_builder",
+              "_validate_lab_metadata_only_query",
+              "_validate_pytest_suite_path",
+              "_validate_readonly_sql_query",
+              "_worker_incident_provenance_readonly_submitter",
+              "_worker_pytest_certification_readonly_builder",
+              "_worker_repair_bounded_submitter",
+              "_worker_result_detail_builder",
+              "capability_catalog",
+              "pytest_certification_suites",
+              "register_capability",
+              "register_pytest_certification_suite",
+              "register_sql_lab_metadata_profile",
+              "register_sql_readonly_profile",
+              "registered_capabilities",
+              "resolve_capability",
+              "sql_lab_metadata_profiles",
+              "sql_readonly_profiles"
+            ],
+            "tables_referenced": [
+              "Alertas_Sistema",
+              "Comercial_KPIs_Diarios_v2",
+              "Comercial_Metricas_Canonicas",
+              "Comercial_Metricas_Sinonimos",
+              "Comercial_Ventas_Dia_Abiertas_v2",
+              "Fiscal_DocumentosEmitidos",
+              "Fiscal_DocumentosEmitidosEstatus",
+              "RH_WhatsApp_OTP_Challenges",
+              "Scheduler_DistributedLocks",
+              "Servidores_Conexiones",
+              "Sesiones",
+              "Sistema_Modulos",
+              "Sistema_ModulosMenus",
+              "Sys_Worker_Capabilities",
+              "Sys_Worker_Incidents",
+              "Sys_Worker_Jobs",
+              "Unidades_Negocio",
+              "Usuario_Acciones",
+              "Usuario_Catalogo",
+              "Usuario_Modulos",
+              "Usuario_PermisosRolModulo",
+              "Usuario_Roles",
+              "Usuario_RolesAsignacion",
+              "vw_Comercial_KPIs_Diarios_v2_Runtime"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "05b29a6b5925c85dea862a24b6b508d012cfb35375f7c8ce4ce7382620cc5aa2",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "test_comercial_pricing_guardrails"
+            ],
+            "path": "backend/tests/test_comercial_pricing_guardrails.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "05b29a6b5925c85dea862a24b6b508d012cfb35375f7c8ce4ce7382620cc5aa2",
+            "size_bytes": 4377,
+            "symbols": [
+              "_source",
+              "test_comercial_ui_no_pinta_ticket_como_pax_promedio",
+              "test_costos_margenes_configuracion_personal_ui_selector_unidad_y_errores_seguros",
+              "test_costos_margenes_configuracion_personal_ui_usa_contratos_canonicos",
+              "test_costos_margenes_ui_uses_effective_margin_and_has_no_fixed_margin_thresholds",
+              "test_dashboard_ejecutivo_ui_usa_consumo_pax_y_ventas_totales",
+              "test_precios_sugeridos_routes_exigen_usuario_y_permiso_rbac",
+              "test_precios_sugeridos_service_parametriza_inputs_y_no_regresa_bug_orden"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "a6821838544dc2fdcb491cd90a02936a9906fc0a2cc29eec5e3e7c2cbf9820aa",
+            "helpers": [],
+            "imports": [
+              "csv",
+              "decimal",
+              "fastapi",
+              "io",
+              "modules.comercial",
+              "modules.costos_margenes",
+              "modules.costos_margenes.schemas_precios",
+              "pytest",
+              "types"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "test_costos_margenes_gate1_security_export_prices"
+            ],
+            "path": "backend/tests/test_costos_margenes_gate1_security_export_prices.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a6821838544dc2fdcb491cd90a02936a9906fc0a2cc29eec5e3e7c2cbf9820aa",
+            "size_bytes": 14173,
+            "symbols": [
+              "FakeConn",
+              "FakeCursor",
+              "__init__",
+              "close",
+              "commit",
+              "cursor",
+              "execute",
+              "fake_get_productos",
+              "fake_scope",
+              "fake_verify",
+              "fetchone",
+              "ok_assert",
+              "ok_scope",
+              "rollback",
+              "sin_alcance",
+              "test_bloquea_autoaprobacion_autoaplicacion_y_cancelacion_ajena_o_aprobada",
+              "test_exportar_csv_permiso_exportar_formula_injection_12_columnas_y_filtros",
+              "test_reglas_margen_sql_alias_casing_lowercase_en_listar_obtener_y_umbrales",
+              "test_rule_is_in_scope_bloquea_idor_en_servidor_mpro_compartido",
+              "test_simulacion_no_retorna_500_con_impuesto_o_sin_impuesto_y_usa_decimal",
+              "test_solicitud_sin_unidad_o_empresa_mismatched_bloqueada_fail_closed",
+              "test_transicion_atomica_y_concurrencia_rollback"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "eb7203b21e696c9320942ec1d629d268f7e1060809aed46b9cc0d116d29c704c",
+            "helpers": [],
+            "imports": [
+              "modules.costos_margenes",
+              "pathlib",
+              "pytest",
+              "unittest.mock"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "test_costos_margenes_gate2_cloudflare_perf_ux"
+            ],
+            "path": "backend/tests/test_costos_margenes_gate2_cloudflare_perf_ux.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "eb7203b21e696c9320942ec1d629d268f7e1060809aed46b9cc0d116d29c704c",
+            "size_bytes": 4520,
+            "symbols": [
+              "fake_get_productos",
+              "ok_scope",
+              "test_contrato_de_aislamiento_por_unidad_y_respuestas_obsoletas",
+              "test_cuatro_combinaciones_solo_con_receta_y_agrupar",
+              "test_frontend_costos_margenes_preserva_r5_macrolote_b_y_aplica_gate2",
+              "test_routes_usa_run_in_threadpool_y_acepta_page_size_hasta_500",
+              "test_sql_optimizado_sin_correladas_ni_option_recompile_innecesario"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "2cba57b657944f2e30a7e2702bc70bdb8f604179d01472ad667e3d6d7aba8eb3",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "test_costos_margenes_listado_margen_atomico"
+            ],
+            "path": "backend/tests/test_costos_margenes_listado_margen_atomico.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "2cba57b657944f2e30a7e2702bc70bdb8f604179d01472ad667e3d6d7aba8eb3",
+            "size_bytes": 2757,
+            "symbols": [
+              "_fn",
+              "test_contexto_clasificacion",
+              "test_schema_atomico",
+              "test_umbral_20_fuera_del_listado",
+              "test_umbral_fuera_repository_listado",
+              "test_usuario_canonico_en_listado"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "67012a056bcfb004ecefbbb771a91d097969cf514860462eb11b03a924590242",
+            "helpers": [],
+            "imports": [
+              "datetime",
+              "decimal",
+              "modules.costos_margenes",
+              "pathlib",
+              "unittest.mock"
+            ],
+            "integrations": [
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "test_costos_margenes_p0_stale_sync_macrolote_b"
+            ],
+            "path": "backend/tests/test_costos_margenes_p0_stale_sync_macrolote_b.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "67012a056bcfb004ecefbbb771a91d097969cf514860462eb11b03a924590242",
+            "size_bytes": 9138,
+            "symbols": [
+              "fake_exec",
+              "fake_exec_params",
+              "test_get_receta_producto_corrige_cantidad_y_filtra_activo",
+              "test_get_sync_status_marca_stale_cuando_recetas_vencidas",
+              "test_parse_iso_y_freshness_no_oculta_datos_vencidos",
+              "test_reglas_negocio_brotes_40gr_y_a100276_no_modificado",
+              "test_routes_y_frontend_mantienen_contrato_frescura_y_rbac",
+              "test_valuacion_decimal_a030002_conserva_snapshot_y_usa_insumo_vigente"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "d036083382d0303894191178e87cee1b9fccd05c4d8b1bc2e478bb77d282d474",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "pathlib"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "test_costos_margenes_resumen_canonico"
+            ],
+            "path": "backend/tests/test_costos_margenes_resumen_canonico.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "d036083382d0303894191178e87cee1b9fccd05c4d8b1bc2e478bb77d282d474",
+            "size_bytes": 1937,
+            "symbols": [
+              "_summary_source",
+              "test_summary_cost_is_active_recipe_sum",
+              "test_summary_margin_uses_price_without_tax",
+              "test_summary_nonpositive_base_is_not_margin_calculable",
+              "test_summary_only_active_products",
+              "test_summary_recipe_is_active_detail",
+              "test_summary_uses_same_mpro_commercial_filters"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "3ccfcdab5842e21602f28e559d624639c258a8838e25ec250ac183bf2d5b62e5",
+            "helpers": [],
+            "imports": [
+              "core.scheduler.config",
+              "pathlib",
+              "pytest",
+              "tools"
+            ],
+            "integrations": [
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "test_scheduler_sync_recetas_p0_macrolote_c1"
+            ],
+            "path": "backend/tests/test_scheduler_sync_recetas_p0_macrolote_c1.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler",
+              "scheduler_manager"
+            ],
+            "sha256": "3ccfcdab5842e21602f28e559d624639c258a8838e25ec250ac183bf2d5b62e5",
+            "size_bytes": 2483,
+            "symbols": [
+              "test_github_owner_bloquea_produccion_y_usa_lock_canonico",
+              "test_scheduler_config_jobs_independientes_configurables",
+              "test_scheduler_manager_reutiliza_lock_heartbeat_y_job_logger",
+              "test_workflow_github_actions_tiene_concurrencia_y_no_solapa"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "b557c3c18ecc6d5f5812c00a28b7bbce394e76da12a18a8172e5d822fa4b7b16",
+            "helpers": [],
+            "imports": [
+              "decimal",
+              "modules.costos_margenes.alertas_rentabilidad_service",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "test_costos_margenes_gate3b_alertas_impacto_k"
+            ],
+            "path": "backend/tests/test_costos_margenes_gate3b_alertas_impacto_k.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "b557c3c18ecc6d5f5812c00a28b7bbce394e76da12a18a8172e5d822fa4b7b16",
+            "size_bytes": 4891,
+            "symbols": [
+              "test_evaluacion_cubre_las_8_alertas_canonicas_sin_inventar_umbrales",
+              "test_macrolote_k_distingue_historico_vs_futuro_prioriza_por_perdida_y_calcula_precio_sugerido"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "5ff4c14ad624b3f5469ab3953c7056915acabac4",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 9,
+          "scanned_files": 9,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-17T07:42:16Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
