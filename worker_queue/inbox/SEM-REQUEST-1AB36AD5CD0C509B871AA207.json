@@ -1,0 +1,82 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "<div className=\"absolute inset-y-0 right-0 z-[70] flex w-full max-w-md flex-col border-l border-slate-700 bg-slate-950 shadow-2xl\">",
+      "path": "frontend/src/components/ia/IAContextual.jsx",
+      "replacement": "<div className=\"absolute inset-y-0 right-0 z-[70] flex w-full max-w-md flex-col border-l border-slate-700 bg-slate-950 shadow-2xl\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Asistente IA contextual\">",
+      "source_sha256": "bca002ea7482153210d6b598ff642b7df3f4c991b67a868735a27265a1ac8742",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "<button type=\"button\" onClick={onClose} className=\"rounded-lg p-2 text-slate-400 hover:bg-slate-800\">",
+      "path": "frontend/src/components/ia/IAContextual.jsx",
+      "replacement": "<button type=\"button\" aria-label=\"Cerrar asistente contextual\" onClick={onClose} className=\"rounded-lg p-2 text-slate-400 hover:bg-slate-800\">",
+      "source_sha256": "f178fca391116c6dc4912c88b929ec535d019a1712512cfa5d30a51631742d46",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "<div ref={scrollRef} className=\"flex-1 space-y-4 overflow-y-auto p-4\">",
+      "path": "frontend/src/components/ia/IAContextual.jsx",
+      "replacement": "<div ref={scrollRef} className=\"flex-1 space-y-4 overflow-y-auto p-4\" role=\"log\" aria-label=\"Mensajes del asistente contextual\" aria-live=\"polite\" aria-relevant=\"additions\">",
+      "source_sha256": "199db4b47bf48ca17137db097ed0546c3aa82f405bc22636b01f23666bf9faa6",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "<textarea\n              rows={2}",
+      "path": "frontend/src/components/ia/IAContextual.jsx",
+      "replacement": "<textarea\n              aria-label=\"Pregunta al asistente contextual\"\n              rows={2}",
+      "source_sha256": "6e0f818983ab993d79d72c6009b135eb3f2ad8fea8b6ccf673b36f40f1b891d7",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "disabled={!input.trim() || sending}\n              onClick={send}",
+      "path": "frontend/src/components/ia/IAContextual.jsx",
+      "replacement": "disabled={!input.trim() || sending}\n              aria-label=\"Enviar pregunta al asistente contextual\"\n              onClick={send}",
+      "source_sha256": "8abfdd5ffc47e32f99330b2cc3948f9e44ad34a551e730334200f20d3a4c0e3c",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-JARVIS-M8-CONTEXTUAL-A11Y-HEAD4600-GATE-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_ia_assistant_egress_boundary.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-1AB36AD5CD0C509B871AA207",
+  "mode": "MUTATION",
+  "objective": "Preparar macrolote M8 de cinco ajustes de accesibilidad del panel IA contextual: identificar dialogo y botones, registrar historial accesible, etiquetar textarea; no cambiar flujo de datos, Gateway, SQL, RBAC ni Produccion. Atomicidad, SHA y rollback exactos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "IA_ASSISTANT",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "IA_ASSISTANT"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
