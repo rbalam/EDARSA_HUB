@@ -1,0 +1,292 @@
+{
+  "base_sha": "6377fa6fb452a18283a1b18a4d96118862df571c",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-17T04:46:12Z",
+  "execution_base_sha": "6377fa6fb452a18283a1b18a4d96118862df571c",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-CDE83DCC6109D2E52FC20EFA",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-17T04:47:52Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.auth",
+            "connections": [],
+            "file_sha256": "9c8d90bf2036fb74369af122da82b900acd4a66542d67239a9527ff1f4b02485",
+            "helpers": [],
+            "imports": [
+              "asyncio",
+              "core.auth.sql_user_identity",
+              "core.corporate_filters.service",
+              "core.rbac_helper_sql",
+              "core.rbac_sql.service",
+              "core.refresh_tokens",
+              "core.security",
+              "core.unidades_service",
+              "core.user_access_context",
+              "fastapi",
+              "fastapi.concurrency",
+              "logging",
+              "modules.auth",
+              "modules.auth.password_reset",
+              "modules.auth.schemas",
+              "modules.auth.service",
+              "modules.rbac_context_sql.context_service",
+              "os",
+              "pydantic",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "get_my_effective_permissions",
+              "get_my_menu_permissions"
+            ],
+            "path": "backend/modules/auth/routes.py",
+            "rbac_contracts": [
+              "Usuario_Roles",
+              "Usuario_RolesContexto",
+              "get_current_user",
+              "menu-permissions"
+            ],
+            "routes": [
+              "/auth/context",
+              "/auth/empresas",
+              "/auth/forgot-password",
+              "/auth/login",
+              "/auth/logout",
+              "/auth/logout-all",
+              "/auth/me",
+              "/auth/me/access-context",
+              "/auth/me/context",
+              "/auth/me/effective-permissions",
+              "/auth/me/menu-permissions",
+              "/auth/refresh",
+              "/auth/register",
+              "/auth/reset-password",
+              "/roles",
+              "/roles/modulos",
+              "/roles/{role_id}",
+              "/users",
+              "/users/{user_id}",
+              "/users/{user_id}/permissions"
+            ],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "9c8d90bf2036fb74369af122da82b900acd4a66542d67239a9527ff1f4b02485",
+            "size_bytes": 39702,
+            "symbols": [
+              "ForgotPasswordRequest",
+              "ResetPasswordRequest",
+              "_build_effective_permissions_payload",
+              "_build_menu_permissions",
+              "_canonical_session_user_ids",
+              "_extract_request_access_token",
+              "_extract_scope_ids",
+              "_group_permissions_by_module",
+              "_group_sucursales_por_server",
+              "_load_canonical_rbac_sql",
+              "_normalize_permission_codes",
+              "_p5_extract_usuario_id_from_payload",
+              "change_context",
+              "create_role",
+              "create_user_admin",
+              "delete_role",
+              "delete_user",
+              "forgot_password",
+              "get_me",
+              "get_modulos_disponibles",
+              "get_my_access_context",
+              "get_my_context",
+              "get_my_effective_permissions",
+              "get_my_empresas",
+              "get_my_menu_permissions",
+              "get_roles",
+              "get_user_dual",
+              "get_users",
+              "login",
+              "logout",
+              "logout_all_sessions",
+              "refresh_tokens",
+              "register",
+              "reset_password_endpoint",
+              "update_role",
+              "update_user",
+              "update_user_permissions"
+            ],
+            "tables_referenced": [
+              "Sesiones",
+              "Usuario_Catalogo",
+              "Usuario_PermisosRolModulo",
+              "Usuario_Roles",
+              "Usuario_RolesAsignacion",
+              "Usuario_RolesContexto"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "090c483534dfc0190fa6a5068a8c7f2148018d7e802f98a2ca5aa9fc799d2797",
+            "helpers": [],
+            "imports": [
+              "core.agent_capability_policy"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "test_effective_permissions"
+            ],
+            "path": "backend/tests/test_agent_capability_policy.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "090c483534dfc0190fa6a5068a8c7f2148018d7e802f98a2ca5aa9fc799d2797",
+            "size_bytes": 4412,
+            "symbols": [
+              "context",
+              "request",
+              "test_budget_excess_denies",
+              "test_effective_permissions_are_intersection_and_allow_valid_request",
+              "test_external_egress_only_allows_public_data",
+              "test_missing_budget_limit_denies_fail_closed",
+              "test_missing_capability_in_any_authority_layer_denies_fail_closed",
+              "test_procedure_name_does_not_grant_authority",
+              "test_production_and_privilege_expansion_are_forbidden",
+              "test_r4_requires_explicit_approval",
+              "test_scope_must_be_effective_across_all_layers"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "1b5922c8cb20fcc9fcde3e21b49e89025728cf6df3df1f0cb7d401fb833f4fbd",
+            "helpers": [],
+            "imports": [
+              "api.admin_scheduler_resync",
+              "api.configuracion_operativa_unidades",
+              "core.rbac_sql",
+              "core.rbac_sql.service",
+              "fastapi",
+              "fastapi.security",
+              "modules.auth.routes",
+              "modules.corporate_filters.router",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "test_effective_permissions"
+            ],
+            "path": "backend/tests/test_frente1_rbac_superadmin_admin_routes_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "1b5922c8cb20fcc9fcde3e21b49e89025728cf6df3df1f0cb7d401fb833f4fbd",
+            "size_bytes": 4114,
+            "symbols": [
+              "fake_fetch_all",
+              "fake_fetch_one_allow",
+              "fake_fetch_one_explicit_deny",
+              "test_admin_config_operativa_and_corporate_filters_reject_non_admin",
+              "test_auth_roles_modulos_allows_canonical_superadmin_and_rejects_visor",
+              "test_effective_permissions_merges_supremum_for_sql_superadmin",
+              "test_scheduler_resync_retry_route_attached_to_protected_handler",
+              "test_superadmin_supremum_grants_active_admin_permissions_unless_explicitly_denied"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "2485f94207a9c96044205ce3f0698b2c0891d1a72402243f75e56b3c7c5449d8",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "test_menu_permissions"
+            ],
+            "path": "backend/tests/test_servidores_menu_rbac_contract.py",
+            "rbac_contracts": [
+              "menu-permissions"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "2485f94207a9c96044205ce3f0698b2c0891d1a72402243f75e56b3c7c5449d8",
+            "size_bytes": 3358,
+            "symbols": [
+              "test_enterprise_menu_sql_sigue_activo",
+              "test_menu_permissions_mapea_servidores_a_ver",
+              "test_menu_sql_usa_codigo_modulo_como_candidato",
+              "test_no_reemplazar_menu_sql_por_permiso_crud",
+              "test_servidores_evidencia_historica_con_fecha_en_listas_y_tarjetas",
+              "test_servidores_health_historico_sin_pings_automaticos",
+              "test_servidores_no_tiene_item_legacy_por_rol"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "9c0f95a3658c3798fca9917aa73c9d6cd7799e40f1a46b763196cfc750114637",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "test_effective_permissions"
+            ],
+            "path": "backend/tests/test_user_access_context_permisos_rbac_canonico.py",
+            "rbac_contracts": [
+              "Usuario_Roles"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "9c0f95a3658c3798fca9917aa73c9d6cd7799e40f1a46b763196cfc750114637",
+            "size_bytes": 3066,
+            "symbols": [
+              "method_source",
+              "test_context_enumera_permisos_con_usuario_id_sql",
+              "test_context_permisos_fail_closed",
+              "test_context_usa_permisos_rbac_sql",
+              "test_effective_permissions_sin_role_bypass",
+              "test_effective_permissions_usa_fuentes_canonicas",
+              "test_lookup_y_enumerador_comparten_tablas"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "6377fa6fb452a18283a1b18a4d96118862df571c",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 5,
+          "scanned_files": 903,
+          "skipped_sensitive": 49
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-17T04:46:10Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
