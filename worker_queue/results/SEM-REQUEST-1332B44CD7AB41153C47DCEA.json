@@ -1,0 +1,165 @@
+{
+  "base_sha": "20f45556efa801c39ae114eb9ffb228ae9d06b59",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-17T05:16:18Z",
+  "execution_base_sha": "20f45556efa801c39ae114eb9ffb228ae9d06b59",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-1332B44CD7AB41153C47DCEA",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-17T05:51:45Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "7b0056389bfda56ad3b59676940698e80cb95a72f0e8aeb32b3de4847f56d7fd",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "core.kpis_canonicos.service",
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "dashboard_ejecutivo"
+            ],
+            "path": "backend/tests/test_acumulado_cerrado_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "7b0056389bfda56ad3b59676940698e80cb95a72f0e8aeb32b3de4847f56d7fd",
+            "size_bytes": 2517,
+            "symbols": [
+              "test_comercial_excluye_dia_y_lo_publica_separado",
+              "test_ejecutivo_e_inteligencia_consumen_desglose_canonico",
+              "test_frontend_identifica_acumulado_y_dia_separado",
+              "test_predicado_canonico_soporta_tres_modos",
+              "test_servicio_publica_desglose_unico"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "05b29a6b5925c85dea862a24b6b508d012cfb35375f7c8ce4ce7382620cc5aa2",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "dashboard_ejecutivo"
+            ],
+            "path": "backend/tests/test_comercial_pricing_guardrails.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "05b29a6b5925c85dea862a24b6b508d012cfb35375f7c8ce4ce7382620cc5aa2",
+            "size_bytes": 4377,
+            "symbols": [
+              "_source",
+              "test_comercial_ui_no_pinta_ticket_como_pax_promedio",
+              "test_costos_margenes_configuracion_personal_ui_selector_unidad_y_errores_seguros",
+              "test_costos_margenes_configuracion_personal_ui_usa_contratos_canonicos",
+              "test_costos_margenes_ui_uses_effective_margin_and_has_no_fixed_margin_thresholds",
+              "test_dashboard_ejecutivo_ui_usa_consumo_pax_y_ventas_totales",
+              "test_precios_sugeridos_routes_exigen_usuario_y_permiso_rbac",
+              "test_precios_sugeridos_service_parametriza_inputs_y_no_regresa_bug_orden"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "0c8434d9c02c602b004d927720e78084f3d39803cd38d7cb2f5707d4e543c027",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "dashboard_ejecutivo"
+            ],
+            "path": "backend/tests/test_mpro_closed_transversal_consumers_20261014.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "0c8434d9c02c602b004d927720e78084f3d39803cd38d7cb2f5707d4e543c027",
+            "size_bytes": 1786,
+            "symbols": [
+              "_text",
+              "test_all_mpro_units_share_venta_encabezado_final_authority",
+              "test_closed_sync_persists_shared_final_authority",
+              "test_commercial_and_executive_consume_shared_kpi_service",
+              "test_protected_intraday_job_is_not_part_of_final_closed_change"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "2c7e05b13c6687b75c9e3dcb6ed2b6f93393f2be4023e9a2de5c40e67cd009b8",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "dashboard_ejecutivo"
+            ],
+            "path": "backend/tests/test_propinas_consumidores_canonicos.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "2c7e05b13c6687b75c9e3dcb6ed2b6f93393f2be4023e9a2de5c40e67cd009b8",
+            "size_bytes": 3192,
+            "symbols": [
+              "test_comercial_v2_publica_detalle_completo_de_propinas",
+              "test_comercial_v2_separa_propinas_del_dia_del_acumulado",
+              "test_dashboard_ejecutivo_conserva_propinas_y_dia_separado",
+              "test_raiz_canonica_contiene_propinas_separadas",
+              "test_repository_comercial_v2_lee_propinas_del_dia",
+              "test_tablero_ejecutivo_no_descarta_propinas"
+            ],
+            "tables_referenced": [
+              "vw_Comercial_KPIs_Diarios_v2_Runtime"
+            ]
+          }
+        ],
+        "head_sha": "20f45556efa801c39ae114eb9ffb228ae9d06b59",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 4,
+          "scanned_files": 907,
+          "skipped_sensitive": 49
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-17T05:16:17Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
