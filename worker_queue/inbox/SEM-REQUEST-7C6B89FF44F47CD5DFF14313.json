@@ -1,0 +1,63 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 12,
+        "paths": [
+          "frontend/src/pages/Servidores.js",
+          "frontend/src/pages/servidoresUtils.js",
+          "frontend/src/pages/Servidores.test.jsx"
+        ],
+        "search_terms": [
+          "aria-label",
+          "aria-live",
+          "aria-describedby",
+          "timeZone",
+          "formatDateTime",
+          "operationalTimezone",
+          "conectividad",
+          "sincronizacion",
+          "desconocida",
+          "vencida",
+          "sincronizando",
+          "sync_status",
+          "last_attempt",
+          "last_successful_sync",
+          "last_sync_attempt",
+          "health_status",
+          "connection_id",
+          "parent_id",
+          "getByRole",
+          "getByLabelText"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-7C6B89FF44F47CD5DFF14313",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-CONEXIONESCOMU-FRONTENDUX-96D87845EAAC4B79 CONEXIONES_COMUNICACIONES->FRONTEND_UX] M6 entrega de criterios de diagnóstico visual de /servidores a FRONTEND_UX, complementa HO-CONEXIONESCOMU-FRONTENDUX-91C7C05328AE81FC. Reutilizar SEM-REQUEST-E56762D4CF4BE4AC47796DDA, SEM-REQUEST-D7F2F0538CD6B12E8D1A7FBC y SEM-REQUEST-15E8258EE767D5FF51906D1D. Dos indicadores independientes con texto accesible. Conectividad: sin prueba, desconocida, vigente con éxito, error o evidencia vencida solo si existe regla canónica. No usar activo para inferir salud. Sincronización: sin evidencia, en curso solo con ejecución vigente por conexión, éxito o fallo; distinguir intento vs último éxito y padre vs hijo. UTC a zona operativa, no exponer secretos. Mantener alcance empresa/sucursal y RBAC, reutilizar servidoresUtils y fachada. Coordinar AGY, sin mutación, sin SQL ni LIVE, actions=[], production_allowed=false.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FRONTEND_UX",
+    "conflict_domains": [
+      "FRONTEND_UX"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
