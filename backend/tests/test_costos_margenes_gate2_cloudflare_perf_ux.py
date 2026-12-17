@@ -75,3 +75,19 @@ def test_frontend_costos_margenes_preserva_r5_macrolote_b_y_aplica_gate2():
     # R5 preserved
     assert "TabConfiguracionMargenPersonal" in jsx
     assert "const getMarginStatus = (actual, efectivo)" in jsx
+
+
+def test_contrato_de_aislamiento_por_unidad_y_respuestas_obsoletas():
+    """Contrato estático. La validación de red y renderizado se realiza en Preview."""
+    jsx = (Path(routes.__file__).resolve().parents[3] / "frontend/src/pages/comercial/CostosMargenes.jsx").read_text(encoding="utf-8")
+    wrapper = jsx.split("const TabProductos =", 1)[1].split("const ProductosPorUnidad =", 1)[0]
+    assert "<ProductosPorUnidad" in wrapper and "key={unidadNegocio}" in wrapper
+    assert "setSoloConReceta" in wrapper and "setVistaAgrupada" in wrapper
+    body = jsx.split("const ProductosPorUnidad =", 1)[1].split("const handleSearch", 1)[0]
+    for ref in ("familiasAbortRef.current", "subfamiliasAbortRef.current",
+                "resumenAbortRef.current", "syncAbortRef.current",
+                "gruposAbortRef.current[famName]", "productosAbortRef.current"):
+        assert f"if (controller.signal.aborted || {ref} !== controller) return;" in body
+    listado = body.split("const loadProductos =", 1)[1]
+    assert listado.index("setProductos([])") < listado.index("await api.get")
+    assert listado.index("productosAbortRef.current !== controller") < listado.index("setProductos(res.data")

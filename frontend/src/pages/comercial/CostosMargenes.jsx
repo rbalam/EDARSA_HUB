@@ -1647,6 +1647,29 @@ function AlertasRentabilidad({ unidad, soloConReceta }) {
 }
 
 const TabProductos = ({ onSimularPrecio }) => {
+  const { selected: corpSelected } = useCorporateFilters();
+  const unidadNegocio = corpSelected?.unidades_negocio || '';
+  const [soloConReceta, setSoloConReceta] = useState(true);
+  const [vistaAgrupada, setVistaAgrupada] = useState(true);
+
+  // La unidad delimita todos los datos, modales y permisos de la tabla.
+  return (
+    <ProductosPorUnidad
+      key={unidadNegocio}
+      unidadNegocio={unidadNegocio}
+      onSimularPrecio={onSimularPrecio}
+      soloConReceta={soloConReceta}
+      setSoloConReceta={setSoloConReceta}
+      vistaAgrupada={vistaAgrupada}
+      setVistaAgrupada={setVistaAgrupada}
+    />
+  );
+};
+
+const ProductosPorUnidad = ({
+  unidadNegocio, onSimularPrecio, soloConReceta, setSoloConReceta,
+  vistaAgrupada, setVistaAgrupada
+}) => {
   const [resumen, setResumen] = useState(null);
   const [resumenError, setResumenError] = useState(null);
   const [productos, setProductos] = useState([]);
@@ -1659,14 +1682,9 @@ const TabProductos = ({ onSimularPrecio }) => {
   const [totalProductos, setTotalProductos] = useState(0);
   const [busqueda, setBusqueda] = useState('');
   const [busquedaDebounced, setBusquedaDebounced] = useState('');
-  // CANÓNICO: la unidad seleccionada viene de Corporate Filters (fuente única,
-  // compartida con el resto del ERP), no de un dropdown/estado local duplicado.
-  const { selected: corpSelected } = useCorporateFilters();
-  const unidadNegocio = corpSelected?.unidades_negocio || '';
   const [familia, setFamilia] = useState('');
   const [subfamilia, setSubfamilia] = useState('');
   // Macrolote C: predeterminados ON, desactivables temporalmente (4 combinaciones)
-  const [soloConReceta, setSoloConReceta] = useState(true);
   const [margenBajo, setMargenBajo] = useState(false);
   const [configuracionEfectiva, setConfiguracionEfectiva] = useState(null);
   const [incluirInactivos, setIncluirInactivos] = useState(false); // BUG-COSTOS-001
@@ -1684,7 +1702,6 @@ const TabProductos = ({ onSimularPrecio }) => {
   const [loadingFamilias, setLoadingFamilias] = useState(false);
 
   // Vista agrupada (predeterminada ON, carga perezosa por familia sin bucle exhaustivo)
-  const [vistaAgrupada, setVistaAgrupada] = useState(true);
   const [familiasExpandidas, setFamiliasExpandidas] = useState(new Set());
   const [gruposProductos, setGruposProductos] = useState({});
 
@@ -1754,20 +1771,6 @@ const TabProductos = ({ onSimularPrecio }) => {
       : <ChevronDown className="w-3 h-3 text-blue-600" />;
   };
   
-  // CANÓNICO: la lista y selección de unidades la provee Corporate Filters
-  // (CorporateFiltersProvider). Reaccionamos al cambio limpiando filtros dependientes.
-  useEffect(() => {
-    setPage(1);
-    setFamilia('');
-    setSubfamilia('');
-    setFamiliasExpandidas(new Set());
-    setGruposProductos({});
-    Object.values(gruposAbortRef.current).forEach((ctrl) => ctrl?.abort());
-    gruposAbortRef.current = {};
-    if (!unidadNegocio) {
-      setMargenBajo(false);
-    }
-  }, [unidadNegocio]);
 
   // Limpiar caché de familias expandidas cuando cambien los filtros globales
   useEffect(() => {
@@ -1794,6 +1797,7 @@ const TabProductos = ({ onSimularPrecio }) => {
       const res = await api.get(`/costos-margenes/familias${qs ? `?${qs}` : ''}`, {
         signal: controller.signal,
       });
+      if (controller.signal.aborted || familiasAbortRef.current !== controller) return;
       const list = res.data.familias || [];
       setFamilias(list);
       if (usarAcordeonLazyFamilias) {
@@ -1803,7 +1807,7 @@ const TabProductos = ({ onSimularPrecio }) => {
         setError(null);
       }
     } catch (err) {
-      if (isRequestCanceled(err)) return;
+      if (controller.signal.aborted || familiasAbortRef.current !== controller || isRequestCanceled(err)) return;
       console.error('Error cargando familias:', err);
       if (usarAcordeonLazyFamilias) {
         setError(formatApiError(err, 'No fue posible cargar las familias de productos'));
@@ -1832,9 +1836,12 @@ const TabProductos = ({ onSimularPrecio }) => {
       if (unidadNegocio) params.append('unidad', unidadNegocio);
 
       api.get(`/costos-margenes/subfamilias?${params}`, { signal: controller.signal })
-        .then(res => setSubfamilias(res.data.subfamilias || []))
+        .then(res => {
+          if (controller.signal.aborted || subfamiliasAbortRef.current !== controller) return;
+          setSubfamilias(res.data.subfamilias || []);
+        })
         .catch(err => {
-          if (!isRequestCanceled(err)) {
+          if (!controller.signal.aborted && subfamiliasAbortRef.current === controller && !isRequestCanceled(err)) {
             console.error('Error cargando subfamilias:', err);
           }
         });
@@ -1852,9 +1859,10 @@ const TabProductos = ({ onSimularPrecio }) => {
     try {
       const params = unidadNegocio ? `?unidad=${encodeURIComponent(unidadNegocio)}` : '';
       const res = await api.get(`/costos-margenes/resumen${params}`, { signal: controller.signal });
+      if (controller.signal.aborted || resumenAbortRef.current !== controller) return;
       setResumen(res.data);
     } catch (err) {
-      if (isRequestCanceled(err)) return;
+      if (controller.signal.aborted || resumenAbortRef.current !== controller || isRequestCanceled(err)) return;
       console.error('Error cargando resumen:', err);
       setResumenError(formatApiError(err, 'No fue posible actualizar los indicadores de resumen'));
     }
@@ -1868,9 +1876,10 @@ const TabProductos = ({ onSimularPrecio }) => {
     try {
       const params = unidadNegocio ? `?unidad=${encodeURIComponent(unidadNegocio)}` : '';
       const res = await api.get(`/costos-margenes/sync-status${params}`, { signal: controller.signal });
+      if (controller.signal.aborted || syncAbortRef.current !== controller) return;
       setSyncStatus(res.data);
     } catch (err) {
-      if (isRequestCanceled(err)) return;
+      if (controller.signal.aborted || syncAbortRef.current !== controller || isRequestCanceled(err)) return;
       console.error('Error cargando sync status:', err);
       setSyncError(formatApiError(err, 'No fue posible consultar el estado de sincronización'));
     }
@@ -1913,6 +1922,7 @@ const TabProductos = ({ onSimularPrecio }) => {
     try {
       const params = buildProductosParams(targetPage, pageSizeAgrupado, famName, true);
       const res = await api.get(`/costos-margenes/productos?${params}`, { signal: controller.signal });
+      if (controller.signal.aborted || gruposAbortRef.current[famName] !== controller) return;
       const fetched = res.data.productos || [];
       if (res.data.configuracion_efectiva) {
         setConfiguracionEfectiva(res.data.configuracion_efectiva);
@@ -1932,7 +1942,7 @@ const TabProductos = ({ onSimularPrecio }) => {
         };
       });
     } catch (err) {
-      if (isRequestCanceled(err)) return;
+      if (controller.signal.aborted || gruposAbortRef.current[famName] !== controller || isRequestCanceled(err)) return;
       setGruposProductos(prev => ({
         ...prev,
         [famName]: {
@@ -1953,6 +1963,7 @@ const TabProductos = ({ onSimularPrecio }) => {
 
     const controller = new AbortController();
     productosAbortRef.current = controller;
+    setProductos([]);
     setLoading(true);
     setError(null);
 
@@ -1963,12 +1974,13 @@ const TabProductos = ({ onSimularPrecio }) => {
         signal: controller.signal,
       });
 
+      if (controller.signal.aborted || productosAbortRef.current !== controller) return;
       setProductos(res.data.productos || []);
       setTotalProductos(res.data.total || 0);
       setTotalPages(res.data.total_pages || 1);
       setConfiguracionEfectiva(res.data.configuracion_efectiva || null);
     } catch (err) {
-      if (isRequestCanceled(err)) return;
+      if (controller.signal.aborted || productosAbortRef.current !== controller || isRequestCanceled(err)) return;
       setError(formatApiError(err, 'No fue posible cargar el listado de productos'));
     } finally {
       if (productosAbortRef.current === controller) {
@@ -1985,7 +1997,7 @@ const TabProductos = ({ onSimularPrecio }) => {
   useEffect(() => {
     loadProductos();
   }, [loadProductos]);
-  
+
   const handleSearch = (e) => {
     setBusqueda(e.target.value);
     setPage(1);
