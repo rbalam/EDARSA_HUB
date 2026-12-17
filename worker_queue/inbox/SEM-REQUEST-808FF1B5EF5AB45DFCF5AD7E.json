@@ -1,0 +1,68 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 10,
+        "paths": [
+          "frontend/src/lib/api.js",
+          "frontend/src/lib/api.test.js",
+          "frontend/src/lib/api.test.jsx",
+          "frontend/src/pages/Servidores.js",
+          "frontend/src/pages/servidoresUtils.js",
+          "frontend/src/pages/Servidores.test.jsx",
+          "frontend/src/pages/Layout.js",
+          "frontend/src/pages/Layout.test.jsx"
+        ],
+        "search_terms": [
+          "axios.create",
+          "api.interceptors.request.use",
+          "api.interceptors.response.use",
+          "config.timeout",
+          "config.url",
+          "config.method",
+          "api.defaults",
+          "api.get",
+          "axios.get",
+          "abortcontroller",
+          "timeout",
+          "effective-permissions",
+          "menu-permissions",
+          "econnaborted",
+          "etimedout",
+          "jest.mock",
+          "api.request",
+          "api.test",
+          "signal",
+          "axios.iscancel"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-808FF1B5EF5AB45DFCF5AD7E",
+  "mode": "READ_ONLY",
+  "objective": "Preparar corrección de disponibilidad de permisos tras timeout Preview. Contrastar cliente usado por Servidores y Layout con interceptor de solicitudes, timeout personalizado, cancelación y pruebas específicas del cliente para limitar el cambio a GET de permisos. No incluir datos de sesión.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
