@@ -1,0 +1,54 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 5,
+        "paths": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/modules/worker_ingress/service.py",
+          "tools/mirror_sync/worker_lifecycle_recovery.py"
+        ],
+        "search_terms": [
+          "register_prepared_change_package",
+          "preflight_prepared_change_lifecycle",
+          "unpublished_draft_recovery",
+          "draft_fingerprint",
+          "PREPARED_ACTION",
+          "PREPARED_CHANGE_LIFECYCLE",
+          "PREPARE",
+          "RESERVE",
+          "MUTATION",
+          "request_key",
+          "IDEMPOTENCY_CONFLICT"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-4E6E9879C3A8E05F1559FE61",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-INFRASTRUCTURE-WORKERCONTROLP-89FA2F5F753D8AD0 INFRASTRUCTURE_DIAGNOSTICS->WORKER_CONTROL_PLANE] Resolver exclusivamente contradicción del ingreso PREPARED_CHANGE_LIFECYCLE en dominio INFRASTRUCTURE_DIAGNOSTICS: preflight READ_ONLY PREPARE aprobado, candidato PREP-INFRASTRUCTURE-3EDD744BF00F, submit rechazado VALIDATION_ERROR_422:SEMANTIC_CAPABILITY_MODE_MISMATCH aunque catálogo permite READ_ONLY y MUTATION. Contexto confirma que no existe paquete materializado. Recuperar incidentes y fixes existentes, verificar si ya convergió el contrato, identificar ruta canónica de preparación documental no ejecutable con RBAC/ownership, sin publicar el documento, sin ampliar permisos ni modificar producción. No repetir auditorías INF-01A a INF-04A ni intervenir MPRO, QA o Scheduler.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
