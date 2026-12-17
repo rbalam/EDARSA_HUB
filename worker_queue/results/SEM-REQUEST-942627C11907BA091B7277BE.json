@@ -1,0 +1,195 @@
+{
+  "base_sha": "8b48f82aefaea680bc8cef90c1e541ea4f0493e8",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-17T04:33:38Z",
+  "execution_base_sha": "8b48f82aefaea680bc8cef90c1e541ea4f0493e8",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-942627C11907BA091B7277BE",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-17T04:34:17Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "8ba50b906b0ffecfd9600eae12edef86932263b87cb12cf26ff9988b69257286",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro",
+              "softrestaurant",
+              "vtiger"
+            ],
+            "matched_terms": [
+              "error.response",
+              "error_code",
+              "errorcode",
+              "replication-policy"
+            ],
+            "path": "frontend/src/pages/Servidores.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "8ba50b906b0ffecfd9600eae12edef86932263b87cb12cf26ff9988b69257286",
+            "size_bytes": 285772,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "0a55ff519c813eecd1335dbdf4617597ef01269a701970aa9599bf735b306fc9",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "error_code",
+              "errorcode",
+              "forbidden"
+            ],
+            "path": "frontend/src/pages/servidoresUtils.js",
+            "rbac_contracts": [
+              "Sistema_RBAC"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "0a55ff519c813eecd1335dbdf4617597ef01269a701970aa9599bf735b306fc9",
+            "size_bytes": 26787,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "7f3585e51e76ded4937b7f9c8eefa3822e4f1fe9003b1c74bb1205074eb71f11",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro",
+              "sap",
+              "softrestaurant",
+              "vtiger"
+            ],
+            "matched_terms": [
+              "error_code",
+              "forbidden",
+              "replication-policy"
+            ],
+            "path": "frontend/src/pages/Servidores.test.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "7f3585e51e76ded4937b7f9c8eefa3822e4f1fe9003b1c74bb1205074eb71f11",
+            "size_bytes": 82540,
+            "symbols": [],
+            "tables_referenced": [
+              "Servidores_ConexionEstado"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "5399c7cc94840711d01e58a7a70809a4b19539b98983ad2219550f038644073d",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.auth.sql_user_identity",
+              "core.config.edarsahub_config",
+              "core.db",
+              "core.rbac.middleware",
+              "core.rbac_sql.runtime",
+              "core.secret_manager",
+              "fastapi",
+              "fastapi.routing",
+              "httpx",
+              "inspect",
+              "json",
+              "modules.api_connections",
+              "modules.catalogos",
+              "modules.integrations_runtime",
+              "pathlib",
+              "pytest",
+              "socket",
+              "sys",
+              "types",
+              "typing",
+              "unittest.mock",
+              "urllib.parse"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "check-duplicate",
+              "error_code",
+              "test_cyc_preview_create_http_metadata_without_network"
+            ],
+            "path": "backend/tests/test_api_connections_alta_universal_p0.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "5399c7cc94840711d01e58a7a70809a4b19539b98983ad2219550f038644073d",
+            "size_bytes": 24393,
+            "symbols": [
+              "_build_api_app",
+              "_deny",
+              "boom_401",
+              "boom_sql",
+              "fake_check_dup",
+              "fake_exec_write",
+              "fake_get_sql",
+              "fake_log",
+              "fake_query",
+              "fake_query_params",
+              "fake_resolve",
+              "fake_uuid",
+              "intercept_write",
+              "observe",
+              "offline",
+              "test_api_connections_create_mpro_softrestaurant_softenterprise_and_errors",
+              "test_api_connections_encryption_and_duplicate_check_fail_closed_503",
+              "test_api_connections_health_diagnostics_and_homologation_independent",
+              "test_api_connections_rbac_403_not_found_404_and_ssrf_403",
+              "test_api_connections_routes_preserve_rbac_r2_canonical_permissions",
+              "test_catalogos_sistemas_p0_rbac_parametrized_and_no_homologation",
+              "test_cyc_preview_create_http_metadata_without_network",
+              "wrapped_create"
+            ],
+            "tables_referenced": [
+              "Servidores_Conexiones"
+            ]
+          }
+        ],
+        "head_sha": "8b48f82aefaea680bc8cef90c1e541ea4f0493e8",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 4,
+          "scanned_files": 4,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-17T04:33:37Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
