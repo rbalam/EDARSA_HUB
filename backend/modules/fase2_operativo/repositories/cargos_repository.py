@@ -176,6 +176,12 @@ class CargosEconomicosRepository(SQLBaseRepository):
         top = "TOP 1 " if top_one else ""
         return f"""
             SELECT {top}c.*,
+                (
+                    SELECT TOP 1 hc.UsuarioID
+                    FROM {historial} hc
+                    WHERE hc.CargoID = c.CargoID AND hc.Accion = 'CREAR'
+                    ORDER BY hc.Fecha ASC
+                ) AS CreadorHistorial,
                 a.AutorizadorHistorial, a.FechaAutorizacionHistorial,
                 p.AplicadorHistorial, p.FechaAplicacionHistorial
             FROM {self.table_name} c
@@ -642,14 +648,14 @@ class CargosEconomicosRepository(SQLBaseRepository):
             "_monto_final_sql": row.get("MontoFinal"),
             "monto_responsabilidad": float(row.get("MontoPropuesto") or 0),
             "monto_aplicado": float(row.get("MontoFinal") or 0),
-            "monto_revertido": 0.0,  # Calculado por lógica de negocio
+            "monto_revertido": float(row.get("MontoFinal") or 0) if str(row.get("EstatusCargo") or "").upper() == "REVERTIDO" else 0.0,
             "estatus_cargo": row.get("EstatusCargo"),
             "origen": "RESPONSABILIDAD_ECONOMICA",
             "fecha_propuesta": row.get("FechaPropuesta").isoformat() if row.get("FechaPropuesta") else None,
             "fecha_autorizacion": row["FechaAutorizacionHistorial"].isoformat() if row.get("FechaAutorizacionHistorial") else None,
             "fecha_aplicacion": row["FechaAplicacionHistorial"].isoformat() if row.get("FechaAplicacionHistorial") else None,
             "fecha_reversa": row.get("FechaRechazo").isoformat() if row.get("FechaRechazo") else None,
-            "propuesto_por": None,  # No existe en SQL
+            "propuesto_por": row.get("CreadorHistorial") or "",
             "autorizado_por": row.get("AutorizadorHistorial") or None,
             "aplicado_por": row.get("AplicadorHistorial") or None,
             "revertido_por": row.get("RechazadoPorID"),

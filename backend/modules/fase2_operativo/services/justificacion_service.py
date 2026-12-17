@@ -103,7 +103,12 @@ class JustificacionService:
             None,
         )
 
-        # Calcular acumulado previo para soportar justificaciones parciales sin permitir duplicados ni excesos
+        if diferencia is None:
+            raise JustificacionInvalidaError(
+                f"La diferencia indicada no existe en el workflow: {diferencia_id}"
+            )
+
+        # Calcular acumulado previo activo (ignorando RECHAZADA/DEVUELTA/ANULADA tras devolución)
         existe = await self.justificacion_repo.existe_justificacion(workflow_id, diferencia_id)
         previas = []
         if existe and hasattr(self.justificacion_repo, "get_by_workflow"):
@@ -111,7 +116,10 @@ class JustificacionService:
             previas = [
                 j for j in (all_wf_just or [])
                 if str(j.get("diferencia_id") or j.get("detalle_id") or "") == str(diferencia_id)
+                and str(j.get("estado") or "PENDIENTE").upper() not in ("RECHAZADA", "DEVUELTA", "ANULADA")
             ]
+            if not previas:
+                existe = False
 
         dif_orig_qty = float((diferencia or {}).get("diferencia_cantidad") or 0.0)
         dif_orig_val = float(

@@ -329,6 +329,8 @@ class CargosService:
         Transición: PENDIENTE → AUTORIZADO
         """
         cargo = await self._obtener_cargo(cargo_id)
+        if str(usuario_id) in {str(cargo.get("responsable_id") or ""), str(cargo.get("propuesto_por") or "")}:
+            raise PermisoInsuficienteError("Segregación de funciones: el creador o responsable no puede autorizar el cargo.")
         estatus_actual = cargo.get("estatus_cargo", "")
 
         await self._validar_transicion(estatus_actual, EstatusCargo.AUTORIZADO.value)
@@ -835,7 +837,7 @@ class CargosService:
             fecha_autorizacion=cargo.get("fecha_autorizacion"),
             fecha_aplicacion=cargo.get("fecha_aplicacion"),
             fecha_reversa=cargo.get("fecha_reversa"),
-            propuesto_por=cargo.get("propuesto_por", ""),
+            propuesto_por=cargo.get("propuesto_por") or "",
             autorizado_por=cargo.get("autorizado_por"),
             aplicado_por=cargo.get("aplicado_por"),
             revertido_por=cargo.get("revertido_por"),

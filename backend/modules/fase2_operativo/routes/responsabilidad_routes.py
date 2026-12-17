@@ -59,7 +59,7 @@ async def _require_resp_workflow_scope(service, current_user: dict, permission: 
     """Valida alcance de unidad sobre responsabilidad/workflow antes de leer o mutar."""
     target_wf_id = workflow_id
     if not target_wf_id and responsabilidad_id:
-        reg = await service.resp_repo.get_by_id(responsabilidad_id)
+        reg = await service.responsabilidad_repo.get_by_id(responsabilidad_id)
         if not reg:
             raise HTTPException(status_code=403, detail="No tiene alcance para este registro.")
         target_wf_id = reg.get("workflow_id")
@@ -638,10 +638,16 @@ async def listar_pendientes_aprobacion(
         
         res = await service.obtener_pendientes_aprobacion()
         scoped = await _filter_resp_items_by_scope(service, current_user, "RESPONSABILIDAD_VER", res.items)
-        return PendientesAprobacionResponse(total=len(scoped), items=scoped)
-        
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error interno")
+        monto_total_pendiente = round(sum(float(getattr(i, "monto_propuesto_mxn", 0) or 0) for i in scoped), 2)
+        return PendientesAprobacionResponse(
+            total=len(scoped),
+            monto_total_pendiente=monto_total_pendiente,
+            items=scoped,
+        )
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=500, detail="Error interno")
 
 
 @router.get(
@@ -651,19 +657,24 @@ async def listar_pendientes_aprobacion(
     description="Obtiene la lista de responsabilidades actualmente en disputa. Requiere RESPONSABILIDAD_VER."
 )
 async def listar_en_disputa(
-    current_user: dict = Depends(require_permission("RESPONSABILIDAD_VER"))
+    current_user: dict = Depends(require_explicit_permission("RESPONSABILIDAD_VER"))
 ):
     """Lista responsabilidades en disputa."""
     try:
         db = get_db()
         service = ResponsabilidadService(db)
-        
         res = await service.obtener_en_disputa()
         scoped = await _filter_resp_items_by_scope(service, current_user, "RESPONSABILIDAD_VER", res.items)
-        return EnDisputaResponse(total=len(scoped), items=scoped)
-        
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error interno")
+        monto_total_en_disputa = round(sum(float(getattr(i, "monto_propuesto_mxn", 0) or 0) for i in scoped), 2)
+        return EnDisputaResponse(
+            total=len(scoped),
+            monto_total_en_disputa=monto_total_en_disputa,
+            items=scoped,
+        )
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=500, detail="Error interno")
 
 
 @router.get(
@@ -684,7 +695,9 @@ async def obtener_historial(
         await _require_resp_workflow_scope(service, current_user, "RESPONSABILIDAD_VER", responsabilidad_id=responsabilidad_id)
         return await service.obtener_historial(responsabilidad_id)
         
-    except ResponsabilidadNoEncontradaError as e:
-        raise HTTPException(status_code=404, detail="Error interno del servidor")
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error interno")
+    except HTTPException:
+        raise
+    except ResponsabilidadNoEncontradaError:
+        raise HTTPException(status_code=404, detail="Responsabilidad no encontrada")
+    except Exception:
+        raise HTTPException(status_code=500, detail="Error interno")

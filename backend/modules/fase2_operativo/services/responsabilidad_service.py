@@ -252,22 +252,27 @@ class ResponsabilidadService:
         if not workflow:
             raise WorkflowNoEncontradoError(f"Workflow no encontrado: {workflow_id}")
         
-        # 3. Verificar si ya existe cálculo
+        # 3. Verificar si ya existe cálculo (inmutabilidad fuera de CALCULADO)
         calculo_existente = await self.responsabilidad_repo.get_by_workflow(workflow_id)
         if calculo_existente and not forzar_recalculo:
             raise CalculoYaExisteError(f"Ya existe un cálculo para el workflow {workflow_id}")
-        
+        if calculo_existente and forzar_recalculo:
+            if str(calculo_existente.get("estado") or "").upper() != EstadoResponsabilidad.CALCULADO.value:
+                raise CalculoYaExisteError(
+                    f"No se puede recalcular una responsabilidad en estado {calculo_existente.get('estado')}"
+                )
+
         # 4. Obtener diferencias
         diferencias = await self.diferencias_repo.get_by_workflow(workflow_id)
         if not diferencias:
             raise SinDiferenciasError(f"El workflow {workflow_id} no tiene diferencias registradas")
-        
+
         # 5. Ejecutar cálculo
         resultado = self._calcular_impacto(diferencias, config)
-        
-        # 6. Preparar datos para persistir
+
+        # 6. Preparar datos para persistir preservando ResponsabilidadID si recalcula
         now = datetime.now(timezone.utc)
-        registro_id = str(uuid.uuid4())
+        registro_id = str((calculo_existente or {}).get("id") or uuid.uuid4())
         
         datos_registro = {
             "id": registro_id,
@@ -322,7 +327,7 @@ class ResponsabilidadService:
         # 8. Actualizar estado del workflow a EN_REVISION_FINANCIERA
         estado_anterior = workflow.get("estado_workflow", "")
         # Usar el método correcto dependiendo de si es ObjectId o UUID
-        workflow_actualizado = await self.workflow_repo.update(workflow.get("_id", ""), {
+        workflow_actualizado = await self.workflow_repo.update(workflow.get("id") or workflow.get("_id") or workflow_id, {
             "estado_workflow": EstadoWorkflow.EN_REVISION_FINANCIERA.value,
         })
         if not workflow_actualizado:
@@ -367,15 +372,16 @@ class ResponsabilidadService:
         tol_porcentaje = config.tolerancia_porcentaje_diferencia / 100.0  # Convertir a decimal
         
         for dif in diferencias:
-            # Extraer valores de la diferencia
-            cantidad_dif = dif.get("diferencia_cantidad", dif.get("diferencia", 0))
-            # Usar diferencia_costo si diferencia_valor no existe
-            valor_dif = dif.get("diferencia_valor") or dif.get("diferencia_costo", 0.0)
-            cantidad_esperada = dif.get("cantidad_esperada", dif.get("cantidad_sistema", dif.get("inv_teorico_cantidad", 0)))
-            
-            # Si no hay valor, calcular con precio default
+            cantidad_dif = float(dif.get("diferencia_cantidad", dif.get("diferencia", 0)) or 0)
+            raw_val = dif.get("diferencia_valor")
+            if raw_val is None or float(raw_val or 0) == 0.0:
+                raw_val = dif.get("diferencia_costo", 0.0)
+            valor_dif = float(raw_val or 0.0)
+            cantidad_esperada = float(
+                dif.get("cantidad_esperada", dif.get("cantidad_sistema", dif.get("inv_teorico_cantidad", 0))) or 0
+            )
             if valor_dif == 0 and cantidad_dif != 0 and precio_default > 0:
-                valor_dif = abs(cantidad_dif) * precio_default
+                valor_dif = abs(cantidad_dif) * float(precio_default)
             
             # Determinar si está dentro de tolerancia
             dentro_tolerancia = self._esta_dentro_tolerancia(
@@ -777,7 +783,6 @@ class ResponsabilidadService:
                 nuevo_estado_workflow = EstadoWorkflow.CERRADO.value
                 await self._actualizar_workflow_por_uuid(workflow_id, {
                     "estado_workflow": nuevo_estado_workflow,
-                    "cerrado_por_responsabilidad": True
                 })
                 logger.info(f"Workflow {workflow_id} cerrado tras {estado_responsabilidad.value}")
         
