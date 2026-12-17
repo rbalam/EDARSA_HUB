@@ -1,0 +1,59 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 90,
+        "paths": [
+          "backend/modules/api_connections",
+          "frontend/src/pages/Servidores.js",
+          "backend/modules/conexiones",
+          "backend/modules/communications"
+        ],
+        "search_terms": [
+          "delete_api_connection",
+          "deactivate_api_connection",
+          "soft_delete",
+          "deleted_at",
+          "is_deleted",
+          "eliminado",
+          "include_inactive",
+          "desactivar_conexion",
+          "delete_connection",
+          "desactivar",
+          "eliminar_conexion",
+          "handleDeleteApi",
+          "incluir_inactivas",
+          "Activo",
+          "eliminada"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-2B88C25546A4D78C977312A5",
+  "mode": "READ_ONLY",
+  "objective": "Tras éxito de eliminar API en Preview la ficha QA inactiva permanece listada. Comprobar contrato de baja lógica, listado de inactivas y mecanismos canónicos de retiro. Sin secretos ni escrituras.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
