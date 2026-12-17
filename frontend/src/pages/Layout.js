@@ -127,13 +127,27 @@ const Layout = () => {
   const { user, logout } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [enterpriseMenuQuery, setEnterpriseMenuQuery] = useState('');
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+  const [desktopSidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try {
       return localStorage.getItem('edarsahub_sidebar_collapsed') === 'true';
     } catch {
       return false;
     }
   });
+  const [desktopViewport, setDesktopViewport] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches
+  );
+  useEffect(() => {
+    const media = window.matchMedia('(min-width: 1024px)');
+    const update = () => setDesktopViewport(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+  const sidebarCollapsed = desktopViewport && desktopSidebarCollapsed;
+  useEffect(() => {
+    setSidebarOpen(false);
+  }, [location.pathname, desktopViewport]);
   const [expandedMenus, setExpandedMenus] = useState({});
   const [menuPermissions, setMenuPermissions] = useState({});
   const [permissionsLoaded, setPermissionsLoaded] = useState(false);
@@ -683,6 +697,8 @@ const Layout = () => {
           size="icon"
           onClick={() => setSidebarOpen(!sidebarOpen)}
           className="text-white hover:bg-zinc-800"
+          aria-expanded={sidebarOpen}
+          aria-label={sidebarOpen ? "Cerrar menú" : "Abrir menú"}
           data-testid="mobile-menu-toggle"
         >
           {sidebarOpen ? <X /> : <Menu />}
@@ -691,7 +707,7 @@ const Layout = () => {
 
       {/* Sidebar */}
       <aside 
-        className={`fixed inset-y-0 left-0 z-40 bg-zinc-900 transform transition-all duration-200 lg:translate-x-0 ${sidebarCollapsed ? 'w-20' : 'w-80'} ${
+        className={`fixed top-16 bottom-0 lg:top-0 left-0 z-40 bg-zinc-900 transform transition-all duration-200 lg:translate-x-0 ${sidebarCollapsed ? 'lg:w-20' : 'w-80 max-w-full'} ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
         data-testid="sidebar"
@@ -719,7 +735,7 @@ const Layout = () => {
               <button
                 type="button"
                 onClick={toggleSidebarCollapsed}
-                className="shrink-0 h-9 w-9 rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 transition-all"
+                className="hidden lg:inline-flex items-center justify-center shrink-0 h-9 w-9 rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 transition-all"
                 title={sidebarCollapsed ? 'Mostrar menú' : 'Ocultar menú'}
                 aria-label={sidebarCollapsed ? 'Mostrar menú' : 'Ocultar menú'}
                 data-testid="sidebar-collapse-toggle"
@@ -1070,7 +1086,7 @@ const Layout = () => {
       {/* Overlay for mobile */}
       {sidebarOpen && (
         <div 
-          className="fixed inset-0 bg-black/50 z-30 lg:hidden"
+          className="fixed inset-x-0 top-16 bottom-0 bg-black/50 z-30 lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
