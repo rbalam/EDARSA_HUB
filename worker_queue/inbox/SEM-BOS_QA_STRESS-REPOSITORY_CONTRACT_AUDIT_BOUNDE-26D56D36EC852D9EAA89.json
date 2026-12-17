@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 45,
+        "paths": [
+          "backend/modules/worker_ingress/",
+          "backend/tests/",
+          "tools/mirror_sync/"
+        ],
+        "search_terms": [
+          "semantic_qa_stress_action_invalid",
+          "qa_stress_isolated_load_execute",
+          "qa_stress_allowed_actions",
+          "qa_stress_scenarios",
+          "isolated_load_executor",
+          "qa_stress_action",
+          "qa_stress_preflight"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-BOS_QA_STRESS-REPOSITORY_CONTRACT_AUDIT_BOUNDE-26D56D36EC852D9EAA89",
+  "mode": "READ_ONLY",
+  "objective": "Identificar contrato del ejecutor de prueba aislada, escenarios admitidos y cobertura de navegador para SEC_RBAC. Solo lectura sin carga.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_QA_STRESS",
+    "conflict_domains": [
+      "BOS_QA_STRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
