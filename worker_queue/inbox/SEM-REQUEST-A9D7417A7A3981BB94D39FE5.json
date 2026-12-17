@@ -1,0 +1,43 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 10,
+        "paths": [
+          "backend/tests/test_p2_rbac_sql_y_tablero_fallback.py",
+          "backend/modules/"
+        ],
+        "search_terms": [
+          "SQL_NO_DISPONIBLE"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-A9D7417A7A3981BB94D39FE5",
+  "mode": "READ_ONLY",
+  "objective": "ANÁLISIS FOCALIZADO DEL ÚNICO FALLO: comprobar referencia de código de fallo SQL_NO_DISPONIBLE, contrato actual de fallback de tablero y test test_tablero_fallback_sin_cifras_hardcodeadas; decidir reparación de comportamiento frente a test obsoleto. No cambios ni ejecución pytest.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_EXECUTIVE",
+    "conflict_domains": [
+      "BOS_EXECUTIVE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
