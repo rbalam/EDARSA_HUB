@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/modules/worker_ingress/",
+          "backend/core/user_access_context.py",
+          "backend/core/rbac_sql/service.py",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "get_effective_permissions",
+          "get_scope_assignment_state",
+          "build_context",
+          "SQL_READONLY_PROFILE_AUDIT"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-17AA5AFA61DE38674E2FE6D2",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-SECRBAC-WORKERCONTROLP-B897DB2680970A42 SEC_RBAC->WORKER_CONTROL_PLANE] Solicitar al propietario Worker Control Plane habilitación de diagnóstico individual RBAC autorizado para incidente P0 de continuidad de servicio. Reutilizar matriz certificada y handoff SEC_RBAC existente; no crear infraestructura paralela ni modificar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "P0",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
