@@ -1346,6 +1346,66 @@ def test_aap06b_lineage_rejects_missing_predecessor(tmp_path):
     assert result["reason"] == "PACKAGE_PREDECESSOR_NOT_CERTIFIED"
 
 
+@pytest.mark.parametrize("case, expected", [
+    ("valid", "TERMINAL_PAIR_MATCH_ONLY"),
+    ("foreign", "INVALID_RESULT"),
+    ("missing", "TERMINAL_REQUIRED"),
+    ("wrong_source", "READER_UNBOUND"),
+    ("stale", "READER_EVIDENCE_INCOMPLETE"),
+    ("absent", "READER_EVIDENCE_INCOMPLETE"),
+    ("failed", "CHECKS_UNVERIFIED"),
+    ("unsafe", "INVALID_RESULT"),
+    ("tamper", "UNBOUND_HANDOFF"),
+    ("unrelated", None),
+])
+def test_recovered_pair_diagnostic_readonly(tmp_path, monkeypatch, case, expected):
+    from copy import deepcopy
+    mod = handoff_mod
+    patch = "SEM-REQUEST-" + "A" * 24
+    reader = "SEM-WORKER_CONTROL_PLANE-WORKER_RESULT_DETAIL_READ-" + "B" * 20
+    source = "SEM-REQUEST-" + "C" * 24
+    target = "WORKER_CONTROL_PLANE"
+    core = dict(source_domain="FIN_MARGENES", target_domain=target,
+                source_objective=f"Prioridad 1: {patch}. Prioridad 2: {reader}.",
+                source_job_id=source, handoff_mode="READ_ONLY", dependency_id="DEP-PAIR",
+                incident_id=None, acceptance_criteria=["sanitized_publication_failure_stage_and_verified_cause_or_precise_blocker","same_diagnostic_draft_recovered_with_original_authorization_and_tests_pass","same_gate1_detail_draft_recovered_terminal_evidence","no_duplicate_jobs","production_touched_false"])
+    item = dict(core, core_fingerprint=mod._handoff_core_fingerprint(**core),
+                production_allowed=False, production_touched=False, dependency_satisfied=False,
+                semantic_assessment={"satisfied": True})
+    if case == "tamper":
+        item["source_objective"] += " altered"
+    if case == "unrelated":
+        item["source_domain"] = "OTHER"
+    before = deepcopy(item)
+    def verify(jid, *, state_root):
+        if case == "missing" and jid == reader:
+            return None
+        return dict(job_id=jid, status="INTEGRATED" if jid == patch else "READ_ONLY_COMPLETE",
+                    certification="CERTIFIED" if jid == patch else "CERTIFIED_READ_ONLY",
+                    commit_sha="d" * 40)
+    monkeypatch.setattr(mod, "_verify_terminal_result_certification", verify)
+    def read(path):
+        jid = path.stem
+        checks = [dict(type=t, status="PASS") for t in ("py_compile", "pytest", "git_diff_check")]
+        if jid == reader:
+            checks = [dict(type="worker_result_detail_read", status="PASS",
+                           source_job_id=patch if case == "wrong_source" else source,
+                           source_terminal=True, production_touched=False,
+                           result_status="INTEGRATED", tests="PASS", quality_gate="PASS",
+                           certification="PENDING_AUDIT_EVIDENCE" if case == "stale" else "CERTIFIED",
+                           evidence_status="ABSENT" if case == "absent" else "AVAILABLE")]
+        elif case == "failed":
+            checks[0]["status"] = "FAIL"
+        return dict(job_id=jid, checks=checks, tests="PASS", quality_gate="PASS",
+                    status="INTEGRATED" if jid == patch else "READ_ONLY_COMPLETE",
+                    production_touched=case == "unsafe",
+                    scheduling={"bounded_context": "OTHER" if case == "foreign" else target})
+    monkeypatch.setattr(mod, "_read_json_safe", read)
+    assert mod._recovered_pair_diagnostic(item, tmp_path) == expected
+    assert item == before
+    assert not list(tmp_path.iterdir())
+
+
 def test_margenes_go_context_diagnostic_scope(tmp_path, monkeypatch):
     from copy import deepcopy
     item = dict(handoff_id="HO-MARGENES-TEST", source_domain="FIN_MARGENES",

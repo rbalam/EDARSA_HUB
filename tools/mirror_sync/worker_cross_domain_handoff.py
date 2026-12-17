@@ -5637,6 +5637,9 @@ def summarize_handoffs_for_domain(
             diagnostic = _margenes_catalog_diagnostic(item, qroot)
             if diagnostic is not None:
                 view["catalog_diagnostic"] = diagnostic
+            pair = _recovered_pair_diagnostic(item, qroot)
+            if pair is not None:
+                view["recovery_pair_diagnostic"] = pair
 
         if src == dom:
             outgoing.append(view)
@@ -5766,6 +5769,78 @@ def check_gate_handoff_dependencies(
         "satisfied_handoffs": satisfied,
         "production_touched": False,
     }
+
+
+def _recovered_pair_diagnostic(item, state_root):
+    """Read-only terminal comparison. No lifecycle, permission or closure effects."""
+    if (item.get("source_domain") != "FIN_MARGENES"
+            or item.get("target_domain") != "WORKER_CONTROL_PLANE"
+            or item.get("handoff_mode") != "READ_ONLY"):
+        return None
+    try:
+        criteria = item.get("acceptance_criteria")
+        if not isinstance(criteria, list) or sorted(criteria) != sorted([
+            "sanitized_publication_failure_stage_and_verified_cause_or_precise_blocker",
+            "same_diagnostic_draft_recovered_with_original_authorization_and_tests_pass",
+            "same_gate1_detail_draft_recovered_terminal_evidence",
+            "no_duplicate_jobs", "production_touched_false",
+        ]):
+            return None
+        fields = ("source_domain", "target_domain", "source_objective", "source_job_id",
+                  "incident_id", "dependency_id", "acceptance_criteria", "handoff_mode")
+        if (item.get("production_allowed") is not False or item.get("production_touched") is not False
+                or item.get("core_fingerprint") != _handoff_core_fingerprint(
+                    **{key: item.get(key) for key in fields})):
+            return "UNBOUND_HANDOFF"
+        # The immutable objective only selects candidates. It never supplies a verdict.
+        objective = item["source_objective"]
+        patch = re.findall(r"\bPrioridad 1:\s+(SEM-REQUEST-[A-F0-9]{24})\b", objective)
+        reader = re.findall(r"\bPrioridad 2:\s+(SEM-WORKER_CONTROL_PLANE-WORKER_RESULT_DETAIL_READ-[A-F0-9]{20})\b", objective)
+        source = item["source_job_id"]
+        if (len(patch) != 1 or len(reader) != 1 or not _JOB_ID_RE.fullmatch(source)
+                or len({source, patch[0], reader[0]}) != 3):
+            return "AMBIGUOUS_PAIR"
+        for jid, status, certification in (
+            (patch[0], "INTEGRATED", "CERTIFIED"),
+            (reader[0], "READ_ONLY_COMPLETE", "CERTIFIED_READ_ONLY"),
+        ):
+            verified = _verify_terminal_result_certification(jid, state_root=state_root)
+            if (not verified or verified.get("job_id") != jid or verified.get("status") != status
+                    or verified.get("certification") != certification):
+                return "TERMINAL_REQUIRED"
+            result = _read_json_safe(state_root / "results" / f"{jid}.json")
+            if (not isinstance(result, dict) or result.get("job_id") != jid
+                    or result.get("status") != status or result.get("production_touched") is not False
+                    or result.get("tests") != "PASS" or result.get("quality_gate") != "PASS"
+                    or result.get("blockers")
+                    or _extract_result_bounded_context(result, jid, state_root) != item["target_domain"]):
+                return "INVALID_RESULT"
+            checks = result.get("checks")
+            if not isinstance(checks, list) or not checks or any(
+                not isinstance(c, dict) or c.get("status") != "PASS" for c in checks
+            ):
+                return "CHECKS_UNVERIFIED"
+            if jid == patch[0]:
+                if (not re.fullmatch(r"[0-9a-f]{40}", verified.get("commit_sha") or "")
+                        or not {"py_compile", "pytest", "git_diff_check"}.issubset(
+                            {c.get("type") for c in checks})):
+                    return "PATCH_UNVERIFIED"
+            else:
+                if (len(checks) != 1 or checks[0].get("type") != "worker_result_detail_read"
+                        or checks[0].get("source_job_id") != source
+                        or checks[0].get("source_terminal") is not True
+                        or checks[0].get("production_touched") is not False
+                        or checks[0].get("truncated") or checks[0].get("evidence_truncated")):
+                    return "READER_UNBOUND"
+                if (checks[0].get("result_status") != "INTEGRATED"
+                        or checks[0].get("quality_gate") != "PASS" or checks[0].get("tests") != "PASS"
+                        or checks[0].get("blockers") or checks[0].get("failed_checks")
+                        or checks[0].get("certification") != "CERTIFIED"
+                        or checks[0].get("evidence_status") in (None, "", "ABSENT")):
+                    return "READER_EVIDENCE_INCOMPLETE"
+        return "TERMINAL_PAIR_MATCH_ONLY"
+    except Exception:
+        return "UNVERIFIED"
 
 
 def _margenes_catalog_diagnostic(item, state_root):
@@ -5898,6 +5973,9 @@ def build_control_center_handoffs_summary(
         diagnostic = _margenes_catalog_diagnostic(item, qroot)
         if diagnostic is not None:
             view["catalog_diagnostic"] = diagnostic
+        pair = _recovered_pair_diagnostic(item, qroot)
+        if pair is not None:
+            view["recovery_pair_diagnostic"] = pair
         filtered.append(view)
 
     dependencies: list[dict[str, Any]] = []
