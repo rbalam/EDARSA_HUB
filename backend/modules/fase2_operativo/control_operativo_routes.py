@@ -235,7 +235,7 @@ async def obtener_resumen_control_operativo(
     fecha_fin: Optional[date] = Query(default=None),
     unidad_negocio_pk: Optional[str] = Query(default=None),
     sistema_origen: Optional[str] = Query(default=None),
-    current_user: Dict[str, Any] = Depends(get_current_user_dual_dependency),
+    current_user: Dict[str, Any] = Depends(get_current_user_dual_dependency()),
 ) -> Dict[str, Any]:
     """KPIs consolidados y por unidad de control operativo POS homologados (SR/MPRO/Toast)."""
     unidades = await _obtener_unidades_autorizadas_operativo(current_user, unidad_negocio_pk)
@@ -275,7 +275,7 @@ async def listar_eventos_control_operativo(
     numero_ticket: Optional[str] = Query(default=None),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=50, ge=1, le=200),
-    current_user: Dict[str, Any] = Depends(get_current_user_dual_dependency),
+    current_user: Dict[str, Any] = Depends(get_current_user_dual_dependency()),
 ) -> Dict[str, Any]:
     """Listado paginado con trazabilidad por ticket, usuario, sucursal, motivo, autorizador e impacto."""
     if tipo_kpi and tipo_kpi not in KPI_CODES:
@@ -327,7 +327,7 @@ async def obtener_trazabilidad_ticket(
     fecha_inicio: Optional[date] = Query(default=None),
     fecha_fin: Optional[date] = Query(default=None),
     unidad_negocio_pk: Optional[str] = Query(default=None),
-    current_user: Dict[str, Any] = Depends(get_current_user_dual_dependency),
+    current_user: Dict[str, Any] = Depends(get_current_user_dual_dependency()),
 ) -> Dict[str, Any]:
     """Trazabilidad detallada de todos los eventos de control operativo de un ticket específico."""
     unidades = await _obtener_unidades_autorizadas_operativo(current_user, unidad_negocio_pk)
@@ -353,7 +353,7 @@ async def obtener_trazabilidad_ticket(
 
 @router.get("/homologacion-fuentes")
 async def obtener_homologacion_fuentes_pos(
-    current_user: Dict[str, Any] = Depends(get_current_user_dual_dependency),
+    current_user: Dict[str, Any] = Depends(get_current_user_dual_dependency()),
 ) -> Dict[str, Any]:
     """Matriz canónica de homologación SoftRestaurant / MPRO / Toast para las unidades autorizadas."""
     unidades = await _obtener_unidades_autorizadas_operativo(current_user, None)

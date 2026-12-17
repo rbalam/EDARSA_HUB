@@ -90,6 +90,7 @@ class RBACContextService:
         empresa_id: Optional[int] = None,
         sucursal_id: Optional[int] = None,
         raise_on_forbidden: bool = False,
+        raise_on_infra_error: bool = False,
     ) -> Optional[Dict[str, Any]]:
         usuario_id = resolve_sql_usuario_id(current_user)
         if not usuario_id:
@@ -110,6 +111,8 @@ class RBACContextService:
         except PermissionError:
             raise
         except Exception:
+            if raise_on_infra_error:
+                raise
             return None
 
     def _resolve_user_context_with_cursor(
@@ -131,7 +134,7 @@ class RBACContextService:
                     sql = sql.replace(f"ISNULL({alias}.Activo, 1) = 1", f"{alias}.Activo = 1")
             cur.execute(sql, params)
 
-        # 1. Identidad SQL canónica en dbo.Usuario_Catalogo (fail-closed si inactivo o inexistente)
+        # 1. Identidad SQL canónica en dbo.Usuario_Catalogo (fail-closed si inactivo, NULL o inexistente)
         execute_context_query("""
             SELECT TOP 1
                 u.UsuarioID,
@@ -143,14 +146,14 @@ class RBACContextService:
                 u.FechaModificacion
             FROM dbo.Usuario_Catalogo u
             WHERE u.UsuarioID = %s
-              AND ISNULL(u.Activo, 1) = 1
+              AND u.Activo = 1
         """, (usuario_id,))
         urow = cur.fetchone()
         if not urow:
             return None
 
         user_data = _context_row(cur, urow, allow_mapping=transactional_cursor)
-        if not bool(user_data.get("Activo", True)):
+        if not _sql_bit_is(user_data.get("Activo"), 1):
             return None
 
         canonical_uid = int(user_data.get("UsuarioID") or usuario_id)
@@ -177,7 +180,7 @@ class RBACContextService:
                 s.NombreSucursal
             FROM dbo.Usuario_RolesContexto urc
             INNER JOIN dbo.Usuario_Roles r
-                ON urc.RolID = r.RolID AND ISNULL(r.Activo, 1) = 1
+                ON urc.RolID = r.RolID AND r.Activo = 1
             LEFT JOIN dbo.Unidades_Negocio un
                 ON urc.UnidadNegocioID = un.id
             LEFT JOIN dbo.Sistema_Empresas e
@@ -190,7 +193,7 @@ class RBACContextService:
         """, (canonical_uid,))
         unidades = [_context_row(cur, r, allow_mapping=transactional_cursor) for r in cur.fetchall()]
 
-        # 3. Aislamiento estricto por empresa, unidad de negocio y sucursal (fail-closed)
+        # 3. Aislamiento estricto por empresa, unidad de negocio y sucursal (fail-closed, sin fallback global)
         def _matches_scope(item: Dict[str, Any]) -> bool:
             if empresa_id is not None and str(item.get("EmpresaID")) != str(empresa_id):
                 return False
@@ -198,8 +201,11 @@ class RBACContextService:
                 if transactional_cursor:
                     if not _same_unit(item.get("UnidadNegocioID"), unidad_negocio_id):
                         return False
-                elif str(item.get("UnidadNegocioID")) != str(unidad_negocio_id):
-                    return False
+                else:
+                    item_unit = str(item.get("UnidadNegocioID") or "").strip().lower()
+                    req_unit = str(unidad_negocio_id).strip().lower()
+                    if not item_unit or item_unit != req_unit:
+                        return False
             if sucursal_id is not None and str(item.get("SucursalID")) != str(sucursal_id):
                 return False
             return True
@@ -213,21 +219,22 @@ class RBACContextService:
         else:
             scoped_unidades = unidades
 
+        primary_scope = (
+            next((u for u in scoped_unidades if u.get("UnidadNegocioID") is not None), scoped_unidades[0])
+            if scoped_unidades
+            else None
+        )
         unidad_activa = (
-            str(unidad_negocio_id)
-            if unidad_negocio_id is not None
-            else (
-                str(scoped_unidades[0]["UnidadNegocioID"])
-                if scoped_unidades and scoped_unidades[0].get("UnidadNegocioID") is not None
-                else None
-            )
+            str(primary_scope["UnidadNegocioID"])
+            if primary_scope and primary_scope.get("UnidadNegocioID") is not None
+            else (str(unidad_negocio_id).strip() if unidad_negocio_id is not None else None)
         )
         empresa_activa = (
             int(empresa_id)
             if empresa_id is not None
             else (
-                scoped_unidades[0].get("EmpresaID")
-                if scoped_unidades
+                primary_scope.get("EmpresaID")
+                if primary_scope
                 else None
             )
         )
@@ -235,8 +242,8 @@ class RBACContextService:
             int(sucursal_id)
             if sucursal_id is not None
             else (
-                scoped_unidades[0].get("SucursalID")
-                if scoped_unidades
+                primary_scope.get("SucursalID")
+                if primary_scope
                 else None
             )
         )
@@ -269,10 +276,10 @@ class RBACContextService:
                 urc.Activo
             FROM dbo.Usuario_RolesContexto urc
             INNER JOIN dbo.Usuario_Roles r
-                ON urc.RolID = r.RolID AND ISNULL(r.Activo, 1) = 1
+                ON urc.RolID = r.RolID AND r.Activo = 1
             WHERE urc.UsuarioID = %s
               AND urc.Activo = 1
-              AND (%s IS NULL OR CONVERT(NVARCHAR(100), urc.UnidadNegocioID) = %s)
+              AND (%s IS NULL OR LOWER(CONVERT(NVARCHAR(100), urc.UnidadNegocioID)) = LOWER(%s))
               AND (%s IS NULL OR urc.EmpresaID = %s)
               AND (%s IS NULL OR urc.SucursalID = %s)
             ORDER BY urc.EsRolPrimario DESC, r.NombreRol
@@ -282,7 +289,11 @@ class RBACContextService:
             empresa_activa, empresa_activa,
             sucursal_activa, sucursal_activa,
         ))
-        roles_contexto = [_context_row(cur, r, allow_mapping=transactional_cursor) for r in cur.fetchall()]
+        roles_contexto = [
+            row
+            for row in (_context_row(cur, r, allow_mapping=transactional_cursor) for r in cur.fetchall())
+            if _sql_bit_is(row.get("Activo"), 1)
+        ]
 
         if not roles_contexto:
             return {
@@ -318,20 +329,20 @@ class RBACContextService:
                 prm.RequiereAutorizacion
             FROM dbo.Usuario_RolesContexto urc
             INNER JOIN dbo.Usuario_Roles r
-                ON urc.RolID = r.RolID AND ISNULL(r.Activo, 1) = 1
+                ON urc.RolID = r.RolID AND r.Activo = 1
             INNER JOIN dbo.Usuario_PermisosRolModulo prm
                 ON urc.RolID = prm.RolID
                AND prm.Activo = 1
                AND prm.Permitido = 1
             LEFT JOIN dbo.Usuario_Modulos um
-                ON prm.ModuloID = um.ModuloID AND ISNULL(um.Activo, 1) = 1
+                ON prm.ModuloID = um.ModuloID AND um.Activo = 1
             LEFT JOIN dbo.Usuario_Acciones ua
-                ON prm.AccionID = ua.AccionID AND ISNULL(ua.Activo, 1) = 1
+                ON prm.AccionID = ua.AccionID AND ua.Activo = 1
             LEFT JOIN dbo.Sistema_Modulos sm
                 ON prm.ModuloID = sm.ModuloID
             WHERE urc.UsuarioID = %s
               AND urc.Activo = 1
-              AND (%s IS NULL OR CONVERT(NVARCHAR(100), urc.UnidadNegocioID) = %s)
+              AND (%s IS NULL OR LOWER(CONVERT(NVARCHAR(100), urc.UnidadNegocioID)) = LOWER(%s))
               AND (%s IS NULL OR urc.EmpresaID = %s)
               AND (%s IS NULL OR urc.SucursalID = %s)
             ORDER BY COALESCE(um.NombreModulo, sm.Nombre), r.NombreRol
@@ -344,7 +355,7 @@ class RBACContextService:
         raw_permisos = [_context_row(cur, r, allow_mapping=transactional_cursor) for r in cur.fetchall()]
         permisos: List[Dict[str, Any]] = []
         for p in raw_permisos:
-            if not bool(p.get("Permitido", 0)):
+            if not _sql_bit_is(p.get("Permitido"), 1):
                 continue
             cod_mod = str(p.get("CodigoModulo") or "").strip().upper()
             cod_acc = str(p.get("CodigoAccion") or "").strip().upper()

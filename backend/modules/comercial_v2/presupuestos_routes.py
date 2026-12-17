@@ -212,7 +212,7 @@ async def obtener_resumen_presupuestos(
     mes: Optional[int] = Query(default=None, ge=1, le=12),
     unidad_negocio_pk: Optional[str] = Query(default=None),
     incluir_dia_actual: bool = Query(default=True),
-    current_user: Dict[str, Any] = Depends(get_current_user_dual_dependency),
+    current_user: Dict[str, Any] = Depends(get_current_user_dual_dependency()),
 ) -> Dict[str, Any]:
     """Resumen consolidado y por unidad de ventas reales vs presupuesto (diario, mensual, acumulado, anual)."""
     data = await _construir_payload_presupuestos(
@@ -235,7 +235,7 @@ async def obtener_serie_diaria_presupuestos(
     mes: Optional[int] = Query(default=None, ge=1, le=12),
     unidad_negocio_pk: Optional[str] = Query(default=None),
     incluir_dia_actual: bool = Query(default=True),
-    current_user: Dict[str, Any] = Depends(get_current_user_dual_dependency),
+    current_user: Dict[str, Any] = Depends(get_current_user_dual_dependency()),
 ) -> Dict[str, Any]:
     """Serie día a día de venta real vs presupuesto diario ponderado por calendario operativo."""
     data = await _construir_payload_presupuestos(
@@ -263,7 +263,7 @@ async def obtener_alertas_presupuestos(
     anio: Optional[int] = Query(default=None, ge=2020, le=2100),
     mes: Optional[int] = Query(default=None, ge=1, le=12),
     unidad_negocio_pk: Optional[str] = Query(default=None),
-    current_user: Dict[str, Any] = Depends(get_current_user_dual_dependency),
+    current_user: Dict[str, Any] = Depends(get_current_user_dual_dependency()),
 ) -> Dict[str, Any]:
     """Alertas priorizadas de desviación presupuestal y ritmo diario requerido."""
     data = await _construir_payload_presupuestos(
@@ -288,7 +288,7 @@ async def obtener_alertas_presupuestos(
 @router.put("/mensual")
 async def guardar_presupuesto_mensual(
     body: PresupuestoMensualUpsertRequest,
-    current_user: Dict[str, Any] = Depends(get_current_user_dual_dependency),
+    current_user: Dict[str, Any] = Depends(get_current_user_dual_dependency()),
 ) -> Dict[str, Any]:
     """Crea o actualiza el presupuesto mensual de ventas en ``dbo.Finanzas_Presupuestos`` (RBAC estricto)."""
     if not await _puede_editar_presupuesto(current_user):
