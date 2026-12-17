@@ -1,0 +1,46 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 35,
+        "paths": [
+          "frontend/src/"
+        ],
+        "search_terms": [
+          "EnterpriseSidebarMenu",
+          "EnterpriseNavigationMenu",
+          "isMobile",
+          "sidebarCollapsed",
+          "mobileMenuOpen"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-00411FC25C48F92972919661",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-UX-MOBILE-BF477438AC0CAB00 UX->MOBILE] Registrar defecto P0 de operabilidad responsive Android observado en Tablero Ejecutivo: menú lateral estrecho, contenido recortado y overlay. Reconciliar con frente móvil existente HO-UX-MOBILE-2A7A951E765BF63D, evitar duplicar cambios AGY y certificar navegación táctil en Desarrollo.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "MOBILE",
+    "conflict_domains": [
+      "MOBILE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "P0",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
