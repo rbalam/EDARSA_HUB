@@ -223,7 +223,14 @@ class OrquestadorService:
             )
             
             if not success:
-                resumen["error"] = "Error creando workflow en SQL"
+                # Otra transacción pudo confirmar la cabecera durante la asignación.
+                existente = await workflow_existe(server_id, sucursal_id, almacen_id, folio_final_key)
+                if existente:
+                    resumen["procesado"] = True
+                    resumen["workflow_id"] = existente
+                    resumen["mensaje"] = f"Ya existe workflow activo: {existente}"
+                else:
+                    resumen["error"] = "Error creando workflow en SQL"
                 return resumen
             
             resumen["workflow_id"] = workflow_id

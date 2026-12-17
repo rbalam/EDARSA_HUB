@@ -154,13 +154,18 @@ async def crear_workflow(
         total_productos, valor_total_diferencias, usuario_creador_id
     )
     
+    from .repositories.workflow_insert_guard import insert_workflow, WorkflowConflict
     try:
-        await _execute_sql_async(query, params, fetch=False)
-        logger.info(f"[FASE2_SQL] Workflow creado: {workflow_id}")
-        return True
-    except Exception as e:
-        logger.error(f"[FASE2_SQL] Error creando workflow: {e}")
+        await asyncio.to_thread(
+            insert_workflow, _get_connection, query, params,
+            scope=(server_id, sucursal_id or '', almacen_id, folio_final_key),
+        )
+    except WorkflowConflict:
         return False
+    except Exception:
+        logger.error("[FASE2_SQL] No se pudo confirmar el alta del workflow")
+        return False
+    return True
 
 
 async def actualizar_workflow_estado(workflow_id: str, estado: str) -> bool:

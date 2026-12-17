@@ -153,7 +153,11 @@ class WorkflowService:
             "ciclo_actual": 1
         }
         
-        workflow = await self.workflow_repo.create(workflow_data)
+        from ..repositories.workflow_insert_guard import WorkflowConflict
+        try:
+            workflow = await self.workflow_repo.create(workflow_data)
+        except WorkflowConflict as exc:
+            raise WorkflowYaExisteError("Ya existe un workflow para este procesado") from exc
         
         # Crear diferencias asociadas si se proporcionan
         if diferencias:

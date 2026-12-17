@@ -630,6 +630,12 @@ class SQLBaseRepository:
         columns = ", ".join(sql_data.keys())
         placeholders = ", ".join(["%s"] * len(sql_data))
         sql = f"INSERT INTO {self.table_name} ({columns}) VALUES ({placeholders})"
+
+        if self.table_name == "Workflow_Inventarios" and "procesado_id" in data:
+            from .workflow_insert_guard import insert_workflow
+            insert_workflow(self._get_connection, sql, list(sql_data.values()),
+                            procesado_id=data["procesado_id"])
+            return data
         
         try:
             conn = self._get_connection()
