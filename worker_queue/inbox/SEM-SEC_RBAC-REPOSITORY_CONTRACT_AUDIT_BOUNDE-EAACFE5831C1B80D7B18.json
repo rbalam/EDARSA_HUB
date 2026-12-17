@@ -1,0 +1,61 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 55,
+        "paths": [
+          "frontend/src/pages/Usuarios.js"
+        ],
+        "search_terms": [
+          "canviewusuarios",
+          "canviewusers",
+          "canviewroles",
+          "canviewpermisos",
+          "canviewtabs",
+          "canviewuser",
+          "setactivetab",
+          "usepermissions",
+          "userbac",
+          "permisosloading",
+          "permissionsloading",
+          "reintentar",
+          "tabslist",
+          "defaultvalue",
+          "activetab",
+          "sessionstorage",
+          "window.location",
+          "permissionserror",
+          "hasanypermission",
+          "canmanageusers"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-SEC_RBAC-REPOSITORY_CONTRACT_AUDIT_BOUNDE-EAACFE5831C1B80D7B18",
+  "mode": "READ_ONLY",
+  "objective": "Identificar guardas de visibilidad, estado vacío y reintento en Usuarios tras bajas consecutivas. Solo lectura, Preview, sin datos personales.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
