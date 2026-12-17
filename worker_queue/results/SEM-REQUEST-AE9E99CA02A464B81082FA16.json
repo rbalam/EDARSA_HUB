@@ -1,0 +1,28 @@
+{
+  "base_sha": "c57bd360e5918a2efb7fabd04d4086fd8be085c7",
+  "blockers": [],
+  "candidate_sha": "e67248ff8991569610911961fe52d83ef7a8e6a9",
+  "certification": "PENDING_AUDIT_EVIDENCE",
+  "completed_at_utc": "2026-12-17T00:52:15Z",
+  "development_sha": "e67248ff8991569610911961fe52d83ef7a8e6a9",
+  "execution_base_sha": "c57bd360e5918a2efb7fabd04d4086fd8be085c7",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [
+    "frontend/src/components/comercial/TicketVentaModal.jsx"
+  ],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-AE9E99CA02A464B81082FA16",
+  "percent_complete": 95,
+  "production_touched": false,
+  "published_at_utc": "2026-12-17T00:55:58Z",
+  "quality_gate": "PASS",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-17T00:51:49Z",
+  "status": "INTEGRATED",
+  "summary_es": "ChatGPT envio cambios exactos; el Worker uso worktree aislado, writer lock y compare-and-swap remoto, publico solo fast-forward y certifico topology 0/0 sin merge, rebase ni force. Produccion no fue tocada.",
+  "tests": "PASS",
+  "work_completion": "PENDING_CERTIFICATION"
+}
