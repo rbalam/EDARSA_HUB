@@ -1,0 +1,143 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "            WHERE sc.tipo_conexion = 'API_LOCAL'\n            ORDER BY sc.nombre",
+      "path": "backend/modules/api_connections/repository.py",
+      "replacement": "            WHERE sc.tipo_conexion = 'API_LOCAL'\n              AND (sc.activo = 1 OR NOT EXISTS (\n                  SELECT 1 FROM dbo.Servidores_Conexiones_Log AS baja\n                  WHERE baja.servidor_id = sc.id\n                    AND baja.accion = 'DELETE'\n                    AND baja.ip_origen = 'API_SERVER'\n                    AND baja.fecha >= sc.updated_at\n              ))\n            ORDER BY sc.nombre",
+      "source_sha256": "50fb4a167efe40fe177a43a6e94b5af828c4d97b2866f185240adadec02818ec",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    _log_operation(canonical_id, 'DELETE', existing, {'activo': False}, deleted_by)",
+      "path": "backend/modules/api_connections/repository.py",
+      "replacement": "    if not _log_operation(canonical_id, 'DELETE', existing, {'activo': False}, deleted_by):\n        raise RuntimeError(\"Conexión desactivada. No se pudo registrar la baja.\")",
+      "source_sha256": "7c4988cae8cb38be1cac35f42276375e309ca749e84ac942a579bd61d1916db3",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def upsert_api_operational_assignment(",
+      "path": "backend/modules/api_connections/assignment_repository.py",
+      "replacement": "def list_inventory_assignments(api_ids: List[str]) -> List[Dict[str, Any]]:\n    \"\"\"Solo metadatos de relaciones vigentes. La API puede estar pausada.\"\"\"\n    ids = list(dict.fromkeys(_uuid_text(value) for value in api_ids))\n    rows = []\n    for offset in range(0, len(ids), 500):\n        batch = ids[offset:offset + 500]\n        placeholders = \",\".join([\"%s\"] * len(batch))\n        rows.extend(fetch_all_dict_readonly(\n            f\"\"\"\n            SELECT DISTINCT CONVERT(varchar(36), es.ServidorID) AS servidor_id,\n                   es.EmpresaID AS empresa_id, e.NombreComercial AS empresa_nombre,\n                   e.CodigoEmpresa AS empresa_codigo\n            FROM dbo.Sistema_EmpresasServidores es\n            JOIN dbo.Sistema_Empresas e ON e.EmpresaID = es.EmpresaID\n            JOIN dbo.Servidores_Conexiones sc ON sc.id = es.ServidorID\n            WHERE es.ServidorID IN ({placeholders})\n              AND es.Activo = 1 AND sc.tipo_conexion = 'API_LOCAL'\n            ORDER BY e.NombreComercial, es.EmpresaID\n            \"\"\", tuple(batch)\n        ))\n    return rows\n\n\ndef upsert_api_operational_assignment(",
+      "source_sha256": "6f12358dd0eaf0c62b469f1f894382064b5dd8a8bad6f8713c0f15e5ba8e57af",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "async def list_connections(",
+      "path": "backend/modules/integrations_center/service.py",
+      "replacement": "def _attach_api_assignments(items, current_user, verified_admin):\n    \"\"\"Proyectar solo empresas permitidas sobre APIs ya autorizadas.\"\"\"\n    targets = {_id_key(item[\"id\"]): item[\"scope\"] for item in items\n               if item[\"connection_type\"] == \"API_LOCAL\"}\n    if not targets:\n        return\n    try:\n        from modules.api_connections.assignment_repository import list_inventory_assignments\n        allowed = None\n        if not verified_admin:\n            from core.auth.sql_user_identity import resolve_sql_user_identity\n            from core.rbac_sql.service import RBACSQLService\n            identity = resolve_sql_user_identity(current_user)\n            if not identity or not identity.get(\"activo\") or not identity.get(\"usuario_id\"):\n                return\n            allowed = {str(row[\"EmpresaID\"]).strip() for row in\n                       (RBACSQLService.get_empresas(int(identity[\"usuario_id\"])) or [])\n                       if row.get(\"EmpresaID\") is not None}\n            if not allowed:\n                return\n        links = {key: {} for key in targets}\n        for row in list_inventory_assignments(list(targets)):\n            key = _id_key(row.get(\"servidor_id\"))\n            company = row.get(\"empresa_id\")\n            if key not in links or company is None:\n                continue\n            if allowed is not None and str(company).strip() not in allowed:\n                continue\n            links[key][company] = row.get(\"empresa_nombre\") or row.get(\"empresa_codigo\") or str(company)\n    except Exception:\n        import logging\n        logging.getLogger(__name__).warning(\"Asignaciones API no disponibles\")\n        return\n    for key, scope in targets.items():\n        if allowed is not None and not links[key]:\n            continue\n        scope[\"operational_company_names\"] = list(links[key].values())\n        scope[\"empresa_ids\"] = list(dict.fromkeys([*scope.get(\"empresa_ids\", []), *links[key]]))\n\n\nasync def list_connections(",
+      "source_sha256": "a05275ccbd03839f48ea7da19db54fa5b5525b30c2492775b7c41c689223c8e5",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    if _is_verified_sql_superadmin(current_user):",
+      "path": "backend/modules/integrations_center/service.py",
+      "replacement": "    verified_admin = _is_verified_sql_superadmin(current_user)\n    if verified_admin:",
+      "source_sha256": "d2332a9e3d9d91faf683d5195b8ada67db0298eb170b4b6d64339a40e438986b",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    if connection_type:\n        wanted = connection_type",
+      "path": "backend/modules/integrations_center/service.py",
+      "replacement": "    _attach_api_assignments(items, current_user, verified_admin)\n\n    if connection_type:\n        wanted = connection_type",
+      "source_sha256": "64e1bed4d4b2074ec614e338b4a90a06a904cfc187d948411a9f1e3f700a74a1",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "  const filteredApiConnections = useMemo(",
+      "path": "frontend/src/pages/Servidores.js",
+      "replacement": "  const apiAssignmentLabel = (conn) => {\n    const names = conn.scope?.operational_company_names;\n    if (!Array.isArray(names)) return 'Asignación no disponible';\n    return names.length ? names.join(', ') : 'Sin asignación';\n  };\n\n  const filteredApiConnections = useMemo(",
+      "source_sha256": "8ba50b906b0ffecfd9600eae12edef86932263b87cb12cf26ff9988b69257286",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "{apiConn.scope?.unidad_negocio_ids?.length\n                            ? `${apiConn.scope.unidad_negocio_ids.length} unidad(es)`\n                            : 'Sin asignación'}",
+      "path": "frontend/src/pages/Servidores.js",
+      "replacement": "{apiAssignmentLabel(apiConn)}",
+      "source_sha256": "cbf2d00b693b6bd090fb1a435cea3a9e2a7f0459d02c586d73549209a9607983",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "{apiConn.scope?.unidades_negocio?.length\n                          ? apiConn.scope.unidades_negocio.map((u) => u.nombre || u.codigo).join(', ')\n                          : apiConn.scope?.unidad_negocio_ids?.length\n                            ? `${apiConn.scope.unidad_negocio_ids.length} unidad(es)`\n                            : 'Sin asignación'}",
+      "path": "frontend/src/pages/Servidores.js",
+      "replacement": "{apiAssignmentLabel(apiConn)}",
+      "source_sha256": "58ff84d65e22f3329604a091d764ce08f6609fdf3c0f43277fb50a0162a94965",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_gate5b_router_is_read_only():",
+      "path": "backend/tests/test_integrations_center_gate5b.py",
+      "replacement": "def test_api_inventory_operational_scope(monkeypatch):\n    from modules.api_connections import assignment_repository as assignments\n    from modules.integrations_center import service\n    from core.auth import sql_user_identity\n    from core.rbac_sql.service import RBACSQLService\n\n    key = \"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\"\n    api = {\"id\": key, \"connection_type\": \"API_LOCAL\", \"active\": False, \"scope\": {\"empresa_ids\": []}}\n    sql = {\"id\": \"other\", \"connection_type\": \"DATA_SOURCE\", \"scope\": {}}\n    calls = []\n\n    def read(query, params):\n        calls.append(params)\n        assert \"es.Activo = 1\" in query and key not in query\n        return [{\"servidor_id\": key.upper(), \"empresa_id\": i, \"empresa_nombre\": str(i)}\n                for i in (7, 7, 9)]\n\n    monkeypatch.setattr(assignments, \"fetch_all_dict_readonly\", read)\n    service._attach_api_assignments([api, sql], {}, True)\n    assert calls == [(key,)]\n    assert api[\"scope\"] == {\"empresa_ids\": [7, 9], \"operational_company_names\": [\"7\", \"9\"]}\n    assert not sql[\"scope\"]\n    monkeypatch.setattr(sql_user_identity, \"resolve_sql_user_identity\",\n                        lambda _: {\"activo\": True, \"usuario_id\": 17})\n    monkeypatch.setattr(RBACSQLService, \"get_empresas\", staticmethod(lambda _: [{\"EmpresaID\": 7}]))\n    api[\"scope\"] = {}\n    service._attach_api_assignments([api], {}, False)\n    assert api[\"scope\"] == {\"empresa_ids\": [7], \"operational_company_names\": [\"7\"]}\n    monkeypatch.setattr(assignments, \"fetch_all_dict_readonly\", lambda *_: [])\n    api[\"scope\"] = {}\n    service._attach_api_assignments([api], {}, True)\n    assert api[\"scope\"][\"operational_company_names\"] == []\n    api[\"scope\"] = {}\n    def unavailable(*_):\n        raise RuntimeError(\"offline\")\n    monkeypatch.setattr(assignments, \"fetch_all_dict_readonly\", unavailable)\n    service._attach_api_assignments([api], {}, True)\n    assert \"operational_company_names\" not in api[\"scope\"]\n\n\ndef test_api_inventory_retirement_contract(monkeypatch):\n    from modules.api_connections import repository as repo\n    calls = []\n    monkeypatch.setattr(repo, \"_sql_fetch_all\", lambda query, params: calls.append(query) or [])\n    repo.list_api_connections_sql(include_inactive=True)\n    repo.list_api_connections_sql(include_inactive=False)\n    assert \"sc.activo = 1 OR NOT EXISTS\" in calls[0]\n    assert \"baja.accion = 'DELETE'\" in calls[0]\n    assert \"baja.servidor_id = sc.id\" in calls[0]\n    assert \"baja.fecha >= sc.updated_at\" in calls[0]\n    assert \"AND sc.activo = 1\" in calls[1] and \"baja.\" not in calls[1]\n\n\ndef test_gate5b_router_is_read_only():",
+      "source_sha256": "bccc6a5150528388777dd15eb719e9df1b4a4a68b2f723df72b4f9c63db41702",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    # Zero affected rows (e.g. non-API_LOCAL row) fails closed with NOT_FOUND",
+      "path": "backend/tests/test_api_connections_security_sql_first_p0.py",
+      "replacement": "    monkeypatch.setattr(api_repo, \"_log_operation\", lambda *_a, **_kw: False)\n    with pytest.raises(RuntimeError, match=\"registrar la baja\"):\n        await api_repo.delete_api_connection(\"legacy-id-9\")\n\n    # Zero affected rows (e.g. non-API_LOCAL row) fails closed with NOT_FOUND",
+      "source_sha256": "9cb271b9655af2be2080f3f0ae205a76c627a77aaec5ae2fed42fc7cedf54e47",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-CYC-INV-API-BAJAS-ASIGNACIONES-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/api_connections/repository.py",
+        "backend/modules/api_connections/assignment_repository.py",
+        "backend/modules/integrations_center/service.py",
+        "backend/tests/test_integrations_center_gate5b.py",
+        "backend/tests/test_api_connections_security_sql_first_p0.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_api_connections_alta_universal_p0.py",
+        "backend/tests/test_api_connections_security_sql_first_p0.py",
+        "backend/tests/test_integrations_center_gate5b.py",
+        "backend/tests/test_servidores_ejecutar_permission_discrepancy.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-21C1AFCC8BB86C1DF6FF9EC0",
+  "mode": "MUTATION",
+  "objective": "Desarrollo. Corregir inventario de Servidores API. Diferenciar bajas auditadas de pausas. Proyectar asignaciones vigentes por UUID en tarjetas, tabla y filtro de empresas con RBAC, sin N+1. Pruebas herméticas. Sin modificar registros, 8018, credenciales ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
