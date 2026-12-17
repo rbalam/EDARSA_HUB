@@ -662,6 +662,26 @@ register_pytest_certification_suite(
 
 register_pytest_certification_suite(
     PytestCertificationSuite(
+        bounded_context="FINANZAS_CXP",
+        paths=(
+            "backend/tests/test_finanzas_cxp_conciliacion_integral_m4.py",
+        ),
+        isolation="HERMETIC_READONLY",
+    )
+)
+
+register_pytest_certification_suite(
+    PytestCertificationSuite(
+        bounded_context="PORTAL_PROVEEDORES",
+        paths=(
+            "backend/tests/test_portal_ppd_complements_m4.py",
+        ),
+        isolation="HERMETIC_READONLY",
+    )
+)
+
+register_pytest_certification_suite(
+    PytestCertificationSuite(
         bounded_context="CAVAS_CORPORATIVAS",
         paths=(
             "backend/tests/test_cavas_corporativas_domain.py",
