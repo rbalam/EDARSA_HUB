@@ -1,0 +1,61 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/tests/test_comercial_pricing_guardrails.py",
+          "backend/tests/test_costos_margenes_gate1_security_export_prices.py",
+          "backend/tests/test_costos_margenes_gate2_cloudflare_perf_ux.py",
+          "backend/tests/test_costos_margenes_listado_margen_atomico.py",
+          "backend/tests/test_costos_margenes_p0_stale_sync_macrolote_b.py",
+          "backend/tests/test_costos_margenes_resumen_canonico.py",
+          "backend/tests/test_scheduler_sync_recetas_p0_macrolote_c1.py",
+          "backend/tests/test_costos_margenes_gate3b_alertas_impacto_k.py"
+        ],
+        "search_terms": [
+          "fin_margenes",
+          "fin_margenes_rbac",
+          "fixed_suites",
+          "worker_pytest_certification_readonly",
+          "test_comercial_pricing_guardrails",
+          "test_costos_margenes_gate1_security_export_prices",
+          "test_costos_margenes_gate2_cloudflare_perf_ux",
+          "test_costos_margenes_listado_margen_atomico",
+          "test_costos_margenes_p0_stale_sync_macrolote_b",
+          "test_costos_margenes_resumen_canonico",
+          "test_scheduler_sync_recetas_p0_macrolote_c1",
+          "test_costos_margenes_gate3b_alertas_impacto_k"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-0E8FA349A1D722471CF3E012",
+  "mode": "READ_ONLY",
+  "objective": "Identificar la diferencia SUITE_DRIFT detectada por R3 tras la integración 5ff4c14ad624. Comparar huellas actuales de las ocho pruebas de FIN_MARGENES y catálogo con la evidencia histórica SEM-REQUEST-ED22DFC858DC338CE3564BD6, sin ejecutar suites ni cambiar el expediente o Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
