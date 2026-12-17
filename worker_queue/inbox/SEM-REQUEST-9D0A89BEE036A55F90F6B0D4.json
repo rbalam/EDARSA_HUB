@@ -1,0 +1,60 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 18,
+        "paths": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/tests/test_worker_ia_inference_schema_metadata_profile.py",
+          "backend/tests/test_ai_gateway_policy_adapter.py",
+          "backend/tests/test_ai_inference_authority_p1c_p5.py",
+          "backend/tests/test_jarvis_p1c_sql_authority_mapping.py",
+          "backend/tests/test_worker_mcp_dev_ingress_gate_b.py",
+          "backend/tests/test_worker_runtime_convergence_gate_b1.py"
+        ],
+        "search_terms": [
+          "sql_readonly_profiles",
+          "test_catalog_profile_is_complementary_sealed_metadata",
+          "ia_authority_usage_rbac_columns",
+          "ia_authority_operational_columns",
+          "ia_authority_operational_rbac",
+          "test_operational_inference_metadata_only",
+          "test_",
+          "IA_INFERENCE_CATALOG_METADATA",
+          "P1B",
+          "sql_authority",
+          "test_profile_rejects_foreign_domains",
+          "test_catalog_profile_rejects_caller_sql",
+          "assert"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-9D0A89BEE036A55F90F6B0D4",
+  "mode": "READ_ONLY",
+  "objective": "Jarvis B. Resolver las dependencias de verificación para revalidar el paquete caducado PREP-WORKER_CONTROL-11FE540E1B46 en la nueva revisión. Obtener las huellas de sus dos destinos y distinguir las pruebas vigentes del perfil sellado de las rutas históricas no disponibles. No repetir el perfil SQL ni ejecutar pruebas, servicios, mutaciones o acciones en Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
