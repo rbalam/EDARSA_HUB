@@ -1,0 +1,56 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "path": "backend/tests/test_finanzas_cxp_conciliacion_integral_m4.py",
+      "replacement": "\n\n\n# CxP 360: inspect the isolated candidate without importing application services.\ndef _cxp360_tree(relative_path):\n    import ast\n    from pathlib import Path\n\n    root = Path(__file__).resolve().parents[1]\n    source = (root / relative_path).read_text(encoding=\"utf-8-sig\")\n    return ast.parse(source, filename=relative_path)\n\n\n@pytest.mark.parametrize(\"module_path\", [\n    \"modules/finanzas/cuentas_por_pagar.py\",\n    \"routes/portal_proveedores_repository_sql.py\",\n])\ndef test_cxp360_shared_fiscal_sql_contract(module_path):\n    import ast\n    import re\n\n    tree = _cxp360_tree(module_path)\n    imports = {node.module for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)}\n    imports.update(alias.name for node in ast.walk(tree) if isinstance(node, ast.Import)\n                   for alias in node.names)\n    assert \"core.sql_first.db\" in imports\n    literals = [node.value for node in ast.walk(tree)\n                if isinstance(node, ast.Constant) and isinstance(node.value, str)]\n    names = set(re.findall(r\"\\b[a-z_][a-z_0-9]*\\b\", \"\\n\".join(literals).lower()))\n    required = {\"compras_documentosfiscales\", \"compras_documentosfiscalesestatus\",\n                \"compras_documentosfiscalesrelaciones\", \"compras_recepciones\"}\n    assert not required - names, (module_path, sorted(required - names))\n\n\n@pytest.mark.parametrize(\"handler,service\", [\n    (\"upload_invoice\", \"upload_cfdi_document\"),\n    (\"upload_ppd_complement\", \"upload_ppd_complement_document\"),\n])\ndef test_cxp360_portal_upload_delegation(handler, service):\n    import ast\n\n    tree = _cxp360_tree(\"routes/portal_proveedores.py\")\n    handlers = [n for n in tree.body\n                if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == handler]\n    assert len(handlers) == 1, handler\n    calls = [n.func for stmt in handlers[0].body for n in ast.walk(stmt)\n             if isinstance(n, ast.Call)]\n    assert any(getattr(fn, \"attr\", None) == service or getattr(fn, \"id\", None) == service\n               for fn in calls), (handler, service)\n\n\ndef test_cxp360_finance_has_no_duplicate_portal_writers():\n    import ast\n\n    tree = _cxp360_tree(\"modules/finanzas/cuentas_por_pagar.py\")\n    reserved = {\"upload_cfdi_document\", \"upload_ppd_complement_document\",\n                \"resolve_cfdi_identity\"}\n    duplicates = {node.name for node in ast.walk(tree)\n                  if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))\n                  and node.name in reserved}\n    assert not duplicates, sorted(duplicates)\n",
+      "source_sha256": "71124fd38cbc5678a8269b6b2d5f2c132a6d88c76608e9f4e98cf66e58a58dbc",
+      "type": "append_once"
+    }
+  ],
+  "authorization_ref": "GO-CXP-360-CONTRACT-TESTS-C67D6577479A",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_finanzas_cxp_conciliacion_integral_m4.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_finanzas_cxp_conciliacion_integral_m4.py",
+        "backend/tests/test_portal_ppd_complements_m4.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F397B2833BA135125BDBBD76",
+  "mode": "MUTATION",
+  "objective": "Preparar únicamente cinco casos de regresión estática CxP 360 y Portal en la suite existente: referencias fiscales comunes, delegación CFDI/PPD y ausencia de escritores homónimos duplicados. No sustituye validación E2E ni resuelve automáticamente el handoff. Sin SQL, ejecución, reservas o Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FINANZAS_CXP",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "FINANZAS_CXP"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
