@@ -1,0 +1,155 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "const AlertaItem = ({ alerta, onDismiss }) => {\n  const config = severityConfig[alerta.severidad] || severityConfig.baja;\n  const Icon = config.icon;\n\n  return (\n    <div \n      className={`flex items-start gap-3 p-3 rounded-lg border ${config.bgColor} ${config.borderColor}`}\n      data-testid={`alerta-item-${alerta.id || alerta._id}`}\n    >",
+      "path": "frontend/src/components/fase2_operativo/AlertasBanner.jsx",
+      "replacement": "const getAlertKey = (alerta, idx = 0) =>\n  alerta?.id || alerta?._id || `${alerta?.tipo || 'alerta'}-${alerta?.tarea_id || ''}-${alerta?.workflow_id || idx}`;\n\nconst AlertaItem = ({ alerta, alertKey, onDismiss }) => {\n  const sevKey = String(alerta?.severidad || '').toLowerCase();\n  const config = severityConfig[sevKey] || severityConfig.baja;\n  const Icon = config.icon;\n\n  return (\n    <div\n      className={`flex items-start gap-3 p-3 rounded-lg border ${config.bgColor} ${config.borderColor}`}\n      data-testid={`alerta-item-${alertKey}`}\n    >",
+      "source_sha256": "de5c29e02579645d9e6b4aad39081daa0c941fba2469d50db5ad38badc98ed5e",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "      {onDismiss && (\n        <button\n          onClick={() => onDismiss(alerta.id || alerta._id)}\n          className={`p-1 rounded hover:bg-white/50 ${config.textColor}`}\n          data-testid={`dismiss-alerta-${alerta.id || alerta._id}`}\n        >\n          <X className=\"h-4 w-4\" />\n        </button>\n      )}",
+      "path": "frontend/src/components/fase2_operativo/AlertasBanner.jsx",
+      "replacement": "      {onDismiss && (\n        <button\n          type=\"button\"\n          onClick={() => onDismiss(alertKey)}\n          aria-label=\"Descartar alerta\"\n          className={`p-1 rounded hover:bg-white/50 ${config.textColor}`}\n          data-testid={`dismiss-alerta-${alertKey}`}\n        >\n          <X className=\"h-4 w-4\" />\n        </button>\n      )}",
+      "source_sha256": "33967b170c2ef04f3bd37d9da6db41b0ed0f77a3cf683e7fe834f790e9ea642b",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "  // Filtrar alertas descartadas\n  const visibleAlertas = (alertas || []).filter(\n    a => !dismissed.has(a.id || a._id)\n  );",
+      "path": "frontend/src/components/fase2_operativo/AlertasBanner.jsx",
+      "replacement": "  // Filtrar alertas descartadas con llave determinística\n  const visibleAlertas = (alertas || [])\n    .map((a, idx) => ({ alerta: a, alertKey: getAlertKey(a, idx) }))\n    .filter(({ alertKey }) => !dismissed.has(alertKey));",
+      "source_sha256": "5b6030c3a15b2ce7cc7511af7261b3cb0c97058c3f841553adda91ea9517f808",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "  // Ordenar por severidad (alta primero)\n  const sortedAlertas = [...visibleAlertas].sort((a, b) => {\n    const order = { alta: 0, media: 1, baja: 2 };\n    return (order[a.severidad] ?? 3) - (order[b.severidad] ?? 3);\n  });",
+      "path": "frontend/src/components/fase2_operativo/AlertasBanner.jsx",
+      "replacement": "  // Ordenar por severidad normalizada (alta primero)\n  const sortedAlertas = [...visibleAlertas].sort((a, b) => {\n    const order = { alta: 0, media: 1, baja: 2 };\n    const sa = String(a.alerta?.severidad || '').toLowerCase();\n    const sb = String(b.alerta?.severidad || '').toLowerCase();\n    return (order[sa] ?? 3) - (order[sb] ?? 3);\n  });",
+      "source_sha256": "c561fdb8f49caa5ea61f51d20662b194cd72bff3936d94af8bf889155c38a604",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "      <div className=\"space-y-2 max-h-60 overflow-y-auto\">\n        {sortedAlertas.map((alerta, idx) => (\n          <AlertaItem \n            key={alerta.id || alerta._id || idx} \n            alerta={alerta} \n            onDismiss={handleDismiss}\n          />\n        ))}\n      </div>",
+      "path": "frontend/src/components/fase2_operativo/AlertasBanner.jsx",
+      "replacement": "      <div className=\"space-y-2 max-h-60 overflow-y-auto\">\n        {sortedAlertas.map(({ alerta, alertKey }) => (\n          <AlertaItem\n            key={alertKey}\n            alerta={alerta}\n            alertKey={alertKey}\n            onDismiss={handleDismiss}\n          />\n        ))}\n      </div>",
+      "source_sha256": "adb39b7254ddfb8025342f40c90fe09228c722acf5c87834d6cc2d15fd4e0999",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "  return (\n    <div className=\"flex flex-col items-center\">\n      <div className={`w-12 h-12 rounded-full flex items-center justify-center ${colorClasses[color]}`}>\n        {Icon && <Icon className=\"h-5 w-5\" />}\n        {!Icon && <span className=\"text-lg font-bold\">{valor}</span>}\n      </div>\n      <span className=\"text-xs text-zinc-500 mt-1 text-center\">{label}</span>\n    </div>\n  );",
+      "path": "frontend/src/components/fase2_operativo/SLACard.jsx",
+      "replacement": "  return (\n    <div className=\"flex flex-col items-center\">\n      <div\n        className={`w-12 h-12 rounded-full flex flex-col items-center justify-center ${colorClasses[color]}`}\n        aria-label={`${label}: ${valor ?? 0}`}\n      >\n        {Icon && <Icon className=\"h-4 w-4\" />}\n        <span className=\"text-sm font-bold leading-tight\">{valor ?? 0}</span>\n      </div>\n      <span className=\"text-xs text-zinc-500 mt-1 text-center\">{label}</span>\n    </div>\n  );",
+      "source_sha256": "137e8fc62504cbc6d0339eacd48c05577959feb966f5d90741ac16a8559e4ae6",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "const KPICards = ({ data, loading, error }) => {",
+      "path": "frontend/src/components/fase2_operativo/KPICards.jsx",
+      "replacement": "const KPICards = ({ data, loading, error, onRefresh }) => {",
+      "source_sha256": "24327dc7ddf7464157f34557b9d29829be7216980d30e6f346bc6a15d1ac93a9",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "  // Estado de error\n  if (error) {\n    return (\n      <div \n        className=\"rounded-lg border border-red-200 bg-red-50 p-4 text-red-700\"\n        data-testid=\"kpi-cards-error\"\n      >\n        <p className=\"font-medium\">Error cargando KPIs</p>\n        <p className=\"text-sm\">{error}</p>\n      </div>\n    );\n  }",
+      "path": "frontend/src/components/fase2_operativo/KPICards.jsx",
+      "replacement": "  // Estado de error\n  if (error) {\n    return (\n      <div\n        className=\"rounded-lg border border-red-200 bg-red-50 p-4 text-red-700 flex items-center justify-between gap-3\"\n        data-testid=\"kpi-cards-error\"\n      >\n        <div>\n          <p className=\"font-medium\">Error cargando KPIs</p>\n          <p className=\"text-sm\">{error}</p>\n        </div>\n        {onRefresh && (\n          <button\n            type=\"button\"\n            onClick={onRefresh}\n            className=\"text-sm font-medium underline hover:text-red-900\"\n          >\n            Reintentar\n          </button>\n        )}\n      </div>\n    );\n  }",
+      "source_sha256": "2309873104ce1bfabb9d40aefcd9fe8dd2d9d6d75885a943e978f022282adac6",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "  const workflowsCompletados = data.workflows?.por_estado?.COMPLETADO ?? data.workflows?.por_estado?.completado ?? data.workflows_completados ?? 0;",
+      "path": "frontend/src/components/fase2_operativo/KPICards.jsx",
+      "replacement": "  const workflowsCompletados =\n    (data.workflows?.por_estado?.CERRADO ?? 0) + (data.workflows?.por_estado?.COMPLETADO ?? 0) ||\n    data.workflows?.por_estado?.cerrado ||\n    data.workflows?.por_estado?.completado ||\n    data.workflows_cerrados ||\n    data.workflows_completados ||\n    0;",
+      "source_sha256": "e57ef3e1394f0f35efda355cb5823465fbddca990b03ba0e4768b3d609fcb5bf",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "      const difs = wf?.diferencias || [];\n      if (difs.length > 0 && !selectedDifId) {\n        setSelectedDifId(String(difs[0].id || difs[0]._id || difs[0].detalle_id || ''));\n      }\n    } catch (err) {\n      setError(err.message || 'No se pudo cargar el detalle del workflow');\n    } finally {\n      setLoading(false);\n    }\n  }, [workflowId, selectedDifId]);\n\n  useEffect(() => {\n    cargarDetalle();\n  }, [cargarDetalle]);",
+      "path": "frontend/src/components/fase2_operativo/WorkflowDetailDrawer.jsx",
+      "replacement": "      const difs = wf?.diferencias || [];\n      if (difs.length > 0) {\n        const firstId = String(difs[0].id || difs[0]._id || difs[0].detalle_id || '');\n        setSelectedDifId((prev) => prev || firstId);\n      }\n    } catch (err) {\n      setError(err.message || 'No se pudo cargar el detalle del workflow');\n    } finally {\n      setLoading(false);\n    }\n  }, [workflowId]);\n\n  useEffect(() => {\n    cargarDetalle();\n  }, [cargarDetalle]);\n\n  useEffect(() => {\n    const onKeyDown = (e) => {\n      if (e.key === 'Escape' && onClose) onClose();\n    };\n    window.addEventListener('keydown', onKeyDown);\n    return () => window.removeEventListener('keydown', onKeyDown);\n  }, [onClose]);",
+      "source_sha256": "c521f07d2adeb684e802fbb59bbc81507b0507d55ecf4085fe9424bde6ddfc13",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "          ) : error ? (\n            <div role=\"alert\" className=\"p-4 rounded-lg border border-red-200 bg-red-50 text-red-700 text-sm\">\n              {error}\n            </div>\n          ) : (\n            <>\n              {activeTab === 'diferencias' && (\n                <div className=\"space-y-3\">\n                  <p className=\"text-sm text-zinc-600\">\n                    Total de productos con diferencia: <strong>{diferencias.length}</strong>\n                    {estadoJust ? ` · Pendientes de justificar: ${estadoJust.pendientes ?? 0}` : ''}\n                  </p>\n                  {diferencias.length === 0 ? (\n                    <p className=\"text-sm text-zinc-500\">No hay diferencias registradas en este workflow.</p>\n                  ) : (\n                    <div className=\"border rounded-lg overflow-hidden\">\n                      <table className=\"w-full text-sm\">\n                        <thead className=\"bg-zinc-50 border-b\">\n                          <tr>\n                            <th className=\"px-3 py-2 text-left text-xs font-semibold text-zinc-600\">Producto</th>\n                            <th className=\"px-3 py-2 text-right text-xs font-semibold text-zinc-600\">Dif. Cantidad</th>\n                            <th className=\"px-3 py-2 text-right text-xs font-semibold text-zinc-600\">Dif. MXN</th>\n                            <th className=\"px-3 py-2 text-left text-xs font-semibold text-zinc-600\">Estado</th>\n                          </tr>\n                        </thead>\n                        <tbody className=\"divide-y\">\n                          {diferencias.map((d, idx) => (\n                            <tr key={d.id || d._id || idx} className=\"hover:bg-zinc-50\">\n                              <td className=\"px-3 py-2\">\n                                <div className=\"font-medium text-zinc-800\">{d.nombre_producto || d.codigo_producto || '-'}</div>\n                                <div className=\"text-xs text-zinc-400\">{d.codigo_producto}</div>\n                              </td>",
+      "path": "frontend/src/components/fase2_operativo/WorkflowDetailDrawer.jsx",
+      "replacement": "          ) : error ? (\n            <div role=\"alert\" className=\"p-4 rounded-lg border border-red-200 bg-red-50 text-red-700 text-sm flex items-center justify-between gap-3\">\n              <span>{error}</span>\n              <button\n                type=\"button\"\n                onClick={cargarDetalle}\n                className=\"font-medium underline hover:text-red-900\"\n              >\n                Reintentar\n              </button>\n            </div>\n          ) : (\n            <>\n              {activeTab === 'diferencias' && (\n                <div className=\"space-y-3\">\n                  <p className=\"text-sm text-zinc-600\">\n                    Total de productos con diferencia: <strong>{diferencias.length}</strong>\n                    {estadoJust ? ` · Pendientes de justificar: ${estadoJust.pendientes ?? 0}` : ''}\n                  </p>\n                  {diferencias.length === 0 ? (\n                    <p className=\"text-sm text-zinc-500\">No hay diferencias registradas en este workflow.</p>\n                  ) : (\n                    <div className=\"border rounded-lg overflow-x-auto\">\n                      <table className=\"w-full text-sm\">\n                        <thead className=\"bg-zinc-50 border-b\">\n                          <tr>\n                            <th className=\"px-3 py-2 text-left text-xs font-semibold text-zinc-600\">Producto</th>\n                            <th className=\"px-3 py-2 text-right text-xs font-semibold text-zinc-600\">Dif. Cantidad</th>\n                            <th className=\"px-3 py-2 text-right text-xs font-semibold text-zinc-600\">Dif. MXN</th>\n                            <th className=\"px-3 py-2 text-left text-xs font-semibold text-zinc-600\">Estado</th>\n                          </tr>\n                        </thead>\n                        <tbody className=\"divide-y\">\n                          {diferencias.map((d, idx) => (\n                            <tr key={d.id || d._id || idx} className=\"hover:bg-zinc-50\">\n                              <td className=\"px-3 py-2\">\n                                <div className=\"font-medium text-zinc-800\">{d.nombre_producto || d.codigo_producto || d.producto_id || '-'}</div>\n                                <div className=\"text-xs text-zinc-400\">{d.codigo_producto || d.producto_id || ''}</div>\n                              </td>",
+      "source_sha256": "2b8daf39352f290f3885ac3a5a1b04acb89f70377d316626e0bd651cc292f690",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "  // Ordenar: vencidas primero, luego pendientes\n  const sortedTareas = [...tareas].sort((a, b) => {\n    const aVencida = a.vencida || (a.fecha_limite && new Date(a.fecha_limite) < new Date() && a.estado === 'pendiente');\n    const bVencida = b.vencida || (b.fecha_limite && new Date(b.fecha_limite) < new Date() && b.estado === 'pendiente');\n    \n    if (aVencida && !bVencida) return -1;\n    if (!aVencida && bVencida) return 1;\n    \n    const order = { pendiente: 0, en_proceso: 1, completada: 2, cancelada: 3 };\n    return (order[a.estado] ?? 4) - (order[b.estado] ?? 4);\n  });\n\n  const vencidasCount = tareas.filter(t => \n    t.vencida || (t.fecha_limite && new Date(t.fecha_limite) < new Date() && t.estado === 'pendiente')\n  ).length;",
+      "path": "frontend/src/components/fase2_operativo/TareaList.jsx",
+      "replacement": "  // Ordenar: vencidas primero, luego pendientes (normalizando enums MAYÚSCULAS del backend)\n  const sortedTareas = [...tareas].sort((a, b) => {\n    const aEstado = normalizeTareaEstado(a.estado_tarea || a.estado);\n    const bEstado = normalizeTareaEstado(b.estado_tarea || b.estado);\n    const aVencida = a.vencida || aEstado === 'vencida' || (a.fecha_limite && new Date(a.fecha_limite) < new Date() && aEstado === 'pendiente');\n    const bVencida = b.vencida || bEstado === 'vencida' || (b.fecha_limite && new Date(b.fecha_limite) < new Date() && bEstado === 'pendiente');\n\n    if (aVencida && !bVencida) return -1;\n    if (!aVencida && bVencida) return 1;\n\n    const order = { vencida: 0, pendiente: 1, en_proceso: 2, completada: 3, cancelada: 4 };\n    return (order[aEstado] ?? 5) - (order[bEstado] ?? 5);\n  });\n\n  const vencidasCount = tareas.filter(t => {\n    const tEstado = normalizeTareaEstado(t.estado_tarea || t.estado);\n    return t.vencida || tEstado === 'vencida' || (t.fecha_limite && new Date(t.fecha_limite) < new Date() && tEstado === 'pendiente');\n  }).length;",
+      "source_sha256": "97f6e836a911786e36bc838accb00916f8f29bbc567f31071ac63462c2345fff",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"Pruebas herméticas M6 Paquete 4A — UX Core (AlertasBanner, SLACard, KPICards, WorkflowDetailDrawer, TareaList).\"\"\"\nfrom pathlib import Path\n\nFRONTEND = Path(__file__).resolve().parents[2] / \"frontend\" / \"src\"\n\n\ndef _read(rel: str) -> str:\n    return (FRONTEND / rel).read_text(encoding=\"utf-8\")\n\n\ndef test_alertas_banner_severity_case_and_deterministic_dismiss_key():\n    src = _read(\"components/fase2_operativo/AlertasBanner.jsx\")\n    assert \"getAlertKey\" in src\n    assert \"toLowerCase()\" in src\n    assert \"onDismiss(alertKey)\" in src\n    assert 'aria-label=\"Descartar alerta\"' in src\n\n\ndef test_sla_card_renders_numeric_counter_with_icon():\n    src = _read(\"components/fase2_operativo/SLACard.jsx\")\n    assert \"{!Icon &&\" not in src\n    assert \"text-sm font-bold leading-tight\" in src\n\n\ndef test_kpi_cards_reads_canonical_cerrado_and_retry():\n    src = _read(\"components/fase2_operativo/KPICards.jsx\")\n    assert \"CERRADO\" in src\n    assert \"onRefresh\" in src\n    assert \"Reintentar\" in src\n\n\ndef test_workflow_detail_drawer_no_reload_loop_escape_and_guardian_intact():\n    src = _read(\"components/fase2_operativo/WorkflowDetailDrawer.jsx\")\n    assert 'data-enterprise-tab-id=\"operaciones.workflow-detail.pasos\"' in src\n    assert \"}, [workflowId]);\" in src\n    assert \"d.codigo_producto || d.producto_id\" in src\n    assert \"e.key === 'Escape'\" in src\n    assert \"overflow-x-auto\" in src\n\n\ndef test_tarea_list_normalizes_uppercase_backend_estados():\n    src = _read(\"components/fase2_operativo/TareaList.jsx\")\n    assert \"normalizeTareaEstado(a.estado_tarea || a.estado)\" in src\n    assert \"normalizeTareaEstado(t.estado_tarea || t.estado)\" in src\n",
+      "path": "backend/tests/test_inventarios_fisicos_m6_pkg4a_ux_core_p0.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-INVENTARIOS-M6-PKG4A-UX-CORE-P0-R1",
+  "base_sha": "e67248ff8991569610911961fe52d83ef7a8e6a9",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_inventarios_fisicos_m6_pkg4a_ux_core_p0.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_inventarios_fisicos_m6_pkg4a_ux_core_p0.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-1A4F3701CC7E9DB37A8C453C-RESUME-1",
+  "metadata": {
+    "resume_attempt": 1,
+    "resume_reason": "GIT_LOCK_BUSY",
+    "resumed_from_job_id": "SEM-REQUEST-1A4F3701CC7E9DB37A8C453C"
+  },
+  "mode": "MUTATION",
+  "objective": "Paquete 4A (UX Core): corregir borrado masivo y severidad ALTA en AlertasBanner, contadores ocultos en SLACard, KPI Completados=CERRADO + Reintentar en KPICards, ciclo de 14 peticiones/Escape/overflow en WorkflowDetailDrawer (preservando Guardian) y ordenamiento MAYÚSCULAS en TareaList.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INVENTARIOS_FISICOS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "INVENTARIOS_FISICOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
