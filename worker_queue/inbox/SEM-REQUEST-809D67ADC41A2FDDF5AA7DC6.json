@@ -1,0 +1,40 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "source_result": {
+          "branch": "worker/results",
+          "job_id": "SEM-REQUEST-A19C116E7EC46FF695B8BAC4",
+          "path": "worker_queue/results/SEM-REQUEST-A19C116E7EC46FF695B8BAC4.json"
+        }
+      },
+      "type": "worker_result_semantic_extract"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-809D67ADC41A2FDDF5AA7DC6",
+  "mode": "READ_ONLY",
+  "objective": "Extraer semantica exacta del resultado certificado del macrolote transversal Comercial A/D SEM-REQUEST-A19C116E7EC46FF695B8BAC4. Distinguir coincidencias textuales de evidencia funcional real para P0 ventas vs baseline, forecast dia abierto y comparativos por hora; mapear bloqueos sin inventar tests, sin repetir auditoria ni mutacion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
