@@ -1,0 +1,192 @@
+{
+  "base_sha": "0d32983f168286591bc5b93dd49f8d611bdb0177",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-17T02:52:07Z",
+  "execution_base_sha": "0d32983f168286591bc5b93dd49f8d611bdb0177",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-776DA535C67D2228402081E2",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-17T03:07:27Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "tools",
+            "connections": [],
+            "file_sha256": "2d6f4d12e4f8d4aba8b6d79704c0d273eb5d3d858c633b35a7b4cda30d78ceb3",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "dataclasses",
+              "hashlib",
+              "json",
+              "pathlib",
+              "re",
+              "subprocess",
+              "tools.mirror_sync.worker_result_integrity",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "read_canonical_result"
+            ],
+            "path": "tools/mirror_sync/worker_result_reader.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "2d6f4d12e4f8d4aba8b6d79704c0d273eb5d3d858c633b35a7b4cda30d78ceb3",
+            "size_bytes": 36844,
+            "symbols": [
+              "CanonicalResultRead",
+              "_fail_closed_read",
+              "_is_valid_sha",
+              "_is_valid_sha256",
+              "_read_published_result_bytes",
+              "_resolve_attestations_dir",
+              "_validate_internal_invariants",
+              "_verify_attestation_file",
+              "_verify_published_result_bytes",
+              "parse_published_marker",
+              "read_canonical_result"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "tools",
+            "connections": [],
+            "file_sha256": "198cc5d856f33ae3c10dd7195c2061f45179fbcf6ad51bfc4d388bc00549524d",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "argparse",
+              "hashlib",
+              "json",
+              "math",
+              "os",
+              "pathlib",
+              "re",
+              "runtime_health_publisher",
+              "subprocess",
+              "tools.mirror_sync.runtime_health_publisher",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "read_artifact",
+              "refresh_canonical_result_branch"
+            ],
+            "path": "tools/mirror_sync/worker_result_semantic_extract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "198cc5d856f33ae3c10dd7195c2061f45179fbcf6ad51bfc4d388bc00549524d",
+            "size_bytes": 45304,
+            "symbols": [
+              "_sanitize_repo_entry_string",
+              "_sanitize_short_label",
+              "build_report",
+              "decode",
+              "failed",
+              "failure_report",
+              "git",
+              "has_sensitive_marker",
+              "has_verifiable_result_provenance",
+              "is_authentic_lineage_commit",
+              "is_sensitive_key",
+              "lookup_canonical_field",
+              "main",
+              "queue_git",
+              "read_artifact",
+              "redact_sensitive_text",
+              "refresh_canonical_result_branch",
+              "reject",
+              "resolve_semantic_field",
+              "sanitize_dynamic_value",
+              "sanitize_provenance_entry",
+              "sanitize_repository_contract_payload",
+              "sanitize_repository_summary",
+              "source",
+              "truthy",
+              "validate_decision_field"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "tools",
+            "connections": [],
+            "file_sha256": "00c9ddbc50f69f67a7559b5a26e351cc011e46f727494341a99c165ba5acde51",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "argparse",
+              "json",
+              "os",
+              "pathlib",
+              "re",
+              "subprocess",
+              "tools.mirror_sync.universal_job_result_publisher",
+              "tools.mirror_sync.worker_result_integrity",
+              "tools.mirror_sync.worker_result_semantic_extract",
+              "typing",
+              "universal_job_result_publisher",
+              "worker_result_integrity",
+              "worker_result_semantic_extract"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "_read_published_result_fallback"
+            ],
+            "path": "tools/mirror_sync/worker_result_detail_read.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "00c9ddbc50f69f67a7559b5a26e351cc011e46f727494341a99c165ba5acde51",
+            "size_bytes": 27835,
+            "symbols": [
+              "_assertion_lines",
+              "_channel_state",
+              "_extract_repository_contract_evidence",
+              "_extract_typed_evidence",
+              "_project_legacy_repository_evidence",
+              "_read_published_result_fallback",
+              "_safe_label",
+              "_safe_output",
+              "_safe_string_list",
+              "_summarize_repository_evidence",
+              "collect",
+              "main"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "7cb13264311ccf5fd39d198e372317e0c2db2aa7",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 3,
+          "scanned_files": 3,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-17T02:52:07Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
