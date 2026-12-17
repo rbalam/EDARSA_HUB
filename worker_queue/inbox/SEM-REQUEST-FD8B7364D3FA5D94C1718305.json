@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/modules/costos_margenes/routes.py",
+          "backend/tests/test_costos_margenes_gate1_security_export_prices.py",
+          "frontend/src/pages/comercial/CostosMargenes.jsx",
+          "backend/modules/costos_margenes/routes_alertas_rentabilidad.py"
+        ],
+        "search_terms": [
+          "solo_validar_permiso",
+          "COSTOS_MARGENES_EXPORTAR",
+          "ExportacionPorUnidad",
+          "AlertasRentabilidad",
+          "impacto-economico",
+          "alertas-rentabilidad",
+          "sin_alcance",
+          "no_permiso"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-FD8B7364D3FA5D94C1718305",
+  "mode": "READ_ONLY",
+  "objective": "Verificar tras integración db01a135 los SHA-256 de los tres archivos frente a PREP-FIN_MARGENES-8207391FB97B y la correspondencia del permiso de exportación y la llamada de alertas de la pantalla con sus rutas. Sin repetir suites, sin exportar ni consultar datos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_MARGENES",
+    "conflict_domains": [
+      "FIN_MARGENES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
