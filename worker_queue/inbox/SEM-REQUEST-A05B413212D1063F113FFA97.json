@@ -1,0 +1,72 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "frontend/src/pages/Servidores.js",
+          "frontend/src/pages/servidoresUtils.js",
+          "frontend/src/pages/Servidores.test.jsx",
+          "backend/modules/api_connections/assignment_repository.py",
+          "backend/modules/api_connections/routes.py",
+          "backend/modules/api_connections/repository.py",
+          "backend/modules/integrations_center/service.py",
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/modules/worker_ingress/service.py",
+          "backend/tests/test_worker_doghaus_connection_catalog_readonly.py",
+          "backend/tests/test_api_connections_alta_universal_p0.py",
+          "backend/tests/test_integrations_center_gate5b.py"
+        ],
+        "search_terms": [
+          "doghaus",
+          "8017",
+          "matched_connections",
+          "target_name",
+          "ventas_dia_api_local",
+          "assignments",
+          "asignaciones",
+          "asignacion_operativa",
+          "apiassignments",
+          "api_assignment",
+          "empresa_nombre",
+          "nombre_empresa",
+          "empresa_id",
+          "rol_conexion",
+          "assignment_count",
+          "active_assignments",
+          "api_connection_id",
+          "server_id",
+          "api_id",
+          "homologation"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-A05B413212D1063F113FFA97",
+  "mode": "READ_ONLY",
+  "objective": "Resolver diferencia observada en Preview entre tarjeta DOG HAUS 8017 sin asignación y editor con DOGHAUS VENTAS_DIA_API_LOCAL. Contrastar fuentes de asignación, catálogos sellados por nombre y puerto, estado inactivo, actualizaciones y pruebas de no duplicación. Reutilizar SEM-REQUEST-E02BF5B1A9548167AA5637AE sin repetir SQL, sin valores de credenciales ni origen externo.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
