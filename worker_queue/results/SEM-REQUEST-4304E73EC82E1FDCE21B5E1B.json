@@ -1,0 +1,230 @@
+{
+  "base_sha": "150678d666d54931ec6a71d646c866b8077c646e",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-17T03:18:22Z",
+  "execution_base_sha": "150678d666d54931ec6a71d646c866b8077c646e",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-4304E73EC82E1FDCE21B5E1B",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-17T03:21:20Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.worker_console",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "2089778e042c0ead644debef63605455677cdfdda9e3c7c548a384835afff686",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.security",
+              "core.sql_first.db",
+              "datetime",
+              "fastapi",
+              "logging",
+              "modules.worker_console",
+              "pathlib",
+              "re",
+              "tools.mirror_sync.preview_frontend_recovery",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "audit",
+              "compatib",
+              "forbidden",
+              "frontend_recovery",
+              "login",
+              "permission",
+              "recovery",
+              "sha256"
+            ],
+            "path": "backend/modules/worker_console/routes.py",
+            "rbac_contracts": [
+              "Usuario_Roles",
+              "get_current_user"
+            ],
+            "routes": [
+              "/audit",
+              "/capabilities",
+              "/dashboard",
+              "/handoffs",
+              "/incidents",
+              "/job/{job_id}",
+              "/jobs",
+              "/jobs/{state}",
+              "/lifecycle/{job_id}",
+              "/operator-overview",
+              "/preview-frontend-recovery",
+              "/result/{job_id}",
+              "/self-healing",
+              "/tablajerias/checklist",
+              "/validate"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "2089778e042c0ead644debef63605455677cdfdda9e3c7c548a384835afff686",
+            "size_bytes": 35133,
+            "symbols": [
+              "_audit_access",
+              "_check_sql_worker_console_authority",
+              "_enforce_tenant_and_domain_scope",
+              "_find_in_state",
+              "_job_id_from_name",
+              "_list_state",
+              "_raise_sql_unavailable",
+              "_read_reconciled_result_doc",
+              "_read_txt",
+              "_tail",
+              "audit",
+              "dashboard",
+              "get_canonical_job_detail",
+              "lifecycle",
+              "list_canonical_jobs",
+              "list_capabilities",
+              "list_incidents",
+              "list_jobs_by_queue_state",
+              "require_worker_console_access",
+              "result",
+              "tablajerias_checklist",
+              "validate",
+              "worker_cross_domain_handoffs_overview",
+              "worker_operator_overview",
+              "worker_preview_frontend_recovery_status",
+              "worker_self_healing_overview"
+            ],
+            "tables_referenced": [
+              "Sys_Worker_",
+              "Sys_Worker_Capabilities",
+              "Sys_Worker_Incidents",
+              "Sys_Worker_Jobs",
+              "Usuario_Acciones",
+              "Usuario_Catalogo",
+              "Usuario_Modulos",
+              "Usuario_PermisosRolModulo",
+              "Usuario_Roles",
+              "Usuario_RolesAsignacion"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "ed4d50222eb7d2aff17b26c018ebf47d25bc3e107d2bf6f7d60eeea5f57490ef",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "pathlib",
+              "pytest",
+              "sys",
+              "tools.mirror_sync"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "approved",
+              "artifact",
+              "compatib",
+              "forbidden",
+              "frontend_recovery",
+              "login",
+              "preauthoriz",
+              "reauth",
+              "recovery",
+              "verified"
+            ],
+            "path": "backend/tests/test_preview_frontend_controlled_recovery_wk14.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "ed4d50222eb7d2aff17b26c018ebf47d25bc3e107d2bf6f7d60eeea5f57490ef",
+            "size_bytes": 5545,
+            "symbols": [
+              "_auth",
+              "_make_artifact",
+              "test_probe_login_detects_healthy_and_compile_error",
+              "test_record_and_activate_verified_artifact_preserves_git_and_stops_on_incompatibility",
+              "test_service_restart_separated_from_artifact_activation_and_production_blocked"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "tools",
+            "connections": [],
+            "file_sha256": "a9622092e1d7f45cdc124bd02fd0d3cffcfccaf4c137c491008b8a57a5a791d4",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "datetime",
+              "hashlib",
+              "json",
+              "os",
+              "pathlib",
+              "subprocess",
+              "typing",
+              "urllib.request"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "approved",
+              "artifact",
+              "compatib",
+              "forbidden",
+              "frontend_recovery",
+              "login",
+              "preauthoriz",
+              "reauth",
+              "recovery",
+              "sha256",
+              "verified"
+            ],
+            "path": "tools/mirror_sync/preview_frontend_recovery.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a9622092e1d7f45cdc124bd02fd0d3cffcfccaf4c137c491008b8a57a5a791d4",
+            "size_bytes": 14438,
+            "symbols": [
+              "PreviewFrontendRecoveryError",
+              "_is_production_environment",
+              "_manifest_path",
+              "_state_dir",
+              "_utc_now",
+              "compute_artifact_digest",
+              "execute_controlled_frontend_recovery",
+              "get_preview_frontend_recovery_status",
+              "load_verified_frontend_artifact",
+              "probe_preview_frontend_login",
+              "record_verified_frontend_artifact"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "150678d666d54931ec6a71d646c866b8077c646e",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 3,
+          "scanned_files": 3,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-17T03:18:21Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
