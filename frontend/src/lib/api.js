@@ -128,6 +128,28 @@ const api = axios.create({
 });
 
 // Request interceptor - Agrega Authorization header si hay token
+/** Keep authorization mandatory; allow slow permission reads only on Servidores. */
+export function applyServerPermissionTimeout(request, defaultMs, pathname) {
+  if (!/^\/servidores\/?$/.test(pathname) ||
+      request.method?.toLowerCase() !== 'get') return request;
+
+  const path = (request.url || '').split(/[?#]/, 1)[0];
+  if (!/^\/?(?:api\/)?auth\/(?:effective-permissions|menu-permissions)\/?$/.test(path)) {
+    return request;
+  }
+
+  const maxWaitMs = 30_000;
+  if (Number.isFinite(defaultMs) && defaultMs > 0 &&
+      defaultMs < maxWaitMs && request.timeout === defaultMs) {
+    request.timeout = Math.min(defaultMs * 2, maxWaitMs);
+  }
+  return request;
+}
+
+api.interceptors.request.use((request) => applyServerPermissionTimeout(
+  request, api.defaults.timeout, typeof window === 'undefined' ? '' : window.location.pathname
+));
+
 api.interceptors.request.use(
   (config) => {
     // Obtener token (sessionStorage o memoria)
