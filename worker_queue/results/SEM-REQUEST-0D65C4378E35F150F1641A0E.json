@@ -1,0 +1,73 @@
+{
+  "base_sha": "c7e21c29697f6695b9c1787e879c9bce43fde7dc",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-17T05:53:09Z",
+  "execution_base_sha": "c7e21c29697f6695b9c1787e879c9bce43fde7dc",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-0D65C4378E35F150F1641A0E",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-17T07:09:22Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [
+          "check_failed:pytest"
+        ],
+        "certification": "NOT_CERTIFIED",
+        "evidence_availability": {
+          "autonomous_engineering_evidence": "NOT_APPLICABLE",
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "qa_stress_evidence": "NOT_APPLICABLE",
+          "repository_contract_evidence": "NOT_APPLICABLE",
+          "sql_readonly_evidence": "NOT_APPLICABLE",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "FAILED_RESULT_NO_STRUCTURED_EVIDENCE",
+        "evidence_truncated": false,
+        "failed_checks": [
+          {
+            "assertion_lines": [
+              "E   assert 'if _is_verified_sql_superadmin(current_user):' in '\"\"\"Servicio de composicion para Gate 5B.\\n\\nLa fachada reutiliza los contratos existentes:\\n- DATA_SOURCE: core.serve...ry.get_catalogs()\\n\\n\\ndef get_communications_summary() -> Dict:\\n    return repository.get_communications_summary()\\n'",
+              "FAILED tests/test_servidores_ejecutar_permission_discrepancy.py::test_static_contracts_no_visual_superadmin_bypass_in_core_middleware_and_ic_service"
+            ],
+            "output": "============================= test session starts ==============================\nplatform linux -- Python 3.11.18, pytest-9.0.2, pluggy-1.6.0\nrootdir: /tmp/edarsahub-worker-jobs/SEM-REQUEST-21C1AFCC8BB86C1DF6FF9EC0/backend\nconfigfile: pytest.ini\nplugins: asyncio-1.4.0, anyio-4.12.1\nasyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function\ncollected 45 items\n\ntests/test_api_connections_alta_universal_p0.py .......                  [ 15%]\ntests/test_api_connections_security_sql_first_p0.py ...................  [ 57%]\ntests/test_integrations_center_gate5b.py ...............                 [ 91%]\ntests/test_servidores_ejecutar_permission_discrepancy.py ...F            [100%]\n\n=================================== FAILURES ===================================\n_ test_static_contracts_no_visual_superadmin_bypass_in_core_middleware_and_ic_service _\ntests/test_servidores_ejecutar_permission_discrepancy.py:329: in test_static_contracts_no_visual_superadmin_bypass_in_core_middleware_and_ic_service\n    assert \"if _is_verified_sql_superadmin(current_user):\" in ic_src\nE   assert 'if _is_verified_sql_superadmin(current_user):' in '\"\"\"Servicio de composicion para Gate 5B.\\n\\nLa fachada reutiliza los contratos existentes:\\n- DATA_SOURCE: core.serve...ry.get_catalogs()\\n\\n\\ndef get_communications_summary() -> Dict:\\n    return repository.get_communications_summary()\\n'\n=============================== warnings summary ===============================\n../../../../root/.venv/lib/python3.11/site-packages/starlette/formparsers.py:12\n  /root/.venv/lib/python3.11/site-packages/starlette/formparsers.py:12: PendingDeprecationWarning: Please use `import python_multipart` instead.\n    import multipart\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED tests/test_servidores_ejecutar_permission_discrepancy.py::test_static_contracts_no_visual_superadmin_bypass_in_core_middleware_and_ic_service\n=================== 1 failed, 44 passed, 1 warning in 2.31s ====================",
+            "returncode": 1,
+            "status": "FAIL",
+            "type": "pytest"
+          }
+        ],
+        "files_changed": [
+          "backend/modules/api_connections/assignment_repository.py",
+          "backend/modules/api_connections/repository.py",
+          "backend/modules/integrations_center/service.py",
+          "backend/tests/test_api_connections_security_sql_first_p0.py",
+          "backend/tests/test_integrations_center_gate5b.py",
+          "frontend/src/pages/Servidores.js"
+        ],
+        "percent_complete": 80,
+        "production_touched": false,
+        "quality_gate": "FAIL",
+        "result_status": "GIT_TESTS_FAILED",
+        "source_completed_at_utc": "2026-12-17T05:51:50Z",
+        "source_job_id": "SEM-REQUEST-21C1AFCC8BB86C1DF6FF9EC0",
+        "source_terminal": true,
+        "tests": "FAIL"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-17T05:53:09Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
