@@ -1,0 +1,263 @@
+{
+  "base_sha": "e67248ff8991569610911961fe52d83ef7a8e6a9",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-17T02:06:18Z",
+  "execution_base_sha": "e67248ff8991569610911961fe52d83ef7a8e6a9",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-1B122C315F0FC10219D3AF2E",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-17T02:07:25Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "dbbd24fc06ea85e31d44b5ed851a5c720054f43e03ae6c7cfa2c15670df375e0",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "doble",
+              "vencimiento"
+            ],
+            "path": "frontend/src/components/finanzas/FinanzasCuentasPorPagar.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "dbbd24fc06ea85e31d44b5ed851a5c720054f43e03ae6c7cfa2c15670df375e0",
+            "size_bytes": 61788,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "6f693e63f9ed26752a182219d835b3c9faacc43b38a6676465d5b17cf0e068c7",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "banco",
+              "clabe",
+              "conciliacion",
+              "presupuesto",
+              "prioridad",
+              "tesoreria"
+            ],
+            "path": "frontend/src/components/finanzas/FinanzasTesoreriaCxP.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "6f693e63f9ed26752a182219d835b3c9faacc43b38a6676465d5b17cf0e068c7",
+            "size_bytes": 41330,
+            "symbols": [],
+            "tables_referenced": [
+              "Proveedor_CuentasBancarias"
+            ]
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "429f71b9c0b533b648949d7834fbabce8b661c1317c6ae5e43777fec0a76b599",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "tesoreria"
+            ],
+            "path": "frontend/src/components/finanzas/FinanzasDecisionPago.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "429f71b9c0b533b648949d7834fbabce8b661c1317c6ae5e43777fec0a76b599",
+            "size_bytes": 23953,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.finanzas",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "d2bb827c3707c48f0e38af186f419439d02342f2a2ccc12ca0cd196ddf14df32",
+            "helpers": [],
+            "imports": [
+              "core.auditoria_helpers",
+              "core.security",
+              "core.sql_first.db",
+              "datetime",
+              "decimal",
+              "fastapi",
+              "gzip",
+              "json",
+              "modules.finanzas._sql_read_session",
+              "modules.finanzas.access",
+              "modules.finanzas.cxp_conciliacion_integral",
+              "modules.finanzas.cxp_pagos_ciclo_p2",
+              "modules.finanzas.cxp_tesoreria_p1",
+              "modules.finanzas.payment_executor.producer",
+              "pydantic",
+              "typing",
+              "urllib.parse",
+              "uuid"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "autorizador",
+              "conciliacion",
+              "flujo",
+              "presupuesto",
+              "segregacion",
+              "tesoreria",
+              "vencimiento"
+            ],
+            "path": "backend/modules/finanzas/cuentas_por_pagar.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [
+              "/decision-dashboard",
+              "/decision-dashboard/drilldown",
+              "/decision-pago-masivo",
+              "/proveedores",
+              "/resumen",
+              "/sucursales",
+              "/{factura_id}",
+              "/{factura_id}/decision-pago",
+              "/{factura_id}/decision-pago/autorizacion"
+            ],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "d2bb827c3707c48f0e38af186f419439d02342f2a2ccc12ca0cd196ddf14df32",
+            "size_bytes": 114868,
+            "symbols": [
+              "ActualizarDecisionPago",
+              "ActualizarDecisionPagoMasivo",
+              "AutorizarDecisionPago",
+              "_accepts_gzip",
+              "_build_proveedores_groups",
+              "_cxp_amount_matches_authorization",
+              "_cxp_authorization_entity_id",
+              "_cxp_authorization_visibility",
+              "_cxp_batch_authorization_visibility",
+              "_cxp_build_where",
+              "_cxp_create_canonical_authorization",
+              "_cxp_decision_dashboard_aggregates",
+              "_cxp_decision_projection",
+              "_cxp_decision_row_for_hash",
+              "_cxp_decisiones_schema_ready",
+              "_cxp_enqueue_pago_origen",
+              "_cxp_factura_dict",
+              "_cxp_fiscal_projection",
+              "_cxp_fiscal_schema_ready",
+              "_cxp_get_canonical_authorization",
+              "_cxp_invalidate_canonical_authorization",
+              "_cxp_listar_canonico",
+              "_cxp_listar_sql_paginado",
+              "_cxp_project_authorization_state",
+              "_cxp_proveedores_canonico",
+              "_cxp_queue_schema_ready",
+              "_cxp_require_decisiones_schema",
+              "_cxp_require_queue_schema",
+              "_cxp_resolve_canonical_authorization",
+              "_cxp_resumen_canonico",
+              "_cxp_row_for_ref",
+              "_cxp_rows_canonico",
+              "_cxp_rows_for_refs",
+              "_cxp_sucursales_canonico",
+              "_cxp_update_autorizacion",
+              "_cxp_upsert_decision",
+              "_decision_dashboard_canonico",
+              "_decision_dashboard_canonico_impl",
+              "_decision_dashboard_compras",
+              "_decision_dashboard_drilldown",
+              "_decision_dashboard_period",
+              "_execute_cxp_write",
+              "_get_cxp_usuario_id",
+              "_include_prefixed_subrouter",
+              "_json_default",
+              "_month_span_inclusive",
+              "_normalizar_importe_decision",
+              "_parse_cxp_factura_ref",
+              "_parse_qvalue",
+              "_q",
+              "_validar_fecha_corte",
+              "actualizar_decision_pago",
+              "actualizar_decision_pago_masivo",
+              "autorizar_decision_pago",
+              "get_decision_dashboard",
+              "get_decision_dashboard_drilldown",
+              "get_factura_detalle",
+              "get_resumen_cuentas_por_pagar",
+              "listar_facturas_pendientes",
+              "listar_proveedores_con_saldo",
+              "listar_sucursales_cxp",
+              "set_finanzas_repository",
+              "set_mpro_repository",
+              "set_softrestaurant_repository"
+            ],
+            "tables_referenced": [
+              "Compras_DocumentosFiscales",
+              "Compras_DocumentosFiscalesEstatus",
+              "Compras_DocumentosFiscalesRelaciones",
+              "Compras_Recepciones",
+              "Finanzas_Cat_CuentasBancarias",
+              "Finanzas_CxP_DecisionesPago",
+              "Finanzas_CxP_PagosOrigenQueue",
+              "Finanzas_CxP_Sync",
+              "Finanzas_Presupuestos",
+              "Finanzas_SaldosBancarios",
+              "Proveedor_Catalogo",
+              "Sistema_Empresas",
+              "Unidades_Negocio",
+              "Usuario_Autorizaciones",
+              "Usuario_AutorizacionesDetalle",
+              "Usuario_TiposAutorizacion",
+              "sp_Usuario_CrearAutorizacion",
+              "sp_Usuario_ResolverAutorizacion"
+            ]
+          }
+        ],
+        "head_sha": "e67248ff8991569610911961fe52d83ef7a8e6a9",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 4,
+          "scanned_files": 4,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-17T02:06:18Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
