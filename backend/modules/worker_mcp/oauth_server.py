@@ -1458,6 +1458,274 @@ def _wants_json_response(request: Request) -> bool:
     return ("application/json" in accept and "text/html" not in accept) or "application/json" in ctype
 
 
+def _is_same_origin_consent_post(request: Request) -> bool:
+    """Fail-closed same-origin verification for React-independent HTML consent login POST."""
+    origin = str(request.headers.get("origin") or "").strip()
+    referer = str(request.headers.get("referer") or "").strip()
+    host = str(request.headers.get("x-forwarded-host") or request.headers.get("host") or "").strip().lower()
+    if not host:
+        return False
+    candidate = origin or referer
+    if not candidate:
+        return True
+    parsed = urlsplit(candidate)
+    return bool(parsed.netloc and parsed.netloc.lower() == host)
+
+
+def _render_react_independent_consent_login_html(
+    consent_request_id: str,
+    *,
+    request: Request,
+    error_message: str | None = None,
+    status_code: int = 200,
+) -> HTMLResponse:
+    """Render self-contained HTML login served directly by FastAPI (zero React/SPA dependency).
+
+    Uses canonical SQL auth + dbo.Sesiones + HttpOnly cookie and NEVER auto-approves consent.
+    """
+    try:
+        spa_login_url = _public_origin(request) + "/login"
+    except OAuthServerError:
+        spa_login_url = "/login"
+    cid_esc = html.escape(str(consent_request_id), quote=True)
+    post_url = f"/api/mcp/oauth/consent/{cid_esc}/login"
+    err_html = (
+        f'<p role="alert" style="color:#b91c1c;font-weight:600;">{html.escape(error_message)}</p>'
+        if error_message
+        else ""
+    )
+    return HTMLResponse(
+        status_code=status_code,
+        content=(
+            "<!doctype html><html lang=\"es\"><head><meta charset=\"utf-8\">"
+            "<title>EDARSAHUB - Inicio de sesion independiente para consentimiento</title></head>"
+            "<body style=\"font-family:system-ui,sans-serif;max-width:520px;margin:2rem auto;padding:1rem;\">"
+            "<h2>EDARSAHUB - Aprobar consentimiento de Gate</h2>"
+            "<p>Pantalla independiente servida por el backend (operativa incluso si el frontend React no esta disponible).</p>"
+            "<p>Inicia sesion con tu usuario humano autorizado de EDARSAHUB para revisar el alcance exacto. "
+            "Iniciar sesion <strong>no aprueba</strong> automaticamente ninguna solicitud.</p>"
+            + err_html
+            + f'<form method="post" action="{post_url}" autocomplete="off">'
+            + '<div style="margin-bottom:0.75rem;"><label for="consent-email">Correo EDARSAHUB</label><br>'
+            + '<input id="consent-email" name="email" type="email" required autocomplete="username" style="width:100%;padding:0.5rem;"></div>'
+            + '<div style="margin-bottom:0.75rem;"><label for="consent-password">Contrasena</label><br>'
+            + '<input id="consent-password" name="password" type="password" required autocomplete="current-password" style="width:100%;padding:0.5rem;"></div>'
+            + '<button type="submit" style="padding:0.5rem 1rem;">Iniciar sesion y revisar consentimiento</button>'
+            + "</form>"
+            + f'<p style="margin-top:1rem;font-size:0.9rem;">Alternativa opcional si el portal principal esta disponible: '
+            + f'<a href="{html.escape(spa_login_url, quote=True)}" target="_blank">Abrir inicio de sesion principal</a></p>'
+            + "<button type=\"button\" onclick=\"location.reload()\">Ya inicie sesion - continuar</button>"
+            + "</body></html>"
+        ),
+        headers={"Cache-Control": "no-store", "Pragma": "no-cache"},
+    )
+
+
+@router.post("/consent/{consent_request_id}/login")
+async def oauth_gate_consent_independent_login(consent_request_id: str, request: Request):
+    """Canonical SQL-backed interactive human login for consent review without React SPA dependency.
+
+    Preserves canonical AuthService password/lockout verification, dbo.Sesiones fail-closed session
+    creation, HttpOnly cookie issuance, and RBAC_ADMIN + SUPERADMIN + worker:submit verification.
+    NEVER auto-approves or mutates any consent request.
+    """
+    import asyncio
+    from core.refresh_tokens import create_session, generate_refresh_token, set_refresh_cookie
+    from core.security import create_access_token, set_auth_cookie
+    from modules.auth import service as auth_service
+
+    wants_json = _wants_json_response(request)
+    if not _is_same_origin_consent_post(request):
+        if wants_json:
+            return JSONResponse(
+                status_code=403,
+                content={"error": "CONSENT_LOGIN_ORIGIN_MISMATCH", "production_touched": False},
+                headers={"Cache-Control": "no-store"},
+            )
+        return _render_react_independent_consent_login_html(
+            consent_request_id,
+            request=request,
+            error_message="Origen de solicitud invalido.",
+            status_code=403,
+        )
+
+    ctype = str(request.headers.get("content-type") or "").lower()
+    if "application/json" in ctype:
+        try:
+            body = await request.json()
+            values = dict(body) if isinstance(body, dict) else {}
+        except Exception:
+            values = {}
+    else:
+        form = await request.form()
+        values = {k: str(v) for k, v in form.items()}
+
+    email = str(values.get("email") or "").strip()
+    password = str(values.get("password") or "")
+    if not email or not password:
+        if wants_json:
+            return JSONResponse(
+                status_code=400,
+                content={"error": "CREDENTIALS_REQUIRED", "production_touched": False},
+                headers={"Cache-Control": "no-store"},
+            )
+        return _render_react_independent_consent_login_html(
+            consent_request_id,
+            request=request,
+            error_message="Debes ingresar correo y contrasena validos.",
+            status_code=400,
+        )
+
+    try:
+        login_res = await auth_service.login_user(email, password)
+    except HTTPException as exc:
+        if wants_json:
+            return JSONResponse(
+                status_code=exc.status_code,
+                content={"error": "INVALID_CREDENTIALS", "production_touched": False},
+                headers={"Cache-Control": "no-store"},
+            )
+        return _render_react_independent_consent_login_html(
+            consent_request_id,
+            request=request,
+            error_message="Credenciales invalidas o usuario inactivo.",
+            status_code=exc.status_code if exc.status_code in {401, 403, 423, 429} else 401,
+        )
+
+    user_data = dict(login_res.get("user") or {})
+    raw_uid = user_data.get("usuario_id") if user_data.get("usuario_id") is not None else user_data.get("UsuarioID")
+    try:
+        canonical_uid = int(raw_uid) if raw_uid is not None and not isinstance(raw_uid, bool) else None
+    except Exception:
+        canonical_uid = None
+    if not canonical_uid:
+        if wants_json:
+            return JSONResponse(
+                status_code=403,
+                content={"error": "AUTHORIZATION_SQL_USER_INVALID", "production_touched": False},
+                headers={"Cache-Control": "no-store"},
+            )
+        return _render_react_independent_consent_login_html(
+            consent_request_id,
+            request=request,
+            error_message="Usuario SQL canonico no verificable.",
+            status_code=403,
+        )
+
+    # Verify RBAC_ADMIN + SUPERADMIN + worker:submit BEFORE issuing consent session cookie
+    try:
+        _require_worker_permission(canonical_uid)
+    except OAuthServerError as exc:
+        if wants_json:
+            return JSONResponse(
+                status_code=exc.status_code,
+                content={"error": exc.code, "production_touched": False},
+                headers={"Cache-Control": "no-store"},
+            )
+        return _render_react_independent_consent_login_html(
+            consent_request_id,
+            request=request,
+            error_message="Tu usuario no cuenta con permisos RBAC requeridos para aprobar Gates.",
+            status_code=403,
+        )
+
+    identity_scopes = resolve_identity_scopes(user_data)
+    if "worker:submit" not in identity_scopes:
+        if wants_json:
+            return JSONResponse(
+                status_code=403,
+                content={"error": "AUTHORIZATION_WORKER_SUBMIT_SCOPE_REQUIRED", "production_touched": False},
+                headers={"Cache-Control": "no-store"},
+            )
+        return _render_react_independent_consent_login_html(
+            consent_request_id,
+            request=request,
+            error_message="Se requiere perfil autorizado SUPERADMIN con alcance worker:submit.",
+            status_code=403,
+        )
+
+    user_id = str(user_data.get("id") or user_data.get("_id") or canonical_uid)
+    canonical_email = str(user_data.get("email") or email).strip().lower()
+    role = str(user_data.get("role") or "Usuario")
+    canonical_puuid = user_data.get("public_uuid") or user_data.get("PublicUUID")
+    if not canonical_puuid and "-" in user_id:
+        canonical_puuid = user_id
+
+    refresh_token = generate_refresh_token()
+    ip_address = request.client.host if request.client else None
+    user_agent = request.headers.get("user-agent")
+    try:
+        session_info = await asyncio.wait_for(
+            create_session(
+                user_id=user_id,
+                refresh_token=refresh_token,
+                ip_address=ip_address,
+                user_agent=user_agent,
+                user_type="interno",
+            ),
+            timeout=5.0,
+        )
+    except Exception:
+        if wants_json:
+            return JSONResponse(
+                status_code=503,
+                content={"error": "SESSION_CREATION_FAILED", "production_touched": False},
+                headers={"Cache-Control": "no-store"},
+            )
+        return _render_react_independent_consent_login_html(
+            consent_request_id,
+            request=request,
+            error_message="No se pudo crear la sesion segura en EDARSAHUB (fail-closed).",
+            status_code=503,
+        )
+
+    session_id = str((session_info or {}).get("session_id") or "").strip()
+    if not session_id:
+        if wants_json:
+            return JSONResponse(
+                status_code=503,
+                content={"error": "SESSION_ID_MISSING", "production_touched": False},
+                headers={"Cache-Control": "no-store"},
+            )
+        return _render_react_independent_consent_login_html(
+            consent_request_id,
+            request=request,
+            error_message="No se obtuvo SesionID valido en EDARSAHUB (fail-closed).",
+            status_code=503,
+        )
+
+    access_token = create_access_token(
+        user_id,
+        canonical_email,
+        role,
+        token_type="internal",
+        usuario_id=canonical_uid,
+        public_uuid=str(canonical_puuid) if canonical_puuid else None,
+        session_id=session_id,
+    )
+    target_url = f"/api/mcp/oauth/consent/{consent_request_id}"
+    if wants_json:
+        resp: Response = JSONResponse(
+            status_code=200,
+            content={
+                "authenticated": True,
+                "auto_approved": False,
+                "consent_review_path": target_url,
+                "production_touched": False,
+            },
+            headers={"Cache-Control": "no-store"},
+        )
+    else:
+        resp = RedirectResponse(
+            url=target_url,
+            status_code=status.HTTP_303_SEE_OTHER,
+            headers={"Cache-Control": "no-store"},
+        )
+    set_auth_cookie(resp, access_token, short_lived=True)
+    set_refresh_cookie(resp, refresh_token)
+    return resp
+
+
 @router.get("/consent/{consent_request_id}")
 async def oauth_gate_consent_review(consent_request_id: str, request: Request):
     """Canonical human review screen for a scoped Gate authorization consent request."""
@@ -1473,22 +1741,9 @@ async def oauth_gate_consent_review(consent_request_id: str, request: Request):
                 content={"error": "login_required", "production_touched": False},
                 headers={"Cache-Control": "no-store"},
             )
-        try:
-            login_url = _public_origin(request) + "/login"
-        except OAuthServerError:
-            login_url = "/login"
-        return HTMLResponse(
-            status_code=200,
-            content=(
-                "<!doctype html><html><body>"
-                "<h2>EDARSAHUB - Aprobar consentimiento de Gate</h2>"
-                "<p>Inicia sesion en EDARSAHUB con tu usuario humano autorizado y vuelve a esta ventana.</p>"
-                f'<p><a href="{html.escape(login_url, quote=True)}" target="_blank">'
-                "Abrir inicio de sesion</a></p>"
-                "<button onclick=\"location.reload()\">Ya inicie sesion - continuar</button>"
-                "</body></html>"
-            ),
-            headers={"Cache-Control": "no-store"},
+        return _render_react_independent_consent_login_html(
+            consent_request_id,
+            request=request,
         )
 
     actor, session_id = _require_interactive_human_consent_actor(request, user)
