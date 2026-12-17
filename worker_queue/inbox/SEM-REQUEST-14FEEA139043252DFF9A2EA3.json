@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "include_handoff_triage": true
+      },
+      "type": "autonomous_engineering_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-14FEEA139043252DFF9A2EA3",
+  "mode": "READ_ONLY",
+  "objective": "Macrolote W14 READ_ONLY de triage de handoff existente HO-COMERCIALANALY-WORKERCONTROLP-8D4D31CF1A900D13: resolver TECHNICAL_RESOLUTION_PLAN_REQUIRED y UNASSIGNED_NO_EXECUTOR sin crear handoff paralelo. Definir owner y plan implementable para proyeccion del dia no puede sustituirse por ventas reales, conservar baseline inmutable y forecast intradia historico al corte; venta mensual real hoy incluye ventas abiertas y esperado del mes al corte incluye dia vigente completo; separar proyeccion cierre mes, fechas operativas, evitar doble conteo, paridad Comercial Ejecutivo Inteligencia. Reutilizar auditoria SEM-REQUEST-48112111538403A132E3790C, R2 certificado y paquetes preparados A y D existentes sin ejecutarlos ni duplicar forecast. Devolver criterios E2E, exacta causa, permisos, pruebas y rollback; no mutacion ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
