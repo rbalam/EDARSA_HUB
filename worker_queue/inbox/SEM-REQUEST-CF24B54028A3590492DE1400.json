@@ -1,0 +1,56 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 4,
+        "paths": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/tests/test_worker_master_plan_ai_certification.py"
+        ],
+        "search_terms": [
+          "register_sql_readonly_profile",
+          "register_pytest_certification_suite",
+          "HRLectura",
+          "RRHH_CUSTODIA_GATE3B_SQL_PREFLIGHT",
+          "RH_PAYROLL_SYNC_PREFLIGHT",
+          "CONSIGNACION_SCHEMA_METADATA",
+          "UNIVERSAL_BANKING_SCHEMA_METADATA",
+          "CFDI",
+          "BOS_SALES",
+          "COMERCIAL_ANALYTICS",
+          "PORTAL_PROVEEDORES",
+          "CONTABILIDAD",
+          "SQL_READONLY_PROFILE_AUDIT",
+          "FINANZAS_CXP"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-CF24B54028A3590492DE1400",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-COMUNICACIONES-WORKERCONTROLP-2E2AE179A91804E4 COMUNICACIONES_CFDI->WORKER_CONTROL_PLANE] Solicitar al control plane habilitar o recuperar perfil sellado READ_ONLY_SQL de metadatos CFDI para Gate3 R1, verificar tablas Compras_DocumentosFiscales, Compras_DocumentosFiscalesDetalle, Compras_DocumentosFiscalesRelaciones, Compras_CFDI_RutasIngesta, claves e índices, sin datos de negocio ni escrituras; recuperar evidencia terminal ownership granular existente sin repetir auditorías. No conceder permisos ni modificar producción. Devolver evidencia o bloqueo preciso.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
