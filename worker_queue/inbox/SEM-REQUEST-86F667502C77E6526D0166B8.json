@@ -1,0 +1,66 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 10,
+        "paths": [
+          "frontend/src/pages/Servidores.js",
+          "frontend/src/pages/Servidores.test.jsx",
+          "frontend/src/pages/servidoresUtils.js",
+          "backend/modules/api_connections/routes.py",
+          "backend/modules/api_connections/assignment_repository.py",
+          "backend/tests/test_api_connections_alta_universal_p0.py"
+        ],
+        "search_terms": [
+          "api.empresa_id",
+          "api.empresa_nombre",
+          "api.assignments",
+          "api.asignaciones",
+          "api.id",
+          "api.api_id",
+          "api.empresa",
+          "apiassignmentsbyid",
+          "apiassignmentsbyapi",
+          "apiassignmentsmap",
+          "setapiassignments",
+          "apioperationalassignments",
+          "operational_assignments",
+          "asignaciones_operativas",
+          "api_assignment",
+          "list_api_operational_assignments",
+          "empresa_ids",
+          "empresa_id",
+          "empresaid",
+          "api_id"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-86F667502C77E6526D0166B8",
+  "mode": "READ_ONLY",
+  "objective": "Incidente confirmado en Preview: filtro por empresa DOGHAUS sin texto devuelve cero, 11/11 tarjetas sin asignación pero el editor sí muestra relación operativa. Identificar mapeo concreto de campos y claves de la relación en lista, filtro, editor y pruebas; acotar corrección sin duplicar ni alterar asignaciones ni SQL.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
