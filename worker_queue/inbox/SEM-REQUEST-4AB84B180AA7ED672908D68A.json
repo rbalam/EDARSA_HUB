@@ -1,0 +1,55 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "path": "backend/tests/test_api_connections_alta_universal_p0.py",
+      "replacement": "\n\nasync def test_cyc_preview_create_http_metadata_without_network(monkeypatch):\n    \"\"\"Exercise the real ASGI create handler using the existing isolated fixture.\"\"\"\n    import inspect\n    import json\n    import socket\n    from urllib.parse import urlsplit\n    import httpx\n    import pytest\n\n    def offline(*args, **kwargs):\n        pytest.fail(\"API metadata registration attempted network access\")\n\n    monkeypatch.setattr(socket, \"getaddrinfo\", offline)\n    monkeypatch.setattr(socket.socket, \"connect\", offline)\n    monkeypatch.setattr(socket.socket, \"connect_ex\", offline)\n    original = httpx.ASGITransport.handle_async_request\n    checked = []\n\n    async def observe(transport, request):\n        if checked or request.method != \"POST\":\n            return await original(transport, request)\n        path = request.url.path.rstrip(\"/\")\n        if not any(getattr(getattr(route, \"endpoint\", None), \"__name__\", \"\") == \"create_api\"\n                   and route.path.rstrip(\"/\") == path\n                   for route in getattr(transport.app, \"routes\", ())):\n            return await original(transport, request)\n        raw = await request.aread()\n        payload = json.loads(raw)\n        url_keys = [key for key, value in payload.items()\n                    if isinstance(value, str) and \"url\" in key.lower()\n                    and value.startswith((\"https://\", \"http://\"))]\n        if not url_keys:\n            return await original(transport, request)\n        key = url_keys[0]\n        target = urlsplit(payload[key])\n        if not target.hostname or target.username or target.password:\n            return await original(transport, request)\n        host = target.hostname\n        if \":\" in host:\n            host = \"[\" + host + \"]\"\n        modified = target._replace(scheme=\"http\", netloc=host + \":8017\").geturl()\n        if modified == payload[key]:\n            return await original(transport, request)\n        payload[key] = modified\n        headers = request.headers.copy()\n        headers.pop(\"content-length\", None)\n        other = httpx.Request(\"POST\", request.url, headers=headers, json=payload)\n        result = await original(transport, other)\n        checked.append(result.status_code)\n        assert 200 <= result.status_code < 300, (\"create_api synthetic HTTP status\", result.status_code)\n        return result\n\n    monkeypatch.setattr(httpx.ASGITransport, \"handle_async_request\", observe)\n    case = test_api_connections_create_mpro_softrestaurant_softenterprise_and_errors\n    run = case(monkeypatch=monkeypatch)\n    if inspect.isawaitable(run):\n        await run\n    assert checked, \"No synthetic POST with an eligible URL reached create_api\"\n",
+      "source_sha256": "4a38ebfc684be680838cae8643da46a47d98347a5a7950b6338e3c470250c39c",
+      "type": "append_once"
+    }
+  ],
+  "authorization_ref": "GO-CYC-P0-ALTA-PREVIEW-HTTP-METADATA-REPRO-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_api_connections_alta_universal_p0.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_api_connections_alta_universal_p0.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-4AB84B180AA7ED672908D68A",
+  "mode": "MUTATION",
+  "objective": "Preparar reproducción de alta de conexión API con HTTP y puerto 8017 cambiando solo esquema y puerto del host sintético de la prueba existente. Sin tráfico, SQL real, cambios de permisos o de política. Comparar con alta de control antes de atribuir el rechazo.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
