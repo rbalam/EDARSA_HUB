@@ -1,0 +1,388 @@
+{
+  "base_sha": "38f23d8c65d5b2c41cc8a60fdff01e98a8de0da2",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-17T04:43:51Z",
+  "execution_base_sha": "38f23d8c65d5b2c41cc8a60fdff01e98a8de0da2",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-7E9879B111EE190C4C3182D3",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-17T07:45:19Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "7308a7705b3d5458880a9bfa80e9f47226984f538d98ae6d72a0053111f73af1",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "loadmenupermissions",
+              "menu-permissions",
+              "menupermissions"
+            ],
+            "path": "frontend/src/pages/Layout.js",
+            "rbac_contracts": [
+              "menu-permissions"
+            ],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "7308a7705b3d5458880a9bfa80e9f47226984f538d98ae6d72a0053111f73af1",
+            "size_bytes": 39993,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "8c79a1d89049ebb0ae53bfe7746aa764904f559f3684bf730a29e4528a14eaf3",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "15000"
+            ],
+            "path": "frontend/src/components/finanzas/FinanzasCicloPagosConciliacion.test.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "8c79a1d89049ebb0ae53bfe7746aa764904f559f3684bf730a29e4528a14eaf3",
+            "size_bytes": 5660,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "26682059d5060c929d6e59783dc0ab211a4803f93df0187372636fac68ceb72d",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "15000"
+            ],
+            "path": "frontend/src/components/finanzas/FinanzasDecisionPago.test.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "26682059d5060c929d6e59783dc0ab211a4803f93df0187372636fac68ceb72d",
+            "size_bytes": 4504,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "4ad8e4b1e6f20bd6ed1f6b38c5ce626323b42c873c83586595ce61151827ab9f",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "bbva",
+              "mpro"
+            ],
+            "matched_terms": [
+              "15000"
+            ],
+            "path": "frontend/src/components/finanzas/FinanzasTesoreriaCxP.test.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "4ad8e4b1e6f20bd6ed1f6b38c5ce626323b42c873c83586595ce61151827ab9f",
+            "size_bytes": 8872,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "3abee190eb3114cf7c0f3a36cf9bf35ce874a72a5c61f5535f2dc563d5407f6e",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "effective-permissions",
+              "permissionserror"
+            ],
+            "path": "frontend/src/components/recursos-humanos/RhAsistencia.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "3abee190eb3114cf7c0f3a36cf9bf35ce874a72a5c61f5535f2dc563d5407f6e",
+            "size_bytes": 41787,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "46954ab956636befe97dffe37e3d401aa191664b1e08c87c8e534343a305e981",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "effective-permissions"
+            ],
+            "path": "frontend/src/components/recursos-humanos/RhAsistencia.test.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "46954ab956636befe97dffe37e3d401aa191664b1e08c87c8e534343a305e981",
+            "size_bytes": 10858,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "6b614f6ec3ced557257757f7e9124542a1f25f6fad85b9d5f4f8d3e989312aea",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "15000"
+            ],
+            "path": "frontend/src/lib/api.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "6b614f6ec3ced557257757f7e9124542a1f25f6fad85b9d5f4f8d3e989312aea",
+            "size_bytes": 10263,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "c2314cde372a3959e569188ec445ccd180527824231478378859651a27609d8a",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "15000"
+            ],
+            "path": "frontend/src/lib/websocketBlindado.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "c2314cde372a3959e569188ec445ccd180527824231478378859651a27609d8a",
+            "size_bytes": 3950,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.auth",
+            "connections": [],
+            "file_sha256": "9c8d90bf2036fb74369af122da82b900acd4a66542d67239a9527ff1f4b02485",
+            "helpers": [],
+            "imports": [
+              "asyncio",
+              "core.auth.sql_user_identity",
+              "core.corporate_filters.service",
+              "core.rbac_helper_sql",
+              "core.rbac_sql.service",
+              "core.refresh_tokens",
+              "core.security",
+              "core.unidades_service",
+              "core.user_access_context",
+              "fastapi",
+              "fastapi.concurrency",
+              "logging",
+              "modules.auth",
+              "modules.auth.password_reset",
+              "modules.auth.schemas",
+              "modules.auth.service",
+              "modules.rbac_context_sql.context_service",
+              "os",
+              "pydantic",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "effective-permissions",
+              "get_effective_permissions",
+              "menu-permissions"
+            ],
+            "path": "backend/modules/auth/routes.py",
+            "rbac_contracts": [
+              "Usuario_Roles",
+              "Usuario_RolesContexto",
+              "get_current_user",
+              "menu-permissions"
+            ],
+            "routes": [
+              "/auth/context",
+              "/auth/empresas",
+              "/auth/forgot-password",
+              "/auth/login",
+              "/auth/logout",
+              "/auth/logout-all",
+              "/auth/me",
+              "/auth/me/access-context",
+              "/auth/me/context",
+              "/auth/me/effective-permissions",
+              "/auth/me/menu-permissions",
+              "/auth/refresh",
+              "/auth/register",
+              "/auth/reset-password",
+              "/roles",
+              "/roles/modulos",
+              "/roles/{role_id}",
+              "/users",
+              "/users/{user_id}",
+              "/users/{user_id}/permissions"
+            ],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "9c8d90bf2036fb74369af122da82b900acd4a66542d67239a9527ff1f4b02485",
+            "size_bytes": 39702,
+            "symbols": [
+              "ForgotPasswordRequest",
+              "ResetPasswordRequest",
+              "_build_effective_permissions_payload",
+              "_build_menu_permissions",
+              "_canonical_session_user_ids",
+              "_extract_request_access_token",
+              "_extract_scope_ids",
+              "_group_permissions_by_module",
+              "_group_sucursales_por_server",
+              "_load_canonical_rbac_sql",
+              "_normalize_permission_codes",
+              "_p5_extract_usuario_id_from_payload",
+              "change_context",
+              "create_role",
+              "create_user_admin",
+              "delete_role",
+              "delete_user",
+              "forgot_password",
+              "get_me",
+              "get_modulos_disponibles",
+              "get_my_access_context",
+              "get_my_context",
+              "get_my_effective_permissions",
+              "get_my_empresas",
+              "get_my_menu_permissions",
+              "get_roles",
+              "get_user_dual",
+              "get_users",
+              "login",
+              "logout",
+              "logout_all_sessions",
+              "refresh_tokens",
+              "register",
+              "reset_password_endpoint",
+              "update_role",
+              "update_user",
+              "update_user_permissions"
+            ],
+            "tables_referenced": [
+              "Sesiones",
+              "Usuario_Catalogo",
+              "Usuario_PermisosRolModulo",
+              "Usuario_Roles",
+              "Usuario_RolesAsignacion",
+              "Usuario_RolesContexto"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.core.rbac_sql",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "1df547a52d5d3e9bd2347162e4fe5152999af54a51138af4586c9489e93ff7e1",
+            "helpers": [],
+            "imports": [
+              "contextlib",
+              "contextvars",
+              "core.sql_first.db"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "get_effective_permissions"
+            ],
+            "path": "backend/core/rbac_sql/service.py",
+            "rbac_contracts": [
+              "Usuario_Roles"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "1df547a52d5d3e9bd2347162e4fe5152999af54a51138af4586c9489e93ff7e1",
+            "size_bytes": 32180,
+            "symbols": [
+              "RBACSQLService",
+              "_has_superadmin_role",
+              "_has_supremum_permission",
+              "_list_supremum_permissions",
+              "_query_all",
+              "_query_one",
+              "build_context",
+              "can_access_empresa",
+              "can_access_permission",
+              "can_access_servidor",
+              "can_access_sucursal",
+              "can_access_unidad",
+              "can_access_unit_metadata",
+              "get_effective_permissions",
+              "get_empresas",
+              "get_permission_scope_by_code",
+              "get_roles",
+              "get_scope_assignment_state",
+              "get_servidores",
+              "get_sucursales",
+              "get_unidades",
+              "shared_connection"
+            ],
+            "tables_referenced": [
+              "Servidores_Conexiones",
+              "Sistema_SucursalServidorMapeo",
+              "Sistema_Sucursales",
+              "Unidades_Negocio",
+              "Usuario_Acciones",
+              "Usuario_EmpresasAsignacion",
+              "Usuario_Modulos",
+              "Usuario_PermisosRolModulo",
+              "Usuario_Roles",
+              "Usuario_RolesAsignacion",
+              "Usuario_ServidoresAsignacion",
+              "Usuario_SucursalesAsignacion"
+            ]
+          }
+        ],
+        "head_sha": "38f23d8c65d5b2c41cc8a60fdff01e98a8de0da2",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 10,
+          "scanned_files": 230,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-17T04:43:51Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
