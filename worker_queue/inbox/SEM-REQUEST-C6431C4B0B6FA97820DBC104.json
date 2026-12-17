@@ -1,0 +1,57 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 12,
+        "paths": [
+          "frontend/src/pages/Servidores.js",
+          "frontend/src/pages/Servidores.test.jsx",
+          "frontend/src/pages/servidoresUtils.js"
+        ],
+        "search_terms": [
+          "abortcontroller",
+          "abortsignal",
+          "requestid",
+          "cancelled",
+          "canceled",
+          "empresa_id",
+          "sucursal_id",
+          "403",
+          "forbidden",
+          "mockrejectedvalue",
+          "mockresolvedvalue",
+          "waitfor",
+          "rerender",
+          "notificaciones_ver"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-C6431C4B0B6FA97820DBC104",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-CONEXIONESCOMU-FRONTENDUX-76AA5853D4B93BC5 CONEXIONES_COMUNICACIONES->FRONTEND_UX] M12 entrega a FRONTEND_UX para AGY. Complementar HO-CONEXIONESCOMU-FRONTENDUX-91C7C05328AE81FC con el contrato de pruebas del consumidor de /integrations-center/communications. En el menú existente, con SERVIDORES_VER sin NOTIFICACIONES_VER no solicitar ni mostrar comunicaciones. Con ambos permisos mostrar resumen autorizado. Al cambiar empresa o revocar permisos limpiar datos anteriores y descartar respuesta tardía. Ante 403 mantener SQL/API disponibles sin datos restringidos. Localizar los puntos existentes de prueba de cambio de contexto, denegación y solicitudes tardías para preparar el cambio del propietario. Solo lectura sin editar archivos concurrentes ni SQL ni LIVE. No certificar conducta por búsqueda de términos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FRONTEND_UX",
+    "conflict_domains": [
+      "FRONTEND_UX"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
