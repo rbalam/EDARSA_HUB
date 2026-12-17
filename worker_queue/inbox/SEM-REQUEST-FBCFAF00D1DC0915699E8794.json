@@ -1,0 +1,58 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "frontend/src/portal-inteligencia/components/ExportButtons.jsx",
+          "frontend/src/portal-inteligencia/components/ExportButtons.js"
+        ],
+        "search_terms": [
+          "ExportButtons",
+          "permiso",
+          "permission",
+          "exportar",
+          "useAuth",
+          "canExport",
+          "hasPermission",
+          "usePermissions",
+          "descargar",
+          "allowed",
+          "xlsx",
+          "csv",
+          "costos_margenes",
+          "disabled",
+          "rbac",
+          "authorize"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-FBCFAF00D1DC0915699E8794",
+  "mode": "READ_ONLY",
+  "objective": "Validar evidencia de control de permisos en el componente compartido ExportButtons referenciado por CostosMargenes.jsx. Solo inspección de contrato sin exportar información, sin modificar archivos ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_MARGENES",
+    "conflict_domains": [
+      "FIN_MARGENES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
