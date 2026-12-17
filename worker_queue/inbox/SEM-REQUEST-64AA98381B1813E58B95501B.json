@@ -1,0 +1,54 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 45,
+        "paths": [
+          "backend/modules/",
+          "backend/core/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "execute_governed_public_inference",
+          "resolve_server_principal_from_access_context",
+          "SQLAuthorityObjectBinding",
+          "validate_sql_authority_readiness",
+          "test_bridge_default_sql_repository_fails_closed",
+          "test_bridge_executes_governed_public_route_and_ignores_forged_",
+          "test_p1b_evidence_provenance_and_readiness_fail_closed",
+          "test_jarvis_gateway_ia_bridge",
+          "test_jarvis_p1c_sql_authority_mapping",
+          "test_p1b_non_reusable_collisions_explicitly_classified",
+          "test_bridge_denies_truncated_rbac_scope_fail_closed"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-64AA98381B1813E58B95501B",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-UNIVERSALAIINT-ARQCOMMITS-B081E15961A3183E UNIVERSAL_AI_INTEGRATION->ARQ_COMMITS] Jarvis WK14. Comparar los símbolos observados en 181ac76165cd y 1e9e2c1b04b9 con los ausentes en 89a894b2fc02. Buscar nueva ubicación en módulos, núcleo y pruebas del puente y P1C. Entregar rutas y huellas o lagunas en alcance legible. Solo lectura, sin restauración ni ejecución de pruebas ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "ARQ_COMMITS",
+    "conflict_domains": [
+      "ARQ_COMMITS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
