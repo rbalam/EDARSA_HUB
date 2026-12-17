@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-0044714D6D3CC158E4FB5BC7"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F99D2C6100B2296DCC653F74",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-CAVASOCIOS-SQLCONNECTIONS-F427AAADDD6EA482 CAVA_SOCIOS->SQL_CONNECTIONS] Coordinar con propietario SQL la reformulacion de migracion inerte CAVA_SOCIOS sin COA, reutilizando evidencia certificada SEM-REQUEST-0044714D6D3CC158E4FB5BC7. Determinar contrato propio minimo y rollback, sin ejecutar DDL ni tocar Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SQL_CONNECTIONS",
+    "conflict_domains": [
+      "SQL_CONNECTIONS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
