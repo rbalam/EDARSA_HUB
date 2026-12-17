@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 50,
+        "paths": [
+          "backend/modules/fase2_operativo/repositories/responsabilidad_repository.py",
+          "backend/modules/fase2_operativo/routes/responsabilidad_routes.py",
+          "backend/modules/fase2_operativo/services/responsabilidad_service.py",
+          "backend/tests/test_inventarios_fisicos_m6_pkg2b_post_metricas_resp.py"
+        ],
+        "search_terms": [
+          "metricas",
+          "MetadatosJSON",
+          "server_ids",
+          "RESPONSABILIDAD_VER",
+          "calculos_exceden_minimo",
+          "monto_propuesto_mxn"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-2D2BBBECE1CB6C417CF3E5C3",
+  "mode": "READ_ONLY",
+  "objective": "Inventarios M6 POST-PKG2B: auditoría acotada READ_ONLY de la deriva SHA en responsabilidad_routes.py y responsabilidad_service.py y pruebas actuales. Determinar puntos de cambio compatibles para rebasar solo los 5 cambios preparados sin pisar PKG2B certificado. No crear jobs de escritura, no SQL LIVE ni Producción. Registrar evidencia con ownership y decisiones de rollback para el plano de control.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INVENTARIOS_FISICOS",
+    "conflict_domains": [
+      "INVENTARIOS_FISICOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
