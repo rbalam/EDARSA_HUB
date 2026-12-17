@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 80,
+        "paths": [
+          "frontend/src/config/enterpriseNavigationRegistry.json",
+          "frontend/src/config/enterpriseTabRegistry.json",
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/modules/agent_harness/transversal_capability_registry.py"
+        ],
+        "search_terms": [
+          "modulo",
+          "module",
+          "rbac",
+          "permission",
+          "owner",
+          "navigation",
+          "registry"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-C713880B6A805D922328DD0F",
+  "mode": "READ_ONLY",
+  "objective": "Auditar exclusivamente los contratos transversales ya implementados para la gobernanza del catálogo de módulos y el orden maestro G3-G8 de EDARSAHUB BOS V1.0, verificando desalineaciones SQL, frontend, navegación y RBAC sin repetir tests o matrices certificadas. Producir evidencia acotada para decidir próximos cambios atómicos en sus dominios propietarios. No tocar Inventarios Físicos, ni escribir código, SQL o Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_ARCHITECTURE",
+    "conflict_domains": [
+      "BOS_ARCHITECTURE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
