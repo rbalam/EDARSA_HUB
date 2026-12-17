@@ -179,7 +179,7 @@ export default function IAAsistente() {
           </div>
           <div>
             <h1 className="text-base font-semibold text-slate-900">Asistente IA</h1>
-            <p className="text-xs text-slate-400">OpenAI GPT-5.5 · EDARSA HUB</p>
+            <p className="text-xs text-slate-400">EDARSAHUB · Modelo autorizado según contexto</p>
           </div>
         </header>
         <IACapabilityCatalog />
