@@ -1,0 +1,70 @@
+{
+  "base_sha": "ebd8a83b0a0ad5be049d2961c25d40c294362c8a",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-17T00:32:36Z",
+  "execution_base_sha": "ebd8a83b0a0ad5be049d2961c25d40c294362c8a",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-SEC_RBAC-WORKER_RESULT_DETAIL_READ-415A6F83741824380670",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-17T00:32:53Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [
+          "check_failed:pytest"
+        ],
+        "certification": "NOT_CERTIFIED",
+        "evidence_availability": {
+          "autonomous_engineering_evidence": "NOT_APPLICABLE",
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "qa_stress_evidence": "NOT_APPLICABLE",
+          "repository_contract_evidence": "NOT_APPLICABLE",
+          "sql_readonly_evidence": "NOT_APPLICABLE",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "FAILED_RESULT_NO_STRUCTURED_EVIDENCE",
+        "evidence_truncated": false,
+        "failed_checks": [
+          {
+            "assertion_lines": [
+              "E   AssertionError: No se pudo ejecutar el analizador Babel instalado para el frontend",
+              "E   assert 1 == 0",
+              "E    +  where 1 = CompletedProcess(args=['/bin/node', '-e', '\\nconst fs = require(\"fs\");\\nconst parser = require(\"@babel/parser\");\\ncons...\\n    '/tmp/edarsahub-worker-jobs/SEM-REQUEST-EF09774BA0741455DD148301/frontend/[eval]'\\n  ]\\n}\\n\\nNode.js v24.19.0\\n\").returncode",
+              "FAILED tests/test_usuarios_scope_ui_contract.py::test_usuarios_candidate_jsx_parses_and_rejects_orphan_table_cell"
+            ],
+            "output": "============================= test session starts ==============================\nplatform linux -- Python 3.11.18, pytest-9.0.2, pluggy-1.6.0\nrootdir: /tmp/edarsahub-worker-jobs/SEM-REQUEST-EF09774BA0741455DD148301/backend\nconfigfile: pytest.ini\nplugins: asyncio-1.4.0, anyio-4.12.1\nasyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function\ncollected 30 items\n\ntests/test_universal_job_dispatcher_python_runtime.py ..........         [ 33%]\ntests/test_usuarios_scope_ui_contract.py .F.............                 [ 83%]\ntests/test_worker_frontend_build_certification_contract.py ....          [ 96%]\ntests/test_worker_frontend_build_failure_evidence.py .                   [100%]\n\n=================================== FAILURES ===================================\n_______ test_usuarios_candidate_jsx_parses_and_rejects_orphan_table_cell _______\ntests/test_usuarios_scope_ui_contract.py:121: in test_usuarios_candidate_jsx_parses_and_rejects_orphan_table_cell\n    assert result.returncode == 0, (\nE   AssertionError: No se pudo ejecutar el analizador Babel instalado para el frontend\nE   assert 1 == 0\nE    +  where 1 = CompletedProcess(args=['/bin/node', '-e', '\\nconst fs = require(\"fs\");\\nconst parser = require(\"@babel/parser\");\\ncons...\\n    '/tmp/edarsahub-worker-jobs/SEM-REQUEST-EF09774BA0741455DD148301/frontend/[eval]'\\n  ]\\n}\\n\\nNode.js v24.19.0\\n\").returncode\n=============================== warnings summary ===============================\n../../../../root/.venv/lib/python3.11/site-packages/starlette/formparsers.py:12\n  /root/.venv/lib/python3.11/site-packages/starlette/formparsers.py:12: PendingDeprecationWarning: Please use `import python_multipart` instead.\n    import multipart\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED tests/test_usuarios_scope_ui_contract.py::test_usuarios_candidate_jsx_parses_and_rejects_orphan_table_cell\n=================== 1 failed, 29 passed, 1 warning in 1.08s ====================",
+            "returncode": 1,
+            "status": "FAIL",
+            "type": "pytest"
+          }
+        ],
+        "files_changed": [
+          "backend/tests/test_usuarios_scope_ui_contract.py"
+        ],
+        "percent_complete": 80,
+        "production_touched": false,
+        "quality_gate": "FAIL",
+        "result_status": "GIT_TESTS_FAILED",
+        "source_completed_at_utc": "2026-12-17T00:29:51Z",
+        "source_job_id": "SEM-REQUEST-EF09774BA0741455DD148301",
+        "source_terminal": true,
+        "tests": "FAIL"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-17T00:32:35Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
