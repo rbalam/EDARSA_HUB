@@ -1459,7 +1459,6 @@ responseData.unidades.sort(
       // =========================================================================
       if (currentRequestId !== latestRequestIdRef.current) {
         logger.log(`[REFRESH_LOG] IGNORED_STALE: requestId=${currentRequestId}, latestRequestId=${latestRequestIdRef.current}, applied=false, reason=stale_request`);
-        setLoading(false);
         return;
       }
 
@@ -1503,9 +1502,8 @@ responseData.unidades.sort(
       // =========================================================================
       // VALIDACIÓN RACE CONDITION EN ERROR
       // =========================================================================
-      if (currentRequestId !== latestRequestId) {
+      if (currentRequestId !== latestRequestIdRef.current) {
         logger.log(`[REFRESH_LOG] ERROR_IGNORED_STALE: requestId=${currentRequestId}, error=${error.message}, applied=false, reason=stale_request`);
-        setLoading(false);
         return;
       }
 
@@ -1515,7 +1513,11 @@ responseData.unidades.sort(
         setLoading(false);
       } else if (retry < 2 && statusCode !== 404 && statusCode !== 502 && statusCode !== 503) {
         logger.log(`Reintentando (${retry + 1}/2)...`);
-        setTimeout(() => cargarDatos(retry + 1, forceRefresh), 1000);
+        setTimeout(() => {
+          if (currentRequestId === latestRequestIdRef.current) {
+            cargarDatos(retry + 1, forceRefresh);
+          }
+        }, 1000);
         // REGLA: No apagar loading durante reintentos, NO limpiar datos
       } else {
         // =========================================================================
