@@ -1,0 +1,100 @@
+{
+  "base_sha": "4600bb185befe9e2a460916ea6665f058198686e",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-17T05:02:36Z",
+  "execution_base_sha": "4600bb185befe9e2a460916ea6665f058198686e",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-7B982481743BFA1321FD567C",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-17T07:43:42Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "848d85e3c718992a7bfaef776b56959d6db613db0cb14999aeeed0c55888b493",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "ast",
+              "datetime",
+              "decimal",
+              "fastapi",
+              "importlib",
+              "os",
+              "pathlib",
+              "pytest",
+              "re"
+            ],
+            "integrations": [
+              "bbva",
+              "mpro"
+            ],
+            "matched_terms": [
+              "_cxp360_tree",
+              "test_conciliacion",
+              "test_cxp360"
+            ],
+            "path": "backend/tests/test_finanzas_cxp_conciliacion_integral_m4.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "848d85e3c718992a7bfaef776b56959d6db613db0cb14999aeeed0c55888b493",
+            "size_bytes": 12098,
+            "symbols": [
+              "_cxp360_tree",
+              "fake_fetch",
+              "test_conciliacion_11_dominios_limpia_y_separacion_estados",
+              "test_conciliacion_detecta_instruccion_no_efectiva_y_discrepancias_multisistema",
+              "test_conciliacion_dominio_invalido_fail_closed",
+              "test_cxp360_finance_has_no_duplicate_portal_writers",
+              "test_cxp360_portal_upload_delegation",
+              "test_cxp360_shared_fiscal_sql_contract"
+            ],
+            "tables_referenced": [
+              "COA_EXPEDIENTES",
+              "COMPRAS_CONCILIACIONSAT",
+              "COMPRAS_DOCUMENTOSFISCALES",
+              "FINANZAS_AUDITORIAFINANCIERA",
+              "FINANZAS_CAT_CUENTASBANCARIAS",
+              "FINANZAS_CXP_PAGOSORIGENQUEUE",
+              "FINANZAS_CXP_SYNC",
+              "FINANZAS_PRESUPUESTOS",
+              "SYS_SCHEDULER_RUNTIMESTATE"
+            ]
+          }
+        ],
+        "head_sha": "4600bb185befe9e2a460916ea6665f058198686e",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 1,
+          "scanned_files": 1,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-17T05:02:35Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
