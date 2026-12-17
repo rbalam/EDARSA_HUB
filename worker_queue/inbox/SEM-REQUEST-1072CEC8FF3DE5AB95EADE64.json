@@ -1,0 +1,65 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    else:\n        category = \"PUBLICATION_FAILURE\"\n        if \"PUSH_FAILED\" in upper_reason:",
+      "path": "backend/modules/worker_ingress/service.py",
+      "replacement": "    elif state == \"RECOVERY_REQUIRED\" and any(\n        marker in upper_reason\n        for marker in (\"[ERRNO 28]\", \"NO SPACE LEFT ON DEVICE\", \"ENOSPC\", \"DISK QUOTA EXCEEDED\")\n    ):\n        category = \"PUBLICATION_FAILURE\"\n        error_code = \"PUBLICATION_STORAGE_EXHAUSTED\"\n        retryable = False\n        recovery_required = True\n        recommended_action = \"Check available space and quota before recovering the same draft.\"\n    elif state == \"RECOVERY_REQUIRED\" and (\n        \"AGENT_STORAGE_POLICY_V1\" in upper_reason or \"AGENT_STORAGE_GUARD\" in upper_reason\n    ):\n        category = \"PUBLICATION_FAILURE\"\n        error_code = \"PUBLICATION_STORAGE_POLICY_BLOCKED\"\n        retryable = False\n        recovery_required = True\n        recommended_action = \"Review storage headroom without bypassing the guard.\"\n    elif state == \"RECOVERY_REQUIRED\" and upper_reason.startswith(\n        (\"RUNTIMEERROR:GIT_FAILED:\", \"GIT_FAILED:\")\n    ) and not any(\n        marker in upper_reason for marker in (\"PUSH_FAILED\", \"AGENT_GUARD\", \"QUEUE_REMOTE_HEAD\")\n    ):\n        category = \"PUBLICATION_FAILURE\"\n        error_code = \"PUBLICATION_GIT_FAILED\"\n        retryable = False\n        recovery_required = True\n        recommended_action = \"Inspect the failed Git operation for the existing draft before recovery.\"\n    else:\n        category = \"PUBLICATION_FAILURE\"\n        if \"PUSH_FAILED\" in upper_reason:",
+      "source_sha256": "fa74bab3a4f3e49481625a884316b50def83abf357827cd054d0b44804223a74",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    assert preflight[\"draft_fingerprint\"] == service._canonical_request_fingerprint(canonical)",
+      "path": "backend/tests/test_worker_control_plane_idempotency_gate_p0.py",
+      "replacement": "    assert preflight[\"draft_fingerprint\"] == service._canonical_request_fingerprint(canonical)\n\n\n@pytest.mark.parametrize((\"reason\", \"expected\"), [\n    (\"OSError:[Errno 28] No space left on device\", \"PUBLICATION_STORAGE_EXHAUSTED\"),\n    (\"RuntimeError:GIT_FAILED:commit:ENOSPC\", \"PUBLICATION_STORAGE_EXHAUSTED\"),\n    (\"RuntimeError:AGENT_STORAGE_POLICY_V1\", \"PUBLICATION_STORAGE_POLICY_BLOCKED\"),\n    (\"RuntimeError:GIT_FAILED:fetch:failed\", \"PUBLICATION_GIT_FAILED\"),\n    (\"RuntimeError:GIT_FAILED:fetch:Authentication failed\", \"GIT_AUTH_FAILED\"),\n    (\"RuntimeError:GIT_FAILED:push:PUSH_FAILED\", \"PUSH_FAILED\"),\n    (\"ValueError:JOB_DRAFT_IDEMPOTENCY_CONFLICT\", \"JOB_DRAFT_IDEMPOTENCY_CONFLICT\"),\n    (\"UnknownError\", \"RECOVERY_REQUIRED\"),\n])\ndef test_publication_failure_is_sanitized_and_not_retried(reason, expected):\n    result = {\"status\": \"RECOVERY_REQUIRED\", \"reason\": reason + \" hidden_fixture_value\"}\n    service._attach_publication_diagnostic(result)\n    diagnostic = result[\"publication_diagnostic\"]\n    assert result[\"status\"] == \"RECOVERY_REQUIRED\"\n    assert result[\"reason\"] == diagnostic[\"error_code\"] == expected\n    assert \"hidden_fixture_value\" not in repr(result)\n    assert diagnostic[\"retryable\"] is False\n    assert diagnostic[\"recovery_required\"] is True\n    assert diagnostic[\"production_touched\"] is False",
+      "source_sha256": "d1e97329363dc16cb9ae7b6672cb6b3e362b09a592d8118dcd495eb2274d1f16",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-MB41-GATE1-PUBLISH-DIAG-5FF4C14AD624-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/service.py",
+        "backend/tests/test_worker_control_plane_idempotency_gate_p0.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_control_plane_idempotency_gate_p0.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-1072CEC8FF3DE5AB95EADE64",
+  "mode": "MUTATION",
+  "objective": "Preparar exclusivamente diagnóstico saneado del 503 de publicación de Gate 1 en Desarrollo. Conservar RBAC, idempotencia, controles y errores específicos. Sin publicar ni ejecutar cambios ni recuperar borradores.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
