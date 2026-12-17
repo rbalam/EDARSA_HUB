@@ -1,0 +1,144 @@
+{
+  "base_sha": "e67248ff8991569610911961fe52d83ef7a8e6a9",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-17T01:52:23Z",
+  "execution_base_sha": "e67248ff8991569610911961fe52d83ef7a8e6a9",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-6F4362EA2E3CB1D88BF44EDF",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-17T01:55:38Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.core.inventory_analysis_core.py",
+            "connections": [],
+            "file_sha256": "684e42dbd1cc50ea6024a825835f7fd6de99c7a2bf6aab730ff5101a156d0c9c",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "fastapi",
+              "logging",
+              "pydantic",
+              "server",
+              "types",
+              "typing"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "service_principal"
+            ],
+            "path": "backend/core/inventory_analysis_core.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "684e42dbd1cc50ea6024a825835f7fd6de99c7a2bf6aab730ff5101a156d0c9c",
+            "size_bytes": 12881,
+            "symbols": [
+              "InventoryAnalysisCore",
+              "InventoryAnalysisParams",
+              "__init__",
+              "_norm",
+              "_resolve_canonical_unidad_scope",
+              "_to_scope",
+              "ejecutar_analisis_inventario",
+              "generar_analisis",
+              "generar_analisis_dict",
+              "to_report_params"
+            ],
+            "tables_referenced": [
+              "Unidades_Negocio"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.integrations_runtime",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "bfa50b3b0bc5303896978eb116a5232dfdd08c2d711203777e1283ed701f5f82",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "base64",
+              "channels",
+              "core.rbac.middleware",
+              "dataclasses",
+              "datetime",
+              "fastapi",
+              "file_processor",
+              "persistence",
+              "pydantic",
+              "robot",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "toast_sync"
+            ],
+            "path": "backend/modules/integrations_runtime/toast_robot/routes.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/import-manual",
+              "/reconciliation",
+              "/status",
+              "/sync/run",
+              "/sync/{sync_run_id}/{action}",
+              "/validate-files"
+            ],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "bfa50b3b0bc5303896978eb116a5232dfdd08c2d711203777e1283ed701f5f82",
+            "size_bytes": 19573,
+            "symbols": [
+              "ToastBase64FilePayload",
+              "ToastJsonImportRequest",
+              "ToastManualRunRequest",
+              "_assert_user_scope",
+              "_scope_key",
+              "control_toast_sync_run",
+              "get_or_create_toast_robot",
+              "get_toast_reconciliation",
+              "import_toast_manual_json",
+              "run_toast_sync_manual",
+              "toast_robot_status",
+              "validate_toast_files_multipart"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "e67248ff8991569610911961fe52d83ef7a8e6a9",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 2,
+          "scanned_files": 198,
+          "skipped_sensitive": 154
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-17T01:52:22Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
