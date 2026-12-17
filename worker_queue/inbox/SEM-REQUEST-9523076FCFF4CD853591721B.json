@@ -1,0 +1,40 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "source_result": {
+          "branch": "worker/results",
+          "job_id": "SEM-REQUEST-03B0FFF5A48D9A345A3A81AA",
+          "path": "worker_queue/results/SEM-REQUEST-03B0FFF5A48D9A345A3A81AA.json"
+        }
+      },
+      "type": "worker_result_semantic_extract"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-9523076FCFF4CD853591721B",
+  "mode": "READ_ONLY",
+  "objective": "Recuperar evidencia terminal y razon exacta de PENDING_AUDIT_EVIDENCE del job original integrado SEM-REQUEST-03B0FFF5A48D9A345A3A81AA, reutilizar pruebas originales sin volver a aplicar codigo; distinguir INTEGRATED, CERTIFIED y Preview PENDING.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
