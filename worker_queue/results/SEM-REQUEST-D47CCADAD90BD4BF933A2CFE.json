@@ -1,0 +1,137 @@
+{
+  "base_sha": "890dfd2c9fdb5dcf3eef0e3acd98281da5d4035d",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-16T23:58:44Z",
+  "execution_base_sha": "890dfd2c9fdb5dcf3eef0e3acd98281da5d4035d",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-D47CCADAD90BD4BF933A2CFE",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-17T01:30:45Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "0322c5897006839651bc692f1c2371ad522440d4e5ee81b1e0fbf6dd7c2e3d11",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "iaassistant"
+            ],
+            "path": "frontend/src/components/ia/IACapabilityCatalog.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "0322c5897006839651bc692f1c2371ad522440d4e5ee81b1e0fbf6dd7c2e3d11",
+            "size_bytes": 4285,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "9901a2bf0cebfe92e61e6a19acc6dd9d298fe63185feb57274b363a6cb11b3f7",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "iaassistant"
+            ],
+            "path": "frontend/src/components/ia/IACapabilityCatalog.test.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "9901a2bf0cebfe92e61e6a19acc6dd9d298fe63185feb57274b363a6cb11b3f7",
+            "size_bytes": 3375,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "bca002ea7482153210d6b598ff642b7df3f4c991b67a868735a27265a1ac8742",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "iaassistant"
+            ],
+            "path": "frontend/src/components/ia/IAContextual.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "bca002ea7482153210d6b598ff642b7df3f4c991b67a868735a27265a1ac8742",
+            "size_bytes": 18010,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "484052f2b93b42cc817ea32f95862072c69c1e708a2cee4126a545a2d0972501",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "iaassistant"
+            ],
+            "path": "frontend/src/pages/IAAsistente.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "484052f2b93b42cc817ea32f95862072c69c1e708a2cee4126a545a2d0972501",
+            "size_bytes": 10289,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "a1d8ef1c216d0feef9881e2295aafa07bb9e71b59fb33f135c23da6a911ec59b",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "iaassistant"
+            ],
+            "path": "frontend/src/services/iaAssistantApi.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a1d8ef1c216d0feef9881e2295aafa07bb9e71b59fb33f135c23da6a911ec59b",
+            "size_bytes": 1344,
+            "symbols": [],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "65b2f6205c2a9ad03d748433601c31020af8e3b7",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 5,
+          "scanned_files": 368,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-16T23:58:41Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
