@@ -598,3 +598,64 @@ def test_cxp360_portal_evidence_does_not_post_payments_directly():
         if isinstance(node, ast.Constant) and isinstance(node.value, str):
             sql = node.value.replace("[", "").replace("]", "")
             assert not posting.search(sql), (path.name, node.lineno)
+
+
+
+@pytest.mark.parametrize("workers", [4, 8, 16])
+def test_cxp360_ppd_isolated_mixed_waves(workers):
+    """16 synchronized waves per tier. No external I/O or persistence claims."""
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+    from uuid import UUID
+    from fastapi import HTTPException
+    from routes.portal_proveedores_repository_sql import parse_cfdi_ppd_complement_xml as parse
+
+    invoice = b"11111111-1111-4111-8111-111111111111"
+    payment = b"22222222-2222-4222-8222-222222222222"
+
+    def payload(key, invalid=False):
+        # Each valid pair has a unique payment and invoice, including the replay pair.
+        balance = key % 41
+        raw = _cxp360_payment_xml(
+            ImpSaldoAnt=f"{60 + balance}.00",
+            ImpSaldoInsoluto="999.00" if invalid else f"{balance}.00",
+        )
+        assert invoice in raw and payment in raw
+        return raw.replace(invoice, str(UUID(int=2*key, version=4)).encode()).replace(
+            payment, str(UUID(int=2*key+1, version=4)).encode())
+
+    barrier = Barrier(workers, timeout=10)
+
+    def read(data):
+        barrier.wait()
+        try:
+            return parse(data)
+        except HTTPException as exc:
+            assert exc.status_code in (400, 422)
+            return None
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        for wave in range(16):
+            keys = [1 + wave * workers + i for i in range(workers)]
+            originals = [payload(key) for key in keys]
+            expected = [parse(data) for data in originals]
+            assert all(expected)
+            assert all(expected[0] != item for item in expected[1:])
+            baseline = expected.copy()
+            batch = originals.copy()
+            for offset in range(0, workers, 4):
+                batch[offset + 1] = batch[offset]
+                expected[offset + 1] = expected[offset]
+                batch[offset + 2] = payload(keys[offset + 2], invalid=True)
+                expected[offset + 2] = None
+            # Rotate the failure and duplicate positions across worker submissions.
+            shift = wave % workers
+            batch = batch[shift:] + batch[:shift]
+            expected = expected[shift:] + expected[:shift]
+            actual = list(pool.map(read, batch, timeout=20))
+            assert actual == expected, (workers, wave)
+            for offset in range(0, workers, 4):
+                a = (offset - shift) % workers
+                assert actual[a] is not actual[(a + 1) % workers]
+                # A rejected payment must still parse when corrected.
+                assert parse(originals[offset + 2]) == baseline[offset + 2]
