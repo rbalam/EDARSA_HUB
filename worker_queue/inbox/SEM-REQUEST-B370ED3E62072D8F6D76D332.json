@@ -1,0 +1,82 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "<div ref={scrollRef} className=\"flex-1 overflow-y-auto px-6 py-6 space-y-6\" data-testid=\"ia-mensajes\">",
+      "path": "frontend/src/pages/IAAsistente.jsx",
+      "replacement": "<div ref={scrollRef} className=\"flex-1 overflow-y-auto px-6 py-6 space-y-6\" data-testid=\"ia-mensajes\" role=\"log\" aria-label=\"Mensajes de la conversación\" aria-live=\"polite\" aria-relevant=\"additions\">",
+      "source_sha256": "79c18bdb36feecaea00fe40f9827102e359de42f91fcdea54922190fccc8c634",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "data-testid=\"ia-input\"\n              rows={1}",
+      "path": "frontend/src/pages/IAAsistente.jsx",
+      "replacement": "data-testid=\"ia-input\"\n              aria-label=\"Escribe tu mensaje\"\n              rows={1}",
+      "source_sha256": "2f22483d11a1fd9f8e057316805713a73c880f73d87bd83dccd4c9f3ee1f8d71",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "<button\n              data-testid=\"ia-enviar-btn\"",
+      "path": "frontend/src/pages/IAAsistente.jsx",
+      "replacement": "<button\n              type=\"button\"\n              aria-label=\"Enviar mensaje\"\n              data-testid=\"ia-enviar-btn\"",
+      "source_sha256": "206e8944ee0da9e704e7830cddd74cd0b2b8948821ac395517d1c2dbcd4726d7",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "data-testid={`ia-eliminar-sesion-${s.sesion_id}`}\n                  onClick",
+      "path": "frontend/src/pages/IAAsistente.jsx",
+      "replacement": "data-testid={`ia-eliminar-sesion-${s.sesion_id}`}\n                  aria-label={`Eliminar conversación ${s.titulo || ''}`}\n                  onClick",
+      "source_sha256": "723123dbd46d60902c2e95ac0bd88f9d877d47aad99e3e4cc6d7631be96d2fbf",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "className=\"opacity-0 group-hover:opacity-100 text-slate-400 hover:text-red-500 transition-opacity\"",
+      "path": "frontend/src/pages/IAAsistente.jsx",
+      "replacement": "className=\"opacity-0 group-hover:opacity-100 focus:opacity-100 group-focus-within:opacity-100 text-slate-400 hover:text-red-500 transition-opacity\"",
+      "source_sha256": "5ec553daf8b1a415b901448464a7c29333a70745fb2c43a3b6e603bd2d5229c3",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-JARVIS-M7-UX-ACCESSIBILITY-HEAD8B48-GATE-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_ia_assistant_egress_boundary.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-B370ED3E62072D8F6D76D332",
+  "mode": "MUTATION",
+  "objective": "Macrolote M7 IA Assistant: preparar cinco mejoras de accesibilidad de interfaz de chat para usuarios de EDARSAHUB: región de mensajes anunciada, textarea y enviar etiquetados, borrado de conversación etiquetado y accesible con foco. Solo frontend, preservando todo contrato/API, Gateway, SQL, RBAC, seguridad de salida; rollback exacto y sin Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "IA_ASSISTANT",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "IA_ASSISTANT"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
