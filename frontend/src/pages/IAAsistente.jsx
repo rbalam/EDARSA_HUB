@@ -160,8 +160,9 @@ export default function IAAsistente() {
                 <span className="truncate pr-2">{s.titulo}</span>
                 <button
                   data-testid={`ia-eliminar-sesion-${s.sesion_id}`}
+                  aria-label={`Eliminar conversación ${s.titulo || ''}`}
                   onClick={(e) => borrarSesion(e, s.sesion_id)}
-                  className="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-red-500 transition-opacity"
+                  className="opacity-0 group-hover:opacity-100 focus:opacity-100 group-focus-within:opacity-100 text-slate-400 hover:text-red-500 transition-opacity"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -184,7 +185,7 @@ export default function IAAsistente() {
         </header>
         <IACapabilityCatalog />
 
-        <div ref={scrollRef} className="flex-1 overflow-y-auto px-6 py-6 space-y-6" data-testid="ia-mensajes">
+        <div ref={scrollRef} className="flex-1 overflow-y-auto px-6 py-6 space-y-6" data-testid="ia-mensajes" role="log" aria-label="Mensajes de la conversación" aria-live="polite" aria-relevant="additions">
           {mensajes.length === 0 && !enviando ? (
             <div className="flex h-full flex-col items-center justify-center text-center">
               <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
@@ -246,6 +247,7 @@ export default function IAAsistente() {
           <div className="flex items-end gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2 focus-within:border-indigo-300">
             <textarea
               data-testid="ia-input"
+              aria-label="Escribe tu mensaje"
               rows={1}
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -254,6 +256,8 @@ export default function IAAsistente() {
               className="flex-1 resize-none bg-transparent py-2 text-sm text-slate-800 outline-none placeholder:text-slate-400 max-h-40"
             />
             <button
+              type="button"
+              aria-label="Enviar mensaje"
               data-testid="ia-enviar-btn"
               onClick={() => enviar()}
               disabled={enviando || !input.trim()}
