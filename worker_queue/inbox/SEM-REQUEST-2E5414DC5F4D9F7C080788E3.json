@@ -1,0 +1,72 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "def _safe_doc(",
+      "path": "backend/modules/integrations_center/communications_routes.py",
+      "replacement": "def _guard_communication_values(value, *, reject, depth=0):\n    \"\"\"Validate incoming JSON or copy outgoing JSON without credential fields.\"\"\"\n    from fastapi import HTTPException\n\n    if depth > 64:\n        raise HTTPException(status_code=422, detail=\"Configuración demasiado profunda.\")\n    if isinstance(value, dict):\n        clean = {}\n        for key, item in value.items():\n            normalized = str(key).casefold().replace(\"_\", \"\").replace(\"-\", \"\").strip()\n            if normalized in {\n                \"password\", \"passwd\", \"apikey\", \"xapikey\", \"authorization\",\n                \"proxyauthorization\", \"token\", \"accesstoken\", \"refreshtoken\",\n                \"secret\", \"clientsecret\", \"privatekey\", \"smtppassword\",\n                \"imappassword\", \"cookie\", \"setcookie\",\n            }:\n                if reject:\n                    raise HTTPException(status_code=422, detail=\"No se permiten credenciales en la configuración.\")\n                continue\n            filtered = _guard_communication_values(item, reject=reject, depth=depth + 1)\n            if not reject:\n                clean[key] = filtered\n        return clean\n    if isinstance(value, (list, tuple)):\n        items = [_guard_communication_values(item, reject=reject, depth=depth + 1) for item in value]\n        return tuple(items) if isinstance(value, tuple) else items\n    return value\n\n\ndef _filter_communication_response(project):\n    from functools import wraps\n\n    @wraps(project)\n    def filtered(*args, **kwargs):\n        return _guard_communication_values(project(*args, **kwargs), reject=False)\n\n    return filtered\n\n\n@_filter_communication_response\ndef _safe_doc(",
+      "source_sha256": "90c6b63b9dd56a8c359bb8e9b601ecb58aa0c6b021aa4bef1c74761acc949a7f",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def _reject_secret_fields(",
+      "path": "backend/modules/integrations_center/communications_routes.py",
+      "replacement": "def _validate_communication_input(validate):\n    from functools import wraps\n\n    @wraps(validate)\n    def checked(*args, **kwargs):\n        for value in (*args, *kwargs.values()):\n            _guard_communication_values(value, reject=True)\n        return validate(*args, **kwargs)\n\n    return checked\n\n\n@_validate_communication_input\ndef _reject_secret_fields(",
+      "source_sha256": "cf4a7db5b2c9942fb6400d84c1deefe374dd70a1abbff45616bd0ed7d9c07f8f",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "path": "backend/tests/test_integrations_center_communications_gate5d.py",
+      "replacement": "\n\ndef test_cyc_m13_communications_rejects_inline_secrets():\n    import pytest\n    from fastapi import HTTPException\n    from modules.integrations_center.communications_routes import _reject_secret_fields\n\n    marker = \"synthetic_cyc_m13_write\"\n    for payload in (\n        {\"password\": marker},\n        {\"api_key\": marker},\n        {\"settings\": {\"password\": marker}},\n        {\"providers\": [{\"api_key\": marker}]},\n        {\"metadata\": {\"headers\": {\"AUTHORIZATION\": marker}}},\n        {\"channels\": [{\"headers\": {\"X-Api-Key\": marker}}]},\n    ):\n        with pytest.raises(HTTPException) as caught:\n            _reject_secret_fields(payload)\n        assert caught.value.status_code in (400, 422)\n        assert marker not in repr(caught.value.detail)\n\n\ndef test_cyc_m13_communications_allows_non_secret_metadata():\n    from modules.integrations_center.communications_routes import _reject_secret_fields\n\n    _reject_secret_fields({\"name\": \"Canal de prueba\", \"enabled\": False})\n\n\ndef test_cyc_m13_communications_nested_projection_does_not_leak():\n    from modules.integrations_center.communications_routes import _safe_doc\n\n    marker = \"synthetic_cyc_m13_read\"\n    for nested in (\n        {\"settings\": {\"password\": marker}},\n        {\"providers\": [{\"api_key\": marker}]},\n        {\"metadata\": {\"headers\": {\"Authorization\": \"Bearer \" + marker}}},\n        {\"channels\": [{\"headers\": {\"X-Api-Key\": marker}}]},\n    ):\n        projected = _safe_doc({\"name\": \"Canal de prueba\", **nested})\n        assert isinstance(projected, dict)\n        assert marker not in repr(projected)\n        assert projected[\"name\"] == \"Canal de prueba\"\n\n\ndef test_cyc_m13_nested_projection_preserves_metadata_without_mutation():\n    from modules.integrations_center.communications_routes import _safe_doc\n\n    provider = {\"enabled\": False, \"api_key_configured\": True, \"api_key\": \"synthetic_m13\"}\n    result = _safe_doc({\"providers\": [provider]})\n    assert result[\"providers\"] == [{\"enabled\": False, \"api_key_configured\": True}]\n    assert provider[\"api_key\"] == \"synthetic_m13\"\n",
+      "source_sha256": "b5d02c02f1872860096d700a4c18053c50a505155e06a87628be6c391ca5f941",
+      "type": "append_once"
+    }
+  ],
+  "authorization_ref": "GO-CYC-V12-M13-COMMUNICATIONS-GUARD-R2",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/integrations_center/communications_routes.py",
+        "backend/tests/test_integrations_center_communications_gate5d.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_integrations_center_communications_gate5d.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-2E5414DC5F4D9F7C080788E3",
+  "mode": "MUTATION",
+  "objective": "Preparar M13 R2 en Desarrollo. Mantener controles existentes e incorporar validación recursiva de entradas y filtrado de respuestas de Comunicaciones. Cubrir los dos fallos pytest de M13, metadatos permitidos y no mutación. Sin SQL ni LIVE.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
