@@ -1,0 +1,203 @@
+{
+  "base_sha": "a58f5befee880debe1715960384015c8191501ca",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-17T07:00:15Z",
+  "execution_base_sha": "a58f5befee880debe1715960384015c8191501ca",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-C2D35D7FE83D302B4F537B27",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-17T07:02:11Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.consultas_sql",
+            "connections": [],
+            "file_sha256": "cc76113a51c623c33c67183d4a09323ee055770b99b0fc751b5feec373136ad2",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "datetime",
+              "logging",
+              "models",
+              "repository",
+              "typing",
+              "validator"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "get_repository",
+              "validar"
+            ],
+            "path": "backend/modules/consultas_sql/service.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "cc76113a51c623c33c67183d4a09323ee055770b99b0fc751b5feec373136ad2",
+            "size_bytes": 13860,
+            "symbols": [
+              "ConsultasSQLService",
+              "__init__",
+              "get_service",
+              "listar_consultas",
+              "listar_consultas_por_modulo",
+              "obtener_consulta",
+              "obtener_consulta_con_parametros",
+              "obtener_estadisticas",
+              "preparar_contexto_ejecucion",
+              "validar_consulta",
+              "validar_todas_las_consultas",
+              "verificar_integridad"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.consultas_sql",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "a17ffe7bcab1621ef280d0883240fe6e3573f6322a8ac5c7719bddceed826a48",
+            "helpers": [],
+            "imports": [
+              "core.sql_first.connection_factory",
+              "logging",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "empresa_id",
+              "get_consultas_sql_repo",
+              "query_sql"
+            ],
+            "path": "backend/modules/consultas_sql/repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a17ffe7bcab1621ef280d0883240fe6e3573f6322a8ac5c7719bddceed826a48",
+            "size_bytes": 7448,
+            "symbols": [
+              "ConsultasSQLRepository",
+              "_get_connection",
+              "create_consulta",
+              "delete_consulta",
+              "get_consulta",
+              "get_consultas_sql_repo",
+              "list_consultas",
+              "update_consulta"
+            ],
+            "tables_referenced": [
+              "Sistema_ConsultasSQL"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.consultas_sql",
+            "connections": [],
+            "file_sha256": "feb2ab1178278fd7a420d0f482b34c5c47f02ae02e10bffbab72bb6c98e8c19d",
+            "helpers": [],
+            "imports": [
+              "core.security",
+              "fastapi",
+              "repository",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "get_consultas_sql_repo",
+              "get_current_user"
+            ],
+            "path": "backend/modules/consultas_sql/routes.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [
+              "/consultas",
+              "/consultas/{consulta_id}"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "feb2ab1178278fd7a420d0f482b34c5c47f02ae02e10bffbab72bb6c98e8c19d",
+            "size_bytes": 3213,
+            "symbols": [
+              "actualizar_consulta_sql",
+              "crear_consulta_sql",
+              "eliminar_consulta_sql",
+              "listar_consultas_sql",
+              "obtener_consulta_sql"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.consultas_sql",
+            "connections": [],
+            "file_sha256": "bebfc69e9a804e1a2f0d232e18cd28d8c6c3def82668eb95b336ac9c24dcc4e9",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "datetime",
+              "logging",
+              "models",
+              "re",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "validar"
+            ],
+            "path": "backend/modules/consultas_sql/validator.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "bebfc69e9a804e1a2f0d232e18cd28d8c6c3def82668eb95b336ac9c24dcc4e9",
+            "size_bytes": 13549,
+            "symbols": [
+              "SQLValidator",
+              "__init__",
+              "_build_dangerous_pattern",
+              "_check_comments",
+              "_check_dangerous_keywords",
+              "_check_dangerous_prefixes",
+              "_check_multiple_statements",
+              "_check_starts_with_select_or_with",
+              "_extract_placeholders",
+              "_normalize_sql",
+              "get_validator",
+              "quick_validate",
+              "validate_catalog_query",
+              "validate_sql_text"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "a58f5befee880debe1715960384015c8191501ca",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 4,
+          "scanned_files": 4,
+          "skipped_sensitive": 0
+        },
+        "truncated": true
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-17T07:00:15Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
