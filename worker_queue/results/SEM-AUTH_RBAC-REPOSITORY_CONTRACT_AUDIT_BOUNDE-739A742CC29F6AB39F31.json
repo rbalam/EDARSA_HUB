@@ -1,0 +1,183 @@
+{
+  "base_sha": "c57bd360e5918a2efb7fabd04d4086fd8be085c7",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-17T00:43:56Z",
+  "execution_base_sha": "c57bd360e5918a2efb7fabd04d4086fd8be085c7",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-AUTH_RBAC-REPOSITORY_CONTRACT_AUDIT_BOUNDE-739A742CC29F6AB39F31",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-17T00:48:41Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.rbac_context_sql",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "0b3ec7a09cf3aaa16c59502ca4839dd4ac37d432aa0760b061e0be460cd975d0",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "collections.abc",
+              "core.auth.sql_user_identity",
+              "core.sql_first.db",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "_sql_bit_is",
+              "require_permission_in_transaction",
+              "same_transaction"
+            ],
+            "path": "backend/modules/rbac_context_sql/context_service.py",
+            "rbac_contracts": [
+              "Usuario_Roles",
+              "Usuario_RolesContexto"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "0b3ec7a09cf3aaa16c59502ca4839dd4ac37d432aa0760b061e0be460cd975d0",
+            "size_bytes": 20882,
+            "symbols": [
+              "RBACContextService",
+              "_active_transaction",
+              "_canonical_unit",
+              "_context_row",
+              "_exact_scope",
+              "_matches_scope",
+              "_positive_sql_id",
+              "_resolve_user_context_with_cursor",
+              "_same_unit",
+              "_sql_bit_is",
+              "_transactional_context",
+              "_verify_active_transaction",
+              "execute_context_query",
+              "get_user_context",
+              "get_user_context_in_transaction",
+              "require_permission_in_transaction"
+            ],
+            "tables_referenced": [
+              "Sistema_Empresas",
+              "Sistema_Modulos",
+              "Sistema_Sucursales",
+              "Unidades_Negocio",
+              "Usuario_Acciones",
+              "Usuario_Catalogo",
+              "Usuario_Modulos",
+              "Usuario_PermisosRolModulo",
+              "Usuario_Roles",
+              "Usuario_RolesContexto"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "get_sql_connection"
+            ],
+            "file_sha256": "3a6ff9c016ca937539c024654aaae060d860bce2eec9fe19fc055a083222c1fa",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "__future__",
+              "modules.rbac_context_sql",
+              "modules.rbac_context_sql.context_service",
+              "pytest",
+              "unittest.mock",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "require_permission_in_transaction",
+              "same_transaction"
+            ],
+            "path": "backend/tests/test_rbac_context_sql_transactional.py",
+            "rbac_contracts": [
+              "Usuario_Roles",
+              "Usuario_RolesContexto"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "3a6ff9c016ca937539c024654aaae060d860bce2eec9fe19fc055a083222c1fa",
+            "size_bytes": 19359,
+            "symbols": [
+              "_LegacyConnection",
+              "_TxnCursor",
+              "__enter__",
+              "__exit__",
+              "__init__",
+              "_forbid_new_connection",
+              "_legacy",
+              "_proof",
+              "_valid_cursor",
+              "close",
+              "cursor",
+              "execute",
+              "fetchall",
+              "fetchone",
+              "test_active_committable_transaction_is_required_before_context_reads",
+              "test_ambiguous_branch_restriction_does_not_authorize",
+              "test_changed_transaction_observation_fails_closed",
+              "test_conditioned_or_ambiguous_grant_is_not_an_authorization",
+              "test_exact_branch_satisfies_branch_restriction",
+              "test_get_user_context_in_transaction_ignores_forged_jwt_role_claims",
+              "test_independent_unconditional_grant_survives_a_conditioned_grant",
+              "test_legacy_identity_resolver_error_still_propagates_outside_sql_try",
+              "test_legacy_missing_identity_does_not_open_a_connection",
+              "test_legacy_missing_or_inactive_user_still_returns_none_with_forbidden_flag",
+              "test_legacy_no_roles_returns_context_with_empty_permissions",
+              "test_legacy_no_scopes_without_explicit_scope_returns_empty_context",
+              "test_legacy_reports_condition_metadata_without_transaction_requirement",
+              "test_legacy_scope_denial_retains_optional_raise",
+              "test_legacy_sql_failure_and_permission_error_keep_distinct_behavior",
+              "test_nested_caller_transaction_is_valid_and_not_owned_by_resolver",
+              "test_only_explicit_sql_permission_bit_authorizes",
+              "test_permission_requires_the_same_active_contextual_role",
+              "test_require_permission_in_transaction_rejects_cross_company_unit_or_branch",
+              "test_require_permission_in_transaction_rejects_inactive_user_and_missing_permission",
+              "test_require_permission_in_transaction_rejects_invalid_cursor_and_sql_errors",
+              "test_require_permission_in_transaction_rejects_wildcard_or_invalid_permission_code",
+              "test_require_permission_in_transaction_uses_same_cursor_and_never_opens_new_connection",
+              "test_transactional_identity_requires_a_positive_sql_integer_without_resolver",
+              "test_transactional_mapping_user_without_active_column_fails_closed",
+              "test_transactional_user_requires_explicit_active_sql_bit"
+            ],
+            "tables_referenced": [
+              "Usuario_Catalogo",
+              "Usuario_RolesContexto"
+            ]
+          }
+        ],
+        "head_sha": "c57bd360e5918a2efb7fabd04d4086fd8be085c7",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 2,
+          "scanned_files": 2,
+          "skipped_sensitive": 0
+        },
+        "truncated": true
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-17T00:43:55Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
