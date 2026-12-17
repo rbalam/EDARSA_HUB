@@ -1,0 +1,211 @@
+{
+  "base_sha": "11d8a08ba3a72b9068bd4c6c7f61311960965284",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-17T03:10:30Z",
+  "execution_base_sha": "11d8a08ba3a72b9068bd4c6c7f61311960965284",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-A6FAA583136E55C2D043417E",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-17T03:11:07Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.integrations_center",
+            "connections": [],
+            "file_sha256": "6f33b2bd2783230c69a7e67037315294e51bb70819d66172ce79ca3f3a122da3",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.communications.notifications.repository",
+              "core.rbac.middleware",
+              "fastapi",
+              "functools",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "_filter_communication_response",
+              "_guard_communication_values",
+              "_validate_communication_input"
+            ],
+            "path": "backend/modules/integrations_center/communications_routes.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/configs",
+              "/configs/{config_id}",
+              "/logs",
+              "/providers",
+              "/providers/{provider_id}",
+              "/queue",
+              "/templates",
+              "/templates/{template_id}"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "6f33b2bd2783230c69a7e67037315294e51bb70819d66172ce79ca3f3a122da3",
+            "size_bytes": 9027,
+            "symbols": [
+              "_filter_communication_response",
+              "_guard_communication_values",
+              "_meta",
+              "_reject_secret_fields",
+              "_repo",
+              "_safe_doc",
+              "_validate_communication_input",
+              "checked",
+              "create_config",
+              "create_provider",
+              "create_template",
+              "deactivate_config",
+              "deactivate_template",
+              "filtered",
+              "list_configs",
+              "list_providers",
+              "list_templates",
+              "logs",
+              "queue_status",
+              "update_config",
+              "update_provider",
+              "update_template"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "pymongo"
+            ],
+            "file_sha256": "b0c76b8de4831c6bb21f6c5bc5088befdf5d16adac5af7ca69c8d8009193fbea",
+            "helpers": [],
+            "imports": [
+              "fastapi",
+              "modules.integrations_center.communications_routes",
+              "pathlib",
+              "pytest"
+            ],
+            "integrations": [
+              "sap",
+              "twilio"
+            ],
+            "matched_terms": [
+              "test_cyc_m13_communications_allows_non_secret_metadata",
+              "test_cyc_m13_communications_nested_projection_does_not_leak",
+              "test_cyc_m13_communications_rejects_inline_secrets",
+              "test_cyc_m13_nested_projection_preserves_metadata_without_mu"
+            ],
+            "path": "backend/tests/test_integrations_center_communications_gate5d.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "b0c76b8de4831c6bb21f6c5bc5088befdf5d16adac5af7ca69c8d8009193fbea",
+            "size_bytes": 3297,
+            "symbols": [
+              "test_cyc_m13_communications_allows_non_secret_metadata",
+              "test_cyc_m13_communications_nested_projection_does_not_leak",
+              "test_cyc_m13_communications_rejects_inline_secrets",
+              "test_cyc_m13_nested_projection_preserves_metadata_without_mutation",
+              "test_gate5d_generic_routes_are_provider_neutral",
+              "test_gate5d_generic_routes_never_return_secrets",
+              "test_gate5d_generic_routes_require_canonical_permissions",
+              "test_gate5d_route_module_uses_sql_repository_alias"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "get_sql_connection"
+            ],
+            "file_sha256": "9cb271b9655af2be2080f3f0ae205a76c627a77aaec5ae2fed42fc7cedf54e47",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "__future__",
+              "core.rbac.middleware",
+              "fastapi",
+              "fastapi.routing",
+              "httpx",
+              "inspect",
+              "modules.api_connections",
+              "modules.api_connections.universal_test_routes",
+              "modules.integrations_runtime",
+              "pytest",
+              "typing"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "test_cyc_api_connection_diagnostics_mask_sensitive_headers",
+              "test_cyc_api_connection_diagnostics_mask_sensitive_query_values"
+            ],
+            "path": "backend/tests/test_api_connections_security_sql_first_p0.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "9cb271b9655af2be2080f3f0ae205a76c627a77aaec5ae2fed42fc7cedf54e47",
+            "size_bytes": 14664,
+            "symbols": [
+              "FakeConn",
+              "FakeCursor",
+              "__init__",
+              "_build_app",
+              "_deny",
+              "close",
+              "commit",
+              "cursor",
+              "empty_scope",
+              "execute",
+              "fake_get",
+              "fake_rest_bytes",
+              "fake_write",
+              "fetchone",
+              "rollback",
+              "sql_boom",
+              "test_adhoc_test_endpoint_blocks_ssrf_before_network",
+              "test_adhoc_test_endpoint_reuses_pinned_rest_transport_for_public_https",
+              "test_check_duplicate_isolates_foreign_company_metadata",
+              "test_cyc_api_connection_diagnostics_mask_sensitive_headers",
+              "test_cyc_api_connection_diagnostics_mask_sensitive_query_values",
+              "test_deactivate_assignment_enforces_api_local_guard",
+              "test_mutations_require_api_local_and_parameterized_where_clause",
+              "test_recursive_audit_sanitization_redacts_nested_secrets",
+              "test_repository_uses_parameterized_sql_and_canonical_factories",
+              "test_routes_return_503_not_404_when_sql_fails",
+              "test_sql_errors_propagate_instead_of_false_empty_or_false_404",
+              "test_sync_cache_compatibility_sql_only_preserved",
+              "test_validate_api_id_rejects_malformed_or_control_chars"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "11d8a08ba3a72b9068bd4c6c7f61311960965284",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 3,
+          "scanned_files": 3,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-17T03:10:30Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
