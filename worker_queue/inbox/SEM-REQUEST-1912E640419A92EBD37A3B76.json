@@ -1,0 +1,61 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "      }\n\n      // =========================================================================\n      // VALIDACIÓN RACE CONDITION: Solo aplicar si es el request más reciente\n      // =========================================================================\n      if (currentRequestId !== latestRequestIdRef.current) {\n        logger.log(`[REFRESH_LOG] IGNORED_STALE: requestId=${currentRequestId}, latestRequestId=${latestRequestIdRef.current}, applied=false, reason=stale_request`);\n        setLoading(false);\n        return;\n      }\n\n      // =========================================================================\n      // PROTECCIÓN CONTRA CEROS: No sobrescribir datos válidos con respuesta vacía\n      // Si: source=V2, unidades.length > 0, pero totales=0 y ya hay datos > 0\n      // =========================================================================\n      const newVentasTotal = responseData?.totales?.ventas || 0;\n      const newPaxTotal = responseData?.totales?.pax || 0;\n      const newChequesTotal = responseData?.totales?.cheques || 0;\n      const newUnidadesCount = responseData?.unidades?.length || 0;\n      const existingVentasTotal = data?.totales?.ventas || 0;\n\n      const isResponseEmpty = newVentasTotal === 0 && newPaxTotal === 0 && newChequesTotal === 0;\n      const hasUnidadesButEmpty = newUnidadesCount > 0 && isResponseEmpty;\n      const existingDataHasValue = existingVentasTotal > 0;\n\n      if (hasUnidadesButEmpty && existingDataHasValue && responseData?._v2_source) {\n        // BLOQUEAR: No sobrescribir datos válidos con ceros\n        logger.warn(`[REFRESH_LOG] BLOCKED_ZERO_OVERWRITE: requestId=${currentRequestId}, newVentas=${newVentasTotal}, existingVentas=${existingVentasTotal}, unidades=${newUnidadesCount}, applied=false, reason=v2_returned_zeros_existing_data_valid`);\n        setRefreshError('Respuesta V2 vacía detectada. Manteniendo datos anteriores.');\n        toast.warning('La actualización devolvió datos vacíos. Se mantienen los datos anteriores.', { duration: 4000 });\n        setLoading(false);\n        return;\n      }\n\n      // =========================================================================\n      // APLICAR DATOS: Respuesta válida\n      // =========================================================================\n      setData(responseData);\n      setLastRefreshTime(new Date());\n      setRefreshError(null);\n\n      logger.log(`[REFRESH_LOG] APPLIED: requestId=${currentRequestId}, ventasTotal=${newVentasTotal}, unidades=${newUnidadesCount}, source=V2, applied=true, reason=valid_response`);\n      setLoading(false);\n\n    } catch (error) {\n      logger.error('Error cargando tablero:', error);\n      const statusCode = error.response?.status;\n\n      // =========================================================================\n      // VALIDACIÓN RACE CONDITION EN ERROR\n      // =========================================================================\n      if (currentRequestId !== latestRequestId) {\n        logger.log(`[REFRESH_LOG] ERROR_IGNORED_STALE: requestId=${currentRequestId}, error=${error.message}, applied=false, reason=stale_request`);\n        setLoading(false);\n        return;\n      }\n\n      if (statusCode === 401) {\n        clearSession();\n        window.location.href = '/login';\n        setLoading(false);\n      } else if (retry < 2 && statusCode !== 404 && statusCode !== 502 && statusCode !== 503) {\n        logger.log(`Reintentando (${retry + 1}/2)...`);\n        setTimeout(() => cargarDatos(retry + 1, forceRefresh), 1000);\n        // REGLA: No apagar loading durante reintentos, NO limpiar datos\n      } else {\n        // =========================================================================\n        // ERROR FINAL: NO usar fallback, NO limpiar datos\n        // V2 es fuente única - si falla, mantener datos anteriores\n        // =========================================================================\n        const errorMsg = `Error al actualizar: ${error.message || 'Conexión no disponible'}`;\n        setRefreshError(errorMsg);\n\n        // NO setData(null) - mantener datos anteriores\n        // Sin fallback con cifras inventadas (eliminado 2026-06-09): V2 es fuente única.\n",
+      "path": "frontend/src/pages/TableroEjecutivo.js",
+      "replacement": "      }\n\n      // =========================================================================\n      // VALIDACIÓN RACE CONDITION: Solo aplicar si es el request más reciente\n      // =========================================================================\n      if (currentRequestId !== latestRequestIdRef.current) {\n        logger.log(`[REFRESH_LOG] IGNORED_STALE: requestId=${currentRequestId}, latestRequestId=${latestRequestIdRef.current}, applied=false, reason=stale_request`);\n        return;\n      }\n\n      // =========================================================================\n      // PROTECCIÓN CONTRA CEROS: No sobrescribir datos válidos con respuesta vacía\n      // Si: source=V2, unidades.length > 0, pero totales=0 y ya hay datos > 0\n      // =========================================================================\n      const newVentasTotal = responseData?.totales?.ventas || 0;\n      const newPaxTotal = responseData?.totales?.pax || 0;\n      const newChequesTotal = responseData?.totales?.cheques || 0;\n      const newUnidadesCount = responseData?.unidades?.length || 0;\n      const existingVentasTotal = data?.totales?.ventas || 0;\n\n      const isResponseEmpty = newVentasTotal === 0 && newPaxTotal === 0 && newChequesTotal === 0;\n      const hasUnidadesButEmpty = newUnidadesCount > 0 && isResponseEmpty;\n      const existingDataHasValue = existingVentasTotal > 0;\n\n      if (hasUnidadesButEmpty && existingDataHasValue && responseData?._v2_source) {\n        // BLOQUEAR: No sobrescribir datos válidos con ceros\n        logger.warn(`[REFRESH_LOG] BLOCKED_ZERO_OVERWRITE: requestId=${currentRequestId}, newVentas=${newVentasTotal}, existingVentas=${existingVentasTotal}, unidades=${newUnidadesCount}, applied=false, reason=v2_returned_zeros_existing_data_valid`);\n        setRefreshError('Respuesta V2 vacía detectada. Manteniendo datos anteriores.');\n        toast.warning('La actualización devolvió datos vacíos. Se mantienen los datos anteriores.', { duration: 4000 });\n        setLoading(false);\n        return;\n      }\n\n      // =========================================================================\n      // APLICAR DATOS: Respuesta válida\n      // =========================================================================\n      setData(responseData);\n      setLastRefreshTime(new Date());\n      setRefreshError(null);\n\n      logger.log(`[REFRESH_LOG] APPLIED: requestId=${currentRequestId}, ventasTotal=${newVentasTotal}, unidades=${newUnidadesCount}, source=V2, applied=true, reason=valid_response`);\n      setLoading(false);\n\n    } catch (error) {\n      logger.error('Error cargando tablero:', error);\n      const statusCode = error.response?.status;\n\n      // =========================================================================\n      // VALIDACIÓN RACE CONDITION EN ERROR\n      // =========================================================================\n      if (currentRequestId !== latestRequestIdRef.current) {\n        logger.log(`[REFRESH_LOG] ERROR_IGNORED_STALE: requestId=${currentRequestId}, error=${error.message}, applied=false, reason=stale_request`);\n        return;\n      }\n\n      if (statusCode === 401) {\n        clearSession();\n        window.location.href = '/login';\n        setLoading(false);\n      } else if (retry < 2 && statusCode !== 404 && statusCode !== 502 && statusCode !== 503) {\n        logger.log(`Reintentando (${retry + 1}/2)...`);\n        setTimeout(() => {\n          if (currentRequestId === latestRequestIdRef.current) {\n            cargarDatos(retry + 1, forceRefresh);\n          }\n        }, 1000);\n        // REGLA: No apagar loading durante reintentos, NO limpiar datos\n      } else {\n        // =========================================================================\n        // ERROR FINAL: NO usar fallback, NO limpiar datos\n        // V2 es fuente única - si falla, mantener datos anteriores\n        // =========================================================================\n        const errorMsg = `Error al actualizar: ${error.message || 'Conexión no disponible'}`;\n        setRefreshError(errorMsg);\n\n        // NO setData(null) - mantener datos anteriores\n        // Sin fallback con cifras inventadas (eliminado 2026-06-09): V2 es fuente única.\n",
+      "source_sha256": "63a5b4b75f86ef2c83dce1080b69500119594f8d96e9f150539a739103071f36",
+      "type": "replace_text"
+    },
+    {
+      "content": "from pathlib import Path\nimport re\n\n\ndef test_stale_requests_do_not_clear_current_loading():\n    source = (Path(__file__).resolve().parents[2] / 'frontend/src/pages/TableroEjecutivo.js').read_text()\n    blocks = re.findall(r'if \\(currentRequestId !== latestRequestIdRef\\.current\\) \\{\\s*logger\\.log\\([^\\n]+\\);\\s*return;\\s*\\}', source)\n    assert len(blocks) >= 2\n    assert 'if (currentRequestId !== latestRequestId)' not in source\n\n\ndef test_retry_is_guarded_by_current_request():\n    source = (Path(__file__).resolve().parents[2] / 'frontend/src/pages/TableroEjecutivo.js').read_text()\n    assert re.search(r'setTimeout\\(\\(\\) => \\{\\s*if \\(currentRequestId === latestRequestIdRef\\.current\\) \\{\\s*cargarDatos\\(retry \\+ 1, forceRefresh\\);', source)\n",
+      "path": "backend/tests/test_ux_executive_request_ownership.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-UX-B-EXECUTIVE-REQUEST-OWNERSHIP-R2",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_ux_executive_request_ownership.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_ux_executive_request_ownership.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-1912E640419A92EBD37A3B76",
+  "mode": "MUTATION",
+  "objective": "Preparar corrección atómica de solicitudes concurrentes del Tablero Ejecutivo y regresión, sin PWA",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "UX",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "UX"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
