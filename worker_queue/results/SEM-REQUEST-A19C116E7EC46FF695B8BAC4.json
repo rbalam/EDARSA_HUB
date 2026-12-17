@@ -1,0 +1,447 @@
+{
+  "base_sha": "532d2d18656bc975a6c01a6b58730a3f103b89a4",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-17T05:29:24Z",
+  "execution_base_sha": "532d2d18656bc975a6c01a6b58730a3f103b89a4",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-A19C116E7EC46FF695B8BAC4",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-17T05:35:38Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.comercial_analytics",
+            "connections": [],
+            "file_sha256": "0f452310e56ebd60e1260a724cf82c936544bb1d9c4c5ecb12d84675d631771e",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.unidades_service",
+              "datetime",
+              "logging",
+              "modules.comercial_v2.repository_readonly",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "fecha_operacion"
+            ],
+            "path": "backend/modules/comercial_analytics/predictive_intelligence_repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "0f452310e56ebd60e1260a724cf82c936544bb1d9c4c5ecb12d84675d631771e",
+            "size_bytes": 4807,
+            "symbols": [
+              "_placeholders",
+              "fetch_factores_externos_observados",
+              "fetch_serie_diaria_ventas_canonicas",
+              "resolver_unidades_predictivo"
+            ],
+            "tables_referenced": [
+              "Comercial_FactoresExternos",
+              "RH_Calendario_Laboral",
+              "Unidades_Negocio",
+              "vw_Comercial_KPIs_Diarios_v2_Runtime"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_analytics",
+            "connections": [],
+            "file_sha256": "a06fd4e72a05d9567cb0d3c1b86d007127df93bb912d0ad059d1f3928c3ba6ae",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "collections",
+              "datetime",
+              "hashlib",
+              "math",
+              "modules.comercial_v2.periodos",
+              "statistics",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "fecha_operacion",
+              "periodo_cerrado",
+              "pronostico",
+              "proyeccion",
+              "proyectar_mes_por_dia_semana",
+              "ventas_reales"
+            ],
+            "path": "backend/modules/comercial_analytics/predictive_intelligence_service.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a06fd4e72a05d9567cb0d3c1b86d007127df93bb912d0ad059d1f3928c3ba6ae",
+            "size_bytes": 25282,
+            "symbols": [
+              "_coerce_date",
+              "_evaluar_metricas_modelo",
+              "_normalizar_serie_diaria",
+              "_predict_dow_ewma",
+              "_predict_dow_mean",
+              "_predict_naive_7d",
+              "_quantile",
+              "_r2",
+              "_r4",
+              "_to_float",
+              "construir_inteligencia_predictiva",
+              "ejecutar_walk_forward_backtest",
+              "evaluar_factores_externos_explicabilidad",
+              "simular_escenario_what_if"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_analytics",
+            "connections": [],
+            "file_sha256": "92c48d4f3183ad11eb0dbdf06edc7524ecfb078e82388a63198fc94d7ad46b01",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "calendar",
+              "core.security",
+              "core.utils.operational_window",
+              "datetime",
+              "fastapi",
+              "modules.comercial_v2.routes",
+              "predictive_intelligence_repository",
+              "predictive_intelligence_service",
+              "pydantic",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "fecha_operacion",
+              "get_unidades_permitidas_v2",
+              "pronostico",
+              "ventas_reales"
+            ],
+            "path": "backend/modules/comercial_analytics/predictive_intelligence_routes.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [
+              "/alertas",
+              "/backtesting",
+              "/factores-externos",
+              "/pronostico",
+              "/recomendaciones",
+              "/resumen",
+              "/simular"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "92c48d4f3183ad11eb0dbdf06edc7524ecfb078e82388a63198fc94d7ad46b01",
+            "size_bytes": 9726,
+            "symbols": [
+              "SimulacionWhatIfRequest",
+              "_ejecutar_predictivo",
+              "_resolver_alcance",
+              "get_predictivo_alertas",
+              "get_predictivo_backtesting",
+              "get_predictivo_factores_externos",
+              "get_predictivo_pronostico",
+              "get_predictivo_recomendaciones",
+              "get_predictivo_resumen",
+              "post_predictivo_simular"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_v2",
+            "connections": [],
+            "file_sha256": "c2bfcadf6b74019d2f5cee8a64fb8f90310ec4cfa07f3ad5129acdd3a14be2a8",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "calendar",
+              "collections",
+              "dataclasses",
+              "datetime",
+              "enum",
+              "statistics",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "fecha_corte_datos",
+              "fecha_operacion",
+              "periodo_cerrado",
+              "proyeccion",
+              "proyectar_mes_por_dia_semana",
+              "ventas_dia",
+              "ventas_reales"
+            ],
+            "path": "backend/modules/comercial_v2/periodos.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "c2bfcadf6b74019d2f5cee8a64fb8f90310ec4cfa07f3ad5129acdd3a14be2a8",
+            "size_bytes": 12537,
+            "symbols": [
+              "EtiquetasPeriodo",
+              "ModoPeriodo",
+              "NivelConfianza",
+              "PeriodosComparables",
+              "ProyeccionDiaSemana",
+              "ProyeccionMes",
+              "RangoComparable",
+              "_coerce_date",
+              "_nivel_confianza",
+              "_normalizar_historico",
+              "_replace_year_safe",
+              "_shift_month",
+              "calcular_variacion",
+              "contar_unidades_comparables",
+              "proyectar_mes_por_dia_semana",
+              "resolver_etiquetas",
+              "resolver_periodos_comparables",
+              "to_dict"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_v2",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "8b5b1ed7a9b3524566adf265ccf3d06e470660c054a4e005ea50db7b9b89142a",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "collections",
+              "core.context_resolver",
+              "core.corporate_filters.service",
+              "core.rbac_helper_sql",
+              "core.security",
+              "core.sql_first.db",
+              "core.unidades_service",
+              "core.user_access_context",
+              "core.utils.operational_window",
+              "datetime",
+              "dateutil.relativedelta",
+              "fastapi",
+              "feature_flag",
+              "logging",
+              "modules.comercial_v2.repository_readonly",
+              "periodos",
+              "repository_readonly",
+              "schemas_api",
+              "typing"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "fecha_corte_datos",
+              "fecha_operacion",
+              "get_unidades_permitidas_v2",
+              "periodo_cerrado",
+              "proyeccion",
+              "proyectar_mes_por_dia_semana",
+              "ventas_dia",
+              "ventas_reales"
+            ],
+            "path": "backend/modules/comercial_v2/routes.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [
+              "/dashboard",
+              "/health",
+              "/kpis-diarios",
+              "/kpis-diarios/{unidad_negocio_pk}",
+              "/kpis-mensuales",
+              "/sync-status",
+              "/unidades",
+              "/ventas-dia"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "8b5b1ed7a9b3524566adf265ccf3d06e470660c054a4e005ea50db7b9b89142a",
+            "size_bytes": 81249,
+            "symbols": [
+              "_calcular_dias_periodo",
+              "_calcular_totales_variaciones",
+              "_consultar_diario_proyeccion",
+              "_cv2_resolver_unidad_codigo",
+              "_cv2_resolver_unidad_pk",
+              "_cv2_unidades_codigos_activas",
+              "_get_variaciones_comparativas",
+              "_require_unidades_permitidas",
+              "_resolver_fechas_operativas_comercial",
+              "_resolver_unidad_codigo_runtime",
+              "_resolver_unidad_pk_runtime",
+              "_resolver_unidades_desde_contexto_rbac",
+              "_sql_literal_local",
+              "_unidad_runtime_where_sql",
+              "_unidades_runtime_where_sql",
+              "comercial_v2_dashboard",
+              "comercial_v2_health",
+              "comercial_v2_kpis_diarios",
+              "comercial_v2_kpis_diarios_unidad",
+              "comercial_v2_kpis_mensuales",
+              "comercial_v2_sync_status",
+              "comercial_v2_unidades",
+              "comercial_v2_ventas_dia",
+              "get_comercial_v2_router",
+              "get_mapeo_canonico_a_kpi",
+              "get_mapeo_kpi_a_canonico",
+              "get_unidades_permitidas_v2",
+              "serialize_response",
+              "sort_key"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_v2",
+            "connections": [],
+            "file_sha256": "d3a84e545408c2c468501bc03743bc7545696e74ee71593f9991044f885986ad",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.comercial_temporal_availability",
+              "core.security",
+              "core.unidades_service",
+              "dataclasses",
+              "datetime",
+              "fastapi",
+              "logging",
+              "periodos",
+              "pydantic",
+              "repository_readonly",
+              "routes",
+              "statistics",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "fecha_corte_datos",
+              "fecha_operacion",
+              "get_unidades_permitidas_v2",
+              "periodo_cerrado",
+              "proyeccion",
+              "proyectar_mes_por_dia_semana",
+              "ventas_dia",
+              "ventas_reales"
+            ],
+            "path": "backend/modules/comercial_v2/periodos_routes.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [
+              "/periodos/agregado",
+              "/periodos/contrato",
+              "/periodos/disponibles"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "d3a84e545408c2c468501bc03743bc7545696e74ee71593f9991044f885986ad",
+            "size_bytes": 22958,
+            "symbols": [
+              "PeriodoHistoricoSeleccionado",
+              "PeriodosHistoricosRequest",
+              "_consultar_agregado",
+              "_consultar_periodos_agregados",
+              "_consultar_periodos_disponibles",
+              "_consultar_unidades_con_datos",
+              "_consultar_ventas_diarias",
+              "_fecha_sql",
+              "_normalizar_periodos_historicos",
+              "_normalizar_unidad_solicitada",
+              "_periodos_where_sql",
+              "_proyectar_dia",
+              "_rango_to_dict",
+              "_resumen_unidades_comparables",
+              "_scope_unidades",
+              "construir_contrato_periodo_interno",
+              "enrich",
+              "obtener_contrato_periodo",
+              "obtener_periodos_agregados",
+              "obtener_periodos_disponibles",
+              "validar_meses"
+            ],
+            "tables_referenced": [
+              "Comercial_KPIs_Diarios_v2"
+            ]
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "63a5b4b75f86ef2c83dce1080b69500119594f8d96e9f150539a739103071f36",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "fecha_corte_datos",
+              "fecha_operacion",
+              "periodo_cerrado",
+              "proyeccion",
+              "proyectar_mes_por_dia_semana",
+              "ventas_dia"
+            ],
+            "path": "frontend/src/pages/TableroEjecutivo.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "63a5b4b75f86ef2c83dce1080b69500119594f8d96e9f150539a739103071f36",
+            "size_bytes": 86262,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "dbef1d63ac7bd4fab640fbdf8540e137b4e2fa7b6473535824f3868464b2bccf",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "fecha_corte_datos",
+              "fecha_operacion",
+              "periodo_cerrado",
+              "proyeccion",
+              "ventas_dia"
+            ],
+            "path": "frontend/src/pages/commercialPeriodContract.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "dbef1d63ac7bd4fab640fbdf8540e137b4e2fa7b6473535824f3868464b2bccf",
+            "size_bytes": 12613,
+            "symbols": [],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "532d2d18656bc975a6c01a6b58730a3f103b89a4",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 8,
+          "scanned_files": 9,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-17T05:29:24Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
