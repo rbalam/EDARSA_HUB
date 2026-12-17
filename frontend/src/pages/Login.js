@@ -191,21 +191,6 @@ const Login = () => {
                   ¿Olvidaste tu contraseña?
                 </Link>
               </div>
-
-              {/* Credenciales de prueba */}
-              <div className="mt-6 pt-5 border-t border-slate-100">
-                <p className="text-xs text-slate-400 text-center mb-2">Credenciales de prueba</p>
-                <div className="bg-slate-50 rounded-lg p-3 text-center">
-                  <p className="text-sm text-slate-600">
-                    <span className="text-slate-400">Usuario:</span>{' '}
-                    <span className="font-mono text-slate-700">admin@inventario.com</span>
-                  </p>
-                  <p className="text-sm text-slate-600">
-                    <span className="text-slate-400">Contraseña:</span>{' '}
-                    <span className="font-mono text-slate-700">CONFIGURAR_PASSWORD_SEGURA</span>
-                  </p>
-                </div>
-              </div>
             </CardContent>
           </Card>
 
