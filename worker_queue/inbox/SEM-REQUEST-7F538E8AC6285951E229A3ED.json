@@ -1,0 +1,58 @@
+{
+  "actions": [
+    {
+      "anchor": "register_pytest_certification_suite(\n    PytestCertificationSuite(\n        bounded_context=\"CAVAS_CORPORATIVAS\",\n        paths=(\n            \"backend/tests/test_cavas_corporativas_domain.py\",\n            \"backend/tests/test_cavas_corporativas_repository.py\",\n            \"backend/tests/test_cavas_corporativas_routes.py\",\n            \"backend/tests/test_cavas_corporativas_service.py\",\n        ),\n        isolation=\"HERMETIC_READONLY\",\n    )\n)",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "register_pytest_certification_suite(\n    PytestCertificationSuite(\n        bounded_context=\"FINANZAS_CXP\",\n        paths=(\n            \"backend/tests/test_finanzas_cxp_conciliacion_integral_m4.py\",\n        ),\n        isolation=\"HERMETIC_READONLY\",\n    )\n)\n\nregister_pytest_certification_suite(\n    PytestCertificationSuite(\n        bounded_context=\"PORTAL_PROVEEDORES\",\n        paths=(\n            \"backend/tests/test_portal_ppd_complements_m4.py\",\n        ),\n        isolation=\"HERMETIC_READONLY\",\n    )\n)\n\n",
+      "source_sha256": "d45d775394e7e4c6dec6d425e4e047c53a4407efec39c145f971441bab4cad0a",
+      "type": "insert_before"
+    }
+  ],
+  "authorization_ref": "GO-CXP-PORTAL-SUITES-594F954A4541",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_finanzas_cxp_conciliacion_integral_m4.py",
+        "backend/tests/test_portal_ppd_complements_m4.py",
+        "backend/tests/test_worker_mcp_dev_ingress_gate_b.py",
+        "backend/tests/test_worker_pytest_certification_readonly.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-7F538E8AC6285951E229A3ED",
+  "mode": "MUTATION",
+  "objective": "Preparar solamente registro de suites fijas herméticas FINANZAS_CXP conciliación y PORTAL_PROVEEDORES PPD para HO-FINANZASCXP-WORKERCONTROLP-3FF9E26D317B2875. Sin ejecución, permisos nuevos, reservas, SQL o Producción. No acredita expediente cruzado.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_INGRESS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_INGRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
