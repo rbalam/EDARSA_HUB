@@ -1,0 +1,46 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 3,
+        "paths": [
+          "backend/tests/test_bos_architecture_g3_g8_governance.py",
+          "backend/tests/test_bos_module_navigation_catalog_profile.py",
+          "backend/tests/test_worker_m4_integral_certification.py"
+        ],
+        "search_terms": [
+          "test_g3_sql_catalog_reconciliation_and_no_artificial_modules",
+          "test_g3_maturity_is_valid_and_honest_no_false_m4",
+          "test_program_progress_math_is_honest_and_exact"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-27A7BD78DEB765F73B951550",
+  "mode": "READ_ONLY",
+  "objective": "Inspeccionar contratos específicos existentes de G3 arquitectura SQL 29 modulos vs 33 alcances certificación M4 y validar evidencias de pruebas gobernanza; no repetir auditoría amplia C5C72032; no modificar estado ni Prod.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_CERTIFICATION",
+    "conflict_domains": [
+      "BOS_CERTIFICATION"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
