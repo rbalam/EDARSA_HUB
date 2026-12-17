@@ -1,0 +1,228 @@
+{
+  "base_sha": "0d32983f168286591bc5b93dd49f8d611bdb0177",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-17T02:54:26Z",
+  "execution_base_sha": "0d32983f168286591bc5b93dd49f8d611bdb0177",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-B1484A242624928BB655E86D",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-17T02:55:31Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.integrations_center",
+            "connections": [],
+            "file_sha256": "90c6b63b9dd56a8c359bb8e9b601ecb58aa0c6b021aa4bef1c74761acc949a7f",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.communications.notifications.repository",
+              "core.rbac.middleware",
+              "fastapi",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "_reject_secret_fields",
+              "_safe_doc",
+              "_secret",
+              "api_key",
+              "password",
+              "secret_fields",
+              "token"
+            ],
+            "path": "backend/modules/integrations_center/communications_routes.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/configs",
+              "/configs/{config_id}",
+              "/logs",
+              "/providers",
+              "/providers/{provider_id}",
+              "/queue",
+              "/templates",
+              "/templates/{template_id}"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "90c6b63b9dd56a8c359bb8e9b601ecb58aa0c6b021aa4bef1c74761acc949a7f",
+            "size_bytes": 7053,
+            "symbols": [
+              "_meta",
+              "_reject_secret_fields",
+              "_repo",
+              "_safe_doc",
+              "create_config",
+              "create_provider",
+              "create_template",
+              "deactivate_config",
+              "deactivate_template",
+              "list_configs",
+              "list_providers",
+              "list_templates",
+              "logs",
+              "queue_status",
+              "update_config",
+              "update_provider",
+              "update_template"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "pymongo"
+            ],
+            "file_sha256": "b5d02c02f1872860096d700a4c18053c50a505155e06a87628be6c391ca5f941",
+            "helpers": [],
+            "imports": [
+              "modules.integrations_center.communications_routes",
+              "pathlib"
+            ],
+            "integrations": [
+              "sap",
+              "twilio"
+            ],
+            "matched_terms": [
+              "_safe_doc",
+              "_secret",
+              "api_key",
+              "password",
+              "token"
+            ],
+            "path": "backend/tests/test_integrations_center_communications_gate5d.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "b5d02c02f1872860096d700a4c18053c50a505155e06a87628be6c391ca5f941",
+            "size_bytes": 1251,
+            "symbols": [
+              "test_gate5d_generic_routes_are_provider_neutral",
+              "test_gate5d_generic_routes_never_return_secrets",
+              "test_gate5d_generic_routes_require_canonical_permissions",
+              "test_gate5d_route_module_uses_sql_repository_alias"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.api_connections",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "50fb4a167efe40fe177a43a6e94b5af828c4d97b2866f185240adadec02818ec",
+            "helpers": [],
+            "imports": [
+              "core.cerebro",
+              "core.connections.edarsahub_writer_connection",
+              "core.corporate_filters.service",
+              "core.secret_manager",
+              "core.sql_first.connection_factory",
+              "core.unidades_service",
+              "datetime",
+              "json",
+              "logging",
+              "modules.consultas_sql.validator",
+              "modules.integrations_runtime.api_local_sync",
+              "modules.integrations_runtime.health",
+              "modules.integrations_runtime.rest_transport",
+              "os",
+              "re",
+              "requests",
+              "time",
+              "typing",
+              "urllib.parse",
+              "uuid",
+              "zoneinfo"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "_mask",
+              "_sanitize",
+              "_sanitize_audit_value",
+              "_secret",
+              "_sensitive",
+              "api_key",
+              "authorization",
+              "password",
+              "redact",
+              "token"
+            ],
+            "path": "backend/modules/api_connections/repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "50fb4a167efe40fe177a43a6e94b5af828c4d97b2866f185240adadec02818ec",
+            "size_bytes": 49201,
+            "symbols": [
+              "_default_api_replication_policy",
+              "_describe_api_local_error",
+              "_encrypt_api_key_fail_closed",
+              "_format_duplicate_api_error",
+              "_log_operation",
+              "_parse_safe_adhoc_https_url",
+              "_sanitize_audit_payload",
+              "_sanitize_audit_value",
+              "_sql_execute_write",
+              "_sql_fetch_all",
+              "_sql_row_to_api_dict",
+              "_validate_api_id",
+              "check_duplicate_api",
+              "create_api_connection",
+              "delete_api_connection",
+              "execute_test_query",
+              "get_api_connection",
+              "get_api_connection_by_id_full",
+              "get_api_connection_sql",
+              "get_api_connection_with_decrypted_key",
+              "get_api_connections_for_adapters",
+              "get_api_replication_policy",
+              "get_decrypted_api_key",
+              "init_api_connections_repository",
+              "list_api_connections",
+              "list_api_connections_sql",
+              "normalize_api_replication_policy",
+              "parse_json",
+              "sync_all_to_mongo_cache",
+              "test_api_connection_health",
+              "update_api_connection",
+              "update_api_replication_policy"
+            ],
+            "tables_referenced": [
+              "Servidores_ConexionEstado",
+              "Servidores_Conexiones",
+              "Servidores_Conexiones_Log",
+              "Sistema_EmpresasServidores"
+            ]
+          }
+        ],
+        "head_sha": "0d32983f168286591bc5b93dd49f8d611bdb0177",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 3,
+          "scanned_files": 4,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-17T02:54:26Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
