@@ -1,0 +1,58 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 26,
+        "paths": [
+          "tools/mirror_sync/",
+          "backend/tests/test_universal_job_dispatcher_python_runtime.py"
+        ],
+        "search_terms": [
+          "frontend_toolchain",
+          "frontend_node_modules",
+          "frontend_toolchain_root",
+          "canonical_frontend_toolchain",
+          "frontend_toolchain_env",
+          "NODE_PATH",
+          "EDARSAHUB_REPO_ROOT",
+          "EDARSAHUB_FRONTEND_ROOT",
+          "EDARSAHUB_WORKER_REPO_ROOT",
+          "EDARSAHUB_FRONTEND_NODE_MODULES",
+          "git-common-dir",
+          "babel.parser",
+          "frontend_build_env",
+          "resolve_frontend_toolchain",
+          "frontend_modules_dir",
+          "frontend_node_path"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-WORKER_CONTROL_PLANE-REPOSITORY_CONTRACT_AUDIT_BOUNDE-4AF1F279114A613DF7CD",
+  "mode": "READ_ONLY",
+  "objective": "Diagnóstico acotado al fallo nuevo EF09774BA0741455DD148301 en prueba de JSX. Identificar en el contrato canónico y sus tests la resolución reutilizable de Node y Babel entre checkout principal y candidato aislado, los nombres y rutas de herramientas admitidas. No alterar el dispatcher, la suite ni instalar dependencias, sin SQL, sin Producción. No repetir la integración ni auditorías generales.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
