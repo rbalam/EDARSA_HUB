@@ -1,0 +1,54 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "backend/modules/costos_margenes/repository.py",
+          "backend/modules/costos_margenes/routes.py",
+          "backend/tests/test_costos_margenes_gate2_cloudflare_perf_ux.py",
+          "frontend/src/pages/comercial/CostosMargenes.jsx",
+          "backend/tests/test_costos_margenes_gate1_security_export_prices.py",
+          "tools/mirror_sync/worker_result_semantic_extract.py",
+          "tools/mirror_sync/worker_auditor.py"
+        ],
+        "search_terms": [
+          "ProductosPorUnidad",
+          "costos_margenes",
+          "exportar",
+          "productos",
+          "import",
+          "PENDING_AUDIT_EVIDENCE",
+          "SOURCE_RESULT_READER_BRIDGE_REQUIRED"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-9459257705993DE8BEF35519",
+  "mode": "READ_ONLY",
+  "objective": "Comprobar integridad de los cinco archivos finales de tres paquetes FIN_MARGENES frente a Desarrollo c7e21c29 y detectar si cambió el lector o auditor desde el bloqueo de atestación. Solo huellas y contratos. Sin pruebas ni cambios.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_MARGENES",
+    "conflict_domains": [
+      "FIN_MARGENES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
