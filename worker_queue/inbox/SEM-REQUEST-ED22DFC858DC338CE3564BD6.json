@@ -1,0 +1,61 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/tests/test_comercial_pricing_guardrails.py",
+          "backend/tests/test_costos_margenes_gate1_security_export_prices.py",
+          "backend/tests/test_costos_margenes_gate2_cloudflare_perf_ux.py",
+          "backend/tests/test_costos_margenes_listado_margen_atomico.py",
+          "backend/tests/test_costos_margenes_p0_stale_sync_macrolote_b.py",
+          "backend/tests/test_costos_margenes_resumen_canonico.py",
+          "backend/tests/test_scheduler_sync_recetas_p0_macrolote_c1.py",
+          "backend/tests/test_costos_margenes_gate3b_alertas_impacto_k.py"
+        ],
+        "search_terms": [
+          "FIN_MARGENES_RBAC",
+          "FIN_MARGENES",
+          "WORKER_PYTEST_CERTIFICATION_READONLY",
+          "fixed_suites",
+          "test_comercial_pricing_guardrails",
+          "test_costos_margenes_gate1_security_export_prices",
+          "test_costos_margenes_gate2_cloudflare_perf_ux",
+          "test_costos_margenes_listado_margen_atomico",
+          "test_costos_margenes_p0_stale_sync_macrolote_b",
+          "test_costos_margenes_resumen_canonico",
+          "test_scheduler_sync_recetas_p0_macrolote_c1",
+          "test_costos_margenes_gate3b_alertas_impacto_k"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-ED22DFC858DC338CE3564BD6",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-FINMARGENES-WORKERCONTROLP-B10CF193CF8478B8 FIN_MARGENES->WORKER_CONTROL_PLANE] Worker 14.0, plan técnico de cobertura de catálogo FIN_MARGENES. Localizar en semantic_capabilities.py el precedente FIN_MARGENES_RBAC certificado SEM-REQUEST-77844B7B98C30A32997E33ED y contrastar registro de las ocho suites de Gates 1, 2, 3A y 3B con WORKER_PYTEST_CERTIFICATION_READONLY. Identificar la brecha y documentar viabilidad de reutilizar la capacidad hermética existente en FIN_MARGENES. Solo auditoría del catálogo, sin ejecutar suites, cambiar permisos o código, ni tocar Producción. Mantener abierta la validación operativa HO-FINMARGENES-WORKERCONTROLP-5DAFB696653F985C.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
