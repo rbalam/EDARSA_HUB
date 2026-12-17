@@ -1,0 +1,65 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "        check, = data[\"repository_contract_evidence\"][\"checks\"]\n        counts = check[\"summary\"]\n        if (check[\"status\"] != \"PASS\" or check[\"mode\"] != \"READ_ONLY_REPOSITORY\"\n                or check[\"truncated\"] is not False or counts[\"skipped_sensitive\"] != 0\n                or counts[\"matched_files\"] != 9 or counts[\"scanned_files\"] != 9):\n            return \"INCOMPLETE_AUDIT\"\n        try:\n            from tools.mirror_sync.worker_runtime_fingerprint import load_semantic_capability_catalog_module\n        except ModuleNotFoundError:\n            from worker_runtime_fingerprint import load_semantic_capability_catalog_module\n        catalog = load_semantic_capability_catalog_module().capability_catalog()\n        return _compare_margenes_catalog(catalog, check[\"evidence\"], Path(__file__).resolve().parents[2])\n    except Exception:\n        # An unavailable diagnostic must not interrupt other domains or disclose paths.\n        return \"UNVERIFIED\"\n\n\n",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "        check = _margenes_audit_check(data)\n        if check is None:\n            return \"INCOMPLETE_AUDIT\"\n        counts = check[\"summary\"]\n        if (check[\"status\"] != \"PASS\" or check[\"mode\"] != \"READ_ONLY_REPOSITORY\"\n                or check[\"truncated\"] is not False or counts[\"skipped_sensitive\"] != 0\n                or counts[\"matched_files\"] != 9 or counts[\"scanned_files\"] != 9):\n            return \"INCOMPLETE_AUDIT\"\n        try:\n            from tools.mirror_sync.worker_runtime_fingerprint import load_semantic_capability_catalog_module\n        except ModuleNotFoundError:\n            from worker_runtime_fingerprint import load_semantic_capability_catalog_module\n        try:\n            catalog = load_semantic_capability_catalog_module().capability_catalog()\n        except Exception:\n            return \"CATALOG_UNAVAILABLE\"\n        return _compare_margenes_catalog(catalog, check[\"evidence\"], Path(__file__).resolve().parents[2])\n    except Exception:\n        # An unavailable diagnostic must not interrupt other domains or disclose paths.\n        return \"UNVERIFIED\"\n\n\ndef _margenes_audit_check(data):\n    \"\"\"Normalize a single bound audit from the terminal result, never from a caller.\"\"\"\n    try:\n        from tools.mirror_sync.worker_result_detail_read import _extract_repository_contract_evidence\n    except ModuleNotFoundError:\n        from worker_result_detail_read import _extract_repository_contract_evidence\n    checks = data.get(\"checks\", [])\n    if not isinstance(checks, list):\n        return None\n    if checks:\n        if len(checks) != 1 or not isinstance(checks[0], dict):\n            return None\n        raw = checks[0]\n        if raw.get(\"type\") != \"repository_contract_audit\" or raw.get(\"status\") != \"PASS\":\n            return None\n        if raw.get(\"truncated\") or raw.get(\"repository_evidence\") is not None and raw.get(\"repository_contract_evidence\") is not None:\n            return None\n    clean, seen, _, truncated = _extract_repository_contract_evidence(data, checks)\n    if not seen or truncated or not clean or len(clean[\"checks\"]) != 1:\n        return None\n    if checks and any(data.get(k) is not None for k in (\"repository_contract_evidence\", \"repository_evidence\")):\n        public, _, _, cut = _extract_repository_contract_evidence(data, [])\n        if cut or public != clean:\n            return None\n    check = clean[\"checks\"][0]\n    rows = check.get(\"evidence\") or []\n    if len(rows) != 9 or any(not row.get(\"file_sha256\") for row in rows):\n        return None\n    return check\n\n\n",
+      "source_sha256": "5db2a5cc478494d875b995e5c431683510184a5d3c3e376b14c8f5cba97500f7",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_margenes_shadow_catalog_hashes(tmp_path):",
+      "path": "backend/tests/test_worker_universal_multichat_handoff_p2.py",
+      "replacement": "def test_margenes_terminal_audit_projection():\n    project = handoff_mod._margenes_audit_check\n    rows = [dict(path=f\"backend/tests/test_gate_{i}.py\", file_sha256=\"a\" * 64) for i in range(9)]\n    audit = dict(status=\"PASS\", mode=\"READ_ONLY_REPOSITORY\", truncated=False, evidence=rows,\n                 summary=dict(scanned_files=9, matched_files=9, skipped_sensitive=0))\n    raw = dict(type=\"repository_contract_audit\", status=\"PASS\", repository_evidence=audit)\n    public = dict(repository_contract_evidence={\"checks\": [audit]})\n    result = project(dict(checks=[raw]))\n    assert result is not None and result == project(public)\n    assert result[\"evidence\"][0][\"file_sha256\"] == \"a\" * 64\n    assert project(dict(checks=[raw, raw])) is None\n    assert project(dict(checks=[dict(raw, status=\"FAIL\")])) is None\n    assert project(dict(checks=[dict(raw, type=\"pytest\")])) is None\n    assert project(dict(checks=[dict(raw, repository_evidence=dict(audit, truncated=True))])) is None\n    assert project(dict(checks=[raw], repository_contract_evidence={\"checks\": []})) is None\n    assert project(dict(semantic_assessment=public)) is None\n\n\ndef test_margenes_shadow_catalog_hashes(tmp_path):",
+      "source_sha256": "2bb78015bce3f4463615d10991a9226731283a190fd297a49cf9b28d7aeb15ac",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-MB41-MARGENES-EVIDENCE-CF460116F5B3-R3",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_cross_domain_handoff.py",
+        "backend/tests/test_worker_universal_multichat_handoff_p2.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_universal_multichat_handoff_p2.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-2511EEACC606B44A362DCB45",
+  "mode": "MUTATION",
+  "objective": "Normalizar evidencia terminal de auditoría en el diagnóstico FIN_MARGENES con el lector canónico V4. Solo Desarrollo, sin cierre, sin autorización automática y sin modificar Preview ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
