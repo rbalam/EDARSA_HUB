@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 10,
+        "paths": [
+          "backend/modules/worker_ingress/service.py",
+          "tools/mirror_sync/worker_cross_domain_handoff.py",
+          "backend/tests/test_worker_14_toast_multidomain_handoff_recovery.py"
+        ],
+        "search_terms": [
+          "actionable_pending_id_keys",
+          "MAX_HANDOFF_DISPATCHES_PER_CYCLE",
+          "payload_fingerprint",
+          "semantic_assessment",
+          "dispatched_this_cycle"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-6BD630F9277FB37C0444E3C6",
+  "mode": "READ_ONLY",
+  "objective": "Reconciliar diferencias del paquete existente PREP-WORKER_CONTROL-26FC636E0E01 frente a codigo actual: identificar continuacion ID, revision dispatch, persistencia semantica y limite paralelo. Solo evidencia de simbolos y SHA, no mutacion ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
