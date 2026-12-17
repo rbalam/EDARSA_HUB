@@ -1,0 +1,84 @@
+{
+  "base_sha": "89a894b2fc02f223ced8cf69cf90c1bf7508dfdb",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-17T02:42:33Z",
+  "execution_base_sha": "89a894b2fc02f223ced8cf69cf90c1bf7508dfdb",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-3FE239A7B546D0E7E0630B52",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-17T02:43:18Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "484052f2b93b42cc817ea32f95862072c69c1e708a2cee4126a545a2d0972501",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "focus",
+              "header",
+              "log"
+            ],
+            "path": "frontend/src/pages/IAAsistente.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "484052f2b93b42cc817ea32f95862072c69c1e708a2cee4126a545a2d0972501",
+            "size_bytes": 10289,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "bca002ea7482153210d6b598ff642b7df3f4c991b67a868735a27265a1ac8742",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "header",
+              "log",
+              "role"
+            ],
+            "path": "frontend/src/components/ia/IAContextual.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "bca002ea7482153210d6b598ff642b7df3f4c991b67a868735a27265a1ac8742",
+            "size_bytes": 18010,
+            "symbols": [],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "89a894b2fc02f223ced8cf69cf90c1bf7508dfdb",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 2,
+          "scanned_files": 2,
+          "skipped_sensitive": 0
+        },
+        "truncated": true
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-17T02:42:33Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
