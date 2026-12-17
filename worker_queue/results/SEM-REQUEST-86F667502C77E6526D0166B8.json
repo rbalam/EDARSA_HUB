@@ -1,0 +1,328 @@
+{
+  "base_sha": "3a317220f6fbfd1a88f68469a54555473e711654",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-17T05:09:16Z",
+  "execution_base_sha": "3a317220f6fbfd1a88f68469a54555473e711654",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-86F667502C77E6526D0166B8",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-17T07:21:19Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "8ba50b906b0ffecfd9600eae12edef86932263b87cb12cf26ff9988b69257286",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro",
+              "softrestaurant",
+              "vtiger"
+            ],
+            "matched_terms": [
+              "api.id",
+              "api_id",
+              "empresa_id",
+              "empresa_ids",
+              "empresaid",
+              "setapiassignments"
+            ],
+            "path": "frontend/src/pages/Servidores.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "8ba50b906b0ffecfd9600eae12edef86932263b87cb12cf26ff9988b69257286",
+            "size_bytes": 285772,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "7f3585e51e76ded4937b7f9c8eefa3822e4f1fe9003b1c74bb1205074eb71f11",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro",
+              "sap",
+              "softrestaurant",
+              "vtiger"
+            ],
+            "matched_terms": [
+              "empresa_id",
+              "empresa_ids",
+              "empresaid"
+            ],
+            "path": "frontend/src/pages/Servidores.test.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "7f3585e51e76ded4937b7f9c8eefa3822e4f1fe9003b1c74bb1205074eb71f11",
+            "size_bytes": 82540,
+            "symbols": [],
+            "tables_referenced": [
+              "Servidores_ConexionEstado"
+            ]
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "0a55ff519c813eecd1335dbdf4617597ef01269a701970aa9599bf735b306fc9",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "empresa_id",
+              "empresa_ids",
+              "empresaid"
+            ],
+            "path": "frontend/src/pages/servidoresUtils.js",
+            "rbac_contracts": [
+              "Sistema_RBAC"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "0a55ff519c813eecd1335dbdf4617597ef01269a701970aa9599bf735b306fc9",
+            "size_bytes": 26787,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.api_connections",
+            "connections": [],
+            "file_sha256": "4411503e5b44b7554d282b4fa1fd7052aa58cf68d492de0125d87ef438ed6d07",
+            "helpers": [],
+            "imports": [
+              "assignment_repository",
+              "core.auth.sql_user_identity",
+              "core.corporate_filters.service",
+              "core.rbac.middleware",
+              "core.rbac_sql.runtime",
+              "core.rbac_sql.service",
+              "core.unidades_service",
+              "fastapi",
+              "fastapi.security",
+              "json",
+              "logging",
+              "modules.consultas_sql.validator",
+              "modules.integrations_runtime.rest_transport",
+              "pydantic",
+              "repository",
+              "time",
+              "typing",
+              "universal_test_routes",
+              "urllib.parse"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "api_assignment",
+              "api_id",
+              "empresa_id",
+              "empresa_ids",
+              "empresaid",
+              "list_api_operational_assignments",
+              "operational_assignments"
+            ],
+            "path": "backend/modules/api_connections/routes.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [
+              "/check-duplicate",
+              "/sync-cache",
+              "/test",
+              "/test-query-draft",
+              "/{api_id}",
+              "/{api_id}/assignments",
+              "/{api_id}/assignments/{empresa_id}/{rol_conexion}",
+              "/{api_id}/replication-policy",
+              "/{api_id}/test",
+              "/{api_id}/test-query"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "4411503e5b44b7554d282b4fa1fd7052aa58cf68d492de0125d87ef438ed6d07",
+            "size_bytes": 33988,
+            "symbols": [
+              "ApiConnectionCreate",
+              "ApiConnectionUpdate",
+              "ApiOperationalAssignmentRequest",
+              "ApiReplicationPolicyRequest",
+              "TestConnectionRequest",
+              "TestQueryDraftRequest",
+              "TestQueryRequest",
+              "_enforce_api_connection_scope",
+              "_enforce_empresa_scope",
+              "_filter_api_connections_for_user",
+              "_raise_api_value_error",
+              "_resolve_verified_usuario_id",
+              "check_dup",
+              "create_api",
+              "create_or_reactivate_api_assignment",
+              "delete_api",
+              "get_api",
+              "get_current_user",
+              "get_replication_policy",
+              "list_api_assignments",
+              "list_apis",
+              "put_replication_policy",
+              "remove_api_assignment",
+              "set_verify_token",
+              "sync_to_mongo",
+              "test_connection",
+              "test_connection_by_id",
+              "test_query_by_connection",
+              "test_query_draft",
+              "update_api"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.api_connections",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "6f12358dd0eaf0c62b469f1f894382064b5dd8a8bad6f8713c0f15e5ba8e57af",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.connections.edarsahub_writer_connection",
+              "core.sql_first.db",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "api_id",
+              "empresa_id",
+              "empresaid",
+              "list_api_operational_assignments",
+              "operational_assignments"
+            ],
+            "path": "backend/modules/api_connections/assignment_repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "6f12358dd0eaf0c62b469f1f894382064b5dd8a8bad6f8713c0f15e5ba8e57af",
+            "size_bytes": 7545,
+            "symbols": [
+              "_uuid_text",
+              "deactivate_api_operational_assignment",
+              "list_api_operational_assignments",
+              "upsert_api_operational_assignment"
+            ],
+            "tables_referenced": [
+              "Servidores_Conexiones",
+              "Sistema_Empresas",
+              "Sistema_EmpresasServidores"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "5399c7cc94840711d01e58a7a70809a4b19539b98983ad2219550f038644073d",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.auth.sql_user_identity",
+              "core.config.edarsahub_config",
+              "core.db",
+              "core.rbac.middleware",
+              "core.rbac_sql.runtime",
+              "core.secret_manager",
+              "fastapi",
+              "fastapi.routing",
+              "httpx",
+              "inspect",
+              "json",
+              "modules.api_connections",
+              "modules.catalogos",
+              "modules.integrations_runtime",
+              "pathlib",
+              "pytest",
+              "socket",
+              "sys",
+              "types",
+              "typing",
+              "unittest.mock",
+              "urllib.parse"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "api_id",
+              "empresa_id"
+            ],
+            "path": "backend/tests/test_api_connections_alta_universal_p0.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "5399c7cc94840711d01e58a7a70809a4b19539b98983ad2219550f038644073d",
+            "size_bytes": 24393,
+            "symbols": [
+              "_build_api_app",
+              "_deny",
+              "boom_401",
+              "boom_sql",
+              "fake_check_dup",
+              "fake_exec_write",
+              "fake_get_sql",
+              "fake_log",
+              "fake_query",
+              "fake_query_params",
+              "fake_resolve",
+              "fake_uuid",
+              "intercept_write",
+              "observe",
+              "offline",
+              "test_api_connections_create_mpro_softrestaurant_softenterprise_and_errors",
+              "test_api_connections_encryption_and_duplicate_check_fail_closed_503",
+              "test_api_connections_health_diagnostics_and_homologation_independent",
+              "test_api_connections_rbac_403_not_found_404_and_ssrf_403",
+              "test_api_connections_routes_preserve_rbac_r2_canonical_permissions",
+              "test_catalogos_sistemas_p0_rbac_parametrized_and_no_homologation",
+              "test_cyc_preview_create_http_metadata_without_network",
+              "wrapped_create"
+            ],
+            "tables_referenced": [
+              "Servidores_Conexiones"
+            ]
+          }
+        ],
+        "head_sha": "3a317220f6fbfd1a88f68469a54555473e711654",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 6,
+          "scanned_files": 6,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-17T05:09:16Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
