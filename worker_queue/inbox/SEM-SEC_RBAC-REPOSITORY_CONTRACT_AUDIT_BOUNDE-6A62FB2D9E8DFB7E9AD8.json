@@ -1,0 +1,63 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 70,
+        "paths": [
+          "frontend/src/pages/Usuarios.js",
+          "frontend/src/contexts/AuthContext.js",
+          "backend/modules/rbac_context_sql/context_service.py"
+        ],
+        "search_terms": [
+          "TabsTrigger",
+          "TabsContent",
+          "hasPermission",
+          "canView",
+          "desactivar",
+          "activo",
+          "fetchUsuarios",
+          "setLoading",
+          "logout",
+          "refreshPermissions",
+          "401",
+          "403",
+          "superadmin",
+          "permisos",
+          "useAuth",
+          "toggleStatus",
+          "isLoading",
+          "setActiveTab",
+          "useEffect",
+          "error"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-SEC_RBAC-REPOSITORY_CONTRACT_AUDIT_BOUNDE-6A62FB2D9E8DFB7E9AD8",
+  "mode": "READ_ONLY",
+  "objective": "Diagnóstico de Usuarios y Roles sin pestañas después de desactivar tres cuentas en Preview. Identificar condiciones de render de pestañas, recarga de permisos y sesión, manejo de errores y desactivación. Solo lectura sin datos personales.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
