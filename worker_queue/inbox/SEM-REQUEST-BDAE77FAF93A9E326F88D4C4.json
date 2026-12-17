@@ -1,0 +1,46 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 10,
+        "paths": [
+          "backend/modules/backfill_corporativo/service.py",
+          "backend/modules/costos_margenes/repository.py",
+          "backend/modules/costos_margenes/routes.py"
+        ],
+        "search_terms": [
+          "_backfill_productos",
+          "Producto_MapeoOrigen",
+          "Comercial_MPRO_MenuPOS_Sync"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-BDAE77FAF93A9E326F88D4C4",
+  "mode": "READ_ONLY",
+  "objective": "AUDITORÍA FOCALIZADA PRE-REPARACIÓN: extraer los contratos exclusivamente de backfill corporativo y repositorio de productos/costos para determinar ruta de sincronización, identidad externa, estado activo/baja y límites de evidencia. Vincular con handoff existente HO-BOSCERTIFICATI-MASTERDATA-EA77C456EE986DB1. No repetir trabajo general ni modificar producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "MASTER_DATA",
+    "conflict_domains": [
+      "MASTER_DATA"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
