@@ -1,0 +1,64 @@
+{
+  "actions": [
+    {
+      "anchor": "register_pytest_certification_suite(\n    PytestCertificationSuite(\n        bounded_context=\"CAVAS_CORPORATIVAS\",\n        paths=(\n            \"backend/tests/test_cavas_corporativas_domain.py\",\n            \"backend/tests/test_cavas_corporativas_repository.py\",\n            \"backend/tests/test_cavas_corporativas_routes.py\",\n            \"backend/tests/test_cavas_corporativas_service.py\",\n        ),\n        isolation=\"HERMETIC_READONLY\",\n    )\n)",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "register_pytest_certification_suite(\n    PytestCertificationSuite(\n        bounded_context=\"FIN_MARGENES\",\n        paths=(\n            \"backend/tests/test_comercial_pricing_guardrails.py\",\n            \"backend/tests/test_costos_margenes_gate1_security_export_prices.py\",\n            \"backend/tests/test_costos_margenes_gate2_cloudflare_perf_ux.py\",\n            \"backend/tests/test_costos_margenes_listado_margen_atomico.py\",\n            \"backend/tests/test_costos_margenes_p0_stale_sync_macrolote_b.py\",\n            \"backend/tests/test_costos_margenes_resumen_canonico.py\",\n            \"backend/tests/test_scheduler_sync_recetas_p0_macrolote_c1.py\",\n            \"backend/tests/test_costos_margenes_gate3b_alertas_impacto_k.py\",\n        ),\n        isolation=\"HERMETIC_READONLY\",\n    )\n)\n\n",
+      "source_sha256": "22777a1b258be46844090d09f208a36316a8f438b35302ae7087e23f9c6d60c1",
+      "type": "insert_before"
+    }
+  ],
+  "authorization_ref": "GO-WK-INGRESS-FIN-MARGENES-8-SUITES-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_comercial_pricing_guardrails.py",
+        "backend/tests/test_costos_margenes_gate1_security_export_prices.py",
+        "backend/tests/test_costos_margenes_gate2_cloudflare_perf_ux.py",
+        "backend/tests/test_costos_margenes_gate3b_alertas_impacto_k.py",
+        "backend/tests/test_costos_margenes_listado_margen_atomico.py",
+        "backend/tests/test_costos_margenes_p0_stale_sync_macrolote_b.py",
+        "backend/tests/test_costos_margenes_resumen_canonico.py",
+        "backend/tests/test_scheduler_sync_recetas_p0_macrolote_c1.py",
+        "backend/tests/test_worker_mcp_dev_ingress_gate_b.py",
+        "backend/tests/test_worker_pytest_certification_readonly.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-2FE9919CFD2E4160F0EDD84A",
+  "mode": "MUTATION",
+  "objective": "Registrar FIN_MARGENES en el catálogo existente de WORKER_PYTEST_CERTIFICATION_READONLY con ocho rutas fijas de Gates 1, 2, 3A y 3B y aislamiento HERMETIC_READONLY. Solo Desarrollo, preservar FIN_MARGENES_RBAC, sin ampliar privilegios ni tocar Producción. Validar contrato y suites sin acceso a datos operativos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_INGRESS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_INGRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
