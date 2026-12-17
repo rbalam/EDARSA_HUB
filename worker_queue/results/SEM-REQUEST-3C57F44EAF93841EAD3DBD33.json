@@ -1,0 +1,321 @@
+{
+  "base_sha": "0d32983f168286591bc5b93dd49f8d611bdb0177",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-17T02:54:23Z",
+  "execution_base_sha": "0d32983f168286591bc5b93dd49f8d611bdb0177",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-3C57F44EAF93841EAD3DBD33",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-17T02:56:01Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "49bab3becef1e8fb7de16d26006d34c8e910d44657b90d2a58c50ee868f2725e",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "cavasocios"
+            ],
+            "path": "frontend/src/App.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "49bab3becef1e8fb7de16d26006d34c8e910d44657b90d2a58c50ee868f2725e",
+            "size_bytes": 14675,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "62e91098ee1847e5006f4e67b9cbb7af0bc801caa3e89b2343c743abfd3508fe",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "netpay"
+            ],
+            "matched_terms": [
+              "botellas",
+              "descorche"
+            ],
+            "path": "frontend/src/config/enterpriseMenuConfig.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "62e91098ee1847e5006f4e67b9cbb7af0bc801caa3e89b2343c743abfd3508fe",
+            "size_bytes": 14425,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "d9332ac7720b3b1cd0b094e9c84e9a75a0542650050191289958a4a5a960ee82",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "auditoria_ciega",
+              "cava_socios"
+            ],
+            "path": "frontend/src/config/enterpriseNavigationRegistry.json",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "d9332ac7720b3b1cd0b094e9c84e9a75a0542650050191289958a4a5a960ee82",
+            "size_bytes": 42621,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "77ee274d3f3a1dcc66631646be5dbd91b1a21320bcb7f572f3c0a8dc57ac2b54",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "nivel_actual"
+            ],
+            "path": "frontend/src/pages/MisTareas.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "77ee274d3f3a1dcc66631646be5dbd91b1a21320bcb7f572f3c0a8dc57ac2b54",
+            "size_bytes": 84800,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "63dcb4c30d958f09708391c274e7dce66eae51546bbb9ec4d72e83c2865182d4",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "botellas",
+              "cava_socios"
+            ],
+            "path": "frontend/src/pages/cava-socios/BlindAuditCava.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "63dcb4c30d958f09708391c274e7dce66eae51546bbb9ec4d72e83c2865182d4",
+            "size_bytes": 13435,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "44175190c148caab824ebb75277370901e4f5f8a5883ebf47dace531ec4ff5c8",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "botellas"
+            ],
+            "path": "frontend/src/pages/cava-socios/CavaNavHeader.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "44175190c148caab824ebb75277370901e4f5f8a5883ebf47dace531ec4ff5c8",
+            "size_bytes": 4536,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "0f4da6b93c21cc7cc91189257e54f150585d34c7786942bc65c0bd81049e31de",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "botellas",
+              "cava_socios",
+              "cavasocios"
+            ],
+            "path": "frontend/src/pages/cava-socios/CavaSociosDashboard.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "0f4da6b93c21cc7cc91189257e54f150585d34c7786942bc65c0bd81049e31de",
+            "size_bytes": 12704,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "4b066ffbb5812331906f9832b0ed6a5d1b5eecbb4aa2c1a678e359e51ca0eb75",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "botellas",
+              "cava_socios",
+              "descorche"
+            ],
+            "path": "frontend/src/pages/cava-socios/ConsumosCava.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "4b066ffbb5812331906f9832b0ed6a5d1b5eecbb4aa2c1a678e359e51ca0eb75",
+            "size_bytes": 10682,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "31bce5bd48e6baa04ddce93885acd7cc194903ff4c3b527ca74cbf8eca8ed2b0",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "botellas",
+              "cava_socios",
+              "descorche",
+              "nivel_actual"
+            ],
+            "path": "frontend/src/pages/cava-socios/InventarioCava.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "31bce5bd48e6baa04ddce93885acd7cc194903ff4c3b527ca74cbf8eca8ed2b0",
+            "size_bytes": 61855,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "b7594bf0f42b1366a543ba51c2965f672b2ec038095039844f5781d50619baea",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "botellas",
+              "cava_socios",
+              "descorche"
+            ],
+            "path": "frontend/src/pages/cava-socios/SocioDetail.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "b7594bf0f42b1366a543ba51c2965f672b2ec038095039844f5781d50619baea",
+            "size_bytes": 36781,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "1e269d76dc8301067e26e2577351ab2ba040f0779e33170648115bb3604b19ea",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "botellas",
+              "cava_socios"
+            ],
+            "path": "frontend/src/pages/cava-socios/SocioForm.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "1e269d76dc8301067e26e2577351ab2ba040f0779e33170648115bb3604b19ea",
+            "size_bytes": 18021,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "31dbcefe93a75ed48454f73eac953d54778e53fd2bc326bb13bd87ef2e08c3d1",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "botellas",
+              "cava_socios"
+            ],
+            "path": "frontend/src/pages/cava-socios/SociosList.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "31dbcefe93a75ed48454f73eac953d54778e53fd2bc326bb13bd87ef2e08c3d1",
+            "size_bytes": 24520,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "63241a614b456b91c69558d7e94f59eb0ad171e1c1487f8933150203000dc0a0",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "cavasocios"
+            ],
+            "path": "frontend/src/pages/cava-socios/index.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "63241a614b456b91c69558d7e94f59eb0ad171e1c1487f8933150203000dc0a0",
+            "size_bytes": 544,
+            "symbols": [],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "0d32983f168286591bc5b93dd49f8d611bdb0177",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 13,
+          "scanned_files": 369,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-17T02:54:23Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
