@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 8,
+        "paths": [
+          "backend/tests/test_usuarios_scope_ui_contract.py",
+          "frontend/src/pages/Usuarios.js",
+          "backend/modules/worker_ingress/semantic_capabilities.py"
+        ],
+        "search_terms": [
+          "test_usuarios_candidate_jsx_parses_and_rejects_orphan_table_cell",
+          "roleformdata.permisos",
+          "rbac-permission-tree",
+          "test_integrations_center_gate5b.py",
+          "CONEXIONES_COMUNICACIONES",
+          "NODE_PATH"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F888E4F3B5ADC30D46847942",
+  "mode": "READ_ONLY",
+  "objective": "Cerrar verificación de archivos posterior a la integración c57bd360e591. Verificar sobre el mismo árbol de Desarrollo la huella de la prueba JSX nueva, la permanencia de la corrección de Usuarios y la suite hermética ampliada de Gate5B detectada en el catálogo vigente. Comparar contra PREP-SEC_RBAC-0B1E0C9C2994 y PREP-WORKER_INGRESS-FADB539276F4. Solo lectura de fuentes sin ejecución de pruebas, sin modificar permisos, Git, SQL o Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
