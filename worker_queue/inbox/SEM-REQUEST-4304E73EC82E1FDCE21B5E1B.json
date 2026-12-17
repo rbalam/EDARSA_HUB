@@ -1,0 +1,63 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 12,
+        "paths": [
+          "backend/modules/worker_console/routes.py",
+          "backend/tests/test_preview_frontend_controlled_recovery_wk14.py",
+          "tools/mirror_sync/preview_frontend_recovery.py"
+        ],
+        "search_terms": [
+          "frontend_recovery",
+          "recover_frontend",
+          "restore",
+          "artifact",
+          "approved",
+          "approval",
+          "permission",
+          "reauth",
+          "preauthoriz",
+          "actor",
+          "audit",
+          "trace",
+          "compatib",
+          "login",
+          "sha256",
+          "verified",
+          "fail_closed",
+          "rollback",
+          "forbidden",
+          "recovery"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-4304E73EC82E1FDCE21B5E1B",
+  "mode": "READ_ONLY",
+  "objective": "Completar la evidencia de HO-WORKERRUNTIMEC-CONTINUIDADOPE-C08E416F00F8AD4F únicamente sobre los tres archivos entregados por 0bbc39dd19 tras el análisis previo de ab96b5909490. Identificar controles de autorización, compatibilidad, trazabilidad y parada de restauración en Preview. Solo evidencia del contrato actualizado. Sin repetir suites, ejecutar restauraciones, activar artefactos, acceder a secretos, SQL, escrituras o Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONTINUIDAD_OPERATIVA",
+    "conflict_domains": [
+      "CONTINUIDAD_OPERATIVA"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
