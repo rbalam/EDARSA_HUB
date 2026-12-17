@@ -1,0 +1,428 @@
+{
+  "base_sha": "9fe1c87863f17eb2639cd4b6994f17a6718e36c8",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-17T00:36:19Z",
+  "execution_base_sha": "9fe1c87863f17eb2639cd4b6994f17a6718e36c8",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-F141EF061A997B6509E5AB9C",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-17T01:04:06Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.costos_margenes",
+            "connections": [],
+            "file_sha256": "0184f90710869a668ae7e4323d0642f114f4be7ecc3120da6362ac59ba8ace92",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.db",
+              "core.server_registry",
+              "core.unidades_service",
+              "datetime",
+              "decimal",
+              "modules.costos_margenes.costeo_receta",
+              "typing"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "margen",
+              "page_size",
+              "pricing",
+              "solo_con_receta"
+            ],
+            "path": "backend/modules/costos_margenes/repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "0184f90710869a668ae7e4323d0642f114f4be7ecc3120da6362ac59ba8ace92",
+            "size_bytes": 50797,
+            "symbols": [
+              "_get_edarsahub_connection",
+              "_mpro_comercial_where",
+              "_mpro_menu_pos_where",
+              "_run_scoped",
+              "_safe_decimal",
+              "get_familias_productos",
+              "get_insumos_producto",
+              "get_producto_by_id",
+              "get_productos_con_costos",
+              "get_receta_elaborado",
+              "get_receta_producto",
+              "get_resumen_costos_margenes",
+              "get_subfamilias_productos",
+              "get_sync_status",
+              "get_unidades_negocio"
+            ],
+            "tables_referenced": [
+              "Comercial_ClasificacionesProducto",
+              "Comercial_MPRO_MenuPOS_Sync",
+              "Producto_MapeoOrigen",
+              "Producto_Presentaciones"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.costos_margenes",
+            "connections": [],
+            "file_sha256": "00d2f215906772ff91cbceee37cb9c169a43fdb2fdc5cb9ae59d117f4784d194",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.request_resolver",
+              "core.rbac_helper_sql",
+              "core.rbac_sql.service",
+              "core.security",
+              "csv",
+              "datetime",
+              "fastapi",
+              "fastapi.concurrency",
+              "fastapi.responses",
+              "io",
+              "logging",
+              "math",
+              "modules.costos_margenes.configuracion_repository",
+              "modules.costos_margenes.reglas_margen_service",
+              "modules.costos_margenes.repository",
+              "modules.costos_margenes.schemas",
+              "typing"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "margen",
+              "page_size",
+              "run_in_threadpool",
+              "solo_con_receta"
+            ],
+            "path": "backend/modules/costos_margenes/routes.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [
+              "/configuracion/usuario",
+              "/exportar",
+              "/familias",
+              "/productos",
+              "/productos/{producto_id}/insumos",
+              "/productos/{producto_id}/receta",
+              "/resumen",
+              "/subfamilias",
+              "/sync-status",
+              "/unidades-negocio"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "00d2f215906772ff91cbceee37cb9c169a43fdb2fdc5cb9ae59d117f4784d194",
+            "size_bytes": 50829,
+            "symbols": [
+              "_check_admin_or_comercial",
+              "_contar_productos_margen_bajo_canonico",
+              "_fetch_productos",
+              "_get_sql_usuario_id",
+              "_load_productos_sync",
+              "_load_resumen_sync",
+              "_normalize_unit_selector",
+              "_resolve_configuracion_efectiva",
+              "_resolve_receta_servidor_filtro",
+              "_resolve_servidor_filtro",
+              "_resolver_margen_efectivo_productos",
+              "_sanitize_csv_cell",
+              "_verify_costos_margenes_access",
+              "actualizar_configuracion_personal",
+              "exportar_productos_csv",
+              "listar_familias",
+              "listar_productos",
+              "listar_subfamilias",
+              "listar_unidades_negocio",
+              "obtener_insumos_producto",
+              "obtener_receta_producto",
+              "obtener_resumen",
+              "obtener_sync_status"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "bb0c33a2fb7ece0c1d07006042824b7dca026fb9be8d88d5250c930c9a041ac0",
+            "helpers": [],
+            "imports": [
+              "modules.costos_margenes",
+              "pathlib",
+              "pytest",
+              "unittest.mock"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "abortcontroller",
+              "margen",
+              "page_size",
+              "run_in_threadpool",
+              "solo_con_receta",
+              "test_"
+            ],
+            "path": "backend/tests/test_costos_margenes_gate2_cloudflare_perf_ux.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "bb0c33a2fb7ece0c1d07006042824b7dca026fb9be8d88d5250c930c9a041ac0",
+            "size_bytes": 3325,
+            "symbols": [
+              "fake_get_productos",
+              "ok_scope",
+              "test_cuatro_combinaciones_solo_con_receta_y_agrupar",
+              "test_frontend_costos_margenes_preserva_r5_macrolote_b_y_aplica_gate2",
+              "test_routes_usa_run_in_threadpool_y_acepta_page_size_hasta_500",
+              "test_sql_optimizado_sin_correladas_ni_option_recompile_innecesario"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "e097893af322303ffce1b73d0a4a9e9952adb4a1be24b602f783e348f41734b4",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "abortcontroller",
+              "margen",
+              "page_size",
+              "pricing",
+              "solo_con_receta"
+            ],
+            "path": "frontend/src/pages/comercial/CostosMargenes.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "e097893af322303ffce1b73d0a4a9e9952adb4a1be24b602f783e348f41734b4",
+            "size_bytes": 196292,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "05b29a6b5925c85dea862a24b6b508d012cfb35375f7c8ce4ce7382620cc5aa2",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "margen",
+              "pricing",
+              "test_"
+            ],
+            "path": "backend/tests/test_comercial_pricing_guardrails.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "05b29a6b5925c85dea862a24b6b508d012cfb35375f7c8ce4ce7382620cc5aa2",
+            "size_bytes": 4377,
+            "symbols": [
+              "_source",
+              "test_comercial_ui_no_pinta_ticket_como_pax_promedio",
+              "test_costos_margenes_configuracion_personal_ui_selector_unidad_y_errores_seguros",
+              "test_costos_margenes_configuracion_personal_ui_usa_contratos_canonicos",
+              "test_costos_margenes_ui_uses_effective_margin_and_has_no_fixed_margin_thresholds",
+              "test_dashboard_ejecutivo_ui_usa_consumo_pax_y_ventas_totales",
+              "test_precios_sugeridos_routes_exigen_usuario_y_permiso_rbac",
+              "test_precios_sugeridos_service_parametriza_inputs_y_no_regresa_bug_orden"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "4d45555604ef8ae4c09e4c7a5d90605d82f9bcb08db3f278771ad1463db6013c",
+            "helpers": [],
+            "imports": [
+              "csv",
+              "decimal",
+              "fastapi",
+              "io",
+              "modules.comercial",
+              "modules.costos_margenes",
+              "modules.costos_margenes.schemas_precios",
+              "pytest",
+              "types"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "margen",
+              "solo_con_receta",
+              "test_"
+            ],
+            "path": "backend/tests/test_costos_margenes_gate1_security_export_prices.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "4d45555604ef8ae4c09e4c7a5d90605d82f9bcb08db3f278771ad1463db6013c",
+            "size_bytes": 13314,
+            "symbols": [
+              "FakeConn",
+              "FakeCursor",
+              "__init__",
+              "close",
+              "commit",
+              "cursor",
+              "execute",
+              "fake_get_productos",
+              "fake_scope",
+              "fake_verify",
+              "fetchone",
+              "ok_assert",
+              "ok_scope",
+              "rollback",
+              "test_bloquea_autoaprobacion_autoaplicacion_y_cancelacion_ajena_o_aprobada",
+              "test_exportar_csv_permiso_exportar_formula_injection_12_columnas_y_filtros",
+              "test_reglas_margen_sql_alias_casing_lowercase_en_listar_obtener_y_umbrales",
+              "test_rule_is_in_scope_bloquea_idor_en_servidor_mpro_compartido",
+              "test_simulacion_no_retorna_500_con_impuesto_o_sin_impuesto_y_usa_decimal",
+              "test_solicitud_sin_unidad_o_empresa_mismatched_bloqueada_fail_closed",
+              "test_transicion_atomica_y_concurrencia_rollback"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "2cba57b657944f2e30a7e2702bc70bdb8f604179d01472ad667e3d6d7aba8eb3",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "margen",
+              "test_"
+            ],
+            "path": "backend/tests/test_costos_margenes_listado_margen_atomico.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "2cba57b657944f2e30a7e2702bc70bdb8f604179d01472ad667e3d6d7aba8eb3",
+            "size_bytes": 2757,
+            "symbols": [
+              "_fn",
+              "test_contexto_clasificacion",
+              "test_schema_atomico",
+              "test_umbral_20_fuera_del_listado",
+              "test_umbral_fuera_repository_listado",
+              "test_usuario_canonico_en_listado"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "67012a056bcfb004ecefbbb771a91d097969cf514860462eb11b03a924590242",
+            "helpers": [],
+            "imports": [
+              "datetime",
+              "decimal",
+              "modules.costos_margenes",
+              "pathlib",
+              "unittest.mock"
+            ],
+            "integrations": [
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "margen",
+              "test_"
+            ],
+            "path": "backend/tests/test_costos_margenes_p0_stale_sync_macrolote_b.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "67012a056bcfb004ecefbbb771a91d097969cf514860462eb11b03a924590242",
+            "size_bytes": 9138,
+            "symbols": [
+              "fake_exec",
+              "fake_exec_params",
+              "test_get_receta_producto_corrige_cantidad_y_filtra_activo",
+              "test_get_sync_status_marca_stale_cuando_recetas_vencidas",
+              "test_parse_iso_y_freshness_no_oculta_datos_vencidos",
+              "test_reglas_negocio_brotes_40gr_y_a100276_no_modificado",
+              "test_routes_y_frontend_mantienen_contrato_frescura_y_rbac",
+              "test_valuacion_decimal_a030002_conserva_snapshot_y_usa_insumo_vigente"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "d036083382d0303894191178e87cee1b9fccd05c4d8b1bc2e478bb77d282d474",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "pathlib"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "margen",
+              "test_"
+            ],
+            "path": "backend/tests/test_costos_margenes_resumen_canonico.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "d036083382d0303894191178e87cee1b9fccd05c4d8b1bc2e478bb77d282d474",
+            "size_bytes": 1937,
+            "symbols": [
+              "_summary_source",
+              "test_summary_cost_is_active_recipe_sum",
+              "test_summary_margin_uses_price_without_tax",
+              "test_summary_nonpositive_base_is_not_margin_calculable",
+              "test_summary_only_active_products",
+              "test_summary_recipe_is_active_detail",
+              "test_summary_uses_same_mpro_commercial_filters"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "9fe1c87863f17eb2639cd4b6994f17a6718e36c8",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 9,
+          "scanned_files": 9,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-17T00:36:18Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
