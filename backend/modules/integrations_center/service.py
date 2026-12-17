@@ -155,6 +155,46 @@ def _attach_health(connection: Dict, health: Optional[Dict]) -> None:
     }
 
 
+def _attach_api_assignments(items, current_user, verified_admin):
+    """Proyectar solo empresas permitidas sobre APIs ya autorizadas."""
+    targets = {_id_key(item["id"]): item["scope"] for item in items
+               if item["connection_type"] == "API_LOCAL"}
+    if not targets:
+        return
+    try:
+        from modules.api_connections.assignment_repository import list_inventory_assignments
+        allowed = None
+        if not verified_admin:
+            from core.auth.sql_user_identity import resolve_sql_user_identity
+            from core.rbac_sql.service import RBACSQLService
+            identity = resolve_sql_user_identity(current_user)
+            if not identity or not identity.get("activo") or not identity.get("usuario_id"):
+                return
+            allowed = {str(row["EmpresaID"]).strip() for row in
+                       (RBACSQLService.get_empresas(int(identity["usuario_id"])) or [])
+                       if row.get("EmpresaID") is not None}
+            if not allowed:
+                return
+        links = {key: {} for key in targets}
+        for row in list_inventory_assignments(list(targets)):
+            key = _id_key(row.get("servidor_id"))
+            company = row.get("empresa_id")
+            if key not in links or company is None:
+                continue
+            if allowed is not None and str(company).strip() not in allowed:
+                continue
+            links[key][company] = row.get("empresa_nombre") or row.get("empresa_codigo") or str(company)
+    except Exception:
+        import logging
+        logging.getLogger(__name__).warning("Asignaciones API no disponibles")
+        return
+    for key, scope in targets.items():
+        if allowed is not None and not links[key]:
+            continue
+        scope["operational_company_names"] = list(links[key].values())
+        scope["empresa_ids"] = list(dict.fromkeys([*scope.get("empresa_ids", []), *links[key]]))
+
+
 async def list_connections(
     current_user: Dict,
     *,
@@ -185,7 +225,9 @@ async def list_connections(
     items.extend(_normalize_connection(row, "api_connections") for row in api_rows)
 
     # CORE conserva su regla existente: solo SUPERADMIN verificado en SQL RBAC canónico.
+    verified_admin = False
     if _is_verified_sql_superadmin(current_user):
+        verified_admin = True
         core_rows = get_core_connections_from_sql()
         items.extend(
             _normalize_connection(format_core_connection(row), "admin_core_connections")
@@ -287,6 +329,8 @@ async def list_connections(
         persisted_homologation = homologation_map.get(lookup_key)
         if persisted_homologation:
             item["homologation"] = persisted_homologation
+
+    _attach_api_assignments(items, current_user, verified_admin)
 
     if connection_type:
         wanted = connection_type.strip().upper()

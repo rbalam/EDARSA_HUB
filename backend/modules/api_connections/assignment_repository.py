@@ -45,6 +45,29 @@ def list_api_operational_assignments(api_id: str) -> List[Dict[str, Any]]:
     )
 
 
+def list_inventory_assignments(api_ids: List[str]) -> List[Dict[str, Any]]:
+    """Solo metadatos de relaciones vigentes. La API puede estar pausada."""
+    ids = list(dict.fromkeys(_uuid_text(value) for value in api_ids))
+    rows = []
+    for offset in range(0, len(ids), 500):
+        batch = ids[offset:offset + 500]
+        placeholders = ",".join(["%s"] * len(batch))
+        rows.extend(fetch_all_dict_readonly(
+            f"""
+            SELECT DISTINCT CONVERT(varchar(36), es.ServidorID) AS servidor_id,
+                   es.EmpresaID AS empresa_id, e.NombreComercial AS empresa_nombre,
+                   e.CodigoEmpresa AS empresa_codigo
+            FROM dbo.Sistema_EmpresasServidores es
+            JOIN dbo.Sistema_Empresas e ON e.EmpresaID = es.EmpresaID
+            JOIN dbo.Servidores_Conexiones sc ON sc.id = es.ServidorID
+            WHERE es.ServidorID IN ({placeholders})
+              AND es.Activo = 1 AND sc.tipo_conexion = 'API_LOCAL'
+            ORDER BY e.NombreComercial, es.EmpresaID
+            """, tuple(batch)
+        ))
+    return rows
+
+
 def upsert_api_operational_assignment(
     api_id: str,
     *,

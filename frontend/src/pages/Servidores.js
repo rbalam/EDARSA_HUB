@@ -2186,6 +2186,12 @@ const Servidores = () => {
     [servers, connectionFilters, pingStatus]
   );
 
+  const apiAssignmentLabel = (conn) => {
+    const names = conn.scope?.operational_company_names;
+    if (!Array.isArray(names)) return 'Asignación no disponible';
+    return names.length ? names.join(', ') : 'Sin asignación';
+  };
+
   const filteredApiConnections = useMemo(
     () => apiConnections.filter((conn) => matchesConnectionFilters(conn, connectionFilters, apiTestStatus[conn.id])),
     [apiConnections, connectionFilters, apiTestStatus]
@@ -3555,9 +3561,7 @@ const Servidores = () => {
                         </td>
                         {/* Asignación operativa */}
                         <td className="px-3 py-2 text-zinc-600">
-                          {apiConn.scope?.unidad_negocio_ids?.length
-                            ? `${apiConn.scope.unidad_negocio_ids.length} unidad(es)`
-                            : 'Sin asignación'}
+                          {apiAssignmentLabel(apiConn)}
                         </td>
                         {/* Homologación */}
                         <td className="px-3 py-2">
@@ -3751,11 +3755,7 @@ const Servidores = () => {
                     <div className="flex justify-between gap-2">
                       <span className="text-zinc-600">Asignación operativa:</span>
                       <span className="text-zinc-900 text-right">
-                        {apiConn.scope?.unidades_negocio?.length
-                          ? apiConn.scope.unidades_negocio.map((u) => u.nombre || u.codigo).join(', ')
-                          : apiConn.scope?.unidad_negocio_ids?.length
-                            ? `${apiConn.scope.unidad_negocio_ids.length} unidad(es)`
-                            : 'Sin asignación'}
+                        {apiAssignmentLabel(apiConn)}
                       </span>
                     </div>
 

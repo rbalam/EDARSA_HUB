@@ -210,6 +210,10 @@ async def test_mutations_require_api_local_and_parameterized_where_clause(monkey
     assert "AND tipo_conexion = 'API_LOCAL'" in del_sql
     assert del_params == ("tester@edarsa.com.mx", "11111111-1111-4111-8111-000000000009")
 
+    monkeypatch.setattr(api_repo, "_log_operation", lambda *_a, **_kw: False)
+    with pytest.raises(RuntimeError, match="registrar la baja"):
+        await api_repo.delete_api_connection("legacy-id-9")
+
     # Zero affected rows (e.g. non-API_LOCAL row) fails closed with NOT_FOUND
     monkeypatch.setattr(api_repo, "_sql_execute_write", lambda _q, _p=(): 0)
     with pytest.raises(ValueError, match="no encontrada"):

@@ -3,6 +3,59 @@ from modules.integrations_center.service import _attach_health, _normalize_conne
 from modules.api_connections import api_universal_test_router
 
 
+def test_api_inventory_operational_scope(monkeypatch):
+    from modules.api_connections import assignment_repository as assignments
+    from modules.integrations_center import service
+    from core.auth import sql_user_identity
+    from core.rbac_sql.service import RBACSQLService
+
+    key = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+    api = {"id": key, "connection_type": "API_LOCAL", "active": False, "scope": {"empresa_ids": []}}
+    sql = {"id": "other", "connection_type": "DATA_SOURCE", "scope": {}}
+    calls = []
+
+    def read(query, params):
+        calls.append(params)
+        assert "es.Activo = 1" in query and key not in query
+        return [{"servidor_id": key.upper(), "empresa_id": i, "empresa_nombre": str(i)}
+                for i in (7, 7, 9)]
+
+    monkeypatch.setattr(assignments, "fetch_all_dict_readonly", read)
+    service._attach_api_assignments([api, sql], {}, True)
+    assert calls == [(key,)]
+    assert api["scope"] == {"empresa_ids": [7, 9], "operational_company_names": ["7", "9"]}
+    assert not sql["scope"]
+    monkeypatch.setattr(sql_user_identity, "resolve_sql_user_identity",
+                        lambda _: {"activo": True, "usuario_id": 17})
+    monkeypatch.setattr(RBACSQLService, "get_empresas", staticmethod(lambda _: [{"EmpresaID": 7}]))
+    api["scope"] = {}
+    service._attach_api_assignments([api], {}, False)
+    assert api["scope"] == {"empresa_ids": [7], "operational_company_names": ["7"]}
+    monkeypatch.setattr(assignments, "fetch_all_dict_readonly", lambda *_: [])
+    api["scope"] = {}
+    service._attach_api_assignments([api], {}, True)
+    assert api["scope"]["operational_company_names"] == []
+    api["scope"] = {}
+    def unavailable(*_):
+        raise RuntimeError("offline")
+    monkeypatch.setattr(assignments, "fetch_all_dict_readonly", unavailable)
+    service._attach_api_assignments([api], {}, True)
+    assert "operational_company_names" not in api["scope"]
+
+
+def test_api_inventory_retirement_contract(monkeypatch):
+    from modules.api_connections import repository as repo
+    calls = []
+    monkeypatch.setattr(repo, "_sql_fetch_all", lambda query, params: calls.append(query) or [])
+    repo.list_api_connections_sql(include_inactive=True)
+    repo.list_api_connections_sql(include_inactive=False)
+    assert "sc.activo = 1 OR NOT EXISTS" in calls[0]
+    assert "baja.accion = 'DELETE'" in calls[0]
+    assert "baja.servidor_id = sc.id" in calls[0]
+    assert "baja.fecha >= sc.updated_at" in calls[0]
+    assert "AND sc.activo = 1" in calls[1] and "baja." not in calls[1]
+
+
 def test_gate5b_router_is_read_only():
     paths = {route.path for route in router.routes}
     assert "/integrations-center/overview" in paths

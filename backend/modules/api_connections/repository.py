@@ -293,6 +293,13 @@ def list_api_connections_sql(include_inactive: bool = False) -> List[Dict]:
                 ) THEN CAST(1 AS bit) ELSE CAST(0 AS bit) END AS solo_ventas_dia
             FROM dbo.Servidores_Conexiones sc
             WHERE sc.tipo_conexion = 'API_LOCAL'
+              AND (sc.activo = 1 OR NOT EXISTS (
+                  SELECT 1 FROM dbo.Servidores_Conexiones_Log AS baja
+                  WHERE baja.servidor_id = sc.id
+                    AND baja.accion = 'DELETE'
+                    AND baja.ip_origen = 'API_SERVER'
+                    AND baja.fecha >= sc.updated_at
+              ))
             ORDER BY sc.nombre
             """
         else:
@@ -702,7 +709,8 @@ async def delete_api_connection(api_id: str, deleted_by: str = "system") -> bool
         raise ValueError(f"Conexión API {canonical_id} no encontrada")
 
     # 3. Registrar en bitácora
-    _log_operation(canonical_id, 'DELETE', existing, {'activo': False}, deleted_by)
+    if not _log_operation(canonical_id, 'DELETE', existing, {'activo': False}, deleted_by):
+        raise RuntimeError("Conexión desactivada. No se pudo registrar la baja.")
 
     return True
 
