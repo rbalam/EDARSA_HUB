@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-CAVA_SOCIOS-SQL_READONLY_PROFILE_AUDIT-0F75E6E8C293FB8C6F71"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-472FD9C5C73921EA213BB573",
+  "mode": "READ_ONLY",
+  "objective": "Resolver handoff HO-INVENTARIOS-CAVASOCIOS-9BE66EF9F39B2567 reutilizando exclusivamente evidencia SQL READ_ONLY certificada SEM-CAVA_SOCIOS-SQL_READONLY_PROFILE_AUDIT-0F75E6E8C293FB8C6F71: identificar columnas reales CavaSocios_Botellas (BotellaID, EmpresaID, SocioID, ProductoCodigo, NivelActual), FK/identidad y límites de metadatos sin inferir unicidad no comprobada; informar al propietario INVENTARIOS el contrato de QR como referencia a botella canónica y brechas verificables. No nueva consulta SQL, no DDL/DML, no COA, ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CAVA_SOCIOS",
+    "conflict_domains": [
+      "CAVA_SOCIOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
