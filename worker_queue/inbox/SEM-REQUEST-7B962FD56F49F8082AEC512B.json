@@ -1,0 +1,65 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "def build_control_center_handoffs_summary(\n    *,\n    state_root: Path | None = None,\n    domain: str | None = None,\n    state: str | None = None,\n    allowed_domains: Iterable[str] | None = None,\n) -> dict[str, Any]:\n    \"\"\"Fase 6: Read-only Control Center dossier of handoffs, dependencies, owners, resolutions, and exceptions.\"\"\"\n    qroot = state_root or _default_state_root()\n    all_items = list_handoffs(state_root=qroot)\n\n    dom_filter = _clean(domain).upper() or None\n    state_filter = _clean(state).upper() or None\n    allowed_set = (\n        {_clean(d).upper() for d in allowed_domains if _clean(d)}\n        if allowed_domains is not None\n        else None\n    )\n\n    filtered: list[dict[str, Any]] = []\n    for item in all_items:\n        src = _clean(item.get(\"source_domain\")).upper()\n        tgt = _clean(item.get(\"target_domain\")).upper()\n        st = _clean(item.get(\"lifecycle_state\")).upper()\n        if allowed_set is not None and \"*\" not in allowed_set:\n            if src not in allowed_set and tgt not in allowed_set:\n                continue\n        if dom_filter and src != dom_filter and tgt != dom_filter:\n            continue\n        if state_filter and st != state_filter:\n            continue\n        filtered.append(_compact_handoff_view(item))",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "def _margenes_catalog_diagnostic(item, state_root):\n    \"\"\"Read-only pilot. Never consume caller assessments or authorize a transition.\"\"\"\n    if (item.get(\"source_domain\") != \"FIN_MARGENES\"\n            or item.get(\"target_domain\") != \"WORKER_CONTROL_PLANE\"\n            or item.get(\"requested_capability\") != \"REPOSITORY_CONTRACT_AUDIT_BOUNDED\"\n            or sorted(item.get(\"acceptance_criteria\") or [], key=str) != [\n                \"catalog_registration_evidence\", \"production_touched_false\", \"suite_paths_verified\"]):\n        return None\n    try:\n        jid = _clean(item.get(\"resolution_job_id\"))\n        if not jid or (item.get(\"evidence_link\") or {}).get(\"resolution_job_id\") != jid:\n            return \"UNBOUND_RESULT\"\n        cert = _verify_terminal_result_certification(jid, state_root=state_root)\n        if not cert or cert[\"certification\"] != \"CERTIFIED_READ_ONLY\" or cert[\"status\"] != \"READ_ONLY_COMPLETE\":\n            return \"TERMINAL_REQUIRED\"\n        read = result_reader.read_canonical_result(state_root / \"results\" / f\"{jid}.json\", expected_job_id=jid)\n        data = read.payload\n        if (not read.terminal_result_valid or data.get(\"production_touched\") is not False\n                or data.get(\"tests\") != \"PASS\" or data.get(\"quality_gate\") != \"PASS\"\n                or data.get(\"blockers\") or data.get(\"status\") != \"READ_ONLY_COMPLETE\"\n                or _extract_result_bounded_context(data, jid, state_root) != item[\"target_domain\"]):\n            return \"INVALID_RESULT\"\n        check, = data[\"repository_contract_evidence\"][\"checks\"]\n        counts = check[\"summary\"]\n        if (check[\"status\"] != \"PASS\" or check[\"mode\"] != \"READ_ONLY_REPOSITORY\"\n                or check[\"truncated\"] is not False or counts[\"skipped_sensitive\"] != 0\n                or counts[\"matched_files\"] != 9 or counts[\"scanned_files\"] != 9):\n            return \"INCOMPLETE_AUDIT\"\n        try:\n            from tools.mirror_sync.worker_runtime_fingerprint import load_semantic_capability_catalog_module\n        except ModuleNotFoundError:\n            from worker_runtime_fingerprint import load_semantic_capability_catalog_module\n        catalog = load_semantic_capability_catalog_module().capability_catalog()\n        return _compare_margenes_catalog(catalog, check[\"evidence\"], Path(__file__).resolve().parents[2])\n    except Exception:\n        # An unavailable diagnostic must not interrupt other domains or disclose paths.\n        return \"UNVERIFIED\"\n\n\ndef _compare_margenes_catalog(catalog, evidence, root):\n    entry, = [c for c in catalog if c[\"code\"] == \"WORKER_PYTEST_CERTIFICATION_READONLY\"]\n    owner = entry[\"ownership\"]\n    paths = set(owner[\"fixed_suites\"][\"FIN_MARGENES\"])\n    registry = \"backend/modules/worker_ingress/semantic_capabilities.py\"\n    hashes = {row[\"path\"]: row[\"file_sha256\"] for row in evidence}\n    if (len(paths) != 8 or len(owner[\"fixed_suites\"][\"FIN_MARGENES\"]) != 8\n            or owner[\"suite_isolation_profiles\"][\"FIN_MARGENES\"] != \"HERMETIC_READONLY\"\n            or len(evidence) != 9 or set(hashes) != paths | {registry}):\n        return \"CATALOG_MISMATCH\"\n    # The audit predates registration. Compare suite contents against it, registry via runtime.\n    for path in paths:\n        target = root / path\n        if (target.parent != root / \"backend/tests\" or not target.name.startswith(\"test_\")\n                or target.suffix != \".py\" or target.resolve() != target or not target.is_file()\n                or hashlib.sha256(target.read_bytes()).hexdigest() != hashes[path]):\n            return \"SUITE_DRIFT\"\n    return \"EIGHT_SUITE_HASHES_MATCH\"\n\n\ndef build_control_center_handoffs_summary(\n    *,\n    state_root: Path | None = None,\n    domain: str | None = None,\n    state: str | None = None,\n    allowed_domains: Iterable[str] | None = None,\n) -> dict[str, Any]:\n    \"\"\"Fase 6: Read-only Control Center dossier of handoffs, dependencies, owners, resolutions, and exceptions.\"\"\"\n    qroot = state_root or _default_state_root()\n    all_items = list_handoffs(state_root=qroot)\n\n    dom_filter = _clean(domain).upper() or None\n    state_filter = _clean(state).upper() or None\n    allowed_set = (\n        {_clean(d).upper() for d in allowed_domains if _clean(d)}\n        if allowed_domains is not None\n        else None\n    )\n\n    filtered: list[dict[str, Any]] = []\n    for item in all_items:\n        src = _clean(item.get(\"source_domain\")).upper()\n        tgt = _clean(item.get(\"target_domain\")).upper()\n        st = _clean(item.get(\"lifecycle_state\")).upper()\n        if allowed_set is not None and \"*\" not in allowed_set:\n            if src not in allowed_set and tgt not in allowed_set:\n                continue\n        if dom_filter and src != dom_filter and tgt != dom_filter:\n            continue\n        if state_filter and st != state_filter:\n            continue\n        view = _compact_handoff_view(item)\n        diagnostic = _margenes_catalog_diagnostic(item, qroot)\n        if diagnostic is not None:\n            view[\"catalog_diagnostic\"] = diagnostic\n        filtered.append(view)",
+      "source_sha256": "913a00686294cff6083d64f4a2e85b4e66c9b283ae1139b59c205dbb4ee1c326",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_compras_existing_handoff_semantic_assessment_fail_closed_and_resolution(tmp_path):",
+      "path": "backend/tests/test_worker_universal_multichat_handoff_p2.py",
+      "replacement": "def test_margenes_shadow_catalog_hashes(tmp_path):\n    paths = [f\"backend/tests/test_suite_{i}.py\" for i in range(8)]\n    (tmp_path / \"backend/tests\").mkdir(parents=True)\n    rows = [{\"path\": \"backend/modules/worker_ingress/semantic_capabilities.py\", \"file_sha256\": \"a\" * 64}]\n    for path in paths:\n        (tmp_path / path).write_bytes(b\"fixture\")\n        rows.append({\"path\": path, \"file_sha256\": hashlib.sha256(b\"fixture\").hexdigest()})\n    owner = {\"fixed_suites\": {\"FIN_MARGENES\": paths},\n             \"suite_isolation_profiles\": {\"FIN_MARGENES\": \"HERMETIC_READONLY\"}}\n    catalog = [{\"code\": \"WORKER_PYTEST_CERTIFICATION_READONLY\", \"ownership\": owner}]\n    compare = handoff_mod._compare_margenes_catalog\n    assert compare(catalog, rows, tmp_path) == \"EIGHT_SUITE_HASHES_MATCH\"\n    assert compare(catalog, rows[:-1], tmp_path) == \"CATALOG_MISMATCH\"\n    assert compare(catalog, rows[:-1] + [rows[1]], tmp_path) == \"CATALOG_MISMATCH\"\n    (tmp_path / paths[0]).write_bytes(b\"changed\")\n    assert compare(catalog, rows, tmp_path) == \"SUITE_DRIFT\"\n    owner[\"suite_isolation_profiles\"][\"FIN_MARGENES\"] = \"LIVE\"\n    assert compare(catalog, rows, tmp_path) == \"CATALOG_MISMATCH\"\n\n\ndef test_margenes_shadow_rejects_self_attestation(tmp_path, monkeypatch):\n    from types import SimpleNamespace\n    from copy import deepcopy\n    jid = \"SEM-REQUEST-1234567890ABCDEF12345678\"\n    item = dict(source_domain=\"FIN_MARGENES\", target_domain=\"WORKER_CONTROL_PLANE\",\n                requested_capability=\"REPOSITORY_CONTRACT_AUDIT_BOUNDED\",\n                acceptance_criteria=[\"catalog_registration_evidence\", \"suite_paths_verified\", \"production_touched_false\"],\n                resolution_job_id=jid, evidence_link={\"resolution_job_id\": jid},\n                semantic_assessment={\"satisfied\": True}, dependency_satisfied=False)\n    before = deepcopy(item)\n    verify = handoff_mod._margenes_catalog_diagnostic\n    assert verify(item, tmp_path) == \"TERMINAL_REQUIRED\"\n    assert verify(dict(item, acceptance_criteria=[\"preview\"]), tmp_path) is None\n    assert verify(dict(item, evidence_link={}), tmp_path) == \"UNBOUND_RESULT\"\n    data = dict(production_touched=True, tests=\"PASS\", quality_gate=\"PASS\", status=\"READ_ONLY_COMPLETE\",\n                scheduling={\"bounded_context\": \"WORKER_CONTROL_PLANE\"},\n                repository_contract_evidence={\"checks\": [dict(status=\"PASS\", mode=\"READ_ONLY_REPOSITORY\",\n                                                            truncated=True, summary={})]})\n    monkeypatch.setattr(handoff_mod, \"_verify_terminal_result_certification\",\n                        lambda *a, **kw: dict(certification=\"CERTIFIED_READ_ONLY\", status=\"READ_ONLY_COMPLETE\"))\n    monkeypatch.setattr(handoff_mod.result_reader, \"read_canonical_result\",\n                        lambda *a, **kw: SimpleNamespace(payload=data, terminal_result_valid=True))\n    assert verify(item, tmp_path) == \"INVALID_RESULT\"\n    data[\"production_touched\"] = False\n    assert verify(item, tmp_path) == \"INCOMPLETE_AUDIT\"\n    assert item == before\n\n\ndef test_compras_existing_handoff_semantic_assessment_fail_closed_and_resolution(tmp_path):",
+      "source_sha256": "12a1cb1cd0f402f4e70aac81c50a31daca817ef800a7930b3c1663bf21602c31",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-MB41-MARGENES-VERIFY-A58F5BEFEE88-R1",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_cross_domain_handoff.py",
+        "backend/tests/test_worker_universal_multichat_handoff_p2.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_universal_multichat_handoff_p2.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-7B962FD56F49F8082AEC512B",
+  "mode": "MUTATION",
+  "objective": "Preparar solo en Desarrollo diagnóstico de registro de ocho suites FIN_MARGENES en resumen de handoffs con evidencia terminal independiente, sin cierre automático ni cambios en Preview o Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
