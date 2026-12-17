@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 80,
+        "paths": [
+          "backend/tests/test_worker_maintenance_history_readonly.py",
+          "backend/tests/test_worker_repair_planner_canonical_ingress_capability.py",
+          "backend/tests/test_worker_knowledge_loop_taxonomy_gate_d.py",
+          "backend/tests/test_worker_autonomous_self_healing_master.py",
+          "backend/tests/test_worker_maintenance_runtime.py",
+          "backend/tests/test_worker_repair_auto_loop.py"
+        ],
+        "search_terms": [
+          "problem_signature",
+          "REPAIR_REQUIRED",
+          "_merge_incident_metadata",
+          "execution_bridge",
+          "source_job_id",
+          "repair_job_id",
+          "missing_fields"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-D719889949DDCF7F84B1CFE3",
+  "mode": "READ_ONLY",
+  "objective": "Mapear cobertura de pruebas para los 12 incidentes pendientes, firmas ausentes, fusión de metadatos y vínculo de ejecución en un macrolote de solo lectura sin Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_REPAIR_KNOWLEDGE_LOOP",
+    "conflict_domains": [
+      "WORKER_REPAIR_KNOWLEDGE_LOOP"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
