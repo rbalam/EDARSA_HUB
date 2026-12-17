@@ -254,6 +254,33 @@ def classify_publication_diagnostic(
             "Do not duplicate the job; inspect existing draft/worktree state and "
             "recover the same job_id canonically."
         )
+    elif state == "RECOVERY_REQUIRED" and any(
+        marker in upper_reason
+        for marker in ("[ERRNO 28]", "NO SPACE LEFT ON DEVICE", "ENOSPC", "DISK QUOTA EXCEEDED")
+    ):
+        category = "PUBLICATION_FAILURE"
+        error_code = "PUBLICATION_STORAGE_EXHAUSTED"
+        retryable = False
+        recovery_required = True
+        recommended_action = "Check available space and quota before recovering the same draft."
+    elif state == "RECOVERY_REQUIRED" and (
+        "AGENT_STORAGE_POLICY_V1" in upper_reason or "AGENT_STORAGE_GUARD" in upper_reason
+    ):
+        category = "PUBLICATION_FAILURE"
+        error_code = "PUBLICATION_STORAGE_POLICY_BLOCKED"
+        retryable = False
+        recovery_required = True
+        recommended_action = "Review storage headroom without bypassing the guard."
+    elif state == "RECOVERY_REQUIRED" and upper_reason.startswith(
+        ("RUNTIMEERROR:GIT_FAILED:", "GIT_FAILED:")
+    ) and not any(
+        marker in upper_reason for marker in ("PUSH_FAILED", "AGENT_GUARD", "QUEUE_REMOTE_HEAD")
+    ):
+        category = "PUBLICATION_FAILURE"
+        error_code = "PUBLICATION_GIT_FAILED"
+        retryable = False
+        recovery_required = True
+        recommended_action = "Inspect the failed Git operation for the existing draft before recovery."
     else:
         category = "PUBLICATION_FAILURE"
         if "PUSH_FAILED" in upper_reason:

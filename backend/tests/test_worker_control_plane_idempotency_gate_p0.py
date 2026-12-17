@@ -226,3 +226,25 @@ def test_unpublished_draft_exact_retry_reports_recovery_ready(monkeypatch, tmp_p
     assert preflight["job_id"] == canonical["job_id"]
     assert preflight["unpublished_draft_recovery"] is True
     assert preflight["draft_fingerprint"] == service._canonical_request_fingerprint(canonical)
+
+
+@pytest.mark.parametrize(("reason", "expected"), [
+    ("OSError:[Errno 28] No space left on device", "PUBLICATION_STORAGE_EXHAUSTED"),
+    ("RuntimeError:GIT_FAILED:commit:ENOSPC", "PUBLICATION_STORAGE_EXHAUSTED"),
+    ("RuntimeError:AGENT_STORAGE_POLICY_V1", "PUBLICATION_STORAGE_POLICY_BLOCKED"),
+    ("RuntimeError:GIT_FAILED:fetch:failed", "PUBLICATION_GIT_FAILED"),
+    ("RuntimeError:GIT_FAILED:fetch:Authentication failed", "GIT_AUTH_FAILED"),
+    ("RuntimeError:GIT_FAILED:push:PUSH_FAILED", "PUSH_FAILED"),
+    ("ValueError:JOB_DRAFT_IDEMPOTENCY_CONFLICT", "JOB_DRAFT_IDEMPOTENCY_CONFLICT"),
+    ("UnknownError", "RECOVERY_REQUIRED"),
+])
+def test_publication_failure_is_sanitized_and_not_retried(reason, expected):
+    result = {"status": "RECOVERY_REQUIRED", "reason": reason + " hidden_fixture_value"}
+    service._attach_publication_diagnostic(result)
+    diagnostic = result["publication_diagnostic"]
+    assert result["status"] == "RECOVERY_REQUIRED"
+    assert result["reason"] == diagnostic["error_code"] == expected
+    assert "hidden_fixture_value" not in repr(result)
+    assert diagnostic["retryable"] is False
+    assert diagnostic["recovery_required"] is True
+    assert diagnostic["production_touched"] is False
