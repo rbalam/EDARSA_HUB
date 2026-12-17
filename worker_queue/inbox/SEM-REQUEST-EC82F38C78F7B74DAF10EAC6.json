@@ -1,0 +1,65 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "tools/mirror_sync/git_divergence_guard.py",
+          "tools/mirror_sync/gate_chain_publisher.py",
+          "tools/mirror_sync/universal_job_dispatcher.py",
+          "tools/mirror_sync/worker_mutation_materializer.py",
+          "backend/tests/test_git_divergence_guard_r1.py",
+          "backend/tests/test_git_divergence_guard_cli_and_finalize_parity.py",
+          "backend/tests/test_universal_worker_scope_concurrency_policy.py",
+          "backend/tests/test_universal_worker_deterministic_replay_concurrency.py"
+        ],
+        "search_terms": [
+          "needs_fast_forward_refresh",
+          "fast_forward_refresh",
+          "expected_head",
+          "base_head_sha",
+          "writer_lock",
+          "concurrency",
+          "source_sha256",
+          "expected_oid",
+          "compare_and_swap",
+          "fast_forward_only",
+          "ahead_behind",
+          "refresh_required",
+          "head_mismatch",
+          "advance_base",
+          "stale_head",
+          "revalidation",
+          "scope_digest"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-EC82F38C78F7B74DAF10EAC6",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-WORKERINGRESS-ARQCOMMITS-9ACC66AF38280804 WORKER_INGRESS->ARQ_COMMITS] P0 WK14 funcionalidad de macrolotes. Dos intentos autorizados del mismo cambio aislado Gate5B, SEM-REQUEST-80B330FB837AC6BB695C612B y SEM-REQUEST-8220351DE63B3CF7E79BB1AE, ambos GIT_DIVERGENCE_BLOCKED por NEEDS_FAST_FORWARD_REFRESH antes de ejecutar pruebas. Fuente del archivo de la suite 459ab9dcd159 y destino 22777a1b258b invariantes entre R3 y R4. Coordinar con ARQ_COMMITS identificación del control canónico y de la ventana para conciliar publicaciones mientras otros dominios avanzan. Verificar comprobación de base, OID, colisiones, espera de escritor, precedencia del consentimiento y pruebas de concurrencia de la herramienta existente. Proponer secuenciación del único escritor y detección temprana de bases vencidas, preservando revisión y aprobación exactas. No cambiar bases, reautorizar, reiniciar ni reenviar mutaciones. Solo evidencia de contratos acotada. Sin modificar Git, SQL, permisos, código ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "ARQ_COMMITS",
+    "conflict_domains": [
+      "ARQ_COMMITS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
