@@ -184,6 +184,13 @@ const Reportes = () => {
   const [searchParams] = useSearchParams();
   const initialTab = searchParams.get('tab') || 'analisis';
   const [activeTab, setActiveTab] = useState(initialTab);
+
+  useEffect(() => {
+    const tabParam = searchParams.get('tab');
+    if (tabParam && tabParam !== activeTab) {
+      setActiveTab(tabParam);
+    }
+  }, [searchParams]);
   
   // FASE 3.2: Unidades de Negocio reemplazan servidores como filtro visible
   const [unidadesNegocio, setUnidadesNegocio] = useState([]);
@@ -508,16 +515,17 @@ const Reportes = () => {
     try {
       setSavingInforme(true);
       
-      // Preparar productos con diferencias (top 50)
+      // Preparar productos con diferencias (top 50) usando vista canónica
+      const rowsVistaAnalisis = getAnalisisVistaRows();
       const productosConDif = rowsVistaAnalisis
-        .filter(p => Math.abs(p.DIFERENCIA_QTY || 0) > 0)
-        .sort((a, b) => Math.abs(b.DIFERENCIA_VALOR || 0) - Math.abs(a.DIFERENCIA_VALOR || 0))
+        .filter(p => Math.abs(getAnalisisDiferenciaQty(p) || 0) > 0)
+        .sort((a, b) => Math.abs(getAnalisisDiferenciaValor(b) || 0) - Math.abs(getAnalisisDiferenciaValor(a) || 0))
         .slice(0, 50)
         .map(p => ({
-          codigo: p.CODIGO_INSUMO || p.ID_PRODUCTO || '',
-          producto: p.PRODUCTO || p.NOMBRE || '',
-          inv_inicial: p.Inv_Inicial_Cantidad ?? p.INV_INICIAL ?? p.inv_inicial ?? 0,
-          inv_final: p.Inv_Final_Cantidad ?? p.INV_FINAL ?? p.inv_final ?? 0,
+          codigo: p.codigo_producto || p.CODIGO_INSUMO || p.ID_PRODUCTO || '',
+          producto: p.nombre_producto || p.PRODUCTO || p.NOMBRE || '',
+          inv_inicial: p.inventario_inicial ?? p.Inv_Inicial_Cantidad ?? p.INV_INICIAL ?? p.inv_inicial ?? 0,
+          inv_final: p.inventario_final ?? p.Inv_Final_Cantidad ?? p.INV_FINAL ?? p.inv_final ?? 0,
           diferencia: getAnalisisDiferenciaQty(p),
           valor_diferencia: Math.abs(getAnalisisDiferenciaValor(p))
         }));
@@ -2248,23 +2256,22 @@ const Reportes = () => {
       // === FILTRADO DE COLUMNAS DE COSTO SEGÚN CHECKBOX ===
       // Lista explícita de columnas de costo GENERALES a excluir cuando mostrarCostos = false
       // NOTA: Diferencia_Costo se CONSERVA siempre (es el costo de la diferencia QTY)
-      const COLUMNAS_COSTO_EXCLUIR = [
-        'Costo_Unitario',
-        'Inv_Inicial_Costo',
-        'Movimientos_Costo',
-        'Ventas_Costo',
-        'Inv_Teorico_Costo',
-        'Inv_Final_Costo'
-      ];
-      
-      // Crear copia filtrada para exportación (no modifica reportData original)
-      const dataParaExportar = mostrarCostos 
-        ? exportRows 
+      const COLUMNAS_COSTO_EXCLUIR_LOWER = new Set([
+        'costo_unitario',
+        'inv_inicial_costo',
+        'movimientos_costo',
+        'ventas_costo',
+        'inv_teorico_costo',
+        'inv_final_costo'
+      ]);
+
+      // Crear copia filtrada para exportación (case-insensitive para snake_case y PascalCase)
+      const dataParaExportar = mostrarCostos
+        ? exportRows
         : exportRows.map(row => {
             const rowFiltrada = {};
             Object.entries(row).forEach(([key, value]) => {
-              // Solo excluir las columnas de la lista explícita
-              if (!COLUMNAS_COSTO_EXCLUIR.includes(key)) {
+              if (!COLUMNAS_COSTO_EXCLUIR_LOWER.has(String(key).toLowerCase())) {
                 rowFiltrada[key] = value;
               }
             });
@@ -2327,15 +2334,24 @@ const Reportes = () => {
       doc.text(`Almacén: ${filters.almacen || 'N/A'}`, 14, 40);
       doc.text(`Período: ${filters.fecha_ini || 'N/A'} a ${filters.fecha_fin || 'N/A'}`, 14, 46);
       
-      // Columnas más relevantes para el PDF
-      const columns = ['Codigo', 'Producto', 'Inv_Inicial_Cantidad', 'Movimientos', 'Ventas', 'Inv_Teorico_Cantidad', 'Inv_Final_Cantidad', 'Diferencia_Cantidad'];
+      // Columnas canónicas (snake_case con fallback PascalCase) para PDF
+      const columnCandidates = [
+        ['codigo_producto', 'Codigo'],
+        ['nombre_producto', 'Producto'],
+        ['inventario_inicial', 'Inv_Inicial_Cantidad'],
+        ['movimientos', 'Movimientos'],
+        ['ventas', 'Ventas'],
+        ['inventario_teorico', 'Inv_Teorico_Cantidad'],
+        ['inventario_final', 'Inv_Final_Cantidad'],
+        ['diferencia', 'Diferencia_Cantidad']
+      ];
       const headers = ['Código', 'Producto', 'Inv. Inicial', 'Movimientos', 'Ventas', 'Inv. Teórico', 'Inv. Final', 'Diferencia'];
-      
+
       logger.log('Preparando datos para tabla...');
-      const data = exportRows.map(row => columns.map(col => {
-        const val = row[col];
+      const data = exportRows.map(row => columnCandidates.map(([primary, legacy]) => {
+        const val = row[primary] !== undefined ? row[primary] : row[legacy];
         if (typeof val === 'number') return val.toLocaleString('es-MX', { maximumFractionDigits: 2 });
-        return val || '';
+        return val ?? '';
       }));
       
       logger.log('Generando tabla autoTable...');
@@ -2471,8 +2487,8 @@ const Reportes = () => {
   };
 
   const getDifferenceColor = (value) => {
-    if (value > 0) return 'text-red-600';
-    if (value < 0) return 'text-green-600';
+    if (value < 0) return 'text-red-600';
+    if (value > 0) return 'text-green-600';
     return 'text-zinc-600';
   };
 
