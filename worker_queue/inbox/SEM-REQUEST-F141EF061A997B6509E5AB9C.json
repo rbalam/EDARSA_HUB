@@ -1,0 +1,56 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/modules/costos_margenes/repository.py",
+          "backend/modules/costos_margenes/routes.py",
+          "backend/tests/test_costos_margenes_gate2_cloudflare_perf_ux.py",
+          "frontend/src/pages/comercial/CostosMargenes.jsx",
+          "backend/tests/test_comercial_pricing_guardrails.py",
+          "backend/tests/test_costos_margenes_gate1_security_export_prices.py",
+          "backend/tests/test_costos_margenes_listado_margen_atomico.py",
+          "backend/tests/test_costos_margenes_p0_stale_sync_macrolote_b.py",
+          "backend/tests/test_costos_margenes_resumen_canonico.py"
+        ],
+        "search_terms": [
+          "test_",
+          "run_in_threadpool",
+          "AbortController",
+          "solo_con_receta",
+          "page_size",
+          "margen",
+          "pricing"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F141EF061A997B6509E5AB9C",
+  "mode": "READ_ONLY",
+  "objective": "Verificar cobertura disponible en la nueva revisión ebd8a83b para certificación funcional Gate 2, presencia y huellas de las seis suites exigidas y correspondencia del código con el paquete integrado. Solo lectura.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_MARGENES",
+    "conflict_domains": [
+      "FIN_MARGENES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
