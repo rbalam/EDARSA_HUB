@@ -1,0 +1,58 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 55,
+        "paths": [
+          "backend/modules/",
+          "backend/tests/",
+          "backend/core/"
+        ],
+        "search_terms": [
+          "deactivate_user",
+          "desactivar_usuario",
+          "toggle_user_status",
+          "toggle_usuario",
+          "disable_user",
+          "invalidate_user_sessions",
+          "revoke_user_sessions",
+          "invalidate_user_cache",
+          "invalidate_permissions_cache",
+          "test_deactivate_user",
+          "test_desactivar_usuario",
+          "cannot_deactivate_self",
+          "update_user_status",
+          "cambiar_estado_usuario",
+          "toggle_user_active"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-SEC_RBAC-REPOSITORY_CONTRACT_AUDIT_BOUNDE-C4F1333CE9CFF8169646",
+  "mode": "READ_ONLY",
+  "objective": "Localizar invalidación y recarga de sesión RBAC de actor y objetivo, alcance de la baja y pruebas existentes. Solo lectura, Preview, sin datos personales.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
