@@ -1,0 +1,63 @@
+{
+  "actions": [
+    {
+      "content": "import React, {useEffect, useRef, useState} from 'react';\nimport {createTelemetry} from './telemetria';\n\nexport default function ReporteFallos({enabled, submitReport, telemetry}) {\n  if (!enabled || typeof submitReport !== 'function') return null;\n  return <Reporter send={submitReport} telemetry={telemetry}/>;\n}\n\nfunction Reporter({send, telemetry}) {\n  const dialog = useRef(null);\n  const lock = useRef(false);\n  const [files, setFiles] = useState([]);\n  const [busy, setBusy] = useState(false);\n  const [notice, setNotice] = useState('');\n  const [buffer] = useState(() => telemetry || createTelemetry());\n  useEffect(() => buffer.listen(), [buffer]);\n  function add(list) {\n    if (lock.current) return;\n    const batch = Array.from(list);\n    if (!batch.length || files.length + batch.length > 3 ||\n        batch.some(f => !['image/png','image/jpeg'].includes(f.type) || !f.size || f.size > 2097152)) {\n      setNotice('Admite hasta 3 imágenes PNG o JPEG de 2 MB cada una.');\n      return;\n    }\n    setFiles([...files, ...batch]);\n    setNotice('');\n  }\n  async function submit(e) {\n    e.preventDefault();\n    if (lock.current) return;\n    const form = e.currentTarget;\n    const data = new FormData(form);\n    lock.current = true;\n    setBusy(true);\n    try {\n      const result = await send({action:data.get('action'),actual:data.get('actual'),\n        expected:data.get('expected'),blocked:data.has('blocked'),events:buffer.snapshot()}, files);\n      if (!result || !result.id) throw new Error();\n      dialog.current?.close();\n      setNotice('Reporte registrado.');\n    } catch {\n      setNotice('No se confirmó el envío. Verifica tus reportes antes de reintentar.');\n    } finally {\n      lock.current = false;\n      setBusy(false);\n    }\n  }\n  return <>\n    <button type=\"button\" onClick={() => {setNotice(''); dialog.current.showModal();}}>Reportar problema</button>\n    <span role=\"status\">{notice}</span>\n    <dialog ref={dialog} aria-label=\"Reportar problema\" onCancel={e => {if (busy) e.preventDefault();}}\n      onClose={e => {e.currentTarget.querySelector('form').reset(); setFiles([]);}}\n      onPaste={e => {if (e.clipboardData.files.length) {e.preventDefault(); add(e.clipboardData.files);}}}\n      onDragOver={e => e.preventDefault()} onDrop={e => {e.preventDefault(); add(e.dataTransfer.files);}}>\n      <form onSubmit={submit}>\n        <fieldset disabled={busy}>\n          <legend>Reportar problema</legend>\n          {Object.entries({action:'¿Qué intentabas hacer?',actual:'¿Qué sucedió?',expected:'¿Qué esperabas?'}).map(([name,label]) =>\n            <label key={name} style={{display:'block'}}>{label}<br/><textarea name={name} required maxLength={1000}/></label>)}\n          <label><input name=\"blocked\" type=\"checkbox\"/>No puedo continuar</label>\n          <p>Pega o arrastra capturas. Oculta datos personales y contraseñas antes de adjuntarlas.</p>\n          <input aria-label=\"Capturas\" type=\"file\" multiple accept=\"image/png,image/jpeg\"\n            onChange={e => {add(e.target.files); e.target.value='';}}/>\n          {files.map((file,i) => <Preview key={i} file={file} remove={() => setFiles(files.filter((_,j)=>j!==i))}/>)}\n          <p>Se incluirán tipos y tiempos de errores del último minuto.</p>\n          <div role=\"status\">{notice}</div>\n          <button type=\"button\" onClick={() => {setNotice('');dialog.current.close();}}>Cancelar</button>\n          <button type=\"submit\">{busy?'Enviando…':'Enviar reporte'}</button>\n        </fieldset>\n      </form>\n    </dialog>\n  </>;\n}\n\nfunction Preview({file,remove}) {\n  const [src,setSrc] = useState('');\n  useEffect(() => {\n    const url = URL.createObjectURL(file);\n    setSrc(url);\n    return () => URL.revokeObjectURL(url);\n  },[file]);\n  return <div><img width=\"160\" alt=\"Vista previa\" src={src || undefined}/>\n    <button type=\"button\" onClick={remove}>Quitar</button></div>;\n}\n",
+      "path": "frontend/src/components/reporteFallos/ReporteFallos.jsx",
+      "type": "write_file"
+    },
+    {
+      "content": "export function createTelemetry(now = () => performance.now()) {\n  let events = [];\n  const prune = t => {events = events.filter(e => t >= e.at && t - e.at <= 60000);};\n  function record(kind) {\n    if (!['js','network','server','timeout'].includes(kind)) return;\n    const at = now();\n    prune(at);\n    events.push({kind,at});\n    events = events.slice(-30);\n  }\n  function snapshot() {\n    const t = now();\n    prune(t);\n    return events.map(e => ({kind:e.kind,ageMs:Math.floor(t-e.at)}));\n  }\n  function listen() {\n    const error = () => record('js');\n    const offline = () => record('network');\n    window.addEventListener('error',error);\n    window.addEventListener('unhandledrejection',error);\n    window.addEventListener('offline',offline);\n    const timer = window.setInterval(() => prune(now()),1000);\n    return () => {\n      window.clearInterval(timer);\n      window.removeEventListener('error',error);\n      window.removeEventListener('unhandledrejection',error);\n      window.removeEventListener('offline',offline);\n      events = [];\n    };\n  }\n  return {record,snapshot,listen};\n}\n",
+      "path": "frontend/src/components/reporteFallos/telemetria.js",
+      "type": "write_file"
+    },
+    {
+      "content": "from pathlib import Path\n\nROOT = Path(__file__).resolve().parents[2] / \"frontend/src/components/reporteFallos\"\n\ndef test_ui_contract():\n    ui = (ROOT / \"ReporteFallos.jsx\").read_text(encoding=\"utf8\")\n    for token in (\"onPaste=\", \"onDrop=\", \"2097152\", \"URL.revokeObjectURL\", \"buffer.snapshot()\", \"lock.current\", \"result.id\"):\n        assert token in ui\n\ndef test_telemetry_contract():\n    js = (ROOT / \"telemetria.js\").read_text(encoding=\"utf8\")\n    assert \"60000\" in js and \"slice(-30)\" in js\n    assert js.count(\"addEventListener\") == js.count(\"removeEventListener\") == 3\n    for token in (\"localStorage\",\"sessionStorage\",\"cookie\",\"keydown\",\"fetch(\",\"clipboard\",\"stack\"):\n        assert token not in js\n",
+      "path": "backend/tests/test_reporte_fallos_ui_contract.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-REPORTE-FALLOS-UAT-M1-M2-UI-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_reporte_fallos_ui_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_reporte_fallos_ui_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-812C996839C8BBC48D971227",
+  "mode": "MUTATION",
+  "objective": "Validar alcance inicial M1 M2 en Desarrollo para captura pegada, formulario, redacción y telemetría de 60 segundos sin datos personales. Sin Producción ni SQL compartido.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "REPORTE_FALLOS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "REPORTE_FALLOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
