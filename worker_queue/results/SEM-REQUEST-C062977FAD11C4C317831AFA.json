@@ -1,0 +1,1059 @@
+{
+  "base_sha": "de6f89fdd166fff72d034b81d3a61b057342cacb",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-17T06:03:08Z",
+  "execution_base_sha": "de6f89fdd166fff72d034b81d3a61b057342cacb",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-C062977FAD11C4C317831AFA",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-17T06:06:31Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "e0254a37ac873dd26929fd8ccacb0bbf4ef01f7acad3e5818548dce051f2cfa8",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "json",
+              "modules.agent_harness",
+              "modules.qa_stress",
+              "modules.worker_ingress",
+              "pathlib",
+              "pytest",
+              "sys",
+              "tools.mirror_sync"
+            ],
+            "integrations": [
+              "netpay",
+              "twilio"
+            ],
+            "matched_terms": [
+              "netpay"
+            ],
+            "path": "backend/tests/test_bos_qa_stress_g2_executor_enablement.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "e0254a37ac873dd26929fd8ccacb0bbf4ef01f7acad3e5818548dce051f2cfa8",
+            "size_bytes": 13498,
+            "symbols": [
+              "test_automatic_emergency_stop_saturation_diagnosis_and_recovery",
+              "test_g7_separated_telemetry_and_integrity_or_telemetry_loss_emergency_stops",
+              "test_production_and_sql_isolation_fails_closed",
+              "test_real_measured_execution_and_recovery_probe",
+              "test_runtime_production_env_blocks_load_fail_closed",
+              "test_synthetic_tenant_generator_and_all_eight_progressive_tiers_plan",
+              "test_universal_worker_v4_governance_ingress_and_dispatcher_contract"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "da038f7407dbd08f8fff1fe224c48fe2c64ae7e643181b96aee81b8733bbd905",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [
+              "netpay"
+            ],
+            "matched_terms": [
+              "netpay"
+            ],
+            "path": "backend/tests/test_iscam_detail_only_manual_resync_r37.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "da038f7407dbd08f8fff1fe224c48fe2c64ae7e643181b96aee81b8733bbd905",
+            "size_bytes": 1584,
+            "symbols": [
+              "test_detail_only_bypasses_header_connectivity_and_uses_canonical_backfill",
+              "test_frontend_surfaces_backend_error_instead_of_generic_dry_run_message",
+              "test_frontend_uses_detail_only_only_when_header_is_current",
+              "test_resync_request_exposes_explicit_detail_only_flag"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "7d29b3a6678035f69d347059171d4e7458abbf8248ca1ac034becc681c5a439c",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "datetime",
+              "fastapi",
+              "json",
+              "modules.comercial",
+              "modules.fase2_operativo",
+              "modules.fase2_operativo.control_operativo_homologation",
+              "os",
+              "pytest",
+              "types",
+              "unittest.mock"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "toast_pos",
+              "toast_sync"
+            ],
+            "path": "backend/tests/test_operaciones_control_operativo_pos_macrolote_bc.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "7d29b3a6678035f69d347059171d4e7458abbf8248ca1ac034becc681c5a439c",
+            "size_bytes": 15572,
+            "symbols": [
+              "test_mpro_distingue_cancelacion_producto_vs_cuenta_con_trazabilidad_autorizador",
+              "test_rbac_mpro_servidor_compartido_aisla_origen_sin_fugar_130qro",
+              "test_resumen_control_operativo_calcula_impacto_y_sin_base_ventas_retorna_none",
+              "test_router_comercial_monta_endpoints_control_operativo_sin_colision_fase2",
+              "test_ruta_eventos_paginacion_filtros_y_rbac_403",
+              "test_softrestaurant_homologa_cortesia_sin_doble_conteo_descuento_reapertura_devolucion_y_precio",
+              "test_toast_sync_sales_homologa_voided_refunded_modified_comp_descuento_y_precio"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "e6b7dd508cded6f11676cf3e32fd033dff1d10d21a1c8a99ca1fe51d1873130d",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "modules.agent_harness",
+              "modules.qa_stress",
+              "pathlib",
+              "pytest",
+              "sys"
+            ],
+            "integrations": [
+              "netpay"
+            ],
+            "matched_terms": [
+              "netpay"
+            ],
+            "path": "backend/tests/test_qa_stress_transactional_acid_m4.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "e6b7dd508cded6f11676cf3e32fd033dff1d10d21a1c8a99ca1fe51d1873130d",
+            "size_bytes": 7888,
+            "symbols": [
+              "test_all_eight_ml05_acid_transactional_stress_scenarios_pass",
+              "test_fail_closed_production_shared_db_and_non_synthetic_tenant_rejection",
+              "test_physical_sqlserver_qa_mode_is_blocked_until_dba_accreditation",
+              "test_runtime_production_env_blocks_transactional_stress_suite",
+              "test_transversal_capability_registry_recognizes_qa_stress_and_bos_qa_stress"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "618297798567f7182805e0cbe8e1e5261d51114068120743f541eb4e6c4fabb9",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "pathlib"
+            ],
+            "integrations": [
+              "netpay"
+            ],
+            "matched_terms": [
+              "netpay"
+            ],
+            "path": "backend/tests/test_scheduler_mutations_dual_auth_contract.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/jobs/{job_id}/pause",
+              "/jobs/{job_id}/resume",
+              "/jobs/{job_id}/run",
+              "/locks/{job_name}",
+              "/netpay/run"
+            ],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "618297798567f7182805e0cbe8e1e5261d51114068120743f541eb4e6c4fabb9",
+            "size_bytes": 1476,
+            "symbols": [
+              "_source",
+              "test_exact_mutating_routes_remain_present",
+              "test_read_endpoints_keep_existing_permission_contract",
+              "test_scheduler_admin_mutations_use_dual_auth",
+              "test_scheduler_does_not_use_header_only_explicit_dependency",
+              "test_scheduler_imports_dual_explicit_permission",
+              "test_scheduler_manage_mutations_use_dual_auth",
+              "test_scheduler_routes_compile_as_python"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "192e81235894252713c289f0b9795b328dd16e7e9d92e33f0f2323061da0bfd9",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "base64",
+              "core.centro_control.routes",
+              "core.scheduler.config",
+              "core.scheduler.jobs.toast_sync_job",
+              "datetime",
+              "decimal",
+              "fastapi",
+              "fastapi.testclient",
+              "importlib.util",
+              "io",
+              "json",
+              "modules.integrations_center.homologation",
+              "modules.integrations_runtime.external_ids",
+              "modules.integrations_runtime.rest_transport",
+              "modules.integrations_runtime.toast_auth",
+              "modules.integrations_runtime.toast_robot.channels",
+              "modules.integrations_runtime.toast_robot.file_processor",
+              "modules.integrations_runtime.toast_robot.homologation",
+              "modules.integrations_runtime.toast_robot.persistence",
+              "modules.integrations_runtime.toast_robot.robot",
+              "modules.integrations_runtime.toast_robot.routes",
+              "openpyxl",
+              "pathlib",
+              "pytest",
+              "threading",
+              "time",
+              "typing"
+            ],
+            "integrations": [
+              "mpro",
+              "netpay"
+            ],
+            "matched_terms": [
+              "netpay",
+              "toast_api",
+              "toast_pos",
+              "toast_sync"
+            ],
+            "path": "backend/tests/test_toast_universal_robot.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "192e81235894252713c289f0b9795b328dd16e7e9d92e33f0f2323061da0bfd9",
+            "size_bytes": 53725,
+            "symbols": [
+              "FakeExtIdCursor",
+              "FakeSqlCursor",
+              "FlakySftpTransport",
+              "StrictSqlCursor",
+              "__init__",
+              "_make_robot",
+              "_make_sample_csv_bundle",
+              "execute",
+              "fake_auth",
+              "fake_clock",
+              "fake_get",
+              "fetchone",
+              "list_files",
+              "read_file",
+              "slow_persist",
+              "test_01_complete_4_csv_and_excel_import",
+              "test_02_incomplete_bundle_and_orphans",
+              "test_03_04_duplicate_bundle_and_authorized_reprocess",
+              "test_05_channel_policy_failures_retries_and_quota",
+              "test_06_checkpoint_recovery_after_mid_backfill_disconnect",
+              "test_07_concurrency_lock_and_atomic_sql_upsert",
+              "test_08_schema_drift_and_homologation_fingerprint",
+              "test_09_cancellations_refunds_and_monotonic_updates",
+              "test_10_multichannel_homologation_dedup_and_ambiguity_blocking",
+              "test_11_multi_tenant_company_and_unit_isolation",
+              "test_12_rbac_and_scope_enforcement_on_routes",
+              "test_13_commercial_reconciliation_canonical_kpis",
+              "test_14_scheduler_centro_control_and_sql_package_contracts",
+              "test_15_freshness_and_7_day_sftp_expiry_alerts",
+              "test_16_performance_and_stability_1200_orders",
+              "test_17_sync_sales_column_bounds_stale_and_cross_unit_sql_guard",
+              "test_18_bidirectional_homologation_and_canonical_external_ids_sql",
+              "test_19_full_routes_rbac_multipart_validate_and_run_controls",
+              "test_partial_refund_daily_aggregate_reconciles_subtotal_and_tax"
+            ],
+            "tables_referenced": [
+              "SISTEMA_IDENTIFICADORESEXTERNOS",
+              "SYNC_SALES",
+              "Sistema_IdentificadoresExternos",
+              "Sistema_Sync_Catalogo",
+              "Sync_Sales"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_v2",
+            "connections": [],
+            "file_sha256": "ac52e73e74a072deffc4507705fba657aa25730facffdd3195bb2da2598534e6",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "collections",
+              "dataclasses",
+              "datetime",
+              "typing"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "toast_pos"
+            ],
+            "path": "backend/modules/comercial_v2/conciliacion_datos_service.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "ac52e73e74a072deffc4507705fba657aa25730facffdd3195bb2da2598534e6",
+            "size_bytes": 27454,
+            "symbols": [
+              "_norm_text",
+              "_resolve_code",
+              "_round2",
+              "_to_float",
+              "_to_int",
+              "clasificar_movimiento_comercial",
+              "conciliar_datos_comerciales",
+              "construir_matriz_homologacion_pos_frente_a",
+              "detectar_canal_aplicacion",
+              "evaluar_estado_conciliacion",
+              "normalizar_motor_pos"
+            ],
+            "tables_referenced": [
+              "Finanzas_Presupuestos"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [],
+            "file_sha256": "151dfc0a0c8b1ee806432be9e6fb492d3d798b6d5db1f01d48f1b1764b1d2b83",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "json",
+              "re",
+              "typing"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "toast_pos",
+              "toast_sync"
+            ],
+            "path": "backend/modules/fase2_operativo/control_operativo_homologation.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "151dfc0a0c8b1ee806432be9e6fb492d3d798b6d5db1f01d48f1b1764b1d2b83",
+            "size_bytes": 31798,
+            "symbols": [
+              "_autorizador_o_default",
+              "_clean_text",
+              "_es_cortesia_fila",
+              "_motivo_o_default",
+              "_operador_o_default",
+              "_r2",
+              "construir_matriz_homologacion_fuentes",
+              "construir_resumen_control_operativo",
+              "homologar_filas_detalle_pos",
+              "homologar_ordenes_toast_sync_sales",
+              "normalizar_sistema_origen"
+            ],
+            "tables_referenced": [
+              "Comercial_Inteligencia_VentasDetalleProducto",
+              "Sync_Sales"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [],
+            "file_sha256": "64a635196d0ed872b4a0aaf38621e6810da1f017c1cb6a0901fe333716e925aa",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.server_registry",
+              "core.unidades_service",
+              "datetime",
+              "logging",
+              "pymssql",
+              "typing"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "toast_pos",
+              "toast_sync"
+            ],
+            "path": "backend/modules/fase2_operativo/control_operativo_repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "64a635196d0ed872b4a0aaf38621e6810da1f017c1cb6a0901fe333716e925aa",
+            "size_bytes": 9633,
+            "symbols": [
+              "_execute_readonly_query",
+              "fetch_filas_control_detalle_pos",
+              "fetch_ordenes_toast_sync_sales",
+              "fetch_ventas_totales_por_unidad",
+              "resolver_unidades_operativas"
+            ],
+            "tables_referenced": [
+              "Comercial_Inteligencia_VentasDetalleProducto",
+              "Sync_Sales",
+              "Unidades_Negocio",
+              "vw_Comercial_KPIs_Diarios_v2_Runtime"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.fase2_operativo",
+            "connections": [],
+            "file_sha256": "61f182a4941ec054682dce3e138446961ca6864c66e76caae772e928f946c306",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "control_operativo_homologation",
+              "control_operativo_repository",
+              "core.rbac_helper_sql",
+              "core.security",
+              "core.unidades_service",
+              "core.user_access_context",
+              "core.utils.operational_window",
+              "datetime",
+              "fastapi",
+              "logging",
+              "typing"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "toast_sync"
+            ],
+            "path": "backend/modules/fase2_operativo/control_operativo_routes.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [
+              "/eventos",
+              "/homologacion-fuentes",
+              "/resumen",
+              "/trazabilidad/{numero_ticket}"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "61f182a4941ec054682dce3e138446961ca6864c66e76caae772e928f946c306",
+            "size_bytes": 13708,
+            "symbols": [
+              "_cargar_eventos_homologados",
+              "_obtener_unidades_autorizadas_operativo",
+              "_resolver_ventana_fechas",
+              "listar_eventos_control_operativo",
+              "obtener_homologacion_fuentes_pos",
+              "obtener_resumen_control_operativo",
+              "obtener_trazabilidad_ticket",
+              "resolver_unidades_desde_contexto_operativo"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.finanzas",
+            "connections": [],
+            "file_sha256": "f383750084ad151527fcdb53bb342967e6cd59d8844167e244e88428f8154df2",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.security",
+              "core.unidades_service",
+              "datetime",
+              "fastapi",
+              "logging",
+              "modules.finanzas.access",
+              "modules.finanzas.repository_ingresos_edarsahub",
+              "pydantic",
+              "secrets",
+              "typing"
+            ],
+            "integrations": [
+              "bbva",
+              "mpro",
+              "netpay",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "netpay"
+            ],
+            "path": "backend/modules/finanzas/ingresos.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [
+              "/cargar-estado-cuenta",
+              "/config-comisiones",
+              "/cortes-caja",
+              "/cortes-caja/{corte_id}/deposito-efectivo",
+              "/cortes-caja/{corte_id}/deposito-tarjetas",
+              "/movimientos-banco",
+              "/resumen-comisiones",
+              "/saldos-por-depositar"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "f383750084ad151527fcdb53bb342967e6cd59d8844167e244e88428f8154df2",
+            "size_bytes": 27436,
+            "symbols": [
+              "ConciliarMovimiento",
+              "RegistrarDepositoEfectivo",
+              "_listar_cortes_demo",
+              "calcular_comision_con_iva",
+              "calcular_fecha_deposito_efectivo",
+              "calcular_fecha_deposito_tarjeta",
+              "cargar_estado_cuenta",
+              "demo_choice",
+              "demo_randint",
+              "demo_random",
+              "demo_uniform",
+              "generar_cortes_caja_demo",
+              "get_config_comisiones",
+              "get_repo",
+              "get_resumen_comisiones",
+              "get_saldos_por_depositar",
+              "get_user_sucursales_permitidas",
+              "get_user_unidades_permitidas",
+              "listar_cortes_caja",
+              "listar_movimientos_banco",
+              "registrar_deposito_efectivo",
+              "registrar_deposito_tarjetas",
+              "resumen_tipo",
+              "set_finanzas_repository"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.finanzas",
+            "connections": [],
+            "file_sha256": "ee4dff897ce0e8a2c182615d8249b17bf0bce98cdacffebd9be68c037d124e6d",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "datetime",
+              "logging",
+              "typing"
+            ],
+            "integrations": [
+              "netpay"
+            ],
+            "matched_terms": [
+              "netpay"
+            ],
+            "path": "backend/modules/finanzas/repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "ee4dff897ce0e8a2c182615d8249b17bf0bce98cdacffebd9be68c037d124e6d",
+            "size_bytes": 17872,
+            "symbols": [
+              "FinanzasRepository",
+              "__init__",
+              "actualizar_config_tpv",
+              "actualizar_decision_pago",
+              "actualizar_decision_pago_masivo",
+              "crear_tablas",
+              "get_config_tpv_sucursal",
+              "get_cortes_caja",
+              "get_facturas_pendientes",
+              "get_finanzas_repository",
+              "get_todas_config_tpv",
+              "inicializar_config_tpv",
+              "registrar_deposito_efectivo",
+              "registrar_deposito_tarjetas"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.finanzas",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "5938ebab1eed544c06f654d63af0cb69c8be530a4ad2413ff2d95f425b354abf",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "core.config.edarsahub_config",
+              "core.corporate_filters.service",
+              "core.sql_first.db",
+              "core.unidades_service",
+              "datetime",
+              "logging",
+              "os",
+              "pymssql",
+              "typing"
+            ],
+            "integrations": [
+              "mpro",
+              "netpay",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "netpay"
+            ],
+            "path": "backend/modules/finanzas/repository_ingresos_edarsahub.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "5938ebab1eed544c06f654d63af0cb69c8be530a4ad2413ff2d95f425b354abf",
+            "size_bytes": 24096,
+            "symbols": [
+              "RepositorioIngresosEDARSAHUB",
+              "__init__",
+              "_get_connection",
+              "_get_estatus_nombre",
+              "_transform_corte",
+              "format_date",
+              "get_cortes_caja",
+              "get_edarsahub_connection",
+              "get_repositorio_ingresos",
+              "get_resumen_por_unidad",
+              "get_totales_por_rango",
+              "get_unidad_por_nombre",
+              "get_unidades_activas"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.integrations_runtime",
+            "connections": [],
+            "file_sha256": "0c4ace37f72a7fd5cbe7e13d0253c36067a6f9e53c5c5e34223048b90f361269",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "channels",
+              "file_processor",
+              "homologation",
+              "persistence",
+              "robot"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "toast_sync"
+            ],
+            "path": "backend/modules/integrations_runtime/toast_robot/__init__.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "0c4ace37f72a7fd5cbe7e13d0253c36067a6f9e53c5c5e34223048b90f361269",
+            "size_bytes": 2937,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.integrations_runtime",
+            "connections": [],
+            "file_sha256": "587d168a519d813e29a7a9e875f934248288b021030a2320b94adcffc23091c5",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "csv",
+              "dataclasses",
+              "datetime",
+              "decimal",
+              "hashlib",
+              "io",
+              "json",
+              "modules.integrations_center.homologation",
+              "openpyxl",
+              "typing",
+              "zoneinfo"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "toast_pos"
+            ],
+            "path": "backend/modules/integrations_runtime/toast_robot/file_processor.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "587d168a519d813e29a7a9e875f934248288b021030a2320b94adcffc23091c5",
+            "size_bytes": 40608,
+            "symbols": [
+              "ToastExportBundle",
+              "ToastFileArtifact",
+              "ToastFileValidationError",
+              "ToastNormalizedOrder",
+              "ToastSchemaDriftError",
+              "__init__",
+              "_decode_csv_bytes",
+              "_default_operational_date",
+              "_detect_file_kind",
+              "_parse_bool",
+              "_parse_decimal",
+              "_parse_int",
+              "_parse_toast_datetime",
+              "_read_csv_rows",
+              "_read_xlsx_rows",
+              "_resolve_column_map",
+              "_validate_currency",
+              "assess_export_expiry_risk",
+              "canonical_payload_dict",
+              "compute_bytes_sha256",
+              "parse_toast_export_bundle",
+              "parse_toast_file_bytes"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.integrations_runtime",
+            "connections": [],
+            "file_sha256": "cb499bb779a056d8b867a0f2bfdfb3521a58f37438a8069b735357dfb679f6e8",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "dataclasses",
+              "datetime",
+              "decimal",
+              "file_processor",
+              "json",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "toast_pos",
+              "toast_sync"
+            ],
+            "path": "backend/modules/integrations_runtime/toast_robot/persistence.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "cb499bb779a056d8b867a0f2bfdfb3521a58f37438a8069b735357dfb679f6e8",
+            "size_bytes": 19917,
+            "symbols": [
+              "ToastCommercialReconciliationReport",
+              "ToastCommercialReconciliationRow",
+              "ToastDailySalesAggregate",
+              "ToastPersistenceResult",
+              "ToastSyncSalesMapper",
+              "_service_type_pair",
+              "_utc_naive",
+              "aggregate_toast_orders_daily",
+              "build_toast_sync_sales_record",
+              "map_order",
+              "reconcile_toast_sales_with_kpis",
+              "upsert_toast_order_atomic"
+            ],
+            "tables_referenced": [
+              "Comercial_KPIs_Diarios_v2",
+              "Sync_Sales"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.integrations_runtime",
+            "connections": [],
+            "file_sha256": "b767f75f328411b2d75d6f31ee6bb4821b193c1963feb798683be6f19f5ae6c1",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "channels",
+              "dataclasses",
+              "datetime",
+              "decimal",
+              "file_processor",
+              "hashlib",
+              "homologation",
+              "json",
+              "persistence",
+              "threading",
+              "time",
+              "typing",
+              "uuid",
+              "zoneinfo"
+            ],
+            "integrations": [
+              "netpay"
+            ],
+            "matched_terms": [
+              "netpay",
+              "toast_api",
+              "toast_sync"
+            ],
+            "path": "backend/modules/integrations_runtime/toast_robot/robot.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "b767f75f328411b2d75d6f31ee6bb4821b193c1963feb798683be6f19f5ae6c1",
+            "size_bytes": 51017,
+            "symbols": [
+              "ToastDateBlock",
+              "ToastExecutionCheckpoint",
+              "ToastFreshnessStatus",
+              "ToastQuotaGuard",
+              "ToastRobotConfig",
+              "ToastRobotRunResult",
+              "ToastUniversalRobot",
+              "__init__",
+              "_emit_alert",
+              "_persist_orders_batch",
+              "cancel_run",
+              "consume",
+              "evaluate_data_freshness",
+              "get_checkpoint",
+              "get_status",
+              "import_manual_bundle",
+              "normalize_toast_api_order",
+              "pause_run",
+              "resume_run",
+              "run_sync",
+              "select_channel",
+              "split_toast_date_range",
+              "to_json"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.integrations_runtime",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "bfa50b3b0bc5303896978eb116a5232dfdd08c2d711203777e1283ed701f5f82",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "base64",
+              "channels",
+              "core.rbac.middleware",
+              "dataclasses",
+              "datetime",
+              "fastapi",
+              "file_processor",
+              "persistence",
+              "pydantic",
+              "robot",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "toast_pos",
+              "toast_sync"
+            ],
+            "path": "backend/modules/integrations_runtime/toast_robot/routes.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/import-manual",
+              "/reconciliation",
+              "/status",
+              "/sync/run",
+              "/sync/{sync_run_id}/{action}",
+              "/validate-files"
+            ],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "bfa50b3b0bc5303896978eb116a5232dfdd08c2d711203777e1283ed701f5f82",
+            "size_bytes": 19573,
+            "symbols": [
+              "ToastBase64FilePayload",
+              "ToastJsonImportRequest",
+              "ToastManualRunRequest",
+              "_assert_user_scope",
+              "_scope_key",
+              "control_toast_sync_run",
+              "get_or_create_toast_robot",
+              "get_toast_reconciliation",
+              "import_toast_manual_json",
+              "run_toast_sync_manual",
+              "toast_robot_status",
+              "validate_toast_files_multipart"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "090985805d97b56c46eb2aca7cce03b44b9a45745a87bfc83063174072b0f9f2",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "netpay"
+            ],
+            "matched_terms": [
+              "netpay"
+            ],
+            "path": "frontend/src/components/admin/ResyncPanel.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "090985805d97b56c46eb2aca7cce03b44b9a45745a87bfc83063174072b0f9f2",
+            "size_bytes": 35395,
+            "symbols": [],
+            "tables_referenced": [
+              "Sistema_Sync_Catalogo"
+            ]
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "e9f1fe98e848061eb067692cf0e38fbf565254c7a86c6ad5bca9a1f36fc17e18",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "toast_pos"
+            ],
+            "path": "frontend/src/components/fase2_operativo/ControlOperativoPOSPanel.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "e9f1fe98e848061eb067692cf0e38fbf565254c7a86c6ad5bca9a1f36fc17e18",
+            "size_bytes": 20332,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "e305d39c145a4806f941dee46ee23f2df66dc61ed5cc442f9ea046cff599334b",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "bbva",
+              "netpay"
+            ],
+            "matched_terms": [
+              "netpay"
+            ],
+            "path": "frontend/src/components/finanzas/FinanzasControlIngresos.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "e305d39c145a4806f941dee46ee23f2df66dc61ed5cc442f9ea046cff599334b",
+            "size_bytes": 22803,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "62e91098ee1847e5006f4e67b9cbb7af0bc801caa3e89b2343c743abfd3508fe",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "netpay"
+            ],
+            "matched_terms": [
+              "netpay"
+            ],
+            "path": "frontend/src/config/enterpriseMenuConfig.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "62e91098ee1847e5006f4e67b9cbb7af0bc801caa3e89b2343c743abfd3508fe",
+            "size_bytes": 14425,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "122ea962519550f6c1ac91862ad8ad9fecb5654e0e52a2c3e73ddbe755895ab0",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro",
+              "netpay"
+            ],
+            "matched_terms": [
+              "netpay"
+            ],
+            "path": "frontend/src/pages/Finanzas.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "122ea962519550f6c1ac91862ad8ad9fecb5654e0e52a2c3e73ddbe755895ab0",
+            "size_bytes": 69103,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "7f3585e51e76ded4937b7f9c8eefa3822e4f1fe9003b1c74bb1205074eb71f11",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro",
+              "sap",
+              "softrestaurant",
+              "vtiger"
+            ],
+            "matched_terms": [
+              "toast_pos"
+            ],
+            "path": "frontend/src/pages/Servidores.test.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "7f3585e51e76ded4937b7f9c8eefa3822e4f1fe9003b1c74bb1205074eb71f11",
+            "size_bytes": 82540,
+            "symbols": [],
+            "tables_referenced": [
+              "Servidores_ConexionEstado"
+            ]
+          }
+        ],
+        "head_sha": "de6f89fdd166fff72d034b81d3a61b057342cacb",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 24,
+          "scanned_files": 1978,
+          "skipped_sensitive": 521
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-17T06:03:08Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
