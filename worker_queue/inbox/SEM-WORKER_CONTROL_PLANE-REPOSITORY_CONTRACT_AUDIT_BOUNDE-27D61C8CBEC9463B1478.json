@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 4,
+        "paths": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/tests/test_worker_cava_socios_investigacion_schema_metadata.py",
+          "tools/mirror_sync/worker_cross_domain_handoff.py",
+          "backend/modules/worker_ingress/service.py"
+        ],
+        "search_terms": [
+          "CAVA_SOCIOS_INVESTIGACION_SCHEMA_METADATA",
+          "CavaSocios_AuditoriaCiega",
+          "CavaSocios_InvestigacionVinculos",
+          "cava_investigacion_object_visibility",
+          "HANDOFF_SUCCESSOR_ID_FIELDS_INVALID",
+          "DOMAIN_CRITERION_EVIDENCE_REQUIRED",
+          "semantic_assessment"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-WORKER_CONTROL_PLANE-REPOSITORY_CONTRACT_AUDIT_BOUNDE-27D61C8CBEC9463B1478",
+  "mode": "READ_ONLY",
+  "objective": "Localizar contrato y pruebas del perfil SQL sellado de Cava Socios y soporte del acuse semántico en Worker 14 para HO-CAVASOCIOS-WORKERCONTROLP-90AC530BE964B4F2. Obtener hashes y símbolos de los archivos del propietario, sin ejecutar SQL ni modificar archivos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
