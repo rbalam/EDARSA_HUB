@@ -1,0 +1,67 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/modules/integrations_center/repository.py",
+          "backend/modules/integrations_center/service.py",
+          "backend/core/server_registry.py",
+          "backend/core/health_checker.py",
+          "backend/modules/api_connections/",
+          "backend/modules/integrations_runtime/",
+          "backend/tests/test_integrations_center_gate5b.py",
+          "frontend/src/pages/Servidores.js"
+        ],
+        "search_terms": [
+          "Servidores_ConexionEstado",
+          "Sistema_ServidoresConexionEstado",
+          "Sistema_ConfiguracionOperativa",
+          "UltimaPruebaUTC",
+          "UltimoExitoUTC",
+          "UltimoErrorUTC",
+          "UltimoSyncExitosoUTC",
+          "UltimoSyncUTC",
+          "LatenciaMs",
+          "UltimoCheck",
+          "health_ttl",
+          "health_freshness",
+          "stale_after",
+          "health_max_age",
+          "fecha_ultima_sincronizacion",
+          "health_age",
+          "health_stale",
+          "last_successful_sync",
+          "last_success_at"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-D7F2F0538CD6B12E8D1A7FBC",
+  "mode": "READ_ONLY",
+  "objective": "Cruzar evidencia SQL SEM-REQUEST-E56762D4CF4BE4AC47796DDA con referencias exactas de lectura y escritura del estado y parámetros de vigencia en los módulos que consume Servidores. Diferenciar dos tablas migradas de nombre similar y referencias a columnas UTC. Solo repository_contract_audit actions=[] production_allowed=false, sin cambiar código, sin probar conexiones, sin SQL ni valores sensibles.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
