@@ -1,0 +1,107 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "import { Receipt, Loader2 } from 'lucide-react';\n",
+      "path": "frontend/src/components/comercial/TicketVentaModal.jsx",
+      "replacement": "import { Receipt, Loader2, Printer } from 'lucide-react';\nimport { Button } from '../ui/button';\nimport { toast } from 'sonner';\n\n// Leer solo el comprobante ya autorizado y formateado, sin volver a consultar la venta.\nfunction TicketPdfButton({ ticketRef, folio }) {\n  const [busy, setBusy] = useState(false);\n\n  const imprimir = async () => {\n    const receipt = ticketRef.current;\n    if (busy || !receipt) return;\n    setBusy(true);\n    try {\n      const [{ jsPDF }, { default: autoTable }] = await Promise.all([\n        import('jspdf'), import('jspdf-autotable'),\n      ]);\n      if (ticketRef.current !== receipt) return;\n\n      const section = name => receipt.querySelector(`[data-ticket-pdf=\"${name}\"]`);\n      const cells = row => Array.from(row.children, cell => cell.innerText.trim());\n      const rows = node => Array.from(node.children, cells);\n      const fullRow = (content, styles) => [{ content, colSpan: 2, styles }];\n      const doc = new jsPDF({ format: 'letter' });\n      const margin = { top: 14, right: 18, bottom: 17, left: 18 };\n      const layout = {\n        theme: 'plain', margin, rowPageBreak: 'avoid',\n        styles: { fontSize: 10, cellPadding: 1.3, textColor: 30 },\n      };\n      autoTable(doc, {\n        ...layout,\n        columnStyles: { 0: { cellWidth: 32, fontStyle: 'bold' } },\n        body: [\n          fullRow(cells(section('title')).join('\\n'), {\n            halign: 'center', fontSize: 12, fontStyle: 'bold', cellPadding: 3,\n          }),\n          ...rows(section('details')),\n          ...cells(section('customer')).map(text => fullRow(text, { fontStyle: 'normal' })),\n        ],\n      });\n      autoTable(doc, {\n        ...layout, startY: doc.lastAutoTable.finalY + 4,\n        head: [cells(section('columns')).map((content, index) => ({\n          content, styles: { halign: index >= 2 ? 'right' : 'left' },\n        }))],\n        body: rows(section('items')),\n        headStyles: { fillColor: [40, 40, 45], textColor: 255, fontStyle: 'bold', cellPadding: 2 },\n        alternateRowStyles: { fillColor: [246, 246, 247] },\n        columnStyles: {\n          0: { cellWidth: 19 },\n          2: { cellWidth: 32, halign: 'right' },\n          3: { cellWidth: 50, halign: 'right' },\n        },\n      });\n      autoTable(doc, {\n        ...layout, startY: doc.lastAutoTable.finalY + 4, pageBreak: 'avoid',\n        columnStyles: { 1: { halign: 'right', fontStyle: 'bold' } },\n        body: [\n          ...Array.from(section('totals').children, row => {\n            const values = cells(row);\n            if (!row.classList.contains('font-bold')) return values;\n            const styles = { fillColor: [230, 230, 233], fontStyle: 'bold', fontSize: 11 };\n            return values.map(content => ({ content, styles }));\n          }),\n          ...cells(section('notes')).map(text => fullRow(text, { fontSize: 9 })),\n        ],\n      });\n      const pages = doc.getNumberOfPages();\n      const page = doc.internal.pageSize;\n      doc.setFontSize(9);\n      doc.setTextColor(80);\n      for (let i = 1; i <= pages; i += 1) {\n        doc.setPage(i);\n        doc.text(`Folio ${folio}  ·  ${i} / ${pages}`, page.getWidth() / 2, page.getHeight() - 9, { align: 'center' });\n      }\n      const safeFolio = String(folio).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64);\n      await doc.save(`Ticket-${safeFolio}.pdf`, { returnPromise: true });\n    } catch {\n      toast.error('No se pudo generar el PDF del ticket. Intenta de nuevo.');\n    } finally {\n      setBusy(false);\n    }\n  };\n\n  return (\n    <Button type=\"button\" variant=\"outline\" size=\"sm\" onClick={imprimir}\n      disabled={busy} aria-busy={busy} title=\"Descargar el ticket en PDF para imprimir\">\n      {busy ? <Loader2 className=\"animate-spin\" aria-hidden=\"true\" /> : <Printer aria-hidden=\"true\" />}\n      IMPRIMIR\n    </Button>\n  );\n}\n\n",
+      "source_sha256": "1165adea45a13c9919d7e082d4a19eca23fefe4c80780b8135981398e27facfe",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "  if (!open) return null;\n\n  return (\n    <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && onClose()}>\n      <DialogContent className=\"max-w-xl max-h-[92vh] overflow-auto bg-zinc-100\">\n        <DialogHeader>\n          <DialogTitle className=\"flex items-center gap-2\">\n            <Receipt className=\"h-5 w-5 text-zinc-700\" />\n            Ticket de Venta\n          </DialogTitle>\n        </DialogHeader>\n\n        {loading ? (\n          <div className=\"flex justify-center py-14\">\n            <Loader2 className=\"h-8 w-8 animate-spin text-zinc-400\" />\n          </div>\n        ) : ticket ? (\n          <div className=\"mx-auto w-full max-w-md bg-white border border-zinc-300 shadow-sm px-6 py-7 font-mono text-[13px] text-zinc-900\">\n            <div className=\"text-center\">\n",
+      "path": "frontend/src/components/comercial/TicketVentaModal.jsx",
+      "replacement": "  const ticketRef = React.useRef(null);\n  if (!open) return null;\n\n  return (\n    <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && onClose()}>\n      <DialogContent className=\"max-w-xl max-h-[92vh] overflow-auto bg-zinc-100\">\n        <DialogHeader className=\"flex-row flex-wrap items-center justify-between gap-2 space-y-0 pr-7\">\n          <DialogTitle className=\"flex items-center gap-2\">\n            <Receipt className=\"h-5 w-5 text-zinc-700\" />\n            Ticket de Venta\n          </DialogTitle>\n          {!loading && !error && ticket?.folio != null && String(ticket.folio).trim() !== '' && (\n            <TicketPdfButton ticketRef={ticketRef} folio={ticket.folio} />\n          )}\n        </DialogHeader>\n\n        {loading ? (\n          <div className=\"flex justify-center py-14\">\n            <Loader2 className=\"h-8 w-8 animate-spin text-zinc-400\" />\n          </div>\n        ) : ticket ? (\n          <div ref={ticketRef} className=\"mx-auto w-full max-w-md bg-white border border-zinc-300 shadow-sm px-6 py-7 font-mono text-[13px] text-zinc-900\">\n            <div data-ticket-pdf=\"title\" className=\"text-center\">\n",
+      "source_sha256": "37d7ce47bcc647fac9cfa100618d29dd27b964aa39db7636d2c995cba1f08cd4",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "<div className=\"border-t border-dashed border-zinc-500 mt-4 pt-3 space-y-1\">\n              <div className=\"flex justify-between gap-3\">",
+      "path": "frontend/src/components/comercial/TicketVentaModal.jsx",
+      "replacement": "<div data-ticket-pdf=\"details\" className=\"border-t border-dashed border-zinc-500 mt-4 pt-3 space-y-1\">\n              <div className=\"flex justify-between gap-3\">",
+      "source_sha256": "a9a427c5f059240bfc10e330c58c65354a82a3f0b2fec7d30a35c481b5d91f5f",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "<div className=\"border-t border-dashed border-zinc-500 mt-3 pt-3 space-y-1 break-words\">",
+      "path": "frontend/src/components/comercial/TicketVentaModal.jsx",
+      "replacement": "<div data-ticket-pdf=\"customer\" className=\"border-t border-dashed border-zinc-500 mt-3 pt-3 space-y-1 break-words\">",
+      "source_sha256": "db4f44ed2213f9efb1bee25408ff3dd15e87782bb33fb91ff75db9a5d887963b",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "<div className=\"grid grid-cols-[44px_1fr_76px_88px] gap-2 font-bold pb-2\">",
+      "path": "frontend/src/components/comercial/TicketVentaModal.jsx",
+      "replacement": "<div data-ticket-pdf=\"columns\" className=\"grid grid-cols-[44px_1fr_76px_88px] gap-2 font-bold pb-2\">",
+      "source_sha256": "48031d4050c0358607ef66f570ec85877a0061f730c7fc6b3598548f691da2e9",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "<div className=\"space-y-2\">",
+      "path": "frontend/src/components/comercial/TicketVentaModal.jsx",
+      "replacement": "<div data-ticket-pdf=\"items\" className=\"space-y-2\">",
+      "source_sha256": "339292c8babc0a0d62ab15d3372dfae0e03d47159b966672d2fa03f4235a9209",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "<div className=\"border-t border-dashed border-zinc-500 mt-4 pt-3 space-y-1\">\n              <div className=\"flex justify-between\">",
+      "path": "frontend/src/components/comercial/TicketVentaModal.jsx",
+      "replacement": "<div data-ticket-pdf=\"totals\" className=\"border-t border-dashed border-zinc-500 mt-4 pt-3 space-y-1\">\n              <div className=\"flex justify-between\">",
+      "source_sha256": "8e301821b36938b0716982f751fc8bfdf50cb8eb28f81275a194c51d65f541a2",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "<div className=\"border-t border-dashed border-zinc-500 mt-5 pt-4 text-center text-[11px] text-zinc-500\">",
+      "path": "frontend/src/components/comercial/TicketVentaModal.jsx",
+      "replacement": "<div data-ticket-pdf=\"notes\" className=\"border-t border-dashed border-zinc-500 mt-5 pt-4 text-center text-[11px] text-zinc-500\">",
+      "source_sha256": "dd6fb48ccbdb2136514094b985ab754ac914601662f2e74d0f5916b02d7a40de",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-COMERCIAL-TICKET-IMPRIMIR-PDF-20261216-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_tabeje_comercial_parity_r17.py",
+        "backend/tests/test_comercial_ticket_drilldown_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-AE9E99CA02A464B81082FA16",
+  "mode": "MUTATION",
+  "objective": "Agregar el botón IMPRIMIR al detalle compartido de Ticket de Venta de Tablero Ejecutivo y Comercial. Imprimir únicamente el ticket ya visible y permitir Guardar como PDF, sin recalcular, sin nuevas consultas, sin modificar réplicas ni sincronizadores de ventas abiertas o cerradas. Únicamente Desarrollo.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "carlosruz@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
