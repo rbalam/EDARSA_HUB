@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "include_handoff_triage": true
+      },
+      "type": "autonomous_engineering_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-B3A5E9CA9EE891C560781B26",
+  "mode": "READ_ONLY",
+  "objective": "Realizar autodiagnóstico READ_ONLY del handoff existente HO-CAVASCORPORATI-WORKERCONTROLP-0545EBB83F7442E2 sin crear handoffs duplicados, priorizando asignación de una capacidad ejecutable compatible para habilitar macrolotes CAVAS_CORPORATIVAS M4; incluir triage HEAD_NOT_ALIGNED (local 7cb13264311ccf5fd39d198e372317e0c2db2aa7 frente remoto 0d32983f168286591bc5b93dd49f8d611bdb0177), sin git sync ni mutation automática; devolver bloqueo y reparación gobernada.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
