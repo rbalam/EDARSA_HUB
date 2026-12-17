@@ -1,0 +1,45 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 2,
+        "paths": [
+          "backend/modules/rbac_context_sql/context_service.py",
+          "backend/tests/test_rbac_context_sql_transactional.py"
+        ],
+        "search_terms": [
+          "require_permission_in_transaction",
+          "_sql_bit_is",
+          "same_transaction"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-AUTH_RBAC-REPOSITORY_CONTRACT_AUDIT_BOUNDE-739A742CC29F6AB39F31",
+  "mode": "READ_ONLY",
+  "objective": "Verificar por SHA256 los dos archivos integrados en 9fe1c87863f17eb2639cd4b6994f17a6718e36c8 para reconciliar R3 contra PREP-AUTH_RBAC-D9F495236305 y contrato B5D. Solo lectura sin acciones, sin Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "AUTH_RBAC",
+    "conflict_domains": [
+      "AUTH_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
