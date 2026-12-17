@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 80,
+        "paths": [
+          "frontend/src/",
+          "backend/modules/"
+        ],
+        "search_terms": [
+          "periodos",
+          "TableroEjecutivo",
+          "serviceWorker",
+          "manifest",
+          "useMediaQuery",
+          "timeout",
+          "loading",
+          "dashboard"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-60DA44DCFD122AA6958CC758",
+  "mode": "READ_ONLY",
+  "objective": "Auditar inicialización Tablero Ejecutivo, periodos, unidades, carga, timeout y autenticación; inventariar responsive y PWA existentes en Desarrollo. Sin Producción. Entregar rutas y símbolos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "UX",
+    "conflict_domains": [
+      "UX"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
