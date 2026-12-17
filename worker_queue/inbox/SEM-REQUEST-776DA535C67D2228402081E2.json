@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 8,
+        "paths": [
+          "tools/mirror_sync/worker_result_reader.py",
+          "tools/mirror_sync/worker_result_semantic_extract.py",
+          "tools/mirror_sync/worker_result_detail_read.py"
+        ],
+        "search_terms": [
+          "read_canonical_result",
+          "read_artifact",
+          "refresh_canonical_result_branch",
+          "_read_published_result_fallback"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-776DA535C67D2228402081E2",
+  "mode": "READ_ONLY",
+  "objective": "Reutilizar diagnostico certificado 8F11225BBB56C324DEAD06E6 y fallo confirmado 693BF5C3FAD59212EBB819F0. Auditar solo tres componentes canonicos para identificar contrato exacto de recuperacion branch worker/results, autenticidad y fallback por blob SHA en lectura semantica; detectar causa tecnica y criterios de correccion atomica en Desarrollo. Sin mutacion, sin nuevo servicio y sin tocar Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_RUNTIME_CONVERGENCE",
+    "conflict_domains": [
+      "WORKER_RUNTIME_CONVERGENCE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
