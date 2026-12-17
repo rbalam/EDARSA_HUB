@@ -1,0 +1,228 @@
+{
+  "base_sha": "49b47570c158a1c553a6a5936ca86ff4208633c1",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-17T06:21:41Z",
+  "execution_base_sha": "49b47570c158a1c553a6a5936ca86ff4208633c1",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-SEC_RBAC-REPOSITORY_CONTRACT_AUDIT_BOUNDE-9AA7F3FA24E80884F081",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-17T06:53:39Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "get_sql_connection"
+            ],
+            "file_sha256": "33676d887c68db7e9bb1c44f4d4eb77e7618016f8678303238d7fedbc8e667da",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "__future__",
+              "core.rbac.middleware",
+              "fastapi",
+              "fastapi.routing",
+              "httpx",
+              "inspect",
+              "modules.api_connections",
+              "modules.api_connections.universal_test_routes",
+              "modules.integrations_runtime",
+              "pytest",
+              "typing"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "test_deactivat"
+            ],
+            "path": "backend/tests/test_api_connections_security_sql_first_p0.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "33676d887c68db7e9bb1c44f4d4eb77e7618016f8678303238d7fedbc8e667da",
+            "size_bytes": 14868,
+            "symbols": [
+              "FakeConn",
+              "FakeCursor",
+              "__init__",
+              "_build_app",
+              "_deny",
+              "close",
+              "commit",
+              "cursor",
+              "empty_scope",
+              "execute",
+              "fake_get",
+              "fake_rest_bytes",
+              "fake_write",
+              "fetchone",
+              "rollback",
+              "sql_boom",
+              "test_adhoc_test_endpoint_blocks_ssrf_before_network",
+              "test_adhoc_test_endpoint_reuses_pinned_rest_transport_for_public_https",
+              "test_check_duplicate_isolates_foreign_company_metadata",
+              "test_cyc_api_connection_diagnostics_mask_sensitive_headers",
+              "test_cyc_api_connection_diagnostics_mask_sensitive_query_values",
+              "test_deactivate_assignment_enforces_api_local_guard",
+              "test_mutations_require_api_local_and_parameterized_where_clause",
+              "test_recursive_audit_sanitization_redacts_nested_secrets",
+              "test_repository_uses_parameterized_sql_and_canonical_factories",
+              "test_routes_return_503_not_404_when_sql_fails",
+              "test_sql_errors_propagate_instead_of_false_empty_or_false_404",
+              "test_sync_cache_compatibility_sql_only_preserved",
+              "test_validate_api_id_rejects_malformed_or_control_chars"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "880fb69e53808e58dfa5d6331e2797bc4cf7ef4319839f8379f16775023b3076",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "ast",
+              "core.rbac",
+              "core.security",
+              "core.sql_first",
+              "fastapi",
+              "fastapi.testclient",
+              "json",
+              "modules.catalogos_workflow_compat",
+              "modules.catalogos_workflow_sql",
+              "pathlib",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "usuarios.js"
+            ],
+            "path": "backend/tests/test_catalogos_workflow_privileged_routes_rbac.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "880fb69e53808e58dfa5d6331e2797bc4cf7ef4319839f8379f16775023b3076",
+            "size_bytes": 8604,
+            "symbols": [
+              "Conn",
+              "Cursor",
+              "_DenyConn",
+              "_DenyCursor",
+              "__enter__",
+              "__exit__",
+              "__init__",
+              "_route_functions",
+              "close",
+              "commit",
+              "cursor",
+              "execute",
+              "fetchone",
+              "rollback",
+              "test_catalog_level_contract_is_validated_and_written_to_existing_sql",
+              "test_privileged_route_denies_missing_token_and_missing_sql_grant",
+              "test_self_service_catalog_permissions_remain_authenticated_not_admin_only",
+              "test_self_service_catalog_route_does_not_require_sql_admin",
+              "test_six_privileged_routes_require_explicit_sql_rbac_admin",
+              "test_usuarios_approval_level_ui_uses_numeric_contract_and_error_detail"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "d210622d9aa2572e5535c8af2abe7e7aa2e2d2a9a2d2e8a6004559a6140503f0",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "fastapi",
+              "json",
+              "modules.auth",
+              "os",
+              "pathlib",
+              "pymssql",
+              "pytest",
+              "shutil",
+              "subprocess",
+              "typing",
+              "unittest.mock"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "test_usuarios_scope",
+              "usuarios.js"
+            ],
+            "path": "backend/tests/test_usuarios_scope_ui_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "d210622d9aa2572e5535c8af2abe7e7aa2e2d2a9a2d2e8a6004559a6140503f0",
+            "size_bytes": 22705,
+            "symbols": [
+              "_FakeSQLConnection",
+              "_FakeSQLCursor",
+              "__init__",
+              "_usuarios_js_path",
+              "_usuarios_source",
+              "close",
+              "commit",
+              "cursor",
+              "execute",
+              "fetchone",
+              "rollback",
+              "test_update_user_permissions_blocks_privilege_escalation_keys_400",
+              "test_update_user_permissions_denies_unauthorized_and_hierarchy_and_scope_403",
+              "test_update_user_permissions_empty_sucursales_warehouses_and_sql_rollback",
+              "test_update_user_permissions_rejects_unknown_keys_and_invalid_types_400",
+              "test_update_user_permissions_returns_404_when_user_missing_or_inactive",
+              "test_update_user_permissions_valid_save_commits_servers_sucursales_and_warehouses",
+              "test_usuarios_candidate_jsx_parses_and_rejects_orphan_table_cell",
+              "test_usuarios_js_distinguishes_catalog_states_and_allows_retry",
+              "test_usuarios_js_handles_http_errors_and_traceability_on_save",
+              "test_usuarios_js_integrated_create_reactivate_modal_and_g1_readiness_handling",
+              "test_usuarios_js_removes_dead_proveedores_mount_and_lazy_loads_secondary_tabs",
+              "test_usuarios_js_removes_fail_open_empty_means_all_labels_and_separates_warehouses",
+              "test_usuarios_js_supports_four_independent_views_and_bulk_selection",
+              "test_usuarios_role_permission_tree_batch_and_diff",
+              "test_usuarios_unverified_selected_catalogs_fail_closed_for_missing_unknown_and_idle_states"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "49b47570c158a1c553a6a5936ca86ff4208633c1",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 3,
+          "scanned_files": 908,
+          "skipped_sensitive": 49
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-17T06:21:40Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
