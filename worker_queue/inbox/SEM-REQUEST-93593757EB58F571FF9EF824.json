@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "include_handoff_triage": true
+      },
+      "type": "autonomous_engineering_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-93593757EB58F571FF9EF824",
+  "mode": "READ_ONLY",
+  "objective": "Macrolote CAVA_SOCIOS de coordinacion READ_ONLY: diagnosticar divergencia reciente HEAD local 20f45556efa801c39ae114eb9ffb228ae9d06b59 vs remoto 532d2d18656bc975a6c01a6b58730a3f103b89a4 y handoffs existentes, sin modificar worktrees, sin reparaciones, sin COA, no Produccion. Identificar ruta canonica de alineacion y blockers exactos; no repetir certificados.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_RUNTIME_CONVERGENCE",
+    "conflict_domains": [
+      "WORKER_RUNTIME_CONVERGENCE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
