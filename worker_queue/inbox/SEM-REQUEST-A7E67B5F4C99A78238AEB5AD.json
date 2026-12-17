@@ -1,0 +1,70 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 16,
+        "paths": [
+          "backend/modules/api_connections/routes.py",
+          "backend/modules/api_connections/repository.py",
+          "backend/modules/integrations_runtime/rest_transport.py",
+          "backend/core/rbac/middleware.py",
+          "backend/core/rbac_sql/service.py",
+          "backend/tests/test_api_connections_alta_universal_p0.py",
+          "backend/tests/test_api_connections_security_sql_first_p0.py",
+          "frontend/src/pages/Servidores.js",
+          "frontend/src/pages/servidoresUtils.js",
+          "frontend/src/pages/Servidores.test.jsx"
+        ],
+        "search_terms": [
+          "ssrf",
+          "allowed_ports",
+          "allow_http",
+          "blocked_port",
+          "8017",
+          "http_allowed",
+          "https_only",
+          "validate_url",
+          "validate_endpoint",
+          "allow_private",
+          "api_base_url",
+          "check-duplicate",
+          "replication-policy",
+          "is_verified_sql_superadmin",
+          "is_superadmin",
+          "require_explicit_permission",
+          "servidores_crear",
+          "error.response",
+          "detail",
+          "status_code"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-A7E67B5F4C99A78238AEB5AD",
+  "mode": "READ_ONLY",
+  "objective": "Diferenciar guardas de destino al crear frente a las de prueba, bloqueo de puerto o esquema y controles de empresa SQL. Revisar política canónica y casos sintéticos para alta sin conexión previa, sin sondeos ni salida de red. Incidente propio de Preview. Reutiliza SEM-REQUEST-8C48AA1460B399010CCFFF4B.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
