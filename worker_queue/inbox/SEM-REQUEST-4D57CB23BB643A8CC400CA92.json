@@ -1,0 +1,56 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 12,
+        "paths": [
+          "tools/mirror_sync/worker_result_semantic_extract.py",
+          "backend/tests/test_worker_result_semantic_extract_contract.py",
+          "tools/mirror_sync/worker_result_reader.py",
+          "tools/mirror_sync/worker_result_status.py"
+        ],
+        "search_terms": [
+          "source_result_path",
+          "source_result_reader",
+          "source_result_branch",
+          "source_job_id",
+          "job_id",
+          "result_read_failed",
+          "source_result_reader_bridge_required",
+          "attestation",
+          "frontend_build",
+          "pending_audit_evidence",
+          "result_blob_sha",
+          "worker_queue"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-4D57CB23BB643A8CC400CA92",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-SECRBAC-WORKERCONTROLP-2D07C66B42D517FA SEC_RBAC->WORKER_CONTROL_PLANE] P0 evidencia de integración, sin repetir corrección. El resultado de WK14-P0-USUARIOS-JSX-FIX-R2-20261216 está INTEGRATED ce64a3e75503, pero SEM-SEC_RBAC-WORKER_RESULT_SEMANTIC_EXTRACT-3C12A43F2E62F54D6362 devolvió RESULT_READ_FAILED / SOURCE_RESULT_READER_BRIDGE_REQUIRED sin SHA del artefacto. El detalle SEM-SEC_RBAC-WORKER_RESULT_DETAIL_READ-D6EA768E0B82C03AC359 solo muestra PASS y PENDING_AUDIT_EVIDENCE. Recuperar el contrato vigente del lector y pruebas para ID de trabajo explícito WK14 frente a los dos ejemplos SEM verificados en R5-R2. Reutilizar f3cf07a63b27 y HO-ARQCOMMITS-WORKERCONTROLP-EC48FE72D8D1AD06. Diferenciar publicación pendiente de resultado, ruta o ID y disponibilidad del lector. No deducir fallo de compilación de un fallo de lectura. Preservar historial y atestación, no reenviar la mutación ni actuar sobre credenciales, Git, SQL o Producción. Solo inspección acotada.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
