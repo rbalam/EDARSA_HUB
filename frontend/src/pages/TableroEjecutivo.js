@@ -5,6 +5,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 // AUDITORIA-TABLEROS-KPIS-FILTROS-01: Migrado de axios directo a api centralizado
 import api from '../lib/api';
 import KpiDrilldownDialog from '../components/comercial/KpiDrilldownDialog';
+import PresupuestoVentasPanel from '../components/comercial/PresupuestoVentasPanel';
 import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/card';
 import { Button } from '../components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
@@ -1904,6 +1905,14 @@ responseData.unidades.sort(
           </CardContent>
         </Card>
       )}
+
+      {/* Presupuestos de Ventas vs Reales (Macrolote A — Finanzas + Calendario Operativo) */}
+      <div className="my-4">
+        <PresupuestoVentasPanel
+          fechaInicio={data?.periodo?.fecha_inicio || null}
+          fechaFin={data?.periodo?.fecha_fin || null}
+        />
+      </div>
 
       {/* Grid de Unidades - Clickeables */}
       {data?.unidades && data.unidades.length > 0 && (

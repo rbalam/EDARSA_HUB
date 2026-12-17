@@ -15,6 +15,7 @@ import { PeriodoSelector } from '../components/PeriodoSelector';
 import { ExportButtons } from '../components/ExportButtons';
 import { TicketDrilldownModal } from '../components/TicketDrilldownModal';
 import { SyncControlPanel } from '../components/SyncControlPanel';
+import PresupuestoVentasPanel from '@/components/comercial/PresupuestoVentasPanel';
 
 const fmtTrend = (t) => (t === null || t === undefined) ? null : `${t >= 0 ? '+' : ''}${Number(t).toFixed(1)}%`;
 
@@ -313,6 +314,15 @@ export default function DashboardIA({ unidadSeleccionada, onNavigate, periodo = 
           )}
         </div>
       </div>
+
+      {/* Presupuestos de Ventas vs Reales (Macrolote A) */}
+      <PresupuestoVentasPanel
+        dark
+        compact
+        unidadNegocioPk={unidadSeleccionada}
+        fechaInicio={data.fechaInicio || (esCustom ? rangoInicio : null)}
+        fechaFin={data.fechaFin || (esCustom ? rangoFin : null)}
+      />
 
       <TicketDrilldownModal open={drill} onClose={() => setDrill(false)}
         unidad={unidadSeleccionada} periodo={periodoActivo}
