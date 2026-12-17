@@ -847,3 +847,14 @@ async def worker_operator_overview(
         overview["pending_authorizations"] = filtered_auths
         overview["pending_authorizations_count"] = len(filtered_auths)
     return overview
+
+
+@router.get("/preview-frontend-recovery")
+async def worker_preview_frontend_recovery_status(
+    current_user: dict = Depends(require_worker_console_access),
+):
+    """Estado READ_ONLY de salud /login y recuperacion controlada del frontend Preview (sin mover Git ni tocar Produccion)."""
+    del current_user
+    from tools.mirror_sync.preview_frontend_recovery import get_preview_frontend_recovery_status
+
+    return get_preview_frontend_recovery_status(state_root=C.QUEUE_ROOT)
