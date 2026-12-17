@@ -151,18 +151,25 @@ export default function IAAsistente() {
             sesiones.map((s) => (
               <div
                 key={s.sesion_id}
-                data-testid={`ia-sesion-${s.sesion_id}`}
-                onClick={() => abrirSesion(s.sesion_id)}
-                className={`group flex cursor-pointer items-center justify-between rounded-lg px-3 py-2.5 text-sm transition-colors ${
+                className={`group flex items-center justify-between rounded-lg text-sm transition-colors ${
                   sesionActiva === s.sesion_id ? 'bg-slate-100 text-slate-900' : 'text-slate-600 hover:bg-slate-50'
                 }`}
               >
-                <span className="truncate pr-2">{s.titulo}</span>
                 <button
+                  type="button"
+                  data-testid={`ia-sesion-${s.sesion_id}`}
+                  aria-current={sesionActiva === s.sesion_id ? 'true' : undefined}
+                  onClick={() => abrirSesion(s.sesion_id)}
+                  className="min-w-0 flex-1 rounded-l-lg px-3 py-2.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600"
+                >
+                  <span className="block truncate">{s.titulo}</span>
+                </button>
+                <button
+                  type="button"
                   data-testid={`ia-eliminar-sesion-${s.sesion_id}`}
                   aria-label={`Eliminar conversación ${s.titulo || ''}`}
                   onClick={(e) => borrarSesion(e, s.sesion_id)}
-                  className="opacity-0 group-hover:opacity-100 focus:opacity-100 group-focus-within:opacity-100 text-slate-400 hover:text-red-500 transition-opacity"
+                  className="rounded-r-lg px-3 py-2.5 opacity-0 group-hover:opacity-100 focus:opacity-100 group-focus-within:opacity-100 text-slate-400 hover:text-red-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600 transition-opacity"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
