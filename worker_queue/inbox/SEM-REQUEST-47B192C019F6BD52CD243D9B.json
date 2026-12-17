@@ -1,0 +1,40 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "source_result": {
+          "branch": "worker/results",
+          "job_id": "SEM-WORKER_REPAIR_KNOWLEDGE_LOOP-WORKER_MAINTENANCE_HISTORY_READO-9B060245F97CF286B528",
+          "path": "worker_queue/results/SEM-WORKER_REPAIR_KNOWLEDGE_LOOP-WORKER_MAINTENANCE_HISTORY_READO-9B060245F97CF286B528.json"
+        }
+      },
+      "type": "worker_result_semantic_extract"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-47B192C019F6BD52CD243D9B",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-WORKERREPAIRKN-WORKERCONTROLP-1BECCDA0EAB1640D WORKER_REPAIR_KNOWLEDGE_LOOP->WORKER_CONTROL_PLANE] Reconciliar internamente en un macrolote READ_ONLY los 12 incidentes REPAIR_REQUIRED del pending_sample del resultado fuente. Usar índice canónico, Repair Planner, Execution Bridge y Capability Registry. Devolver por huella la causa verificable, estado de origen, reparación y sucesor certificado o brecha exacta. Separar 11 sin firma y el caso SIG:e4119050bf8dba1b46f4 con reutilización histórica sin certificar. Si falta capacidad, identificar contrato mínimo para consulta por lote. No repetir auditorías, no publicar reparaciones, no revelar IDs internos, sin cambios ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
