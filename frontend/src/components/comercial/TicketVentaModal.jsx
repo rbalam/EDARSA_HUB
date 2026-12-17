@@ -1,7 +1,98 @@
 import React, { useEffect, useState } from 'react';
 import api from '../../lib/api';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../ui/dialog';
-import { Receipt, Loader2 } from 'lucide-react';
+import { Receipt, Loader2, Printer } from 'lucide-react';
+import { Button } from '../ui/button';
+import { toast } from 'sonner';
+
+// Leer solo el comprobante ya autorizado y formateado, sin volver a consultar la venta.
+function TicketPdfButton({ ticketRef, folio }) {
+  const [busy, setBusy] = useState(false);
+
+  const imprimir = async () => {
+    const receipt = ticketRef.current;
+    if (busy || !receipt) return;
+    setBusy(true);
+    try {
+      const [{ jsPDF }, { default: autoTable }] = await Promise.all([
+        import('jspdf'), import('jspdf-autotable'),
+      ]);
+      if (ticketRef.current !== receipt) return;
+
+      const section = name => receipt.querySelector(`[data-ticket-pdf="${name}"]`);
+      const cells = row => Array.from(row.children, cell => cell.innerText.trim());
+      const rows = node => Array.from(node.children, cells);
+      const fullRow = (content, styles) => [{ content, colSpan: 2, styles }];
+      const doc = new jsPDF({ format: 'letter' });
+      const margin = { top: 14, right: 18, bottom: 17, left: 18 };
+      const layout = {
+        theme: 'plain', margin, rowPageBreak: 'avoid',
+        styles: { fontSize: 10, cellPadding: 1.3, textColor: 30 },
+      };
+      autoTable(doc, {
+        ...layout,
+        columnStyles: { 0: { cellWidth: 32, fontStyle: 'bold' } },
+        body: [
+          fullRow(cells(section('title')).join('\n'), {
+            halign: 'center', fontSize: 12, fontStyle: 'bold', cellPadding: 3,
+          }),
+          ...rows(section('details')),
+          ...cells(section('customer')).map(text => fullRow(text, { fontStyle: 'normal' })),
+        ],
+      });
+      autoTable(doc, {
+        ...layout, startY: doc.lastAutoTable.finalY + 4,
+        head: [cells(section('columns')).map((content, index) => ({
+          content, styles: { halign: index >= 2 ? 'right' : 'left' },
+        }))],
+        body: rows(section('items')),
+        headStyles: { fillColor: [40, 40, 45], textColor: 255, fontStyle: 'bold', cellPadding: 2 },
+        alternateRowStyles: { fillColor: [246, 246, 247] },
+        columnStyles: {
+          0: { cellWidth: 19 },
+          2: { cellWidth: 32, halign: 'right' },
+          3: { cellWidth: 50, halign: 'right' },
+        },
+      });
+      autoTable(doc, {
+        ...layout, startY: doc.lastAutoTable.finalY + 4, pageBreak: 'avoid',
+        columnStyles: { 1: { halign: 'right', fontStyle: 'bold' } },
+        body: [
+          ...Array.from(section('totals').children, row => {
+            const values = cells(row);
+            if (!row.classList.contains('font-bold')) return values;
+            const styles = { fillColor: [230, 230, 233], fontStyle: 'bold', fontSize: 11 };
+            return values.map(content => ({ content, styles }));
+          }),
+          ...cells(section('notes')).map(text => fullRow(text, { fontSize: 9 })),
+        ],
+      });
+      const pages = doc.getNumberOfPages();
+      const page = doc.internal.pageSize;
+      doc.setFontSize(9);
+      doc.setTextColor(80);
+      for (let i = 1; i <= pages; i += 1) {
+        doc.setPage(i);
+        doc.text(`Folio ${folio}  ·  ${i} / ${pages}`, page.getWidth() / 2, page.getHeight() - 9, { align: 'center' });
+      }
+      const safeFolio = String(folio).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64);
+      await doc.save(`Ticket-${safeFolio}.pdf`, { returnPromise: true });
+    } catch {
+      toast.error('No se pudo generar el PDF del ticket. Intenta de nuevo.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Button type="button" variant="outline" size="sm" onClick={imprimir}
+      disabled={busy} aria-busy={busy} title="Descargar el ticket en PDF para imprimir">
+      {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Printer aria-hidden="true" />}
+      IMPRIMIR
+    </Button>
+  );
+}
+
 const money = value => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value || 0));
 
 export default function TicketVentaModal({
@@ -114,16 +205,20 @@ export default function TicketVentaModal({
     ticketPk, serverId, sucursal, seleccion,
   ]);
 
+  const ticketRef = React.useRef(null);
   if (!open) return null;
 
   return (
     <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
       <DialogContent className="max-w-xl max-h-[92vh] overflow-auto bg-zinc-100">
-        <DialogHeader>
+        <DialogHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 pr-7">
           <DialogTitle className="flex items-center gap-2">
             <Receipt className="h-5 w-5 text-zinc-700" />
             Ticket de Venta
           </DialogTitle>
+          {!loading && !error && ticket?.folio != null && String(ticket.folio).trim() !== '' && (
+            <TicketPdfButton ticketRef={ticketRef} folio={ticket.folio} />
+          )}
         </DialogHeader>
 
         {loading ? (
@@ -131,8 +226,8 @@ export default function TicketVentaModal({
             <Loader2 className="h-8 w-8 animate-spin text-zinc-400" />
           </div>
         ) : ticket ? (
-          <div className="mx-auto w-full max-w-md bg-white border border-zinc-300 shadow-sm px-6 py-7 font-mono text-[13px] text-zinc-900">
-            <div className="text-center">
+          <div ref={ticketRef} className="mx-auto w-full max-w-md bg-white border border-zinc-300 shadow-sm px-6 py-7 font-mono text-[13px] text-zinc-900">
+            <div data-ticket-pdf="title" className="text-center">
               <p className="text-lg font-bold tracking-wide">{ticket.unidad}</p>
               <p className="font-semibold mt-1">TICKET DE SERVICIO</p>
               <p className="text-xs mt-1">
@@ -140,7 +235,7 @@ export default function TicketVentaModal({
               </p>
             </div>
 
-            <div className="border-t border-dashed border-zinc-500 mt-4 pt-3 space-y-1">
+            <div data-ticket-pdf="details" className="border-t border-dashed border-zinc-500 mt-4 pt-3 space-y-1">
               <div className="flex justify-between gap-3">
                 <span>FOLIO:</span>
                 <span className="font-bold">{ticket.folio}</span>
@@ -169,20 +264,20 @@ export default function TicketVentaModal({
               )}
             </div>
 
-            <div className="border-t border-dashed border-zinc-500 mt-3 pt-3 space-y-1 break-words">
+            <div data-ticket-pdf="customer" className="border-t border-dashed border-zinc-500 mt-3 pt-3 space-y-1 break-words">
               {ticket.cliente_nombre && <p><strong>CLIENTE:</strong> {ticket.cliente_nombre}</p>}
               {ticket.cliente_rfc && <p><strong>RFC:</strong> {ticket.cliente_rfc}</p>}
               {ticket.cliente_direccion && <p><strong>DIRECCIÓN:</strong> {ticket.cliente_direccion}</p>}
             </div>
             <div className="border-t border-dashed border-zinc-500 mt-3 pt-3">
-              <div className="grid grid-cols-[44px_1fr_76px_88px] gap-2 font-bold pb-2">
+              <div data-ticket-pdf="columns" className="grid grid-cols-[44px_1fr_76px_88px] gap-2 font-bold pb-2">
                 <span>CANT</span>
                 <span>DESCRIPCIÓN</span>
                 <span className="text-right">P.UNIT.</span>
                 <span className="text-right">IMPORTE</span>
               </div>
 
-              <div className="space-y-2">
+              <div data-ticket-pdf="items" className="space-y-2">
                 {(ticket.items || []).map((item, idx) => (
                   <div key={item.partida_origen_id || idx} className="grid grid-cols-[44px_1fr_76px_88px] gap-2 items-start">
                     <span>
@@ -221,7 +316,7 @@ export default function TicketVentaModal({
               </div>
             </div>
 
-            <div className="border-t border-dashed border-zinc-500 mt-4 pt-3 space-y-1">
+            <div data-ticket-pdf="totals" className="border-t border-dashed border-zinc-500 mt-4 pt-3 space-y-1">
               <div className="flex justify-between">
                 <span>SUBTOTAL</span>
                 <span>{money(ticket.subtotal)}</span>
@@ -264,7 +359,7 @@ export default function TicketVentaModal({
               )}
             </div>
 
-            <div className="border-t border-dashed border-zinc-500 mt-5 pt-4 text-center text-[11px] text-zinc-500">
+            <div data-ticket-pdf="notes" className="border-t border-dashed border-zinc-500 mt-5 pt-4 text-center text-[11px] text-zinc-500">
               {ticket.ticket_comentario_descuento && <p className="text-left whitespace-pre-wrap break-words mb-2">COMENTARIO DESCUENTO: {ticket.ticket_comentario_descuento}</p>}
               {ticket.ticket_comentario && <p className="text-left whitespace-pre-wrap break-words mb-2">COMENTARIO DEL TICKET: {ticket.ticket_comentario}</p>}
               <p>EDARSA HUB · CONSULTA DE VENTA</p>
