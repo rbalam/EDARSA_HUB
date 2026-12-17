@@ -5,6 +5,130 @@ import { Receipt, Loader2, Printer } from 'lucide-react';
 import { Button } from '../ui/button';
 import { toast } from 'sonner';
 
+// Medidas en puntos. La tira conserva las proporciones del comprobante en pantalla.
+function ticketPdf(jsPDF, receipt, folio) {
+  const width = 304;
+  const left = 16;
+  const right = width - left;
+  const usable = right - left;
+  const bottom = 816;
+  const lineHeight = 10.5;
+  const doc = new jsPDF({ unit: 'pt', format: [width, 842], compress: true });
+  const section = name => receipt.querySelector(`[data-ticket-pdf="${name}"]`);
+  const cells = row => Array.from(row.children, el => el.innerText.trim());
+  const font = (size, bold) => doc.setFont('courier', bold ? 'bold' : 'normal').setFontSize(size);
+  const cell = (text, x, max, align = 'left', bold = false, size = 8.15, prefix = '') => ({
+    x, align, bold, size, prefix, lines: font(size, bold).splitTextToSize(text, max),
+  });
+  const centered = (text, size, bold) => cell(text, width / 2, usable, 'center', bold, size);
+  // Mantener cada cifra en una línea, incluso si lleva separadores de miles.
+  const numeric = (text, x, max, align, bold) => {
+    const longest = Math.max(...text.split(/\s+/).map(token => font(8.15, bold).getTextWidth(token)));
+    const size = longest > max ? Math.max(6, 8.1 * max / longest) : 8.15;
+    return cell(text, x, max, align, bold, size);
+  };
+  const grid = ([qty, description, price, amount], bold = false) => [
+    numeric(qty, left, 32, 'left', bold),
+    cell(description, 51.5, 115, 'left', bold),
+    numeric(price, 222.5, 51, 'right', bold),
+    numeric(amount, right, 62, 'right', bold),
+  ];
+  const header = grid(cells(section('columns')), true);
+
+  // Medir antes de dibujar para recortar el papel al largo de cada página.
+  const pages = [[]];
+  let y = 0;
+  const newPage = () => {
+    if (pages[pages.length - 1].length) pages.push([]);
+    y = 8;
+  };
+  const lineCount = parts => Math.max(1, ...parts.map(part => part.lines.length));
+  const row = (parts, gap, rule = null, item = false) => {
+    const count = lineCount(parts);
+    if (y + gap + (count - 1) * lineHeight > bottom && !(item && pages[pages.length - 1].length === 1)) {
+      newPage();
+      if (item) row(header, 18);
+    }
+    y += gap;
+    for (let i = 0; i < count; i += 1) {
+      if (i) y += lineHeight;
+      if (y > bottom) {
+        newPage();
+        if (item) row(header, 18);
+        y += 18;
+      }
+      pages[pages.length - 1].push({ y, parts, i, rule: i === 0 ? rule : null });
+    }
+  };
+  const [unit, title, status] = cells(section('title'));
+  row([centered(unit, 11.7, true)], 33);
+  row([centered(title, 8.4, true)], 17);
+  row([centered(status, 7.5, false)], 14.5);
+
+  Array.from(section('details').children).forEach((el, i) => {
+    const [label, value] = cells(el);
+    row([cell(label, left, 64), cell(value, right, usable - 69, 'right', el.children[1].classList.contains('font-bold'))],
+      i ? 16 : 32, i ? null : 'dashed');
+  });
+  Array.from(section('customer').children).forEach((el, i) => {
+    const label = el.children[0]?.innerText || '';
+    row([cell(el.innerText.trim(), left, usable, 'left', false, 8.15, label)], i ? 16 : 31, i ? null : 'dashed');
+  });
+
+  const items = Array.from(section('items').children, el => grid(cells(el)));
+  const firstHeight = items.length ? 17.5 + (lineCount(items[0]) - 1) * lineHeight : 0;
+  if (y + 31 + firstHeight > bottom) newPage();
+  row(header, 31, 'dashed');
+  items.forEach((parts, i) => row(parts, i ? 18.35 : 17.5, null, true));
+
+  const totals = Array.from(section('totals').children);
+  if (y + 32 + totals.length * 17 > bottom) newPage();
+  totals.forEach((el, i) => {
+    const [label, value] = cells(el);
+    const bold = el.classList.contains('font-bold');
+    const size = bold ? 10 : 8.4;
+    row([cell(label, left, 149, 'left', bold, size), cell(value, right, 117, 'right', bold, size)],
+      i === 0 ? 32 : bold ? 23 : 16, i === 0 ? 'dashed' : bold ? 'solid' : null);
+  });
+  const notes = cells(section('notes'));
+  notes.forEach((text, i) => {
+    const note = i === notes.length - 1 ? centered(text, 7.2, false) : cell(text, left, usable);
+    row([note], i ? 18 : 32, i ? null : 'dashed');
+  });
+
+  const ink = { renderingMode: 'fillThenStroke' };
+  pages.forEach((lines, pageIndex) => {
+    const height = Math.max(width, Math.ceil(lines[lines.length - 1].y + 26));
+    doc.addPage([width, height], 'portrait');
+    doc.setTextColor(24, 24, 27);
+    lines.forEach(({ parts, y: base, i, rule }) => {
+      if (rule) {
+        const at = base - (rule === 'solid' ? 15 : 17.5);
+        doc.setDrawColor(95).setLineWidth(0.55).setLineDashPattern(rule === 'solid' ? [] : [2, 2], 0);
+        doc.line(left, at, right, at);
+      }
+      doc.setDrawColor(24, 24, 27).setLineWidth(0.16).setLineDashPattern([], 0);
+      parts.forEach(({ lines: values, x, align, size, bold, prefix }) => {
+        const value = values[i];
+        if (!value) return;
+        if (i === 0 && prefix && value.startsWith(prefix)) {
+          font(size, true).text(prefix, x, base, ink);
+          font(size, false).text(value.slice(prefix.length), x + doc.getTextWidth(prefix), base, ink);
+        } else {
+          font(size, bold).text(value, x, base, { ...ink, align });
+        }
+      });
+    });
+    if (pages.length > 1) {
+      const number = `${pageIndex + 1} / ${pages.length}`;
+      const footer = `Folio ${folio}  ·  ${number}`;
+      font(7, false).text(doc.getTextWidth(footer) <= usable ? footer : number, width / 2, height - 8, { align: 'center' });
+    }
+  });
+  doc.deletePage(1); // Hoja vacía utilizada solo para medir la fuente.
+  return doc;
+}
+
 // Leer solo el comprobante ya autorizado y formateado, sin volver a consultar la venta.
 function TicketPdfButton({ ticketRef, folio }) {
   const [busy, setBusy] = useState(false);
@@ -14,67 +138,9 @@ function TicketPdfButton({ ticketRef, folio }) {
     if (busy || !receipt) return;
     setBusy(true);
     try {
-      const [{ jsPDF }, { default: autoTable }] = await Promise.all([
-        import('jspdf'), import('jspdf-autotable'),
-      ]);
+      const { jsPDF } = await import('jspdf');
       if (ticketRef.current !== receipt) return;
-
-      const section = name => receipt.querySelector(`[data-ticket-pdf="${name}"]`);
-      const cells = row => Array.from(row.children, cell => cell.innerText.trim());
-      const rows = node => Array.from(node.children, cells);
-      const fullRow = (content, styles) => [{ content, colSpan: 2, styles }];
-      const doc = new jsPDF({ format: 'letter' });
-      const margin = { top: 14, right: 18, bottom: 17, left: 18 };
-      const layout = {
-        theme: 'plain', margin, rowPageBreak: 'avoid',
-        styles: { fontSize: 10, cellPadding: 1.3, textColor: 30 },
-      };
-      autoTable(doc, {
-        ...layout,
-        columnStyles: { 0: { cellWidth: 32, fontStyle: 'bold' } },
-        body: [
-          fullRow(cells(section('title')).join('\n'), {
-            halign: 'center', fontSize: 12, fontStyle: 'bold', cellPadding: 3,
-          }),
-          ...rows(section('details')),
-          ...cells(section('customer')).map(text => fullRow(text, { fontStyle: 'normal' })),
-        ],
-      });
-      autoTable(doc, {
-        ...layout, startY: doc.lastAutoTable.finalY + 4,
-        head: [cells(section('columns')).map((content, index) => ({
-          content, styles: { halign: index >= 2 ? 'right' : 'left' },
-        }))],
-        body: rows(section('items')),
-        headStyles: { fillColor: [40, 40, 45], textColor: 255, fontStyle: 'bold', cellPadding: 2 },
-        alternateRowStyles: { fillColor: [246, 246, 247] },
-        columnStyles: {
-          0: { cellWidth: 19 },
-          2: { cellWidth: 32, halign: 'right' },
-          3: { cellWidth: 50, halign: 'right' },
-        },
-      });
-      autoTable(doc, {
-        ...layout, startY: doc.lastAutoTable.finalY + 4, pageBreak: 'avoid',
-        columnStyles: { 1: { halign: 'right', fontStyle: 'bold' } },
-        body: [
-          ...Array.from(section('totals').children, row => {
-            const values = cells(row);
-            if (!row.classList.contains('font-bold')) return values;
-            const styles = { fillColor: [230, 230, 233], fontStyle: 'bold', fontSize: 11 };
-            return values.map(content => ({ content, styles }));
-          }),
-          ...cells(section('notes')).map(text => fullRow(text, { fontSize: 9 })),
-        ],
-      });
-      const pages = doc.getNumberOfPages();
-      const page = doc.internal.pageSize;
-      doc.setFontSize(9);
-      doc.setTextColor(80);
-      for (let i = 1; i <= pages; i += 1) {
-        doc.setPage(i);
-        doc.text(`Folio ${folio}  ·  ${i} / ${pages}`, page.getWidth() / 2, page.getHeight() - 9, { align: 'center' });
-      }
+      const doc = ticketPdf(jsPDF, receipt, folio);
       const safeFolio = String(folio).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64);
       await doc.save(`Ticket-${safeFolio}.pdf`, { returnPromise: true });
     } catch {
