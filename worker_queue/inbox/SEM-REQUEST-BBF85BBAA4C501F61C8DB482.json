@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "backend/tests/test_p2_rbac_sql_y_tablero_fallback.py",
+          "backend/modules/finanzas",
+          "backend/modules/direccion",
+          "backend/core/"
+        ],
+        "search_terms": [
+          "SQL_NO_DISPONIBLE",
+          "fallback",
+          "tablero",
+          "SQL"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-BBF85BBAA4C501F61C8DB482",
+  "mode": "READ_ONLY",
+  "objective": "Auditoría acotada y de solo lectura del contrato fallback del tablero y la prueba fallida de finanzas RBAC: distinguir test obsoleto de regresión fail-closed SQL, reutilizando el fallo 33/34 sin repetir pytest, no proponer hardcode de SQL_NO_DISPONIBLE.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_MARGENES_RBAC",
+    "conflict_domains": [
+      "FIN_MARGENES_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
