@@ -1,0 +1,67 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 15,
+        "paths": [
+          "frontend/src/pages/Usuarios.js",
+          "frontend/src/pages/Servidores.js",
+          "frontend/src/pages/servidoresUtils.js",
+          "frontend/src/pages/Servidores.test.jsx",
+          "backend/tests/test_integrations_center_gate5b.py",
+          "tools/mirror_sync/hermetic_pytest_plugin.py",
+          "backend/tests/test_servidores_universal_m4_e2e_security_hermetic.py"
+        ],
+        "search_terms": [
+          "rbac-permission-tree",
+          "roleFormData.permisos",
+          "test_",
+          "HERMETIC_READONLY",
+          "_deny_sql",
+          "_block_outbound_network",
+          "health",
+          "last_check",
+          "last_successful_sync",
+          "last_sync",
+          "sync_status",
+          "is_syncing",
+          "latency",
+          "stale",
+          "sin_comprobar",
+          "desactualizado",
+          "sincronizando",
+          "estado_conexion",
+          "server_id",
+          "connection_id"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-15E8258EE767D5FF51906D1D",
+  "mode": "READ_ONLY",
+  "objective": "Primera validación tras convergencia 890dfd2c. Verificar SHA de Gate5B, aislamiento y Usuarios.js vs reparación acreditada; comprobar si retornó archivo M4 y localizar puntos UI de salud y sincronización para diagnóstico dual. Reutilizar M6 sin repetir perfil SQL. repository_contract_audit actions=[] production_allowed=false, sin cambios ni LIVE.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
