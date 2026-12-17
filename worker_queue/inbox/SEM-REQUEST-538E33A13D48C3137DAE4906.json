@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 16,
+        "paths": [
+          "tools/mirror_sync/universal_job_dispatcher.py",
+          "tools/mirror_sync/gate_chain_publisher.py",
+          "backend/tests/test_worker_git_concurrency_wk14.py"
+        ],
+        "search_terms": [
+          "reservation",
+          "sha256",
+          "concurrency",
+          "writer_lock",
+          "fail_closed",
+          "enforcement"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-538E33A13D48C3137DAE4906",
+  "mode": "READ_ONLY",
+  "objective": "Macrolote G5 READ_ONLY: extraer evidencia nueva concreta para los tres criterios no cumplidos del handoff HO-ARQCOMMITS-WORKERCONTROLP-03CD7F30A69D5A8D, sin auditoria global. Revisar SOLO dispatcher, publisher y suite WK14 ya integrada: símbolos que implementan enforcement de reservas activas, fail closed SHA256 y concurrencia; separar presencia de código de pruebas operativas no ejecutadas. Usar repo actual, sin mutacion, sin Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "ARQ_COMMITS",
+    "conflict_domains": [
+      "ARQ_COMMITS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
