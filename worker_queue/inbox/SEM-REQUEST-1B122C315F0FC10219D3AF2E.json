@@ -1,0 +1,60 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "frontend/src/components/finanzas/FinanzasCuentasPorPagar.jsx",
+          "frontend/src/components/finanzas/FinanzasTesoreriaCxP.jsx",
+          "frontend/src/components/finanzas/FinanzasDecisionPago.jsx",
+          "backend/modules/finanzas/cuentas_por_pagar.py"
+        ],
+        "search_terms": [
+          "liquidez",
+          "proyeccion",
+          "prioridad",
+          "vencimiento",
+          "presupuesto",
+          "flujo",
+          "segregacion",
+          "conciliacion",
+          "cierre",
+          "banco",
+          "clabe",
+          "autorizador",
+          "doble",
+          "maker",
+          "checker",
+          "tesoreria"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-1B122C315F0FC10219D3AF2E",
+  "mode": "READ_ONLY",
+  "objective": "Macrolote C y D. Identificar contratos existentes de liquidez, priorización, presupuesto, segregación bancaria, conciliación y cierres para preparar los paquetes sin repetir expediente 360. Solo repository_contract_audit, actions=[], production_allowed=false. Sin acceso SQL ni escrituras.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FINANZAS_CXP",
+    "conflict_domains": [
+      "FINANZAS_CXP"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
