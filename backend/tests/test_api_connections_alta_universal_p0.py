@@ -481,3 +481,63 @@ async def test_catalogos_sistemas_p0_rbac_parametrized_and_no_homologation(monke
         assert r_sol.json()["codigo"] == "SOFTRESTAURANT"
         assert r_sol.json()["estado"] == "PENDIENTE"
         assert (await client.post("/catalogos/sistemas", json={"datos": {"Descripcion": "Otro POS"}})).status_code == 403
+
+
+async def test_cyc_preview_create_http_metadata_without_network(monkeypatch):
+    """Exercise the real ASGI create handler using the existing isolated fixture."""
+    import inspect
+    import json
+    import socket
+    from urllib.parse import urlsplit
+    import httpx
+    import pytest
+
+    def offline(*args, **kwargs):
+        pytest.fail("API metadata registration attempted network access")
+
+    monkeypatch.setattr(socket, "getaddrinfo", offline)
+    monkeypatch.setattr(socket.socket, "connect", offline)
+    monkeypatch.setattr(socket.socket, "connect_ex", offline)
+    original = httpx.ASGITransport.handle_async_request
+    checked = []
+
+    async def observe(transport, request):
+        if checked or request.method != "POST":
+            return await original(transport, request)
+        path = request.url.path.rstrip("/")
+        if not any(getattr(getattr(route, "endpoint", None), "__name__", "") == "create_api"
+                   and route.path.rstrip("/") == path
+                   for route in getattr(transport.app, "routes", ())):
+            return await original(transport, request)
+        raw = await request.aread()
+        payload = json.loads(raw)
+        url_keys = [key for key, value in payload.items()
+                    if isinstance(value, str) and "url" in key.lower()
+                    and value.startswith(("https://", "http://"))]
+        if not url_keys:
+            return await original(transport, request)
+        key = url_keys[0]
+        target = urlsplit(payload[key])
+        if not target.hostname or target.username or target.password:
+            return await original(transport, request)
+        host = target.hostname
+        if ":" in host:
+            host = "[" + host + "]"
+        modified = target._replace(scheme="http", netloc=host + ":8017").geturl()
+        if modified == payload[key]:
+            return await original(transport, request)
+        payload[key] = modified
+        headers = request.headers.copy()
+        headers.pop("content-length", None)
+        other = httpx.Request("POST", request.url, headers=headers, json=payload)
+        result = await original(transport, other)
+        checked.append(result.status_code)
+        assert 200 <= result.status_code < 300, ("create_api synthetic HTTP status", result.status_code)
+        return result
+
+    monkeypatch.setattr(httpx.ASGITransport, "handle_async_request", observe)
+    case = test_api_connections_create_mpro_softrestaurant_softenterprise_and_errors
+    run = case(monkeypatch=monkeypatch)
+    if inspect.isawaitable(run):
+        await run
+    assert checked, "No synthetic POST with an eligible URL reached create_api"
