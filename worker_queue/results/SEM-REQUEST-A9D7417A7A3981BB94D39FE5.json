@@ -1,0 +1,220 @@
+{
+  "base_sha": "e67248ff8991569610911961fe52d83ef7a8e6a9",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-17T02:21:25Z",
+  "execution_base_sha": "e67248ff8991569610911961fe52d83ef7a8e6a9",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-A9D7417A7A3981BB94D39FE5",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-17T04:00:21Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "51c570882dabbbcd83e9274578f4a4bf82f698d919c09ff89fe908e5657199e7",
+            "helpers": [],
+            "imports": [
+              "core.rbac_helper_sql",
+              "dotenv",
+              "modules.costos_margenes.routes",
+              "modules.costos_margenes.routes_precios",
+              "os",
+              "re"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "sql_no_disponible"
+            ],
+            "path": "backend/tests/test_p2_rbac_sql_y_tablero_fallback.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "51c570882dabbbcd83e9274578f4a4bf82f698d919c09ff89fe908e5657199e7",
+            "size_bytes": 4660,
+            "symbols": [
+              "test_costos_margenes_check_admin_or_comercial",
+              "test_costos_margenes_lectura_comercial_canonica",
+              "test_costos_margenes_precios_admin_todos_permisos",
+              "test_costos_margenes_precios_tiers_canonicos",
+              "test_es_admin_admite_admin_y_superadmin",
+              "test_es_superadmin_nombre_y_codigo",
+              "test_tablero_fallback_sin_cifras_hardcodeadas"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.fin_document_edition",
+            "connections": [],
+            "file_sha256": "9a02ab3fb8a95e028cf00fe9dda26bba680ae5a58c49b52b5c3f3309adde120a",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.rbac_sql.runtime",
+              "dataclasses",
+              "logging",
+              "policy",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "sql_no_disponible"
+            ],
+            "path": "backend/modules/fin_document_edition/access.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "9a02ab3fb8a95e028cf00fe9dda26bba680ae5a58c49b52b5c3f3309adde120a",
+            "size_bytes": 12986,
+            "symbols": [
+              "ContextoActorEdicion",
+              "PoliticaPermisosEdicion",
+              "__post_init__",
+              "_resolver_alcance_desde_rbac_sql",
+              "_validar_codigo",
+              "permiso_para_accion",
+              "resolver_usuario_sql_id",
+              "verificar_permiso_y_alcance_edicion"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.fin_document_edition",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "bb13ac5cafa395b1a6afc4eeabd819f17f8c781f56925afe9279f4693cdccb46",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "contracts",
+              "core.communications",
+              "core.sql_first.db",
+              "dataclasses",
+              "hashlib",
+              "json",
+              "policy",
+              "typing",
+              "urllib.parse"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "sql_no_disponible"
+            ],
+            "path": "backend/modules/fin_document_edition/integrations.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "bb13ac5cafa395b1a6afc4eeabd819f17f8c781f56925afe9279f4693cdccb46",
+            "size_bytes": 28206,
+            "symbols": [
+              "AdaptadorEscrituraOrigenProtocol",
+              "AdaptadorMProNoCertificado",
+              "AdaptadorOrigenNoCertificadoError",
+              "AdaptadorSoftRestaurantNoCertificado",
+              "DestinatarioNotificacion",
+              "DestinatariosNotificacionResolverProtocol",
+              "EstadoAutorizacionProyectado",
+              "IntencionNotificacionEdicion",
+              "MotorAutorizacionesSQLCanonico",
+              "MotorAutorizacionesSQLProtocol",
+              "RegistroAdaptadoresOrigen",
+              "SolicitudAutorizacionCanonicaPayload",
+              "TareaSistemaPayload",
+              "__init__",
+              "_fetch_active_row",
+              "_parse_metadata_from_justificacion",
+              "_row_to_snapshot",
+              "certificado",
+              "construir_intencion_notificacion",
+              "construir_payload_autorizacion_canonica",
+              "construir_payload_cierre_tarea_obsoleta",
+              "construir_payload_tarea_sistema",
+              "construir_registro_adaptadores_v1",
+              "consultar_estado_ejecucion",
+              "crear_autorizacion",
+              "ejecutar_y_verificar_correccion",
+              "exigir_certificado",
+              "invalidar_autorizacion",
+              "obtener",
+              "obtener_autorizacion_vigente",
+              "proyectar_autorizacion_edicion",
+              "registrar",
+              "resolver_autorizacion",
+              "resolver_destinatarios",
+              "sistema_origen"
+            ],
+            "tables_referenced": [
+              "Sistema_Tareas",
+              "Usuario_Autorizaciones",
+              "Usuario_AutorizacionesDetalle",
+              "Usuario_MatrizAutorizacion",
+              "Usuario_TiposAutorizacion",
+              "sp_Usuario_CrearAutorizacion",
+              "sp_Usuario_ResolverAutorizacion"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.finanzas",
+            "connections": [],
+            "file_sha256": "6776386eb76cf24df637b25fa075c3b13ccb861d84d251cb2ec31ee155b09f63",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "dataclasses",
+              "modules.finanzas.incidencias_caja_workflow",
+              "typing"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "sql_no_disponible"
+            ],
+            "path": "backend/modules/finanzas/incidencias_caja_authorization_adapter.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "6776386eb76cf24df637b25fa075c3b13ccb861d84d251cb2ec31ee155b09f63",
+            "size_bytes": 2766,
+            "symbols": [
+              "AutorizacionCajaNoVerificable",
+              "EstadoAutorizacionCajaCanonica",
+              "proyectar_autorizacion_caja"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "e67248ff8991569610911961fe52d83ef7a8e6a9",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 4,
+          "scanned_files": 677,
+          "skipped_sensitive": 449
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-17T02:21:22Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
