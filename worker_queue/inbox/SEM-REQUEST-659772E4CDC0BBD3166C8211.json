@@ -1,0 +1,54 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 55,
+        "paths": [
+          "frontend/src/pages/cavas-corporativas/",
+          "frontend/src/pages/crm/",
+          "backend/modules/cavas_corporativas/",
+          "backend/modules/reservas/",
+          "backend/modules/crm/"
+        ],
+        "search_terms": [
+          "CavasCorporativas",
+          "cavas_corporativas",
+          "convenios",
+          "empresas",
+          "autorizados",
+          "beneficios",
+          "record_applied_benefit",
+          "reservacion",
+          "cliente_corporativo"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-659772E4CDC0BBD3166C8211",
+  "mode": "READ_ONLY",
+  "objective": "CAVAS_CORPORATIVAS M4 macrolotes B y C. Auditar fronteras B2B administración e integraciones CRM POS reservas en código adyacente sin repetir auditorías previas, identificar rutas reales, puntos no conectados, hashes, ownership y pruebas necesarias para diseñar paquetes disjuntos seguros; solo READ_ONLY, no producción ni cambios.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CAVAS_CORPORATIVAS",
+    "conflict_domains": [
+      "CAVAS_CORPORATIVAS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
