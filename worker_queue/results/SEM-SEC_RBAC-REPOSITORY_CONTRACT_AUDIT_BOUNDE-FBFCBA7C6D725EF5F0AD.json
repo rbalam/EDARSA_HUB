@@ -1,0 +1,61 @@
+{
+  "base_sha": "c7e21c29697f6695b9c1787e879c9bce43fde7dc",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-17T05:40:08Z",
+  "execution_base_sha": "c7e21c29697f6695b9c1787e879c9bce43fde7dc",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-SEC_RBAC-REPOSITORY_CONTRACT_AUDIT_BOUNDE-FBFCBA7C6D725EF5F0AD",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-17T05:40:17Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "e989c3726dfd0066c597625c509a55df1f08fa2cfd0fbbbeed572702dd9d39ff",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "setuser"
+            ],
+            "path": "frontend/src/contexts/AuthContext.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "e989c3726dfd0066c597625c509a55df1f08fa2cfd0fbbbeed572702dd9d39ff",
+            "size_bytes": 8097,
+            "symbols": [],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "c7e21c29697f6695b9c1787e879c9bce43fde7dc",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 1,
+          "scanned_files": 24,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-17T05:40:07Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
