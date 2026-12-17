@@ -1,0 +1,44 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "isolation": "HERMETIC_READONLY",
+      "paths": [
+        "backend/tests/test_comercial_pricing_guardrails.py",
+        "backend/tests/test_costos_margenes_gate1_security_export_prices.py",
+        "backend/tests/test_costos_margenes_gate2_cloudflare_perf_ux.py",
+        "backend/tests/test_costos_margenes_listado_margen_atomico.py",
+        "backend/tests/test_costos_margenes_p0_stale_sync_macrolote_b.py",
+        "backend/tests/test_costos_margenes_resumen_canonico.py",
+        "backend/tests/test_scheduler_sync_recetas_p0_macrolote_c1.py",
+        "backend/tests/test_costos_margenes_gate3b_alertas_impacto_k.py"
+      ],
+      "type": "pytest"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-BC3ACAF685BA27404C1C41D0",
+  "mode": "READ_ONLY",
+  "objective": "Certificar por primera vez la suite fija FIN_MARGENES de ocho archivos mediante el registro activo 7cb13264 en HERMETIC_READONLY. Emitir resultado terminal, totales y errores para Gates 1, 2, 3A y 3B. Sin modificar código, sin datos operativos ni Producción. No inferir validación de Preview.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_MARGENES",
+    "conflict_domains": [
+      "FIN_MARGENES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
