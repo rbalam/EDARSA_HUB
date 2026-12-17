@@ -1,0 +1,98 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    try:\n        await _execute_sql_async(query, params, fetch=False)\n        logger.info(f\"[FASE2_SQL] Workflow creado: {workflow_id}\")\n        return True\n    except Exception as e:\n        logger.error(f\"[FASE2_SQL] Error creando workflow: {e}\")\n        return False",
+      "path": "backend/modules/fase2_operativo/sql_repository.py",
+      "replacement": "    from .repositories.workflow_insert_guard import insert_workflow, WorkflowConflict\n    try:\n        await asyncio.to_thread(\n            insert_workflow, _get_connection, query, params,\n            scope=(server_id, sucursal_id or '', almacen_id, folio_final_key),\n        )\n    except WorkflowConflict:\n        return False\n    except Exception:\n        logger.error(\"[FASE2_SQL] No se pudo confirmar el alta del workflow\")\n        return False\n    return True",
+      "source_sha256": "0f6a368ab73110e33b14332c5e3ab811599ee764794bd034875afb34a2bb1769",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            if not success:\n                resumen[\"error\"] = \"Error creando workflow en SQL\"\n                return resumen",
+      "path": "backend/modules/fase2_operativo/services/orquestador_service.py",
+      "replacement": "            if not success:\n                # Otra transacción pudo confirmar la cabecera durante la asignación.\n                existente = await workflow_existe(server_id, sucursal_id, almacen_id, folio_final_key)\n                if existente:\n                    resumen[\"procesado\"] = True\n                    resumen[\"workflow_id\"] = existente\n                    resumen[\"mensaje\"] = f\"Ya existe workflow activo: {existente}\"\n                else:\n                    resumen[\"error\"] = \"Error creando workflow en SQL\"\n                return resumen",
+      "source_sha256": "4c5d5a7aa3467446e5ecda0c2208835e92f9fc50f02fdd1167cc386ccef07cb0",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        sql = f\"INSERT INTO {self.table_name} ({columns}) VALUES ({placeholders})\"",
+      "path": "backend/modules/fase2_operativo/repositories/sql_base_repository.py",
+      "replacement": "        sql = f\"INSERT INTO {self.table_name} ({columns}) VALUES ({placeholders})\"\n\n        if self.table_name == \"Workflow_Inventarios\" and \"procesado_id\" in data:\n            from .workflow_insert_guard import insert_workflow\n            insert_workflow(self._get_connection, sql, list(sql_data.values()),\n                            procesado_id=data[\"procesado_id\"])\n            return data",
+      "source_sha256": "f1d414d53b57bc96ee1642bac2a29b83bff0e8ddc98a4655e8ac054b6d505d5f",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        workflow = await self.workflow_repo.create(workflow_data)",
+      "path": "backend/modules/fase2_operativo/services/workflow_service.py",
+      "replacement": "        from ..repositories.workflow_insert_guard import WorkflowConflict\n        try:\n            workflow = await self.workflow_repo.create(workflow_data)\n        except WorkflowConflict as exc:\n            raise WorkflowYaExisteError(\"Ya existe un workflow para este procesado\") from exc",
+      "source_sha256": "f3d42958e936391c62157f5e02815d94628155ceae5216eeeb7fb2329a0b753d",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"Alta transaccional de cabeceras de Inventarios en SQL Server.\"\"\"\nfrom contextlib import closing\n\n\nclass WorkflowConflict(Exception):\n    \"\"\"La clave ya existe. No continuar con los efectos del alta.\"\"\"\n\n\ndef insert_workflow(connect, statement, values, *, scope=None, procesado_id=None):\n    \"\"\"Usar una conexión propia y conservar los bloqueos hasta confirmar el INSERT.\"\"\"\n    if scope is not None and procesado_id is None:\n        if len(scope) != 4 or any(v is None or not str(v).strip() for v in (scope[0], scope[2], scope[3])):\n            raise ValueError(\"Clave de folio incompleta\")\n        predicate = \"\"\"ServerID = %s AND ISNULL(SucursalID, '') = %s\n            AND AlmacenID = %s AND FolioFinalKey = %s\n            AND (Estado IS NULL OR Estado NOT IN ('completado', 'cancelado'))\"\"\"\n        params = scope\n    elif scope is None and procesado_id is not None and str(procesado_id).strip():\n        predicate = \"ProcesadoID = %s\"\n        params = (procesado_id,)\n    else:\n        raise ValueError(\"Clave de workflow inválida\")\n\n    with closing(connect()) as conn:\n        conn.autocommit(False)\n        try:\n            with closing(conn.cursor(as_dict=True)) as cursor:\n                cursor.execute(\n                    \"SELECT TOP (1) WorkflowID FROM dbo.Workflow_Inventarios \"\n                    \"WITH (UPDLOCK, HOLDLOCK) WHERE \" + predicate, params\n                )\n                if cursor.fetchone() is not None:\n                    raise WorkflowConflict()\n                cursor.execute(statement, values)\n            conn.commit()\n        except Exception:\n            conn.rollback()\n            raise\n",
+      "path": "backend/modules/fase2_operativo/repositories/workflow_insert_guard.py",
+      "type": "write_file"
+    },
+    {
+      "content": "\"\"\"Pruebas herméticas del contrato. La exclusión SQL real requiere laboratorio.\"\"\"\nfrom concurrent.futures import ThreadPoolExecutor\nfrom pathlib import Path\nfrom threading import Barrier, Lock\nfrom unittest.mock import MagicMock\nimport importlib.util\nimport pytest\n\n\ndef load_guard():\n    path = Path(__file__).resolve().parents[1] / \"modules/fase2_operativo/repositories/workflow_insert_guard.py\"\n    spec = importlib.util.spec_from_file_location(\"inventory_guard_test\", path)\n    module = importlib.util.module_from_spec(spec)\n    spec.loader.exec_module(module)\n    return module\n\n\nguard = load_guard()\nfolio = dict(scope=(\"srv\", \"A\", \"alm\", \"f1,f2\"))\nprocessed = dict(procesado_id=\"p1\")\n\n\n@pytest.mark.parametrize(\"key\", [folio, processed])\ndef test_concurrent_headers_one_insert(key):\n    start = Barrier(2, timeout=5)\n    lock = Lock()\n    rows = set()\n    def attempt():\n        conn = MagicMock()\n        cur = conn.cursor.return_value\n        def execute(sql, args):\n            if sql.startswith(\"SELECT\"):\n                assert \"UPDLOCK, HOLDLOCK\" in sql\n                assert args == key.get(\"scope\", (\"p1\",))\n                assert (\"SucursalID\" in sql and \"AlmacenID\" in sql and \"FolioFinalKey\" in sql) if \"scope\" in key else \"ProcesadoID\" in sql\n                start.wait()\n                assert lock.acquire(timeout=5)\n                cur.fetchone.return_value = {\"WorkflowID\":\"w\"} if rows else None\n            else:\n                assert sql == \"INSERT\" and lock.locked()\n                assert not rows\n                rows.add(\"w\")\n        cur.execute.side_effect = execute\n        conn.commit.side_effect = lock.release\n        conn.rollback.side_effect = lock.release\n        try:\n            guard.insert_workflow(lambda: conn, \"INSERT\", (\"w\",), **key)\n        except guard.WorkflowConflict:\n            conn.rollback.assert_called_once()\n            conn.commit.assert_not_called()\n            return \"duplicate\"\n        finally:\n            conn.autocommit.assert_called_once_with(False)\n            cur.close.assert_called_once()\n            conn.close.assert_called_once()\n        conn.commit.assert_called_once()\n        return \"created\"\n    with ThreadPoolExecutor(max_workers=2) as pool:\n        futures = [pool.submit(attempt) for _ in range(2)]\n        assert sorted(f.result(timeout=12) for f in futures) == [\"created\", \"duplicate\"]\n\n\n@pytest.mark.parametrize(\"step\", [\"select\", \"insert\", \"commit\"])\ndef test_errors_never_report_success(step):\n    conn = MagicMock()\n    cur = conn.cursor.return_value\n    cur.fetchone.return_value = None\n    err = RuntimeError(\"simulated\")\n    if step == \"commit\":\n        conn.commit.side_effect = err\n    else:\n        cur.execute.side_effect = [err] if step == \"select\" else [None, err]\n    with pytest.raises(RuntimeError, match=\"simulated\"):\n        guard.insert_workflow(lambda: conn, \"INSERT\", (), **folio)\n    conn.rollback.assert_called_once()\n    cur.close.assert_called_once()\n    conn.close.assert_called_once()\n\n\n@pytest.mark.parametrize(\"key\", [{}, {\"procesado_id\": \"\"}, {\"scope\": (\"s\",\"a\",\"b\",\"\")}, {**folio, **processed}])\ndef test_invalid_scope_never_opens_sql(key):\n    connect = MagicMock()\n    with pytest.raises(ValueError):\n        guard.insert_workflow(connect, \"INSERT\", (), **key)\n    connect.assert_not_called()\n\n\ndef test_scope_distinguishes_branches():\n    for branch in (\"A\", \"B\"):\n        conn = MagicMock()\n        cur = conn.cursor.return_value\n        cur.fetchone.return_value = None\n        guard.insert_workflow(lambda: conn, \"INSERT\", (), scope=(\"srv\", branch, \"alm\", \"f\"))\n        query, params = cur.execute.call_args_list[0].args\n        assert params == (\"srv\", branch, \"alm\", \"f\")\n        assert \"completado\" in query and \"cancelado\" in query\n        conn.commit.assert_called_once()\n",
+      "path": "backend/tests/test_inventarios_fisicos_m6_workflow_guard.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-INVENTARIOS-M6-P0-ATOMIC-WORKFLOW-HEADERS-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/fase2_operativo/sql_repository.py",
+        "backend/modules/fase2_operativo/services/orquestador_service.py",
+        "backend/modules/fase2_operativo/repositories/sql_base_repository.py",
+        "backend/modules/fase2_operativo/services/workflow_service.py",
+        "backend/modules/fase2_operativo/repositories/workflow_insert_guard.py",
+        "backend/tests/test_inventarios_fisicos_m6_workflow_guard.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_inventarios_fisicos_m6_ola2a_x06_p0.py",
+        "backend/tests/test_inventarios_fisicos_m6_workflow_guard.py",
+        "backend/tests/test_inventarios_fisicos_rbac_tenant_isolation_p0.py",
+        "backend/tests/test_inventarios_fisicos_workflow_atomic_cycle.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-A23CA26033C39500C848B61E",
+  "mode": "MUTATION",
+  "objective": "Preparar protección de alta de cabecera de workflow M6 por folio activo y por ProcesadoID. SQL Server, sin DDL, sin Producción ni escrituras SQL compartidas. Pruebas aisladas con dobles.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INVENTARIOS_FISICOS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "INVENTARIOS_FISICOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
