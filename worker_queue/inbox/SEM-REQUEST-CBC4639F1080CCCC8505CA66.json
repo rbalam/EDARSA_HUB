@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-B14BD4538937578192D6D0D8"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-CBC4639F1080CCCC8505CA66",
+  "mode": "READ_ONLY",
+  "objective": "Ejecutar el capability ya asignado por Universal Worker V4 al handoff existente HO-BOSV1QUALITY-WORKERCONTROLP-0A9F0BC60FED4936. Leer evidencia terminal de auditoría certificada SEM-REQUEST-B14BD4538937578192D6D0D8 para decidir si ofrece código fuente exacto o solo índices, sin abrir handoff nuevo, sin secretos, sin mutaciones ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
