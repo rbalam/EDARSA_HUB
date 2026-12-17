@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 80,
+        "paths": [
+          "tools/mirror_sync/worker_cross_domain_handoff.py",
+          "tools/mirror_sync/worker_control_plane.py",
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/modules/agent_harness/transversal_capability_registry.py"
+        ],
+        "search_terms": [
+          "UNASSIGNED_NO_EXECUTOR",
+          "HANDOFF_NO_EXECUTOR_STALLED",
+          "acknowledge_coordination_notice",
+          "resolve_capability",
+          "assigned_executor",
+          "handoff_kind",
+          "idempotency"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-B47054648261F2C9BA761C72",
+  "mode": "READ_ONLY",
+  "objective": "Consolidar exclusivamente las brechas no certificadas del gobierno arquitectónico transversal EDARSAHUB BOS V1.0 desde evidencia previa G3-G8 y catalogo 33 modulos. Revisar en READ_ONLY los contratos canónicos de control de handoffs, idempotencia, ownership y política de capacidades para identificar por qué la notificación existente HO-WORKERCONTROLP-BOSARCHITECTUR-7791CB0EE50ABDCA sigue UNASSIGNED_NO_EXECUTOR. No repetir auditorías certificadas de navegación ni cambiar código, infraestructura, SQL o Producción. Entregar evidencia por archivo y riesgos concretos para el propietario WORKER_CONTROL_PLANE.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_ARCHITECTURE",
+    "conflict_domains": [
+      "BOS_ARCHITECTURE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
