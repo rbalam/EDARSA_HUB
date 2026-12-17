@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 6,
+        "paths": [
+          "backend/modules/integrations_center/communications_routes.py",
+          "backend/tests/test_integrations_center_communications_gate5d.py",
+          "backend/tests/test_api_connections_security_sql_first_p0.py"
+        ],
+        "search_terms": [
+          "_guard_communication_values",
+          "_filter_communication_response",
+          "_validate_communication_input",
+          "test_cyc_m13_communications_rejects_inline_secrets",
+          "test_cyc_m13_communications_allows_non_secret_metadata",
+          "test_cyc_m13_communications_nested_projection_does_not_leak",
+          "test_cyc_m13_nested_projection_preserves_metadata_without_mu",
+          "test_cyc_api_connection_diagnostics_mask_sensitive_headers",
+          "test_cyc_api_connection_diagnostics_mask_sensitive_query_values"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-A6FAA583136E55C2D043417E",
+  "mode": "READ_ONLY",
+  "objective": "Reconciliar el contenido posterior a integración en Desarrollo contra los SHA-256 de PREP-CONEXIONES_COM-D2D8CE231DA4 y PREP-CONEXIONES_COM-0E4B2D8305B2. Comprobar presencia del filtro, validación de entrada y pruebas de regresión en los tres archivos, sin repetir pytest ni escrituras.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
