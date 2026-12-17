@@ -10,6 +10,46 @@ router = APIRouter(prefix='/communications', tags=['Centro de Comunicaciones y C
 def _meta(action: str) -> Dict[str, Any]:
     return {'gate':'5D','source':'EDARSAHUB_SQL','action':action,'provider_neutral':True,'secrets_exposed':False,'production_touched':False}
 
+def _guard_communication_values(value, *, reject, depth=0):
+    """Validate incoming JSON or copy outgoing JSON without credential fields."""
+    from fastapi import HTTPException
+
+    if depth > 64:
+        raise HTTPException(status_code=422, detail="Configuración demasiado profunda.")
+    if isinstance(value, dict):
+        clean = {}
+        for key, item in value.items():
+            normalized = str(key).casefold().replace("_", "").replace("-", "").strip()
+            if normalized in {
+                "password", "passwd", "apikey", "xapikey", "authorization",
+                "proxyauthorization", "token", "accesstoken", "refreshtoken",
+                "secret", "clientsecret", "privatekey", "smtppassword",
+                "imappassword", "cookie", "setcookie",
+            }:
+                if reject:
+                    raise HTTPException(status_code=422, detail="No se permiten credenciales en la configuración.")
+                continue
+            filtered = _guard_communication_values(item, reject=reject, depth=depth + 1)
+            if not reject:
+                clean[key] = filtered
+        return clean
+    if isinstance(value, (list, tuple)):
+        items = [_guard_communication_values(item, reject=reject, depth=depth + 1) for item in value]
+        return tuple(items) if isinstance(value, tuple) else items
+    return value
+
+
+def _filter_communication_response(project):
+    from functools import wraps
+
+    @wraps(project)
+    def filtered(*args, **kwargs):
+        return _guard_communication_values(project(*args, **kwargs), reject=False)
+
+    return filtered
+
+
+@_filter_communication_response
 def _safe_doc(doc: Any) -> Dict[str, Any]:
     if not isinstance(doc, dict): return {}
     safe={}
@@ -69,6 +109,19 @@ async def deactivate_template(template_id:str,current_user:Dict=Depends(require_
 async def list_providers(canal:Optional[str]=Query(None),activo:Optional[bool]=Query(None),current_user:Dict=Depends(require_permission('NOTIFICACIONES_VER'))):
     _=current_user; items=await _repo().get_all_provider_configs(canal=canal,activo=activo); safe=[_safe_doc(x) for x in items]; return {'status':'SUCCESS','data':safe,'count':len(safe),'meta':_meta('LIST_PROVIDERS')}
 
+def _validate_communication_input(validate):
+    from functools import wraps
+
+    @wraps(validate)
+    def checked(*args, **kwargs):
+        for value in (*args, *kwargs.values()):
+            _guard_communication_values(value, reject=True)
+        return validate(*args, **kwargs)
+
+    return checked
+
+
+@_validate_communication_input
 def _reject_secret_fields(payload:Dict[str,Any]):
     forbidden=[k for k in payload if any(part in str(k).lower() for part in ('secret','password','token','api_key'))]
     if forbidden: raise HTTPException(status_code=422,detail='Los secretos no se almacenan en la configuracion de provider')
