@@ -1,0 +1,69 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 9,
+        "paths": [
+          "backend/modules/ia_assistant/service.py",
+          "backend/modules/ia_assistant/routes.py",
+          "backend/modules/ia_assistant/harness_planner.py",
+          "backend/modules/ia_assistant/inference_policy.py",
+          "backend/tests/test_jarvis_gateway_ia_bridge.py",
+          "backend/tests/test_ia_assistant_egress_boundary.py",
+          "backend/tests/test_agent_execution_gate_e2e.py",
+          "backend/tests/test_ia_assistant_harness_planner.py",
+          "backend/tests/test_jarvis_p1c_sql_authority_mapping.py"
+        ],
+        "search_terms": [
+          "execute_governed",
+          "_send_llm",
+          "egress",
+          "llmchat",
+          "plan_harness",
+          "prepare_public_inference_route",
+          "inference_policy",
+          "inference_authority",
+          "provider_dispatch",
+          "agent_execution_gate",
+          "bridge",
+          "harness_planner",
+          "gateway",
+          "fail_closed",
+          "jarvis",
+          "sql_authority",
+          "truncated_rbac",
+          "audit_event",
+          "harness_catalog",
+          "rollback"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-02AEEA6728735F70EAE47F80",
+  "mode": "READ_ONLY",
+  "objective": "Jarvis 3 WK14 D. Cerrar brecha de trazabilidad funcional entre el caller de Jarvis, el bridge gobernado, barrera de egreso y escenarios E2E. Identificar importación, símbolos y fingerprints exactos en entradas de ejecución y pruebas específicas antes de solicitar la cobertura de integración faltante. Excluir inventarios, análisis globales y suites A/B ya certificados. Solo lectura sin red, SQL, credenciales, mutación ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "UNIVERSAL_AI_INTEGRATION",
+    "conflict_domains": [
+      "UNIVERSAL_AI_INTEGRATION"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
