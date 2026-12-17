@@ -1,0 +1,39 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "isolation": "HERMETIC_READONLY",
+      "paths": [
+        "backend/tests/test_bos_v1_commercial_fallback_integrity.py",
+        "backend/tests/test_bos_v1_unit_guardrail.py",
+        "backend/tests/test_bos_v1_unit_guardrail_full.py"
+      ],
+      "type": "pytest"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-30FA679DF839592661E5C5DB",
+  "mode": "READ_ONLY",
+  "objective": "Regresion transversal tras integración de cuatro frentes W14: ejecutar suite fija BOS.V1.QUALITY con pruebas de integridad comercial fallback y unidad canonica. No repetir la suite COMERCIAL_ANALYTICS ya CERTIFIED_READ_ONLY; solo controles transversales independientes. READ_ONLY y sin Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS.V1.QUALITY",
+    "conflict_domains": [
+      "BOS.V1.QUALITY"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
