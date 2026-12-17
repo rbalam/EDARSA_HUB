@@ -1,0 +1,72 @@
+{
+  "base_sha": "0d32983f168286591bc5b93dd49f8d611bdb0177",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-17T02:53:02Z",
+  "execution_base_sha": "0d32983f168286591bc5b93dd49f8d611bdb0177",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-54F4DBD152D6AD960EEC79F8",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-17T02:54:15Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [
+          "check_failed:pytest"
+        ],
+        "certification": "NOT_CERTIFIED",
+        "evidence_availability": {
+          "autonomous_engineering_evidence": "NOT_APPLICABLE",
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "qa_stress_evidence": "NOT_APPLICABLE",
+          "repository_contract_evidence": "NOT_APPLICABLE",
+          "sql_readonly_evidence": "NOT_APPLICABLE",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "FAILED_RESULT_NO_STRUCTURED_EVIDENCE",
+        "evidence_truncated": false,
+        "failed_checks": [
+          {
+            "assertion_lines": [
+              "E   Failed: DID NOT RAISE <class 'fastapi.exceptions.HTTPException'>",
+              "E   assert 'synthetic_cyc_m13_read' not in \"{'name': 'C..._m13_read'}}\"",
+              "E     'synthetic_cyc_m13_read' is contained here:",
+              "E       ssword': 'synthetic_cyc_m13_read'}}",
+              "FAILED tests/test_integrations_center_communications_gate5d.py::test_cyc_m13_communications_rejects_inline_secrets",
+              "FAILED tests/test_integrations_center_communications_gate5d.py::test_cyc_m13_communications_nested_projection_does_not_leak"
+            ],
+            "output": "============================= test session starts ==============================\nplatform linux -- Python 3.11.18, pytest-9.0.2, pluggy-1.6.0\nrootdir: /tmp/edarsahub-worker-jobs/SEM-REQUEST-5CED5B5A4C3E8EC17D24B0A4/backend\nconfigfile: pytest.ini\nplugins: asyncio-1.4.0, anyio-4.12.1\nasyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function\ncollected 7 items\n\ntests/test_integrations_center_communications_gate5d.py ....F.F          [100%]\n\n=================================== FAILURES ===================================\n______________ test_cyc_m13_communications_rejects_inline_secrets ______________\ntests/test_integrations_center_communications_gate5d.py:29: in test_cyc_m13_communications_rejects_inline_secrets\n    with pytest.raises(HTTPException) as caught:\nE   Failed: DID NOT RAISE <class 'fastapi.exceptions.HTTPException'>\n_________ test_cyc_m13_communications_nested_projection_does_not_leak __________\ntests/test_integrations_center_communications_gate5d.py:52: in test_cyc_m13_communications_nested_projection_does_not_leak\n    assert marker not in repr(projected)\nE   assert 'synthetic_cyc_m13_read' not in \"{'name': 'C..._m13_read'}}\"\nE     \nE     'synthetic_cyc_m13_read' is contained here:\nE       ssword': 'synthetic_cyc_m13_read'}}\n=============================== warnings summary ===============================\n../../../../root/.venv/lib/python3.11/site-packages/starlette/formparsers.py:12\n  /root/.venv/lib/python3.11/site-packages/starlette/formparsers.py:12: PendingDeprecationWarning: Please use `import python_multipart` instead.\n    import multipart\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED tests/test_integrations_center_communications_gate5d.py::test_cyc_m13_communications_rejects_inline_secrets\nFAILED tests/test_integrations_center_communications_gate5d.py::test_cyc_m13_communications_nested_projection_does_not_leak\n==================== 2 failed, 5 passed, 1 warning in 1.40s ====================",
+            "returncode": 1,
+            "status": "FAIL",
+            "type": "pytest"
+          }
+        ],
+        "files_changed": [
+          "backend/tests/test_integrations_center_communications_gate5d.py"
+        ],
+        "percent_complete": 80,
+        "production_touched": false,
+        "quality_gate": "FAIL",
+        "result_status": "GIT_TESTS_FAILED",
+        "source_completed_at_utc": "2026-12-17T02:51:07Z",
+        "source_job_id": "SEM-REQUEST-5CED5B5A4C3E8EC17D24B0A4",
+        "source_terminal": true,
+        "tests": "FAIL"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-17T02:53:02Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
