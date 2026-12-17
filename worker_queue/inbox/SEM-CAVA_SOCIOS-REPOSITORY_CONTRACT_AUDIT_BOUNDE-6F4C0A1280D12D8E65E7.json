@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "backend/modules/cava_socios/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "CavaSocios_Botellas.EmpresaID",
+          "CavaSocios_Socios.EmpresaID",
+          "_resolve_cava_scope",
+          "_resolve_cava_empresa",
+          "cava_empresa_id",
+          "CavaSocios_Botellas",
+          "resolve_investigation_scope",
+          "_resolve_unidad_negocio_id",
+          "legacy_empresa_id",
+          "cava_scope",
+          "scope.unidad_negocio_id"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-CAVA_SOCIOS-REPOSITORY_CONTRACT_AUDIT_BOUNDE-6F4C0A1280D12D8E65E7",
+  "mode": "READ_ONLY",
+  "objective": "Localizar evidencia específica de la correspondencia del campo legado CavaSocios_Botellas.EmpresaID con unidad_negocio_id UUID en el servicio, aislamiento, repositorios y pruebas de Cavas antes de activar Guard B5D. No inferir equivalencia de coincidencias léxicas. Solo lectura sin acciones, sin Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CAVA_SOCIOS",
+    "conflict_domains": [
+      "CAVA_SOCIOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
