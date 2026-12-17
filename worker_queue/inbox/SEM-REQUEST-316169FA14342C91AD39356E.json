@@ -1,0 +1,63 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/modules/worker_ingress/service.py",
+          "backend/tests/test_worker_14_toast_multidomain_handoff_recovery.py",
+          "tools/mirror_sync/worker_cross_domain_handoff.py",
+          "backend/tests/test_usuarios_scope_ui_contract.py",
+          "frontend/src/pages/Usuarios.js",
+          "tools/mirror_sync/universal_job_dispatcher.py",
+          "tools/mirror_sync/worker_result_status.py",
+          "backend/tests/test_worker_frontend_build_certification_contract.py",
+          "backend/tests/test_worker_frontend_build_failure_evidence.py",
+          "backend/tests/test_universal_job_dispatcher_python_runtime.py"
+        ],
+        "search_terms": [
+          "usuarios",
+          "roleformdata.permisos",
+          "rbac-permission-tree",
+          "test_usuarios_candidate_jsx_parses_and_rejects_orphan_table_cell",
+          "worker",
+          "handoff",
+          "successor",
+          "frontend_build",
+          "frontend_build_required",
+          "validate_operational_preview_evidence",
+          "preview_activation",
+          "operational_validation",
+          "revision_bound"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-316169FA14342C91AD39356E",
+  "mode": "READ_ONLY",
+  "objective": "Macrolote único en la nueva revisión convergente de Desarrollo. Verificar hashes de la corrección JSX de Usuarios y su suite, estado del paquete de comunicación WK14 servicio, control y prueba de regresión, del control de compilación y contrato de validación de Preview. Confirmar compatibilidad con Máximas de Oro y precedentes. Reutilizar ce64a3e75503 sin repetir integración. Solo lectura. Sin datos, SQL, credenciales, archivos modificados ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
