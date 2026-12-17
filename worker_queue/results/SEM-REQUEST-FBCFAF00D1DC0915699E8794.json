@@ -1,0 +1,64 @@
+{
+  "base_sha": "11d8a08ba3a72b9068bd4c6c7f61311960965284",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-17T03:09:14Z",
+  "execution_base_sha": "11d8a08ba3a72b9068bd4c6c7f61311960965284",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-FBCFAF00D1DC0915699E8794",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-17T03:12:49Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "85e6c41bac608cc13855240cea530c3a59a53dcd1b04335877f385a60e9d5ff8",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "allowed",
+              "disabled",
+              "exportar",
+              "exportbuttons"
+            ],
+            "path": "frontend/src/portal-inteligencia/components/ExportButtons.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "85e6c41bac608cc13855240cea530c3a59a53dcd1b04335877f385a60e9d5ff8",
+            "size_bytes": 1819,
+            "symbols": [],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "284f540b0b66b95718d6920c9d744956fdb79aa7",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 1,
+          "scanned_files": 1,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-17T03:09:14Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
