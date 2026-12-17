@@ -1,0 +1,58 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "action": "EXECUTE_SCENARIO",
+        "budgets": {
+          "max_duration_seconds": 30,
+          "max_error_rate": 0.01,
+          "max_memory_mb": 1024,
+          "max_p95_latency_ms": 250,
+          "operations_per_tier_cap": 2000,
+          "wave_concurrency": 16
+        },
+        "external_integrations_mode": "SYNTHETIC_MOCK_ONLY",
+        "git_branch": "Edarsahub_Desarrollo",
+        "handoff_id": "HO-INVENTARIOSFIS-QASTRESS-CDA4DC73B641DC02",
+        "scenarios": [
+          100,
+          1000,
+          10000
+        ],
+        "sql_database_name": "SYNTHETIC_LAB_MEMORY",
+        "sql_target_mode": "SYNTHETIC_IN_MEMORY",
+        "synthetic_company_count": 2,
+        "synthetic_tenant_prefix": "SYNTH-CORP-",
+        "target_env": "SYNTHETIC_IN_MEMORY_LAB",
+        "units_per_company": 2
+      },
+      "type": "qa_stress_isolated_load"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-DFE3029032692E4959F51567",
+  "mode": "READ_ONLY",
+  "objective": "Medir en laboratorio sintético aislado el diferencial de carga posterior a los 11 paquetes de Inventarios M6, con concurrencia 16 frente a 8 de M4, dos empresas y dos unidades por empresa. Solo escenarios sintéticos de la solicitud existente. Sin HTTP real, SQL compartido, cargos o notificaciones reales ni Producción. No certificar E2E.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "QA_STRESS",
+    "conflict_domains": [
+      "QA_STRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
