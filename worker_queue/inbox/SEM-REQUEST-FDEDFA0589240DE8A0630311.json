@@ -1,0 +1,67 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 12,
+        "paths": [
+          "backend/core/rbac/middleware.py",
+          "backend/core/rbac_sql/runtime.py",
+          "backend/core/rbac_sql/service.py",
+          "backend/core/auth/sql_user_identity.py",
+          "backend/core/corporate_filters/service.py",
+          "backend/modules/api_connections/routes.py",
+          "backend/core/unidades_service.py"
+        ],
+        "search_terms": [
+          "servidores_crear",
+          "servidores_editar",
+          "servidores_ejecutar",
+          "check-duplicate",
+          "_enforce_empresa_scope",
+          "_resolve_verified_usuario_id",
+          "is_superadmin",
+          "is_superadministrador",
+          "is_verified_sql_superadmin",
+          "can_perm",
+          "require_explicit_permission",
+          "require_permission",
+          "rbac_admin",
+          "empresa_ids",
+          "403",
+          "ssrf",
+          "forbidden",
+          "allowlist",
+          "scope_denied",
+          "https"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-FDEDFA0589240DE8A0630311",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-CONEXIONESCOMU-SECRBAC-485BB9CC17BC0A4A CONEXIONES_COMUNICACIONES->SEC_RBAC] P0 Preview alta Nueva Conexión API. Solicitar a SEC_RBAC identificación del control que genera el rechazo al guardar para la sesión reportada como máxima autoridad. Reutilizar SEM-REQUEST-BAE7FE97B577B5EE6A725595 que no incluye permisos SERVIDORES ni sesión individual y SEM-REQUEST-8C48AA1460B399010CCFFF4B. Contrastar middleware de creación, identidad SQL y alcance de empresa, separado del incidente SERVIDORES_VER y EJECUTAR. Determinar evidencia mínima faltante para vincular el 403 a crear, duplicado, política o prueba. No otorgar permisos ni hacer conexiones, no consultar secretos, sin cambios a SQL, código o Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
