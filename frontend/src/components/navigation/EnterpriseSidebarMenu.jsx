@@ -342,7 +342,7 @@ export default function EnterpriseSidebarMenu({
 
   const renderItem = (item, compact = false) => {
     const Icon = getIcon(item.icon);
-    const active = currentPath && item.path && currentPath.startsWith(item.path) && !item.comingSoon;
+    const active = currentPath && item.path && (currentPath === item.path || currentPath.startsWith(`${item.path.replace(/\/$/, '')}/`)) && !item.comingSoon;
     const comingSoon = !!item.comingSoon;
     const favoriteKey = getFavoriteKey(item);
     const isFavorite = favoriteIds.includes(favoriteKey) || favoriteIds.includes(item.id);
