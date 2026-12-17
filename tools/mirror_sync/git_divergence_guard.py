@@ -457,6 +457,34 @@ def _pid_alive(pid: int) -> bool:
     try: os.kill(pid,0); return True
     except OSError: return False
 
+def _current_boot_id() -> str | None:
+    try:
+        val = Path("/proc/sys/kernel/random/boot_id").read_text(encoding="utf-8").strip()
+        return val or None
+    except OSError:
+        return None
+
+def _proc_start_info(pid: int) -> dict[str, Any]:
+    if pid <= 0:
+        return {}
+    try:
+        raw_stat = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8")
+        rparen = raw_stat.rfind(")")
+        if rparen < 0:
+            return {}
+        fields = raw_stat[rparen + 2 :].split()
+        # Field 22 in /proc/[pid]/stat is index 19 after comm + ')'
+        start_ticks = int(fields[19])
+        hz = os.sysconf(os.sysconf_names["SC_CLK_TCK"])
+        uptime_s = float(Path("/proc/uptime").read_text(encoding="utf-8").split()[0])
+        start_epoch = time.time() - uptime_s + (start_ticks / float(hz))
+        return {
+            "proc_starttime_ticks": start_ticks,
+            "proc_start_epoch": start_epoch,
+        }
+    except Exception:
+        return {}
+
 def _read_json(path: Path) -> dict[str, Any]:
     try:
         d=json.loads(path.read_text(encoding="utf-8")); return d if isinstance(d,dict) else {}
@@ -467,27 +495,51 @@ def acquire_writer_lock(repo: Path, *, job_id: str, owner: str, owner_pid: int |
     lock_dir.parent.mkdir(parents=True, exist_ok=True)
     pid = int(owner_pid or os.getpid())
     stale_evidence = None
+    current_boot_id = _current_boot_id()
 
     if lock_dir.exists():
         previous = _read_json(lock_dir / "owner.json")
         created = float(previous.get("created_epoch") or 0)
         previous_pid = int(previous.get("owner_pid") or 0)
         previous_pid_alive = _pid_alive(previous_pid)
+        previous_boot_id = str(previous.get("owner_boot_id") or "").strip() or None
+        previous_start_ticks = previous.get("owner_proc_starttime_ticks")
+        live_proc = _proc_start_info(previous_pid) if previous_pid_alive else {}
         age = (
             max(0.0, time.time() - created)
             if created
             else float("inf")
         )
 
-        # A process-owned lock cannot remain valid after its owner PID dies.
-        # Recover it immediately instead of forcing unrelated Worker jobs to
-        # wait for the full TTL. Locks without a trustworthy PID retain the
-        # conservative TTL policy.
+        # A process-owned lock cannot remain valid after its owner PID dies,
+        # after a container/kernel reboot (boot_id changed), or when the OS
+        # reuses the same PID for a newer process started after lock creation.
         dead_process_owner = previous_pid > 0 and not previous_pid_alive
+        boot_id_changed = bool(
+            previous_boot_id and current_boot_id and previous_boot_id != current_boot_id
+        )
+        pid_reused_ticks = (
+            previous_pid_alive
+            and previous_start_ticks is not None
+            and live_proc.get("proc_starttime_ticks") is not None
+            and int(live_proc["proc_starttime_ticks"]) != int(previous_start_ticks)
+        )
+        pid_reused_started_after_lock = (
+            previous_pid_alive
+            and created > 0
+            and live_proc.get("proc_start_epoch") is not None
+            and float(live_proc["proc_start_epoch"]) > (created + 1.0)
+        )
         ttl_expired_unknown_owner = (
             previous_pid <= 0 and age >= stale_after_seconds
         )
-        stale = dead_process_owner or ttl_expired_unknown_owner
+        stale = (
+            dead_process_owner
+            or boot_id_changed
+            or pid_reused_ticks
+            or pid_reused_started_after_lock
+            or ttl_expired_unknown_owner
+        )
 
         if not stale:
             raise GitGuardError(
@@ -497,14 +549,21 @@ def acquire_writer_lock(repo: Path, *, job_id: str, owner: str, owner_pid: int |
                     "lock_dir": str(lock_dir),
                     "age_seconds": age,
                     "owner_pid_alive": previous_pid_alive,
+                    "current_boot_id": current_boot_id,
+                    "live_proc_start_info": live_proc,
                 },
             )
 
-        recovery_reason = (
-            "OWNER_PID_DEAD"
-            if dead_process_owner
-            else "TTL_EXPIRED_OWNER_UNKNOWN"
-        )
+        if dead_process_owner:
+            recovery_reason = "OWNER_PID_DEAD"
+        elif boot_id_changed:
+            recovery_reason = "OWNER_BOOT_ID_CHANGED"
+        elif pid_reused_ticks:
+            recovery_reason = "OWNER_PID_REUSED_STARTTIME_MISMATCH"
+        elif pid_reused_started_after_lock:
+            recovery_reason = "OWNER_PID_REUSED_STARTED_AFTER_LOCK"
+        else:
+            recovery_reason = "TTL_EXPIRED_OWNER_UNKNOWN"
         preserved = lock_dir.with_name(
             "git-writer.lock.stale."
             f"{int(time.time())}."
@@ -516,6 +575,8 @@ def acquire_writer_lock(repo: Path, *, job_id: str, owner: str, owner_pid: int |
             "preserved_at": str(preserved),
             "age_seconds": age,
             "recovery_reason": recovery_reason,
+            "current_boot_id": current_boot_id,
+            "live_proc_start_info": live_proc,
         }
 
     try:
@@ -526,10 +587,14 @@ def acquire_writer_lock(repo: Path, *, job_id: str, owner: str, owner_pid: int |
             {"lock_dir": str(lock_dir)},
         ) from exc
 
+    owner_proc = _proc_start_info(pid)
     token = {
         "job_id": job_id,
         "owner": owner,
         "owner_pid": pid,
+        "owner_boot_id": current_boot_id,
+        "owner_proc_starttime_ticks": owner_proc.get("proc_starttime_ticks"),
+        "owner_proc_start_epoch": owner_proc.get("proc_start_epoch"),
         "created_at_utc": utc_now(),
         "created_epoch": time.time(),
         "lock_dir": str(lock_dir),
@@ -868,45 +933,60 @@ def recover_orphan_index_lock(repo: Path) -> dict[str, Any]:
         "owner_pids": owners,
     }
 
+def fast_forward_refresh_with_held_lock(repo: Path, *, expected_remote: str, token: dict[str, Any]) -> dict[str, Any]:
+    """Safely fast-forward Edarsahub_Desarrollo using an already-held writer lock (fail-closed)."""
+    lock_dir = Path(str((token or {}).get("lock_dir") or ""))
+    current = _read_json(lock_dir / "owner.json") if lock_dir.is_dir() else {}
+    if (
+        not lock_dir.is_dir()
+        or current.get("job_id") != (token or {}).get("job_id")
+        or current.get("owner") != (token or {}).get("owner")
+    ):
+        raise GitGuardError(
+            "GIT_LOCK_BUSY",
+            {"reason": "FAST_FORWARD_REQUIRES_OWNED_WRITER_LOCK", "current": current},
+        )
+    index_lock_recovery = recover_orphan_index_lock(repo)
+    state = inspect_repository(repo, fetch=True)
+    state["index_lock_recovery"] = index_lock_recovery
+    if state["remote_head"] != expected_remote:
+        raise GitGuardError("REMOTE_MOVED_RETRY_REQUIRED", {"expected_remote": expected_remote, "actual_remote": state["remote_head"]})
+    if state["worktree_dirty"]:
+        raise GitGuardError("GIT_WORKTREE_NOT_CLEAN", state)
+    if state["classification"] == "SYNC":
+        return state
+    if state["classification"] != "REMOTE_AHEAD_ONLY" or state["merge_base"] != state["local_head"]:
+        raise GitGuardError("GIT_DIVERGENCE_BLOCKED", state)
+    local = state["local_head"]
+    remote = state["remote_head"]
+    rt = _run(repo, "read-tree", "-u", "-m", local, remote, check=False)
+    if rt.returncode != 0:
+        raise GitGuardError("GIT_DIVERGENCE_BLOCKED", {
+            "reason": "FAST_FORWARD_WORKTREE_APPLY_FAILED",
+            "output": (rt.stdout or "")[-2000:],
+            "index_lock_recovery": index_lock_recovery,
+        })
+    ur = _run(repo, "update-ref", f"refs/heads/{DEV_BRANCH}", remote, local, check=False)
+    if ur.returncode != 0:
+        _run(repo, "read-tree", "-u", "-m", remote, local, check=False)
+        raise GitGuardError("GIT_DIVERGENCE_BLOCKED", {
+            "reason": "FAST_FORWARD_REF_CAS_FAILED",
+            "output": (ur.stdout or "")[-2000:],
+            "index_lock_recovery": index_lock_recovery,
+        })
+    final = inspect_repository(repo, fetch=False)
+    final["index_lock_recovery"] = index_lock_recovery
+    if final["classification"] != "SYNC" or final["worktree_dirty"]:
+        raise GitGuardError("GIT_DIVERGENCE_BLOCKED", {
+            "reason": "FAST_FORWARD_POSTCHECK_FAILED",
+            "state": final,
+        })
+    return final
+
 def fast_forward_refresh(repo: Path, *, expected_remote: str, job_id: str, owner: str, owner_pid: int | None=None) -> dict[str,Any]:
     token=acquire_writer_lock(repo,job_id=job_id,owner=owner,owner_pid=owner_pid)
     try:
-        index_lock_recovery = recover_orphan_index_lock(repo)
-        state=inspect_repository(repo,fetch=True)
-        state["index_lock_recovery"] = index_lock_recovery
-        if state["remote_head"] != expected_remote:
-            raise GitGuardError("REMOTE_MOVED_RETRY_REQUIRED", {"expected_remote":expected_remote,"actual_remote":state["remote_head"]})
-        if state["worktree_dirty"]:
-            raise GitGuardError("GIT_WORKTREE_NOT_CLEAN", state)
-        if state["classification"] == "SYNC":
-            return state
-        if state["classification"] != "REMOTE_AHEAD_ONLY" or state["merge_base"] != state["local_head"]:
-            raise GitGuardError("GIT_DIVERGENCE_BLOCKED", state)
-        local=state["local_head"]
-        remote=state["remote_head"]
-        rt=_run(repo,"read-tree","-u","-m",local,remote,check=False)
-        if rt.returncode != 0:
-            raise GitGuardError("GIT_DIVERGENCE_BLOCKED", {
-                "reason":"FAST_FORWARD_WORKTREE_APPLY_FAILED",
-                "output":(rt.stdout or "")[-2000:],
-                "index_lock_recovery":index_lock_recovery,
-            })
-        ur=_run(repo,"update-ref",f"refs/heads/{DEV_BRANCH}",remote,local,check=False)
-        if ur.returncode != 0:
-            _run(repo,"read-tree","-u","-m",remote,local,check=False)
-            raise GitGuardError("GIT_DIVERGENCE_BLOCKED", {
-                "reason":"FAST_FORWARD_REF_CAS_FAILED",
-                "output":(ur.stdout or "")[-2000:],
-                "index_lock_recovery":index_lock_recovery,
-            })
-        final=inspect_repository(repo,fetch=False)
-        final["index_lock_recovery"] = index_lock_recovery
-        if final["classification"] != "SYNC" or final["worktree_dirty"]:
-            raise GitGuardError("GIT_DIVERGENCE_BLOCKED", {
-                "reason":"FAST_FORWARD_POSTCHECK_FAILED",
-                "state":final,
-            })
-        return final
+        return fast_forward_refresh_with_held_lock(repo, expected_remote=expected_remote, token=token)
     finally:
         release_writer_lock(repo,token)
 

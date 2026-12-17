@@ -1431,6 +1431,72 @@ def submit(
             "production_touched": False,
         }
 
+    # WK14 G5: Fail-closed active file reservation enforcement before publishing
+    # mutating jobs so concurrent domains never collide on reserved files.
+    if str(template.get("mode") or "").strip().upper() == "DEVELOPMENT_REPO_CHANGE":
+        action_paths = sorted(
+            {
+                str(a.get("path") or "").strip()
+                for a in (template.get("actions") or [])
+                if isinstance(a, dict) and str(a.get("path") or "").strip()
+            }
+        )
+        if action_paths:
+            try:
+                from tools.mirror_sync.worker_lifecycle_recovery import (
+                    inspect_file_reservations,
+                )
+
+                res_snapshot = inspect_file_reservations(
+                    paths=action_paths,
+                    state_root=STATE,
+                )
+            except Exception as exc:
+                return {
+                    "status": "FILE_RESERVATION_CHECK_FAILED",
+                    "job_id": job_id,
+                    "reason": f"{type(exc).__name__}:{exc}",
+                    "production_touched": False,
+                }
+            job_domain = str(
+                (template.get("scheduling") or {}).get("bounded_context") or ""
+            ).strip().upper()
+            job_res_id = str(
+                template.get("reservation_id")
+                or (template.get("signed_package_binding") or {}).get("reservation_id")
+                or ""
+            ).strip()
+            conflicts: list[dict[str, Any]] = []
+            for active_res in (res_snapshot.get("active_reservations") or []):
+                if not isinstance(active_res, dict):
+                    continue
+                res_id = str(active_res.get("reservation_id") or "").strip()
+                res_domain = str(active_res.get("domain") or "").strip().upper()
+                res_paths = set(active_res.get("paths") or [])
+                overlap = sorted(set(action_paths) & res_paths)
+                if not overlap:
+                    continue
+                if job_res_id and res_id == job_res_id:
+                    continue
+                if job_domain and res_domain == job_domain and not job_res_id:
+                    continue
+                conflicts.append(
+                    {
+                        "reservation_id": res_id,
+                        "domain": res_domain,
+                        "overlapping_paths": overlap,
+                        "expires_at_utc": active_res.get("expires_at_utc"),
+                    }
+                )
+            if conflicts:
+                return {
+                    "status": "FILE_RESERVATION_CONFLICT",
+                    "job_id": job_id,
+                    "conflicts": conflicts,
+                    "reason": f"FILE_RESERVATION_CONFLICT:{conflicts[0]['overlapping_paths'][0]}:{conflicts[0]['reservation_id']}:{conflicts[0]['domain']}",
+                    "production_touched": False,
+                }
+
     convergence = _submit_convergence(
         remote=remote,
         job_id=job_id,
