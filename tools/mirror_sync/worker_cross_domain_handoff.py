@@ -5826,18 +5826,35 @@ def _recovered_pair_diagnostic(item, state_root):
                             {c.get("type") for c in checks})):
                     return "PATCH_UNVERIFIED"
             else:
-                if (len(checks) != 1 or checks[0].get("type") != "worker_result_detail_read"
-                        or checks[0].get("source_job_id") != source
-                        or checks[0].get("source_terminal") is not True
-                        or checks[0].get("production_touched") is not False
-                        or checks[0].get("truncated") or checks[0].get("evidence_truncated")):
+                if len(checks) != 1 or checks[0].get("type") != "worker_result_detail_read":
                     return "READER_UNBOUND"
-                if (checks[0].get("result_status") != "INTEGRATED"
-                        or checks[0].get("quality_gate") != "PASS" or checks[0].get("tests") != "PASS"
-                        or checks[0].get("blockers") or checks[0].get("failed_checks")
-                        or checks[0].get("certification") != "CERTIFIED"
-                        or checks[0].get("evidence_status") in (None, "", "ABSENT")):
+                wrapper = checks[0]
+                detail = wrapper.get("result_detail_evidence")
+                if (not isinstance(detail, dict)
+                        or detail.get("schema") != "edarsahub.worker-result-detail-read.v1"
+                        or detail.get("mode") != "READ_ONLY" or detail.get("status") != "PASS"
+                        or detail.get("source_job_id") != source
+                        or detail.get("source_terminal") is not True
+                        or detail.get("production_allowed") is not False
+                        or detail.get("production_touched") is not False
+                        or wrapper.get("truncated") or wrapper.get("evidence_truncated")
+                        or detail.get("truncated") or detail.get("evidence_truncated") is not False):
+                    return "READER_UNBOUND"
+                # Never combine two competing projections or trust a caller's assessment.
+                for field in ("source_job_id", "source_terminal", "production_touched",
+                              "production_allowed", "certification", "result_status", "tests",
+                              "quality_gate", "evidence_status", "blockers", "failed_checks"):
+                    if field in wrapper and (type(wrapper[field]) is not type(detail.get(field))
+                                             or wrapper[field] != detail.get(field)):
+                        return "READER_UNBOUND"
+                if (detail.get("result_status") != "INTEGRATED"
+                        or detail.get("quality_gate") != "PASS" or detail.get("tests") != "PASS"
+                        or detail.get("blockers") != [] or detail.get("failed_checks") != []
+                        or detail.get("failed_check_count") != 0):
                     return "READER_EVIDENCE_INCOMPLETE"
+                if (detail.get("certification") != "CERTIFIED"
+                        or detail.get("evidence_status") != "COMPLETE"):
+                    return "READER_BOUND_EVIDENCE_INCOMPLETE"
         return "TERMINAL_PAIR_MATCH_ONLY"
     except Exception:
         return "UNVERIFIED"

@@ -1351,8 +1351,16 @@ def test_aap06b_lineage_rejects_missing_predecessor(tmp_path):
     ("foreign", "INVALID_RESULT"),
     ("missing", "TERMINAL_REQUIRED"),
     ("wrong_source", "READER_UNBOUND"),
-    ("stale", "READER_EVIDENCE_INCOMPLETE"),
-    ("absent", "READER_EVIDENCE_INCOMPLETE"),
+    ("stale", "READER_BOUND_EVIDENCE_INCOMPLETE"),
+    ("absent", "READER_BOUND_EVIDENCE_INCOMPLETE"),
+    ("historical", "READER_BOUND_EVIDENCE_INCOMPLETE"),
+    ("conflict", "READER_UNBOUND"),
+    ("flat", "READER_UNBOUND"),
+    ("truncated", "READER_UNBOUND"),
+    ("wrong_schema", "READER_UNBOUND"),
+    ("not_terminal", "READER_UNBOUND"),
+    ("production", "READER_UNBOUND"),
+    ("failed_source", "READER_EVIDENCE_INCOMPLETE"),
     ("failed", "CHECKS_UNVERIFIED"),
     ("unsafe", "INVALID_RESULT"),
     ("tamper", "UNBOUND_HANDOFF"),
@@ -1388,12 +1396,24 @@ def test_recovered_pair_diagnostic_readonly(tmp_path, monkeypatch, case, expecte
         jid = path.stem
         checks = [dict(type=t, status="PASS") for t in ("py_compile", "pytest", "git_diff_check")]
         if jid == reader:
-            checks = [dict(type="worker_result_detail_read", status="PASS",
-                           source_job_id=patch if case == "wrong_source" else source,
-                           source_terminal=True, production_touched=False,
-                           result_status="INTEGRATED", tests="PASS", quality_gate="PASS",
-                           certification="PENDING_AUDIT_EVIDENCE" if case == "stale" else "CERTIFIED",
-                           evidence_status="ABSENT" if case == "absent" else "AVAILABLE")]
+            detail = dict(
+                schema="invalid" if case == "wrong_schema" else "edarsahub.worker-result-detail-read.v1",
+                mode="READ_ONLY", status="PASS",
+                source_job_id=patch if case == "wrong_source" else source,
+                source_terminal=case != "not_terminal", production_touched=False,
+                production_allowed=case == "production", evidence_truncated=case == "truncated",
+                result_status="INTEGRATED", tests="PASS", quality_gate="PASS",
+                blockers=[], failed_checks=[], failed_check_count=int(case == "failed_source"),
+                certification="PENDING_AUDIT_EVIDENCE" if case in ("stale", "historical") else "CERTIFIED",
+                evidence_status="ABSENT" if case in ("absent", "historical") else "COMPLETE",
+            )
+            check = dict(type="worker_result_detail_read", status="PASS", result_detail_evidence=detail)
+            if case == "conflict":
+                check["source_job_id"] = patch
+            if case == "flat":
+                check.pop("result_detail_evidence")
+                check.update(detail)
+            checks = [check]
         elif case == "failed":
             checks[0]["status"] = "FAIL"
         return dict(job_id=jid, checks=checks, tests="PASS", quality_gate="PASS",
