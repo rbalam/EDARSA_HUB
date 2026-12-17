@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 80,
+        "paths": [
+          "frontend/src/components/navigation/",
+          "frontend/src/services/",
+          "frontend/src/pages/TableroEjecutivo.js",
+          "backend/core/"
+        ],
+        "search_terms": [
+          "SQL_CANONICAL_RBAC",
+          "menuContextService",
+          "getMenuFavoritos",
+          "unidad_negocio_id",
+          "permissions",
+          "authorized"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-A1078BBE4BBBC6565CA587AD",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-UX-SECRBAC-CB46995A181AD637 UX->SEC_RBAC] Coordinar incidente recurrente UX-RBAC-P0-001 reportado por David Ricardes Mendes, Gerencia, unidad activa 130 Mérida: menú sin autorizaciones y presupuesto sin unidades mientras tablero muestra cinco unidades. Diagnosticar en Desarrollo con evidencia autorizada existente, reconciliar permisos efectivos, contexto y estados de error; no ampliar permisos ni acceder directamente a Producción. Reutilizar trabajos RBAC existentes.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "P0",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
