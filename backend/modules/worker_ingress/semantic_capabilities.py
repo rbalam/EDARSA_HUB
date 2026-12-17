@@ -645,6 +645,23 @@ register_pytest_certification_suite(
 
 register_pytest_certification_suite(
     PytestCertificationSuite(
+        bounded_context="FIN_MARGENES",
+        paths=(
+            "backend/tests/test_comercial_pricing_guardrails.py",
+            "backend/tests/test_costos_margenes_gate1_security_export_prices.py",
+            "backend/tests/test_costos_margenes_gate2_cloudflare_perf_ux.py",
+            "backend/tests/test_costos_margenes_listado_margen_atomico.py",
+            "backend/tests/test_costos_margenes_p0_stale_sync_macrolote_b.py",
+            "backend/tests/test_costos_margenes_resumen_canonico.py",
+            "backend/tests/test_scheduler_sync_recetas_p0_macrolote_c1.py",
+            "backend/tests/test_costos_margenes_gate3b_alertas_impacto_k.py",
+        ),
+        isolation="HERMETIC_READONLY",
+    )
+)
+
+register_pytest_certification_suite(
+    PytestCertificationSuite(
         bounded_context="CAVAS_CORPORATIVAS",
         paths=(
             "backend/tests/test_cavas_corporativas_domain.py",
