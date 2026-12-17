@@ -1,0 +1,45 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 3,
+        "paths": [
+          "frontend/src/pages/IAAsistente.jsx"
+        ],
+        "search_terms": [
+          "EDARSAHUB",
+          "GPT-5.5",
+          "autorizado",
+          "contexto"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-C903C5D141AE080DEC55385D",
+  "mode": "READ_ONLY",
+  "objective": "Evidencia nueva posterior a SEM-REQUEST-328FFBE4845F4B43C27966F5, commit 150678d666d5. Obtener SHA256 del único archivo integrado y señales específicas del subtítulo para cotejar con after_sha256 de PREP-IA_ASSISTANT-AE420BB318C9. No repetir inventario de accesibilidad ni pruebas de egreso. No ejecutar la aplicación, modificar archivos ni tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "IA_ASSISTANT",
+    "conflict_domains": [
+      "IA_ASSISTANT"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
