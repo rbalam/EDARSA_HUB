@@ -1,0 +1,44 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "isolation": "HERMETIC_READONLY",
+      "paths": [
+        "backend/tests/test_comercial_pricing_guardrails.py",
+        "backend/tests/test_costos_margenes_gate1_security_export_prices.py",
+        "backend/tests/test_costos_margenes_gate2_cloudflare_perf_ux.py",
+        "backend/tests/test_costos_margenes_listado_margen_atomico.py",
+        "backend/tests/test_costos_margenes_p0_stale_sync_macrolote_b.py",
+        "backend/tests/test_costos_margenes_resumen_canonico.py",
+        "backend/tests/test_scheduler_sync_recetas_p0_macrolote_c1.py",
+        "backend/tests/test_costos_margenes_gate3b_alertas_impacto_k.py"
+      ],
+      "type": "pytest"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-37511F0FA34B37649D85F7D1",
+  "mode": "READ_ONLY",
+  "objective": "Certificar con suite hermetica ya registrada del dominio FIN_MARGENES el estado actual integrado de pricing, alertas, costeo, scheduler y Gate2, después de detectar drift en paquete PREP-FIN_MARGENES-1330162567D4. READ_ONLY sin activar paquetes, mutar codigo ni tocar Produccion; usar resultados para reconciliacion G6-G8.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_MARGENES",
+    "conflict_domains": [
+      "FIN_MARGENES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
