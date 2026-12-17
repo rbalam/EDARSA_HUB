@@ -1,0 +1,124 @@
+{
+  "base_sha": "4600bb185befe9e2a460916ea6665f058198686e",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-17T05:03:54Z",
+  "execution_base_sha": "4600bb185befe9e2a460916ea6665f058198686e",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-9BB5743DD8BBD16E3197E729",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-17T07:38:59Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "3b47200c8f632026ffb99d73b365858eb3638c3d44dc421c7ea7c3bf954edfc4",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "dashboard-ejecutivo"
+            ],
+            "path": "backend/tests/save_github_frontend_build_output_evidence.json",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "3b47200c8f632026ffb99d73b365858eb3638c3d44dc421c7ea7c3bf954edfc4",
+            "size_bytes": 1989,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "05b29a6b5925c85dea862a24b6b508d012cfb35375f7c8ce4ce7382620cc5aa2",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "test_dashboard_ejecutivo"
+            ],
+            "path": "backend/tests/test_comercial_pricing_guardrails.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "05b29a6b5925c85dea862a24b6b508d012cfb35375f7c8ce4ce7382620cc5aa2",
+            "size_bytes": 4377,
+            "symbols": [
+              "_source",
+              "test_comercial_ui_no_pinta_ticket_como_pax_promedio",
+              "test_costos_margenes_configuracion_personal_ui_selector_unidad_y_errores_seguros",
+              "test_costos_margenes_configuracion_personal_ui_usa_contratos_canonicos",
+              "test_costos_margenes_ui_uses_effective_margin_and_has_no_fixed_margin_thresholds",
+              "test_dashboard_ejecutivo_ui_usa_consumo_pax_y_ventas_totales",
+              "test_precios_sugeridos_routes_exigen_usuario_y_permiso_rbac",
+              "test_precios_sugeridos_service_parametriza_inputs_y_no_regresa_bug_orden"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "2c7e05b13c6687b75c9e3dcb6ed2b6f93393f2be4023e9a2de5c40e67cd009b8",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "test_dashboard_ejecutivo"
+            ],
+            "path": "backend/tests/test_propinas_consumidores_canonicos.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "2c7e05b13c6687b75c9e3dcb6ed2b6f93393f2be4023e9a2de5c40e67cd009b8",
+            "size_bytes": 3192,
+            "symbols": [
+              "test_comercial_v2_publica_detalle_completo_de_propinas",
+              "test_comercial_v2_separa_propinas_del_dia_del_acumulado",
+              "test_dashboard_ejecutivo_conserva_propinas_y_dia_separado",
+              "test_raiz_canonica_contiene_propinas_separadas",
+              "test_repository_comercial_v2_lee_propinas_del_dia",
+              "test_tablero_ejecutivo_no_descarta_propinas"
+            ],
+            "tables_referenced": [
+              "vw_Comercial_KPIs_Diarios_v2_Runtime"
+            ]
+          }
+        ],
+        "head_sha": "4600bb185befe9e2a460916ea6665f058198686e",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 3,
+          "scanned_files": 906,
+          "skipped_sensitive": 49
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-17T05:03:54Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
