@@ -1,0 +1,55 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/core/",
+          "backend/modules/"
+        ],
+        "search_terms": [
+          "bug_report",
+          "report_bug",
+          "error_report",
+          "screenshot",
+          "frontend_error",
+          "client_error",
+          "telemetry",
+          "reporte_fallos",
+          "uat_feedback",
+          "error_tracking",
+          "correlation_middleware",
+          "redact_sensitive",
+          "maximas_de_oro"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-C3D731DBF84C9FFC37DF1DAD",
+  "mode": "READ_ONLY",
+  "objective": "M0 api cerrar evidencia truncada de contratos UAT de captura y telemetría en Desarrollo, sin secretos ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "REPORTE_FALLOS",
+    "conflict_domains": [
+      "REPORTE_FALLOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
