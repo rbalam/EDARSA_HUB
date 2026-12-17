@@ -1,0 +1,61 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "currentPath.startsWith(item.path)",
+      "path": "frontend/src/components/navigation/EnterpriseSidebarMenu.jsx",
+      "replacement": "(currentPath === item.path || currentPath.startsWith(`${item.path.replace(/\\/$/, '')}/`))",
+      "source_sha256": "ca4a3ff0f34b38baac2c67fd449ccf355a2887a1d4b2ec7d6566977219b1949b",
+      "type": "replace_text"
+    },
+    {
+      "content": "from pathlib import Path\nimport subprocess\nimport json\n\n\ndef test_sidebar_route_boundary():\n    root = Path(__file__).resolve().parents[2]\n    source = (root / 'frontend/src/components/navigation/EnterpriseSidebarMenu.jsx').read_text()\n    expression = source.split('const active = ', 1)[1].split(';', 1)[0]\n    cases = [['/compras','/compras',False,True],['/compras/ordenes','/compras',False,True],['/compras-historicas','/compras',False,False],['/inventarios','/compras',False,False],['/compras','/compras',True,False],['/compras/ordenes','/compras/',False,True]]\n    script = 'const cases = ' + json.dumps(cases) + '; for (const [currentPath,path,comingSoon,expected] of cases) { const item = {path,comingSoon}; if (Boolean(' + expression + ') !== expected) process.exit(1); }'\n    subprocess.run(['node','-e',script], check=True)\n",
+      "path": "backend/tests/test_ux_sidebar_route_boundary.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-UX-A1-NAV-ATOMIC-R3-RENEW-R2",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_ux_sidebar_route_boundary.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_ux_sidebar_route_boundary.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-11AFCCD33CB3E02398F64CC1",
+  "mode": "MUTATION",
+  "objective": "Preparar corrección de selección de ruta exacta e hija con regresión de prefijos y módulos no disponibles, sin PWA",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "UX",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "UX"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
