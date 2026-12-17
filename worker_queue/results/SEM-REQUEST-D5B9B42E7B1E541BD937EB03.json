@@ -1,0 +1,74 @@
+{
+  "base_sha": "db01a1354681ce24a560c39dff827f01d3d21baa",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-17T03:23:36Z",
+  "execution_base_sha": "db01a1354681ce24a560c39dff827f01d3d21baa",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-D5B9B42E7B1E541BD937EB03",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-17T03:24:54Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [
+          "check_failed:pytest"
+        ],
+        "certification": "NOT_CERTIFIED",
+        "evidence_availability": {
+          "autonomous_engineering_evidence": "NOT_APPLICABLE",
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "qa_stress_evidence": "NOT_APPLICABLE",
+          "repository_contract_evidence": "NOT_APPLICABLE",
+          "sql_readonly_evidence": "NOT_APPLICABLE",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "FAILED_RESULT_NO_STRUCTURED_EVIDENCE",
+        "evidence_truncated": false,
+        "failed_checks": [
+          {
+            "assertion_lines": [
+              "assert guard_calls, \"A framework validation error cannot substitute for the guard\"",
+              "E   AssertionError: A framework validation error cannot substitute for the guard",
+              "E   assert []",
+              "assert guard_calls, \"A framework validation error cannot substitute for the guard\"",
+              "E   AssertionError: A framework validation error cannot substitute for the guard",
+              "E   assert []",
+              "FAILED tests/test_integrations_center_communications_gate5d.py::test_cyc_m14_http_rejects_before_persistence[nested-secret-configs]",
+              "FAILED tests/test_integrations_center_communications_gate5d.py::test_cyc_m14_http_rejects_before_persistence[nested-secret-templates]"
+            ],
+            "output": "============================= test session starts ==============================\nplatform linux -- Python 3.11.18, pytest-9.0.2, pluggy-1.6.0\nrootdir: /tmp/edarsahub-worker-jobs/SEM-REQUEST-4494074D8C6611ACBF3C1245/backend\nconfigfile: pytest.ini\nplugins: asyncio-1.4.0, anyio-4.12.1\nasyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function\ncollected 14 items\n\ntests/test_integrations_center_communications_gate5d.py ........F.F...   [100%]\n\n=================================== FAILURES ===================================\n_____ test_cyc_m14_http_rejects_before_persistence[nested-secret-configs] ______\ntests/test_integrations_center_communications_gate5d.py:127: in test_cyc_m14_http_rejects_before_persistence\n    assert guard_calls, \"A framework validation error cannot substitute for the guard\"\nE   AssertionError: A framework validation error cannot substitute for the guard\nE   assert []\n____ test_cyc_m14_http_rejects_before_persistence[nested-secret-templates] _____\ntests/test_integrations_center_communications_gate5d.py:127: in test_cyc_m14_http_rejects_before_persistence\n    assert guard_calls, \"A framework validation error cannot substitute for the guard\"\nE   AssertionError: A framework validation error cannot substitute for the guard\nE   assert []\n=============================== warnings summary ===============================\n../../../../root/.venv/lib/python3.11/site-packages/starlette/formparsers.py:12\n  /root/.venv/lib/python3.11/site-packages/starlette/formparsers.py:12: PendingDeprecationWarning: Please use `import python_multipart` instead.\n    import multipart\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED tests/test_integrations_center_communications_gate5d.py::test_cyc_m14_http_rejects_before_persistence[nested-secret-configs]\nFAILED tests/test_integrations_center_communications_gate5d.py::test_cyc_m14_http_rejects_before_persistence[nested-secret-templates]\n=================== 2 failed, 12 passed, 1 warning in 3.80s ====================",
+            "returncode": 1,
+            "status": "FAIL",
+            "type": "pytest"
+          }
+        ],
+        "files_changed": [
+          "backend/tests/test_integrations_center_communications_gate5d.py"
+        ],
+        "percent_complete": 80,
+        "production_touched": false,
+        "quality_gate": "FAIL",
+        "result_status": "GIT_TESTS_FAILED",
+        "source_completed_at_utc": "2026-12-17T03:22:44Z",
+        "source_job_id": "SEM-REQUEST-4494074D8C6611ACBF3C1245",
+        "source_terminal": true,
+        "tests": "FAIL"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-17T03:23:36Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
