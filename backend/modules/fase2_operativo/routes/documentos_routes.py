@@ -8,7 +8,7 @@ PROTEGIDO CON RBAC (Fase 3.1)
 Endpoints para generar y descargar documentos (Excel, PDF).
 """
 
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, Query
 from fastapi.responses import StreamingResponse
 from datetime import datetime, timezone
 from typing import Dict, Any
@@ -258,8 +258,8 @@ async def obtener_datos_workflow(
         
     except HTTPException:
         raise
-    except WorkflowNoEncontradoError as e:
-        raise HTTPException(status_code=404, detail="Error interno del servidor")
+    except WorkflowNoEncontradoError:
+        raise HTTPException(status_code=404, detail="Workflow no encontrado")
     
     except Exception as e:
         logger.error(f"Error al obtener datos: {e}")
@@ -298,8 +298,8 @@ async def obtener_resumen_workflow(
         
     except HTTPException:
         raise
-    except WorkflowNoEncontradoError as e:
-        raise HTTPException(status_code=404, detail="Error interno del servidor")
+    except WorkflowNoEncontradoError:
+        raise HTTPException(status_code=404, detail="Workflow no encontrado")
     
     except Exception as e:
         logger.error(f"Error al obtener resumen: {e}")
@@ -313,7 +313,7 @@ async def obtener_resumen_workflow(
 async def obtener_historial_documentos(
     workflow_id: str = None,
     tipo: str = None,
-    limit: int = 50,
+    limit: int = Query(50, ge=1, le=200),
     current_user: Dict[str, Any] = Depends(require_explicit_permission("REPORTES_VER"))
 ):
     """

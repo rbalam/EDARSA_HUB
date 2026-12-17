@@ -883,44 +883,37 @@ class SQLBaseRepository:
             raise
     
     def find(
-        self, 
-        filters: Dict = None, 
+        self,
+        filters: Dict = None,
         projection: Dict = None,
         skip: int = 0,
-        limit: int = 100,
+        limit: Optional[int] = 100,
         sort: List[tuple] = None
     ) -> SQLCursor:
-        """
-        Versión síncrona para compatibilidad con código MongoDB.
-        Retorna SQLCursor que permite encadenar .sort().limit().skip()
-        """
+        """Versión síncrona SQLCursor encadenable; limit=None omite FETCH NEXT."""
         cursor = SQLCursor(self, filters, projection)
         cursor._skip_val = skip
         cursor._limit_val = limit
         cursor._sort_spec = sort
         return cursor
-    
+
     def _find_internal(
-        self, 
-        filters: Dict = None, 
+        self,
+        filters: Dict = None,
         projection: Dict = None,
         skip: int = 0,
-        limit: int = 100,
+        limit: Optional[int] = 100,
         sort: List[tuple] = None
     ) -> List[Dict]:
-        """
-        Ejecuta la query find y retorna lista de resultados.
-        """
+        """Ejecuta la query find y retorna lista de resultados."""
         where_clause, params = self._build_where_clause(filters or {})
         order_clause = self._build_order_clause(sort)
-        
-        # SQL Server requiere ORDER BY para usar OFFSET
+
         if not order_clause:
             id_field = self._get_id_field_name()
             order_clause = f"ORDER BY {id_field}"
-        
+
         if projection:
-            # Filtrar proyecciones a campos existentes
             existing_cols = self._get_table_columns()
             fields = []
             for f in projection.keys():
@@ -931,12 +924,15 @@ class SQLBaseRepository:
             select_clause = ", ".join(fields) if fields else "*"
         else:
             select_clause = "*"
-        
+
         sql = f"SELECT {select_clause} FROM {self.table_name}"
         if where_clause:
             sql += f" WHERE {where_clause}"
         sql += f" {order_clause}"
-        sql += f" OFFSET {skip} ROWS FETCH NEXT {limit} ROWS ONLY"
+        if limit is not None:
+            sql += f" OFFSET {int(skip)} ROWS FETCH NEXT {int(limit)} ROWS ONLY"
+        elif skip:
+            sql += f" OFFSET {int(skip)} ROWS"
         
         try:
             conn = self._get_connection()

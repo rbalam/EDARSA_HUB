@@ -341,7 +341,7 @@ class PDFService:
             nombre = dif.get("nombre_producto", dif.get("descripcion_producto", ""))[:25]
             dif_cant = float(dif.get("diferencia_cantidad", 0) or 0)
             dif_valor = float(dif.get("diferencia_costo", dif.get("diferencia_valor", 0)) or 0)
-            justificada = "Si" if dif.get("tiene_justificacion") else "No"
+            justificada = "Si" if dif.get("justificacion_completa") else ("Parcial" if dif.get("tiene_justificacion") else "No")
             cant_str = (
                 str(int(dif_cant))
                 if dif_cant.is_integer()
@@ -423,24 +423,24 @@ class PDFService:
             self.styles['TextoNormal']
         ))
         
+        from xml.sax.saxutils import escape as _xml_escape
         elementos.append(Paragraph(
-            f"<b>Auditor:</b> {auditoria_info.get('auditor', 'N/A')}",
+            f"<b>Auditor:</b> {_xml_escape(str(auditoria_info.get('auditor', 'N/A')))}",
             self.styles['TextoNormal']
         ))
-        
+
         elementos.append(Paragraph(
             f"<b>Fecha Decision:</b> {self._formatear_fecha(auditoria_info.get('fecha_ultima_decision'))}",
             self.styles['TextoNormal']
         ))
-        
-        # Mostrar comentarios de la última decisión si existen
+
         if decisiones:
             ultima = decisiones[0]
-            comentarios = ultima.get("comentarios", "")
+            comentarios = ultima.get("comentarios") or ultima.get("comentarios_auditor") or ultima.get("comentario") or ""
             if comentarios:
                 elementos.append(Spacer(1, 2*mm))
                 elementos.append(Paragraph(
-                    f"<b>Comentarios:</b> {comentarios}",
+                    f"<b>Comentarios:</b> {_xml_escape(str(comentarios))}",
                     self.styles['TextoNormal']
                 ))
         

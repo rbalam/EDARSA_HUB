@@ -31,7 +31,7 @@ class DetalleDiferenciasRepository(SQLBaseRepository):
         """
         Obtiene todos los detalles de diferencia de un workflow.
         """
-        cursor = self.find({"workflow_id": workflow_id})
+        cursor = self.find({"workflow_id": workflow_id}, limit=None)
         return list(cursor)
     
     async def get_by_producto(self, producto_id: str) -> List[Dict]:

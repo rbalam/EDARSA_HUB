@@ -107,19 +107,17 @@ class DocumentDataService:
         decisiones_auditoria = await self.auditoria_repo.get_by_workflow(workflow_id)
         tareas = await self.tarea_repo.get_by_workflow(workflow_id)
         
-        # Enriquecer datos del workflow
+        diferencias_enriquecidas = self._enriquecer_diferencias(
+            diferencias,
+            justificaciones
+        )
+
         resumen = self._construir_resumen(
-            workflow, 
-            diferencias, 
-            justificaciones, 
+            workflow,
+            diferencias_enriquecidas,
+            justificaciones,
             decisiones_auditoria,
             tareas
-        )
-        
-        # Enriquecer diferencias con justificaciones
-        diferencias_enriquecidas = self._enriquecer_diferencias(
-            diferencias, 
-            justificaciones
         )
         
         # Construir respuesta completa
@@ -168,40 +166,44 @@ class DocumentDataService:
                 just_por_dif.setdefault(jid, []).append(j)
 
         total_diferencias = len(diferencias)
-        diferencias_con_justificacion = sum(
+        diferencias_justificadas = sum(
             1 for d in diferencias
-            if _norm_id(d) and _norm_id(d) in just_por_dif
+            if d.get("justificacion_completa") is True
+            or ("justificacion_completa" not in d and _norm_id(d) and _norm_id(d) in just_por_dif)
+        )
+        diferencias_parciales = sum(
+            1 for d in diferencias
+            if d.get("tiene_justificacion") and not d.get("justificacion_completa")
         )
 
-        # Calcular valor total de diferencias (usar diferencia_costo si existe)
         valor_total = sum(
             float(d.get("diferencia_costo", d.get("diferencia_valor", 0)) or 0)
             for d in diferencias
         )
-        
-        # Calcular estadísticas por tipo
         faltantes = [d for d in diferencias if (d.get("diferencia_cantidad", 0) or 0) < 0]
         sobrantes = [d for d in diferencias if (d.get("diferencia_cantidad", 0) or 0) > 0]
-        
-        # Obtener última decisión de auditoría
         ultima_auditoria = auditoria[0] if auditoria else None
-        
-        # Contar tareas por estado
-        tareas_completadas = sum(1 for t in tareas if t.get("estado_tarea") == "COMPLETADA")
-        tareas_pendientes = sum(1 for t in tareas if t.get("estado_tarea") in ["PENDIENTE", "EN_PROGRESO"])
-        
+
+        tareas_completadas = sum(
+            1 for t in tareas if str(t.get("estado_tarea") or t.get("estado") or "").upper() == "COMPLETADA"
+        )
+        tareas_pendientes = sum(
+            1 for t in tareas if str(t.get("estado_tarea") or t.get("estado") or "").upper() in ["PENDIENTE", "EN_PROGRESO"]
+        )
+
         return {
-            "workflow_id": workflow.get("id"),
+            "workflow_id": workflow.get("id") or workflow.get("_id"),
             "procesado_id": workflow.get("procesado_id"),
-            "estado_workflow": workflow.get("estado_workflow"),
+            "estado_workflow": workflow.get("estado_workflow") or workflow.get("estado"),
             "sucursal_id": workflow.get("sucursal_id"),
             "ciclo_actual": workflow.get("ciclo_actual", 1),
             "fecha_creacion": workflow.get("fecha_creacion"),
-            "fecha_ultima_actualizacion": workflow.get("fecha_ultima_actualizacion"),
+            "fecha_ultima_actualizacion": workflow.get("fecha_ultima_actualizacion") or workflow.get("fecha_actualizacion"),
             "metricas": {
                 "total_diferencias": total_diferencias,
-                "diferencias_justificadas": diferencias_con_justificacion,
-                "diferencias_pendientes": total_diferencias - diferencias_con_justificacion,
+                "diferencias_justificadas": diferencias_justificadas,
+                "diferencias_parciales": diferencias_parciales,
+                "diferencias_pendientes": total_diferencias - diferencias_justificadas,
                 "valor_total_diferencia": valor_total,
                 "productos_faltantes": len(faltantes),
                 "productos_sobrantes": len(sobrantes),

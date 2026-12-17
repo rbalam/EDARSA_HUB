@@ -280,7 +280,7 @@ class ExcelService:
                 dif.get("diferencia_cantidad", 0),
                 dif.get("costo_unitario", dif.get("precio_unitario", 0)),
                 dif.get("diferencia_costo", dif.get("diferencia_valor", 0)),
-                "Sí" if dif.get("tiene_justificacion") else "No",
+                "Sí" if dif.get("justificacion_completa") else ("Parcial" if dif.get("tiene_justificacion") else "No"),
                 dif.get("tipo_justificacion", "") or "",
                 dif.get("motivo_justificacion", "") or ""
             ]
@@ -341,7 +341,7 @@ class ExcelService:
         
         # Escribir datos preservando texto_justificacion y evidencia documental real
         for row_num, just in enumerate(justificaciones, 2):
-            evidencia_val = just.get("evidencia_adjunta")
+            evidencia_val = just.get("evidencia_adjunta") or just.get("evidencia_url")
             if not evidencia_val:
                 ev_doc = just.get("evidencia_documental")
                 if isinstance(ev_doc, dict):
@@ -362,7 +362,7 @@ class ExcelService:
                 desc_val,
                 evidencia_val,
                 just.get("usuario_justificador_id", ""),
-                self._formatear_fecha(just.get("fecha_justificacion"))
+                self._formatear_fecha(just.get("fecha_justificacion") or just.get("fecha_creacion"))
             ]
             
             for col, value in enumerate(row_data, 1):
@@ -412,7 +412,7 @@ class ExcelService:
             row_data = [
                 aud.get("id", ""),
                 aud.get("decision", ""),
-                aud.get("comentarios", ""),
+                aud.get("comentarios") or aud.get("comentarios_auditor") or aud.get("comentario") or "",
                 aud.get("usuario_auditor_id", ""),
                 self._formatear_fecha(aud.get("fecha_decision"))
             ]
