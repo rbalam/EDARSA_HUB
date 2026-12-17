@@ -1,0 +1,58 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "backend/modules/auth/routes.py",
+          "backend/core/rbac_sql/service.py",
+          "backend/core/rbac_sql/runtime.py",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "test_effective_permissions",
+          "test_menu_permissions",
+          "get_my_effective_permissions",
+          "get_my_menu_permissions",
+          "permission_cache",
+          "permissions_cache",
+          "rbac_cache",
+          "rbac_timeout",
+          "permission_timeout",
+          "permissions_timeout",
+          "rbac_latency",
+          "permission_latency",
+          "permissions_singleflight",
+          "test_servidores_guard"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-CDE83DCC6109D2E52FC20EFA",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-CONEXIONESCOMU-SECRBAC-5433CCBED3F2E081 CONEXIONES_COMUNICACIONES->SEC_RBAC] Incidente nuevo de disponibilidad del servicio efectivo en Preview, distinto del 403 de alta. Usuario autenticado SuperAdministrador, unidad 130° MERIDA, /servidores muestra Servicio de permisos no disponible tras timeout de 15000 ms y reintento. V4 también falló transitoriamente. Reutilizar SEM-REQUEST-7B40AC0A43FF55EE3C712BE2 y SEM-REQUEST-7E9879B111EE190C4C3182D3. Identificar pruebas y mecanismos existentes para acotar latencia de /auth/effective-permissions y /auth/menu-permissions, recuperación ante timeout, invalidación por sesión y empresa. Solicitar medición autorizada en Preview, sin registrar datos personales, sin elevar permisos ni modificar política ni producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
