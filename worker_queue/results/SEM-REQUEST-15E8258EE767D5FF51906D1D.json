@@ -1,0 +1,248 @@
+{
+  "base_sha": "890dfd2c9fdb5dcf3eef0e3acd98281da5d4035d",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-17T00:14:53Z",
+  "execution_base_sha": "890dfd2c9fdb5dcf3eef0e3acd98281da5d4035d",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-15E8258EE767D5FF51906D1D",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-17T00:17:46Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "bc3d57ff9d393b775200b2d6523d9aaf6fc136a0c21e640f035b70f087bbb97e",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "rbac-permission-tree",
+              "roleformdata.permisos",
+              "server_id"
+            ],
+            "path": "frontend/src/pages/Usuarios.js",
+            "rbac_contracts": [
+              "Sistema_RBAC"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "bc3d57ff9d393b775200b2d6523d9aaf6fc136a0c21e640f035b70f087bbb97e",
+            "size_bytes": 166286,
+            "symbols": [],
+            "tables_referenced": [
+              "Usuario_EmpresasAsignacion"
+            ]
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "8ba50b906b0ffecfd9600eae12edef86932263b87cb12cf26ff9988b69257286",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro",
+              "softrestaurant",
+              "vtiger"
+            ],
+            "matched_terms": [
+              "connection_id",
+              "health",
+              "last_check",
+              "last_successful_sync",
+              "last_sync",
+              "latency",
+              "server_id",
+              "sincronizando",
+              "test_"
+            ],
+            "path": "frontend/src/pages/Servidores.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "8ba50b906b0ffecfd9600eae12edef86932263b87cb12cf26ff9988b69257286",
+            "size_bytes": 285772,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "0a55ff519c813eecd1335dbdf4617597ef01269a701970aa9599bf735b306fc9",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "health"
+            ],
+            "path": "frontend/src/pages/servidoresUtils.js",
+            "rbac_contracts": [
+              "Sistema_RBAC"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "0a55ff519c813eecd1335dbdf4617597ef01269a701970aa9599bf735b306fc9",
+            "size_bytes": 26787,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "7f3585e51e76ded4937b7f9c8eefa3822e4f1fe9003b1c74bb1205074eb71f11",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro",
+              "sap",
+              "softrestaurant",
+              "vtiger"
+            ],
+            "matched_terms": [
+              "health",
+              "latency",
+              "server_id",
+              "test_"
+            ],
+            "path": "frontend/src/pages/Servidores.test.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "7f3585e51e76ded4937b7f9c8eefa3822e4f1fe9003b1c74bb1205074eb71f11",
+            "size_bytes": 82540,
+            "symbols": [],
+            "tables_referenced": [
+              "Servidores_ConexionEstado"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "bccc6a5150528388777dd15eb719e9df1b4a4a68b2f723df72b4f9c63db41702",
+            "helpers": [],
+            "imports": [
+              "asyncio",
+              "datetime",
+              "modules.api_connections",
+              "modules.integrations_center",
+              "modules.integrations_center.routes",
+              "modules.integrations_center.service",
+              "modules.integrations_runtime.health",
+              "modules.integrations_runtime.sync_ledger",
+              "pytest"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "connection_id",
+              "health",
+              "latency",
+              "test_"
+            ],
+            "path": "backend/tests/test_integrations_center_gate5b.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "bccc6a5150528388777dd15eb719e9df1b4a4a68b2f723df72b4f9c63db41702",
+            "size_bytes": 10484,
+            "symbols": [
+              "NoSqlCursor",
+              "authorized_list",
+              "execute",
+              "fake_rows",
+              "test_active_flag_does_not_invent_connection_health",
+              "test_canonical_scope_contract_is_not_hardcoded",
+              "test_connection_homologation_is_fail_closed_by_default",
+              "test_gate5b_coverage_by_type_is_scoped_and_fail_closed",
+              "test_gate5b_facade_is_mounted_on_existing_root_api_router",
+              "test_gate5b_never_projects_secret_values",
+              "test_gate5b_projects_persisted_inventory_filters_from_server_registry",
+              "test_gate5b_router_is_read_only",
+              "test_gate5b_unconfigured_api_connection_keeps_empty_catalog_defaults",
+              "test_health_is_attached_only_from_canonical_evidence",
+              "test_health_sync_timestamps_are_timezone_explicit_without_database_writes",
+              "test_sync_overview_no_utc_evidence_is_unknown_not_guessed",
+              "test_sync_overview_utc_dates_do_not_conflate_legacy_local"
+            ],
+            "tables_referenced": [
+              "Servidores_ConexionEstado",
+              "Servidores_Conexiones"
+            ]
+          },
+          {
+            "candidate_ownership": "tools",
+            "connections": [
+              "pyodbc"
+            ],
+            "file_sha256": "36b9723c16d13880ccd2e0aefc2d592f6bd3da1a773d3a62b4d6553c8a0741fc",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "dotenv",
+              "os",
+              "resource",
+              "socket",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "_block_outbound_network",
+              "_deny_sql",
+              "hermetic_readonly",
+              "test_"
+            ],
+            "path": "tools/mirror_sync/hermetic_pytest_plugin.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "36b9723c16d13880ccd2e0aefc2d592f6bd3da1a773d3a62b4d6553c8a0741fc",
+            "size_bytes": 5449,
+            "symbols": [
+              "_apply_limits",
+              "_block_outbound_network",
+              "_block_sql_and_dotenv",
+              "_deny_sql",
+              "_guarded_connect",
+              "_guarded_connect_ex",
+              "_guarded_create_connection",
+              "_scrub_sensitive_env",
+              "activate_hermetic_sandbox",
+              "build_hermetic_pytest_env",
+              "make_hermetic_preexec_fn",
+              "pytest_configure"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "890dfd2c9fdb5dcf3eef0e3acd98281da5d4035d",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 6,
+          "scanned_files": 6,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-17T00:14:52Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
