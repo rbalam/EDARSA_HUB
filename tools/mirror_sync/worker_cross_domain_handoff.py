@@ -5630,7 +5630,13 @@ def summarize_handoffs_for_domain(
         src = _clean(item.get("source_domain")).upper()
         tgt = _clean(item.get("target_domain")).upper()
         state = _clean(item.get("lifecycle_state")).upper()
+        if dom not in (src, tgt):
+            continue
         view = _compact_handoff_view(item)
+        if src == "FIN_MARGENES" and tgt == "WORKER_CONTROL_PLANE":
+            diagnostic = _margenes_catalog_diagnostic(item, qroot)
+            if diagnostic is not None:
+                view["catalog_diagnostic"] = diagnostic
 
         if src == dom:
             outgoing.append(view)

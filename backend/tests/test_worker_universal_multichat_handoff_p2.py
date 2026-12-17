@@ -1346,6 +1346,30 @@ def test_aap06b_lineage_rejects_missing_predecessor(tmp_path):
     assert result["reason"] == "PACKAGE_PREDECESSOR_NOT_CERTIFIED"
 
 
+def test_margenes_go_context_diagnostic_scope(tmp_path, monkeypatch):
+    from copy import deepcopy
+    item = dict(handoff_id="HO-MARGENES-TEST", source_domain="FIN_MARGENES",
+                target_domain="WORKER_CONTROL_PLANE", lifecycle_state="ESCALATED_HUMAN_REQUIRED",
+                requested_capability="REPOSITORY_CONTRACT_AUDIT_BOUNDED",
+                acceptance_criteria=["catalog_registration_evidence", "suite_paths_verified", "production_touched_false"],
+                dependency_satisfied=False, semantic_assessment={"satisfied": True})
+    preview = dict(item, handoff_id="HO-PREVIEW-TEST", acceptance_criteria=["preview"])
+    records = [item, preview]
+    before = deepcopy(records)
+    monkeypatch.setattr(handoff_mod, "list_handoffs", lambda **kw: records)
+    summary = handoff_mod.summarize_handoffs_for_domain
+    for domain, key in (("FIN_MARGENES", "outgoing_handoffs"), ("WORKER_CONTROL_PLANE", "incoming_handoffs")):
+        result = summary(domain, state_root=tmp_path)
+        views = {v["handoff_id"]: v for v in result[key]}
+        assert views[item["handoff_id"]]["catalog_diagnostic"] == "UNBOUND_RESULT"
+        assert views[item["handoff_id"]]["dependency_satisfied"] is False
+        assert "catalog_diagnostic" not in views[preview["handoff_id"]]
+        assert not result["satisfied_resolutions"]
+    unrelated = summary("COMPRAS", state_root=tmp_path)
+    assert not unrelated["incoming_handoffs"] and not unrelated["outgoing_handoffs"]
+    assert records == before
+
+
 def test_margenes_shadow_catalog_hashes(tmp_path):
     paths = [f"backend/tests/test_suite_{i}.py" for i in range(8)]
     (tmp_path / "backend/tests").mkdir(parents=True)
