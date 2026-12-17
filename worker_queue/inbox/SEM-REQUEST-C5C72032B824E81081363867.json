@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 12,
+        "paths": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/modules/sistema/menu_service.py",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "BOS_CERTIFICATION",
+          "BOS_MODULE_NAVIGATION_CATALOG_V1",
+          "certification_matrix",
+          "33_modules",
+          "m4_certification"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-C5C72032B824E81081363867",
+  "mode": "READ_ONLY",
+  "objective": "Localizar exclusivamente contrato oficial de cobertura M4 de 33 alcances y correspondencia con catalogo SQL 29 modulos, revisar los artefactos canonicos de certificacion y rutas de pruebas, sin inferir que faltan cuatro modulos ni ejecutar cambios, con resultado acotado no truncado y evidencias precisas. Mantener aislamiento de Preview como dependencia externa ya abierta y reusar audit AA2DBD sin repetirlo.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_CERTIFICATION",
+    "conflict_domains": [
+      "BOS_CERTIFICATION"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
