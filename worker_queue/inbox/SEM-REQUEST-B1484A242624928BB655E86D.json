@@ -1,0 +1,62 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 6,
+        "paths": [
+          "backend/modules/integrations_center/communications_routes.py",
+          "backend/tests/test_integrations_center_communications_gate5d.py",
+          "backend/core/communications/notifications/repository.py",
+          "backend/modules/api_connections/repository.py"
+        ],
+        "search_terms": [
+          "secret_fields",
+          "sensitive_fields",
+          "secret_keys",
+          "sensitive_keys",
+          "_safe_doc",
+          "_reject_secret_fields",
+          "_sanitize_audit_value",
+          "redact",
+          "password",
+          "authorization",
+          "api_key",
+          "secret_fields_forbidden",
+          "_secret",
+          "_sensitive",
+          "_sanitize",
+          "_mask",
+          "bearer",
+          "token"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-B1484A242624928BB655E86D",
+  "mode": "READ_ONLY",
+  "objective": "M13 R2 tras dos fallos pytest del job SEM-REQUEST-5CED5B5A4C3E8EC17D24B0A4. Localizar contrato de campos sensibles reutilizable en Comunicaciones, normalización y alias en helpers y repositorio antes de corregir la validación anidada. Sin leer valores de configuración ni secretos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
