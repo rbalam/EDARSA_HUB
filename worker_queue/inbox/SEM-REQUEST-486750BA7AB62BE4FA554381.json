@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 12,
+        "paths": [
+          "tools/mirror_sync/universal_job_bridge.py",
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/tests/test_ai_inference_authority_p1c_p5.py",
+          "backend/tests/test_ai_gateway_policy_adapter.py"
+        ],
+        "search_terms": [
+          "p1c",
+          "bridge",
+          "inference",
+          "provider",
+          "policy",
+          "ai_gateway"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-486750BA7AB62BE4FA554381",
+  "mode": "READ_ONLY",
+  "objective": "Resolver exclusivamente el criterio pendiente del handoff existente HO-UNIVERSALAIINT-ARQCOMMITS-B081E15961A3183E: ubicar símbolos de puente canónico de Universal Worker e integración AI P1C en archivos exactos, identificar gaps y aportar SHA y suite; no reejecutar pruebas ya certificadas, no mutar archivos ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "ARQ_COMMITS",
+    "conflict_domains": [
+      "ARQ_COMMITS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
