@@ -1,0 +1,58 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 28,
+        "paths": [
+          "backend/modules/worker_ingress/",
+          "backend/core/rbac/middleware.py",
+          "backend/modules/api_connections/routes.py",
+          "backend/modules/api_connections/repository.py"
+        ],
+        "search_terms": [
+          "api_connection_denied",
+          "rbac_denied",
+          "access_denied",
+          "request_id",
+          "correlation_id",
+          "audit_log",
+          "log_denied",
+          "denial_reason",
+          "denied_reason",
+          "_log_operation",
+          "security_event",
+          "audit_event",
+          "authorization_denied",
+          "permission_denied"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-AAFD39EC6D3219B22633BB77",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-CONEXIONESCOMU-WORKERCONTROLP-8BC5837CC8BD7B64 CONEXIONES_COMUNICACIONES->WORKER_CONTROL_PLANE] P0 Preview. Dependencia nueva de observabilidad para resolver HO-CONEXIONESCOMU-SECRBAC-485BB9CC17BC0A4A. La ventana del usuario se cerró. Identificar si existe evidencia de auditoría autorizada del rechazo al agregar Nueva Conexión API y un lector V4 que permita correlacionar sin reintentos, distinguiendo check-duplicate, POST alta, test y replication-policy. Se requiere solo método, etapa, estado, código de motivo y decisión del control con identidad verificada, nunca tokens, cuerpos, URL externas, IP ni credenciales. Si no hay lector, indicar brecha y dueño. Sin ampliar permisos, sin SQL libre ni modificar Preview o Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
