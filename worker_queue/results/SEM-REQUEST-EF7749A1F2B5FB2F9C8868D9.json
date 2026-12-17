@@ -1,0 +1,309 @@
+{
+  "base_sha": "a58f5befee880debe1715960384015c8191501ca",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_SQL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-17T06:37:34Z",
+  "execution_base_sha": "a58f5befee880debe1715960384015c8191501ca",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-EF7749A1F2B5FB2F9C8868D9",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-17T06:42:24Z",
+  "quality_gate": "PASS",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "sql_readonly_evidence": {
+    "checks": [
+      {
+        "connection": "readonly_sql_connection:default",
+        "evidence": [
+          {
+            "columns": [
+              "scoped_total",
+              "IncidentState",
+              "incident_fingerprint",
+              "source_job_fingerprint",
+              "repair_job_fingerprint"
+            ],
+            "name": "worker_incident_fingerprints",
+            "row_count_returned": 37,
+            "rows": [
+              [
+                "37",
+                "SUPERSEDED",
+                null,
+                null,
+                null
+              ],
+              [
+                "37",
+                "CERTIFIED",
+                null,
+                null,
+                null
+              ],
+              [
+                "37",
+                "CERTIFIED",
+                null,
+                null,
+                null
+              ],
+              [
+                "37",
+                "CERTIFIED",
+                null,
+                null,
+                null
+              ],
+              [
+                "37",
+                "CERTIFIED",
+                null,
+                null,
+                null
+              ],
+              [
+                "37",
+                "SUPERSEDED",
+                null,
+                null,
+                null
+              ],
+              [
+                "37",
+                "SUPERSEDED",
+                null,
+                null,
+                null
+              ],
+              [
+                "37",
+                "CERTIFIED",
+                null,
+                null,
+                null
+              ],
+              [
+                "37",
+                "SUPERSEDED",
+                null,
+                null,
+                null
+              ],
+              [
+                "37",
+                "SUPERSEDED",
+                null,
+                null,
+                null
+              ],
+              [
+                "37",
+                "REPAIR_REQUIRED",
+                null,
+                null,
+                null
+              ],
+              [
+                "37",
+                "SUPERSEDED",
+                null,
+                null,
+                null
+              ],
+              [
+                "37",
+                "REJECTED",
+                null,
+                null,
+                null
+              ],
+              [
+                "37",
+                "SUPERSEDED",
+                null,
+                null,
+                null
+              ],
+              [
+                "37",
+                "SUPERSEDED",
+                null,
+                null,
+                null
+              ],
+              [
+                "37",
+                "SUPERSEDED",
+                null,
+                null,
+                null
+              ],
+              [
+                "37",
+                "REPAIR_REQUIRED",
+                null,
+                null,
+                null
+              ],
+              [
+                "37",
+                "REPAIR_REQUIRED",
+                null,
+                null,
+                null
+              ],
+              [
+                "37",
+                "SUPERSEDED",
+                null,
+                null,
+                null
+              ],
+              [
+                "37",
+                "REPAIR_REQUIRED",
+                null,
+                null,
+                null
+              ],
+              [
+                "37",
+                "SUPERSEDED",
+                null,
+                null,
+                null
+              ],
+              [
+                "37",
+                "REPAIR_REQUIRED",
+                null,
+                null,
+                null
+              ],
+              [
+                "37",
+                "SUPERSEDED",
+                null,
+                null,
+                null
+              ],
+              [
+                "37",
+                "SUPERSEDED",
+                null,
+                null,
+                null
+              ],
+              [
+                "37",
+                "REPAIR_REQUIRED",
+                null,
+                null,
+                null
+              ],
+              [
+                "37",
+                "SUPERSEDED",
+                null,
+                null,
+                null
+              ],
+              [
+                "37",
+                "SUPERSEDED",
+                null,
+                null,
+                null
+              ],
+              [
+                "37",
+                "REPAIR_REQUIRED",
+                null,
+                null,
+                null
+              ],
+              [
+                "37",
+                "SUPERSEDED",
+                null,
+                null,
+                null
+              ],
+              [
+                "37",
+                "SUPERSEDED",
+                null,
+                null,
+                null
+              ],
+              [
+                "37",
+                "REPAIR_REQUIRED",
+                null,
+                null,
+                null
+              ],
+              [
+                "37",
+                "SUPERSEDED",
+                null,
+                null,
+                null
+              ],
+              [
+                "37",
+                "SUPERSEDED",
+                null,
+                null,
+                null
+              ],
+              [
+                "37",
+                "SUPERSEDED",
+                null,
+                null,
+                null
+              ],
+              [
+                "37",
+                "SUPERSEDED",
+                null,
+                null,
+                null
+              ],
+              [
+                "37",
+                "SUPERSEDED",
+                null,
+                null,
+                null
+              ],
+              [
+                "37",
+                "SUPERSEDED",
+                null,
+                null,
+                null
+              ]
+            ],
+            "truncated": false
+          }
+        ],
+        "mode": "READ_ONLY_SQL",
+        "status": "PASS"
+      }
+    ]
+  },
+  "started_at_utc": "2026-12-17T06:37:34Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente auditorias SQL de solo lectura mediante la conexion canonica HRLectura, materializo todos los entregables requeridos y no modifico repositorio, base ni Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
