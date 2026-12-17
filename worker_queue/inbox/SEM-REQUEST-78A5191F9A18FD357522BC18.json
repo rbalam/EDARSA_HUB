@@ -1,0 +1,61 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "transition-colors hover:text-foreground",
+      "path": "frontend/src/components/ui/breadcrumb.jsx",
+      "replacement": "transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm",
+      "source_sha256": "bb43d4d07119e0cf1a458feac2c9cfb3946b33813b12e11e576d9eb7dcddf189",
+      "type": "replace_text"
+    },
+    {
+      "content": "from pathlib import Path\n\n\ndef test_breadcrumb_keyboard_focus_contract():\n    source = (Path(__file__).resolve().parents[2] / 'frontend/src/components/ui/breadcrumb.jsx').read_text()\n    assert 'hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring' in source\n    assert 'aria-current=\"page\"' in source\n    assert 'const Comp = asChild ? Slot : \"a\"' in source\n",
+      "path": "backend/tests/test_ux_breadcrumb_accessibility.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-UX-C2-BREADCRUMB-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_ux_breadcrumb_accessibility.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_ux_breadcrumb_accessibility.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-78A5191F9A18FD357522BC18",
+  "mode": "MUTATION",
+  "objective": "Preparar foco visible y semántica de página actual en breadcrumb compartido, conservando estilos y API",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "UX",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "UX"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
