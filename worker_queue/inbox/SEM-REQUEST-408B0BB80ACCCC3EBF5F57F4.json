@@ -1,0 +1,58 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "backend/modules/integrations_center/repository.py",
+          "backend/modules/integrations_center/service.py",
+          "backend/tests/test_integrations_center_gate5b.py",
+          "frontend/src/pages/Servidores.js",
+          "backend/modules/api_connections/repository.py",
+          "backend/modules/api_connections/assignment_repository.py",
+          "backend/tests/test_api_connections_security_sql_first_p0.py",
+          "frontend/src/pages/Servidores.test.jsx"
+        ],
+        "search_terms": [
+          "get_connection_enrichment",
+          "planner_inputs",
+          "list_connections",
+          "_normalize_connection",
+          "list_api_connections_sql",
+          "list_api_operational_assignments",
+          "loadServers",
+          "Servidores",
+          "delete_api_connection",
+          "Servidores_Conexiones_Log"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-408B0BB80ACCCC3EBF5F57F4",
+  "mode": "READ_ONLY",
+  "objective": "Validar huellas del parche de integración para el inventario real /integrations-center/connections, fallback API y pruebas Gate5b en Desarrollo. Verificar contrato de enriquecimiento, historial de bajas y alcance por lote. Sin escrituras.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
