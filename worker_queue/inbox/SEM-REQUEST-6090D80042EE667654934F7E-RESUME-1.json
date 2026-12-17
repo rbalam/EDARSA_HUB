@@ -1,0 +1,57 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "// Leer solo el comprobante ya autorizado y formateado, sin volver a consultar la venta.\nfunction TicketPdfButton({ ticketRef, folio }) {\n  const [busy, setBusy] = useState(false);\n\n  const imprimir = async () => {\n    const receipt = ticketRef.current;\n    if (busy || !receipt) return;\n    setBusy(true);\n    try {\n      const [{ jsPDF }, { default: autoTable }] = await Promise.all([\n        import('jspdf'), import('jspdf-autotable'),\n      ]);\n      if (ticketRef.current !== receipt) return;\n\n      const section = name => receipt.querySelector(`[data-ticket-pdf=\"${name}\"]`);\n      const cells = row => Array.from(row.children, cell => cell.innerText.trim());\n      const rows = node => Array.from(node.children, cells);\n      const fullRow = (content, styles) => [{ content, colSpan: 2, styles }];\n      const doc = new jsPDF({ format: 'letter' });\n      const margin = { top: 14, right: 18, bottom: 17, left: 18 };\n      const layout = {\n        theme: 'plain', margin, rowPageBreak: 'avoid',\n        styles: { fontSize: 10, cellPadding: 1.3, textColor: 30 },\n      };\n      autoTable(doc, {\n        ...layout,\n        columnStyles: { 0: { cellWidth: 32, fontStyle: 'bold' } },\n        body: [\n          fullRow(cells(section('title')).join('\\n'), {\n            halign: 'center', fontSize: 12, fontStyle: 'bold', cellPadding: 3,\n          }),\n          ...rows(section('details')),\n          ...cells(section('customer')).map(text => fullRow(text, { fontStyle: 'normal' })),\n        ],\n      });\n      autoTable(doc, {\n        ...layout, startY: doc.lastAutoTable.finalY + 4,\n        head: [cells(section('columns')).map((content, index) => ({\n          content, styles: { halign: index >= 2 ? 'right' : 'left' },\n        }))],\n        body: rows(section('items')),\n        headStyles: { fillColor: [40, 40, 45], textColor: 255, fontStyle: 'bold', cellPadding: 2 },\n        alternateRowStyles: { fillColor: [246, 246, 247] },\n        columnStyles: {\n          0: { cellWidth: 19 },\n          2: { cellWidth: 32, halign: 'right' },\n          3: { cellWidth: 50, halign: 'right' },\n        },\n      });\n      autoTable(doc, {\n        ...layout, startY: doc.lastAutoTable.finalY + 4, pageBreak: 'avoid',\n        columnStyles: { 1: { halign: 'right', fontStyle: 'bold' } },\n        body: [\n          ...Array.from(section('totals').children, row => {\n            const values = cells(row);\n            if (!row.classList.contains('font-bold')) return values;\n            const styles = { fillColor: [230, 230, 233], fontStyle: 'bold', fontSize: 11 };\n            return values.map(content => ({ content, styles }));\n          }),\n          ...cells(section('notes')).map(text => fullRow(text, { fontSize: 9 })),\n        ],\n      });\n      const pages = doc.getNumberOfPages();\n      const page = doc.internal.pageSize;\n      doc.setFontSize(9);\n      doc.setTextColor(80);\n      for (let i = 1; i <= pages; i += 1) {\n        doc.setPage(i);\n        doc.text(`Folio ${folio}  ·  ${i} / ${pages}`, page.getWidth() / 2, page.getHeight() - 9, { align: 'center' });\n      }\n",
+      "path": "frontend/src/components/comercial/TicketVentaModal.jsx",
+      "replacement": "// Medidas en puntos. La tira conserva las proporciones del comprobante en pantalla.\nfunction ticketPdf(jsPDF, receipt, folio) {\n  const width = 304;\n  const left = 16;\n  const right = width - left;\n  const usable = right - left;\n  const bottom = 816;\n  const lineHeight = 10.5;\n  const doc = new jsPDF({ unit: 'pt', format: [width, 842], compress: true });\n  const section = name => receipt.querySelector(`[data-ticket-pdf=\"${name}\"]`);\n  const cells = row => Array.from(row.children, el => el.innerText.trim());\n  const font = (size, bold) => doc.setFont('courier', bold ? 'bold' : 'normal').setFontSize(size);\n  const cell = (text, x, max, align = 'left', bold = false, size = 8.15, prefix = '') => ({\n    x, align, bold, size, prefix, lines: font(size, bold).splitTextToSize(text, max),\n  });\n  const centered = (text, size, bold) => cell(text, width / 2, usable, 'center', bold, size);\n  // Mantener cada cifra en una línea, incluso si lleva separadores de miles.\n  const numeric = (text, x, max, align, bold) => {\n    const longest = Math.max(...text.split(/\\s+/).map(token => font(8.15, bold).getTextWidth(token)));\n    const size = longest > max ? Math.max(6, 8.1 * max / longest) : 8.15;\n    return cell(text, x, max, align, bold, size);\n  };\n  const grid = ([qty, description, price, amount], bold = false) => [\n    numeric(qty, left, 32, 'left', bold),\n    cell(description, 51.5, 115, 'left', bold),\n    numeric(price, 222.5, 51, 'right', bold),\n    numeric(amount, right, 62, 'right', bold),\n  ];\n  const header = grid(cells(section('columns')), true);\n\n  // Medir antes de dibujar para recortar el papel al largo de cada página.\n  const pages = [[]];\n  let y = 0;\n  const newPage = () => {\n    if (pages[pages.length - 1].length) pages.push([]);\n    y = 8;\n  };\n  const lineCount = parts => Math.max(1, ...parts.map(part => part.lines.length));\n  const row = (parts, gap, rule = null, item = false) => {\n    const count = lineCount(parts);\n    if (y + gap + (count - 1) * lineHeight > bottom && !(item && pages[pages.length - 1].length === 1)) {\n      newPage();\n      if (item) row(header, 18);\n    }\n    y += gap;\n    for (let i = 0; i < count; i += 1) {\n      if (i) y += lineHeight;\n      if (y > bottom) {\n        newPage();\n        if (item) row(header, 18);\n        y += 18;\n      }\n      pages[pages.length - 1].push({ y, parts, i, rule: i === 0 ? rule : null });\n    }\n  };\n  const [unit, title, status] = cells(section('title'));\n  row([centered(unit, 11.7, true)], 33);\n  row([centered(title, 8.4, true)], 17);\n  row([centered(status, 7.5, false)], 14.5);\n\n  Array.from(section('details').children).forEach((el, i) => {\n    const [label, value] = cells(el);\n    row([cell(label, left, 64), cell(value, right, usable - 69, 'right', el.children[1].classList.contains('font-bold'))],\n      i ? 16 : 32, i ? null : 'dashed');\n  });\n  Array.from(section('customer').children).forEach((el, i) => {\n    const label = el.children[0]?.innerText || '';\n    row([cell(el.innerText.trim(), left, usable, 'left', false, 8.15, label)], i ? 16 : 31, i ? null : 'dashed');\n  });\n\n  const items = Array.from(section('items').children, el => grid(cells(el)));\n  const firstHeight = items.length ? 17.5 + (lineCount(items[0]) - 1) * lineHeight : 0;\n  if (y + 31 + firstHeight > bottom) newPage();\n  row(header, 31, 'dashed');\n  items.forEach((parts, i) => row(parts, i ? 18.35 : 17.5, null, true));\n\n  const totals = Array.from(section('totals').children);\n  if (y + 32 + totals.length * 17 > bottom) newPage();\n  totals.forEach((el, i) => {\n    const [label, value] = cells(el);\n    const bold = el.classList.contains('font-bold');\n    const size = bold ? 10 : 8.4;\n    row([cell(label, left, 149, 'left', bold, size), cell(value, right, 117, 'right', bold, size)],\n      i === 0 ? 32 : bold ? 23 : 16, i === 0 ? 'dashed' : bold ? 'solid' : null);\n  });\n  const notes = cells(section('notes'));\n  notes.forEach((text, i) => {\n    const note = i === notes.length - 1 ? centered(text, 7.2, false) : cell(text, left, usable);\n    row([note], i ? 18 : 32, i ? null : 'dashed');\n  });\n\n  const ink = { renderingMode: 'fillThenStroke' };\n  pages.forEach((lines, pageIndex) => {\n    const height = Math.max(width, Math.ceil(lines[lines.length - 1].y + 26));\n    doc.addPage([width, height], 'portrait');\n    doc.setTextColor(24, 24, 27);\n    lines.forEach(({ parts, y: base, i, rule }) => {\n      if (rule) {\n        const at = base - (rule === 'solid' ? 15 : 17.5);\n        doc.setDrawColor(95).setLineWidth(0.55).setLineDashPattern(rule === 'solid' ? [] : [2, 2], 0);\n        doc.line(left, at, right, at);\n      }\n      doc.setDrawColor(24, 24, 27).setLineWidth(0.16).setLineDashPattern([], 0);\n      parts.forEach(({ lines: values, x, align, size, bold, prefix }) => {\n        const value = values[i];\n        if (!value) return;\n        if (i === 0 && prefix && value.startsWith(prefix)) {\n          font(size, true).text(prefix, x, base, ink);\n          font(size, false).text(value.slice(prefix.length), x + doc.getTextWidth(prefix), base, ink);\n        } else {\n          font(size, bold).text(value, x, base, { ...ink, align });\n        }\n      });\n    });\n    if (pages.length > 1) {\n      const number = `${pageIndex + 1} / ${pages.length}`;\n      const footer = `Folio ${folio}  ·  ${number}`;\n      font(7, false).text(doc.getTextWidth(footer) <= usable ? footer : number, width / 2, height - 8, { align: 'center' });\n    }\n  });\n  doc.deletePage(1); // Hoja vacía utilizada solo para medir la fuente.\n  return doc;\n}\n\n// Leer solo el comprobante ya autorizado y formateado, sin volver a consultar la venta.\nfunction TicketPdfButton({ ticketRef, folio }) {\n  const [busy, setBusy] = useState(false);\n\n  const imprimir = async () => {\n    const receipt = ticketRef.current;\n    if (busy || !receipt) return;\n    setBusy(true);\n    try {\n      const { jsPDF } = await import('jspdf');\n      if (ticketRef.current !== receipt) return;\n      const doc = ticketPdf(jsPDF, receipt, folio);\n",
+      "source_sha256": "ce49b92625b7caed4191e2adc8c30856c68dd105bed80b98f60e9dbb3155cbf9",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-COMERCIAL-TICKET-PDF-FORMATO-20261216-R2",
+  "base_sha": "e67248ff8991569610911961fe52d83ef7a8e6a9",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_tabeje_comercial_parity_r17.py",
+        "backend/tests/test_comercial_ticket_drilldown_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-6090D80042EE667654934F7E-RESUME-1",
+  "metadata": {
+    "resume_attempt": 1,
+    "resume_reason": "GIT_LOCK_BUSY",
+    "resumed_from_job_id": "SEM-REQUEST-6090D80042EE667654934F7E"
+  },
+  "mode": "MUTATION",
+  "objective": "Ajustar solo la presentación del PDF de IMPRIMIR en TicketVentaModal.jsx de ambos tableros. Mismo formato angosto del ticket visible, encabezado, datos, líneas discontinuas, cuatro columnas, totales y notas. Sin cambios en pantalla, consultas, datos, permisos, réplicas ni sincronizadores. Solo Desarrollo.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "carlosruz@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
