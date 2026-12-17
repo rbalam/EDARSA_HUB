@@ -1,0 +1,787 @@
+{
+  "base_sha": "284f540b0b66b95718d6920c9d744956fdb79aa7",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-17T02:58:57Z",
+  "execution_base_sha": "284f540b0b66b95718d6920c9d744956fdb79aa7",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-CAVA_SOCIOS-REPOSITORY_CONTRACT_AUDIT_BOUNDE-6F4C0A1280D12D8E65E7",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-17T02:59:45Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.cava_socios",
+            "connections": [],
+            "file_sha256": "cbd8572ec4fded7adf753efbc5c8ee8ce1b9602ce59cb107d501a3dd2d8a88e6",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "blind_audit",
+              "blind_audit_operational_service",
+              "dataclasses",
+              "evidence_chain",
+              "investigation_scope",
+              "json",
+              "math",
+              "re",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "scope.unidad_negocio_id"
+            ],
+            "path": "backend/modules/cava_socios/audit_snapshot.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "cbd8572ec4fded7adf753efbc5c8ee8ce1b9602ce59cb107d501a3dd2d8a88e6",
+            "size_bytes": 11590,
+            "symbols": [
+              "AuditSnapshot",
+              "AuditSnapshotError",
+              "_build_snapshot",
+              "_encode",
+              "_number",
+              "_scope_payload",
+              "_sha",
+              "_text",
+              "_uuid",
+              "prepare_audit_snapshot",
+              "verified_audit_findings"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.cava_socios",
+            "connections": [],
+            "file_sha256": "63349f4893aa6b6bf9b0550a549f705f9b902f315018a80cfca217172dad758a",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "audit_snapshot",
+              "core.connections.edarsahub_writer_connection",
+              "dataclasses",
+              "investigation_scope",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "scope.unidad_negocio_id"
+            ],
+            "path": "backend/modules/cava_socios/audit_snapshot_repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "63349f4893aa6b6bf9b0550a549f705f9b902f315018a80cfca217172dad758a",
+            "size_bytes": 7789,
+            "symbols": [
+              "AuditRepositoryError",
+              "AuditTransactionGuard",
+              "PersistedAudit",
+              "SqlAuditSnapshotRepository",
+              "__init__",
+              "_decode_row",
+              "_read_locked",
+              "_require_writer",
+              "create_or_get",
+              "reconstruct_new_snapshot",
+              "resolve_authorized_scope"
+            ],
+            "tables_referenced": [
+              "CavaSocios_AuditoriaCiega"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.cava_socios",
+            "connections": [],
+            "file_sha256": "0d689cea51dcc69da55298313b6bbd57964819e53a12283888a765bb45cd0cfb",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "blind_audit",
+              "dataclasses",
+              "decimal",
+              "evidence_chain",
+              "investigation_scope",
+              "json",
+              "physical_discrepancy_rules",
+              "re",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "scope.unidad_negocio_id"
+            ],
+            "path": "backend/modules/cava_socios/investigation_application.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "0d689cea51dcc69da55298313b6bbd57964819e53a12283888a765bb45cd0cfb",
+            "size_bytes": 9305,
+            "symbols": [
+              "InvestigationApplicationError",
+              "InvestigationOpening",
+              "InvestigationPersistenceUnavailable",
+              "InvestigationRepository",
+              "PersistedInvestigation",
+              "_digest",
+              "_hash",
+              "_level",
+              "create_or_get",
+              "prepare_investigation",
+              "register_investigation"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.cava_socios",
+            "connections": [],
+            "file_sha256": "3ff0ed35159b78bca41cf436c8a517f6e0b85de5416ed1206ed8b0370d7e7162",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.connections.edarsahub_writer_connection",
+              "investigation_application",
+              "investigation_scope",
+              "json",
+              "physical_discrepancy_rules",
+              "re",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "cavasocios_botellas",
+              "scope.unidad_negocio_id"
+            ],
+            "path": "backend/modules/cava_socios/investigation_repository_sql.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "3ff0ed35159b78bca41cf436c8a517f6e0b85de5416ed1206ed8b0370d7e7162",
+            "size_bytes": 10691,
+            "symbols": [
+              "SQLConnection",
+              "SQLCursor",
+              "SQLInvestigationGuardError",
+              "SQLInvestigationRepository",
+              "__init__",
+              "_case_identity",
+              "_hex64",
+              "_require_writer",
+              "_row",
+              "autocommit",
+              "close",
+              "commit",
+              "create_or_get",
+              "cursor",
+              "execute",
+              "fetchone",
+              "rollback"
+            ],
+            "tables_referenced": [
+              "COA_ExpedienteEventos",
+              "COA_Expedientes",
+              "CavaSocios_AuditoriaCiega",
+              "CavaSocios_Botellas",
+              "CavaSocios_InvestigacionVinculos"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.cava_socios",
+            "connections": [],
+            "file_sha256": "cc5ef1badd61c0cacfff5cdfafa2d0375057a733945b037419391021f8a85224",
+            "helpers": [],
+            "imports": [
+              "dataclasses",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "cava_empresa_id",
+              "resolve_investigation_scope"
+            ],
+            "path": "backend/modules/cava_socios/investigation_scope.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "cc5ef1badd61c0cacfff5cdfafa2d0375057a733945b037419391021f8a85224",
+            "size_bytes": 3424,
+            "symbols": [
+              "InvestigationScope",
+              "InvestigationScopeError",
+              "_sql_id",
+              "_uuid",
+              "bind_bottle_to_investigation",
+              "cava_empresa_id",
+              "resolve_investigation_scope"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.cava_socios",
+            "connections": [],
+            "file_sha256": "bfc713bd4101bcf468639df474c944383e4a6ca37af5e1c43dda5f3aa68d84ce",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "audit_snapshot",
+              "audit_snapshot_repository",
+              "evidence_chain",
+              "investigation_application",
+              "investigation_scope",
+              "json",
+              "modules.rbac_context_sql.context_service",
+              "physical_discrepancy_rules",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "cavasocios_botellas",
+              "resolve_investigation_scope",
+              "scope.unidad_negocio_id"
+            ],
+            "path": "backend/modules/cava_socios/investigation_transaction_guard.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "bfc713bd4101bcf468639df474c944383e4a6ca37af5e1c43dda5f3aa68d84ce",
+            "size_bytes": 16531,
+            "symbols": [
+              "InvestigationTransactionGuardError",
+              "TransactionalCavaRBACGuard",
+              "TransactionalOpeningEvidenceGuard",
+              "__call__",
+              "__init__",
+              "_decode_bottle_row",
+              "_decode_persisted_audit_row",
+              "_normalize_permission_code",
+              "_validate_scope_shape",
+              "reconstruct_new_snapshot",
+              "required_permission",
+              "resolve_authorized_scope",
+              "verify_opening_from_persisted_audit",
+              "verify_opening_scope"
+            ],
+            "tables_referenced": [
+              "CavaSocios_AuditoriaCiega",
+              "CavaSocios_Botellas"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.cava_socios",
+            "connections": [],
+            "file_sha256": "62356de845bf0fda966c92d2025d572db3026fb4dfa80c9b829cb67e4c7aa33e",
+            "helpers": [],
+            "imports": [
+              "blind_audit_operational_service",
+              "core.auth.sql_user_identity",
+              "core.rbac",
+              "fastapi",
+              "fastapi.responses",
+              "io",
+              "logging",
+              "modules.rbac_context_sql.context_service",
+              "notification_service",
+              "persona_link_service",
+              "pydantic",
+              "report_service",
+              "service",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "_resolve_cava_scope",
+              "cava_scope"
+            ],
+            "path": "backend/modules/cava_socios/routes.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/auditorias-ciegas/reconciliar",
+              "/botellas/{botella_id}/consumo",
+              "/botellas/{botella_id}/etiqueta",
+              "/clientes-canonicos",
+              "/clientes-canonicos/sync",
+              "/consumos",
+              "/dashboard",
+              "/inventario",
+              "/inventario-fisico/aplicar",
+              "/inventario-fisico/hoja",
+              "/inventario-inicial",
+              "/kardex",
+              "/personas-canonicas",
+              "/reportes/socio/{socio_id}/consumos",
+              "/reportes/socio/{socio_id}/estado-cuenta",
+              "/reportes/socio/{socio_id}/ficha",
+              "/socios",
+              "/socios/promover-cliente",
+              "/socios/{socio_id}",
+              "/socios/{socio_id}/botellas",
+              "/socios/{socio_id}/enviar-reporte",
+              "/socios/{socio_id}/enviar-todos-reportes",
+              "/socios/{socio_id}/persona-link",
+              "/socios/{socio_id}/persona-link/crear-persona"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "62356de845bf0fda966c92d2025d572db3026fb4dfa80c9b829cb67e4c7aa33e",
+            "size_bytes": 44325,
+            "symbols": [
+              "BlindAuditObservationInput",
+              "BlindAuditReconcileRequest",
+              "BotellaCreate",
+              "ConsumoCreate",
+              "EnvioReporteRequest",
+              "InventarioFisicoAplicarRequest",
+              "InventarioFisicoItem",
+              "InventarioInicialBotellaItem",
+              "InventarioInicialCreate",
+              "PersonaCreateLinkRequest",
+              "PersonaExistingLinkRequest",
+              "PromoverClienteCreate",
+              "SincronizarClientesRequest",
+              "SocioCreate",
+              "SocioUpdate",
+              "_resolve_cava_actor",
+              "_resolve_cava_scope",
+              "actualizar_socio",
+              "aplicar_ajustes_inventario_fisico",
+              "crear_persona_y_vincular",
+              "crear_socio",
+              "descargar_estado_cuenta",
+              "descargar_ficha_socio",
+              "descargar_historial_consumos",
+              "desvincular_persona",
+              "enviar_reporte_socio",
+              "enviar_todos_reportes_socio",
+              "get_dashboard",
+              "listar_clientes_canonicos",
+              "listar_personas_canonicas",
+              "listar_socios",
+              "obtener_consumos",
+              "obtener_etiqueta_botella",
+              "obtener_hoja_inventario_fisico",
+              "obtener_inventario",
+              "obtener_kardex",
+              "obtener_persona_link",
+              "obtener_socio",
+              "promover_cliente_canonico",
+              "reconciliar_auditoria_ciega",
+              "registrar_botella",
+              "registrar_consumo",
+              "registrar_inventario_inicial",
+              "sincronizar_clientes_canonicos",
+              "vincular_persona_existente"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.cava_socios",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "5fefaf57a1ec27df6b75977a43198568b1e624f04df306a384b249bccb14995a",
+            "helpers": [],
+            "imports": [
+              "core.sql_first.connection_factory",
+              "datetime",
+              "logging",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "cavasocios_botellas"
+            ],
+            "path": "backend/modules/cava_socios/service.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "5fefaf57a1ec27df6b75977a43198568b1e624f04df306a384b249bccb14995a",
+            "size_bytes": 56771,
+            "symbols": [
+              "AjusteFisicoRequiereAprobacionError",
+              "CavaSociosService",
+              "__init__",
+              "_crear_cargo",
+              "_generar_numero_socio",
+              "_get_connection",
+              "actualizar_socio",
+              "aplicar_ajustes_inventario_fisico",
+              "crear_socio",
+              "get_cava_socios_service",
+              "listar_clientes_canonicos",
+              "listar_socios",
+              "obtener_cargos_socio",
+              "obtener_dashboard",
+              "obtener_etiqueta_botella",
+              "obtener_historial_consumos_global",
+              "obtener_hoja_inventario_fisico",
+              "obtener_inventario_global",
+              "obtener_kardex",
+              "obtener_movimientos_socio",
+              "obtener_socio",
+              "promover_cliente_canonico",
+              "registrar_botella",
+              "registrar_consumo",
+              "registrar_inventario_inicial",
+              "sincronizar_clientes_canonicos"
+            ],
+            "tables_referenced": [
+              "CavaSocios_Socios",
+              "Cliente_Catalogo"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "f20c7eead942041f846bdf1cb3bef42c2137a6fe4c040e6fd67d38b501f7d178",
+            "helpers": [],
+            "imports": [
+              "fastapi",
+              "modules.cava_socios.routes",
+              "modules.cava_socios.service",
+              "pydantic",
+              "pytest",
+              "server",
+              "unittest.mock",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "_resolve_cava_scope",
+              "cava_scope"
+            ],
+            "path": "backend/tests/test_cava_socios.py",
+            "rbac_contracts": [],
+            "routes": [
+              "modules.cava_socios.routes.context_service.get_user_context",
+              "modules.cava_socios.routes.enrich_current_user_with_sql_id"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "f20c7eead942041f846bdf1cb3bef42c2137a6fe4c040e6fd67d38b501f7d178",
+            "size_bytes": 9511,
+            "symbols": [
+              "TestCavaScopeResolution",
+              "TestCavaSociosRouterRegistration",
+              "TestCavaSociosSchemas",
+              "TestCavaSociosService",
+              "test_actualizar_socio_not_found",
+              "test_actualizar_socio_success",
+              "test_botella_create_valid",
+              "test_consumo_create_valid",
+              "test_resolve_cava_scope_accepts_uuid_object",
+              "test_resolve_cava_scope_invalid_uuid_fails_closed",
+              "test_resolve_cava_scope_normalizes_uuid_case",
+              "test_resolve_cava_scope_success",
+              "test_resolve_cava_scope_unauthorized_unit",
+              "test_resolve_cava_scope_uses_unit_when_corporate_empresa_missing",
+              "test_routes_registered_in_app",
+              "test_socio_create_invalid_nombre",
+              "test_socio_create_valid",
+              "test_socio_update_valid"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "08c61786b6acc124fecf1ef7d6eb28126ab3160adf9546d8f89cd8f6df7f1392",
+            "helpers": [],
+            "imports": [
+              "core.sql_first.connection_factory",
+              "fastapi",
+              "modules.cava_socios",
+              "modules.cava_socios.report_service",
+              "modules.cava_socios.service",
+              "pytest",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "cavasocios_botellas"
+            ],
+            "path": "backend/tests/test_cava_socios_gate13b_e2e_controlled.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "08c61786b6acc124fecf1ef7d6eb28126ab3160adf9546d8f89cd8f6df7f1392",
+            "size_bytes": 16503,
+            "symbols": [
+              "_assert_charge_trace",
+              "_assert_no_residue",
+              "_cleanup",
+              "_conn",
+              "_contains_value",
+              "_snapshot",
+              "test_gate13b_e2e_controlled_r2_instrumented"
+            ],
+            "tables_referenced": [
+              "CavaSocios_Botellas",
+              "CavaSocios_Cargos",
+              "CavaSocios_Movimientos",
+              "CavaSocios_Socios",
+              "Gobierno_Persona",
+              "Gobierno_PersonaVinculo"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "2c47d1a780f11f72fe9b353c968a97b28066e8eb75d877e3facf0c00a6856862",
+            "helpers": [],
+            "imports": [
+              "pathlib",
+              "re"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "cavasocios_botellas"
+            ],
+            "path": "backend/tests/test_cava_socios_investigation_migration_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "2c47d1a780f11f72fe9b353c968a97b28066e8eb75d877e3facf0c00a6856862",
+            "size_bytes": 2393,
+            "symbols": [
+              "test_canonical_context_and_idempotent_links",
+              "test_governance_and_collision_guard_before_ddl",
+              "test_rollback_only_empty_owned_tables_in_reverse_order"
+            ],
+            "tables_referenced": [
+              "COA_Expedientes",
+              "CavaSocios_Botellas",
+              "CavaSocios_Socios",
+              "Sistema_Gobierno_Tablas"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "pyodbc"
+            ],
+            "file_sha256": "8e50642aebd895dc2176577060caac00663b1b4ccd71ee5d4f1efdab7648f1d1",
+            "helpers": [],
+            "imports": [
+              "core.connections.edarsahub_writer_connection",
+              "dataclasses",
+              "modules.cava_socios.blind_audit",
+              "modules.cava_socios.investigation_application",
+              "modules.cava_socios.investigation_repository_sql",
+              "modules.cava_socios.investigation_scope",
+              "modules.cava_socios.physical_discrepancy_rules",
+              "pathlib",
+              "pytest",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "cavasocios_botellas"
+            ],
+            "path": "backend/tests/test_cava_socios_investigation_repository_sql.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "8e50642aebd895dc2176577060caac00663b1b4ccd71ee5d4f1efdab7648f1d1",
+            "size_bytes": 9400,
+            "symbols": [
+              "_Connection",
+              "_Cursor",
+              "__init__",
+              "_opening",
+              "_repository",
+              "autocommit",
+              "close",
+              "commit",
+              "cursor",
+              "evidence_check",
+              "execute",
+              "fetchone",
+              "rollback",
+              "scope_check",
+              "test_absent_sql_and_verifiers_fail_closed",
+              "test_changed_replay_fails_closed",
+              "test_exact_replay_returns_existing_case_without_writes",
+              "test_failure_before_commit_rolls_back_entire_triplet",
+              "test_fixed_parameterized_sql_and_atomic_triplet",
+              "test_no_live_connection_and_no_inventory_mutation",
+              "test_non_detected_case_rejected_before_opening_connection",
+              "test_pymssql_contract_atomic_header_link_event",
+              "test_wrong_writer_rejected_before_sql"
+            ],
+            "tables_referenced": [
+              "COA_ExpedienteEventos",
+              "COA_Expedientes",
+              "CavaSocios_Botellas",
+              "CavaSocios_InvestigacionVinculos"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "9b4566cc5a81c75e86feb6d96fc400cf34a2f4d3ad8420380a32ba380d0b02e9",
+            "helpers": [],
+            "imports": [
+              "modules.cava_socios.investigation_scope",
+              "pytest",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "cava_empresa_id",
+              "resolve_investigation_scope"
+            ],
+            "path": "backend/tests/test_cava_socios_investigation_scope.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "9b4566cc5a81c75e86feb6d96fc400cf34a2f4d3ad8420380a32ba380d0b02e9",
+            "size_bytes": 3061,
+            "symbols": [
+              "bottle",
+              "context",
+              "resolve",
+              "test_bind_bottle_owner_from_canonical_row",
+              "test_company_integer_and_unit_uuid_are_not_interchangeable",
+              "test_explicit_selectors_must_match_active_context",
+              "test_invalid_or_cross_unit_bottle_denied",
+              "test_missing_context_fails_closed",
+              "test_no_first_row_fallback",
+              "test_scope_cannot_mix_individually_permitted_company_unit_branch"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "70bad985a3fa52093f203ba3a79b065d76a8a283f4777d39d00f923529614695",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "dataclasses",
+              "datetime",
+              "modules.cava_socios.audit_snapshot",
+              "modules.cava_socios.audit_snapshot_repository",
+              "modules.cava_socios.evidence_chain",
+              "modules.cava_socios.investigation_application",
+              "modules.cava_socios.investigation_scope",
+              "modules.cava_socios.investigation_transaction_guard",
+              "pytest",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "cavasocios_botellas",
+              "scope.unidad_negocio_id"
+            ],
+            "path": "backend/tests/test_cava_socios_investigation_transaction_guard.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "70bad985a3fa52093f203ba3a79b065d76a8a283f4777d39d00f923529614695",
+            "size_bytes": 11288,
+            "symbols": [
+              "TamperedProof",
+              "_FakeTxnConn",
+              "_FakeTxnCursor",
+              "_StubTransactionalRBAC",
+              "__init__",
+              "_inputs",
+              "close",
+              "commit",
+              "cursor",
+              "execute",
+              "fetchall",
+              "fetchone",
+              "require_permission_in_transaction",
+              "rollback",
+              "test_altered_binary_and_missing_capture_evidence_fail_closed",
+              "test_changed_bottle_owner_requires_review_not_silent_rebinding",
+              "test_reconstruct_exact_opening_from_authoritative_audit_and_evidence",
+              "test_rejects_inconsistent_or_empty_canonical_proof",
+              "test_rejects_modified_opening_even_with_well_formed_hashes",
+              "test_transactional_evidence_guard_validates_sql_rows_and_binaries_without_commit",
+              "test_transactional_rbac_guard_enforces_same_transaction_and_enterprise_isolation",
+              "test_transactional_rbac_guard_fails_closed_when_resolver_absent_or_wildcard",
+              "test_wrong_audit_and_scope_fail_closed"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "893fd7292fc420416fc7eef30a263eee6d629a7a42340e3364ec0352be059e66",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "modules.integrations_runtime.read_only_sql",
+              "modules.worker_ingress",
+              "pathlib",
+              "pytest",
+              "re",
+              "sys"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "cavasocios_botellas"
+            ],
+            "path": "backend/tests/test_worker_cava_socios_investigacion_schema_metadata.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "893fd7292fc420416fc7eef30a263eee6d629a7a42340e3364ec0352be059e66",
+            "size_bytes": 5138,
+            "symbols": [
+              "_build",
+              "test_caller_overrides_rejected",
+              "test_catalog_exposes_profile_only_for_cavas",
+              "test_other_domains_rejected",
+              "test_other_modes_rejected",
+              "test_profile_is_sealed_and_builder_is_readonly",
+              "test_queries_only_metadata_no_business_rows_or_definitions"
+            ],
+            "tables_referenced": [
+              "Usuario_Catalogo"
+            ]
+          }
+        ],
+        "head_sha": "284f540b0b66b95718d6920c9d744956fdb79aa7",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 15,
+          "scanned_files": 919,
+          "skipped_sensitive": 56
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-17T02:58:56Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
