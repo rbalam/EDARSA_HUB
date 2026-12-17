@@ -1,0 +1,43 @@
+{
+  "actions": [],
+  "base_sha": "e67248ff8991569610911961fe52d83ef7a8e6a9",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_usuarios_scope_ui_contract.py",
+        "backend/tests/test_usuarios_permissions_backend_p0.py",
+        "backend/tests/test_bos_usuarios_rbac_implementation_r1.py",
+        "backend/tests/test_auth_user_role_update_canonical.py",
+        "backend/tests/test_roles_rbac_module_action_contract.py",
+        "backend/tests/test_rbac_context_sql_transactional.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "WK14-P0-USUARIOS-ROLES-FUNCTIONAL-CERT-R1-20261217",
+  "mode": "READ_ONLY",
+  "objective": "WK14 Macrolote Continuacion (Frente 4): certificacion funcional READ_ONLY integral de Usuarios, Roles, permisos y contexto RBAC SQL (121 pruebas hermeticas en 6 suites canonicas) sin repetir recuperacion JSX ya certificada ni tocar Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "WK14-MACROLOTE-CONTINUACION",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "ANTIGRAVITY"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
