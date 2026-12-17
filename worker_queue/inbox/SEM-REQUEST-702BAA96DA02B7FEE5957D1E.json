@@ -1,0 +1,45 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/modules/",
+          "backend/tests/test_p2_rbac_sql_y_tablero_fallback.py"
+        ],
+        "search_terms": [
+          "SQL_NO_DISPONIBLE",
+          "test_tablero_fallback_sin_cifras_hardcodeadas",
+          "CorporateFilterService"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-702BAA96DA02B7FEE5957D1E",
+  "mode": "READ_ONLY",
+  "objective": "Determinar contrato actual de fallback SQL del tablero ejecutivo frente a fallo exacto test_tablero_fallback_sin_cifras_hardcodeadas del job SEM-REQUEST-6A67646F12E1D4C648842068, reutilizar evidencia E0647A113C37B7EDA4064CB4. Identificar implementación, indicador canónico y prueba obsoleta o regresión; no modificar ni repetir pytest.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_EXECUTIVE",
+    "conflict_domains": [
+      "BOS_EXECUTIVE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
