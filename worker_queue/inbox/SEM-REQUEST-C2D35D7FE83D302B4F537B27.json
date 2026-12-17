@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 4,
+        "paths": [
+          "backend/modules/consultas_sql/service.py",
+          "backend/modules/consultas_sql/repository.py",
+          "backend/modules/consultas_sql/routes.py",
+          "backend/modules/consultas_sql/validator.py"
+        ],
+        "search_terms": [
+          "get_repository",
+          "get_consultas_sql_repo",
+          "query_sql",
+          "empresa_id",
+          "get_current_user",
+          "sucursal_id",
+          "permission",
+          "validar",
+          "response_model"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-C2D35D7FE83D302B4F537B27",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-BUSQUEDASFORMA-WORKERCONTROLP-C33905D6A197012B BUSQUEDAS_FORMATEADAS->WORKER_CONTROL_PLANE] HANDOFF PARA WK WORKER 6.0 / WORKER_CONTROL_PLANE. Continuar implementación de BUSQUEDAS_FORMATEADAS de EDARSAHUB BOS en Desarrollo, sin repetir Gates 1/2 certificados. Auditar estado real, documentación Máximas de Oro, cola, duplicados y SHA. Examinar backend/modules/consultas_sql/{service.py,repository.py,routes.py,validator.py} y frontend/src/pages/CatalogoConsultas.js. Resolver contrato get_repository vs get_consultas_sql_repo, proteger RBAC multiempresa y no exponer query_sql, prohibir SQL arbitrario mediante acceso parametrizado/catálogos autorizados y ejecución con permisos mínimos. Preparar Gates de cambios atómicos, reversibles, pruebas, autorización formal antes de mutación; ejecutar solamente con capability DEVELOPMENT_MUTATION_BOUNDED y publicador canónico cuando exista autorización materializada. No Producción, no LIVE, no Mongo nuevo, no duplicar motores, no alterar .emergent/system_deps.txt. Reportar estado, bloqueos concretos y devolver evidencias/certificación a BUSQUEDAS_FORMATEADAS.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
