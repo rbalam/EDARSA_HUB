@@ -1,0 +1,58 @@
+{
+  "actions": [
+    {
+      "anchor": "\n\ndef test_usuarios_role_permission_tree_batch_and_diff(",
+      "path": "backend/tests/test_usuarios_scope_ui_contract.py",
+      "replacement": "\n\ndef test_usuarios_candidate_jsx_parses_and_rejects_orphan_table_cell():\n    \"\"\"Parse the candidate itself. Do not load React, issue HTTP requests or save permissions.\"\"\"\n    import json\n    import os\n    from pathlib import Path\n    import shutil\n    import subprocess\n\n    root = Path(__file__).resolve().parents[2]\n    frontend = root / \"frontend\"\n    page = Path(_usuarios_js_path()).resolve(strict=True)\n    assert page == frontend / \"src\" / \"pages\" / \"Usuarios.js\", (\n        \"La prueba de Usuarios debe leer la revisión candidata del Worker\"\n    )\n    node = shutil.which(\"node\")\n    assert node, \"Falta Node en el entorno de verificación del frontend\"\n    # Use the same installed Babel as the frontend. Read only the candidate's JSX.\n    tool_root = frontend\n    parser_package = Path(\"node_modules\") / \"@babel\" / \"parser\" / \"package.json\"\n    node_dirs = [Path(p) for p in os.environ.get(\"NODE_PATH\", \"\").split(os.pathsep) if p]\n    inherited = any((p / \"@babel\" / \"parser\" / \"package.json\").is_file() for p in node_dirs)\n    if not inherited and not (frontend / parser_package).is_file():\n        # A linked worktree contains tracked files but normally no node_modules.\n        common = subprocess.run(\n            [\"git\", \"rev-parse\", \"--path-format=absolute\", \"--git-common-dir\"],\n            cwd=root, text=True, capture_output=True, timeout=10, check=True,\n        ).stdout.strip()\n        tool_root = Path(common).resolve(strict=True).parent / \"frontend\"\n        for filename in (\"package.json\", \"yarn.lock\", \"package-lock.json\", \"pnpm-lock.yaml\"):\n            candidate_file, installed_file = frontend / filename, tool_root / filename\n            if filename == \"package.json\" or candidate_file.exists() or installed_file.exists():\n                assert candidate_file.read_bytes() == installed_file.read_bytes(), (\n                    f\"Las dependencias de la revisión no coinciden en {filename}\"\n                )\n        assert (tool_root / parser_package).is_file(), \"Falta @babel/parser en el frontend canónico\"\n    script = r\"\"\"\nconst fs = require(\"fs\");\nconst parser = require(\"@babel/parser\");\nconst options = {sourceType: \"module\", plugins: [\"jsx\"], errorRecovery: false};\nconst cases = JSON.parse(fs.readFileSync(0, \"utf8\"));\nconst results = cases.map(source => {\n  try {\n    parser.parse(source, options);\n    return {ok: true};\n  } catch (err) {\n    if (err.code !== \"BABEL_PARSER_SYNTAX_ERROR\" || !err.loc) throw err;\n    return {ok: false, line: err.loc.line, column: err.loc.column,\n            reason: err.reasonCode || \"syntax\"};\n  }\n});\nprocess.stdout.write(JSON.stringify(results));\n\"\"\"\n    good = \"const Example = () => <div><p>{label}</p></div>;\"\n    orphan = \"const Example = () => <div><p>{label}</p></td></div>;\"\n    candidate = page.read_text(encoding=\"utf-8\")\n    assert candidate.strip(), \"Usuarios.js está vacío\"\n    result = subprocess.run(\n        [node, \"-e\", script],\n        cwd=tool_root,\n        input=json.dumps([good, orphan, candidate]),\n        text=True,\n        capture_output=True,\n        timeout=45,\n        check=False,\n    )\n    assert result.returncode == 0, (\n        \"Falló el analizador Babel del frontend canónico\"\n    )\n    valid, invalid, actual = json.loads(result.stdout)\n    assert valid[\"ok\"] and not invalid[\"ok\"], \"El control JSX no detecta una celda huérfana\"\n    assert actual[\"ok\"], f\"Usuarios.js contiene JSX inválido en {actual}\"",
+      "source_sha256": "01240660bbfeac0eff3de611296d04eecd7d81af371e367a61d0d7a88f7c8170",
+      "type": "insert_before"
+    }
+  ],
+  "authorization_ref": "GO-SEC-RBAC-USUARIOS-JSX-TOOLCHAIN-R3-9FE1C878",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_usuarios_scope_ui_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_universal_job_dispatcher_python_runtime.py",
+        "backend/tests/test_usuarios_scope_ui_contract.py",
+        "backend/tests/test_worker_frontend_build_certification_contract.py",
+        "backend/tests/test_worker_frontend_build_failure_evidence.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F77545A1955CA888336DDB0A",
+  "mode": "MUTATION",
+  "objective": "Corregir exclusivamente el fallo de herramientas de la prueba JSX de Usuarios. Reusar NODE_PATH o el frontend principal del mismo Git si faltan dependencias en la copia aislada. Verificar manifiesto y archivos de bloqueo antes del respaldo. Leer el JSX del candidato. Mantener ambos controles y las cuatro suites. Reutilizar SEM-REQUEST-EF09774BA0741455DD148301 (29/30) y el contrato de herramienta canónica, sin instalar dependencias ni tocar la página, SQL, permisos o Producción. Solo preparar, sin reservar.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
