@@ -1,0 +1,174 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    if not target_wf_id and responsabilidad_id:\n        reg = await service.resp_repo.get_by_id(responsabilidad_id)",
+      "path": "backend/modules/fase2_operativo/routes/responsabilidad_routes.py",
+      "replacement": "    if not target_wf_id and responsabilidad_id:\n        reg = await service.responsabilidad_repo.get_by_id(responsabilidad_id)",
+      "source_sha256": "3836cc0679d193090a8d999729a55233f184217f1be320a68c075dba18606e35",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        res = await service.obtener_pendientes_aprobacion()\n        scoped = await _filter_resp_items_by_scope(service, current_user, \"RESPONSABILIDAD_VER\", res.items)\n        return PendientesAprobacionResponse(total=len(scoped), items=scoped)\n        \n    except Exception as e:\n        raise HTTPException(status_code=500, detail=f\"Error interno\")\n\n\n@router.get(\n    \"/en-disputa\",\n    response_model=EnDisputaResponse,\n    summary=\"Listar en disputa\",\n    description=\"Obtiene la lista de responsabilidades actualmente en disputa. Requiere RESPONSABILIDAD_VER.\"\n)\nasync def listar_en_disputa(\n    current_user: dict = Depends(require_permission(\"RESPONSABILIDAD_VER\"))\n):\n    \"\"\"Lista responsabilidades en disputa.\"\"\"\n    try:\n        db = get_db()\n        service = ResponsabilidadService(db)\n        \n        res = await service.obtener_en_disputa()\n        scoped = await _filter_resp_items_by_scope(service, current_user, \"RESPONSABILIDAD_VER\", res.items)\n        return EnDisputaResponse(total=len(scoped), items=scoped)\n        \n    except Exception as e:\n        raise HTTPException(status_code=500, detail=f\"Error interno\")",
+      "path": "backend/modules/fase2_operativo/routes/responsabilidad_routes.py",
+      "replacement": "        res = await service.obtener_pendientes_aprobacion()\n        scoped = await _filter_resp_items_by_scope(service, current_user, \"RESPONSABILIDAD_VER\", res.items)\n        monto_total_pendiente = round(sum(float(getattr(i, \"monto_propuesto_mxn\", 0) or 0) for i in scoped), 2)\n        return PendientesAprobacionResponse(\n            total=len(scoped),\n            monto_total_pendiente=monto_total_pendiente,\n            items=scoped,\n        )\n    except HTTPException:\n        raise\n    except Exception:\n        raise HTTPException(status_code=500, detail=\"Error interno\")\n\n\n@router.get(\n    \"/en-disputa\",\n    response_model=EnDisputaResponse,\n    summary=\"Listar en disputa\",\n    description=\"Obtiene la lista de responsabilidades actualmente en disputa. Requiere RESPONSABILIDAD_VER.\"\n)\nasync def listar_en_disputa(\n    current_user: dict = Depends(require_explicit_permission(\"RESPONSABILIDAD_VER\"))\n):\n    \"\"\"Lista responsabilidades en disputa.\"\"\"\n    try:\n        db = get_db()\n        service = ResponsabilidadService(db)\n        res = await service.obtener_en_disputa()\n        scoped = await _filter_resp_items_by_scope(service, current_user, \"RESPONSABILIDAD_VER\", res.items)\n        monto_total_en_disputa = round(sum(float(getattr(i, \"monto_propuesto_mxn\", 0) or 0) for i in scoped), 2)\n        return EnDisputaResponse(\n            total=len(scoped),\n            monto_total_en_disputa=monto_total_en_disputa,\n            items=scoped,\n        )\n    except HTTPException:\n        raise\n    except Exception:\n        raise HTTPException(status_code=500, detail=\"Error interno\")",
+      "source_sha256": "1ca0eaba327860d93299f9dc6191b2d4bdd2083b9a646190909a6d021b984ef8",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    except ResponsabilidadNoEncontradaError as e:\n        raise HTTPException(status_code=404, detail=\"Error interno del servidor\")\n    except Exception as e:\n        raise HTTPException(status_code=500, detail=f\"Error interno\")",
+      "path": "backend/modules/fase2_operativo/routes/responsabilidad_routes.py",
+      "replacement": "    except HTTPException:\n        raise\n    except ResponsabilidadNoEncontradaError:\n        raise HTTPException(status_code=404, detail=\"Responsabilidad no encontrada\")\n    except Exception:\n        raise HTTPException(status_code=500, detail=\"Error interno\")",
+      "source_sha256": "28394233b141e66bb8120dbc36a627db6dd527e95e5de9d9b36147cd9b86981b",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "class ResumenFaltantes(BaseModel):\n    \"\"\"Resumen de faltantes calculados.\"\"\"\n    unidades: int = Field(default=0, description=\"Total unidades faltantes\")\n    valor_mxn: float = Field(default=0.0, description=\"Valor monetario de faltantes\")\n    cantidad_items: int = Field(default=0, description=\"Número de items con faltantes\")\n\n\nclass ResumenSobrantes(BaseModel):\n    \"\"\"Resumen de sobrantes calculados (solo registro, no compensan).\"\"\"\n    unidades: int = Field(default=0, description=\"Total unidades sobrantes\")",
+      "path": "backend/modules/fase2_operativo/schemas/responsabilidad_schemas.py",
+      "replacement": "class ResumenFaltantes(BaseModel):\n    \"\"\"Resumen de faltantes calculados.\"\"\"\n    unidades: float = Field(default=0.0, description=\"Total unidades faltantes\")\n    valor_mxn: float = Field(default=0.0, description=\"Valor monetario de faltantes\")\n    cantidad_items: int = Field(default=0, description=\"Número de items con faltantes\")\n\n\nclass ResumenSobrantes(BaseModel):\n    \"\"\"Resumen de sobrantes calculados (solo registro, no compensan).\"\"\"\n    unidades: float = Field(default=0.0, description=\"Total unidades sobrantes\")",
+      "source_sha256": "fb37f800fa03c41af2e2651fd24ba8cbcba97e65901f30239c6b82d0b37026c0",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        # 3. Verificar si ya existe cálculo\n        calculo_existente = await self.responsabilidad_repo.get_by_workflow(workflow_id)\n        if calculo_existente and not forzar_recalculo:\n            raise CalculoYaExisteError(f\"Ya existe un cálculo para el workflow {workflow_id}\")\n        \n        # 4. Obtener diferencias\n        diferencias = await self.diferencias_repo.get_by_workflow(workflow_id)\n        if not diferencias:\n            raise SinDiferenciasError(f\"El workflow {workflow_id} no tiene diferencias registradas\")\n        \n        # 5. Ejecutar cálculo\n        resultado = self._calcular_impacto(diferencias, config)\n        \n        # 6. Preparar datos para persistir\n        now = datetime.now(timezone.utc)\n        registro_id = str(uuid.uuid4())",
+      "path": "backend/modules/fase2_operativo/services/responsabilidad_service.py",
+      "replacement": "        # 3. Verificar si ya existe cálculo (inmutabilidad fuera de CALCULADO)\n        calculo_existente = await self.responsabilidad_repo.get_by_workflow(workflow_id)\n        if calculo_existente and not forzar_recalculo:\n            raise CalculoYaExisteError(f\"Ya existe un cálculo para el workflow {workflow_id}\")\n        if calculo_existente and forzar_recalculo:\n            if str(calculo_existente.get(\"estado\") or \"\").upper() != EstadoResponsabilidad.CALCULADO.value:\n                raise CalculoYaExisteError(\n                    f\"No se puede recalcular una responsabilidad en estado {calculo_existente.get('estado')}\"\n                )\n\n        # 4. Obtener diferencias\n        diferencias = await self.diferencias_repo.get_by_workflow(workflow_id)\n        if not diferencias:\n            raise SinDiferenciasError(f\"El workflow {workflow_id} no tiene diferencias registradas\")\n\n        # 5. Ejecutar cálculo\n        resultado = self._calcular_impacto(diferencias, config)\n\n        # 6. Preparar datos para persistir preservando ResponsabilidadID si recalcula\n        now = datetime.now(timezone.utc)\n        registro_id = str((calculo_existente or {}).get(\"id\") or uuid.uuid4())",
+      "source_sha256": "1eca35b5a080788c20765bbce8bca82980f8e9887ba8c9a26bf12670e0661d56",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        workflow_actualizado = await self.workflow_repo.update(workflow.get(\"_id\", \"\"), {",
+      "path": "backend/modules/fase2_operativo/services/responsabilidad_service.py",
+      "replacement": "        workflow_actualizado = await self.workflow_repo.update(workflow.get(\"id\") or workflow.get(\"_id\") or workflow_id, {",
+      "source_sha256": "af9a767fce9025231e782c196dd63533cabf3e9c141d503f025e26dd0c2e71dc",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        for dif in diferencias:\n            # Extraer valores de la diferencia\n            cantidad_dif = dif.get(\"diferencia_cantidad\", dif.get(\"diferencia\", 0))\n            # Usar diferencia_costo si diferencia_valor no existe\n            valor_dif = dif.get(\"diferencia_valor\") or dif.get(\"diferencia_costo\", 0.0)\n            cantidad_esperada = dif.get(\"cantidad_esperada\", dif.get(\"cantidad_sistema\", dif.get(\"inv_teorico_cantidad\", 0)))\n            \n            # Si no hay valor, calcular con precio default\n            if valor_dif == 0 and cantidad_dif != 0 and precio_default > 0:\n                valor_dif = abs(cantidad_dif) * precio_default",
+      "path": "backend/modules/fase2_operativo/services/responsabilidad_service.py",
+      "replacement": "        for dif in diferencias:\n            cantidad_dif = float(dif.get(\"diferencia_cantidad\", dif.get(\"diferencia\", 0)) or 0)\n            raw_val = dif.get(\"diferencia_valor\")\n            if raw_val is None or float(raw_val or 0) == 0.0:\n                raw_val = dif.get(\"diferencia_costo\", 0.0)\n            valor_dif = float(raw_val or 0.0)\n            cantidad_esperada = float(\n                dif.get(\"cantidad_esperada\", dif.get(\"cantidad_sistema\", dif.get(\"inv_teorico_cantidad\", 0))) or 0\n            )\n            if valor_dif == 0 and cantidad_dif != 0 and precio_default > 0:\n                valor_dif = abs(cantidad_dif) * float(precio_default)",
+      "source_sha256": "62d4cb25f33c9c2b55efe6d8a05e00e5a9cd0de8048213cb8e68d7edbe77d9d0",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            if calculos_activos == 0:\n                nuevo_estado_workflow = EstadoWorkflow.CERRADO.value\n                await self._actualizar_workflow_por_uuid(workflow_id, {\n                    \"estado_workflow\": nuevo_estado_workflow,\n                    \"cerrado_por_responsabilidad\": True\n                })",
+      "path": "backend/modules/fase2_operativo/services/responsabilidad_service.py",
+      "replacement": "            if calculos_activos == 0:\n                nuevo_estado_workflow = EstadoWorkflow.CERRADO.value\n                await self._actualizar_workflow_por_uuid(workflow_id, {\n                    \"estado_workflow\": nuevo_estado_workflow,\n                })",
+      "source_sha256": "9ee64cd4a3b49b8865178f8618a2455c2b9fde77c7e6fd3408ab5afe8d301f97",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 5,
+      "old_text": "            cursor = conn.cursor()",
+      "path": "backend/modules/fase2_operativo/repositories/historial_responsabilidad_repository.py",
+      "replacement": "            cursor = conn.cursor(as_dict=True)",
+      "source_sha256": "cc91230d3c439a3293e71c1940fa283d870f9929ef13a2e745e74e0160a4da30",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            SELECT {top}c.*,\n                a.AutorizadorHistorial, a.FechaAutorizacionHistorial,\n                p.AplicadorHistorial, p.FechaAplicacionHistorial\n            FROM {self.table_name} c",
+      "path": "backend/modules/fase2_operativo/repositories/cargos_repository.py",
+      "replacement": "            SELECT {top}c.*,\n                (\n                    SELECT TOP 1 hc.UsuarioID\n                    FROM {historial} hc\n                    WHERE hc.CargoID = c.CargoID AND hc.Accion = 'CREAR'\n                    ORDER BY hc.Fecha ASC\n                ) AS CreadorHistorial,\n                a.AutorizadorHistorial, a.FechaAutorizacionHistorial,\n                p.AplicadorHistorial, p.FechaAplicacionHistorial\n            FROM {self.table_name} c",
+      "source_sha256": "daa7d7e072934252ebfe09527318a3caf54d3a3658df104d0e9332450283121e",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            \"monto_revertido\": 0.0,  # Calculado por lógica de negocio\n            \"estatus_cargo\": row.get(\"EstatusCargo\"),\n            \"origen\": \"RESPONSABILIDAD_ECONOMICA\",\n            \"fecha_propuesta\": row.get(\"FechaPropuesta\").isoformat() if row.get(\"FechaPropuesta\") else None,\n            \"fecha_autorizacion\": row[\"FechaAutorizacionHistorial\"].isoformat() if row.get(\"FechaAutorizacionHistorial\") else None,\n            \"fecha_aplicacion\": row[\"FechaAplicacionHistorial\"].isoformat() if row.get(\"FechaAplicacionHistorial\") else None,\n            \"fecha_reversa\": row.get(\"FechaRechazo\").isoformat() if row.get(\"FechaRechazo\") else None,\n            \"propuesto_por\": None,  # No existe en SQL",
+      "path": "backend/modules/fase2_operativo/repositories/cargos_repository.py",
+      "replacement": "            \"monto_revertido\": float(row.get(\"MontoFinal\") or 0) if str(row.get(\"EstatusCargo\") or \"\").upper() == \"REVERTIDO\" else 0.0,\n            \"estatus_cargo\": row.get(\"EstatusCargo\"),\n            \"origen\": \"RESPONSABILIDAD_ECONOMICA\",\n            \"fecha_propuesta\": row.get(\"FechaPropuesta\").isoformat() if row.get(\"FechaPropuesta\") else None,\n            \"fecha_autorizacion\": row[\"FechaAutorizacionHistorial\"].isoformat() if row.get(\"FechaAutorizacionHistorial\") else None,\n            \"fecha_aplicacion\": row[\"FechaAplicacionHistorial\"].isoformat() if row.get(\"FechaAplicacionHistorial\") else None,\n            \"fecha_reversa\": row.get(\"FechaRechazo\").isoformat() if row.get(\"FechaRechazo\") else None,\n            \"propuesto_por\": row.get(\"CreadorHistorial\") or \"\",",
+      "source_sha256": "8e899d1c5439cab02d69ea57581b3ad7288b6035f61964eea52e1bbe84f7bffd",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        cargo = await self._obtener_cargo(cargo_id)\n        estatus_actual = cargo.get(\"estatus_cargo\", \"\")\n\n        await self._validar_transicion(estatus_actual, EstatusCargo.AUTORIZADO.value)",
+      "path": "backend/modules/fase2_operativo/services/cargos_service.py",
+      "replacement": "        cargo = await self._obtener_cargo(cargo_id)\n        if str(usuario_id) in {str(cargo.get(\"responsable_id\") or \"\"), str(cargo.get(\"propuesto_por\") or \"\")}:\n            raise PermisoInsuficienteError(\"Segregación de funciones: el creador o responsable no puede autorizar el cargo.\")\n        estatus_actual = cargo.get(\"estatus_cargo\", \"\")\n\n        await self._validar_transicion(estatus_actual, EstatusCargo.AUTORIZADO.value)",
+      "source_sha256": "5637680620c1fd1d12e29e49b55271b3b50bded666da546ed2266954e58b51ca",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            propuesto_por=cargo.get(\"propuesto_por\", \"\"),",
+      "path": "backend/modules/fase2_operativo/services/cargos_service.py",
+      "replacement": "            propuesto_por=cargo.get(\"propuesto_por\") or \"\",",
+      "source_sha256": "2b99b2269cfd333ce8ab836cfd42b34c28c4518e902c53895968b881ed5fbebc",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        # Calcular acumulado previo para soportar justificaciones parciales sin permitir duplicados ni excesos\n        existe = await self.justificacion_repo.existe_justificacion(workflow_id, diferencia_id)\n        previas = []\n        if existe and hasattr(self.justificacion_repo, \"get_by_workflow\"):\n            all_wf_just = await self.justificacion_repo.get_by_workflow(workflow_id)\n            previas = [\n                j for j in (all_wf_just or [])\n                if str(j.get(\"diferencia_id\") or j.get(\"detalle_id\") or \"\") == str(diferencia_id)\n            ]",
+      "path": "backend/modules/fase2_operativo/services/justificacion_service.py",
+      "replacement": "        if diferencia is None:\n            raise JustificacionInvalidaError(\n                f\"La diferencia indicada no existe en el workflow: {diferencia_id}\"\n            )\n\n        # Calcular acumulado previo activo (ignorando RECHAZADA/DEVUELTA/ANULADA tras devolución)\n        existe = await self.justificacion_repo.existe_justificacion(workflow_id, diferencia_id)\n        previas = []\n        if existe and hasattr(self.justificacion_repo, \"get_by_workflow\"):\n            all_wf_just = await self.justificacion_repo.get_by_workflow(workflow_id)\n            previas = [\n                j for j in (all_wf_just or [])\n                if str(j.get(\"diferencia_id\") or j.get(\"detalle_id\") or \"\") == str(diferencia_id)\n                and str(j.get(\"estado\") or \"PENDIENTE\").upper() not in (\"RECHAZADA\", \"DEVUELTA\", \"ANULADA\")\n            ]\n            if not previas:\n                existe = False",
+      "source_sha256": "1cf0a72a37e2ce59b10ae48a7874216778a4e1588446dede1b68bdd5c4eea5bf",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"Pruebas herméticas M6 Paquete 2B — Responsabilidad Económica, Cargos SoD y Justificaciones.\"\"\"\nfrom decimal import Decimal\nimport inspect\nimport pytest\n\nfrom modules.fase2_operativo.routes import responsabilidad_routes\nfrom modules.fase2_operativo.schemas.responsabilidad_schemas import (\n    ConfiguracionResponsabilidadResponse,\n    ResumenFaltantes,\n    ResumenSobrantes,\n)\nfrom modules.fase2_operativo.services.responsabilidad_service import ResponsabilidadService\nfrom modules.fase2_operativo.services.cargos_service import CargosService, PermisoInsuficienteError\nfrom modules.fase2_operativo.services.justificacion_service import (\n    JustificacionService,\n    JustificacionInvalidaError,\n)\nfrom modules.fase2_operativo.repositories.cargos_repository import CargosEconomicosRepository\nfrom modules.fase2_operativo.repositories.historial_responsabilidad_repository import (\n    HistorialResponsabilidadRepository,\n)\n\n\ndef test_responsabilidad_routes_fixes_repo_attr_totals_and_http_exception():\n    src = inspect.getsource(responsabilidad_routes)\n    assert \"service.resp_repo\" not in src\n    assert \"service.responsabilidad_repo.get_by_id\" in src\n    assert \"monto_total_pendiente=\" in src\n    assert \"monto_total_en_disputa=\" in src\n    assert \"except HTTPException:\" in src\n\n\ndef test_responsabilidad_calculo_decimal_and_fractional_units():\n    svc = ResponsabilidadService.__new__(ResponsabilidadService)\n    cfg = ConfiguracionResponsabilidadResponse(\n        tolerancia_unidades=0,\n        tolerancia_porcentaje_diferencia=0.0,\n        cargo_minimo_mxn=100.0,\n        precio_faltante_default=50.0,\n        habilitar_compensacion=False,\n    )\n    difs = [\n        {\"diferencia_cantidad\": Decimal(\"-2.5000\"), \"diferencia_costo\": Decimal(\"-300.25\"), \"cantidad_esperada\": Decimal(\"10.0\")},\n        {\"diferencia_cantidad\": Decimal(\"1.2500\"), \"diferencia_costo\": Decimal(\"125.00\"), \"cantidad_esperada\": Decimal(\"5.0\")},\n    ]\n    res = svc._calcular_impacto(difs, cfg)\n    assert res[\"monto_propuesto\"] == 300.25\n    assert ResumenFaltantes(**res[\"faltantes\"]).unidades == 2.5\n    assert ResumenSobrantes(**res[\"sobrantes\"]).unidades == 1.25\n\n\ndef test_historial_responsabilidad_uses_as_dict_true():\n    src = inspect.getsource(HistorialResponsabilidadRepository)\n    assert \"conn.cursor()\" not in src\n    assert src.count(\"conn.cursor(as_dict=True)\") >= 5\n\n\ndef test_cargos_repository_preserves_two_outer_apply_and_maps_creador_and_monto_revertido():\n    repo = CargosEconomicosRepository.__new__(CargosEconomicosRepository)\n    repo.table_name = \"Operativo_CargosResponsabilidad\"\n    sql = repo._select_cargo_con_historial()\n    assert sql.count(\"OUTER APPLY\") == 2\n    assert \"CreadorHistorial\" in sql\n    mapped = repo._row_to_cargo_dict({\n        \"CargoID\": \"c-1\",\n        \"ResponsabilidadID\": \"r-1\",\n        \"WorkflowID\": \"wf-1\",\n        \"SucursalID\": \"SUC1\",\n        \"ResponsableID\": \"emp-1\",\n        \"MontoPropuesto\": Decimal(\"1000.00\"),\n        \"MontoFinal\": Decimal(\"1000.00\"),\n        \"EstatusCargo\": \"REVERTIDO\",\n        \"CreadorHistorial\": \"usr-creator\",\n    })\n    assert mapped[\"propuesto_por\"] == \"usr-creator\"\n    assert mapped[\"monto_revertido\"] == 1000.0\n\n\n@pytest.mark.asyncio\nasync def test_cargos_service_enforces_sod_on_authorize_apply_revert():\n    svc = CargosService.__new__(CargosService)\n\n    async def _get(cid):\n        return {\n            \"id\": cid,\n            \"estatus_cargo\": \"PENDIENTE\",\n            \"responsable_id\": \"emp-1\",\n            \"propuesto_por\": \"creator-1\",\n            \"autorizado_por\": \"auth-1\",\n            \"aplicado_por\": \"applier-1\",\n            \"_monto_propuesto_sql\": Decimal(\"400.00\"),\n            \"_monto_final_sql\": Decimal(\"400.00\"),\n        }\n\n    svc._obtener_cargo = _get\n    with pytest.raises(PermisoInsuficienteError):\n        await svc.autorizar_cargo(\"c-1\", \"creator-1\", \"GERENTE_OPS\", \"Auto-autorizacion prohibida\")\n    with pytest.raises(PermisoInsuficienteError):\n        await svc.autorizar_cargo(\"c-1\", \"emp-1\", \"DIRECCION\", \"Responsable no puede autorizar su cargo\")\n\n\n@pytest.mark.asyncio\nasync def test_justificacion_service_rejects_missing_diferencia_and_unlocks_returned_cycle():\n    svc = JustificacionService.__new__(JustificacionService)\n\n    class _Cfg:\n        async def get_umbral_justificacion(self):\n            return 500.0\n\n    class _Det:\n        async def get_by_workflow(self, wid):\n            return [{\"id\": \"dif-1\", \"diferencia_cantidad\": -3.0, \"diferencia_costo\": -360.0}]\n\n    class _Just:\n        async def existe_justificacion(self, wid, did):\n            return True\n\n        async def get_by_workflow(self, wid):\n            return [{\"id\": \"j-old\", \"diferencia_id\": \"dif-1\", \"cantidad_justificada\": -3.0, \"estado\": \"DEVUELTA\"}]\n\n        async def create(self, data):\n            return {**data, \"id\": \"j-new\"}\n\n    svc.config_repo, svc.detalle_repo, svc.justificacion_repo = _Cfg(), _Det(), _Just()\n\n    with pytest.raises(JustificacionInvalidaError):\n        await svc.registrar_justificacion(\n            workflow_id=\"wf-1\",\n            diferencia_id=\"dif-inexistente\",\n            texto_justificacion=\"Explicacion suficientemente larga de prueba\",\n            usuario_justificador_id=\"u-1\",\n        )\n\n    created = await svc.registrar_justificacion(\n        workflow_id=\"wf-1\",\n        diferencia_id=\"dif-1\",\n        texto_justificacion=\"Re-justificacion valida despues de devolucion de auditoria\",\n        usuario_justificador_id=\"u-1\",\n    )\n    assert created[\"id\"] == \"j-new\"\n",
+      "path": "backend/tests/test_inventarios_fisicos_m6_pkg2b_resp_cargos_sod_p0.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-INVENTARIOS-M6-PKG2B-RESP-CARGOS-SOD-P0-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/fase2_operativo/routes/responsabilidad_routes.py",
+        "backend/modules/fase2_operativo/schemas/responsabilidad_schemas.py",
+        "backend/modules/fase2_operativo/services/responsabilidad_service.py",
+        "backend/modules/fase2_operativo/repositories/historial_responsabilidad_repository.py",
+        "backend/modules/fase2_operativo/repositories/cargos_repository.py",
+        "backend/modules/fase2_operativo/services/cargos_service.py",
+        "backend/modules/fase2_operativo/services/justificacion_service.py",
+        "backend/tests/test_inventarios_fisicos_m6_pkg2b_resp_cargos_sod_p0.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_inventarios_fisicos_cargos_create_and_log_p0.py",
+        "backend/tests/test_inventarios_fisicos_cargos_transition_guard.py",
+        "backend/tests/test_inventarios_fisicos_m6_pkg2b_resp_cargos_sod_p0.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-10FECFF1874602920A588361",
+  "mode": "MUTATION",
+  "objective": "Paquete 2B (Integridad Financiera y SoD): corregir AttributeError resp_repo y ValidationError 500 en responsabilidad_routes, aritmética Decimal/float y CerradoPorResponsabilidad, as_dict=True en historial, CreadorHistorial (preservando 2 OUTER APPLY)/SoD/monto_revertido en cargos y deadlock DEVUELTO_PARA_CORRECCION en justificaciones.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INVENTARIOS_FISICOS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "INVENTARIOS_FISICOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
