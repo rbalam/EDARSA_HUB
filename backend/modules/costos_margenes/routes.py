@@ -1355,6 +1355,7 @@ async def exportar_productos_csv(
     solo_con_receta: bool = Query(True, description="Solo productos con receta"),
     margen_bajo: bool = Query(False, description="Solo productos con margen debajo del efectivo"),
     incluir_inactivos: bool = Query(False, description="Incluir productos inactivos"),
+    solo_validar_permiso: bool = False,
 ):
     """
     Exporta productos con costos y márgenes a CSV (12/12 columnas).
@@ -1377,6 +1378,11 @@ async def exportar_productos_csv(
                 "mensaje": "Use unidad o unidad_negocio_pk para validar alcance RBAC",
             },
         )
+
+    if solo_validar_permiso is True:
+        if not unidad or not unidad_pk_filtro or not servidor_id_filtro:
+            raise HTTPException(status_code=403, detail="Unidad no autorizada para exportación")
+        return {"permitido": True}
 
     try:
         productos, total = get_productos_con_costos(

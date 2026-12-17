@@ -299,6 +299,19 @@ async def test_exportar_csv_permiso_exportar_formula_injection_12_columnas_y_fil
     assert denied.value.status_code == 403
     assert checked_perms[-1] == "comercial.costos_margenes_EXPORTAR"
 
+    with pytest.raises(HTTPException) as no_permiso:
+        await cm_routes.exportar_productos_csv(current_user={"can_export": False}, unidad="CIENFUEGOS", solo_validar_permiso=True)
+    assert no_permiso.value.status_code == 403
+    assert await cm_routes.exportar_productos_csv(current_user={"can_export": True}, unidad="CIENFUEGOS", solo_validar_permiso=True) == {"permitido": True}
+    async def sin_alcance(*args, **kwargs):
+        return None, None, True, None
+    with monkeypatch.context() as scoped:
+        scoped.setattr(cm_routes, "_resolve_servidor_filtro", sin_alcance)
+        with pytest.raises(HTTPException) as no_unidad:
+            await cm_routes.exportar_productos_csv(current_user={"can_export": True}, unidad="CIENFUEGOS", solo_validar_permiso=True)
+        assert no_unidad.value.status_code == 403
+    assert not captured_filters
+
     # Con permiso EXPORTAR -> 12/12 columnas, sanitizado CSV, filtros exactos
     resp = await cm_routes.exportar_productos_csv(
         current_user={"id": 8, "email": "ricardo@edarsa.com.mx", "can_export": True},

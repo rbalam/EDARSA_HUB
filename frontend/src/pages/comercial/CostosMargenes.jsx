@@ -1549,6 +1549,103 @@ const DetalleSolicitudModal = ({ isOpen, onClose, solicitudId, onAccionRealizada
 
 // ==================== TAB PRODUCTOS (MEJORADO) ====================
 
+function ExportacionPorUnidad({ unidad, children }) {
+  const [estado, setEstado] = useState('inicio');
+  const pending = useRef(null);
+  useEffect(() => () => pending.current?.abort(), []);
+  const verificar = async () => {
+    if (!unidad || estado === 'cargando') return;
+    const controller = new AbortController();
+    pending.current = controller;
+    setEstado('cargando');
+    try {
+      const res = await api.get('/costos-margenes/exportar', {
+        params: { unidad, solo_validar_permiso: true }, signal: controller.signal
+      });
+      if (!controller.signal.aborted) setEstado(res.data?.permitido === true ? 'listo' : 'error');
+    } catch (err) {
+      if (!controller.signal.aborted) setEstado(err.response?.status === 403 ? 'denegado' : 'error');
+    }
+  };
+  if (estado === 'listo') return children;
+  if (!unidad) return <span className="text-xs text-gray-500">Selecciona una unidad para exportar</span>;
+  if (estado === 'denegado') return <span role="status" className="text-xs text-gray-600">Sin permiso de exportación en esta unidad</span>;
+  return <button type="button" onClick={verificar} disabled={estado === 'cargando'}
+    className="rounded-lg border px-3 py-2 text-sm hover:bg-gray-50 disabled:opacity-60">
+    {estado === 'cargando' ? 'Verificando permiso…' : estado === 'error' ? 'Reintentar verificación' : 'Exportar filas visibles'}
+  </button>;
+}
+
+function AlertasRentabilidad({ unidad, soloConReceta }) {
+  const [datos, setDatos] = useState(null);
+  const [error, setError] = useState('');
+  const [cargando, setCargando] = useState(false);
+  const pending = useRef(null);
+  useEffect(() => () => pending.current?.abort(), []);
+  const consultar = async () => {
+    if (!unidad || cargando) return;
+    const controller = new AbortController();
+    pending.current = controller;
+    setCargando(true);
+    setError('');
+    setDatos(null);
+    try {
+      const { data } = await api.get('/costos-margenes/alertas-rentabilidad/impacto-economico', {
+        params: { unidad, solo_con_receta: soloConReceta }, signal: controller.signal
+      });
+      if (controller.signal.aborted) return;
+      if (!Array.isArray(data?.productos_priorizados) || data.source_type !== 'EDARSAHUB_SQL' ||
+          !data.fecha_inicio || !data.fecha_fin || !data.unidad ||
+          ![data.unidad, data.unidad_negocio_pk].some(id => id != null && String(id).toLowerCase() === String(unidad).toLowerCase())) {
+        setError('No se pudo verificar el periodo o la unidad de las alertas.');
+        return;
+      }
+      setDatos(data);
+    } catch (err) {
+      if (!controller.signal.aborted) setError(err.response?.status === 403 ?
+        'Sin acceso a las alertas de esta unidad.' : 'No se pudieron consultar las alertas. Intenta de nuevo.');
+    } finally {
+      if (!controller.signal.aborted) setCargando(false);
+    }
+  };
+  if (!unidad) return null;
+  const filas = datos?.productos_priorizados?.filter(p => p.alertas?.length) || [];
+  return (
+    <section aria-label="Alertas de rentabilidad" className="mb-4 rounded-xl border bg-white p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 className="font-semibold text-gray-900">Alertas de rentabilidad</h3>
+          <p className="text-xs text-gray-600">Por unidad · {soloConReceta ? 'Solo con receta' : 'Con y sin receta'} · Sin los demás filtros de la tabla</p>
+        </div>
+        <button type="button" onClick={consultar} disabled={cargando} className="rounded-lg border px-3 py-2 text-sm font-medium hover:bg-gray-50">
+          {cargando ? 'Consultando…' : datos ? 'Actualizar alertas' : 'Consultar impacto'}
+        </button>
+      </div>
+      {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
+      {datos && <div className="mt-3 text-sm">
+        <p>{datos.unidad} · {datos.fecha_inicio} a {datos.fecha_fin} · {datos.total_productos_evaluados} productos evaluados (máximo 2,000)</p>
+        {datos.conteo_por_alerta?.DATOS_DESACTUALIZADOS > 0 &&
+          <p role="status" className="mt-2 text-amber-800">Datos desactualizados. Verifica la sincronización antes de tomar decisiones.</p>}
+        <p className="my-2">Impacto histórico del conjunto evaluado <strong>{formatCurrency(datos.total_impacto_historico_real)}</strong></p>
+        <details>
+          <summary className="cursor-pointer">Productos con alertas entre los primeros {datos.productos_priorizados.length} por prioridad ({filas.length})</summary>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead><tr><th>Producto</th><th>Alertas</th><th>Histórico</th><th>Estimación a {datos.horizonte_estimacion_dias} días</th></tr></thead>
+              <tbody>{filas.map(p => <tr key={p.prioridad_rank} className="border-t align-top">
+                <td className="py-2 pr-3">{p.nombre || p.codigo}</td>
+                <td className="py-2 pr-3">{p.alertas.map(a => <div key={a.tipo_alerta}>{a.severidad} · {a.detalle || a.tipo_alerta}</div>)}</td>
+                <td className="py-2 pr-3">{formatCurrency(p.impacto_economico_historico?.monto)}</td>
+                <td className="py-2">{p.estimacion_impacto_futuro?.monto == null ? 'Sin estimación' : formatCurrency(p.estimacion_impacto_futuro.monto)}</td>
+              </tr>)}</tbody>
+            </table>
+          </div>
+        </details>
+      </div>}
+    </section>
+  );
+}
+
 const TabProductos = ({ onSimularPrecio }) => {
   const [resumen, setResumen] = useState(null);
   const [resumenError, setResumenError] = useState(null);
@@ -2175,6 +2272,7 @@ const TabProductos = ({ onSimularPrecio }) => {
             <RefreshCw className="w-4 h-4" />
           </button>
 
+          <ExportacionPorUnidad key={unidadNegocio} unidad={unidadNegocio}>
           <ExportButtons
             filename="costos_margenes"
             title="Costos y Márgenes por Producto"
@@ -2200,9 +2298,11 @@ const TabProductos = ({ onSimularPrecio }) => {
               margen_porcentaje: p.margen_porcentaje != null ? Number(p.margen_porcentaje) : '',
             }))}
           />
+          </ExportacionPorUnidad>
         </div>
       </div>
 
+      <AlertasRentabilidad key={JSON.stringify([unidadNegocio, soloConReceta])} unidad={unidadNegocio} soloConReceta={soloConReceta} />
       {/* Tabla de Productos */}
       <div className="bg-white rounded-lg shadow-sm border overflow-hidden">
         {(loading || (usarAcordeonLazyFamilias && loadingFamilias)) ? (
