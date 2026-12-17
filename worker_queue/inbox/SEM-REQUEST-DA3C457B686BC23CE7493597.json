@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/tests/",
+          "backend/core/",
+          "frontend/src/"
+        ],
+        "search_terms": [
+          "manuales_operativos",
+          "ManualOperativoService",
+          "trigger_generar_manual",
+          "sync_recetas",
+          "manuales-operativos",
+          "sync-recetas"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-DA3C457B686BC23CE7493597",
+  "mode": "READ_ONLY",
+  "objective": "HO-BOSV1QUALITY-ARQUITECTURA-54739AA06A2202F7: identificar consumidores externos de Manuales Operativos y Sync Recetas en pruebas, core y navegación frontend para asignar responsables y cobertura. Excluir archivos ya auditados de backend/modules, sin modificaciones ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "ARQUITECTURA",
+    "conflict_domains": [
+      "ARQUITECTURA"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
