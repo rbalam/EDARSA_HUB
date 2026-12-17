@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 8,
+        "paths": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/tests/test_worker_master_plan_ai_certification.py",
+          "tools/mirror_sync/worker_sql_projection.py",
+          "tools/mirror_sync/worker_maintenance_history_readonly.py",
+          "backend/tests/test_worker_maintenance_history_readonly.py"
+        ],
+        "search_terms": [
+          "WORKER_OPERATIONS_STATE_SUMMARY",
+          "maintenance",
+          "IncidentID",
+          "incident_fingerprint",
+          "registered_capabilities"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-WORKER_REPAIR_KNOWLEDGE_LOOP-REPOSITORY_CONTRACT_AUDIT_BOUNDE-DFC6B665380B73C1E1E2",
+  "mode": "READ_ONLY",
+  "objective": "Fijar SHA de perfil SQL y pruebas para el parche de reconciliación por huellas de los 17 vs 12, proyección anidada y trazabilidad, revisar Máximas de Oro y errores históricos disponibles, sin escritura ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_REPAIR_KNOWLEDGE_LOOP",
+    "conflict_domains": [
+      "WORKER_REPAIR_KNOWLEDGE_LOOP"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
