@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "frontend/src/"
+        ],
+        "search_terms": [
+          "AbortController",
+          "isLoading",
+          "loading",
+          "timeout",
+          "retry",
+          "useMediaQuery",
+          "responsive",
+          "overflow",
+          "TableroEjecutivo",
+          "ExecutiveDashboard",
+          "ErrorBoundary"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-6F27FE2FDDA4DA6ED11D305E",
+  "mode": "READ_ONLY",
+  "objective": "Auditar rendimiento móvil y estados de carga/error del Tablero Ejecutivo y componentes compartidos, identificar rutas y símbolos exactos, sin modificar código ni PWA ni producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "UX",
+    "conflict_domains": [
+      "UX"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
