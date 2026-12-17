@@ -1,0 +1,44 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 10,
+        "paths": [
+          "frontend/src/pages/TableroEjecutivo.js",
+          "backend/modules/comercial_v2/routes.py"
+        ],
+        "search_terms": [
+          "proyeccion",
+          "ventas_reales"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-2BB0E5D1C7EEFA958E97B0AE",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-COMERCIALANALY-WORKERCONTROLP-8D4D31CF1A900D13 COMERCIAL_ANALYTICS->WORKER_CONTROL_PLANE] Preparar paquete integral P0 reutilizando auditoria certificada SEM-REQUEST-48112111538403A132E3790C y R2: verificar inclusion venta vigente sin duplicar cerradas; expectativa mensual acumulada incluye dia vigente completo, avance no alerta; cumplimiento intradia y mensual a hora equivalente por curva historica unidad, dia semana y horario especial; separar expectativa congelada de pronostico dinamico diario y mensual. Reconciliar Comercial Ejecutivo Inteligencia, pruebas de cierre, medianoche, frescura, festivos y rollback. Sin mutacion ni produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
