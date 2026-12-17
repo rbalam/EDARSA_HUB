@@ -1,0 +1,53 @@
+{
+  "actions": [
+    {
+      "content": "\"\"\"BLK-04: exercise both dashboard endpoints without a database or live app.\"\"\"\nimport pytest\nfrom fastapi import FastAPI, HTTPException\nfrom fastapi.testclient import TestClient\nfrom fastapi.routing import APIRouter\nfrom modules.dashboard_ejecutivo import routes\n\n\n@pytest.mark.parametrize(\"endpoint\", [routes.resumen, routes.rentabilidad_base])\n@pytest.mark.parametrize(\"status\", [401, 403])\ndef test_dashboard_rejects_before_handler(endpoint, status):\n    app = FastAPI()\n    routers = {id(r): r for r in vars(routes).values()\n               if isinstance(r, APIRouter)\n               and any(getattr(t, \"endpoint\", None) is endpoint for t in r.routes)}\n    assert len(routers) == 1\n    app.include_router(next(iter(routers.values())))\n    route, = [r for r in app.routes if getattr(r, \"endpoint\", None) is endpoint]\n    calls = []\n\n    async def denied():\n        calls.append(status)\n        raise HTTPException(status_code=status, detail=\"blocked\")\n\n    async def forbidden_handler(**kwargs):\n        pytest.fail(\"Dashboard handler reached after denied access\")\n\n    route.dependant.call = forbidden_handler\n    app.dependency_overrides[routes.get_current_user] = denied\n    with TestClient(app) as client:\n        response = client.get(route.path)\n    assert calls == [status]\n    assert response.status_code == status\n    assert response.json() == {\"detail\": \"blocked\"}\n",
+      "path": "backend/tests/test_dashboard_ejecutivo_blk04_auth.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-BOS-EXECUTIVE-BLK04-AUTH-05AD85DEB677",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_dashboard_ejecutivo_blk04_auth.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_dashboard_ejecutivo_blk04_auth.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-695203538B318C1C16BD7BC8",
+  "mode": "MUTATION",
+  "objective": "Preparar únicamente prueba hermética BLK04 de propagación 401 y 403 desde dependencia de autenticación en dos rutas. Sin publicar, sin SQL ni Producción. Revisión independiente pendiente.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_EXECUTIVE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "BOS_EXECUTIVE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
