@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 2,
+        "paths": [
+          "frontend/src/pages/Usuarios.js",
+          "backend/tests/test_usuarios_scope_ui_contract.py"
+        ],
+        "search_terms": [
+          "rbac-permission-tree",
+          "roleformdata.permisos",
+          "test_usuarios_candidate_jsx_parses_and_rejects_orphan_table_cell",
+          "test_usuarios_role_permission_tree_batch_and_diff",
+          "usuarios"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-021ED686E6AD22527A73A86C",
+  "mode": "READ_ONLY",
+  "objective": "Verificar en el propio dominio SEC_RBAC la revisión y hashes actuales del árbol de Usuarios y su prueba, tras la primera integración válida WK14-P0-USUARIOS-JSX-FIX-R2-20261216. Confirmar si refleja la corrección bc3d57ff9d393b775200b2d6523d9aaf6fc136a0c21e640f035b70f087bbb97e y el estado de la prueba preparada PREP-SEC_RBAC-89699EE320B8. Sin delegación, sin cambios en Git o archivos, sin SQL, sin Producción ni duplicar el parche.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
