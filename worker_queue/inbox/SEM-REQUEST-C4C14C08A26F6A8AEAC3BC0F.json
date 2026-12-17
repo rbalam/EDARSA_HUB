@@ -1,0 +1,56 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "\napi.interceptors.request.use(",
+      "path": "frontend/src/lib/api.js",
+      "replacement": "\n/** Keep authorization mandatory; allow slow permission reads only on Servidores. */\nexport function applyServerPermissionTimeout(request, defaultMs, pathname) {\n  if (!/^\\/servidores\\/?$/.test(pathname) ||\n      request.method?.toLowerCase() !== 'get') return request;\n\n  const path = (request.url || '').split(/[?#]/, 1)[0];\n  if (!/^\\/?(?:api\\/)?auth\\/(?:effective-permissions|menu-permissions)\\/?$/.test(path)) {\n    return request;\n  }\n\n  const maxWaitMs = 30_000;\n  if (Number.isFinite(defaultMs) && defaultMs > 0 &&\n      defaultMs < maxWaitMs && request.timeout === defaultMs) {\n    request.timeout = Math.min(defaultMs * 2, maxWaitMs);\n  }\n  return request;\n}\n\napi.interceptors.request.use((request) => applyServerPermissionTimeout(\n  request, api.defaults.timeout, typeof window === 'undefined' ? '' : window.location.pathname\n));\n\napi.interceptors.request.use(",
+      "source_sha256": "6b614f6ec3ced557257757f7e9124542a1f25f6fad85b9d5f4f8d3e989312aea",
+      "type": "replace_text"
+    },
+    {
+      "content": "import { applyServerPermissionTimeout } from './api';\n\ndescribe('Tiempo de espera de permisos de Servidores', () => {\n  test.each([\n    ['/servidores', 'get', '/auth/effective-permissions', 15000, 30000],\n    ['/servidores/', 'GET', '/api/auth/menu-permissions?view=all', 15000, 30000],\n    ['/servidores', 'get', '/auth/effective-permissions', 4000, 4000],\n    ['/servidores', 'post', '/auth/effective-permissions', 15000, 15000],\n    ['/servidores', 'post', '/api-connections', 15000, 15000],\n    ['/servidores', 'get', '/auth/menu-permissions/archive', 15000, 15000],\n    ['/usuarios', 'get', '/auth/menu-permissions', 15000, 15000],\n    ['/servidores', 'get', 'https://example.invalid/auth/menu-permissions', 15000, 15000],\n  ])('%s %s %s timeout %i -> %i', (pathname, method, url, timeout, expected) => {\n    const request = { method, url, timeout, signal: {}, headers: {} };\n    const initial = { ...request };\n    const result = applyServerPermissionTimeout(request, 15000, pathname);\n    expect(result).toEqual({ ...initial, timeout: expected });\n    expect(result.signal).toBe(initial.signal);\n  });\n});\n",
+      "path": "frontend/src/lib/api.servidores.test.js",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-CYC-P0-PREVIEW-SERVIDORES-PERMISSIONS-R3",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_servidores_ejecutar_permission_discrepancy.py",
+        "backend/tests/test_servidores_menu_rbac_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-C4C14C08A26F6A8AEAC3BC0F",
+  "mode": "MUTATION",
+  "objective": "Mitigar en Desarrollo el tiempo de espera observado en /servidores para GET de permisos efectivos y del menú. Ampliar la espera predeterminada de 15 a 30 segundos únicamente en esa pantalla y para esas dos lecturas. Conservar cancelación y tiempos personalizados distintos. No reintentar escrituras ni alterar RBAC.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
