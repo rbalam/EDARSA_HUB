@@ -22,6 +22,7 @@ from .routes.cargos_routes import router as cargos_router
 from .routes.auditoria_programada_routes import router as auditoria_programada_router
 from .routes.automatizacion_compras_routes import router as automatizacion_compras_router
 from .routes.captura_movil_routes import router as captura_movil_router
+from .routes.existencias_routes import router as existencias_router
 
 router_fase2_operativo = APIRouter()
 
@@ -126,4 +127,10 @@ router_fase2_operativo.include_router(
     captura_movil_router,
     prefix="/captura-movil",
     tags=["Fase2-Captura-Movil"]
+)
+
+router_fase2_operativo.include_router(
+    existencias_router,
+    prefix="/existencias",
+    tags=["Fase2-Existencias"]
 )

@@ -524,6 +524,34 @@ export async function cancelarSesionCaptura(sesionId, payload) {
   });
 }
 
+// ============================================
+// INVENTARIOS M6 OLA 2C: EXISTENCIAS SQL-FIRST
+// ============================================
+
+export async function getExistenciasAlmacenes(unidad) {
+  const q = new URLSearchParams({ unidad: String(unidad || '') }).toString();
+  return apiRequest(`${API_V2}/existencias/almacenes?${q}`);
+}
+
+export async function getExistencias(params = {}) {
+  const queryParams = new URLSearchParams();
+  if (params.unidad) queryParams.append('unidad', params.unidad);
+  if (params.almacen_id) queryParams.append('almacen_id', params.almacen_id);
+  if (params.q) queryParams.append('q', params.q);
+  if (params.incluir_cero !== undefined) queryParams.append('incluir_cero', String(Boolean(params.incluir_cero)));
+  if (params.solo_cero) queryParams.append('solo_cero', 'true');
+  if (params.solo_negativas) queryParams.append('solo_negativas', 'true');
+  if (params.limit) queryParams.append('limit', String(params.limit));
+  if (params.offset) queryParams.append('offset', String(params.offset));
+  return apiRequest(`${API_V2}/existencias?${queryParams.toString()}`);
+}
+
+export async function getExistenciasResumen(unidad, almacenId = null) {
+  const queryParams = new URLSearchParams({ unidad: String(unidad || '') });
+  if (almacenId) queryParams.append('almacen_id', almacenId);
+  return apiRequest(`${API_V2}/existencias/resumen?${queryParams.toString()}`);
+}
+
 // Export default para conveniencia
 export default {
   checkHealth,
@@ -553,4 +581,8 @@ export default {
   cerrarSesionCaptura,
   conciliarSesionCapturaM4,
   cancelarSesionCaptura,
+  // Existencias M6 Ola 2C
+  getExistenciasAlmacenes,
+  getExistencias,
+  getExistenciasResumen,
 };

@@ -102,6 +102,7 @@ import PortalProveedoresApp from '@/portal/App';
 // Portal de Inteligencia Comercial IA (Subproyecto separado)
 import PortalInteligenciaApp from '@/portal-inteligencia/App';
 import ComingSoonPage from '@/pages/ComingSoonPage';
+import ExistenciasInventario from '@/pages/ExistenciasInventario';
 import DashboardEjecutivo from './pages/DashboardEjecutivo';
 import CentroExcepciones from './pages/CentroExcepciones';
 import AdminHub from './pages/AdminHub';
@@ -222,7 +223,7 @@ function App() {
               <Route path="pos/caja" element={<ComingSoonPage title="Caja POS" />} />
               <Route path="compras/proveedores" element={<ComingSoonPage title="Proveedores de Compras" />} />
               <Route path="compras/ordenes" element={<ComingSoonPage title="Órdenes de Compra" />} />
-              <Route path="inventarios/existencias" element={<ComingSoonPage title="Existencias de Inventario" />} />
+              <Route path="inventarios/existencias" element={<ExistenciasInventario />} />
               <Route path="edarsa-go" element={<ComingSoonPage title="EDARSA GO" />} />
               <Route path="edarsa-go/links" element={<ComingSoonPage title="Links de Pago" />} />
               <Route path="portal/proveedores" element={<Navigate to="/portal-proveedores" replace />} />
