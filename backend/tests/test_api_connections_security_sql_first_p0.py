@@ -333,3 +333,23 @@ async def test_sync_cache_compatibility_sql_only_preserved(monkeypatch):
     assert body["synced"] == 1
     assert body["errors"] == 0
     assert body["total"] == 1
+
+
+def test_cyc_api_connection_diagnostics_mask_sensitive_headers():
+    from modules.api_connections.universal_test_routes import _mask_headers
+
+    for key in ("Authorization", "aUtHoRiZaTiOn", "X-API-Key", "x-api-key"):
+        marker = "synthetic_cyc_header_9137"
+        result = _mask_headers({key: "Bearer " + marker, "Accept": "application/json"})
+        assert isinstance(result, dict), key
+        assert marker not in repr(result), key
+
+
+def test_cyc_api_connection_diagnostics_mask_sensitive_query_values():
+    from modules.api_connections.universal_test_routes import _mask_params
+
+    for key in ("api_key", "access_token", "token", "password"):
+        marker = "synthetic_cyc_query_4823"
+        result = _mask_params({key: marker, "page": "2"})
+        assert isinstance(result, dict), key
+        assert marker not in repr(result), key
