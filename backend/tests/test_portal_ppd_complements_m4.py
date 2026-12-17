@@ -458,3 +458,61 @@ def test_portal_routes_payments_purchase_orders_and_account_status(monkeypatch):
     assert acc["resumen"]["total_pagado"] == 500.0
     assert acc["resumen"]["saldo_pendiente"] == 500.0
     assert acc["resumen"]["bloqueado_nuevas_facturas"] is True
+
+
+
+def _cxp360_payment_xml(**changes):
+    """Synthetic parser fixture only. No live invoices, SQL or SAT calls."""
+    import xml.etree.ElementTree as ET
+
+    root = ET.fromstring(b'''<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4"
+        xmlns:pago20="http://www.sat.gob.mx/Pagos20"
+        xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital"
+        Version="4.0" Fecha="2026-10-20T11:00:00" TipoDeComprobante="P"
+        Moneda="XXX" SubTotal="0" Total="0" Exportacion="01" LugarExpedicion="97000">
+      <cfdi:Emisor Rfc="AAA010101AAA" Nombre="EMISOR PRUEBA" RegimenFiscal="601"/>
+      <cfdi:Receptor Rfc="BBB010101BBB" Nombre="RECEPTOR PRUEBA"
+        UsoCFDI="CP01" DomicilioFiscalReceptor="97000" RegimenFiscalReceptor="601"/>
+      <cfdi:Conceptos><cfdi:Concepto ClaveProdServ="84111506" Cantidad="1"
+        ClaveUnidad="ACT" Descripcion="Pago" ValorUnitario="0" Importe="0" ObjetoImp="01"/></cfdi:Conceptos>
+      <cfdi:Complemento>
+        <pago20:Pagos Version="2.0">
+          <pago20:Totales MontoTotalPagos="60.00"/>
+          <pago20:Pago FechaPago="2026-10-19T12:00:00" FormaDePagoP="03"
+            MonedaP="MXN" TipoCambioP="1" Monto="60.00">
+            <pago20:DoctoRelacionado IdDocumento="11111111-1111-4111-8111-111111111111"
+              MonedaDR="MXN" EquivalenciaDR="1" NumParcialidad="2" ImpSaldoAnt="100.00"
+              ImpPagado="60.00" ImpSaldoInsoluto="40.00" ObjetoImpDR="01"/>
+          </pago20:Pago>
+        </pago20:Pagos>
+        <tfd:TimbreFiscalDigital Version="1.1" UUID="22222222-2222-4222-8222-222222222222"
+          FechaTimbrado="2026-10-20T11:00:01" RfcProvCertif="AAA010101AAA"/>
+      </cfdi:Complemento>
+    </cfdi:Comprobante>''')
+    doc = root.find(".//{http://www.sat.gob.mx/Pagos20}DoctoRelacionado")
+    doc.attrib.update(changes)
+    return ET.tostring(root, encoding="utf-8", xml_declaration=True)
+
+
+def test_cxp360_ppd_partial_and_final_payment():
+    from routes.portal_proveedores_repository_sql import parse_cfdi_ppd_complement_xml as parse
+    assert parse(_cxp360_payment_xml())
+    assert parse(_cxp360_payment_xml(ImpSaldoAnt="60.00", ImpSaldoInsoluto="0.00"))
+
+
+@pytest.mark.parametrize("changes", [
+    {"NumParcialidad": "0"},
+    {"NumParcialidad": "-1"},
+    {"ImpSaldoAnt": "59.00", "ImpSaldoInsoluto": "-1.00"},
+    {"ImpPagado": "0.00", "ImpSaldoInsoluto": "100.00"},
+    {"ImpPagado": "-1.00", "ImpSaldoInsoluto": "101.00"},
+    {"IdDocumento": ""},
+    {"IdDocumento": "UUID-INVALIDO"},
+], ids=["zero-installment", "negative-installment", "overpayment",
+        "zero-payment", "negative-payment", "empty-invoice", "invalid-invoice"])
+def test_cxp360_ppd_reject_invalid_payment(changes):
+    from fastapi import HTTPException
+    from routes.portal_proveedores_repository_sql import parse_cfdi_ppd_complement_xml as parse
+    with pytest.raises(HTTPException) as rejected:
+        parse(_cxp360_payment_xml(**changes))
+    assert rejected.value.status_code in (400, 422)
