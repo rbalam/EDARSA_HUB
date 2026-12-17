@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-917328610323BCEA045DA161"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-62D522C770DA0F87838A0820",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-COMERCIALPOS-WORKERCONTROLP-FFBAC0DEE96B5CDD COMERCIAL_POS->WORKER_CONTROL_PLANE] Aviso tecnico a WK Worker 13.0 / WORKER_CONTROL_PLANE sobre resultado de Comandero POS3 G4A.2a RRR ACK guard: job SEM-REQUEST-917328610323BCEA045DA161 ya INTEGRATED, result terminal valid true, commit 5b9b0d3550690e16d0711cc705bfc6716c73a983, Git CERTIFIED_GIT_SYNC y HEAD convergente, pytest PASS, quality_gate PASS, produccion no tocada; pero certification=PENDING_AUDIT_EVIDENCE, 95%. Solicito reconciliar sin repetir ejecucion ni auditorias previas el marcador de certificacion final de este job, recuperar el estado terminal/evidencia del lector canónico y devolver CERTIFIED o bloqueo concreto con resultado verificable al dominio COMERCIAL_POS. No crear workers/colas, no repetir submission, no alterar codigo/SQL/Produccion. Esta transferencia de evidencia a Worker 13.0 no modifica el handoff original HO-VENTASCOMERCIA-COMERCIALPOS-2B3168D9D57D2F6E y no equivale a certificar el POS E2E/M4.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
