@@ -1,0 +1,162 @@
+{
+  "base_sha": "c7e21c29697f6695b9c1787e879c9bce43fde7dc",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-17T05:40:35Z",
+  "execution_base_sha": "c7e21c29697f6695b9c1787e879c9bce43fde7dc",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-D719889949DDCF7F84B1CFE3",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-17T05:44:02Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "4f4cca3d6fb283824e8aaeaec1583f9c71ef740dd94cea5f9fc8ce0b84fb3c4c",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "json",
+              "modules.worker_ingress.service",
+              "pathlib",
+              "pytest",
+              "tools.mirror_sync",
+              "types"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "missing_fields",
+              "problem_signature",
+              "repair_job_id",
+              "repair_required",
+              "source_job_id"
+            ],
+            "path": "backend/tests/test_worker_maintenance_history_readonly.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "4f4cca3d6fb283824e8aaeaec1583f9c71ef740dd94cea5f9fc8ce0b84fb3c4c",
+            "size_bytes": 27457,
+            "symbols": [
+              "_mock_synthetic_canonical_result",
+              "_write",
+              "canonical",
+              "fake_reader",
+              "test_g4_aggregate_and_sensitive_identifiers_never_leave_helper",
+              "test_g4_focused_linkage_is_pseudonymized_and_certification_bound",
+              "test_g4_focused_linkage_rejects_invalid_source_job_id",
+              "test_g4_learned_registry_projects_reusable_and_reuse_without_raw_ids",
+              "test_g4_recurrence_and_missing_fields",
+              "test_g4_registered_in_canonical_dispatcher_and_publisher",
+              "test_g4_rejects_symlinks_and_excessive_files",
+              "test_g4_request_contract_accepts_only_optional_source_job_selector",
+              "test_g4_superseded_successor_is_projected_without_raw_ids",
+              "test_g5_mismatched_job_or_missing_production_flag_fails_closed",
+              "test_g5_registry_only_reference_is_not_certified_linkage",
+              "test_g5_reuse_requires_matching_certified_result",
+              "test_g6_history_delegates_to_canonical_certification",
+              "test_g6_history_rejects_invalid_canonical_result",
+              "test_ingress_preserves_sanitized_maintenance_evidence",
+              "test_public_repository_rejection_codes_preserve_certification_and_hide_values",
+              "test_publisher_certifies_maintenance_history_readonly_and_truncates_large_repo_evidence",
+              "test_repository_evidence_internal_limits_and_public_certification",
+              "test_repository_evidence_optional_rejection_diagnostics"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "3f463d264ab53722343441c37630a1f64d45407b1fdb724b707fad23d26cc613",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "pytest",
+              "tools.mirror_sync"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "source_job_id"
+            ],
+            "path": "backend/tests/test_worker_knowledge_loop_taxonomy_gate_d.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "3f463d264ab53722343441c37630a1f64d45407b1fdb724b707fad23d26cc613",
+            "size_bytes": 4560,
+            "symbols": [
+              "test_persistent_circuit_breaker_opens_after_threshold_and_resets_only_on_certified",
+              "test_taxonomy_covers_all_required_failure_classes_and_never_auto_repairs_security"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "cb64e20805e771dd28ace2fc4ba084fdf4588f66b24f8211aecb48c1dd60ca4a",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "json",
+              "os",
+              "pathlib",
+              "pytest",
+              "sys",
+              "time",
+              "tools.mirror_sync"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "source_job_id"
+            ],
+            "path": "backend/tests/test_worker_autonomous_self_healing_master.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "cb64e20805e771dd28ace2fc4ba084fdf4588f66b24f8211aecb48c1dd60ca4a",
+            "size_bytes": 16620,
+            "symbols": [
+              "_age_file",
+              "_readonly_draft",
+              "_setup_queue",
+              "broken_submit",
+              "fake_submit",
+              "healthy_submit",
+              "test_01_persistent_vs_02_transient_vs_03_duplicate_vs_04_corrupt_drafts",
+              "test_05_git_06_mcp_07_runtime_degradation_08_orphan_claim_09_pending_audit",
+              "test_10_unknown_incident_diagnostic_never_auto_mutates",
+              "test_11_recurring_12_revoked_auth_13_circuit_breaker_14_repair_failure_15_restart_idempotency"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "c7e21c29697f6695b9c1787e879c9bce43fde7dc",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 3,
+          "scanned_files": 4,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-17T05:40:34Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
