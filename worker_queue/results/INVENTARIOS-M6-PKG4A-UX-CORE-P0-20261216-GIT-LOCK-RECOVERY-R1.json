@@ -1,0 +1,33 @@
+{
+  "base_sha": "366e2f205523ad0c4c5065cee157c1db2bdd0835",
+  "blockers": [],
+  "candidate_sha": "38f23d8c65d5b2c41cc8a60fdff01e98a8de0da2",
+  "certification": "PENDING_AUDIT_EVIDENCE",
+  "completed_at_utc": "2026-12-17T04:38:40Z",
+  "development_sha": "38f23d8c65d5b2c41cc8a60fdff01e98a8de0da2",
+  "execution_base_sha": "366e2f205523ad0c4c5065cee157c1db2bdd0835",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [
+    "backend/tests/test_inventarios_fisicos_m6_pkg4a_ux_core_p0.py",
+    "frontend/src/components/fase2_operativo/AlertasBanner.jsx",
+    "frontend/src/components/fase2_operativo/KPICards.jsx",
+    "frontend/src/components/fase2_operativo/SLACard.jsx",
+    "frontend/src/components/fase2_operativo/TareaList.jsx",
+    "frontend/src/components/fase2_operativo/WorkflowDetailDrawer.jsx"
+  ],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "INVENTARIOS-M6-PKG4A-UX-CORE-P0-20261216-GIT-LOCK-RECOVERY-R1",
+  "percent_complete": 95,
+  "production_touched": false,
+  "published_at_utc": "2026-12-17T04:39:33Z",
+  "quality_gate": "PASS",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-17T04:38:28Z",
+  "status": "INTEGRATED",
+  "summary_es": "ChatGPT envio cambios exactos; el Worker uso worktree aislado, writer lock y compare-and-swap remoto, publico solo fast-forward y certifico topology 0/0 sin merge, rebase ni force. Produccion no fue tocada.",
+  "tests": "PASS",
+  "work_completion": "PENDING_CERTIFICATION"
+}
