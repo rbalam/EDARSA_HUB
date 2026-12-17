@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "include_handoff_triage": true
+      },
+      "type": "autonomous_engineering_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-FA9DC2128AD9FC3A81EA3D64",
+  "mode": "READ_ONLY",
+  "objective": "Triar sin duplicar los handoffs existentes HO-COMERCIALPOS-WORKERCONTROLP-14CB587CF53F9FFA y HO-COMERCIALANALY-WORKERCONTROLP-8D4D31CF1A900D13, identificar el ejecutor/capacidad exacta autorizada para recuperar el contrato canonico de gate_package W14, distinguir si existe un successor completado y entregar bloqueo verificable. No reabrir Gates certificados, no modificar Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
