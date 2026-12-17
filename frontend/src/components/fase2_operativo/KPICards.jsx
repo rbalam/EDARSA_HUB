@@ -44,7 +44,7 @@ const KPICard = ({ title, value, icon: Icon, color, subtitle }) => {
   );
 };
 
-const KPICards = ({ data, loading, error }) => {
+const KPICards = ({ data, loading, error, onRefresh }) => {
   // Estado de carga
   if (loading) {
     return (
@@ -62,12 +62,23 @@ const KPICards = ({ data, loading, error }) => {
   // Estado de error
   if (error) {
     return (
-      <div 
-        className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-700"
+      <div
+        className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-700 flex items-center justify-between gap-3"
         data-testid="kpi-cards-error"
       >
-        <p className="font-medium">Error cargando KPIs</p>
-        <p className="text-sm">{error}</p>
+        <div>
+          <p className="font-medium">Error cargando KPIs</p>
+          <p className="text-sm">{error}</p>
+        </div>
+        {onRefresh && (
+          <button
+            type="button"
+            onClick={onRefresh}
+            className="text-sm font-medium underline hover:text-red-900"
+          >
+            Reintentar
+          </button>
+        )}
       </div>
     );
   }
@@ -88,7 +99,13 @@ const KPICards = ({ data, loading, error }) => {
   const totalWorkflows = data.workflows?.total ?? data.total_workflows ?? 0;
   const workflowsPendientes = data.workflows?.por_estado?.PENDIENTE_ASIGNACION ?? data.workflows?.por_estado?.pendiente ?? data.workflows_pendientes ?? 0;
   const workflowsEnAuditoria = data.workflows?.por_estado?.EN_AUDITORIA ?? data.workflows?.por_estado?.en_auditoria ?? data.workflows_en_auditoria ?? 0;
-  const workflowsCompletados = data.workflows?.por_estado?.COMPLETADO ?? data.workflows?.por_estado?.completado ?? data.workflows_completados ?? 0;
+  const workflowsCompletados =
+    (data.workflows?.por_estado?.CERRADO ?? 0) + (data.workflows?.por_estado?.COMPLETADO ?? 0) ||
+    data.workflows?.por_estado?.cerrado ||
+    data.workflows?.por_estado?.completado ||
+    data.workflows_cerrados ||
+    data.workflows_completados ||
+    0;
   const tareasVencidas = data.tareas?.vencidas ?? data.alertas?.tareas_vencidas ?? data.tareas_vencidas ?? 0;
   const alertasActivas = (data.alertas?.tareas_vencidas ?? 0) + (data.alertas?.workflows_escalados ?? 0);
 

@@ -103,19 +103,28 @@ const WorkflowDetailDrawer = ({ workflowId, onClose, onUpdated }) => {
       setUmbral(Number(umbralRes?.umbral_justificacion_simple ?? 500));
 
       const difs = wf?.diferencias || [];
-      if (difs.length > 0 && !selectedDifId) {
-        setSelectedDifId(String(difs[0].id || difs[0]._id || difs[0].detalle_id || ''));
+      if (difs.length > 0) {
+        const firstId = String(difs[0].id || difs[0]._id || difs[0].detalle_id || '');
+        setSelectedDifId((prev) => prev || firstId);
       }
     } catch (err) {
       setError(err.message || 'No se pudo cargar el detalle del workflow');
     } finally {
       setLoading(false);
     }
-  }, [workflowId, selectedDifId]);
+  }, [workflowId]);
 
   useEffect(() => {
     cargarDetalle();
   }, [cargarDetalle]);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape' && onClose) onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
 
   useEffect(() => {
     const unsub = syncManager.subscribe(() => {
@@ -366,8 +375,15 @@ const WorkflowDetailDrawer = ({ workflowId, onClose, onUpdated }) => {
               Cargando información del inventario...
             </div>
           ) : error ? (
-            <div role="alert" className="p-4 rounded-lg border border-red-200 bg-red-50 text-red-700 text-sm">
-              {error}
+            <div role="alert" className="p-4 rounded-lg border border-red-200 bg-red-50 text-red-700 text-sm flex items-center justify-between gap-3">
+              <span>{error}</span>
+              <button
+                type="button"
+                onClick={cargarDetalle}
+                className="font-medium underline hover:text-red-900"
+              >
+                Reintentar
+              </button>
             </div>
           ) : (
             <>
@@ -380,7 +396,7 @@ const WorkflowDetailDrawer = ({ workflowId, onClose, onUpdated }) => {
                   {diferencias.length === 0 ? (
                     <p className="text-sm text-zinc-500">No hay diferencias registradas en este workflow.</p>
                   ) : (
-                    <div className="border rounded-lg overflow-hidden">
+                    <div className="border rounded-lg overflow-x-auto">
                       <table className="w-full text-sm">
                         <thead className="bg-zinc-50 border-b">
                           <tr>
@@ -394,8 +410,8 @@ const WorkflowDetailDrawer = ({ workflowId, onClose, onUpdated }) => {
                           {diferencias.map((d, idx) => (
                             <tr key={d.id || d._id || idx} className="hover:bg-zinc-50">
                               <td className="px-3 py-2">
-                                <div className="font-medium text-zinc-800">{d.nombre_producto || d.codigo_producto || '-'}</div>
-                                <div className="text-xs text-zinc-400">{d.codigo_producto}</div>
+                                <div className="font-medium text-zinc-800">{d.nombre_producto || d.codigo_producto || d.producto_id || '-'}</div>
+                                <div className="text-xs text-zinc-400">{d.codigo_producto || d.producto_id || ''}</div>
                               </td>
                               <td className="px-3 py-2 text-right font-mono">{d.diferencia_cantidad ?? 0}</td>
                               <td className="px-3 py-2 text-right font-mono">

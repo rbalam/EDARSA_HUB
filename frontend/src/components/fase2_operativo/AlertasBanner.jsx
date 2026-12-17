@@ -31,14 +31,18 @@ const severityConfig = {
   },
 };
 
-const AlertaItem = ({ alerta, onDismiss }) => {
-  const config = severityConfig[alerta.severidad] || severityConfig.baja;
+const getAlertKey = (alerta, idx = 0) =>
+  alerta?.id || alerta?._id || `${alerta?.tipo || 'alerta'}-${alerta?.tarea_id || ''}-${alerta?.workflow_id || idx}`;
+
+const AlertaItem = ({ alerta, alertKey, onDismiss }) => {
+  const sevKey = String(alerta?.severidad || '').toLowerCase();
+  const config = severityConfig[sevKey] || severityConfig.baja;
   const Icon = config.icon;
 
   return (
-    <div 
+    <div
       className={`flex items-start gap-3 p-3 rounded-lg border ${config.bgColor} ${config.borderColor}`}
-      data-testid={`alerta-item-${alerta.id || alerta._id}`}
+      data-testid={`alerta-item-${alertKey}`}
     >
       <Icon className={`h-5 w-5 mt-0.5 flex-shrink-0 ${config.iconColor}`} />
       <div className="flex-1 min-w-0">
@@ -68,9 +72,11 @@ const AlertaItem = ({ alerta, onDismiss }) => {
       </div>
       {onDismiss && (
         <button
-          onClick={() => onDismiss(alerta.id || alerta._id)}
+          type="button"
+          onClick={() => onDismiss(alertKey)}
+          aria-label="Descartar alerta"
           className={`p-1 rounded hover:bg-white/50 ${config.textColor}`}
-          data-testid={`dismiss-alerta-${alerta.id || alerta._id}`}
+          data-testid={`dismiss-alerta-${alertKey}`}
         >
           <X className="h-4 w-4" />
         </button>
@@ -128,10 +134,10 @@ const AlertasBanner = ({ alertas, loading, error, onRefresh }) => {
     );
   }
 
-  // Filtrar alertas descartadas
-  const visibleAlertas = (alertas || []).filter(
-    a => !dismissed.has(a.id || a._id)
-  );
+  // Filtrar alertas descartadas con llave determinística
+  const visibleAlertas = (alertas || [])
+    .map((a, idx) => ({ alerta: a, alertKey: getAlertKey(a, idx) }))
+    .filter(({ alertKey }) => !dismissed.has(alertKey));
 
   // Estado vacío
   if (!visibleAlertas || visibleAlertas.length === 0) {
@@ -151,10 +157,12 @@ const AlertasBanner = ({ alertas, loading, error, onRefresh }) => {
     );
   }
 
-  // Ordenar por severidad (alta primero)
+  // Ordenar por severidad normalizada (alta primero)
   const sortedAlertas = [...visibleAlertas].sort((a, b) => {
     const order = { alta: 0, media: 1, baja: 2 };
-    return (order[a.severidad] ?? 3) - (order[b.severidad] ?? 3);
+    const sa = String(a.alerta?.severidad || '').toLowerCase();
+    const sb = String(b.alerta?.severidad || '').toLowerCase();
+    return (order[sa] ?? 3) - (order[sb] ?? 3);
   });
 
   return (
@@ -178,10 +186,11 @@ const AlertasBanner = ({ alertas, loading, error, onRefresh }) => {
         )}
       </div>
       <div className="space-y-2 max-h-60 overflow-y-auto">
-        {sortedAlertas.map((alerta, idx) => (
-          <AlertaItem 
-            key={alerta.id || alerta._id || idx} 
-            alerta={alerta} 
+        {sortedAlertas.map(({ alerta, alertKey }) => (
+          <AlertaItem
+            key={alertKey}
+            alerta={alerta}
+            alertKey={alertKey}
             onDismiss={handleDismiss}
           />
         ))}

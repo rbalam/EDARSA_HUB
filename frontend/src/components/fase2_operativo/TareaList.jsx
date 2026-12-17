@@ -210,21 +210,24 @@ const TareaList = ({
     );
   }
 
-  // Ordenar: vencidas primero, luego pendientes
+  // Ordenar: vencidas primero, luego pendientes (normalizando enums MAYÚSCULAS del backend)
   const sortedTareas = [...tareas].sort((a, b) => {
-    const aVencida = a.vencida || (a.fecha_limite && new Date(a.fecha_limite) < new Date() && a.estado === 'pendiente');
-    const bVencida = b.vencida || (b.fecha_limite && new Date(b.fecha_limite) < new Date() && b.estado === 'pendiente');
-    
+    const aEstado = normalizeTareaEstado(a.estado_tarea || a.estado);
+    const bEstado = normalizeTareaEstado(b.estado_tarea || b.estado);
+    const aVencida = a.vencida || aEstado === 'vencida' || (a.fecha_limite && new Date(a.fecha_limite) < new Date() && aEstado === 'pendiente');
+    const bVencida = b.vencida || bEstado === 'vencida' || (b.fecha_limite && new Date(b.fecha_limite) < new Date() && bEstado === 'pendiente');
+
     if (aVencida && !bVencida) return -1;
     if (!aVencida && bVencida) return 1;
-    
-    const order = { pendiente: 0, en_proceso: 1, completada: 2, cancelada: 3 };
-    return (order[a.estado] ?? 4) - (order[b.estado] ?? 4);
+
+    const order = { vencida: 0, pendiente: 1, en_proceso: 2, completada: 3, cancelada: 4 };
+    return (order[aEstado] ?? 5) - (order[bEstado] ?? 5);
   });
 
-  const vencidasCount = tareas.filter(t => 
-    t.vencida || (t.fecha_limite && new Date(t.fecha_limite) < new Date() && t.estado === 'pendiente')
-  ).length;
+  const vencidasCount = tareas.filter(t => {
+    const tEstado = normalizeTareaEstado(t.estado_tarea || t.estado);
+    return t.vencida || tEstado === 'vencida' || (t.fecha_limite && new Date(t.fecha_limite) < new Date() && tEstado === 'pendiente');
+  }).length;
 
   return (
     <div 
