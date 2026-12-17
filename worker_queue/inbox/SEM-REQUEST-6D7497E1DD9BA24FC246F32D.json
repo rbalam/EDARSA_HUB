@@ -1,0 +1,165 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "import { useState } from 'react';",
+      "path": "frontend/src/components/fase2_operativo/ResponsabilidadAccionesModal.jsx",
+      "replacement": "import { useEffect, useState } from 'react';",
+      "source_sha256": "ceccaed2caffb213fac6b619bb01b0e9755beef1e52569c52d4d8676825cabdd",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "  const [comentario, setComentario] = useState('');\n  const [usuarioId, setUsuarioId] = useState('');\n  const [usuarioRol, setUsuarioRol] = useState('SUPERVISOR');\n  const [loading, setLoading] = useState(false);\n  const [error, setError] = useState(null);\n\n  if (!isOpen || !responsabilidad || !accion) return null;\n\n  const config = ACCIONES_CONFIG[accion];\n  if (!config) return null;\n\n  const Icon = config.icon;\n\n  const colorClasses = {\n    blue: { bg: 'bg-blue-100', text: 'text-blue-700', btn: 'bg-blue-600 hover:bg-blue-700' },\n    green: { bg: 'bg-green-100', text: 'text-green-700', btn: 'bg-green-600 hover:bg-green-700' },\n    red: { bg: 'bg-red-100', text: 'text-red-700', btn: 'bg-red-600 hover:bg-red-700' },\n    purple: { bg: 'bg-purple-100', text: 'text-purple-700', btn: 'bg-purple-600 hover:bg-purple-700' },\n    amber: { bg: 'bg-amber-100', text: 'text-amber-700', btn: 'bg-amber-600 hover:bg-amber-700' }\n  };\n\n  const colors = colorClasses[config.color];\n\n  const handleSubmit = async (e) => {\n    e.preventDefault();\n    \n    if (comentario.trim().length < 10) {\n      setError('El comentario debe tener al menos 10 caracteres');\n      return;\n    }\n\n    if (!usuarioId.trim()) {\n      setError('El ID de usuario es requerido');\n      return;\n    }\n\n    setLoading(true);\n    setError(null);\n\n    try {\n      const response = await authedFetch(\n        `${API_BASE}/api/v2/responsabilidad/${responsabilidad.id}/${config.endpoint}`,\n        {\n          method: 'POST',\n          headers: { 'Content-Type': 'application/json' },\n          body: JSON.stringify({\n            usuario_id: usuarioId.trim(),\n            usuario_rol: usuarioRol,\n            comentario: comentario.trim()\n          })\n        }\n      );\n\n      const data = await response.json();\n\n      if (!response.ok) {\n        throw new Error(data.detail || 'Error al ejecutar la acción');\n      }\n\n      if (onSuccess) {\n        onSuccess(data);\n      }\n      onClose();\n    } catch (err) {\n      setError(err.message);\n    } finally {\n      setLoading(false);\n    }\n  };\n\n  return (\n    <div className=\"fixed inset-0 z-50 flex items-center justify-center bg-black/50\" data-testid=\"acciones-modal\">",
+      "path": "frontend/src/components/fase2_operativo/ResponsabilidadAccionesModal.jsx",
+      "replacement": "  const [comentario, setComentario] = useState('');\n  const [loading, setLoading] = useState(false);\n  const [error, setError] = useState(null);\n\n  useEffect(() => {\n    if (isOpen) {\n      setComentario('');\n      setError(null);\n    }\n  }, [isOpen, responsabilidad?.id, accion]);\n\n  useEffect(() => {\n    if (!isOpen) return undefined;\n    const onKeyDown = (e) => {\n      if (e.key === 'Escape' && onClose) onClose();\n    };\n    window.addEventListener('keydown', onKeyDown);\n    return () => window.removeEventListener('keydown', onKeyDown);\n  }, [isOpen, onClose]);\n\n  if (!isOpen || !responsabilidad || !accion) return null;\n\n  const config = ACCIONES_CONFIG[accion];\n  if (!config) return null;\n\n  const Icon = config.icon;\n\n  const colorClasses = {\n    blue: { bg: 'bg-blue-100', text: 'text-blue-700', btn: 'bg-blue-600 hover:bg-blue-700' },\n    green: { bg: 'bg-green-100', text: 'text-green-700', btn: 'bg-green-600 hover:bg-green-700' },\n    red: { bg: 'bg-red-100', text: 'text-red-700', btn: 'bg-red-600 hover:bg-red-700' },\n    purple: { bg: 'bg-purple-100', text: 'text-purple-700', btn: 'bg-purple-600 hover:bg-purple-700' },\n    amber: { bg: 'bg-amber-100', text: 'text-amber-700', btn: 'bg-amber-600 hover:bg-amber-700' }\n  };\n\n  const colors = colorClasses[config.color];\n\n  const handleSubmit = async (e) => {\n    e.preventDefault();\n\n    if (comentario.trim().length < 10) {\n      setError('El comentario debe tener al menos 10 caracteres');\n      return;\n    }\n\n    setLoading(true);\n    setError(null);\n\n    try {\n      const response = await authedFetch(\n        `${API_BASE}/api/v2/responsabilidad/${responsabilidad.id}/${config.endpoint}`,\n        {\n          method: 'POST',\n          headers: { 'Content-Type': 'application/json' },\n          body: JSON.stringify({\n            comentario: comentario.trim()\n          })\n        }\n      );\n\n      const data = await response.json().catch(() => ({}));\n\n      if (!response.ok) {\n        throw new Error(data.detail || 'Error al ejecutar la acción');\n      }\n\n      if (onSuccess) {\n        onSuccess(data);\n      }\n      onClose();\n    } catch (err) {\n      setError(err.message);\n    } finally {\n      setLoading(false);\n    }\n  };\n\n  return (\n    <div\n      className=\"fixed inset-0 z-50 flex items-center justify-center bg-black/50\"\n      role=\"dialog\"\n      aria-modal=\"true\"\n      aria-label={config.label}\n      data-testid=\"acciones-modal\"\n    >",
+      "source_sha256": "0b8e544ae776d1bbb4c3b6ba66247590d579d35f74ad2272dc01eade6d31cd57",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        {/* Formulario */}\n        <form onSubmit={handleSubmit} className=\"p-4 space-y-4\">\n          {/* Usuario ID */}\n          <div>\n            <label className=\"block text-sm font-medium text-zinc-700 mb-1\">\n              ID de Usuario *\n            </label>\n            <input\n              type=\"text\"\n              value={usuarioId}\n              onChange={(e) => setUsuarioId(e.target.value)}\n              placeholder=\"Ej: admin-001\"\n              className=\"w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500\"\n              required\n              data-testid=\"input-usuario-id\"\n            />\n          </div>\n\n          {/* Rol */}\n          <div>\n            <label className=\"block text-sm font-medium text-zinc-700 mb-1\">\n              Rol *\n            </label>\n            <select\n              value={usuarioRol}\n              onChange={(e) => setUsuarioRol(e.target.value)}\n              className=\"w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500\"\n              data-testid=\"select-usuario-rol\"\n            >\n              {ROLES.map(rol => (\n                <option key={rol.value} value={rol.value}>{rol.label}</option>\n              ))}\n            </select>\n          </div>\n\n          {/* Comentario */}",
+      "path": "frontend/src/components/fase2_operativo/ResponsabilidadAccionesModal.jsx",
+      "replacement": "        {/* Formulario (actor derivado de sesión autenticada en backend) */}\n        <form onSubmit={handleSubmit} className=\"p-4 space-y-4\">\n          {/* Comentario */}",
+      "source_sha256": "ddc0bfbb688621077baf23f7e84655bbee9b8ec074ee5481a64cfd2148ec67a2",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "              disabled={loading || comentario.length < 10 || !usuarioId.trim()}",
+      "path": "frontend/src/components/fase2_operativo/ResponsabilidadAccionesModal.jsx",
+      "replacement": "              disabled={loading || comentario.trim().length < 10}",
+      "source_sha256": "ee017046a6d102f9d4369818f96d45ff01b281263099e9bd5f48ac45d5684373",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        ) : error ? (\n          <div className=\"text-center py-8 text-red-500\">\n            <AlertCircle className=\"h-6 w-6 mx-auto mb-2\" />\n            {error}\n          </div>",
+      "path": "frontend/src/components/fase2_operativo/ResponsabilidadPendientesPanel.jsx",
+      "replacement": "        ) : error ? (\n          <div className=\"text-center py-8 text-red-500 space-y-2\">\n            <AlertCircle className=\"h-6 w-6 mx-auto\" />\n            <p>{error}</p>\n            <button\n              type=\"button\"\n              onClick={cargarDatos}\n              className=\"text-sm font-medium underline hover:text-red-700\"\n            >\n              Reintentar\n            </button>\n          </div>",
+      "source_sha256": "7542214888e16ccafe8afd395bd5700078a01b667c58b2de33fbd7ac53266077",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "  const [historialDias, setHistorialDias] = useState('30');",
+      "path": "frontend/src/components/auditorias/useAuditoriasData.js",
+      "replacement": "  const [historialDias, setHistorialDias] = useState('30');\n  const [error, setError] = useState(null);",
+      "source_sha256": "552c5c20c6e9996fac5941c9c364264e1a1357e781f1ab5159f13ef16af6eae5",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    } catch (error) {\n      logger.error('Error fetching auditorias:', error);\n    }",
+      "path": "frontend/src/components/auditorias/useAuditoriasData.js",
+      "replacement": "    } catch (err) {\n      logger.error('Error fetching auditorias:', err);\n      setError('No se pudieron cargar las auditorías programadas.');\n    }",
+      "source_sha256": "d7ce83426f3374553aeb3eb3df0312a61abd3e70c57efd61e0a1d54040e4a7cd",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "  useEffect(() => {\n    const init = async () => {\n      if (!enabled) {\n        clearData();\n        setLoading(false);\n        return;\n      }\n      setLoading(true);\n      await loadAllData();\n      setLoading(false);\n    };\n    init();\n  }, [enabled, clearData, loadAllData]);",
+      "path": "frontend/src/components/auditorias/useAuditoriasData.js",
+      "replacement": "  useEffect(() => {\n    const init = async () => {\n      if (!enabled) {\n        clearData();\n        setError(null);\n        setLoading(false);\n        return;\n      }\n      setLoading(true);\n      setError(null);\n      await Promise.all([fetchAuditorias(), fetchKpis()]);\n      setLoading(false);\n    };\n    init();\n  }, [enabled, clearData, fetchAuditorias, fetchKpis]);\n\n  useEffect(() => {\n    if (enabled) fetchCalendario();\n  }, [enabled, fetchCalendario]);\n\n  useEffect(() => {\n    if (enabled) fetchHistorial();\n  }, [enabled, fetchHistorial]);",
+      "source_sha256": "56d9692c7c0b6778759f22883634096e168cf698875b7727c8f94dd4ea96e7f6",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "  return {\n    loading,\n    refreshing,",
+      "path": "frontend/src/components/auditorias/useAuditoriasData.js",
+      "replacement": "  return {\n    loading,\n    refreshing,\n    error,",
+      "source_sha256": "b78c2065f6898e749ebe2935578b280409a75d8a61b475b020327282c36dc593",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "  const [autoRefresh, setAutoRefresh] = useState(true);",
+      "path": "frontend/src/pages/AuditoriasProgramadas.jsx",
+      "replacement": "  const [autoRefresh, setAutoRefresh] = useState(true);\n  const [topTab, setTopTab] = useState('programadas');\n  const [subTab, setSubTab] = useState('lista');",
+      "source_sha256": "839ec60942d6f95bd3a986975dc4045de871b0ba9f1fe1a5caae375469daac2e",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    } catch (error) {\n      alert(`Error: ${error.response?.data?.detail || 'Error de conexión'}`);\n    }",
+      "path": "frontend/src/pages/AuditoriasProgramadas.jsx",
+      "replacement": "    } catch (error) {\n      toast.error(error.response?.data?.detail || 'Error de conexión al ejecutar la acción');\n    }",
+      "source_sha256": "b788f9c7433b98ff48ddd5ee2635ef880a48552d468be8cd8f0c821025facada",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "      {/* Tabs Nivel Superior */}\n      <Tabs defaultValue=\"programadas\" className=\"space-y-4\">",
+      "path": "frontend/src/pages/AuditoriasProgramadas.jsx",
+      "replacement": "      {/* Tabs Nivel Superior */}\n      <Tabs value={topTab} onValueChange={setTopTab} className=\"space-y-4\">",
+      "source_sha256": "603edca4cc33dddb2329e09b92f6717c6d8fd2d066f5e8d69bbb9f4a2e3a2228",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "      {/* Tabs */}\n      <Tabs defaultValue=\"lista\" className=\"space-y-4\">",
+      "path": "frontend/src/pages/AuditoriasProgramadas.jsx",
+      "replacement": "      {/* Tabs */}\n      <Tabs value={subTab} onValueChange={setSubTab} className=\"space-y-4\">",
+      "source_sha256": "c85dc0ff9f2d94d479e468ed38b9376c670162824b6948564d9fdf3ec541fe9c",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                    onChange={(e) => setFormData({ ...formData, dia_mes: parseInt(e.target.value) })}",
+      "path": "frontend/src/pages/AuditoriasProgramadas.jsx",
+      "replacement": "                    onChange={(e) => {\n                      const n = parseInt(e.target.value, 10);\n                      setFormData({ ...formData, dia_mes: Number.isNaN(n) ? '' : n });\n                    }}",
+      "source_sha256": "459d159b4959c353c12bfbd2f26b301cd10aba56e4a007359fc3aa8ed32d46e2",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"Pruebas herméticas M6 Paquete 4B — UX Modal Responsabilidad, Panel Pendientes y Auditorías Programadas.\"\"\"\nfrom pathlib import Path\n\nFRONTEND = Path(__file__).resolve().parents[2] / \"frontend\" / \"src\"\n\n\ndef _read(rel: str) -> str:\n    return (FRONTEND / rel).read_text(encoding=\"utf-8\")\n\n\ndef test_responsabilidad_modal_removes_manual_user_role_and_panel_has_retry():\n    modal = _read(\"components/fase2_operativo/ResponsabilidadAccionesModal.jsx\")\n    panel = _read(\"components/fase2_operativo/ResponsabilidadPendientesPanel.jsx\")\n    assert 'data-testid=\"input-usuario-id\"' not in modal\n    assert 'data-testid=\"select-usuario-rol\"' not in modal\n    assert \"response.json().catch(() => ({}))\" in modal\n    assert 'role=\"dialog\"' in modal\n    assert 'aria-modal=\"true\"' in modal\n    assert \"onClick={cargarDatos}\" in panel\n\n\ndef test_auditorias_programadas_preserves_tabs_error_state_and_no_alert():\n    page = _read(\"pages/AuditoriasProgramadas.jsx\")\n    hook = _read(\"components/auditorias/useAuditoriasData.js\")\n    assert \"alert(`Error:\" not in page\n    assert \"toast.error(\" in page\n    assert \"Number.isNaN\" in page\n    assert \"value={topTab}\" in page\n    assert \"value={subTab}\" in page\n    assert \"setError(\" in hook\n",
+      "path": "backend/tests/test_inventarios_fisicos_m6_pkg4b_ux_auditorias_p0.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-INVENTARIOS-M6-PKG4B-UX-AUDITORIAS-P0-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_inventarios_fisicos_m6_pkg4b_ux_auditorias_p0.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_inventarios_fisicos_m6_pkg4b_ux_auditorias_p0.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-6D7497E1DD9BA24FC246F32D",
+  "mode": "MUTATION",
+  "objective": "Preparar sucesor M6 PKG4B-UX-AUDITORIAS a partir de PREP-INVENTARIOS_FI-5084994E68DB en Desarrollo, sin ejecución ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INVENTARIOS_FISICOS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "INVENTARIOS_FISICOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
