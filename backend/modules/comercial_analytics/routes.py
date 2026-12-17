@@ -35,10 +35,15 @@ from .ticket_identity import (
 )
 
 
+from .predictive_intelligence_routes import (
+    router as predictive_intelligence_router,
+)
+
 router = APIRouter(
     prefix="/comercial/analytics",
     tags=["Commercial Analytics"],
 )
+router.include_router(predictive_intelligence_router)
 
 
 @router.post("/drilldown")
