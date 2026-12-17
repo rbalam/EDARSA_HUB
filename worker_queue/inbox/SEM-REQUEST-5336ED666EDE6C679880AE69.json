@@ -1,0 +1,174 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    def find(\n        self, \n        filters: Dict = None, \n        projection: Dict = None,\n        skip: int = 0,\n        limit: int = 100,\n        sort: List[tuple] = None\n    ) -> SQLCursor:\n        \"\"\"\n        Versión síncrona para compatibilidad con código MongoDB.\n        Retorna SQLCursor que permite encadenar .sort().limit().skip()\n        \"\"\"\n        cursor = SQLCursor(self, filters, projection)\n        cursor._skip_val = skip\n        cursor._limit_val = limit\n        cursor._sort_spec = sort\n        return cursor\n    \n    def _find_internal(\n        self, \n        filters: Dict = None, \n        projection: Dict = None,\n        skip: int = 0,\n        limit: int = 100,\n        sort: List[tuple] = None\n    ) -> List[Dict]:\n        \"\"\"\n        Ejecuta la query find y retorna lista de resultados.\n        \"\"\"\n        where_clause, params = self._build_where_clause(filters or {})\n        order_clause = self._build_order_clause(sort)\n        \n        # SQL Server requiere ORDER BY para usar OFFSET\n        if not order_clause:\n            id_field = self._get_id_field_name()\n            order_clause = f\"ORDER BY {id_field}\"\n        \n        if projection:\n            # Filtrar proyecciones a campos existentes\n            existing_cols = self._get_table_columns()\n            fields = []\n            for f in projection.keys():\n                if projection[f]:\n                    sql_field = self._map_field(f)\n                    if sql_field.upper() in [c.upper() for c in existing_cols]:\n                        fields.append(sql_field)\n            select_clause = \", \".join(fields) if fields else \"*\"\n        else:\n            select_clause = \"*\"\n        \n        sql = f\"SELECT {select_clause} FROM {self.table_name}\"\n        if where_clause:\n            sql += f\" WHERE {where_clause}\"\n        sql += f\" {order_clause}\"\n        sql += f\" OFFSET {skip} ROWS FETCH NEXT {limit} ROWS ONLY\"",
+      "path": "backend/modules/fase2_operativo/repositories/sql_base_repository.py",
+      "replacement": "    def find(\n        self,\n        filters: Dict = None,\n        projection: Dict = None,\n        skip: int = 0,\n        limit: Optional[int] = 100,\n        sort: List[tuple] = None\n    ) -> SQLCursor:\n        \"\"\"Versión síncrona SQLCursor encadenable; limit=None omite FETCH NEXT.\"\"\"\n        cursor = SQLCursor(self, filters, projection)\n        cursor._skip_val = skip\n        cursor._limit_val = limit\n        cursor._sort_spec = sort\n        return cursor\n\n    def _find_internal(\n        self,\n        filters: Dict = None,\n        projection: Dict = None,\n        skip: int = 0,\n        limit: Optional[int] = 100,\n        sort: List[tuple] = None\n    ) -> List[Dict]:\n        \"\"\"Ejecuta la query find y retorna lista de resultados.\"\"\"\n        where_clause, params = self._build_where_clause(filters or {})\n        order_clause = self._build_order_clause(sort)\n\n        if not order_clause:\n            id_field = self._get_id_field_name()\n            order_clause = f\"ORDER BY {id_field}\"\n\n        if projection:\n            existing_cols = self._get_table_columns()\n            fields = []\n            for f in projection.keys():\n                if projection[f]:\n                    sql_field = self._map_field(f)\n                    if sql_field.upper() in [c.upper() for c in existing_cols]:\n                        fields.append(sql_field)\n            select_clause = \", \".join(fields) if fields else \"*\"\n        else:\n            select_clause = \"*\"\n\n        sql = f\"SELECT {select_clause} FROM {self.table_name}\"\n        if where_clause:\n            sql += f\" WHERE {where_clause}\"\n        sql += f\" {order_clause}\"\n        if limit is not None:\n            sql += f\" OFFSET {int(skip)} ROWS FETCH NEXT {int(limit)} ROWS ONLY\"\n        elif skip:\n            sql += f\" OFFSET {int(skip)} ROWS\"",
+      "source_sha256": "92db6180cec8327832a34b9d4e8df61efa2abd52877bec14cbbe57fa10dbc569",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        cursor = self.find({\"workflow_id\": workflow_id})",
+      "path": "backend/modules/fase2_operativo/repositories/detalle_diferencias_repository.py",
+      "replacement": "        cursor = self.find({\"workflow_id\": workflow_id}, limit=None)",
+      "source_sha256": "57e7cc1183decfad5bbea8781fda383294a735faad6baf6983717810d66b5fc6",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        cursor = self.find(\n            {\"workflow_id\": workflow_id}\n        ).sort(\"fecha_justificacion\", -1)",
+      "path": "backend/modules/fase2_operativo/repositories/justificacion_repository.py",
+      "replacement": "        cursor = self.find(\n            {\"workflow_id\": workflow_id}, limit=None\n        ).sort(\"fecha_justificacion\", -1)",
+      "source_sha256": "81a3314889801e861a5b1b36a7fc849599c8c639c90dd5ad1cb1232fbdf5140b",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    async def get_by_workflow(self, workflow_id: str) -> List[Dict]:\n        \"\"\"\n        Obtiene todas las decisiones de auditoría de un workflow.\n        \"\"\"\n        cursor = self.find(\n            {\"workflow_id\": workflow_id}\n        ).sort(\"fecha_decision\", -1)",
+      "path": "backend/modules/fase2_operativo/repositories/auditoria_repository.py",
+      "replacement": "    async def get_by_workflow(self, workflow_id: str) -> List[Dict]:\n        \"\"\"Obtiene todas las decisiones de auditoría de un workflow.\"\"\"\n        cursor = self.find(\n            {\"workflow_id\": workflow_id}, limit=None\n        ).sort(\"fecha_decision\", -1)",
+      "source_sha256": "3a20f76f1813a213429f5cdeb09a3fb4f0c6831e354e93e4e6f722b6c45e0e3a",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        # Enriquecer datos del workflow\n        resumen = self._construir_resumen(\n            workflow, \n            diferencias, \n            justificaciones, \n            decisiones_auditoria,\n            tareas\n        )\n        \n        # Enriquecer diferencias con justificaciones\n        diferencias_enriquecidas = self._enriquecer_diferencias(\n            diferencias, \n            justificaciones\n        )",
+      "path": "backend/modules/fase2_operativo/services/document_data_service.py",
+      "replacement": "        diferencias_enriquecidas = self._enriquecer_diferencias(\n            diferencias,\n            justificaciones\n        )\n\n        resumen = self._construir_resumen(\n            workflow,\n            diferencias_enriquecidas,\n            justificaciones,\n            decisiones_auditoria,\n            tareas\n        )",
+      "source_sha256": "01694f6913c9d18026dc50768587b58c8b68a7aa3b0edaf4fc8e1e22ad81c7ab",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        total_diferencias = len(diferencias)\n        diferencias_con_justificacion = sum(\n            1 for d in diferencias\n            if _norm_id(d) and _norm_id(d) in just_por_dif\n        )\n\n        # Calcular valor total de diferencias (usar diferencia_costo si existe)\n        valor_total = sum(\n            float(d.get(\"diferencia_costo\", d.get(\"diferencia_valor\", 0)) or 0)\n            for d in diferencias\n        )\n        \n        # Calcular estadísticas por tipo\n        faltantes = [d for d in diferencias if (d.get(\"diferencia_cantidad\", 0) or 0) < 0]\n        sobrantes = [d for d in diferencias if (d.get(\"diferencia_cantidad\", 0) or 0) > 0]\n        \n        # Obtener última decisión de auditoría\n        ultima_auditoria = auditoria[0] if auditoria else None\n        \n        # Contar tareas por estado\n        tareas_completadas = sum(1 for t in tareas if t.get(\"estado_tarea\") == \"COMPLETADA\")\n        tareas_pendientes = sum(1 for t in tareas if t.get(\"estado_tarea\") in [\"PENDIENTE\", \"EN_PROGRESO\"])\n        \n        return {\n            \"workflow_id\": workflow.get(\"id\"),\n            \"procesado_id\": workflow.get(\"procesado_id\"),\n            \"estado_workflow\": workflow.get(\"estado_workflow\"),\n            \"sucursal_id\": workflow.get(\"sucursal_id\"),\n            \"ciclo_actual\": workflow.get(\"ciclo_actual\", 1),\n            \"fecha_creacion\": workflow.get(\"fecha_creacion\"),\n            \"fecha_ultima_actualizacion\": workflow.get(\"fecha_ultima_actualizacion\"),\n            \"metricas\": {\n                \"total_diferencias\": total_diferencias,\n                \"diferencias_justificadas\": diferencias_con_justificacion,\n                \"diferencias_pendientes\": total_diferencias - diferencias_con_justificacion,\n                \"valor_total_diferencia\": valor_total,\n                \"productos_faltantes\": len(faltantes),\n                \"productos_sobrantes\": len(sobrantes),\n                \"total_tareas\": len(tareas),\n                \"tareas_completadas\": tareas_completadas,\n                \"tareas_pendientes\": tareas_pendientes\n            },",
+      "path": "backend/modules/fase2_operativo/services/document_data_service.py",
+      "replacement": "        total_diferencias = len(diferencias)\n        diferencias_justificadas = sum(\n            1 for d in diferencias\n            if d.get(\"justificacion_completa\") is True\n            or (\"justificacion_completa\" not in d and _norm_id(d) and _norm_id(d) in just_por_dif)\n        )\n        diferencias_parciales = sum(\n            1 for d in diferencias\n            if d.get(\"tiene_justificacion\") and not d.get(\"justificacion_completa\")\n        )\n\n        valor_total = sum(\n            float(d.get(\"diferencia_costo\", d.get(\"diferencia_valor\", 0)) or 0)\n            for d in diferencias\n        )\n        faltantes = [d for d in diferencias if (d.get(\"diferencia_cantidad\", 0) or 0) < 0]\n        sobrantes = [d for d in diferencias if (d.get(\"diferencia_cantidad\", 0) or 0) > 0]\n        ultima_auditoria = auditoria[0] if auditoria else None\n\n        tareas_completadas = sum(\n            1 for t in tareas if str(t.get(\"estado_tarea\") or t.get(\"estado\") or \"\").upper() == \"COMPLETADA\"\n        )\n        tareas_pendientes = sum(\n            1 for t in tareas if str(t.get(\"estado_tarea\") or t.get(\"estado\") or \"\").upper() in [\"PENDIENTE\", \"EN_PROGRESO\"]\n        )\n\n        return {\n            \"workflow_id\": workflow.get(\"id\") or workflow.get(\"_id\"),\n            \"procesado_id\": workflow.get(\"procesado_id\"),\n            \"estado_workflow\": workflow.get(\"estado_workflow\") or workflow.get(\"estado\"),\n            \"sucursal_id\": workflow.get(\"sucursal_id\"),\n            \"ciclo_actual\": workflow.get(\"ciclo_actual\", 1),\n            \"fecha_creacion\": workflow.get(\"fecha_creacion\"),\n            \"fecha_ultima_actualizacion\": workflow.get(\"fecha_ultima_actualizacion\") or workflow.get(\"fecha_actualizacion\"),\n            \"metricas\": {\n                \"total_diferencias\": total_diferencias,\n                \"diferencias_justificadas\": diferencias_justificadas,\n                \"diferencias_parciales\": diferencias_parciales,\n                \"diferencias_pendientes\": total_diferencias - diferencias_justificadas,\n                \"valor_total_diferencia\": valor_total,\n                \"productos_faltantes\": len(faltantes),\n                \"productos_sobrantes\": len(sobrantes),\n                \"total_tareas\": len(tareas),\n                \"tareas_completadas\": tareas_completadas,\n                \"tareas_pendientes\": tareas_pendientes\n            },",
+      "source_sha256": "67dbb4af5fd94c8391860ab4e4fdee1387011cceaeeba8b1edf1041faace4444",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                \"Sí\" if dif.get(\"tiene_justificacion\") else \"No\",",
+      "path": "backend/modules/fase2_operativo/services/excel_service.py",
+      "replacement": "                \"Sí\" if dif.get(\"justificacion_completa\") else (\"Parcial\" if dif.get(\"tiene_justificacion\") else \"No\"),",
+      "source_sha256": "8ac4393edcc36749611155b1be9cd48c6a9c307192101b6fd9a9a3d4bcfd6fdf",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            evidencia_val = just.get(\"evidencia_adjunta\")\n            if not evidencia_val:\n                ev_doc = just.get(\"evidencia_documental\")\n                if isinstance(ev_doc, dict):\n                    evidencia_val = ev_doc.get(\"url\") or ev_doc.get(\"ruta\") or ev_doc.get(\"archivo\") or \"Sí\"\n                elif ev_doc:\n                    evidencia_val = str(ev_doc)\n                else:\n                    evidencia_val = \"No\"\n            motivo_val = just.get(\"motivo\") or (\n                \"Parcial\" if just.get(\"es_parcial\") else \"Total\"\n            )\n            desc_val = just.get(\"descripcion\") or just.get(\"texto_justificacion\", \"\")\n            row_data = [\n                just.get(\"id\", \"\"),\n                just.get(\"diferencia_id\", \"\"),\n                just.get(\"tipo_justificacion\", \"\"),\n                motivo_val,\n                desc_val,\n                evidencia_val,\n                just.get(\"usuario_justificador_id\", \"\"),\n                self._formatear_fecha(just.get(\"fecha_justificacion\"))\n            ]",
+      "path": "backend/modules/fase2_operativo/services/excel_service.py",
+      "replacement": "            evidencia_val = just.get(\"evidencia_adjunta\") or just.get(\"evidencia_url\")\n            if not evidencia_val:\n                ev_doc = just.get(\"evidencia_documental\")\n                if isinstance(ev_doc, dict):\n                    evidencia_val = ev_doc.get(\"url\") or ev_doc.get(\"ruta\") or ev_doc.get(\"archivo\") or \"Sí\"\n                elif ev_doc:\n                    evidencia_val = str(ev_doc)\n                else:\n                    evidencia_val = \"No\"\n            motivo_val = just.get(\"motivo\") or (\n                \"Parcial\" if just.get(\"es_parcial\") else \"Total\"\n            )\n            desc_val = just.get(\"descripcion\") or just.get(\"texto_justificacion\", \"\")\n            row_data = [\n                just.get(\"id\", \"\"),\n                just.get(\"diferencia_id\", \"\"),\n                just.get(\"tipo_justificacion\", \"\"),\n                motivo_val,\n                desc_val,\n                evidencia_val,\n                just.get(\"usuario_justificador_id\", \"\"),\n                self._formatear_fecha(just.get(\"fecha_justificacion\") or just.get(\"fecha_creacion\"))\n            ]",
+      "source_sha256": "48232fe9ec5435c986bccd08493cd9d1647f93fe487a8b423afab116a0c5c7c1",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                aud.get(\"comentarios\", \"\"),",
+      "path": "backend/modules/fase2_operativo/services/excel_service.py",
+      "replacement": "                aud.get(\"comentarios\") or aud.get(\"comentarios_auditor\") or aud.get(\"comentario\") or \"\",",
+      "source_sha256": "1f8c99764a70b55a83f71f1638a800c3981ffae112721232f08d4104fcf3da60",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            justificada = \"Si\" if dif.get(\"tiene_justificacion\") else \"No\"",
+      "path": "backend/modules/fase2_operativo/services/pdf_service.py",
+      "replacement": "            justificada = \"Si\" if dif.get(\"justificacion_completa\") else (\"Parcial\" if dif.get(\"tiene_justificacion\") else \"No\")",
+      "source_sha256": "b4b9a23b328fb5ec91f9fea8f6afd66b76400ebc67f918ac7c360dec114e53b7",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        elementos.append(Paragraph(\n            f\"<b>Auditor:</b> {auditoria_info.get('auditor', 'N/A')}\",\n            self.styles['TextoNormal']\n        ))\n        \n        elementos.append(Paragraph(\n            f\"<b>Fecha Decision:</b> {self._formatear_fecha(auditoria_info.get('fecha_ultima_decision'))}\",\n            self.styles['TextoNormal']\n        ))\n        \n        # Mostrar comentarios de la última decisión si existen\n        if decisiones:\n            ultima = decisiones[0]\n            comentarios = ultima.get(\"comentarios\", \"\")\n            if comentarios:\n                elementos.append(Spacer(1, 2*mm))\n                elementos.append(Paragraph(\n                    f\"<b>Comentarios:</b> {comentarios}\",\n                    self.styles['TextoNormal']\n                ))",
+      "path": "backend/modules/fase2_operativo/services/pdf_service.py",
+      "replacement": "        from xml.sax.saxutils import escape as _xml_escape\n        elementos.append(Paragraph(\n            f\"<b>Auditor:</b> {_xml_escape(str(auditoria_info.get('auditor', 'N/A')))}\",\n            self.styles['TextoNormal']\n        ))\n\n        elementos.append(Paragraph(\n            f\"<b>Fecha Decision:</b> {self._formatear_fecha(auditoria_info.get('fecha_ultima_decision'))}\",\n            self.styles['TextoNormal']\n        ))\n\n        if decisiones:\n            ultima = decisiones[0]\n            comentarios = ultima.get(\"comentarios\") or ultima.get(\"comentarios_auditor\") or ultima.get(\"comentario\") or \"\"\n            if comentarios:\n                elementos.append(Spacer(1, 2*mm))\n                elementos.append(Paragraph(\n                    f\"<b>Comentarios:</b> {_xml_escape(str(comentarios))}\",\n                    self.styles['TextoNormal']\n                ))",
+      "source_sha256": "0e8dc276f2cdc7cd453e0452bf578279d43320649328e8e102f1b270d4ebbb17",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "from fastapi import APIRouter, HTTPException, Depends",
+      "path": "backend/modules/fase2_operativo/routes/documentos_routes.py",
+      "replacement": "from fastapi import APIRouter, HTTPException, Depends, Query",
+      "source_sha256": "c6f6b2a5edeb21a806ac25fbdb93077426512ba015be672fdbd98eb9b625e398",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 2,
+      "old_text": "    except WorkflowNoEncontradoError as e:\n        raise HTTPException(status_code=404, detail=\"Error interno del servidor\")",
+      "path": "backend/modules/fase2_operativo/routes/documentos_routes.py",
+      "replacement": "    except WorkflowNoEncontradoError:\n        raise HTTPException(status_code=404, detail=\"Workflow no encontrado\")",
+      "source_sha256": "832abd87c74e0f9233954b1ee9c08b73c99ac4e31c071a2ca968b0e893a16e0c",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "@router.get(\"/historial\")\nasync def obtener_historial_documentos(\n    workflow_id: str = None,\n    tipo: str = None,\n    limit: int = 50,",
+      "path": "backend/modules/fase2_operativo/routes/documentos_routes.py",
+      "replacement": "@router.get(\"/historial\")\nasync def obtener_historial_documentos(\n    workflow_id: str = None,\n    tipo: str = None,\n    limit: int = Query(50, ge=1, le=200),",
+      "source_sha256": "393dce0210287c8c1d179c00009aa880bb49d7f872e2fbc10623c1511ba6069b",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"Pruebas herméticas M6 Paquete 3A — Reportes y Conciliación Backend (>100 SKUs, SQL Aliases, XML Escape, Limit Cap).\"\"\"\nfrom io import BytesIO\nimport inspect\nimport openpyxl\nimport pytest\n\nfrom modules.fase2_operativo.repositories.sql_base_repository import SQLBaseRepository\nfrom modules.fase2_operativo.services.document_data_service import DocumentDataService\nfrom modules.fase2_operativo.services.excel_service import ExcelService\nfrom modules.fase2_operativo.services.pdf_service import PDFService\nfrom modules.fase2_operativo.routes import documentos_routes\n\n\ndef test_sql_base_repository_unbounded_when_limit_is_none():\n    repo = SQLBaseRepository(\"detalle_diferencias\")\n    captured = {}\n\n    class _Cur:\n        def execute(self, sql, params):\n            captured[\"sql\"] = sql\n\n        def fetchall(self):\n            return []\n\n        def close(self):\n            pass\n\n    class _Conn:\n        def cursor(self, as_dict=True):\n            return _Cur()\n\n        def close(self):\n            pass\n\n    repo._get_connection = lambda: _Conn()\n    repo._get_table_columns = lambda: {\"DetalleID\", \"WorkflowID\"}\n    repo._find_internal({\"workflow_id\": \"wf-125\"}, limit=None)\n    assert \"FETCH NEXT\" not in captured[\"sql\"]\n\n\ndef test_documentos_routes_bounds_limit_and_clean_404():\n    src = inspect.getsource(documentos_routes)\n    assert \"Query(50, ge=1, le=200)\" in src\n    assert 'detail=\"Workflow no encontrado\"' in src\n\n\n@pytest.mark.asyncio\nasync def test_screen_excel_pdf_parity_125_skus_live_aliases_and_xml_escape():\n    svc = DocumentDataService.__new__(DocumentDataService)\n    workflow = {\n        \"id\": \"wf-125\",\n        \"procesado_id\": \"PROC-125\",\n        \"estado\": \"EN_AUDITORIA\",\n        \"sucursal_id\": \"ORIGEN\",\n        \"ciclo_actual\": 1,\n        \"fecha_creacion\": \"2026-12-16T01:00:00Z\",\n        \"fecha_actualizacion\": \"2026-12-16T02:00:00Z\",\n    }\n    diferencias = [\n        {\n            \"id\": f\"dif-{i}\",\n            \"producto_id\": f\"SKU-{i:03d}\",\n            \"nombre_producto\": f\"Insumo {i} <A&B>\",\n            \"unidad_medida\": \"KG\",\n            \"diferencia_cantidad\": -2.0,\n            \"diferencia_costo\": -100.0,\n            \"costo_unitario\": 50.0,\n        }\n        for i in range(125)\n    ]\n    justificaciones = [\n        {\n            \"id\": \"j-0\",\n            \"diferencia_id\": \"dif-0\",\n            \"tipo_justificacion\": \"COMPLETA\",\n            \"texto_justificacion\": \"Merma parcial comprobada\",\n            \"cantidad_justificada\": -1.0,\n            \"valor_justificado\": -50.0,\n            \"evidencia_url\": \"https://cdn.edarsa/evidencia-0.pdf\",\n            \"usuario_justificador_id\": \"usr-1\",\n            \"fecha_creacion\": \"2026-12-16T01:30:00Z\",\n        }\n    ]\n    auditoria = [\n        {\n            \"id\": \"aud-1\",\n            \"decision\": \"DEVUELTO_PARA_CORRECCION\",\n            \"comentarios_auditor\": \"Revisar <SKU-000> & evidencia > 50%\",\n            \"usuario_auditor_id\": \"aud-1\",\n            \"fecha_decision\": \"2026-12-16T01:45:00Z\",\n        }\n    ]\n    tareas = [\n        {\"id\": \"t-1\", \"estado\": \"COMPLETADA\"},\n        {\"id\": \"t-2\", \"estado\": \"PENDIENTE\"},\n    ]\n\n    enriquecidas = svc._enriquecer_diferencias(diferencias, justificaciones)\n    resumen = svc._construir_resumen(workflow, enriquecidas, justificaciones, auditoria, tareas)\n    assert resumen[\"estado_workflow\"] == \"EN_AUDITORIA\"\n    assert resumen[\"fecha_ultima_actualizacion\"] == \"2026-12-16T02:00:00Z\"\n    assert resumen[\"metricas\"][\"total_diferencias\"] == 125\n    assert resumen[\"metricas\"][\"diferencias_justificadas\"] == 0\n    assert resumen[\"metricas\"][\"diferencias_parciales\"] == 1\n    assert resumen[\"metricas\"][\"tareas_completadas\"] == 1\n    assert resumen[\"metricas\"][\"tareas_pendientes\"] == 1\n\n    datos = {\n        \"resumen\": resumen,\n        \"diferencias\": enriquecidas,\n        \"justificaciones\": justificaciones,\n        \"auditoria\": auditoria,\n        \"tareas\": tareas,\n        \"metadata\": {\"fecha_generacion\": \"2026-12-16T02:00:00Z\"},\n    }\n\n    class _FakeDataSvc:\n        async def obtener_datos_completos_workflow(self, wid):\n            return datos\n\n    excel_svc = ExcelService(db=None)\n    excel_svc.data_service = _FakeDataSvc()\n    wb_bytes = await excel_svc.generar_excel_workflow(\"wf-125\")\n    wb = openpyxl.load_workbook(BytesIO(wb_bytes.getvalue()))\n    assert wb[\"Diferencias\"].max_row == 126\n    assert wb[\"Diferencias\"].cell(row=2, column=10).value == \"Parcial\"\n    assert wb[\"Justificaciones\"].cell(row=2, column=6).value == \"https://cdn.edarsa/evidencia-0.pdf\"\n    assert wb[\"Justificaciones\"].cell(row=2, column=8).value != \"N/A\"\n    assert \"Revisar <SKU-000>\" in wb[\"Auditoria\"].cell(row=2, column=3).value\n\n    pdf_svc = PDFService(db=None)\n    pdf_svc.data_service = _FakeDataSvc()\n    pdf_buf = await pdf_svc.generar_pdf_workflow(\"wf-125\")\n    assert pdf_buf.getvalue().startswith(b\"%PDF\")\n",
+      "path": "backend/tests/test_inventarios_fisicos_m6_pkg3a_reportes_sql_p0.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-INVENTARIOS-M6-PKG3A-REPORTES-SQL-P0-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/fase2_operativo/repositories/sql_base_repository.py",
+        "backend/modules/fase2_operativo/repositories/detalle_diferencias_repository.py",
+        "backend/modules/fase2_operativo/repositories/justificacion_repository.py",
+        "backend/modules/fase2_operativo/repositories/auditoria_repository.py",
+        "backend/modules/fase2_operativo/services/document_data_service.py",
+        "backend/modules/fase2_operativo/services/excel_service.py",
+        "backend/modules/fase2_operativo/services/pdf_service.py",
+        "backend/modules/fase2_operativo/routes/documentos_routes.py",
+        "backend/tests/test_inventarios_fisicos_m6_pkg3a_reportes_sql_p0.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_inventarios_fisicos_m6_pkg3a_reportes_sql_p0.py",
+        "backend/tests/test_inventarios_fisicos_master_reconciliation_m4.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-5336ED666EDE6C679880AE69",
+  "mode": "MUTATION",
+  "objective": "Paquete 3A (Reportes Backend): eliminar truncado silencioso a 100 filas en workflows/reportes, alinear alias SQL live en DocumentDataService/Excel/PDF (estado, comentarios_auditor, evidencia_url, fecha_creacion, parcial vs completa), escapar XML en ReportLab y acotar limit en /documentos/historial.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INVENTARIOS_FISICOS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "INVENTARIOS_FISICOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
