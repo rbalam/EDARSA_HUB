@@ -1,0 +1,56 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 10,
+        "paths": [
+          "backend/modules/api_connections/assignment_repository.py",
+          "backend/modules/api_connections/repository.py",
+          "backend/modules/integrations_center/service.py",
+          "backend/tests/test_api_connections_security_sql_first_p0.py",
+          "backend/tests/test_integrations_center_gate5b.py",
+          "frontend/src/pages/Servidores.js"
+        ],
+        "search_terms": [
+          "list_inventory_assignments",
+          "_attach_api_assignments",
+          "operational_company_names",
+          "apiAssignmentLabel",
+          "baja.fecha",
+          "baja.accion",
+          "test_api_inventory_operational_scope",
+          "test_api_inventory_retirement_contract",
+          "delete_api_connection",
+          "_is_verified_sql_superadmin"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-5308A25D59AEB56767FDAADB",
+  "mode": "READ_ONLY",
+  "objective": "Atestación postintegración de SEM-REQUEST-194D0B0BDF75788A64BC2004. Contrastar huellas de los seis archivos de Preview/Desarrollo con el paquete 8718AD1368B5 y comprobar símbolos de bajas y proyección operativa. Sin escrituras ni acceso a datos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
