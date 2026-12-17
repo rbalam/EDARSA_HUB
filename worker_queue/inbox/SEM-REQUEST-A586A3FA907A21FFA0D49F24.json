@@ -1,0 +1,174 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "        umbral_advertencia = config.get(\"SLA_UMBRAL_ADVERTENCIA_PORCENTAJE\", 50)\n        umbral_urgente = config.get(\"SLA_UMBRAL_URGENTE_PORCENTAJE\", 75)",
+      "path": "backend/modules/fase2_operativo/services/sla_service.py",
+      "replacement": "        umbral_advertencia = config.get(\"SLA_UMBRAL_ADVERTENCIA_PORCENTAJE\", 50)\n        umbral_urgente = config.get(\"SLA_UMBRAL_URGENTE_PORCENTAJE\", 80)\n        umbral_escalado = config.get(\"SLA_UMBRAL_ESCALAMIENTO_PORCENTAJE\", 150)",
+      "source_sha256": "a6cd97d89ea92c945ce84b76a476cbdb6e0cdbc9649a7734dc340f348cb1e6fe",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            # Determinar estado SLA\n            if porcentaje >= 100:\n                resultado[\"estado_sla\"] = EstadoSLA.VENCIDA.value\n            elif porcentaje >= umbral_urgente:\n                resultado[\"estado_sla\"] = EstadoSLA.URGENTE.value\n            elif porcentaje >= umbral_advertencia:\n                resultado[\"estado_sla\"] = EstadoSLA.ADVERTENCIA.value\n            else:\n                resultado[\"estado_sla\"] = EstadoSLA.EN_TIEMPO.value",
+      "path": "backend/modules/fase2_operativo/services/sla_service.py",
+      "replacement": "            # Determinar estado SLA (ESCALADA >= umbral_escalado independiente del notificador)\n            if porcentaje >= umbral_escalado:\n                resultado[\"estado_sla\"] = EstadoSLA.ESCALADA.value\n            elif porcentaje >= 100:\n                resultado[\"estado_sla\"] = EstadoSLA.VENCIDA.value\n            elif porcentaje >= umbral_urgente:\n                resultado[\"estado_sla\"] = EstadoSLA.URGENTE.value\n            elif porcentaje >= umbral_advertencia:\n                resultado[\"estado_sla\"] = EstadoSLA.ADVERTENCIA.value\n            else:\n                resultado[\"estado_sla\"] = EstadoSLA.EN_TIEMPO.value",
+      "source_sha256": "5a379ef2468fcc5b0bb7cb66387614d9b49be621605e91d24efa196702dea0e2",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                    await actualizar_tarea_estado_sla(\n                        tarea_id=tarea.get(\"id\"),\n                        estado_sla=nuevo_estado,\n                        vencida=(porcentaje >= umbral_vencido)\n                    )",
+      "path": "backend/modules/fase2_operativo/services/sla_service.py",
+      "replacement": "                    await actualizar_tarea_estado_sla(\n                        tarea_id=tarea.get(\"id\") or tarea.get(\"ID\"),\n                        estado_sla=nuevo_estado,\n                        vencida=(porcentaje >= umbral_vencido)\n                    )",
+      "source_sha256": "92cc1d8f48e69ae1e5295b4ff8d66d75fafefae41a21541fe1eec69a8ee97a51",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    async def obtener_metricas_globales(self) -> Dict[str, Any]:\n        \"\"\"\n        Obtiene métricas globales de cumplimiento SLA.\n        MIGRADO A SQL SERVER.\n        \"\"\"\n        # Tareas completadas (SQL)\n        completadas = await obtener_tareas_completadas()\n        \n        # Tareas activas (SQL)\n        activas = await obtener_tareas_activas()",
+      "path": "backend/modules/fase2_operativo/services/sla_service.py",
+      "replacement": "    @staticmethod\n    def _filtrar_por_workflows(tareas: List[Dict], workflow_ids: Optional[List[str]]) -> List[Dict]:\n        if workflow_ids is None:\n            return tareas\n        allowed = {str(w) for w in workflow_ids}\n        if not allowed:\n            return []\n        return [t for t in tareas if str(t.get(\"workflow_id\") or t.get(\"WorkflowID\") or \"\") in allowed]\n\n    async def obtener_metricas_globales(self, workflow_ids: Optional[List[str]] = None) -> Dict[str, Any]:\n        \"\"\"Obtiene métricas de cumplimiento SLA acotadas opcionalmente por workflow_ids.\"\"\"\n        completadas = self._filtrar_por_workflows(await obtener_tareas_completadas(), workflow_ids)\n        activas = self._filtrar_por_workflows(await obtener_tareas_activas(), workflow_ids)",
+      "source_sha256": "8d28546aa85b76fecd4515da9500dc0ad9e1264f16e461964e3ef97ab5f6fa1f",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    async def obtener_tareas_proximas_vencer(self, limite: int = 20) -> List[Dict]:\n        \"\"\"\n        Obtiene tareas próximas a vencer (ADVERTENCIA o URGENTE).\n        MIGRADO A SQL SERVER.\n        \"\"\"\n        tareas = await obtener_tareas_activas()\n        \n        resultado = []\n        for tarea in tareas[:limite * 2]:\n            if not tarea or not isinstance(tarea, dict):\n                continue\n            calculo = self.calcular_estado_sla(tarea)\n            if calculo[\"estado_sla\"] in [EstadoSLA.ADVERTENCIA.value, EstadoSLA.URGENTE.value]:\n                tarea[\"sla\"] = calculo\n                resultado.append(tarea)\n        \n        # Ordenar por porcentaje (más urgente primero)\n        resultado.sort(key=lambda x: x[\"sla\"][\"porcentaje_tiempo_consumido\"], reverse=True)\n        \n        return resultado[:limite]\n    \n    async def obtener_tareas_vencidas(self, limite: int = 50) -> List[Dict]:\n        \"\"\"\n        Obtiene tareas vencidas.\n        MIGRADO A SQL SERVER.\n        \"\"\"\n        tareas = await obtener_tareas_activas()\n        \n        resultado = []\n        for tarea in tareas:\n            if not tarea or not isinstance(tarea, dict):\n                continue\n            if tarea.get(\"vencida\") or tarea.get(\"estado_sla\") == EstadoSLA.VENCIDA.value:\n                calculo = self.calcular_estado_sla(tarea)\n                if calculo[\"estado_sla\"] == EstadoSLA.VENCIDA.value:\n                    tarea[\"sla\"] = calculo\n                    resultado.append(tarea)\n        \n        return resultado[:limite]",
+      "path": "backend/modules/fase2_operativo/services/sla_service.py",
+      "replacement": "    async def obtener_tareas_proximas_vencer(\n        self, limite: int = 20, workflow_ids: Optional[List[str]] = None\n    ) -> List[Dict]:\n        \"\"\"Obtiene tareas próximas a vencer acotadas opcionalmente por workflow_ids.\"\"\"\n        tareas = self._filtrar_por_workflows(await obtener_tareas_activas(), workflow_ids)\n        resultado = []\n        for tarea in tareas[:limite * 2]:\n            if not tarea or not isinstance(tarea, dict):\n                continue\n            calculo = self.calcular_estado_sla(tarea)\n            if calculo[\"estado_sla\"] in [EstadoSLA.ADVERTENCIA.value, EstadoSLA.URGENTE.value]:\n                tarea[\"sla\"] = calculo\n                resultado.append(tarea)\n        resultado.sort(key=lambda x: x[\"sla\"][\"porcentaje_tiempo_consumido\"], reverse=True)\n        return resultado[:limite]\n\n    async def obtener_tareas_vencidas(\n        self, limite: int = 50, workflow_ids: Optional[List[str]] = None\n    ) -> List[Dict]:\n        \"\"\"Obtiene tareas vencidas/escaladas acotadas opcionalmente por workflow_ids.\"\"\"\n        tareas = self._filtrar_por_workflows(await obtener_tareas_activas(), workflow_ids)\n        resultado = []\n        for tarea in tareas:\n            if not tarea or not isinstance(tarea, dict):\n                continue\n            vencida_flag = bool(tarea.get(\"vencida\") or tarea.get(\"Vencida\"))\n            if vencida_flag or tarea.get(\"estado_sla\") in (EstadoSLA.VENCIDA.value, EstadoSLA.ESCALADA.value):\n                calculo = self.calcular_estado_sla(tarea)\n                if calculo[\"estado_sla\"] in (EstadoSLA.VENCIDA.value, EstadoSLA.ESCALADA.value):\n                    tarea[\"sla\"] = calculo\n                    resultado.append(tarea)\n        return resultado[:limite]",
+      "source_sha256": "3ec1c38f043548b48ba8ec1cf543aac2c4804df48d45cf6c9138585d33506cf6",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        # Guard de idempotencia: evitar doble cierre o reproceso sobre tarea completada\n        tarea_actual = await self.tarea_service.obtener_tarea_por_id(tarea_id)\n        estado_tarea_previo = str((tarea_actual or {}).get(\"estado_tarea\") or \"PENDIENTE\").upper()",
+      "path": "backend/modules/fase2_operativo/services/operativo_service.py",
+      "replacement": "        # Guard de idempotencia + vínculo workflow_id (anti-IDOR preservando compatibilidad M4)\n        tarea_actual = await self.tarea_service.obtener_tarea_por_id(tarea_id)\n        if tarea_actual and tarea_actual.get(\"workflow_id\") and str(tarea_actual.get(\"workflow_id\")) != str(workflow_id):\n            raise FlujoInvalidoError(\"La tarea de auditoría no corresponde al workflow indicado\")\n        estado_tarea_previo = str((tarea_actual or {}).get(\"estado_tarea\") or (tarea_actual or {}).get(\"estado\") or \"PENDIENTE\").upper()",
+      "source_sha256": "886c960d9b69a1d4995b4783ce3cd48ca758c99d382998972b82ac5b7fb261e2",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 2,
+      "old_text": "        workflow_uuids = None\n        if server_ids:\n            workflow_uuids = await self.workflow_service.get_uuids_by_servers(server_ids=server_ids, sucursal_ids=sucursal_ids)",
+      "path": "backend/modules/fase2_operativo/services/operativo_service.py",
+      "replacement": "        workflow_uuids = None\n        if server_ids is not None:\n            workflow_uuids = [] if len(server_ids) == 0 else await self.workflow_service.get_uuids_by_servers(server_ids=server_ids, sucursal_ids=sucursal_ids)",
+      "source_sha256": "44d3c297b3717706c717bbf903d0690be0b37b9ee323a759ed024879284dc27b",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                \"tarea_id\": tarea[\"_id\"],\n                \"workflow_id\": tarea[\"workflow_id\"]\n            })\n        \n        # Workflows escalados\n        workflows_escalados = await self.workflow_service.listar_escalados(server_ids=server_ids, sucursal_ids=sucursal_ids)\n        for wf in workflows_escalados:\n            alertas.append({\n                \"tipo\": \"WORKFLOW_ESCALADO\",\n                \"severidad\": \"ALTA\",\n                \"mensaje\": \"Workflow requiere atención de supervisión\",\n                \"workflow_id\": wf[\"_id\"]",
+      "path": "backend/modules/fase2_operativo/services/operativo_service.py",
+      "replacement": "                \"tarea_id\": tarea.get(\"id\") or tarea.get(\"_id\"),\n                \"workflow_id\": tarea.get(\"workflow_id\")\n            })\n\n        # Workflows escalados\n        workflows_escalados = await self.workflow_service.listar_escalados(server_ids=server_ids, sucursal_ids=sucursal_ids)\n        for wf in workflows_escalados:\n            alertas.append({\n                \"tipo\": \"WORKFLOW_ESCALADO\",\n                \"severidad\": \"ALTA\",\n                \"mensaje\": \"Workflow requiere atención de supervisión\",\n                \"workflow_id\": wf.get(\"id\") or wf.get(\"_id\")",
+      "source_sha256": "6dec8d03b607b68cb2d07616d456b4cccb91650b46b0799eb1120c2dc3752ed1",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    async def obtener_tarea(self, tarea_id: str) -> Optional[Dict]:\n        \"\"\"\n        Obtiene una tarea por su ID.\n        \n        Args:\n            tarea_id: ID de la tarea\n            \n        Returns:\n            Tarea o None\n        \"\"\"\n        return await self.tarea_repo.get_by_id(tarea_id)",
+      "path": "backend/modules/fase2_operativo/services/tarea_service.py",
+      "replacement": "    async def obtener_tarea(self, tarea_id: str) -> Optional[Dict]:\n        \"\"\"Obtiene una tarea por su ID.\"\"\"\n        return await self.tarea_repo.get_by_id(tarea_id)\n\n    async def obtener_tarea_por_id(self, tarea_id: str) -> Optional[Dict]:\n        \"\"\"Alias canónico consumido por OperativoService.procesar_decision_auditoria.\"\"\"\n        return await self.obtener_tarea(tarea_id)",
+      "source_sha256": "5e30d7aea193b22d607c1d1ef5c26dbdee51574a2141f1297d3e5b8ca93ffd64",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    async def marcar_vencidas(self) -> int:\n        \"\"\"\n        Marca como vencidas todas las tareas que excedieron su fecha límite.\n        \n        Returns:\n            Número de tareas marcadas como vencidas\n        \"\"\"\n        tareas_vencidas = await self.tarea_repo.get_vencidas()\n        \n        for tarea in tareas_vencidas:\n            await self.tarea_repo.marcar_vencida(tarea[\"_id\"])\n        \n        return len(tareas_vencidas)",
+      "path": "backend/modules/fase2_operativo/services/tarea_service.py",
+      "replacement": "    async def marcar_vencidas(self, workflow_ids: Optional[List[str]] = None) -> int:\n        \"\"\"Marca como vencidas las tareas vencidas dentro del scope autorizado.\"\"\"\n        tareas_vencidas = await self.tarea_repo.get_vencidas(workflow_ids=workflow_ids)\n        for tarea in tareas_vencidas:\n            tid = tarea.get(\"id\") or tarea.get(\"_id\")\n            if tid:\n                await self.tarea_repo.marcar_vencida(tid)\n        return len(tareas_vencidas)",
+      "source_sha256": "396f2de506e590458661b2eb81bdbdfd15da99fc23c7a5811223e2057d6e8849",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        if proxima:\n            sql = f\"\"\"\n                UPDATE {self.table_name}\n                SET UltimaEjecucion = %s, Estado = %s, ProximaEjecucion = %s, FechaActualizacion = SYSUTCDATETIME()\n                WHERE AuditoriaID = %s\n            \"\"\"\n            params = (now, estado, proxima, auditoria_id)\n        else:\n            sql = f\"\"\"\n                UPDATE {self.table_name}\n                SET UltimaEjecucion = %s, Estado = %s, FechaActualizacion = SYSUTCDATETIME()\n                WHERE AuditoriaID = %s\n            \"\"\"\n            params = (now, estado, auditoria_id)",
+      "path": "backend/modules/fase2_operativo/repositories/auditoria_programada_repository.py",
+      "replacement": "        if proxima:\n            sql = f\"\"\"\n                UPDATE {self.table_name}\n                SET UltimaEjecucion = %s, ProximaEjecucion = %s, FechaActualizacion = SYSUTCDATETIME()\n                WHERE AuditoriaID = %s\n            \"\"\"\n            params = (now, proxima, auditoria_id)\n        else:\n            sql = f\"\"\"\n                UPDATE {self.table_name}\n                SET UltimaEjecucion = %s, FechaActualizacion = SYSUTCDATETIME()\n                WHERE AuditoriaID = %s\n            \"\"\"\n            params = (now, auditoria_id)",
+      "source_sha256": "9bf10091900230528a3272940377b06658e6801368b0be9ecf0911ca1f84a1d1",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            return await self.update(existente.get(\"id\") or existente.get(\"clave\"), data)",
+      "path": "backend/modules/fase2_operativo/repositories/configuracion_repository.py",
+      "replacement": "            return await self.update(clave, data)",
+      "source_sha256": "4571cc7e18459bd11bf612bacfe5a66ff7bc77e6a3691cb8ba996dd66f7e7bf1",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        # Calcular días vencida\n        try:\n            fecha_limite = datetime.fromisoformat(tarea.get(\"fecha_limite\", \"\").replace(\"Z\", \"+00:00\"))\n            dias_vencida = (ahora - fecha_limite).days\n        except Exception:\n            dias_vencida = 1",
+      "path": "backend/modules/fase2_operativo/routes/notificaciones_routes.py",
+      "replacement": "        # Calcular días vencida (soporta datetime nativo de pymssql o ISO string)\n        try:\n            raw_fl = tarea.get(\"fecha_limite\")\n            if isinstance(raw_fl, datetime):\n                fecha_limite = raw_fl if raw_fl.tzinfo else raw_fl.replace(tzinfo=timezone.utc)\n            else:\n                fecha_limite = datetime.fromisoformat(str(raw_fl or \"\").replace(\"Z\", \"+00:00\"))\n                if fecha_limite.tzinfo is None:\n                    fecha_limite = fecha_limite.replace(tzinfo=timezone.utc)\n            dias_vencida = max(1, (ahora - fecha_limite).days)\n        except Exception:\n            dias_vencida = 1",
+      "source_sha256": "f08eff30948ffa06da9dbf93707b10bbe2a6a54f71ecf0c1e3d7c2bd7f1a3d16",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            <p style=\"margin: 0;\"><strong>Fecha límite:</strong> {fecha_limite[:10] if fecha_limite else 'No definida'}</p>",
+      "path": "backend/modules/fase2_operativo/services/notification_service.py",
+      "replacement": "            <p style=\"margin: 0;\"><strong>Fecha límite:</strong> {(fecha_limite.isoformat()[:10] if hasattr(fecha_limite, 'isoformat') else str(fecha_limite)[:10]) if fecha_limite else 'No definida'}</p>",
+      "source_sha256": "bc64614692715b5bdaea92cdca3a22233dc47ee3599e378064c170a6207c7522",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"Pruebas herméticas M6 Paquete 2A — Integridad Operativa (SLA, Tareas, Operativo, Auditorías Programadas, Config, Notificaciones).\"\"\"\nfrom datetime import datetime, timedelta, timezone\nimport inspect\nimport pytest\n\nfrom modules.fase2_operativo.services.sla_service import SLAService, EstadoSLA\nfrom modules.fase2_operativo.services.operativo_service import OperativoService, FlujoInvalidoError\nfrom modules.fase2_operativo.services.tarea_service import TareaService\nfrom modules.fase2_operativo.services.notification_service import NotificationService\nfrom modules.fase2_operativo.repositories.auditoria_programada_repository import AuditoriaProgramadaRepository\nfrom modules.fase2_operativo.repositories.configuracion_repository import ConfiguracionRepository\nfrom modules.fase2_operativo.routes import notificaciones_routes\nfrom modules.fase2_operativo.schemas.enums import DecisionAuditoria\n\n\ndef test_sla_computes_escalada_at_150_percent_with_uppercase_sql_aliases():\n    svc = SLAService(db=None)\n    now = datetime.now(timezone.utc)\n    tarea = {\n        \"ID\": \"t-esc-1\",\n        \"tipo_tarea\": \"JUSTIFICACION_SIMPLE\",\n        \"estado_tarea\": \"PENDIENTE\",\n        \"fecha_creacion\": (now - timedelta(hours=40)).isoformat(),\n        \"fecha_limite\": (now - timedelta(hours=16)).isoformat(),\n        \"Vencida\": 1,\n    }\n    calc = svc.calcular_estado_sla(tarea)\n    assert calc[\"estado_sla\"] == EstadoSLA.ESCALADA.value\n    assert calc[\"porcentaje_tiempo_consumido\"] >= 150\n\n\n@pytest.mark.asyncio\nasync def test_sla_service_metrics_and_lists_filter_by_workflow_ids():\n    svc = SLAService(db=None)\n    now = datetime.now(timezone.utc)\n    sample = [\n        {\n            \"ID\": \"t-1\",\n            \"workflow_id\": \"wf-A\",\n            \"tipo_tarea\": \"JUSTIFICACION_SIMPLE\",\n            \"estado_tarea\": \"PENDIENTE\",\n            \"fecha_creacion\": (now - timedelta(hours=30)).isoformat(),\n            \"fecha_limite\": (now - timedelta(hours=6)).isoformat(),\n            \"Vencida\": 1,\n        },\n        {\n            \"ID\": \"t-2\",\n            \"workflow_id\": \"wf-B\",\n            \"tipo_tarea\": \"JUSTIFICACION_SIMPLE\",\n            \"estado_tarea\": \"PENDIENTE\",\n            \"fecha_creacion\": (now - timedelta(hours=30)).isoformat(),\n            \"fecha_limite\": (now - timedelta(hours=6)).isoformat(),\n            \"Vencida\": 1,\n        },\n    ]\n    import modules.fase2_operativo.services.sla_service as sla_mod\n    orig_act, orig_comp = sla_mod.obtener_tareas_activas, sla_mod.obtener_tareas_completadas\n\n    async def _act():\n        return [dict(x) for x in sample]\n\n    async def _comp():\n        return []\n\n    sla_mod.obtener_tareas_activas, sla_mod.obtener_tareas_completadas = _act, _comp\n    try:\n        assert (await svc.obtener_metricas_globales(workflow_ids=[]))[\"activas\"][\"total\"] == 0\n        assert (await svc.obtener_metricas_globales(workflow_ids=[\"wf-A\"]))[\"activas\"][\"total\"] == 1\n        venc_a = await svc.obtener_tareas_vencidas(limite=50, workflow_ids=[\"wf-A\"])\n        assert len(venc_a) == 1 and venc_a[0][\"workflow_id\"] == \"wf-A\"\n    finally:\n        sla_mod.obtener_tareas_activas, sla_mod.obtener_tareas_completadas = orig_act, orig_comp\n\n\n@pytest.mark.asyncio\nasync def test_tarea_service_exposes_obtener_tarea_por_id_and_scoped_marcar_vencidas():\n    svc = TareaService.__new__(TareaService)\n    marked = []\n\n    class _Repo:\n        async def get_by_id(self, tid):\n            return {\"id\": tid, \"workflow_id\": \"wf-1\"}\n\n        async def get_vencidas(self, workflow_ids=None):\n            assert workflow_ids == [\"wf-1\"]\n            return [{\"id\": \"t-sql-1\", \"workflow_id\": \"wf-1\"}]\n\n        async def marcar_vencida(self, tid):\n            marked.append(tid)\n\n    svc.tarea_repo = _Repo()\n    fetched = await svc.obtener_tarea_por_id(\"t-sql-1\")\n    assert fetched[\"id\"] == \"t-sql-1\"\n    assert await svc.marcar_vencidas(workflow_ids=[\"wf-1\"]) == 1\n    assert marked == [\"t-sql-1\"]\n\n\n@pytest.mark.asyncio\nasync def test_operativo_service_blocks_cross_workflow_tarea_idor():\n    svc = OperativoService.__new__(OperativoService)\n\n    class _TSvc:\n        async def obtener_tarea_por_id(self, tid):\n            return {\"id\": tid, \"workflow_id\": \"wf-OTRO\", \"estado_tarea\": \"PENDIENTE\"}\n\n    svc.tarea_service = _TSvc()\n    with pytest.raises(FlujoInvalidoError):\n        await svc.procesar_decision_auditoria(\n            workflow_id=\"wf-MIO\",\n            tarea_id=\"t-otro\",\n            decision=DecisionAuditoria.APROBADO,\n            comentarios=\"Comentario valido de auditoria suficientemente largo\",\n            auditor_id=\"aud-1\",\n        )\n\n\ndef test_auditoria_programada_config_and_datetime_notifications():\n    assert \"SET UltimaEjecucion = %s, Estado = %s\" not in inspect.getsource(\n        AuditoriaProgramadaRepository.actualizar_ejecucion\n    )\n    assert \"await self.update(clave, data)\" in inspect.getsource(ConfiguracionRepository.set_valor)\n    assert \"isinstance(raw_fl, datetime)\" in inspect.getsource(notificaciones_routes)\n\n    svc = NotificationService.__new__(NotificationService)\n    html = svc._generar_html_tarea_vencida(\n        tarea_id=\"tarea-123456789012\",\n        workflow_id=\"wf-123456789012\",\n        tipo_tarea=\"JUSTIFICACION_SIMPLE\",\n        titulo=\"Test\",\n        fecha_limite=datetime(2026, 12, 16, 12, 0, tzinfo=timezone.utc),\n        dias_vencida=2,\n        destinatario_nombre=\"Operador\",\n    )\n    assert \"2026-12-16\" in html\n",
+      "path": "backend/tests/test_inventarios_fisicos_m6_pkg2a_operativo_sla_p0.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-INVENTARIOS-M6-PKG2A-OPERATIVO-SLA-P0-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/fase2_operativo/services/sla_service.py",
+        "backend/modules/fase2_operativo/services/operativo_service.py",
+        "backend/modules/fase2_operativo/services/tarea_service.py",
+        "backend/modules/fase2_operativo/repositories/auditoria_programada_repository.py",
+        "backend/modules/fase2_operativo/repositories/configuracion_repository.py",
+        "backend/modules/fase2_operativo/routes/notificaciones_routes.py",
+        "backend/modules/fase2_operativo/services/notification_service.py",
+        "backend/tests/test_inventarios_fisicos_m6_pkg2a_operativo_sla_p0.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_inventarios_aclaraciones_y_notificaciones_restore.py",
+        "backend/tests/test_inventarios_fisicos_m4_e2e_workflow_security.py",
+        "backend/tests/test_inventarios_fisicos_m6_pkg2a_operativo_sla_p0.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-A586A3FA907A21FFA0D49F24",
+  "mode": "MUTATION",
+  "objective": "Paquete 2A (Integridad Operativa): estado ESCALADA y scope en SLAService, alias obtener_tarea_por_id y anti-IDOR en OperativoService/TareaService, KeyError _id resuelto, preservación Estado ACTIVA en auditorías programadas, ConfiguracionRepository.set_valor por clave y normalización datetime en notificaciones.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INVENTARIOS_FISICOS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "INVENTARIOS_FISICOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
