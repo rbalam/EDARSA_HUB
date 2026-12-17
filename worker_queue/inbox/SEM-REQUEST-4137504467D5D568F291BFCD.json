@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "tools/mirror_sync/universal_job_bridge.py",
+          "tools/mirror_sync/universal_job_dispatcher.py",
+          "tools/mirror_sync/worker_job_factory.py",
+          "tools/mirror_sync/gate_chain_publisher.py"
+        ],
+        "search_terms": [
+          "PORTAL_PROVEEDORES",
+          "FINANZAS_CXP",
+          "successor_spec",
+          "HANDOFF_SUCCESSOR_ID_FIELDS_INVALID",
+          "HANDOFF_SEMANTIC_CRITERIA_UNMET",
+          "verification_tests",
+          "PREPARED_CHANGE_LIFECYCLE",
+          "test_portal_ppd_complements_m4"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-4137504467D5D568F291BFCD",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-FINANZASCXP-WORKERCONTROLP-E8F7FD826986CC67 FINANZAS_CXP->WORKER_CONTROL_PLANE] Worker 14.0, comunicar y devolver a FINANZAS_CXP ruta de preparación canónica para PKG-A1/A2 y Portal en HO-FINANZASCXP-PORTALPROVEEDO-C05E9E1C3AFA40ED, escalado HANDOFF_SEMANTIC_CRITERIA_UNMET tras SEM-REQUEST-8B1E72EBA1045DEAC5E81049. Reutilizar evidencia C+D SEM-REQUEST-1B122C315F0FC10219D3AF2E PASS solo lectura. Identificar capacidad de prueba aislada y responsable para criterios faltantes single_canonical_document_identity_and_service, supplier_preferred_finance_fallback_same_record, invoice_credit_return_xml_pdf_and_ppd_per_payment, purchase_receipt_and_payment_evidence_linked_without_duplication, atomic_idempotent_cross_channel_upload_and_conflict_control, supplier_scope_and_internal_rbac_isolation, cross_channel_visibility_and_audit_trail_verified, reuse_existing_portal_cfdI_master_data_handoffs, no_double_financial_effect_on_return_credit. Preservar el handoff, sin duplicarlo ni certificar por lectura. Solo coordinación sin acciones, sin cambios SQL, Producción, worktrees o permisos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
