@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-C870DEE852D0FADAA837C1A7"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-B10297800E283F13CA4C7951",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-COMERCIALPOS-WORKERCONTROLP-14CB587CF53F9FFA COMERCIAL_POS->WORKER_CONTROL_PLANE] Worker 14.0: resolver contrato de consentimiento PACKAGE_CONTENT_REQUIRED y PACKAGE_CONTRACT_INVALID para PREP-COMERCIAL_POS-692ED4DC3E65 hash 692ed4dc3e65e8fdbf5bed1c5fdff764ec9f92538527ab414f7589a2c3b066e8. Recuperar formato exacto gate_package del flujo original; coordinar A conciliacion fiscal, B clasificacion canonica costos historicos identidad tickets, C renovacion consentimiento, D prediccion intradia y factores externos. Reutilizar paquetes recuperados y pruebas certificadas; no publicar cambios sin consentimiento ni tocar Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
