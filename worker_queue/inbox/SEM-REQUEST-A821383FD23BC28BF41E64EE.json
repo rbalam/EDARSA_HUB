@@ -1,0 +1,60 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "action": "EXECUTE_SCENARIO",
+        "budgets": {
+          "max_duration_seconds": 10,
+          "max_error_rate": 0.01,
+          "max_memory_mb": 1024,
+          "max_p95_latency_ms": 250,
+          "operations_per_tier_cap": 100,
+          "wave_concurrency": 16
+        },
+        "external_integrations_mode": "SYNTHETIC_MOCK_ONLY",
+        "git_branch": "Edarsahub_Desarrollo",
+        "handoff_id": "HO-INVENTARIOSFIS-QASTRESS-CDA4DC73B641DC02",
+        "saturation_test_injection": {
+          "fault_rate": 0.25
+        },
+        "scenarios": [
+          100,
+          1000
+        ],
+        "sql_database_name": "SYNTHETIC_LAB_MEMORY",
+        "sql_target_mode": "SYNTHETIC_IN_MEMORY",
+        "synthetic_company_count": 2,
+        "synthetic_tenant_prefix": "SYNTH-CORP-",
+        "target_env": "SYNTHETIC_IN_MEMORY_LAB",
+        "units_per_company": 2
+      },
+      "type": "qa_stress_isolated_load"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-A821383FD23BC28BF41E64EE",
+  "mode": "READ_ONLY",
+  "objective": "Prueba negativa aislada M6 posterior a carga DFE30290, concurrencia 16 y fallo sintético 25% con umbral 1%. Verificar parada temprana, ausencia de escalamiento al segundo nivel y recuperación posterior. Solo memoria, sin SQL real, tráfico externo, cargos ni Producción. Distinguir fallo inyectado de certificación terminal.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "QA_STRESS",
+    "conflict_domains": [
+      "QA_STRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
