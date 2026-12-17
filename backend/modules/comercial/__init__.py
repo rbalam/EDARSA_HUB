@@ -32,12 +32,24 @@ def get_router():
         router as canonical_detail_router,
     )
     from modules.comercial.routes import router as legacy_router
+    from modules.comercial.inteligencia_operativa_routes import (
+        router as inteligencia_operativa_router,
+    )
+    from modules.fase2_operativo.control_operativo_routes import (
+        router as control_operativo_pos_router,
+    )
     from modules.finanzas.incidencias_caja_routes import router as cajas_router
 
     router = APIRouter()
     router.include_router(canonical_detail_router)
     router.routes.extend(without_legacy_detail_route(legacy_router.routes))
     router.include_router(cajas_router)
+    router.include_router(inteligencia_operativa_router)
+    router.include_router(
+        control_operativo_pos_router,
+        prefix="/v2",
+        tags=["Operaciones-Control-Operativo-POS"],
+    )
     return router
 
 
