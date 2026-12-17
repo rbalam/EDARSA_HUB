@@ -5762,6 +5762,65 @@ def check_gate_handoff_dependencies(
     }
 
 
+def _margenes_catalog_diagnostic(item, state_root):
+    """Read-only pilot. Never consume caller assessments or authorize a transition."""
+    if (item.get("source_domain") != "FIN_MARGENES"
+            or item.get("target_domain") != "WORKER_CONTROL_PLANE"
+            or item.get("requested_capability") != "REPOSITORY_CONTRACT_AUDIT_BOUNDED"
+            or sorted(item.get("acceptance_criteria") or [], key=str) != [
+                "catalog_registration_evidence", "production_touched_false", "suite_paths_verified"]):
+        return None
+    try:
+        jid = _clean(item.get("resolution_job_id"))
+        if not jid or (item.get("evidence_link") or {}).get("resolution_job_id") != jid:
+            return "UNBOUND_RESULT"
+        cert = _verify_terminal_result_certification(jid, state_root=state_root)
+        if not cert or cert["certification"] != "CERTIFIED_READ_ONLY" or cert["status"] != "READ_ONLY_COMPLETE":
+            return "TERMINAL_REQUIRED"
+        read = result_reader.read_canonical_result(state_root / "results" / f"{jid}.json", expected_job_id=jid)
+        data = read.payload
+        if (not read.terminal_result_valid or data.get("production_touched") is not False
+                or data.get("tests") != "PASS" or data.get("quality_gate") != "PASS"
+                or data.get("blockers") or data.get("status") != "READ_ONLY_COMPLETE"
+                or _extract_result_bounded_context(data, jid, state_root) != item["target_domain"]):
+            return "INVALID_RESULT"
+        check, = data["repository_contract_evidence"]["checks"]
+        counts = check["summary"]
+        if (check["status"] != "PASS" or check["mode"] != "READ_ONLY_REPOSITORY"
+                or check["truncated"] is not False or counts["skipped_sensitive"] != 0
+                or counts["matched_files"] != 9 or counts["scanned_files"] != 9):
+            return "INCOMPLETE_AUDIT"
+        try:
+            from tools.mirror_sync.worker_runtime_fingerprint import load_semantic_capability_catalog_module
+        except ModuleNotFoundError:
+            from worker_runtime_fingerprint import load_semantic_capability_catalog_module
+        catalog = load_semantic_capability_catalog_module().capability_catalog()
+        return _compare_margenes_catalog(catalog, check["evidence"], Path(__file__).resolve().parents[2])
+    except Exception:
+        # An unavailable diagnostic must not interrupt other domains or disclose paths.
+        return "UNVERIFIED"
+
+
+def _compare_margenes_catalog(catalog, evidence, root):
+    entry, = [c for c in catalog if c["code"] == "WORKER_PYTEST_CERTIFICATION_READONLY"]
+    owner = entry["ownership"]
+    paths = set(owner["fixed_suites"]["FIN_MARGENES"])
+    registry = "backend/modules/worker_ingress/semantic_capabilities.py"
+    hashes = {row["path"]: row["file_sha256"] for row in evidence}
+    if (len(paths) != 8 or len(owner["fixed_suites"]["FIN_MARGENES"]) != 8
+            or owner["suite_isolation_profiles"]["FIN_MARGENES"] != "HERMETIC_READONLY"
+            or len(evidence) != 9 or set(hashes) != paths | {registry}):
+        return "CATALOG_MISMATCH"
+    # The audit predates registration. Compare suite contents against it, registry via runtime.
+    for path in paths:
+        target = root / path
+        if (target.parent != root / "backend/tests" or not target.name.startswith("test_")
+                or target.suffix != ".py" or target.resolve() != target or not target.is_file()
+                or hashlib.sha256(target.read_bytes()).hexdigest() != hashes[path]):
+            return "SUITE_DRIFT"
+    return "EIGHT_SUITE_HASHES_MATCH"
+
+
 def build_control_center_handoffs_summary(
     *,
     state_root: Path | None = None,
@@ -5793,7 +5852,11 @@ def build_control_center_handoffs_summary(
             continue
         if state_filter and st != state_filter:
             continue
-        filtered.append(_compact_handoff_view(item))
+        view = _compact_handoff_view(item)
+        diagnostic = _margenes_catalog_diagnostic(item, qroot)
+        if diagnostic is not None:
+            view["catalog_diagnostic"] = diagnostic
+        filtered.append(view)
 
     dependencies: list[dict[str, Any]] = []
     owners_by_domain: dict[str, dict[str, Any]] = {}

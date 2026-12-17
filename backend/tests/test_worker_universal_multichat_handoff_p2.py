@@ -1346,6 +1346,54 @@ def test_aap06b_lineage_rejects_missing_predecessor(tmp_path):
     assert result["reason"] == "PACKAGE_PREDECESSOR_NOT_CERTIFIED"
 
 
+def test_margenes_shadow_catalog_hashes(tmp_path):
+    paths = [f"backend/tests/test_suite_{i}.py" for i in range(8)]
+    (tmp_path / "backend/tests").mkdir(parents=True)
+    rows = [{"path": "backend/modules/worker_ingress/semantic_capabilities.py", "file_sha256": "a" * 64}]
+    for path in paths:
+        (tmp_path / path).write_bytes(b"fixture")
+        rows.append({"path": path, "file_sha256": hashlib.sha256(b"fixture").hexdigest()})
+    owner = {"fixed_suites": {"FIN_MARGENES": paths},
+             "suite_isolation_profiles": {"FIN_MARGENES": "HERMETIC_READONLY"}}
+    catalog = [{"code": "WORKER_PYTEST_CERTIFICATION_READONLY", "ownership": owner}]
+    compare = handoff_mod._compare_margenes_catalog
+    assert compare(catalog, rows, tmp_path) == "EIGHT_SUITE_HASHES_MATCH"
+    assert compare(catalog, rows[:-1], tmp_path) == "CATALOG_MISMATCH"
+    assert compare(catalog, rows[:-1] + [rows[1]], tmp_path) == "CATALOG_MISMATCH"
+    (tmp_path / paths[0]).write_bytes(b"changed")
+    assert compare(catalog, rows, tmp_path) == "SUITE_DRIFT"
+    owner["suite_isolation_profiles"]["FIN_MARGENES"] = "LIVE"
+    assert compare(catalog, rows, tmp_path) == "CATALOG_MISMATCH"
+
+
+def test_margenes_shadow_rejects_self_attestation(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from copy import deepcopy
+    jid = "SEM-REQUEST-1234567890ABCDEF12345678"
+    item = dict(source_domain="FIN_MARGENES", target_domain="WORKER_CONTROL_PLANE",
+                requested_capability="REPOSITORY_CONTRACT_AUDIT_BOUNDED",
+                acceptance_criteria=["catalog_registration_evidence", "suite_paths_verified", "production_touched_false"],
+                resolution_job_id=jid, evidence_link={"resolution_job_id": jid},
+                semantic_assessment={"satisfied": True}, dependency_satisfied=False)
+    before = deepcopy(item)
+    verify = handoff_mod._margenes_catalog_diagnostic
+    assert verify(item, tmp_path) == "TERMINAL_REQUIRED"
+    assert verify(dict(item, acceptance_criteria=["preview"]), tmp_path) is None
+    assert verify(dict(item, evidence_link={}), tmp_path) == "UNBOUND_RESULT"
+    data = dict(production_touched=True, tests="PASS", quality_gate="PASS", status="READ_ONLY_COMPLETE",
+                scheduling={"bounded_context": "WORKER_CONTROL_PLANE"},
+                repository_contract_evidence={"checks": [dict(status="PASS", mode="READ_ONLY_REPOSITORY",
+                                                            truncated=True, summary={})]})
+    monkeypatch.setattr(handoff_mod, "_verify_terminal_result_certification",
+                        lambda *a, **kw: dict(certification="CERTIFIED_READ_ONLY", status="READ_ONLY_COMPLETE"))
+    monkeypatch.setattr(handoff_mod.result_reader, "read_canonical_result",
+                        lambda *a, **kw: SimpleNamespace(payload=data, terminal_result_valid=True))
+    assert verify(item, tmp_path) == "INVALID_RESULT"
+    data["production_touched"] = False
+    assert verify(item, tmp_path) == "INCOMPLETE_AUDIT"
+    assert item == before
+
+
 def test_compras_existing_handoff_semantic_assessment_fail_closed_and_resolution(tmp_path):
     """Existing COMPRAS handoff (INTEGRACIONES_EXTERNAS -> COMPRAS) rejects caller-only positive closure and retains the original dependency."""
     qroot = _setup_queue(tmp_path)
