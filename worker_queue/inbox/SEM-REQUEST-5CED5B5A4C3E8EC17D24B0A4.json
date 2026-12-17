@@ -1,0 +1,55 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "path": "backend/tests/test_integrations_center_communications_gate5d.py",
+      "replacement": "\n\ndef test_cyc_m13_communications_rejects_inline_secrets():\n    import pytest\n    from fastapi import HTTPException\n    from modules.integrations_center.communications_routes import _reject_secret_fields\n\n    marker = \"synthetic_cyc_m13_write\"\n    for payload in (\n        {\"password\": marker},\n        {\"api_key\": marker},\n        {\"settings\": {\"password\": marker}},\n        {\"providers\": [{\"api_key\": marker}]},\n    ):\n        with pytest.raises(HTTPException) as caught:\n            _reject_secret_fields(payload)\n        assert caught.value.status_code in (400, 422)\n        assert marker not in repr(caught.value.detail)\n\n\ndef test_cyc_m13_communications_allows_non_secret_metadata():\n    from modules.integrations_center.communications_routes import _reject_secret_fields\n\n    _reject_secret_fields({\"name\": \"Canal de prueba\", \"enabled\": False})\n\n\ndef test_cyc_m13_communications_nested_projection_does_not_leak():\n    from modules.integrations_center.communications_routes import _safe_doc\n\n    marker = \"synthetic_cyc_m13_read\"\n    for nested in (\n        {\"settings\": {\"password\": marker}},\n        {\"providers\": [{\"api_key\": marker}]},\n        {\"metadata\": {\"headers\": {\"Authorization\": \"Bearer \" + marker}}},\n    ):\n        projected = _safe_doc({\"name\": \"Canal de prueba\", **nested})\n        assert isinstance(projected, dict)\n        assert marker not in repr(projected)\n",
+      "source_sha256": "b5d02c02f1872860096d700a4c18053c50a505155e06a87628be6c391ca5f941",
+      "type": "append_once"
+    }
+  ],
+  "authorization_ref": "GO-CYC-V12-M13-COMMUNICATIONS-GUARD-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_integrations_center_communications_gate5d.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_integrations_center_communications_gate5d.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-5CED5B5A4C3E8EC17D24B0A4",
+  "mode": "MUTATION",
+  "objective": "Preparar únicamente pruebas aisladas del contrato de Comunicaciones en Servidores Universales. Validar rechazo de secretos directos y anidados antes de persistir, aceptación de metadatos ordinarios y proyección sin filtraciones. Sin SQL, tráfico externo ni modificación de endpoints.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
