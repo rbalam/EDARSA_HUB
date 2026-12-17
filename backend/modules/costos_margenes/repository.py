@@ -69,8 +69,13 @@ def get_resumen_costos_margenes(
     # - PrecioSinImpuestos <= 0 => margen no calculable
     comercial_where = _mpro_comercial_where('p')
     menu_pos_where = _mpro_menu_pos_where('p')
+    costo_linea_sql = sql_costo_total_linea_vigente('r', 'i')
+    receta_server_where = ""
+    receta_params: List[Any] = []
+    if servidor_id:
+        receta_server_where = "AND CAST(r.ServerID AS NVARCHAR(36)) = %s"
+        receta_params.append(str(servidor_id))
 
-    costo_vigente_sql = sql_costo_total_linea_vigente('r', 'i')
     productos_query = f"""
     WITH receta_activa AS (
         SELECT
@@ -78,10 +83,7 @@ def get_resumen_costos_margenes(
             r.ProductoCodigoFuente,
             COUNT_BIG(*) AS componentes,
             SUM(
-                COALESCE(
-                    {costo_vigente_sql},
-                    ISNULL(r.CostoTotal, 0)
-                )
+                {costo_linea_sql}
             ) AS costo_receta
         FROM Sync_Productos_Recetas r
         LEFT JOIN Sync_Productos_Insumos i
@@ -89,6 +91,7 @@ def get_resumen_costos_margenes(
          AND LTRIM(RTRIM(i.CodigoFuente)) = LTRIM(RTRIM(r.ComponenteCodigoFuente))
          AND ISNULL(i.Activo, 1) = 1
         WHERE ISNULL(r.Activo, 1) = 1
+          {receta_server_where}
         GROUP BY
             r.ServerID,
             r.ProductoCodigoFuente
@@ -194,10 +197,11 @@ def get_resumen_costos_margenes(
     FROM base
     """
 
+    # Contrato canonico: r.CostoTotal permanece como base fail-closed cuando el insumo no es mas reciente o compatible.
     productos_result = execute_sql_query_params(
         *conn,
         productos_query,
-        tuple(params),
+        tuple(receta_params + params),
     )
 
     if servidor_id:
@@ -350,6 +354,7 @@ def get_productos_con_costos(
     servidores_ids: Optional[List[str]] = None,  # FASE P2: RBAC por Unidad
     sistema_origen: Optional[str] = None,
     familia: Optional[str] = None,
+    familia_exacta: bool = False,
     subfamilia: Optional[str] = None,
     busqueda: Optional[str] = None,
     solo_con_receta: bool = False,
@@ -428,33 +433,22 @@ def get_productos_con_costos(
         query_params.append(str(sistema_origen))
     if familia:
         familia_value = familia.strip()
-        familia_like = f"%{familia_value}%"
-        where_clauses.append("""(
-            p.FamiliaNombre LIKE %s
-            OR p.FamiliaCodigoFuente = %s
-            OR EXISTS (
-                SELECT 1
-                FROM Sync_Productos pfam
-                LEFT JOIN dbo.Comercial_ClasificacionesProducto cp ON cp.ClasificacionProductoID = p.ClasificacionProductoID AND cp.Activo = 1
-                WHERE pfam.ServerID = p.ServerID
-                  AND pfam.SystemType = p.SystemType
-                  AND ISNULL(pfam.Activo, 1) = 1
-                  AND pfam.FamiliaCodigoFuente IS NOT NULL
-                  AND pfam.FamiliaCodigoFuente <> ''
-                  AND (
-                      pfam.FamiliaNombre LIKE %s
-                      OR pfam.FamiliaCodigoFuente = %s
-                  )
-                  AND (
-                      p.FamiliaCodigoFuente = pfam.FamiliaCodigoFuente
-                      OR (
-                          UPPER(ISNULL(p.SystemType, '')) LIKE '%SOFT%'
-                          AND p.CodigoFuente LIKE pfam.FamiliaCodigoFuente + '%'
-                      )
-                  )
-            )
-        )""")
-        query_params.extend([familia_like, familia_value, familia_like, familia_value])
+        if familia_value.upper() == 'SIN CLASIFICAR':
+            where_clauses.append("(p.FamiliaNombre IS NULL OR LTRIM(RTRIM(p.FamiliaNombre)) = '')")
+        elif familia_exacta:
+            where_clauses.append("""(
+                LTRIM(RTRIM(p.FamiliaNombre)) = %s
+                OR p.FamiliaCodigoFuente = %s
+            )""")
+            query_params.extend([familia_value, familia_value])
+        else:
+            familia_like = f"%{familia_value}%"
+            where_clauses.append("""(
+                p.FamiliaNombre = %s
+                OR p.FamiliaNombre LIKE %s
+                OR p.FamiliaCodigoFuente = %s
+            )""")
+            query_params.extend([familia_value, familia_like, familia_value])
     if subfamilia:
         where_clauses.append("p.SubFamiliaNombre LIKE %s")
         query_params.append(f"%{subfamilia.strip()}%")
@@ -481,12 +475,38 @@ def get_productos_con_costos(
     count_result = execute_sql_query_params(*conn, count_query, tuple(query_params))
     total = count_result[0].get('total', 0) if count_result else 0
 
-    # Query de datos con paginación
-    # NOTA: CostoReceta en Sync_Productos puede estar en 0, así que calculamos
-    # el costo real sumando CostoTotal de Sync_Productos_Recetas
+    # Query de datos con paginación y CTE único de recetas (elimina 3 subconsultas correlacionadas por fila)
     offset = (page - 1) * page_size
+    costo_linea_sql = sql_costo_total_linea_vigente('r', 'i')
+    cte_where_parts = ["ISNULL(r.Activo, 1) = 1"]
+    cte_params: List[Any] = []
+    if servidor_id:
+        cte_where_parts.append("CAST(r.ServerID AS NVARCHAR(36)) = %s")
+        cte_params.append(str(servidor_id))
+    elif servidores_ids and len(servidores_ids) > 0:
+        servers = [str(s) for s in servidores_ids if str(s).strip()]
+        if servers:
+            cte_placeholders = ",".join(["%s"] * len(servers))
+            cte_where_parts.append(f"CAST(r.ServerID AS NVARCHAR(36)) IN ({cte_placeholders})")
+            cte_params.extend(servers)
+    cte_where_sql = " AND ".join(cte_where_parts)
+
     # FASE 1C-3G-B: Incluir TasaImpuesto para validación de pricing
     data_query = f"""
+    WITH receta_activa AS (
+        SELECT
+            r.ServerID,
+            r.ProductoCodigoFuente,
+            COUNT_BIG(*) AS componentes,
+            SUM({costo_linea_sql}) AS costo_receta
+        FROM Sync_Productos_Recetas r
+        LEFT JOIN Sync_Productos_Insumos i
+          ON i.ServerID = r.ServerID
+         AND LTRIM(RTRIM(i.CodigoFuente)) = LTRIM(RTRIM(r.ComponenteCodigoFuente))
+         AND ISNULL(i.Activo, 1) = 1
+        WHERE {cte_where_sql}
+        GROUP BY r.ServerID, r.ProductoCodigoFuente
+    )
     SELECT
         CAST(p.ProductoID AS NVARCHAR(36)) as producto_id,
         pmo.ProductoID as producto_id_canonico,
@@ -497,7 +517,7 @@ def get_productos_con_costos(
         CAST(p.ServerID AS NVARCHAR(36)) as server_id,
         p.EmpresaID as empresa_id,
         p.UnidadNegocioID as unidad_negocio_pk,
-        COALESCE(p.FamiliaNombre, 'Sin clasificar') as familia,
+        COALESCE(NULLIF(LTRIM(RTRIM(p.FamiliaNombre)), ''), 'Sin clasificar') as familia,
         p.SubFamiliaNombre as subfamilia,
         p.FamiliaCodigoFuente as familia_codigo,
         p.SubFamiliaCodigoFuente as subfamilia_codigo,
@@ -506,20 +526,7 @@ def get_productos_con_costos(
         p.PrecioSinImpuestos as precio_sin_impuestos,
         p.TasaImpuesto as tasa_impuesto,
         COALESCE(
-            (SELECT SUM(
-                 COALESCE(
-                     {sql_costo_total_linea_vigente('r', 'i_cost')},
-                     ISNULL(r.CostoTotal, 0)
-                 )
-             )
-             FROM Sync_Productos_Recetas r
-             LEFT JOIN Sync_Productos_Insumos i_cost
-               ON i_cost.ServerID = r.ServerID
-              AND LTRIM(RTRIM(i_cost.CodigoFuente)) = LTRIM(RTRIM(r.ComponenteCodigoFuente))
-              AND ISNULL(i_cost.Activo, 1) = 1
-             WHERE r.ProductoCodigoFuente = p.CodigoFuente
-             AND r.ServerID = p.ServerID
-             AND ISNULL(r.Activo, 1) = 1),
+            ra.costo_receta,
             p.CostoReceta,
             0
         ) as costo_receta,
@@ -533,50 +540,41 @@ def get_productos_con_costos(
                 AND (
                     ISNULL(p.EsCompuesto, 0) = 1
                     OR ISNULL(p.CantidadComponentesReceta, 0) > 0
-                    OR EXISTS (
-                        SELECT 1
-                        FROM Sync_Productos_Recetas r_chk
-                        WHERE r_chk.ProductoCodigoFuente = p.CodigoFuente
-                          AND r_chk.ServerID = p.ServerID
-                    )
+                    OR ISNULL(ra.componentes, 0) > 0
                 )
             )
             OR (
                 UPPER(ISNULL(p.SystemType, '')) <> 'MPRO'
-                AND EXISTS (
-                    SELECT 1
-                    FROM Sync_Productos_Recetas r_chk
-                    WHERE r_chk.ProductoCodigoFuente = p.CodigoFuente
-                      AND r_chk.ServerID = p.ServerID
-                )
+                AND ISNULL(ra.componentes, 0) > 0
             )
         ) THEN 1 ELSE 0 END AS BIT) as tiene_receta,
         CAST(p.TieneSubRecetas AS BIT) as tiene_subrecetas,
         COALESCE(
+            NULLIF(ra.componentes, 0),
             NULLIF(p.CantidadComponentesReceta, 0),
-            (SELECT COUNT(1)
-             FROM Sync_Productos_Recetas r_cnt
-             WHERE r_cnt.ProductoCodigoFuente = p.CodigoFuente
-               AND r_cnt.ServerID = p.ServerID
-               AND ISNULL(r_cnt.Activo, 1) = 1),
             0
         ) as numero_insumos,
         p.SyncedAtMexico as ultima_sincronizacion,
         p.Activo as activo
     FROM Sync_Productos p
-    LEFT JOIN dbo.Producto_MapeoOrigen pmo
-        ON pmo.ServerID = p.ServerID
-       AND UPPER(LTRIM(RTRIM(pmo.SystemType)))
-            = UPPER(LTRIM(RTRIM(p.SystemType)))
-       AND pmo.CodigoFuente = p.CodigoFuente
-       AND pmo.Activo = 1
+    LEFT JOIN receta_activa ra
+      ON ra.ServerID = p.ServerID
+     AND ra.ProductoCodigoFuente = p.CodigoFuente
+    OUTER APPLY (
+        SELECT TOP 1 pmo_inner.ProductoID
+        FROM dbo.Producto_MapeoOrigen pmo_inner
+        WHERE pmo_inner.ServerID = p.ServerID
+          AND pmo_inner.CodigoFuente = p.CodigoFuente
+          AND pmo_inner.Activo = 1
+        ORDER BY pmo_inner.MapeoOrigenID
+    ) pmo
     LEFT JOIN dbo.Comercial_ClasificacionesProducto cp ON cp.ClasificacionProductoID = p.ClasificacionProductoID AND cp.Activo = 1
     WHERE {where_sql}
-    ORDER BY p.Nombre
+    ORDER BY p.Nombre, p.CodigoFuente
     OFFSET {offset} ROWS FETCH NEXT {page_size} ROWS ONLY
     """
 
-    data_result = execute_sql_query_params(*conn, data_query, tuple(query_params)) or []
+    data_result = execute_sql_query_params(*conn, data_query, tuple(cte_params + query_params)) or []
 
     # Procesar resultados y calcular márgenes dinámicamente
     productos = []
@@ -1224,23 +1222,23 @@ def get_familias_productos(
     servidor_id: Optional[str] = None,
     servidores_ids: Optional[List[str]] = None,
     unidad_negocio_pk: Optional[str] = None,
+    solo_con_receta: bool = False,
+    busqueda: Optional[str] = None,
+    incluir_inactivos: bool = False,
 ) -> List[Dict[str, Any]]:
     """
     Obtiene lista de familias únicas de productos desde EDARSAHUB.
+    Soporta filtros opcionales (solo_con_receta, busqueda, incluir_inactivos)
+    para permitir agrupación eficiente sin paginación exhaustiva en cliente.
 
-    Args:
-        servidor_id: Filtrar por unidad de negocio específica (ServerID)
-        servidores_ids: FASE P2 RBAC - Lista de servidores permitidos
-
-    Fuente: Tabla Sync_Productos en EDARSAHUB SQL
-    NO-LIVE: No consulta sistemas externos.
+    Fuente: Tabla Sync_Productos en EDARSAHUB SQL (NO-LIVE)
     """
     conn = _get_edarsahub_connection()
 
+    activo_cond = "AND p.Activo = 1" if not incluir_inactivos else ""
     where_clause = (
-        "WHERE p.FamiliaNombre IS NOT NULL "
-        "AND p.FamiliaNombre != '' "
-        "AND p.Activo = 1 "
+        "WHERE 1=1 "
+        f"{activo_cond} "
         f"AND {_mpro_comercial_where('p')} "
         f"AND {_mpro_menu_pos_where('p')}"
     )
@@ -1257,15 +1255,48 @@ def get_familias_productos(
         else:
             where_clause += " AND 1=0"
 
+    if busqueda and busqueda.strip():
+        like_val = f"%{busqueda.strip()}%"
+        where_clause += " AND (p.Nombre LIKE %s OR p.CodigoFuente LIKE %s)"
+        params.extend([like_val, like_val])
+
+    if solo_con_receta:
+        where_clause += """ AND (
+            (
+                UPPER(ISNULL(p.SystemType, '')) = 'MPRO'
+                AND (
+                    ISNULL(p.EsCompuesto, 0) = 1
+                    OR ISNULL(p.CantidadComponentesReceta, 0) > 0
+                    OR EXISTS (
+                        SELECT 1
+                        FROM Sync_Productos_Recetas r_chk
+                        WHERE r_chk.ProductoCodigoFuente = p.CodigoFuente
+                          AND r_chk.ServerID = p.ServerID
+                          AND ISNULL(r_chk.Activo, 1) = 1
+                    )
+                )
+            )
+            OR (
+                UPPER(ISNULL(p.SystemType, '')) <> 'MPRO'
+                AND EXISTS (
+                    SELECT 1
+                    FROM Sync_Productos_Recetas r_chk
+                    WHERE r_chk.ProductoCodigoFuente = p.CodigoFuente
+                      AND r_chk.ServerID = p.ServerID
+                      AND ISNULL(r_chk.Activo, 1) = 1
+                )
+            )
+        )"""
+
     query = f"""
     SELECT
-        FamiliaNombre as familia,
-        MAX(ISNULL(FamiliaCodigoFuente, '')) as codigo,
+        COALESCE(NULLIF(LTRIM(RTRIM(p.FamiliaNombre)), ''), 'Sin clasificar') as familia,
+        MAX(ISNULL(p.FamiliaCodigoFuente, '')) as codigo,
         COUNT(*) as total_productos
     FROM Sync_Productos p
     {where_clause}
-    GROUP BY FamiliaNombre
-    ORDER BY FamiliaNombre
+    GROUP BY COALESCE(NULLIF(LTRIM(RTRIM(p.FamiliaNombre)), ''), 'Sin clasificar')
+    ORDER BY COALESCE(NULLIF(LTRIM(RTRIM(p.FamiliaNombre)), ''), 'Sin clasificar')
     """
 
     result = execute_sql_query_params(*conn, query, tuple(params))

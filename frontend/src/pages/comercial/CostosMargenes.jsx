@@ -14,14 +14,15 @@
  * - POST /api/costos-margenes/solicitudes-precio/{id}/enviar|aprobar|rechazar|aplicar
  */
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   Package, DollarSign, BarChart2, RefreshCw, Search, Filter,
   ChevronLeft, ChevronRight, Eye, List, AlertCircle, CheckCircle,
   Clock, Database, Percent, TrendingUp, TrendingDown, X, Calculator,
   FileText, Send, Check, XCircle, Play, AlertTriangle, History, Info,
   ChevronDown, ChevronUp, Building2, Layers, Wine, Settings, Sparkles,
-  Target, ArrowUpRight, ArrowDownRight, Minus, Edit, Trash2, Plus
+  Target, ArrowUpRight, ArrowDownRight, Minus, Edit, Trash2, Plus,
+  Maximize2, Minimize2
 } from 'lucide-react';
 import api from '@/lib/api';
 import TabReglasMargen from './TabReglasMargen';
@@ -31,13 +32,63 @@ import { CorporateFiltersProvider, useCorporateFilters, CorporateFilterSelect } 
 // ==================== UTILIDADES ====================
 
 const formatCurrency = (value) => {
-  if (value === null || value === undefined) return 'Sin dato';
-  if (value === 0) return '$0.00';
+  if (value === null || value === undefined || Number.isNaN(Number(value))) return 'Sin dato';
+  const num = Number(value);
+  if (num === 0) return '$0.00';
   return new Intl.NumberFormat('es-MX', {
     style: 'currency',
     currency: 'MXN',
-    minimumFractionDigits: 2
-  }).format(value);
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }).format(num);
+};
+
+const formatUnitCurrency = (value) => {
+  if (value === null || value === undefined || Number.isNaN(Number(value))) return 'Sin dato';
+  const num = Number(value);
+  if (num === 0) return '$0.00';
+  const abs = Math.abs(num);
+  const maxFrac = abs > 0 && abs < 10 ? 4 : 2;
+  return new Intl.NumberFormat('es-MX', {
+    style: 'currency',
+    currency: 'MXN',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: maxFrac
+  }).format(num);
+};
+
+const formatCantidad = (value) => {
+  if (value === null || value === undefined || Number.isNaN(Number(value))) return '-';
+  const num = Number(value);
+  if (num === 0) return '0';
+  const fixed = num.toFixed(6);
+  const trimmed = fixed.replace(/0+$/, '').replace(/\.$/, '');
+  if (!trimmed.includes('.')) return trimmed;
+  const [, dec] = trimmed.split('.');
+  return dec.length < 3 ? num.toFixed(3) : trimmed;
+};
+
+const isRequestCanceled = (err) => (
+  err?.code === 'ERR_CANCELED'
+  || err?.name === 'CanceledError'
+  || err?.name === 'AbortError'
+);
+
+const formatApiError = (err, fallback = 'No fue posible consultar los datos') => {
+  const status = err?.response?.status;
+  const cfRay = err?.response?.headers?.['cf-ray'] || err?.response?.headers?.['CF-Ray'];
+  const raySuffix = cfRay ? ` (Ray ID: ${cfRay})` : '';
+  if (status === 524 || status === 504 || err?.code === 'ECONNABORTED') {
+    return `Tiempo de espera agotado al consultar el servidor${raySuffix}. Puede reintentar sin perder sus filtros.`;
+  }
+  if (status === 502 || status === 503) {
+    return `Servicio temporalmente no disponible (HTTP ${status})${raySuffix}. Reintente en unos segundos.`;
+  }
+  const detail = err?.response?.data?.detail;
+  if (typeof detail === 'object' && detail !== null) {
+    return `${detail.mensaje || detail.message || detail.error || JSON.stringify(detail)}${raySuffix}`;
+  }
+  return `${detail || err?.message || fallback}${raySuffix}`;
 };
 
 const getMarginStatus = (actual, efectivo) => {
@@ -94,6 +145,8 @@ const SyncStatusBadge = ({
   advertenciaFrescura,
   procesosFrescura = [],
   errores = [],
+  error = null,
+  onRetry = null,
 }) => {
   const statusConfig = {
     'EDARSAHUB_SQL': { color: 'green', text: 'Sincronizado al día', icon: CheckCircle },
@@ -104,6 +157,18 @@ const SyncStatusBadge = ({
   const effectiveStatus = costoDesactualizado && status === 'EDARSAHUB_SQL' ? 'STALE_EDARSAHUB_SQL' : status;
   const config = statusConfig[effectiveStatus] || statusConfig['SIN_DATOS_EDARSAHUB'];
   const StatusIcon = config.icon;
+
+  if (error) {
+    return (
+      <div className="flex items-center gap-2 text-xs text-red-600">
+        <AlertCircle className="w-4 h-4" />
+        <span>{error}</span>
+        {onRetry && (
+          <button type="button" onClick={onRetry} className="underline font-medium">Reintentar</button>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-1.5 text-sm">
@@ -197,13 +262,20 @@ const RecetaModal = ({ isOpen, onClose, productoId, serverId, unidad, onVerSubRe
   
   // Estado para ordenamiento
   const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
-  
+  const recetaAbortRef = useRef(null);
+
   const cargarReceta = useCallback(async (id, srvId, esElaborado = false) => {
     if (!id) return;
-    
+
+    if (recetaAbortRef.current) {
+      recetaAbortRef.current.abort();
+    }
+    const controller = new AbortController();
+    recetaAbortRef.current = controller;
+
     setLoading(true);
     setError(null);
-    
+
     try {
       let url = `/costos-margenes/productos/${encodeURIComponent(id)}/receta`;
       const params = new URLSearchParams();
@@ -211,28 +283,32 @@ const RecetaModal = ({ isOpen, onClose, productoId, serverId, unidad, onVerSubRe
       if (srvId) params.append('server_id', srvId);
       if (esElaborado) params.append('es_elaborado', 'true');
       if (params.toString()) url += `?${params.toString()}`;
-      
-      const res = await api.get(url);
+
+      const res = await api.get(url, { signal: controller.signal });
       setReceta(res.data);
-      setSortConfig({ key: null, direction: 'asc' }); // Reset sort on new load
+      setSortConfig({ key: null, direction: 'asc' });
     } catch (err) {
-      const detail = err.response?.data?.detail;
-      const msg = typeof detail === 'object' && detail !== null
-        ? (detail.mensaje || detail.message || detail.error || JSON.stringify(detail))
-        : (detail || err.message);
-      setError(msg);
+      if (isRequestCanceled(err)) return;
+      setError(formatApiError(err, 'No fue posible cargar la receta'));
     } finally {
-      setLoading(false);
+      if (recetaAbortRef.current === controller) {
+        setLoading(false);
+      }
     }
   }, [unidad]);
-  
+
   useEffect(() => {
     if (isOpen && productoId) {
       setProductoActual({ id: productoId, serverId });
       setHistorialProductos([]);
-      setPosition({ x: 0, y: 0 }); // Reset position on new open
+      setPosition({ x: 0, y: 0 });
       cargarReceta(productoId, serverId);
     }
+    return () => {
+      if (recetaAbortRef.current) {
+        recetaAbortRef.current.abort();
+      }
+    };
   }, [isOpen, productoId, serverId, unidad, cargarReceta]);
   
   // Manejar doble click en elaborado para ver su sub-receta
@@ -418,9 +494,27 @@ const RecetaModal = ({ isOpen, onClose, productoId, serverId, unidad, onVerSubRe
                   <span>Sistema: {receta.sistema_origen}</span>
                   <span>Componentes: {receta.total_componentes}</span>
                 </div>
-                <div className="mt-2 text-lg font-semibold text-green-700">
-                  Costo Total: {formatCurrency(receta.costo_total_receta)}
+                <div className="mt-2 flex flex-wrap items-baseline gap-4">
+                  <div className="text-lg font-semibold text-green-700">
+                    Costo Total ({receta.metodo_costo_aplicado || 'VIGENTE'}): {formatCurrency(receta.costo_total_receta)}
+                  </div>
+                  {receta.costo_total_receta_snapshot != null && Math.abs((receta.costo_total_receta || 0) - receta.costo_total_receta_snapshot) > 0.005 && (
+                    <div className="text-xs text-gray-600">
+                      Snapshot receta: {formatCurrency(receta.costo_total_receta_snapshot)}
+                    </div>
+                  )}
+                  {receta.ultima_actualizacion_costos && (
+                    <div className="text-xs text-gray-500">
+                      Costos actualizados: {formatDate(receta.ultima_actualizacion_costos)}
+                    </div>
+                  )}
                 </div>
+                {receta.componentes_con_alerta_homologacion > 0 && (
+                  <div className="mt-2 text-xs text-amber-800 bg-amber-100 px-2 py-1 rounded inline-flex items-center gap-1">
+                    <AlertTriangle className="w-3.5 h-3.5" />
+                    {receta.componentes_con_alerta_homologacion} componente(s) con alerta de homologación o presentación
+                  </div>
+                )}
               </div>
               
               <div className="text-xs text-gray-500 bg-yellow-50 p-2 rounded flex items-center gap-1">
@@ -500,25 +594,25 @@ const RecetaModal = ({ isOpen, onClose, productoId, serverId, unidad, onVerSubRe
                               Elaborado
                             </span>
                           )}
-                          {(comp.fuente_costo || comp.fecha_actualizacion_costo || comp.factor_conversion != null) && (
-                            <div className="text-[11px] text-gray-500 mt-0.5">
-                              {comp.fuente_costo || 'SNAPSHOT'}
-                              {comp.fecha_actualizacion_costo ? ` · ${new Date(comp.fecha_actualizacion_costo).toLocaleDateString('es-MX')}` : ''}
-                              {comp.unidad_insumo ? ` · Insumo: ${comp.unidad_insumo}` : ''}
-                              {comp.factor_conversion != null ? ` (x${comp.factor_conversion})` : ''}
-                            </div>
-                          )}
-                          {Array.isArray(comp.alertas_componente) && comp.alertas_componente.length > 0 && (
-                            <div className="text-[11px] text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded mt-0.5">
-                              {comp.alertas_componente[0]}
-                            </div>
+                          {comp.diferencia_homologacion && (
+                            <span
+                              className="ml-2 text-xs bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded"
+                              title={comp.motivo_homologacion || 'Revisar homologación/unidad'}
+                            >
+                              {comp.motivo_homologacion || 'Revisar unidad'}
+                            </span>
                           )}
                         </td>
-                        <td className="p-2 text-gray-500 text-xs">{comp.tipo_componente}</td>
-                        <td className="p-2 text-right font-mono">{comp.cantidad?.toFixed(3)}</td>
+                        <td className="p-2 text-gray-500 text-xs">
+                          <div>{comp.tipo_componente}</div>
+                          {comp.fuente_costo && (
+                            <div className="text-[10px] text-gray-400">{comp.fuente_costo}</div>
+                          )}
+                        </td>
+                        <td className="p-2 text-right font-mono">{formatCantidad(comp.cantidad)}</td>
                         <td className="p-2">{comp.unidad_medida}</td>
-                        <td className="p-2 text-right">{formatCurrency(comp.costo_unitario)}</td>
-                        <td className="p-2 text-right font-medium">{formatCurrency(comp.costo_total)}</td>
+                        <td className="p-2 text-right font-mono">{formatUnitCurrency(comp.costo_unitario)}</td>
+                        <td className="p-2 text-right font-mono font-medium">{formatCurrency(comp.costo_total)}</td>
                         <td className="p-2 text-right">
                           {comp.porcentaje_costo_total != null ? (
                             <div className="flex items-center justify-end gap-1">
@@ -557,22 +651,33 @@ const InsumosModal = ({ isOpen, onClose, productoId, serverId, unidad }) => {
   const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
   
   useEffect(() => {
-    if (isOpen && productoId) {
-      setLoading(true);
-      setError(null);
-      setSortConfig({ key: null, direction: 'asc' });
-      
-      const params = new URLSearchParams();
-      if (unidad) params.append('unidad', unidad);
-      if (serverId) params.append('server_id', serverId);
-      const qs = params.toString();
-      api.get(`/costos-margenes/productos/${productoId}/insumos${qs ? `?${qs}` : ''}`)
-        .then(res => {
-          setInsumos(res.data);
-        })
-        .catch(err => setError(err.response?.data?.detail || err.message))
-        .finally(() => setLoading(false));
-    }
+    if (!isOpen || !productoId) return undefined;
+    const controller = new AbortController();
+    setLoading(true);
+    setError(null);
+    setSortConfig({ key: null, direction: 'asc' });
+
+    const params = new URLSearchParams();
+    if (unidad) params.append('unidad', unidad);
+    if (serverId) params.append('server_id', serverId);
+    const qs = params.toString();
+    api.get(`/costos-margenes/productos/${encodeURIComponent(productoId)}/insumos${qs ? `?${qs}` : ''}`, {
+      signal: controller.signal,
+    })
+      .then(res => {
+        setInsumos(res.data);
+      })
+      .catch(err => {
+        if (isRequestCanceled(err)) return;
+        setError(formatApiError(err, 'No fue posible cargar los insumos'));
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      });
+
+    return () => controller.abort();
   }, [isOpen, productoId, serverId, unidad]);
   
   const handleSort = (key) => {
@@ -699,10 +804,10 @@ const InsumosModal = ({ isOpen, onClose, productoId, serverId, unidad }) => {
                     {sortedInsumos?.map((ins, idx) => (
                       <tr key={idx} className="border-b hover:bg-gray-50">
                         <td className="p-2">{ins.nombre}</td>
-                        <td className="p-2 text-right font-mono">{ins.cantidad_total?.toFixed(3)}</td>
+                        <td className="p-2 text-right font-mono">{formatCantidad(ins.cantidad_total)}</td>
                         <td className="p-2">{ins.unidad_medida}</td>
-                        <td className="p-2 text-right">{formatCurrency(ins.costo_unitario)}</td>
-                        <td className="p-2 text-right font-medium">{formatCurrency(ins.costo_total)}</td>
+                        <td className="p-2 text-right font-mono">{formatUnitCurrency(ins.costo_unitario)}</td>
+                        <td className="p-2 text-right font-mono font-medium">{formatCurrency(ins.costo_total)}</td>
                         <td className="p-2 text-right">
                           {ins.porcentaje_costo_total != null ? (
                             <span className={ins.porcentaje_costo_total > 20 ? 'text-red-600 font-medium' : ''}>
@@ -1446,21 +1551,25 @@ const DetalleSolicitudModal = ({ isOpen, onClose, solicitudId, onAccionRealizada
 
 const TabProductos = ({ onSimularPrecio }) => {
   const [resumen, setResumen] = useState(null);
+  const [resumenError, setResumenError] = useState(null);
   const [productos, setProductos] = useState([]);
   const [syncStatus, setSyncStatus] = useState(null);
+  const [syncError, setSyncError] = useState(null);
   const [page, setPage] = useState(1);
   const [pageSize] = useState(20);
-  const [pageSizeAgrupado] = useState(200); // Más productos para vista agrupada
+  const [pageSizeAgrupado] = useState(50);
   const [totalPages, setTotalPages] = useState(1);
   const [totalProductos, setTotalProductos] = useState(0);
   const [busqueda, setBusqueda] = useState('');
+  const [busquedaDebounced, setBusquedaDebounced] = useState('');
   // CANÓNICO: la unidad seleccionada viene de Corporate Filters (fuente única,
   // compartida con el resto del ERP), no de un dropdown/estado local duplicado.
   const { selected: corpSelected } = useCorporateFilters();
   const unidadNegocio = corpSelected?.unidades_negocio || '';
   const [familia, setFamilia] = useState('');
   const [subfamilia, setSubfamilia] = useState('');
-  const [soloConReceta, setSoloConReceta] = useState(false);
+  // Macrolote C: predeterminados ON, desactivables temporalmente (4 combinaciones)
+  const [soloConReceta, setSoloConReceta] = useState(true);
   const [margenBajo, setMargenBajo] = useState(false);
   const [configuracionEfectiva, setConfiguracionEfectiva] = useState(null);
   const [incluirInactivos, setIncluirInactivos] = useState(false); // BUG-COSTOS-001
@@ -1468,18 +1577,47 @@ const TabProductos = ({ onSimularPrecio }) => {
   const [error, setError] = useState(null);
   const [recetaModal, setRecetaModal] = useState({ open: false, productoId: null, serverId: null });
   const [insumosModal, setInsumosModal] = useState({ open: false, productoId: null, serverId: null });
-  
+
   // Estado para ordenamiento de tabla principal
   const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
-  
-  // Datos para filtros
+
+  // Datos para filtros y agrupación eficiente en servidor
   const [familias, setFamilias] = useState([]);
   const [subfamilias, setSubfamilias] = useState([]);
   const [loadingFamilias, setLoadingFamilias] = useState(false);
-  
-  // Vista agrupada
-  const [vistaAgrupada, setVistaAgrupada] = useState(false);
+
+  // Vista agrupada (predeterminada ON, carga perezosa por familia sin bucle exhaustivo)
+  const [vistaAgrupada, setVistaAgrupada] = useState(true);
   const [familiasExpandidas, setFamiliasExpandidas] = useState(new Set());
+  const [gruposProductos, setGruposProductos] = useState({});
+
+  // AbortControllers dedicados para cancelar peticiones obsoletas
+  const resumenAbortRef = useRef(null);
+  const syncAbortRef = useRef(null);
+  const familiasAbortRef = useRef(null);
+  const subfamiliasAbortRef = useRef(null);
+  const productosAbortRef = useRef(null);
+  const gruposAbortRef = useRef({});
+
+  const usarAcordeonLazyFamilias = vistaAgrupada && !familia && !subfamilia && !margenBajo;
+
+  // Debounce de búsqueda para evitar ráfagas por tecla
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setBusquedaDebounced(busqueda.trim());
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [busqueda]);
+
+  // Limpiar peticiones activas al desmontar
+  useEffect(() => () => {
+    resumenAbortRef.current?.abort();
+    syncAbortRef.current?.abort();
+    familiasAbortRef.current?.abort();
+    subfamiliasAbortRef.current?.abort();
+    productosAbortRef.current?.abort();
+    Object.values(gruposAbortRef.current).forEach((ctrl) => ctrl?.abort());
+  }, []);
   
   // Función para ordenar
   const handleSort = (key) => {
@@ -1520,181 +1658,284 @@ const TabProductos = ({ onSimularPrecio }) => {
   };
   
   // CANÓNICO: la lista y selección de unidades la provee Corporate Filters
-  // (CorporateFiltersProvider). Aquí solo reaccionamos al cambio para resetear página.
+  // (CorporateFiltersProvider). Reaccionamos al cambio limpiando filtros dependientes.
   useEffect(() => {
     setPage(1);
+    setFamilia('');
+    setSubfamilia('');
+    setFamiliasExpandidas(new Set());
+    setGruposProductos({});
+    Object.values(gruposAbortRef.current).forEach((ctrl) => ctrl?.abort());
+    gruposAbortRef.current = {};
     if (!unidadNegocio) {
       setMargenBajo(false);
     }
   }, [unidadNegocio]);
-  
-  // Cargar familias cuando cambie la unidad de negocio
+
+  // Limpiar caché de familias expandidas cuando cambien los filtros globales
   useEffect(() => {
-    const cargarFamilias = async () => {
-      setLoadingFamilias(true);
-      try {
-        const params = unidadNegocio ? `?unidad=${encodeURIComponent(unidadNegocio)}` : '';
-        const res = await api.get(`/costos-margenes/familias${params}`);
-        setFamilias(res.data.familias || []);
-        // Limpiar familia y subfamilia si la seleccionada ya no existe
-        setFamilia('');
-        setSubfamilia('');
-      } catch (err) {
-        console.error('Error cargando familias:', err);
-      } finally {
-        setLoadingFamilias(false);
+    setFamiliasExpandidas(new Set());
+    setGruposProductos({});
+    Object.values(gruposAbortRef.current).forEach((ctrl) => ctrl?.abort());
+    gruposAbortRef.current = {};
+  }, [soloConReceta, busquedaDebounced, incluirInactivos, vistaAgrupada, margenBajo]);
+
+  // Cargar familias (también alimenta el acordeón eficiente cuando Agrupar=ON)
+  const loadFamilias = useCallback(async () => {
+    familiasAbortRef.current?.abort();
+    const controller = new AbortController();
+    familiasAbortRef.current = controller;
+
+    setLoadingFamilias(true);
+    try {
+      const params = new URLSearchParams();
+      if (unidadNegocio) params.append('unidad', unidadNegocio);
+      if (soloConReceta) params.append('solo_con_receta', 'true');
+      if (busquedaDebounced) params.append('busqueda', busquedaDebounced);
+      if (incluirInactivos) params.append('incluir_inactivos', 'true');
+      const qs = params.toString();
+      const res = await api.get(`/costos-margenes/familias${qs ? `?${qs}` : ''}`, {
+        signal: controller.signal,
+      });
+      const list = res.data.familias || [];
+      setFamilias(list);
+      if (usarAcordeonLazyFamilias) {
+        const totalSum = list.reduce((acc, item) => acc + Number(item.total_productos || 0), 0);
+        setTotalProductos(totalSum);
+        setTotalPages(1);
+        setError(null);
       }
-    };
-    cargarFamilias();
-  }, [unidadNegocio]);
-  
+    } catch (err) {
+      if (isRequestCanceled(err)) return;
+      console.error('Error cargando familias:', err);
+      if (usarAcordeonLazyFamilias) {
+        setError(formatApiError(err, 'No fue posible cargar las familias de productos'));
+      }
+    } finally {
+      if (familiasAbortRef.current === controller) {
+        setLoadingFamilias(false);
+        if (usarAcordeonLazyFamilias) {
+          setLoading(false);
+        }
+      }
+    }
+  }, [unidadNegocio, soloConReceta, busquedaDebounced, incluirInactivos, usarAcordeonLazyFamilias]);
+
+  useEffect(() => {
+    loadFamilias();
+  }, [loadFamilias]);
+
   // Cargar subfamilias cuando cambie la familia
   useEffect(() => {
+    subfamiliasAbortRef.current?.abort();
     if (familia) {
+      const controller = new AbortController();
+      subfamiliasAbortRef.current = controller;
       const params = new URLSearchParams({ familia });
       if (unidadNegocio) params.append('unidad', unidadNegocio);
-      
-      api.get(`/costos-margenes/subfamilias?${params}`)
+
+      api.get(`/costos-margenes/subfamilias?${params}`, { signal: controller.signal })
         .then(res => setSubfamilias(res.data.subfamilias || []))
-        .catch(err => console.error('Error cargando subfamilias:', err));
+        .catch(err => {
+          if (!isRequestCanceled(err)) {
+            console.error('Error cargando subfamilias:', err);
+          }
+        });
     } else {
       setSubfamilias([]);
       setSubfamilia('');
     }
   }, [familia, unidadNegocio]);
-  
+
   const loadResumen = useCallback(async () => {
+    resumenAbortRef.current?.abort();
+    const controller = new AbortController();
+    resumenAbortRef.current = controller;
+    setResumenError(null);
     try {
       const params = unidadNegocio ? `?unidad=${encodeURIComponent(unidadNegocio)}` : '';
-      const res = await api.get(`/costos-margenes/resumen${params}`);
+      const res = await api.get(`/costos-margenes/resumen${params}`, { signal: controller.signal });
       setResumen(res.data);
     } catch (err) {
+      if (isRequestCanceled(err)) return;
       console.error('Error cargando resumen:', err);
+      setResumenError(formatApiError(err, 'No fue posible actualizar los indicadores de resumen'));
     }
   }, [unidadNegocio]);
-  
+
   const loadSyncStatus = useCallback(async () => {
+    syncAbortRef.current?.abort();
+    const controller = new AbortController();
+    syncAbortRef.current = controller;
+    setSyncError(null);
     try {
       const params = unidadNegocio ? `?unidad=${encodeURIComponent(unidadNegocio)}` : '';
-      const res = await api.get(`/costos-margenes/sync-status${params}`);
+      const res = await api.get(`/costos-margenes/sync-status${params}`, { signal: controller.signal });
       setSyncStatus(res.data);
     } catch (err) {
+      if (isRequestCanceled(err)) return;
       console.error('Error cargando sync status:', err);
+      setSyncError(formatApiError(err, 'No fue posible consultar el estado de sincronización'));
     }
   }, [unidadNegocio]);
-  
+
+  const buildProductosParams = useCallback((targetPage, targetPageSize, familiaOverride = null, exacta = false) => {
+    const params = new URLSearchParams({
+      page: targetPage.toString(),
+      page_size: targetPageSize.toString(),
+    });
+    if (busquedaDebounced) params.append('busqueda', busquedaDebounced);
+    if (unidadNegocio) params.append('unidad', unidadNegocio);
+    const famTarget = familiaOverride !== null ? familiaOverride : familia;
+    if (famTarget) params.append('familia', famTarget);
+    if (exacta) params.append('familia_exacta', 'true');
+    if (subfamilia && familiaOverride === null) params.append('subfamilia', subfamilia);
+    if (soloConReceta) params.append('solo_con_receta', 'true');
+    if (margenBajo && unidadNegocio) params.append('margen_bajo', 'true');
+    if (incluirInactivos) params.append('incluir_inactivos', 'true');
+    return params;
+  }, [busquedaDebounced, unidadNegocio, familia, subfamilia, soloConReceta, margenBajo, incluirInactivos]);
+
+  const loadFamiliaProductos = useCallback(async (famName, targetPage = 1, append = false) => {
+    gruposAbortRef.current[famName]?.abort();
+    const controller = new AbortController();
+    gruposAbortRef.current[famName] = controller;
+
+    setGruposProductos(prev => ({
+      ...prev,
+      [famName]: {
+        items: append ? (prev[famName]?.items || []) : [],
+        total: prev[famName]?.total || 0,
+        page: targetPage,
+        totalPages: prev[famName]?.totalPages || 1,
+        loading: true,
+        error: null,
+      },
+    }));
+
+    try {
+      const params = buildProductosParams(targetPage, pageSizeAgrupado, famName, true);
+      const res = await api.get(`/costos-margenes/productos?${params}`, { signal: controller.signal });
+      const fetched = res.data.productos || [];
+      if (res.data.configuracion_efectiva) {
+        setConfiguracionEfectiva(res.data.configuracion_efectiva);
+      }
+      setGruposProductos(prev => {
+        const existing = append ? (prev[famName]?.items || []) : [];
+        return {
+          ...prev,
+          [famName]: {
+            items: append ? existing.concat(fetched) : fetched,
+            total: res.data.total || 0,
+            page: res.data.page || targetPage,
+            totalPages: res.data.total_pages || 1,
+            loading: false,
+            error: null,
+          },
+        };
+      });
+    } catch (err) {
+      if (isRequestCanceled(err)) return;
+      setGruposProductos(prev => ({
+        ...prev,
+        [famName]: {
+          ...(prev[famName] || { items: [], total: 0, page: targetPage, totalPages: 1 }),
+          loading: false,
+          error: formatApiError(err, `No fue posible cargar productos de ${famName}`),
+        },
+      }));
+    }
+  }, [buildProductosParams, pageSizeAgrupado]);
+
   const loadProductos = useCallback(async () => {
+    productosAbortRef.current?.abort();
+    if (usarAcordeonLazyFamilias) {
+      setLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    productosAbortRef.current = controller;
     setLoading(true);
     setError(null);
-    
+
     try {
-      const buildParams = (targetPage, targetPageSize) => {
-        const params = new URLSearchParams({
-          page: targetPage.toString(),
-          page_size: targetPageSize.toString()
-        });
+      const activePageSize = vistaAgrupada ? pageSizeAgrupado : pageSize;
+      const params = buildProductosParams(page, activePageSize);
+      const res = await api.get(`/costos-margenes/productos?${params}`, {
+        signal: controller.signal,
+      });
 
-        if (busqueda) params.append('busqueda', busqueda);
-        if (unidadNegocio) params.append('unidad', unidadNegocio);
-        if (familia) params.append('familia', familia);
-        if (subfamilia) params.append('subfamilia', subfamilia);
-        if (soloConReceta) params.append('solo_con_receta', 'true');
-        if (margenBajo && unidadNegocio) {
-          params.append('margen_bajo', 'true');
-        }
-        if (incluirInactivos) params.append('incluir_inactivos', 'true');
-
-        return params;
-      };
-
-      if (vistaAgrupada) {
-        const firstParams = buildParams(1, pageSizeAgrupado);
-        const firstRes = await api.get(`/costos-margenes/productos?${firstParams}`);
-
-        const total = firstRes.data.total || 0;
-        const totalPagesAgrupado = firstRes.data.total_pages || 1;
-        let productosCompletos = firstRes.data.productos || [];
-
-        for (let nextPage = 2; nextPage <= totalPagesAgrupado; nextPage += 1) {
-          const nextParams = buildParams(nextPage, pageSizeAgrupado);
-          const nextRes = await api.get(`/costos-margenes/productos?${nextParams}`);
-          productosCompletos = productosCompletos.concat(nextRes.data.productos || []);
-        }
-
-        setProductos(productosCompletos);
-        setTotalProductos(total);
-        setTotalPages(1);
-
-        const config = firstRes.data.configuracion_efectiva || null;
-        setConfiguracionEfectiva(config);
-
-      } else {
-        const params = buildParams(page, pageSize);
-        const res = await api.get(`/costos-margenes/productos?${params}`);
-
-        setProductos(res.data.productos || []);
-        setTotalProductos(res.data.total || 0);
-        setTotalPages(res.data.total_pages || 1);
-
-        const config = res.data.configuracion_efectiva || null;
-        setConfiguracionEfectiva(config);
-
-      }
+      setProductos(res.data.productos || []);
+      setTotalProductos(res.data.total || 0);
+      setTotalPages(res.data.total_pages || 1);
+      setConfiguracionEfectiva(res.data.configuracion_efectiva || null);
     } catch (err) {
-      const detail = err.response?.data?.detail;
-      const msg = typeof detail === 'object' && detail !== null
-        ? (detail.mensaje || detail.message || detail.error || JSON.stringify(detail))
-        : (detail || err.message);
-      setError(msg);
+      if (isRequestCanceled(err)) return;
+      setError(formatApiError(err, 'No fue posible cargar el listado de productos'));
     } finally {
-      setLoading(false);
+      if (productosAbortRef.current === controller) {
+        setLoading(false);
+      }
     }
-  }, [page, pageSize, pageSizeAgrupado, vistaAgrupada, busqueda, unidadNegocio, familia, subfamilia, soloConReceta, margenBajo, incluirInactivos]);
-  
+  }, [usarAcordeonLazyFamilias, vistaAgrupada, page, pageSize, pageSizeAgrupado, buildProductosParams]);
+
   useEffect(() => {
     loadResumen();
     loadSyncStatus();
   }, [loadResumen, loadSyncStatus]);
-  
+
   useEffect(() => {
     loadProductos();
   }, [loadProductos]);
-  
-  // Recargar cuando cambie vista agrupada
-  useEffect(() => {
-    loadProductos();
-  }, [vistaAgrupada]); // eslint-disable-line react-hooks/exhaustive-deps
   
   const handleSearch = (e) => {
     setBusqueda(e.target.value);
     setPage(1);
   };
   
-  // Agrupar productos por familia (con ordenamiento interno)
+  const sortListaProductos = useCallback((lista) => {
+    if (!lista || !sortConfig.key) return lista || [];
+    return [...lista].sort((a, b) => {
+      let aVal = a[sortConfig.key];
+      let bVal = b[sortConfig.key];
+
+      if (typeof aVal === 'string') {
+        aVal = (aVal || '').toLowerCase();
+        bVal = (bVal || '').toLowerCase();
+      }
+
+      if (aVal === null || aVal === undefined) aVal = sortConfig.key.includes('margen') || sortConfig.key.includes('costo') || sortConfig.key.includes('precio') ? -Infinity : '';
+      if (bVal === null || bVal === undefined) bVal = sortConfig.key.includes('margen') || sortConfig.key.includes('costo') || sortConfig.key.includes('precio') ? -Infinity : '';
+
+      if (aVal < bVal) return sortConfig.direction === 'asc' ? -1 : 1;
+      if (aVal > bVal) return sortConfig.direction === 'asc' ? 1 : -1;
+      return 0;
+    });
+  }, [sortConfig]);
+
+  // Agrupar productos por familia (servidor-lazy o página actual)
   const productosAgrupados = useMemo(() => {
     if (!vistaAgrupada) return null;
-    
-    // Ordenar productos primero si hay sortConfig
-    let productosOrdenados = productos;
-    if (sortConfig.key) {
-      productosOrdenados = [...productos].sort((a, b) => {
-        let aVal = a[sortConfig.key];
-        let bVal = b[sortConfig.key];
-        
-        if (typeof aVal === 'string') {
-          aVal = (aVal || '').toLowerCase();
-          bVal = (bVal || '').toLowerCase();
-        }
-        
-        if (aVal === null || aVal === undefined) aVal = sortConfig.key.includes('margen') || sortConfig.key.includes('costo') || sortConfig.key.includes('precio') ? -Infinity : '';
-        if (bVal === null || bVal === undefined) bVal = sortConfig.key.includes('margen') || sortConfig.key.includes('costo') || sortConfig.key.includes('precio') ? -Infinity : '';
-        
-        if (aVal < bVal) return sortConfig.direction === 'asc' ? -1 : 1;
-        if (aVal > bVal) return sortConfig.direction === 'asc' ? 1 : -1;
-        return 0;
+
+    if (usarAcordeonLazyFamilias) {
+      return (familias || []).map((f) => {
+        const famName = f.familia || 'Sin clasificar';
+        const grupo = gruposProductos[famName];
+        return {
+          familia: famName,
+          totalCount: Number(f.total_productos || 0),
+          items: sortListaProductos(grupo?.items || []),
+          loading: Boolean(grupo?.loading),
+          error: grupo?.error || null,
+          page: grupo?.page || 1,
+          totalPages: grupo?.totalPages || 1,
+          lazy: true,
+        };
       });
     }
-    
+
+    const productosOrdenados = sortListaProductos(productos);
     const grupos = {};
     productosOrdenados.forEach(p => {
       const fam = p.familia || 'Sin clasificar';
@@ -1703,11 +1944,30 @@ const TabProductos = ({ onSimularPrecio }) => {
       }
       grupos[fam].push(p);
     });
-    
-    return Object.entries(grupos).sort((a, b) => a[0].localeCompare(b[0]));
-  }, [productos, vistaAgrupada, sortConfig]);
-  
+
+    return Object.entries(grupos)
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([famName, prods]) => ({
+        familia: famName,
+        totalCount: prods.length,
+        items: prods,
+        loading: false,
+        error: null,
+        page: 1,
+        totalPages: 1,
+        lazy: false,
+      }));
+  }, [productos, vistaAgrupada, usarAcordeonLazyFamilias, familias, gruposProductos, sortListaProductos]);
+
+  const productosVisiblesExport = useMemo(() => {
+    if (usarAcordeonLazyFamilias) {
+      return Object.values(gruposProductos).flatMap((g) => g?.items || []);
+    }
+    return sortedProductos || [];
+  }, [usarAcordeonLazyFamilias, gruposProductos, sortedProductos]);
+
   const toggleFamilia = (fam) => {
+    const isExpanding = !familiasExpandidas.has(fam);
     setFamiliasExpandidas(prev => {
       const next = new Set(prev);
       if (next.has(fam)) {
@@ -1717,58 +1977,73 @@ const TabProductos = ({ onSimularPrecio }) => {
       }
       return next;
     });
+    if (isExpanding && usarAcordeonLazyFamilias && !gruposProductos[fam]) {
+      loadFamiliaProductos(fam, 1, false);
+    }
   };
   
   return (
     <div className="space-y-6">
-      {/* Tarjetas de Resumen */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <SummaryCard
-          title="Total Productos"
-          value={resumen?.total_productos != null ? resumen.total_productos.toLocaleString() : '-'}
-          icon={Package}
-          color="blue"
-        />
-        <SummaryCard
-          title="Con Receta"
-          value={resumen?.productos_con_receta != null ? resumen.productos_con_receta.toLocaleString() : '-'}
-          icon={List}
-          color="green"
-          subtitle={resumen ? `${resumen.total_productos > 0 ? ((resumen.productos_con_receta / resumen.total_productos) * 100).toFixed(1) : '0.0'}% del total` : ''}
-        />
-        <SummaryCard
-          title="Total Recetas"
-          value={resumen?.total_recetas != null ? resumen.total_recetas.toLocaleString() : '-'}
-          icon={BarChart2}
-          color="purple"
-        />
-        <SummaryCard
-          title="Total Insumos"
-          value={resumen?.total_insumos != null ? resumen.total_insumos.toLocaleString() : '-'}
-          icon={Database}
-          color="orange"
-        />
+      {/* Tarjetas de Resumen — siempre visibles incluso si falla otra sección */}
+      <div className="space-y-2" data-testid="costos-kpi-resumen">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <SummaryCard
+            title="Total Productos"
+            value={resumen?.total_productos != null ? resumen.total_productos.toLocaleString() : '-'}
+            icon={Package}
+            color="blue"
+          />
+          <SummaryCard
+            title="Con Receta"
+            value={resumen?.productos_con_receta != null ? resumen.productos_con_receta.toLocaleString() : '-'}
+            icon={List}
+            color="green"
+            subtitle={resumen ? `${resumen.total_productos > 0 ? ((resumen.productos_con_receta / resumen.total_productos) * 100).toFixed(1) : '0.0'}% del total` : ''}
+          />
+          <SummaryCard
+            title="Total Recetas"
+            value={resumen?.total_recetas != null ? resumen.total_recetas.toLocaleString() : '-'}
+            icon={BarChart2}
+            color="purple"
+          />
+          <SummaryCard
+            title="Total Insumos"
+            value={resumen?.total_insumos != null ? resumen.total_insumos.toLocaleString() : '-'}
+            icon={Database}
+            color="orange"
+          />
+        </div>
+        {resumenError && (
+          <div className="bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 text-xs text-amber-800 flex items-center justify-between gap-2" data-testid="resumen-error-banner">
+            <span><AlertTriangle className="w-3.5 h-3.5 inline mr-1" />{resumenError}</span>
+            <button type="button" onClick={loadResumen} className="underline font-medium hover:text-amber-950">
+              Reintentar KPIs
+            </button>
+          </div>
+        )}
       </div>
-      
+
       {/* Sync Status */}
       <div className="flex justify-end">
         <div className="bg-white rounded-lg shadow-sm border p-3">
           <div className="text-xs text-gray-500 mb-1">Estado de Sincronización</div>
-          {syncStatus ? (
+          {syncStatus || syncError ? (
             <SyncStatusBadge
-              status={syncStatus.estado}
-              lastSync={syncStatus.fecha_ultima_sincronizacion}
-              syncRunId={syncStatus.ultimo_sync_run_id}
-              fechaOrigenDato={syncStatus.fecha_origen_dato}
-              antiguedadHoras={syncStatus.antiguedad_horas}
-              antiguedadDias={syncStatus.antiguedad_dias}
-              costoDesactualizado={syncStatus.costo_desactualizado}
-              advertenciaFrescura={syncStatus.advertencia_frescura}
-              procesosFrescura={syncStatus.procesos_frescura}
-              errores={syncStatus.errores}
+              status={syncStatus?.estado}
+              lastSync={syncStatus?.fecha_ultima_sincronizacion}
+              syncRunId={syncStatus?.ultimo_sync_run_id}
+              fechaOrigenDato={syncStatus?.fecha_origen_dato}
+              antiguedadHoras={syncStatus?.antiguedad_horas}
+              antiguedadDias={syncStatus?.antiguedad_dias}
+              costoDesactualizado={syncStatus?.costo_desactualizado}
+              advertenciaFrescura={syncStatus?.advertencia_frescura}
+              procesosFrescura={syncStatus?.procesos_frescura || []}
+              errores={syncStatus?.errores || []}
+              error={syncError}
+              onRetry={loadSyncStatus}
             />
           ) : (
-            <span className="text-gray-400">Cargando...</span>
+            <span className="text-gray-400 text-sm">Cargando...</span>
           )}
         </div>
       </div>
@@ -1868,20 +2143,32 @@ const TabProductos = ({ onSimularPrecio }) => {
           
           {/* Toggle vista agrupada */}
           <button
-            onClick={() => setVistaAgrupada(!vistaAgrupada)}
+            type="button"
+            onClick={() => { setVistaAgrupada(prev => !prev); setPage(1); }}
             className={`px-3 py-2 border rounded-lg flex items-center gap-2 transition-colors ${
               vistaAgrupada ? 'bg-blue-100 border-blue-300 text-blue-700' : 'hover:bg-gray-100'
             }`}
-            title={vistaAgrupada ? 'Vista lista' : 'Vista agrupada por familia'}
+            title={vistaAgrupada ? 'Cambiar a vista lista plana' : 'Agrupar por familia'}
+            data-testid="toggle-vista-agrupada"
           >
             <Layers className="w-4 h-4" />
             <span className="text-sm hidden sm:inline">
-              {vistaAgrupada ? 'Vista lista' : 'Agrupar'}
+              {vistaAgrupada ? 'Agrupado' : 'Agrupar'}
             </span>
           </button>
-          
+
           <button
-            onClick={() => { loadResumen(); loadSyncStatus(); loadProductos(); }}
+            type="button"
+            onClick={() => {
+              loadResumen();
+              loadSyncStatus();
+              loadFamilias();
+              if (!usarAcordeonLazyFamilias) {
+                loadProductos();
+              } else {
+                familiasExpandidas.forEach((fam) => loadFamiliaProductos(fam, 1, false));
+              }
+            }}
             className="p-2 border rounded-lg hover:bg-gray-100"
             title="Actualizar"
           >
@@ -1902,7 +2189,7 @@ const TabProductos = ({ onSimularPrecio }) => {
               { key: 'margen_pesos', label: 'Margen $' },
               { key: 'margen_porcentaje', label: 'Margen %' },
             ]}
-            rows={(sortedProductos || []).map(p => ({
+            rows={(productosVisiblesExport || []).map(p => ({
               producto: p.nombre,
               codigo: p.id_producto_origen || '',
               sistema: p.sistema_origen === 'SOFTRESTAURANT_PRO' ? 'SR' : 'MPRO',
@@ -1915,191 +2202,279 @@ const TabProductos = ({ onSimularPrecio }) => {
           />
         </div>
       </div>
-      
+
       {/* Tabla de Productos */}
       <div className="bg-white rounded-lg shadow-sm border overflow-hidden">
-        {loading ? (
+        {(loading || (usarAcordeonLazyFamilias && loadingFamilias)) ? (
           <div className="flex justify-center items-center py-12">
             <RefreshCw className="w-8 h-8 animate-spin text-blue-500" />
             <span className="ml-2 text-gray-500">Cargando productos...</span>
           </div>
         ) : error ? (
-          <div className="p-4 bg-red-50 text-red-700">
-            <AlertCircle className="w-5 h-5 inline mr-2" />
-            Error: {error}
+          <div className="p-4 bg-red-50 text-red-700 flex flex-wrap items-center justify-between gap-2" data-testid="productos-error-banner">
+            <div>
+              <AlertCircle className="w-5 h-5 inline mr-2" />
+              Error: {error}
+            </div>
+            <button
+              type="button"
+              onClick={() => (usarAcordeonLazyFamilias ? loadFamilias() : loadProductos())}
+              className="px-3 py-1 bg-white border border-red-300 rounded text-xs font-medium hover:bg-red-100"
+            >
+              Reintentar
+            </button>
           </div>
         ) : vistaAgrupada && productosAgrupados ? (
-          /* Vista agrupada por familia */
+          /* Vista agrupada por familia (eficiente, sin bucle exhaustivo de páginas) */
           <div className="divide-y">
-            {productosAgrupados.map(([fam, prods]) => (
-              <div key={fam}>
-                <button
-                  onClick={() => toggleFamilia(fam)}
-                  className="w-full px-4 py-3 flex items-center justify-between bg-gray-50 hover:bg-gray-100 transition-colors"
-                >
-                  <div className="flex items-center gap-2">
-                    {familiasExpandidas.has(fam) ? (
-                      <ChevronUp className="w-5 h-5 text-gray-500" />
-                    ) : (
-                      <ChevronDown className="w-5 h-5 text-gray-500" />
-                    )}
-                    <span className="font-semibold text-gray-800">{fam}</span>
-                    <span className="text-sm text-gray-500">({prods.length} productos)</span>
-                  </div>
-                </button>
-                
-                {familiasExpandidas.has(fam) && (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                      <thead className="bg-gray-100 text-gray-700">
-                        <tr>
-                          <th 
-                            className="p-3 text-left cursor-pointer hover:bg-gray-200 select-none"
-                            onClick={() => handleSort('nombre')}
-                          >
-                            <div className="flex items-center gap-1">
-                              Producto <SortIcon columnKey="nombre" />
-                            </div>
-                          </th>
-                          <th className="p-3 text-left">Unidad</th>
-                          <th 
-                            className="p-3 text-right cursor-pointer hover:bg-gray-200 select-none"
-                            onClick={() => handleSort('precio_venta')}
-                          >
-                            <div className="flex items-center justify-end gap-1">
-                              Precio Venta <SortIcon columnKey="precio_venta" />
-                            </div>
-                          </th>
-                          <th 
-                            className="p-3 text-right cursor-pointer hover:bg-gray-200 select-none"
-                            onClick={() => handleSort('costo_receta')}
-                          >
-                            <div className="flex items-center justify-end gap-1">
-                              Costo Receta <SortIcon columnKey="costo_receta" />
-                            </div>
-                          </th>
-                          <th 
-                            className="p-3 text-right cursor-pointer hover:bg-gray-200 select-none"
-                            onClick={() => handleSort('margen_pesos')}
-                          >
-                            <div className="flex items-center justify-end gap-1">
-                              Margen $ <SortIcon columnKey="margen_pesos" />
-                            </div>
-                          </th>
-                          <th 
-                            className="p-3 text-right cursor-pointer hover:bg-gray-200 select-none"
-                            onClick={() => handleSort('margen_porcentaje')}
-                          >
-                            <div className="flex items-center justify-end gap-1">
-                              Margen % <SortIcon columnKey="margen_porcentaje" />
-                            </div>
-                          </th>
-                          <th className="p-3 text-center">Receta</th>
-                          <th className="p-3 text-center">Acciones</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {prods.map((prod) => (
-                          <tr key={prod.producto_id} className="border-b hover:bg-gray-50">
-                            <td className="p-3">
-                              <div className="flex items-center gap-2">
-                                <div>
-                                  <div className="font-medium text-gray-800">{prod.nombre}</div>
-                                  <div className="text-xs text-gray-400">{prod.id_producto_origen}</div>
-                                </div>
-                                {/* BUG-COSTOS-001-R2: Badges de estado */}
-                                {prod.activo === false && (
-                                  <span className="text-xs px-1.5 py-0.5 bg-red-100 text-red-700 rounded" title="Producto suspendido/baja">
-                                    {prod.sistema_origen === 'SOFTRESTAURANT_PRO' ? 'SUSPENDIDO' : 'BAJA'}
-                                  </span>
-                                )}
-                                {prod.activo !== false && (prod.precio_venta === 0 || prod.precio_venta === null) && (
-                                  <span className="text-xs px-1.5 py-0.5 bg-yellow-100 text-yellow-700 rounded" title="Producto activo sin precio configurado">
-                                    Precio $0
-                                  </span>
-                                )}
-                              </div>
-                            </td>
-                            <td className="p-3">
-                              <span className={`text-xs px-2 py-1 rounded ${
-                                prod.sistema_origen === 'SOFTRESTAURANT_PRO'
-                                  ? 'bg-blue-100 text-blue-700'
-                                  : 'bg-purple-100 text-purple-700'
-                              }`}>
-                                {prod.sistema_origen === 'SOFTRESTAURANT_PRO' ? 'SR' : 'MPRO'}
-                              </span>
-                            </td>
-                            <td className="p-3 text-right font-mono">{formatCurrency(prod.precio_venta)}</td>
-                            <td className="p-3 text-right font-mono">
-                              {prod.tiene_receta && Number(prod.costo_receta || 0) <= 0 ? (
-                                <span className="text-red-600 font-semibold" title="Receta registrada sin costo calculado">
-                                  {formatCurrency(prod.costo_receta)}
-                                </span>
-                              ) : (
-                                formatCurrency(prod.costo_receta)
-                              )}
-                            </td>
-                            <td className="p-3 text-right font-mono">
-                              {prod.margen_pesos != null ? (
-                                <span className={prod.margen_pesos < 0 ? 'text-red-600' : 'text-green-600'}>
-                                  {formatCurrency(prod.margen_pesos)}
-                                </span>
-                              ) : <span className="text-gray-400">Sin dato</span>}
-                            </td>
-                            <td className="p-3 text-right">
-                              {prod.margen_porcentaje != null ? (
-                                <span className={
-                                  getMarginStatus(prod.margen_porcentaje, prod.margen_efectivo) === 'BAJO'
-                                    ? 'text-red-600 font-medium'
-                                    : getMarginStatus(prod.margen_porcentaje, prod.margen_efectivo) === 'CUMPLE'
-                                      ? 'text-green-600'
-                                      : 'text-gray-500'
-                                }>
-                                  {formatPercent(prod.margen_porcentaje)}
-                                </span>
-                              ) : <span className="text-gray-400">Sin dato</span>}
-                            </td>
-                            <td className="p-3 text-center">
-                              {prod.tiene_receta ? (
-                                Number(prod.costo_receta || 0) <= 0 ? (
-                                  <span className="inline-flex items-center justify-center rounded bg-red-100 px-2 py-1 text-xs font-semibold text-red-700" title="Receta registrada sin costo calculado">
-                                    Receta sin costo ({prod.numero_insumos})
-                                  </span>
-                                ) : (
-                                  <span className="text-green-600">
-                                    <CheckCircle className="w-4 h-4 inline" />
-                                    <span className="ml-1 text-xs">{prod.numero_insumos}</span>
-                                  </span>
-                                )
-                              ) : <span className="text-gray-400">-</span>}
-                            </td>
-                            <td className="p-3">
-                              <div className="flex justify-center gap-1">
-                                <button
-                                  onClick={() => setRecetaModal({ open: true, productoId: prod.producto_id, serverId: prod.server_id })}
-                                  disabled={!prod.tiene_receta}
-                                  className={`p-1 rounded ${prod.tiene_receta ? 'hover:bg-blue-100 text-blue-600' : 'text-gray-300 cursor-not-allowed'}`}
-                                  title="Ver receta"
-                                >
-                                  <Eye className="w-4 h-4" />
-                                </button>
-                                <button
-                                  onClick={() => onSimularPrecio(prod)}
-                                  className="p-1 rounded hover:bg-yellow-100 text-yellow-600"
-                                  title="Simular precio"
-                                >
-                                  <Calculator className="w-4 h-4" />
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
+            {productosAgrupados.length === 0 ? (
+              <div className="p-8 text-center text-gray-500">
+                No se encontraron familias con los filtros actuales
               </div>
-            ))}
+            ) : (
+              productosAgrupados.map((grupo) => (
+                <div key={grupo.familia}>
+                  <button
+                    type="button"
+                    onClick={() => toggleFamilia(grupo.familia)}
+                    className="w-full px-4 py-3 flex items-center justify-between bg-gray-50 hover:bg-gray-100 transition-colors"
+                    data-testid={`grupo-familia-${grupo.familia}`}
+                  >
+                    <div className="flex items-center gap-2">
+                      {familiasExpandidas.has(grupo.familia) ? (
+                        <ChevronUp className="w-5 h-5 text-gray-500" />
+                      ) : (
+                        <ChevronDown className="w-5 h-5 text-gray-500" />
+                      )}
+                      <span className="font-semibold text-gray-800">{grupo.familia}</span>
+                      <span className="text-sm text-gray-500">({grupo.totalCount} productos)</span>
+                    </div>
+                  </button>
+
+                  {familiasExpandidas.has(grupo.familia) && (
+                    <div className="overflow-x-auto">
+                      {grupo.loading && grupo.items.length === 0 ? (
+                        <div className="flex items-center justify-center py-6 text-sm text-gray-500">
+                          <RefreshCw className="w-4 h-4 animate-spin mr-2 text-blue-500" />
+                          Cargando productos de {grupo.familia}...
+                        </div>
+                      ) : grupo.error ? (
+                        <div className="p-3 bg-red-50 text-red-700 text-sm flex items-center justify-between">
+                          <span>{grupo.error}</span>
+                          <button
+                            type="button"
+                            onClick={() => loadFamiliaProductos(grupo.familia, 1, false)}
+                            className="underline text-xs font-medium"
+                          >
+                            Reintentar
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <table className="w-full text-sm">
+                            <thead className="bg-gray-100 text-gray-700">
+                              <tr>
+                                <th
+                                  className="p-3 text-left cursor-pointer hover:bg-gray-200 select-none"
+                                  onClick={() => handleSort('nombre')}
+                                >
+                                  <div className="flex items-center gap-1">
+                                    Producto <SortIcon columnKey="nombre" />
+                                  </div>
+                                </th>
+                                <th className="p-3 text-left">Unidad</th>
+                                <th
+                                  className="p-3 text-right cursor-pointer hover:bg-gray-200 select-none"
+                                  onClick={() => handleSort('precio_venta')}
+                                >
+                                  <div className="flex items-center justify-end gap-1">
+                                    Precio Venta <SortIcon columnKey="precio_venta" />
+                                  </div>
+                                </th>
+                                <th
+                                  className="p-3 text-right cursor-pointer hover:bg-gray-200 select-none"
+                                  onClick={() => handleSort('costo_receta')}
+                                >
+                                  <div className="flex items-center justify-end gap-1">
+                                    Costo Receta <SortIcon columnKey="costo_receta" />
+                                  </div>
+                                </th>
+                                <th
+                                  className="p-3 text-right cursor-pointer hover:bg-gray-200 select-none"
+                                  onClick={() => handleSort('margen_pesos')}
+                                >
+                                  <div className="flex items-center justify-end gap-1">
+                                    Margen $ <SortIcon columnKey="margen_pesos" />
+                                  </div>
+                                </th>
+                                <th
+                                  className="p-3 text-right cursor-pointer hover:bg-gray-200 select-none"
+                                  onClick={() => handleSort('margen_porcentaje')}
+                                >
+                                  <div className="flex items-center justify-end gap-1">
+                                    Margen % <SortIcon columnKey="margen_porcentaje" />
+                                  </div>
+                                </th>
+                                <th className="p-3 text-center">Receta</th>
+                                <th className="p-3 text-center">Acciones</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {grupo.items.map((prod) => (
+                                <tr key={prod.producto_id} className="border-b hover:bg-gray-50">
+                                  <td className="p-3">
+                                    <div className="flex items-center gap-2">
+                                      <div>
+                                        <div className="font-medium text-gray-800">{prod.nombre}</div>
+                                        <div className="text-xs text-gray-400">{prod.id_producto_origen}</div>
+                                      </div>
+                                      {/* BUG-COSTOS-001-R2: Badges de estado */}
+                                      {prod.activo === false && (
+                                        <span className="text-xs px-1.5 py-0.5 bg-red-100 text-red-700 rounded" title="Producto suspendido/baja">
+                                          {prod.sistema_origen === 'SOFTRESTAURANT_PRO' ? 'SUSPENDIDO' : 'BAJA'}
+                                        </span>
+                                      )}
+                                      {prod.activo !== false && (prod.precio_venta === 0 || prod.precio_venta === null) && (
+                                        <span className="text-xs px-1.5 py-0.5 bg-yellow-100 text-yellow-700 rounded" title="Producto activo sin precio configurado">
+                                          Precio $0
+                                        </span>
+                                      )}
+                                    </div>
+                                  </td>
+                                  <td className="p-3">
+                                    <span className={`text-xs px-2 py-1 rounded ${
+                                      prod.sistema_origen === 'SOFTRESTAURANT_PRO'
+                                        ? 'bg-blue-100 text-blue-700'
+                                        : 'bg-purple-100 text-purple-700'
+                                    }`}>
+                                      {prod.sistema_origen === 'SOFTRESTAURANT_PRO' ? 'SR' : 'MPRO'}
+                                    </span>
+                                  </td>
+                                  <td className="p-3 text-right font-mono">{formatCurrency(prod.precio_venta)}</td>
+                                  <td className="p-3 text-right font-mono">
+                                    {prod.tiene_receta && Number(prod.costo_receta || 0) <= 0 ? (
+                                      <span className="text-red-600 font-semibold" title="Receta registrada sin costo calculado">
+                                        {formatCurrency(prod.costo_receta)}
+                                      </span>
+                                    ) : (
+                                      formatCurrency(prod.costo_receta)
+                                    )}
+                                  </td>
+                                  <td className="p-3 text-right font-mono">
+                                    {prod.margen_pesos != null ? (
+                                      <span className={prod.margen_pesos < 0 ? 'text-red-600' : 'text-green-600'}>
+                                        {formatCurrency(prod.margen_pesos)}
+                                      </span>
+                                    ) : <span className="text-gray-400">Sin dato</span>}
+                                  </td>
+                                  <td className="p-3 text-right">
+                                    {prod.margen_porcentaje != null ? (
+                                      <span className={
+                                        getMarginStatus(prod.margen_porcentaje, prod.margen_efectivo) === 'BAJO'
+                                          ? 'text-red-600 font-medium'
+                                          : getMarginStatus(prod.margen_porcentaje, prod.margen_efectivo) === 'CUMPLE'
+                                            ? 'text-green-600'
+                                            : 'text-gray-500'
+                                      }>
+                                        {formatPercent(prod.margen_porcentaje)}
+                                      </span>
+                                    ) : <span className="text-gray-400">Sin dato</span>}
+                                  </td>
+                                  <td className="p-3 text-center">
+                                    {prod.tiene_receta ? (
+                                      Number(prod.costo_receta || 0) <= 0 ? (
+                                        <span className="inline-flex items-center justify-center rounded bg-red-100 px-2 py-1 text-xs font-semibold text-red-700" title="Receta registrada sin costo calculado">
+                                          Receta sin costo ({prod.numero_insumos})
+                                        </span>
+                                      ) : (
+                                        <span className="text-green-600">
+                                          <CheckCircle className="w-4 h-4 inline" />
+                                          <span className="ml-1 text-xs">{prod.numero_insumos}</span>
+                                        </span>
+                                      )
+                                    ) : <span className="text-gray-400">-</span>}
+                                  </td>
+                                  <td className="p-3">
+                                    <div className="flex justify-center gap-1">
+                                      <button
+                                        onClick={() => setRecetaModal({ open: true, productoId: prod.producto_id, serverId: prod.server_id })}
+                                        disabled={!prod.tiene_receta}
+                                        className={`p-1 rounded ${prod.tiene_receta ? 'hover:bg-blue-100 text-blue-600' : 'text-gray-300 cursor-not-allowed'}`}
+                                        title="Ver receta"
+                                      >
+                                        <Eye className="w-4 h-4" />
+                                      </button>
+                                      <button
+                                        onClick={() => setInsumosModal({ open: true, productoId: prod.producto_id, serverId: prod.server_id })}
+                                        disabled={!prod.tiene_receta}
+                                        className={`p-1 rounded ${prod.tiene_receta ? 'hover:bg-green-100 text-green-600' : 'text-gray-300 cursor-not-allowed'}`}
+                                        title="Ver insumos"
+                                      >
+                                        <List className="w-4 h-4" />
+                                      </button>
+                                      <button
+                                        onClick={() => onSimularPrecio(prod)}
+                                        className="p-1 rounded hover:bg-yellow-100 text-yellow-600"
+                                        title="Simular precio"
+                                      >
+                                        <Calculator className="w-4 h-4" />
+                                      </button>
+                                    </div>
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                          {grupo.lazy && grupo.page < grupo.totalPages && (
+                            <div className="p-3 bg-gray-50 border-t flex items-center justify-between text-xs text-gray-600">
+                              <span>
+                                Mostrando {grupo.items.length} de {grupo.totalCount} productos en {grupo.familia}
+                              </span>
+                              <button
+                                type="button"
+                                disabled={grupo.loading}
+                                onClick={() => loadFamiliaProductos(grupo.familia, grupo.page + 1, true)}
+                                className="px-3 py-1 bg-white border rounded hover:bg-gray-100 disabled:opacity-50"
+                              >
+                                {grupo.loading ? 'Cargando...' : 'Cargar más'}
+                              </button>
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ))
+            )}
+            {!usarAcordeonLazyFamilias && totalPages > 1 && (
+              <div className="p-4 bg-gray-50 flex justify-between items-center">
+                <div className="text-sm text-gray-500">
+                  Mostrando {productos.length} de {totalProductos.toLocaleString()} productos
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPage(p => Math.max(1, p - 1))}
+                    disabled={page === 1}
+                    className="p-2 border rounded hover:bg-gray-100 disabled:opacity-50"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <span className="text-sm text-gray-600">
+                    Página {page} de {totalPages}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                    disabled={page === totalPages}
+                    className="p-2 border rounded hover:bg-gray-100 disabled:opacity-50"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         ) : (
           /* Vista lista (original) */
@@ -3742,25 +4117,51 @@ const CostosMargenesContent = () => {
   const { selected: corpSelected } = useCorporateFilters();
   const unidadNegocio = corpSelected?.unidades_negocio || '';
   const [activeTab, setActiveTab] = useState('productos');
+  const [pantallaCompleta, setPantallaCompleta] = useState(false);
   const [simulacionModal, setSimulacionModal] = useState({ open: false, producto: null });
-  
+
+  useEffect(() => {
+    if (!pantallaCompleta) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setPantallaCompleta(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [pantallaCompleta]);
+
   const handleSimularPrecio = (producto) => {
     setSimulacionModal({ open: true, producto });
   };
-  
+
   const handleSolicitudCreada = (solicitud) => {
     // Cambiar a tab de solicitudes
     setActiveTab('solicitudes');
   };
-  
+
   return (
-    <div className="p-6 bg-gray-50 min-h-screen">
+    <div
+      className={pantallaCompleta ? 'fixed inset-0 z-40 overflow-y-auto bg-gray-50 p-4' : 'p-6 bg-gray-50 min-h-screen'}
+      data-testid="costos-margenes-container"
+      data-fullscreen={pantallaCompleta ? 'true' : 'false'}
+    >
       {/* Header */}
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-800">Costos y Márgenes</h1>
-        <p className="text-gray-500 text-sm mt-1">
-          Análisis de recetas, insumos, márgenes y gestión de precios
-        </p>
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-800">Costos y Márgenes</h1>
+          <p className="text-gray-500 text-sm mt-1">
+            Análisis de recetas, insumos, márgenes y gestión de precios
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setPantallaCompleta(prev => !prev)}
+          className="inline-flex items-center gap-2 px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm text-gray-700 hover:bg-gray-100 shadow-sm transition-colors"
+          title={pantallaCompleta ? 'Salir de pantalla completa (Esc)' : 'Ver en pantalla completa'}
+          data-testid="btn-toggle-fullscreen"
+        >
+          {pantallaCompleta ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+          <span>{pantallaCompleta ? 'Pantalla normal' : 'Pantalla completa'}</span>
+        </button>
       </div>
       
       {/* Tabs */}

@@ -13,6 +13,7 @@ IMPORTANTE:
 """
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 from typing import Optional
 import math
@@ -626,53 +627,45 @@ async def obtener_resumen(
         )
     
     try:
-        data = get_resumen_costos_margenes(
-            servidor_id=servidor_id_filtro
-        )
-
-        productos_margen_bajo = 0
-
-        if unidad_pk:
-            usuario_id = _get_sql_usuario_id(
-                current_user
+        usuario_id = _get_sql_usuario_id(current_user) if unidad_pk else None
+        if unidad_pk and usuario_id is None:
+            raise HTTPException(
+                status_code=401,
+                detail={
+                    "error": "SQL_USUARIO_NO_RESUELTO",
+                    "mensaje": (
+                        "No existe identidad SQL "
+                        "canonica para resolver margen"
+                    ),
+                },
             )
 
-            if usuario_id is None:
-                raise HTTPException(
-                    status_code=401,
-                    detail={
-                        "error":
-                            "SQL_USUARIO_NO_RESUELTO",
-                        "mensaje": (
-                            "No existe identidad SQL "
-                            "canonica para resolver margen"
-                        ),
-                    },
-                )
-
-            config_efectiva = (
-                _resolve_configuracion_efectiva(
+        def _load_resumen_sync():
+            resumen_data = get_resumen_costos_margenes(
+                servidor_id=servidor_id_filtro
+            )
+            bajos = 0
+            if unidad_pk:
+                config_efectiva = _resolve_configuracion_efectiva(
                     current_user,
                     unidad_pk,
                 )
-            )
-
-            empresa_id_margen = (
-                config_efectiva.get("empresa_id")
-                if config_efectiva
-                else None
-            )
-
-            productos_margen_bajo = (
-                _contar_productos_margen_bajo_canonico(
+                empresa_id_margen = (
+                    config_efectiva.get("empresa_id")
+                    if config_efectiva
+                    else None
+                )
+                bajos = _contar_productos_margen_bajo_canonico(
                     empresa_id=empresa_id_margen,
                     unidad_pk=unidad_pk,
                     servidor_id=servidor_id_filtro,
                     servidores_ids=None,
                     usuario_id=usuario_id,
                 )
-            )
-        
+            return resumen_data, bajos
+
+        data, productos_margen_bajo = await run_in_threadpool(_load_resumen_sync)
+
         return CostosMargenesResumen(
             total_productos=data.get('total_productos', 0),
             productos_con_receta=data.get('productos_con_receta', 0),
@@ -692,6 +685,7 @@ async def obtener_resumen(
     except HTTPException:
         raise
     except Exception as e:
+        logger.error("[COSTOS_MARGENES_RESUMEN] Error obteniendo resumen: %s", e)
         raise HTTPException(status_code=500, detail=f"Error obteniendo resumen")
 
 
@@ -705,13 +699,14 @@ async def listar_productos(
     servidor_id: Optional[str] = Query(None, description="DEPRECATED: usar 'unidad'"),
     sistema_origen: Optional[str] = Query(None, description="Filtrar por sistema (SOFTRESTAURANT_PRO, MPRO)"),
     familia: Optional[str] = Query(None, description="Filtrar por familia"),
+    familia_exacta: bool = Query(False, description="Coincidencia exacta de familia para agrupación eficiente"),
     subfamilia: Optional[str] = Query(None, description="Filtrar por subfamilia"),
     busqueda: Optional[str] = Query(None, description="Buscar por nombre o código"),
     solo_con_receta: bool = Query(False, description="Solo productos con receta"),
     margen_bajo: bool = Query(False, description="Solo productos con margen bajo"),
     incluir_inactivos: bool = Query(False, description="Incluir productos inactivos/dados de baja"),
     page: int = Query(1, ge=1, description="Página"),
-    page_size: int = Query(50, ge=1, le=200, description="Tamaño de página"),
+    page_size: int = Query(50, ge=1, le=500, description="Tamaño de página"),
     current_user: dict = Depends(get_current_user)
 ):
     """
@@ -746,7 +741,8 @@ async def listar_productos(
         permission,
     )
 
-    config_efectiva = _resolve_configuracion_efectiva(
+    config_efectiva = await run_in_threadpool(
+        _resolve_configuracion_efectiva,
         current_user,
         unidad_pk_filtro,
     )
@@ -761,7 +757,7 @@ async def listar_productos(
             configuracion_efectiva=None,
             source_type=SourceType.EDARSAHUB_SQL,
         )
-    
+
     try:
         usuario_id_margen = _get_sql_usuario_id(
             current_user
@@ -790,6 +786,7 @@ async def listar_productos(
                 servidores_ids=servidores_ids_filtro,
                 sistema_origen=sistema_origen,
                 familia=familia,
+                familia_exacta=familia_exacta,
                 subfamilia=subfamilia,
                 busqueda=busqueda,
                 solo_con_receta=solo_con_receta,
@@ -811,75 +808,79 @@ async def listar_productos(
                 },
             )
 
-        if margen_bajo:
-            _, candidatos_total = _fetch_productos(
-                1,
-                1,
-            )
-
-            productos_data = []
-
-            if candidatos_total > 0:
-                productos_data, _ = _fetch_productos(
+        def _load_productos_sync():
+            if margen_bajo:
+                _, candidatos_total = _fetch_productos(
                     1,
-                    candidatos_total,
+                    1,
                 )
 
-            total = candidatos_total
+                productos_rows = []
 
-        else:
-            productos_data, total = _fetch_productos(
-                page,
-                page_size,
+                if candidatos_total > 0:
+                    productos_rows, _ = _fetch_productos(
+                        1,
+                        candidatos_total,
+                    )
+
+                total_rows = candidatos_total
+
+            else:
+                productos_rows, total_rows = _fetch_productos(
+                    page,
+                    page_size,
+                )
+
+            empresa_id_margen = (
+                empresa_id
+                or (
+                    config_efectiva.get("empresa_id")
+                    if config_efectiva
+                    else None
+                )
             )
 
-        empresa_id_margen = (
-            empresa_id
-            or (
-                config_efectiva.get("empresa_id")
-                if config_efectiva
-                else None
+            _resolver_margen_efectivo_productos(
+                productos_rows,
+                empresa_id=empresa_id_margen,
+                servidor_id=servidor_id_filtro,
+                unidad_pk=unidad_pk_filtro,
+                usuario_id=usuario_id_margen,
             )
-        )
 
-        _resolver_margen_efectivo_productos(
-            productos_data,
-            empresa_id=empresa_id_margen,
-            servidor_id=servidor_id_filtro,
-            unidad_pk=unidad_pk_filtro,
-            usuario_id=usuario_id_margen,
-        )
+            if margen_bajo:
+                filtrados = []
 
-        if margen_bajo:
-            filtrados = []
+                for item in productos_rows:
+                    margen_real = item.get(
+                        "margen_porcentaje"
+                    )
 
-            for item in productos_data:
-                margen_real = item.get(
-                    "margen_porcentaje"
-                )
+                    margen_efectivo = item.get(
+                        "margen_efectivo"
+                    )
 
-                margen_efectivo = item.get(
-                    "margen_efectivo"
-                )
+                    if (
+                        margen_real is not None
+                        and margen_efectivo is not None
+                        and float(margen_real)
+                            < float(margen_efectivo)
+                    ):
+                        filtrados.append(item)
 
-                if (
-                    margen_real is not None
-                    and margen_efectivo is not None
-                    and float(margen_real)
-                        < float(margen_efectivo)
-                ):
-                    filtrados.append(item)
+                total_rows = len(filtrados)
 
-            total = len(filtrados)
+                inicio = (
+                    page - 1
+                ) * page_size
 
-            inicio = (
-                page - 1
-            ) * page_size
+                productos_rows = filtrados[
+                    inicio:
+                    inicio + page_size
+                ]
+            return productos_rows, total_rows
 
-            productos_data = filtrados[
-                inicio:
-                inicio + page_size
-            ]
+        productos_data, total = await run_in_threadpool(_load_productos_sync)
         
         productos = [
             ProductoCostoMargen(
@@ -927,6 +928,7 @@ async def listar_productos(
     except HTTPException:
         raise
     except Exception as e:
+        logger.error("[COSTOS_MARGENES_PRODUCTOS] Error obteniendo productos: %s", e)
         raise HTTPException(status_code=500, detail=f"Error obteniendo productos")
 
 
@@ -1144,7 +1146,7 @@ async def obtener_sync_status(
         )
 
     try:
-        data = get_sync_status(servidor_id=servidor_id_filtro)
+        data = await run_in_threadpool(lambda: get_sync_status(servidor_id=servidor_id_filtro))
 
         return SyncStatusResponse(
             ultimo_sync_run_id=data.get('ultimo_sync_run_id'),
@@ -1227,13 +1229,17 @@ async def listar_unidades_negocio(
 async def listar_familias(
     current_user: dict = Depends(get_current_user),
     unidad: Optional[str] = Query(None, description="CANÓNICO: unidad de negocio (codigo o id)"),
-    servidor_id: Optional[str] = Query(None, description="DEPRECATED: usar 'unidad'")
+    servidor_id: Optional[str] = Query(None, description="DEPRECATED: usar 'unidad'"),
+    solo_con_receta: bool = Query(False, description="Solo familias con productos con receta"),
+    busqueda: Optional[str] = Query(None, description="Filtrar por nombre o código de producto"),
+    incluir_inactivos: bool = Query(False, description="Incluir productos inactivos/baja"),
 ):
     """
     Lista las familias de productos disponibles.
     
     **Parámetros**:
     - unidad: Filtrar familias por unidad de negocio (canónico)
+    - solo_con_receta, busqueda, incluir_inactivos: filtros para agrupación eficiente
     
     **Fuente**: EDARSAHUB SQL (NO-LIVE)
     
@@ -1250,12 +1256,16 @@ async def listar_familias(
     )
     if _acc:
         return {"familias": [], "total": 0, "source_type": "EDARSAHUB_SQL"}
-    
+
     try:
-        familias = get_familias_productos(
+        familias = await run_in_threadpool(
+            get_familias_productos,
             servidor_id_filtro,
             servidores_ids_filtro,
-            unidad_negocio_pk=unidad_pk,
+            unidad_pk,
+            solo_con_receta,
+            busqueda,
+            incluir_inactivos,
         )
         return {
             "familias": familias,
@@ -1263,6 +1273,7 @@ async def listar_familias(
             "source_type": "EDARSAHUB_SQL"
         }
     except Exception as e:
+        logger.error("[COSTOS_MARGENES_FAMILIAS] Error obteniendo familias: %s", e)
         raise HTTPException(status_code=500, detail=f"Error obteniendo familias")
 
 
@@ -1293,13 +1304,14 @@ async def listar_subfamilias(
     )
     if _acc:
         return {"subfamilias": [], "total": 0, "source_type": "EDARSAHUB_SQL"}
-    
+
     try:
-        subfamilias = get_subfamilias_productos(
+        subfamilias = await run_in_threadpool(
+            get_subfamilias_productos,
             familia,
             servidor_id_filtro,
-            unidad_negocio_pk=unidad_pk,
-            servidores_ids=_sids,
+            unidad_pk,
+            _sids,
         )
         return {
             "subfamilias": subfamilias,
@@ -1307,6 +1319,7 @@ async def listar_subfamilias(
             "source_type": "EDARSAHUB_SQL"
         }
     except Exception as e:
+        logger.error("[COSTOS_MARGENES_SUBFAMILIAS] Error obteniendo subfamilias: %s", e)
         raise HTTPException(status_code=500, detail=f"Error obteniendo subfamilias")
 
 
