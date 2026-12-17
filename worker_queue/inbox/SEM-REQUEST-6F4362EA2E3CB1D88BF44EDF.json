@@ -1,0 +1,60 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 45,
+        "paths": [
+          "backend/modules/auth/",
+          "backend/modules/security/",
+          "backend/core/",
+          "backend/modules/api_connections/assignment_repository.py",
+          "backend/modules/integrations_runtime/toast_robot/routes.py"
+        ],
+        "search_terms": [
+          "service_principal",
+          "machine_client",
+          "service_identity",
+          "machine_identity",
+          "service_account_id",
+          "identity_type",
+          "SERVIDORES_SINCRONIZAR",
+          "SERVIDORES_EJECUTAR",
+          "INTEGRACIONES_SINCRONIZAR",
+          "integrations_sync",
+          "TOAST_SYNC",
+          "authorize_sync",
+          "validate_sync_scope",
+          "resolve_service_scope",
+          "credential_version"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-6F4362EA2E3CB1D88BF44EDF",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-CONEXIONESCOMU-SECRBAC-7DABD4969B03CE6A CONEXIONES_COMUNICACIONES->SEC_RBAC] M10 dependencia distinta de prueba interactiva API_LOCAL. En respuesta a HO-INTEGRATIONSTO-CONEXIONESCOMU-41A5410D6486837F: ubicar mecanismos reutilizables para autorizar identidad de servicio de sincronización por empresa, unidad, conexión y ambiente antes de acceder a credencial, sin asumir que SERVIDORES_VER basta. Contrastar referencias de identidad, acción y alcance en controles centrales, sin repetir FC6C6882. Contrato propuesto: validar asignación y permiso efectivo, denegar por defecto, usar referencia y versión opaca, invalidar al rotar o revocar, sin fallback a texto plano. Solo repository_contract_audit actions=[] production_allowed=false sin secretos, SQL, LIVE, permisos nuevos ni cambios. Devolver evidencia de referencias y huecos, no certificar acceso efectivo por coincidencias.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
