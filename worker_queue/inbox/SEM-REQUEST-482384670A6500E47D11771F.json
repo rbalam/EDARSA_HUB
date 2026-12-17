@@ -1,0 +1,93 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "  const [searchParams] = useSearchParams();\n  const initialTab = searchParams.get('tab') || 'analisis';\n  const [activeTab, setActiveTab] = useState(initialTab);",
+      "path": "frontend/src/pages/Reportes.js",
+      "replacement": "  const [searchParams] = useSearchParams();\n  const initialTab = searchParams.get('tab') || 'analisis';\n  const [activeTab, setActiveTab] = useState(initialTab);\n\n  useEffect(() => {\n    const tabParam = searchParams.get('tab');\n    if (tabParam && tabParam !== activeTab) {\n      setActiveTab(tabParam);\n    }\n  }, [searchParams]);",
+      "source_sha256": "4e097b9e4441da9db41e146f996aeb4ef8a703f95fc3c48c1e919b6782f84b52",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "      // Preparar productos con diferencias (top 50)\n      const productosConDif = rowsVistaAnalisis\n        .filter(p => Math.abs(p.DIFERENCIA_QTY || 0) > 0)\n        .sort((a, b) => Math.abs(b.DIFERENCIA_VALOR || 0) - Math.abs(a.DIFERENCIA_VALOR || 0))\n        .slice(0, 50)\n        .map(p => ({\n          codigo: p.CODIGO_INSUMO || p.ID_PRODUCTO || '',\n          producto: p.PRODUCTO || p.NOMBRE || '',\n          inv_inicial: p.Inv_Inicial_Cantidad ?? p.INV_INICIAL ?? p.inv_inicial ?? 0,\n          inv_final: p.Inv_Final_Cantidad ?? p.INV_FINAL ?? p.inv_final ?? 0,\n          diferencia: getAnalisisDiferenciaQty(p),\n          valor_diferencia: Math.abs(getAnalisisDiferenciaValor(p))\n        }));",
+      "path": "frontend/src/pages/Reportes.js",
+      "replacement": "      // Preparar productos con diferencias (top 50) usando vista canónica\n      const rowsVistaAnalisis = getAnalisisVistaRows();\n      const productosConDif = rowsVistaAnalisis\n        .filter(p => Math.abs(getAnalisisDiferenciaQty(p) || 0) > 0)\n        .sort((a, b) => Math.abs(getAnalisisDiferenciaValor(b) || 0) - Math.abs(getAnalisisDiferenciaValor(a) || 0))\n        .slice(0, 50)\n        .map(p => ({\n          codigo: p.codigo_producto || p.CODIGO_INSUMO || p.ID_PRODUCTO || '',\n          producto: p.nombre_producto || p.PRODUCTO || p.NOMBRE || '',\n          inv_inicial: p.inventario_inicial ?? p.Inv_Inicial_Cantidad ?? p.INV_INICIAL ?? p.inv_inicial ?? 0,\n          inv_final: p.inventario_final ?? p.Inv_Final_Cantidad ?? p.INV_FINAL ?? p.inv_final ?? 0,\n          diferencia: getAnalisisDiferenciaQty(p),\n          valor_diferencia: Math.abs(getAnalisisDiferenciaValor(p))\n        }));",
+      "source_sha256": "8b47e5fa246d6e908873b07e3b9978d36446180ba97358239912a23bb12c3c34",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "      const COLUMNAS_COSTO_EXCLUIR = [\n        'Costo_Unitario',\n        'Inv_Inicial_Costo',\n        'Movimientos_Costo',\n        'Ventas_Costo',\n        'Inv_Teorico_Costo',\n        'Inv_Final_Costo'\n      ];\n      \n      // Crear copia filtrada para exportación (no modifica reportData original)\n      const dataParaExportar = mostrarCostos \n        ? exportRows \n        : exportRows.map(row => {\n            const rowFiltrada = {};\n            Object.entries(row).forEach(([key, value]) => {\n              // Solo excluir las columnas de la lista explícita\n              if (!COLUMNAS_COSTO_EXCLUIR.includes(key)) {\n                rowFiltrada[key] = value;\n              }\n            });\n            return rowFiltrada;\n          });",
+      "path": "frontend/src/pages/Reportes.js",
+      "replacement": "      const COLUMNAS_COSTO_EXCLUIR_LOWER = new Set([\n        'costo_unitario',\n        'inv_inicial_costo',\n        'movimientos_costo',\n        'ventas_costo',\n        'inv_teorico_costo',\n        'inv_final_costo'\n      ]);\n\n      // Crear copia filtrada para exportación (case-insensitive para snake_case y PascalCase)\n      const dataParaExportar = mostrarCostos\n        ? exportRows\n        : exportRows.map(row => {\n            const rowFiltrada = {};\n            Object.entries(row).forEach(([key, value]) => {\n              if (!COLUMNAS_COSTO_EXCLUIR_LOWER.has(String(key).toLowerCase())) {\n                rowFiltrada[key] = value;\n              }\n            });\n            return rowFiltrada;\n          });",
+      "source_sha256": "f0048b8c0f23d31d027fc61c50d6e20712b7aef0daecc267fdb59dda866cd0b3",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "      // Columnas más relevantes para el PDF\n      const columns = ['Codigo', 'Producto', 'Inv_Inicial_Cantidad', 'Movimientos', 'Ventas', 'Inv_Teorico_Cantidad', 'Inv_Final_Cantidad', 'Diferencia_Cantidad'];\n      const headers = ['Código', 'Producto', 'Inv. Inicial', 'Movimientos', 'Ventas', 'Inv. Teórico', 'Inv. Final', 'Diferencia'];\n      \n      logger.log('Preparando datos para tabla...');\n      const data = exportRows.map(row => columns.map(col => {\n        const val = row[col];\n        if (typeof val === 'number') return val.toLocaleString('es-MX', { maximumFractionDigits: 2 });\n        return val || '';\n      }));",
+      "path": "frontend/src/pages/Reportes.js",
+      "replacement": "      // Columnas canónicas (snake_case con fallback PascalCase) para PDF\n      const columnCandidates = [\n        ['codigo_producto', 'Codigo'],\n        ['nombre_producto', 'Producto'],\n        ['inventario_inicial', 'Inv_Inicial_Cantidad'],\n        ['movimientos', 'Movimientos'],\n        ['ventas', 'Ventas'],\n        ['inventario_teorico', 'Inv_Teorico_Cantidad'],\n        ['inventario_final', 'Inv_Final_Cantidad'],\n        ['diferencia', 'Diferencia_Cantidad']\n      ];\n      const headers = ['Código', 'Producto', 'Inv. Inicial', 'Movimientos', 'Ventas', 'Inv. Teórico', 'Inv. Final', 'Diferencia'];\n\n      logger.log('Preparando datos para tabla...');\n      const data = exportRows.map(row => columnCandidates.map(([primary, legacy]) => {\n        const val = row[primary] !== undefined ? row[primary] : row[legacy];\n        if (typeof val === 'number') return val.toLocaleString('es-MX', { maximumFractionDigits: 2 });\n        return val ?? '';\n      }));",
+      "source_sha256": "d34bedf612ce51ef61412201c203e516a9fac8cf294c3964a9a86a9813eaaa75",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "  const getDifferenceColor = (value) => {\n    if (value > 0) return 'text-red-600';\n    if (value < 0) return 'text-green-600';\n    return 'text-zinc-600';\n  };",
+      "path": "frontend/src/pages/Reportes.js",
+      "replacement": "  const getDifferenceColor = (value) => {\n    if (value < 0) return 'text-red-600';\n    if (value > 0) return 'text-green-600';\n    return 'text-zinc-600';\n  };",
+      "source_sha256": "f7ebcf2185d481728049c0ae0086d8ae204da8fa84f7096529a4a7f54b30f619",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"Pruebas herméticas M6 Paquete 3B — Reportes.js Exports (PDF, Excel costos, Guardar Informe, Color, Tab Sync).\"\"\"\nfrom pathlib import Path\n\nREPORTES = Path(__file__).resolve().parents[2] / \"frontend\" / \"src\" / \"pages\" / \"Reportes.js\"\n\n\ndef test_reportes_js_fixes_pdf_keys_excel_cost_filter_guardar_informe_and_color():\n    src = REPORTES.read_text(encoding=\"utf-8\")\n    assert \"const rowsVistaAnalisis = getAnalisisVistaRows();\" in src\n    assert \"COLUMNAS_COSTO_EXCLUIR_LOWER\" in src\n    assert \"codigo_producto\" in src\n    assert \"['codigo_producto', 'Codigo']\" in src\n    assert \"if (value < 0) return 'text-red-600';\" in src\n    assert \"if (value > 0) return 'text-green-600';\" in src\n    assert \"const tabParam = searchParams.get('tab');\" in src\n",
+      "path": "backend/tests/test_inventarios_fisicos_m6_pkg3b_reportes_ui_p0.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-INVENTARIOS-M6-PKG3B-REPORTES-UI-P0-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_inventarios_fisicos_m6_pkg3b_reportes_ui_p0.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_inventarios_fisicos_m6_pkg3b_reportes_ui_p0.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-482384670A6500E47D11771F",
+  "mode": "MUTATION",
+  "objective": "Paquete 3B (Reportes Frontend): corregir PDF en blanco por llaves snake_case, fuga de costo_unitario en Excel cuando mostrarCostos=false, ReferenceError en handleGuardarInforme, inversión de color faltante/sobrante y sincronización de ?tab=operativo en Reportes.js.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INVENTARIOS_FISICOS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "INVENTARIOS_FISICOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
