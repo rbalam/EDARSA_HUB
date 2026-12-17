@@ -565,80 +565,117 @@ class ResponsabilidadService:
     
     # ==================== MÉTRICAS DASHBOARD ====================
     
-    async def obtener_metricas_dashboard(self) -> Dict:
+    async def obtener_metricas_dashboard(
+        self,
+        *,
+        current_user: Optional[Dict] = None,
+        permission_code: str = "RESPONSABILIDAD_VER",
+        unidad_negocio_pk: Optional[str] = None,
+        server_ids: Optional[List[str]] = None,
+    ) -> Dict:
         """
-        Obtiene métricas agregadas para el dashboard de responsabilidad.
-        
-        Returns:
-            Dict con métricas globales, por sucursal y workflows recientes
+        Obtiene métricas agregadas para el dashboard de responsabilidad económica
+        hidratando MetadatosJSON y aplicando aislamiento multiempresa/MPRO fail-closed.
         """
-        # Métricas globales
-        metricas_globales = await self.responsabilidad_repo.obtener_metricas_globales()
-        
-        # Contar workflows en EN_REVISION_FINANCIERA - FASE B-P2: SQL
-        workflows_revision = self.workflow_repo.count_documents({
-            "estado_workflow": EstadoWorkflow.EN_REVISION_FINANCIERA.value
-        })
-        
-        # Top sucursales por monto propuesto
-        top_sucursales = await self._obtener_top_sucursales(limit=5)
-        
-        # Últimos cálculos
-        resultado_lista = await self.responsabilidad_repo.listar_con_filtros(limit=10)
+        from ..access import (
+            _workflow_matches_allowed_units,
+            filter_records_by_workflow_scope,
+            UnidadesService,
+        )
+
+        items = await self.responsabilidad_repo.listar_todos_para_metricas(server_ids=server_ids)
+        wf_map: Dict[str, Dict] = {}
+        for it in items:
+            wid = str(it.get("workflow_id") or "").strip()
+            if wid and wid not in wf_map and hasattr(self.workflow_repo, "get_by_id"):
+                wf_obj = await self.workflow_repo.get_by_id(wid)
+                if wf_obj:
+                    wf_map[wid] = wf_obj
+
+        if current_user is not None:
+            items = filter_records_by_workflow_scope(
+                current_user,
+                permission_code,
+                items,
+                workflows_by_id=wf_map,
+            )
+        if unidad_negocio_pk:
+            units = UnidadesService.get_all()
+            scoped_items = []
+            for rec in items:
+                target = rec if (rec.get("server_id") or rec.get("servidor_id")) else wf_map.get(str(rec.get("workflow_id") or "").strip())
+                if target and _workflow_matches_allowed_units(target, [unidad_negocio_pk], units):
+                    scoped_items.append(rec)
+            items = scoped_items
+
+        metricas_globales = self.responsabilidad_repo._agregar_metricas_desde_items(items)
+
+        # Contar workflows en EN_REVISION_FINANCIERA respetando alcance de tenant/MPRO
+        wf_cursor = self.workflow_repo.find({"estado_workflow": EstadoWorkflow.EN_REVISION_FINANCIERA.value})
+        wf_rows = list(wf_cursor)
+        if server_ids is not None:
+            if len(server_ids) == 0:
+                wf_rows = []
+            else:
+                allowed_srv = {str(s).strip().lower() for s in server_ids}
+                wf_rows = [w for w in wf_rows if str(w.get("server_id") or w.get("servidor_id") or "").strip().lower() in allowed_srv]
+        if current_user is not None:
+            wf_rows = filter_records_by_workflow_scope(current_user, permission_code, wf_rows)
+        if unidad_negocio_pk:
+            units = UnidadesService.get_all()
+            wf_rows = [w for w in wf_rows if _workflow_matches_allowed_units(w, [unidad_negocio_pk], units)]
+        workflows_revision = len(wf_rows)
+
+        top_sucursales = await self._obtener_top_sucursales(limit=5, items=items)
         ultimos_calculos = [
             {
                 "workflow_id": r.get("workflow_id", ""),
                 "sucursal_id": r.get("sucursal_id", ""),
-                "monto_propuesto_mxn": r.get("monto_propuesto_mxn", 0),
-                "excede_minimo": r.get("excede_minimo", False),
+                "monto_propuesto_mxn": round(float(r.get("monto_propuesto_mxn") if r.get("monto_propuesto_mxn") is not None else r.get("monto_total") or 0.0), 2),
+                "excede_minimo": bool(r.get("excede_minimo", False)),
                 "estado": r.get("estado", "CALCULADO"),
-                "fecha_calculo": r.get("fecha_calculo").isoformat() if r.get("fecha_calculo") else None
+                "fecha_calculo": r.get("fecha_calculo").isoformat() if hasattr(r.get("fecha_calculo"), "isoformat") else r.get("fecha_calculo"),
             }
-            for r in resultado_lista.get("items", [])
+            for r in items[:10]
         ]
-        
+
         return {
             "resumen": {
                 "total_calculos": metricas_globales.get("total_calculos", 0),
-                "monto_total_propuesto_mxn": round(metricas_globales.get("total_monto_propuesto", 0), 2),
-                "total_faltantes_mxn": round(metricas_globales.get("total_faltantes_valor", 0), 2),
-                "total_sobrantes_mxn": round(metricas_globales.get("total_sobrantes_valor", 0), 2),
+                "monto_total_propuesto_mxn": round(float(metricas_globales.get("total_monto_propuesto", 0) or 0.0), 2),
+                "total_faltantes_mxn": round(float(metricas_globales.get("total_faltantes_valor", 0) or 0.0), 2),
+                "total_sobrantes_mxn": round(float(metricas_globales.get("total_sobrantes_valor", 0) or 0.0), 2),
                 "calculos_exceden_minimo": metricas_globales.get("calculos_exceden_minimo", 0),
                 "workflows_en_revision_financiera": workflows_revision,
             },
             "top_sucursales": top_sucursales,
-            "ultimos_calculos": ultimos_calculos
+            "ultimos_calculos": ultimos_calculos,
         }
-    
-    async def _obtener_top_sucursales(self, limit: int = 5) -> list:
-        """Obtiene las sucursales con mayor monto propuesto."""
-        pipeline = [
-            {
-                "$group": {
-                    "_id": "$sucursal_id",
-                    "monto_total": {"$sum": "$monto_propuesto_mxn"},
-                    "cantidad_calculos": {"$sum": 1},
-                    "calculos_exceden": {
-                        "$sum": {"$cond": ["$excede_minimo", 1, 0]}
-                    }
-                }
-            },
-            {"$sort": {"monto_total": -1}},
-            {"$limit": limit}
-        ]
-        
-        # FASE B-P2: Usar método aggregate de SQLBaseRepository
-        result = list(self.responsabilidad_repo.aggregate(pipeline))
-        
-        return [
-            {
-                "sucursal_id": r["_id"],
-                "monto_total_mxn": round(r["monto_total"], 2),
-                "cantidad_calculos": r["cantidad_calculos"],
-                "calculos_exceden_minimo": r["calculos_exceden"]
-            }
-            for r in result
-        ]
+
+    async def _obtener_top_sucursales(self, limit: int = 5, items: Optional[List[Dict]] = None) -> list:
+        """Obtiene las sucursales con mayor monto propuesto a partir de registros hidratados y filtrados."""
+        source_items = items if items is not None else await self.responsabilidad_repo.listar_todos_para_metricas()
+        grouped: Dict[str, Dict] = {}
+        for r in source_items:
+            if not isinstance(r, dict):
+                continue
+            suc = str(r.get("sucursal_id") or r.get("sucursal_nombre") or "SIN_SUCURSAL").strip()
+            raw_prop = r.get("monto_propuesto_mxn")
+            if raw_prop is None:
+                raw_prop = r.get("monto_no_justificado") if r.get("monto_no_justificado") is not None else r.get("monto_total")
+            monto = float(raw_prop or 0.0)
+            bucket = grouped.setdefault(
+                suc,
+                {"sucursal_id": suc, "monto_total_mxn": 0.0, "cantidad_calculos": 0, "calculos_exceden_minimo": 0},
+            )
+            bucket["monto_total_mxn"] += monto
+            bucket["cantidad_calculos"] += 1
+            if bool(r.get("excede_minimo")):
+                bucket["calculos_exceden_minimo"] += 1
+        ranked = sorted(grouped.values(), key=lambda x: x["monto_total_mxn"], reverse=True)[: max(1, int(limit))]
+        for item in ranked:
+            item["monto_total_mxn"] = round(float(item["monto_total_mxn"]), 2)
+        return ranked
     
     # ==================== FASE 2C.2: APROBACIONES ====================
     

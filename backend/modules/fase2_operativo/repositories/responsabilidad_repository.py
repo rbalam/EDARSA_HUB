@@ -250,8 +250,10 @@ class ResponsabilidadRepository(BaseRepository):
         if excede_minimo is not None:
             filtro["excede_minimo"] = excede_minimo
         
-        if server_ids:
-            filtro["server_id"] = {"$in": server_ids}
+        if server_ids is not None:
+            if len(server_ids) == 0:
+                return {"items": [], "total": 0}
+            filtro["server_id"] = {"$in": list(server_ids)}
         
         if fecha_desde:
             if "fecha_calculo" not in filtro:
@@ -276,59 +278,72 @@ class ResponsabilidadRepository(BaseRepository):
         
         return {"items": items, "total": total}
     
+    async def listar_todos_para_metricas(
+        self,
+        server_ids: Optional[List[str]] = None,
+    ) -> List[Dict]:
+        """Lista registros hidratados de responsabilidad respetando fail-closed cuando server_ids=[]."""
+        filtro: Dict = {}
+        if server_ids is not None:
+            if len(server_ids) == 0:
+                return []
+            filtro["server_id"] = {"$in": list(server_ids)}
+        cursor = self._sql_repo.find(filtro)
+        cursor = cursor.sort("fecha_calculo", DESCENDING)
+        return [self._hydrate_metadata(item) for item in list(cursor)]
+
+    @staticmethod
+    def _agregar_metricas_desde_items(items: List[Dict]) -> Dict:
+        total_calculos = len(items)
+        total_monto_propuesto = 0.0
+        total_faltantes_valor = 0.0
+        total_sobrantes_valor = 0.0
+        total_monto_total = 0.0
+        total_monto_justificado = 0.0
+        total_monto_no_justificado = 0.0
+        calculos_exceden_minimo = 0
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            raw_prop = item.get("monto_propuesto_mxn")
+            if raw_prop is None:
+                raw_prop = item.get("monto_no_justificado") if item.get("monto_no_justificado") is not None else item.get("monto_total")
+            prop = float(raw_prop or 0.0)
+            falt = float(item.get("faltantes_valor_mxn") if item.get("faltantes_valor_mxn") is not None else prop or 0.0)
+            sobr = float(item.get("sobrantes_valor_mxn") or 0.0)
+            total_monto_propuesto += prop
+            total_faltantes_valor += falt
+            total_sobrantes_valor += sobr
+            total_monto_total += float(item.get("monto_total") if item.get("monto_total") is not None else prop)
+            total_monto_justificado += float(item.get("monto_justificado") or 0.0)
+            total_monto_no_justificado += float(item.get("monto_no_justificado") if item.get("monto_no_justificado") is not None else prop)
+            if bool(item.get("excede_minimo")):
+                calculos_exceden_minimo += 1
+        return {
+            "total_calculos": total_calculos,
+            "total_monto_propuesto": round(total_monto_propuesto, 2),
+            "total_faltantes_valor": round(total_faltantes_valor, 2),
+            "total_sobrantes_valor": round(total_sobrantes_valor, 2),
+            "total_monto_total": round(total_monto_total, 2),
+            "total_monto_justificado": round(total_monto_justificado, 2),
+            "total_monto_no_justificado": round(total_monto_no_justificado, 2),
+            "calculos_exceden_minimo": calculos_exceden_minimo,
+        }
+
     async def obtener_metricas_globales(
-        self, 
-        server_ids: Optional[List[str]] = None
+        self,
+        server_ids: Optional[List[str]] = None,
     ) -> Dict:
         """
-        Obtiene métricas globales de responsabilidad económica.
-        
-        MIGRADO A SQL: Usa aggregate() de SQLBaseRepository con GROUP BY.
-        
-        Args:
-            server_ids: Lista opcional de server_ids para filtro RBAC
-        
-        Returns:
-            Dict con métricas agregadas
+        Obtiene métricas globales de responsabilidad económica hidratando MetadatosJSON.
+        Falla cerrado (ceros) cuando server_ids == [].
         """
-        pipeline = []
-        
-        # Filtro RBAC si se especifica
-        if server_ids:
-            pipeline.append({"$match": {"server_id": {"$in": server_ids}}})
-        
-        # Agregación
-        pipeline.append({
-            "$group": {
-                "_id": None,
-                "total_calculos": {"$sum": 1},
-                "total_monto_total": {"$sum": "$monto_total"},
-                "total_monto_justificado": {"$sum": "$monto_justificado"},
-                "total_monto_no_justificado": {"$sum": "$monto_no_justificado"},
-                "calculos_exceden_minimo": {"$sum": 1}  # Simplificado
-            }
-        })
-        
         try:
-            result = self._sql_repo.aggregate(pipeline)
-            
-            if result and len(result) > 0:
-                metricas = result[0]
-                # Eliminar _id si existe
-                if "_id" in metricas:
-                    del metricas["_id"]
-                return metricas
+            items = await self.listar_todos_para_metricas(server_ids=server_ids)
+            return self._agregar_metricas_desde_items(items)
         except Exception as e:
             logger.error(f"[RESPONSABILIDAD_REPO] Error en obtener_metricas_globales: {e}")
-        
-        # Valores por defecto si no hay datos
-        return {
-            "total_calculos": 0,
-            "total_monto_total": 0.0,
-            "total_monto_justificado": 0.0,
-            "total_monto_no_justificado": 0.0,
-            "calculos_exceden_minimo": 0
-        }
+        return self._agregar_metricas_desde_items([])
     
     async def eliminar_por_workflow(self, workflow_id: str) -> bool:
         """

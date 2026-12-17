@@ -330,18 +330,26 @@ async def inicializar_configuracion(
     """
 )
 async def obtener_metricas(
-    current_user: dict = Depends(require_permission("RESPONSABILIDAD_VER"))
+    unidad: Optional[str] = Query(default=None, description="Unidad de negocio canónica opcional"),
+    current_user: dict = Depends(require_explicit_permission("RESPONSABILIDAD_VER"))
 ):
-    """Obtiene métricas agregadas de responsabilidad."""
+    """Obtiene métricas agregadas de responsabilidad económica aisladas por alcance RBAC/MPRO."""
     try:
+        from ..access import resolve_operativo_unit_filter
+        unidad_pk, _ = resolve_operativo_unit_filter(current_user, unidad, ("RESPONSABILIDAD_VER",))
         db = get_db()
         service = ResponsabilidadService(db)
-        
-        metricas = await service.obtener_metricas_dashboard()
+
+        metricas = await service.obtener_metricas_dashboard(
+            current_user=current_user,
+            permission_code="RESPONSABILIDAD_VER",
+            unidad_negocio_pk=unidad_pk,
+        )
         return metricas
-        
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error interno")
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=500, detail="Error interno")
 
 
 def _get_authenticated_responsabilidad_actor(current_user: dict):
