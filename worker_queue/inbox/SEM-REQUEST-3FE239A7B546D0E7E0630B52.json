@@ -1,0 +1,62 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 2,
+        "paths": [
+          "frontend/src/pages/IAAsistente.jsx",
+          "frontend/src/components/ia/IAContextual.jsx"
+        ],
+        "search_terms": [
+          "A393234DD4D0",
+          "JARVIS-M6-UX",
+          "aria-labelledby",
+          "aria-live",
+          "aria-relevant",
+          "aria-atomic",
+          "aria-busy",
+          "aria-label",
+          "role",
+          "log",
+          "historial",
+          "chat-log",
+          "message-log",
+          "header",
+          "tabIndex",
+          "focus",
+          "aria-describedby",
+          "sr-only",
+          "aria-controls",
+          "Jarvis"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-3FE239A7B546D0E7E0630B52",
+  "mode": "READ_ONLY",
+  "objective": "Jarvis 3 WK14 C. Resolver únicamente si quedaron huellas de las preparaciones ausentes A393234DD4D0, HEADER-LOG-R1 y ACCESSIBILITY-HEADER-R2 en la pantalla canónica. Ubicar semántica de cabecera, historial anunciado y foco para evitar reinsertar cambios. Comparar SHA con D47CCADAD90BD4BF933A2CFE sin repetir inventario ni tests. Solo lectura en Desarrollo, sin modificar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "IA_ASSISTANT",
+    "conflict_domains": [
+      "IA_ASSISTANT"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
