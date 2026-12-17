@@ -1,0 +1,55 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "path": "backend/tests/test_integrations_center_communications_gate5d.py",
+      "replacement": "\n\n# M14: run the registered handlers through an in-process ASGI transport.\nimport pytest as _cyc_pytest\n\n\n@_cyc_pytest.mark.parametrize(\"resource\", [\"configs\", \"providers\", \"templates\"])\n@_cyc_pytest.mark.parametrize(\"denied\", [False, True], ids=[\"nested-secret\", \"denied\"])\ndef test_cyc_m14_http_rejects_before_persistence(monkeypatch, resource, denied):\n    import asyncio\n    import httpx\n    from fastapi import FastAPI, HTTPException\n    from fastapi.routing import APIRoute\n    from modules.integrations_center import communications_routes as routes\n\n    app = FastAPI()\n    app.include_router(routes.router)\n    matches = [\n        route for route in app.routes\n        if isinstance(route, APIRoute) and \"POST\" in route.methods\n        and route.path.rstrip(\"/\").endswith(\"/\" + resource)\n    ]\n    assert len(matches) == 1, resource\n    route = matches[0]\n    assert route.dependant.dependencies, \"Expected a protected endpoint\"\n\n    def simulated_access():\n        if denied:\n            raise HTTPException(status_code=403, detail=\"Acceso denegado\")\n        return {\"id\": 901, \"usuario_id\": 901, \"empresa_id\": 902}\n\n    for dependency in route.dependant.dependencies:\n        app.dependency_overrides[dependency.call] = simulated_access\n\n    def no_repository(*args, **kwargs):\n        _cyc_pytest.fail(\"The request reached the repository before rejection\")\n\n    monkeypatch.setattr(routes, \"_repo\", no_repository)\n    original_guard = routes._reject_secret_fields\n    guard_calls = []\n\n    def observed_guard(*args, **kwargs):\n        guard_calls.append(True)\n        return original_guard(*args, **kwargs)\n\n    monkeypatch.setattr(routes, \"_reject_secret_fields\", observed_guard)\n    marker = \"synthetic_cyc_m14\"\n    body = {\"name\": \"Canal de prueba\", \"settings\": [{\"headers\": {\"X-Api-Key\": marker}}]}\n\n    async def send():\n        transport = httpx.ASGITransport(app=app)\n        async with httpx.AsyncClient(transport=transport, base_url=\"http://test\") as client:\n            return await client.post(route.path, json=body)\n\n    response = asyncio.run(send())\n    assert marker not in response.text\n    if denied:\n        assert response.status_code == 403\n        assert not guard_calls\n    else:\n        assert response.status_code == 422\n        assert guard_calls, \"A framework validation error cannot substitute for the guard\"\n        assert response.json()[\"detail\"] == \"No se permiten credenciales en la configuración.\"\n",
+      "source_sha256": "b0c76b8de4831c6bb21f6c5bc5088befdf5d16adac5af7ca69c8d8009193fbea",
+      "type": "append_once"
+    }
+  ],
+  "authorization_ref": "GO-CYC-V12-M14-COMMUNICATIONS-HTTP-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_integrations_center_communications_gate5d.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_integrations_center_communications_gate5d.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-4494074D8C6611ACBF3C1245",
+  "mode": "MUTATION",
+  "objective": "Preparar seis casos HTTP aislados de Comunicaciones. Probar el rechazo de credenciales anidadas en los tres POST reales y la interrupción ante denegación simulada, sin acceso a red externa, SQL ni cambios funcionales.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
