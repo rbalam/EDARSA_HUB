@@ -68,7 +68,8 @@ class OrquestadorService:
         fecha_fin: str,
         usuario_ejecutor_id: str,
         usuario_ejecutor_nombre: str,
-        folio_inventario: str = None
+        folio_inventario: str = None,
+        unidad_negocio_pk: Optional[str] = None
     ) -> Dict:
         """
         Procesa los resultados del análisis de inventario y crea workflow si hay diferencias.
@@ -127,9 +128,18 @@ class OrquestadorService:
                 logger.info(f"Orquestador: Workflow existente {workflow_existente}, omitiendo creación")
                 return resumen
             
-            # 5. Obtener usuario responsable (SQL)
+            # 5. Obtener usuario responsable (SQL) respetando unidad_negocio_pk en servidores compartidos
+            unidad_pk_resuelta, es_servidor_compartido = self._resolver_contexto_unidad_canonica(
+                server_id=server_id,
+                sucursal_id=sucursal_id,
+                sucursal_nombre=sucursal_nombre,
+                unidad_negocio_pk=unidad_negocio_pk,
+            )
             usuario_responsable = await self._obtener_usuario_responsable_sql(
-                server_id, almacen_id
+                server_id,
+                almacen_id,
+                unidad_negocio_id=unidad_pk_resuelta,
+                strict_unidad=es_servidor_compartido,
             )
             
             # FASE ASIGNACIONES: Si no hay responsable configurado, NO crear workflow
@@ -268,17 +278,105 @@ class OrquestadorService:
             logger.error(traceback.format_exc())
             return resumen
     
+    def _resolver_contexto_unidad_canonica(
+        self,
+        server_id: str,
+        sucursal_id: Optional[str],
+        sucursal_nombre: Optional[str],
+        unidad_negocio_pk: Optional[str] = None,
+    ) -> tuple[Optional[str], bool]:
+        """Resuelve unidad_negocio_pk canónica y detecta servidor compartido (fail-closed)."""
+        def _norm(val: Any) -> str:
+            return str(val or "").strip().lower()
+
+        srv_key = _norm(server_id)
+        explicit_pk = str(unidad_negocio_pk or "").strip()
+        try:
+            units = UnidadesService.get_all() or []
+        except Exception as exc:
+            logger.warning(f"Orquestador: no fue posible cargar UnidadesService ({exc})")
+            return (explicit_pk or None), False
+
+        server_units = [u for u in units if _norm(u.get("server_id")) == srv_key]
+        is_shared = len(server_units) > 1
+
+        if explicit_pk:
+            if not server_units:
+                return explicit_pk, False
+            for unit in server_units:
+                pk_val = str(unit.get("unidad_negocio_pk") or unit.get("id") or "").strip()
+                if _norm(pk_val) == _norm(explicit_pk):
+                    return pk_val, is_shared
+            if is_shared:
+                logger.warning(
+                    f"Orquestador: unidad_negocio_pk={explicit_pk} no pertenece al servidor compartido {server_id} (fail-closed)"
+                )
+                return None, True
+            return explicit_pk, False
+
+        if len(server_units) == 1:
+            pk_val = str(server_units[0].get("unidad_negocio_pk") or server_units[0].get("id") or "").strip()
+            return (pk_val or None), False
+
+        if not is_shared:
+            return None, False
+
+        candidates = {_norm(sucursal_id), _norm(sucursal_nombre)}
+        candidates.discard("")
+        if not candidates:
+            return None, True
+
+        matched_pks: List[str] = []
+        for unit in server_units:
+            labels = {
+                _norm(unit.get(k))
+                for k in (
+                    "unidad_negocio_pk",
+                    "id",
+                    "codigo",
+                    "nombre",
+                    "unidad_negocio_codigo",
+                    "unidad_negocio_nombre",
+                    "sucursal_origen_id",
+                )
+            }
+            labels.discard("")
+            if candidates & labels:
+                pk_val = str(unit.get("unidad_negocio_pk") or unit.get("id") or "").strip()
+                if pk_val and pk_val not in matched_pks:
+                    matched_pks.append(pk_val)
+
+        if len(matched_pks) == 1:
+            return matched_pks[0], True
+        logger.warning(
+            f"Orquestador: servidor compartido {server_id} sin coincidencia única de unidad "
+            f"(sucursal_id={sucursal_id}, sucursal_nombre={sucursal_nombre}, matches={len(matched_pks)}); fail-closed"
+        )
+        return None, True
+
     async def _obtener_usuario_responsable_sql(
         self,
         server_id: str,
-        almacen_id: str
+        almacen_id: str,
+        unidad_negocio_id: Optional[str] = None,
+        strict_unidad: bool = False,
     ) -> Optional[Dict]:
         """
         Obtiene el usuario responsable desde Config_Asignaciones en SQL.
         """
         try:
+            if strict_unidad and not str(unidad_negocio_id or "").strip():
+                logger.warning(
+                    f"Orquestador: fail-closed en servidor compartido server={server_id} sin unidad_negocio_id"
+                )
+                return None
             # Buscar configuración de asignación
-            config = await obtener_config_asignacion(server_id, almacen_id)
+            config = await obtener_config_asignacion(
+                server_id,
+                almacen_id,
+                unidad_negocio_id=unidad_negocio_id,
+                strict_unidad=strict_unidad,
+            )
             
             if not config:
                 logger.warning(

@@ -26,6 +26,7 @@ from ..access import (
     require_workflow_object_scope,
     filter_records_by_workflow_scope,
     get_authenticated_actor_id,
+    get_allowed_unidad_pks,
 )
 
 from core.security import get_user_empresas_permitidas, get_servers_for_empresas
@@ -52,14 +53,45 @@ def _get_authenticated_workflow_actor(current_user: Dict[str, Any]) -> str:
     return get_authenticated_actor_id(current_user)
 
 
+async def _resolve_procesado_scope_record(procesado_id: str) -> Optional[Dict[str, Any]]:
+    """Resuelve server_id y sucursal_id canónicos del folio procesado para validar alcance (fail-closed)."""
+    pid = str(procesado_id or "").strip()
+    if not pid:
+        return None
+    try:
+        from ..sql_repository import _execute_sql_async
+        rows = await _execute_sql_async(
+            """
+            SELECT TOP 1
+                procesado_id,
+                server_id,
+                sucursal_id,
+                almacen_id,
+                folio_inventario
+            FROM dbo.automatizacion_inventarios_folios_procesados
+            WHERE procesado_id = %s
+            """,
+            (pid,),
+        )
+        if rows:
+            return rows[0]
+    except Exception:
+        return None
+    return None
+
+
 @router.post("", response_model=OperacionResponse, status_code=201)
 async def crear_workflow(
     request: WorkflowCreateRequest,
     current_user: Dict[str, Any] = Depends(require_explicit_permission("WORKFLOW_CREAR")),
 ):
-    """Crea un nuevo workflow para un folio procesado (requiere WORKFLOW_CREAR)."""
+    """Crea un nuevo workflow para un folio procesado (requiere WORKFLOW_CREAR y alcance de unidad)."""
     try:
         actor_id = _get_authenticated_workflow_actor(current_user)
+        allowed_units = get_allowed_unidad_pks(current_user, ("WORKFLOW_CREAR",))
+        if allowed_units is not None:
+            procesado_record = await _resolve_procesado_scope_record(request.procesado_id)
+            await require_workflow_object_scope(current_user, "WORKFLOW_CREAR", procesado_record)
         db = get_db()
         operativo_svc = OperativoService(db)
         resultado = await operativo_svc.iniciar_workflow_completo(

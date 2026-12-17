@@ -366,27 +366,52 @@ class ConfigAsignacionesRepository:
     async def resolver_responsable(
         self,
         server_id: str,
-        almacen_id: str
+        almacen_id: str,
+        unidad_negocio_pk: Optional[str] = None,
+        strict_unidad: bool = False,
     ) -> Optional[Dict]:
         """
-        Resuelve el usuario responsable para una combinación server/almacén.
-        USADO POR EL ORQUESTADOR.
+        Resuelve el usuario responsable para una combinación server/unidad/almacén.
+        En servidor compartido (strict_unidad=True) exige coincidencia exacta de UnidadNegocioID (fail-closed).
         """
-        query = """
+        unidad_clean = str(unidad_negocio_pk or "").strip()
+        if strict_unidad and not unidad_clean:
+            return None
+
+        where_unidad = ""
+        order_unidad = ""
+        params = [server_id]
+        if strict_unidad:
+            where_unidad = " AND UnidadNegocioID = %s"
+            params.append(unidad_clean)
+        elif unidad_clean:
+            where_unidad = " AND (UnidadNegocioID = %s OR UnidadNegocioID IS NULL OR UnidadNegocioID = '')"
+            order_unidad = "CASE WHEN UnidadNegocioID = %s THEN 0 ELSE 1 END,"
+            params.append(unidad_clean)
+
+        params.append(almacen_id)
+        if order_unidad:
+            params.append(unidad_clean)
+        params.append(almacen_id)
+
+        query = f"""
             SELECT TOP 1
+                UsuarioResponsableID as id,
                 UsuarioResponsableID as ID,
                 UsuarioResponsableNombre as nombre,
                 UsuarioResponsableEmail as email,
                 ConfigID as config_id
             FROM Config_Asignaciones
             WHERE ServerID = %s
+              {where_unidad}
               AND (AlmacenID = %s OR AlmacenID = '')
               AND Activa = 1
-            ORDER BY 
+            ORDER BY
+                {order_unidad}
                 CASE WHEN AlmacenID = %s THEN 0 ELSE 1 END,
                 Prioridad DESC
         """
-        rows = await _execute_sql_async(query, (server_id, almacen_id, almacen_id))
+        rows = await _execute_sql_async(query, tuple(params))
         return rows[0] if rows else None
     
     # =========================================================================

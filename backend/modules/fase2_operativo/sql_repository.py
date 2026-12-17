@@ -516,17 +516,31 @@ async def obtener_config_asignacion(
     server_id: str,
     almacen_id: str,
     unidad_negocio_id: Optional[str] = None,
+    strict_unidad: bool = False,
 ) -> Optional[Dict]:
     """
     Obtiene la configuración de asignación para un servidor/unidad/almacén.
-    Busca primero específico, luego general (vacío/NULL/'todos').
+    En servidor compartido (strict_unidad=True) exige coincidencia exacta de UnidadNegocioID (fail-closed).
     """
+    unidad_clean = str(unidad_negocio_id or "").strip()
+    if strict_unidad and not unidad_clean:
+        return None
+
     where_unidad = ""
+    order_unidad = ""
     params_list = [server_id]
-    if unidad_negocio_id:
+    if strict_unidad:
+        where_unidad = " AND UnidadNegocioID = %s"
+        params_list.append(unidad_clean)
+    elif unidad_clean:
         where_unidad = " AND (UnidadNegocioID = %s OR UnidadNegocioID IS NULL OR UnidadNegocioID = '')"
-        params_list.append(str(unidad_negocio_id))
-    params_list.extend([almacen_id, almacen_id])
+        order_unidad = "CASE WHEN UnidadNegocioID = %s THEN 0 ELSE 1 END,"
+        params_list.append(unidad_clean)
+
+    params_list.append(almacen_id)
+    if order_unidad:
+        params_list.append(unidad_clean)
+    params_list.append(almacen_id)
 
     query = f"""
         SELECT TOP 1
@@ -545,6 +559,7 @@ async def obtener_config_asignacion(
           AND (AlmacenID = %s OR AlmacenID = '' OR AlmacenID IS NULL OR LOWER(LTRIM(RTRIM(AlmacenID))) = 'todos')
           AND ISNULL(Activa, 0) = 1
         ORDER BY
+            {order_unidad}
             CASE WHEN AlmacenID = %s THEN 0 ELSE 1 END,
             Prioridad DESC
     """
