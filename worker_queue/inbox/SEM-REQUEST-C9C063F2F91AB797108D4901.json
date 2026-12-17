@@ -1,0 +1,46 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 3,
+        "paths": [
+          "backend/tests/test_p2_rbac_sql_y_tablero_fallback.py",
+          "backend/modules/costos_margenes/routes.py",
+          "backend/modules/costos_margenes/routes_precios.py"
+        ],
+        "search_terms": [
+          "SQL_NO_DISPONIBLE",
+          "fallback",
+          "tablero"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-C9C063F2F91AB797108D4901",
+  "mode": "READ_ONLY",
+  "objective": "Verificar de forma puntual y no redundante la discrepancia en la prueba de fallback SQL del tablero tras fallo de 1/34: localizar el contrato real de SQL_NO_DISPONIBLE en test y rutas existentes; identificar si el cambio requiere propietario y consentimiento. No cambiar código ni repetir suites.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_MARGENES_RBAC",
+    "conflict_domains": [
+      "FIN_MARGENES_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
