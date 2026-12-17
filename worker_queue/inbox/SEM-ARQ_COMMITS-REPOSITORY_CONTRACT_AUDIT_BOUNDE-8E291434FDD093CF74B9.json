@@ -1,0 +1,55 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 24,
+        "paths": [
+          "tools/mirror_sync/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "mandatory_frontend_build",
+          "frontend_build_gate",
+          "frontend_build_required",
+          "frontend_build_mandatory",
+          "require_frontend_build",
+          "mandatory_build_gate",
+          "frontend_compile_gate",
+          "mandatory_frontend_compile",
+          "frontend_build_before_integration",
+          "wk14_frontend_build",
+          "wk14_mandatory",
+          "test_worker_frontend_build",
+          "frontend_preintegration_build"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-ARQ_COMMITS-REPOSITORY_CONTRACT_AUDIT_BOUNDE-8E291434FDD093CF74B9",
+  "mode": "READ_ONLY",
+  "objective": "WK14. Localizar exclusivamente la presencia actual del control de compilación frontend obligatorio antes de integrar tras la contención de R1. Determinar si alguna revisión aportó el control y su prueba con otro nombre para evitar duplicar la entrega en curso de AGY. No compilar, ejecutar tests, integrar, cambiar archivos ni tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "ARQ_COMMITS",
+    "conflict_domains": [
+      "ARQ_COMMITS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
