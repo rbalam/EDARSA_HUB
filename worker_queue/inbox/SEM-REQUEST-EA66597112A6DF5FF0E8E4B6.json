@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "frontend/src/components/comercial/TicketVentaModal.jsx",
+          "frontend/src/components/comercial/KpiDrilldownDialog.jsx",
+          "frontend/src/pages/Comercial.js",
+          "frontend/src/pages/TableroEjecutivo.js",
+          "backend/tests/test_tabeje_comercial_parity_r17.py",
+          "backend/tests/test_comercial_ticket_drilldown_contract.py",
+          "backend/tests/test_comercial_ticket_metadata_contract.py"
+        ],
+        "search_terms": [
+          "TicketVentaModal",
+          "KpiDrilldownDialog",
+          "ticketPk",
+          "IMPRIMIR",
+          "sync_comercial_abiertas_v2",
+          "test_mesa_vendedor_parity_open_and_closed_both_engines"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-EA66597112A6DF5FF0E8E4B6",
+  "mode": "READ_ONLY",
+  "objective": "Verificar en el checkout activo de Desarrollo las rutas compartidas de TicketVentaModal y contratos de protección de ambos sincronizadores antes de añadir IMPRIMIR PDF. Sin acciones de escritura ni acceso a Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "carlosruz@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
