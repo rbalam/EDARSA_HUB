@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/backfill_corporativo/",
+          "backend/modules/costos_margenes/",
+          "backend/modules/catalogo/",
+          "backend/modules/inventarios/",
+          "backend/core/"
+        ],
+        "search_terms": [
+          "Producto_MapeoOrigen",
+          "Comercial_MPRO_MenuPOS_Sync",
+          "_backfill_productos",
+          "sync_recetas",
+          "activo",
+          "suspendido"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-797290EE90AD955AC4C5069F",
+  "mode": "READ_ONLY",
+  "objective": "EJECUTAR UNA SOLA VEZ la capacidad READ_ONLY ya asignada al handoff existente HO-BOSCERTIFICATI-MASTERDATA-EA77C456EE986DB1. Identificar ruta efectiva de sync autorizado SoftRestaurant/MPRO->SQL de productos, mapeo por código externo y unidad, activa/baja, conservación histórica y Scheduler, con evidencias de rutas; distinguir explícitamente lo que requiere perfil SQL producto aún no registrado. Sin crear handoff, sin nuevo sync, sin mutación.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "MASTER_DATA",
+    "conflict_domains": [
+      "MASTER_DATA"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
