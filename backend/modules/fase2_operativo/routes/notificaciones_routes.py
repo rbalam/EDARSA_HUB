@@ -205,10 +205,16 @@ async def verificar_tareas_vencidas(
     }
     
     for tarea in tareas_vencidas:
-        # Calcular días vencida
+        # Calcular días vencida (soporta datetime nativo de pymssql o ISO string)
         try:
-            fecha_limite = datetime.fromisoformat(tarea.get("fecha_limite", "").replace("Z", "+00:00"))
-            dias_vencida = (ahora - fecha_limite).days
+            raw_fl = tarea.get("fecha_limite")
+            if isinstance(raw_fl, datetime):
+                fecha_limite = raw_fl if raw_fl.tzinfo else raw_fl.replace(tzinfo=timezone.utc)
+            else:
+                fecha_limite = datetime.fromisoformat(str(raw_fl or "").replace("Z", "+00:00"))
+                if fecha_limite.tzinfo is None:
+                    fecha_limite = fecha_limite.replace(tzinfo=timezone.utc)
+            dias_vencida = max(1, (ahora - fecha_limite).days)
         except Exception:
             dias_vencida = 1
         

@@ -632,7 +632,7 @@ class NotificationService:
         <div class="task-box">
             <p style="margin: 0 0 10px 0;"><strong>Tipo:</strong> {tipo_tarea}</p>
             <p style="margin: 0 0 10px 0;"><strong>Título:</strong> {titulo}</p>
-            <p style="margin: 0;"><strong>Fecha límite:</strong> {fecha_limite[:10] if fecha_limite else 'No definida'}</p>
+            <p style="margin: 0;"><strong>Fecha límite:</strong> {(fecha_limite.isoformat()[:10] if hasattr(fecha_limite, 'isoformat') else str(fecha_limite)[:10]) if fecha_limite else 'No definida'}</p>
         </div>
         
         <p>Por favor atiende esta tarea de manera urgente para evitar escalamientos adicionales.</p>

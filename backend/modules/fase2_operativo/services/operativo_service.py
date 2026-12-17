@@ -274,9 +274,11 @@ class OperativoService:
         Returns:
             Dict con decisión, workflow actualizado y posible nueva tarea
         """
-        # Guard de idempotencia: evitar doble cierre o reproceso sobre tarea completada
+        # Guard de idempotencia + vínculo workflow_id (anti-IDOR preservando compatibilidad M4)
         tarea_actual = await self.tarea_service.obtener_tarea_por_id(tarea_id)
-        estado_tarea_previo = str((tarea_actual or {}).get("estado_tarea") or "PENDIENTE").upper()
+        if tarea_actual and tarea_actual.get("workflow_id") and str(tarea_actual.get("workflow_id")) != str(workflow_id):
+            raise FlujoInvalidoError("La tarea de auditoría no corresponde al workflow indicado")
+        estado_tarea_previo = str((tarea_actual or {}).get("estado_tarea") or (tarea_actual or {}).get("estado") or "PENDIENTE").upper()
         if estado_tarea_previo in ("COMPLETADA", "CANCELADA"):
             raise FlujoInvalidoError("La tarea de auditoría ya fue completada o cancelada")
 
@@ -406,8 +408,8 @@ class OperativoService:
         # Resolver los workflow uuid del scope para filtrar tareas por unidad
         # (Tareas_Inventario no tiene server_id). Solo se filtra si hay server_ids.
         workflow_uuids = None
-        if server_ids:
-            workflow_uuids = await self.workflow_service.get_uuids_by_servers(server_ids=server_ids, sucursal_ids=sucursal_ids)
+        if server_ids is not None:
+            workflow_uuids = [] if len(server_ids) == 0 else await self.workflow_service.get_uuids_by_servers(server_ids=server_ids, sucursal_ids=sucursal_ids)
         
         # Resumen de tareas (acotado por unidad vía workflow_uuids)
         tareas_por_estado = await self.tarea_service.resumen_por_estado(workflow_ids=workflow_uuids)
@@ -453,8 +455,8 @@ class OperativoService:
         
         # Resolver workflow uuid del scope para acotar tareas por unidad
         workflow_uuids = None
-        if server_ids:
-            workflow_uuids = await self.workflow_service.get_uuids_by_servers(server_ids=server_ids, sucursal_ids=sucursal_ids)
+        if server_ids is not None:
+            workflow_uuids = [] if len(server_ids) == 0 else await self.workflow_service.get_uuids_by_servers(server_ids=server_ids, sucursal_ids=sucursal_ids)
         
         # Tareas vencidas
         tareas_vencidas = await self.tarea_service.obtener_tareas_vencidas(workflow_ids=workflow_uuids)
@@ -463,10 +465,10 @@ class OperativoService:
                 "tipo": "TAREA_VENCIDA",
                 "severidad": "ALTA",
                 "mensaje": f"Tarea {tarea['tipo_tarea']} ha excedido su fecha límite",
-                "tarea_id": tarea["_id"],
-                "workflow_id": tarea["workflow_id"]
+                "tarea_id": tarea.get("id") or tarea.get("_id"),
+                "workflow_id": tarea.get("workflow_id")
             })
-        
+
         # Workflows escalados
         workflows_escalados = await self.workflow_service.listar_escalados(server_ids=server_ids, sucursal_ids=sucursal_ids)
         for wf in workflows_escalados:
@@ -474,7 +476,7 @@ class OperativoService:
                 "tipo": "WORKFLOW_ESCALADO",
                 "severidad": "ALTA",
                 "mensaje": "Workflow requiere atención de supervisión",
-                "workflow_id": wf["_id"]
+                "workflow_id": wf.get("id") or wf.get("_id")
             })
         
         return alertas

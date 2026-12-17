@@ -245,7 +245,8 @@ class SLAService:
         limite_horas = self._obtener_limite_horas(tipo_tarea)
         config = self._get_configuracion()
         umbral_advertencia = config.get("SLA_UMBRAL_ADVERTENCIA_PORCENTAJE", 50)
-        umbral_urgente = config.get("SLA_UMBRAL_URGENTE_PORCENTAJE", 75)
+        umbral_urgente = config.get("SLA_UMBRAL_URGENTE_PORCENTAJE", 80)
+        umbral_escalado = config.get("SLA_UMBRAL_ESCALAMIENTO_PORCENTAJE", 150)
         
         resultado = {
             "estado_sla": EstadoSLA.EN_TIEMPO.value,
@@ -294,8 +295,10 @@ class SLAService:
             resultado["porcentaje_tiempo_consumido"] = round(porcentaje, 1)
             resultado["horas_restantes"] = round(max(0, tiempo_total - tiempo_consumido), 2)
             
-            # Determinar estado SLA
-            if porcentaje >= 100:
+            # Determinar estado SLA (ESCALADA >= umbral_escalado independiente del notificador)
+            if porcentaje >= umbral_escalado:
+                resultado["estado_sla"] = EstadoSLA.ESCALADA.value
+            elif porcentaje >= 100:
                 resultado["estado_sla"] = EstadoSLA.VENCIDA.value
             elif porcentaje >= umbral_urgente:
                 resultado["estado_sla"] = EstadoSLA.URGENTE.value
@@ -361,7 +364,7 @@ class SLAService:
                 estado_actual = tarea.get("estado_sla")
                 if estado_actual != nuevo_estado:
                     await actualizar_tarea_estado_sla(
-                        tarea_id=tarea.get("id"),
+                        tarea_id=tarea.get("id") or tarea.get("ID"),
                         estado_sla=nuevo_estado,
                         vencida=(porcentaje >= umbral_vencido)
                     )
@@ -402,16 +405,19 @@ class SLAService:
         logger.info(f"Actualización SLA completada: {resultados}")
         return resultados
     
-    async def obtener_metricas_globales(self) -> Dict[str, Any]:
-        """
-        Obtiene métricas globales de cumplimiento SLA.
-        MIGRADO A SQL SERVER.
-        """
-        # Tareas completadas (SQL)
-        completadas = await obtener_tareas_completadas()
-        
-        # Tareas activas (SQL)
-        activas = await obtener_tareas_activas()
+    @staticmethod
+    def _filtrar_por_workflows(tareas: List[Dict], workflow_ids: Optional[List[str]]) -> List[Dict]:
+        if workflow_ids is None:
+            return tareas
+        allowed = {str(w) for w in workflow_ids}
+        if not allowed:
+            return []
+        return [t for t in tareas if str(t.get("workflow_id") or t.get("WorkflowID") or "") in allowed]
+
+    async def obtener_metricas_globales(self, workflow_ids: Optional[List[str]] = None) -> Dict[str, Any]:
+        """Obtiene métricas de cumplimiento SLA acotadas opcionalmente por workflow_ids."""
+        completadas = self._filtrar_por_workflows(await obtener_tareas_completadas(), workflow_ids)
+        activas = self._filtrar_por_workflows(await obtener_tareas_activas(), workflow_ids)
         
         # Calcular métricas de completadas
         total_completadas = len(completadas)
@@ -477,13 +483,11 @@ class SLAService:
             "fecha_calculo": datetime.now(timezone.utc).isoformat()
         }
     
-    async def obtener_tareas_proximas_vencer(self, limite: int = 20) -> List[Dict]:
-        """
-        Obtiene tareas próximas a vencer (ADVERTENCIA o URGENTE).
-        MIGRADO A SQL SERVER.
-        """
-        tareas = await obtener_tareas_activas()
-        
+    async def obtener_tareas_proximas_vencer(
+        self, limite: int = 20, workflow_ids: Optional[List[str]] = None
+    ) -> List[Dict]:
+        """Obtiene tareas próximas a vencer acotadas opcionalmente por workflow_ids."""
+        tareas = self._filtrar_por_workflows(await obtener_tareas_activas(), workflow_ids)
         resultado = []
         for tarea in tareas[:limite * 2]:
             if not tarea or not isinstance(tarea, dict):
@@ -492,29 +496,24 @@ class SLAService:
             if calculo["estado_sla"] in [EstadoSLA.ADVERTENCIA.value, EstadoSLA.URGENTE.value]:
                 tarea["sla"] = calculo
                 resultado.append(tarea)
-        
-        # Ordenar por porcentaje (más urgente primero)
         resultado.sort(key=lambda x: x["sla"]["porcentaje_tiempo_consumido"], reverse=True)
-        
         return resultado[:limite]
-    
-    async def obtener_tareas_vencidas(self, limite: int = 50) -> List[Dict]:
-        """
-        Obtiene tareas vencidas.
-        MIGRADO A SQL SERVER.
-        """
-        tareas = await obtener_tareas_activas()
-        
+
+    async def obtener_tareas_vencidas(
+        self, limite: int = 50, workflow_ids: Optional[List[str]] = None
+    ) -> List[Dict]:
+        """Obtiene tareas vencidas/escaladas acotadas opcionalmente por workflow_ids."""
+        tareas = self._filtrar_por_workflows(await obtener_tareas_activas(), workflow_ids)
         resultado = []
         for tarea in tareas:
             if not tarea or not isinstance(tarea, dict):
                 continue
-            if tarea.get("vencida") or tarea.get("estado_sla") == EstadoSLA.VENCIDA.value:
+            vencida_flag = bool(tarea.get("vencida") or tarea.get("Vencida"))
+            if vencida_flag or tarea.get("estado_sla") in (EstadoSLA.VENCIDA.value, EstadoSLA.ESCALADA.value):
                 calculo = self.calcular_estado_sla(tarea)
-                if calculo["estado_sla"] == EstadoSLA.VENCIDA.value:
+                if calculo["estado_sla"] in (EstadoSLA.VENCIDA.value, EstadoSLA.ESCALADA.value):
                     tarea["sla"] = calculo
                     resultado.append(tarea)
-        
         return resultado[:limite]
     
     # =========================================================================
