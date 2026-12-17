@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/modules/",
+          "tools/mirror_sync/"
+        ],
+        "search_terms": [
+          "bos_architecture_program_manifest",
+          "g4_master_completion_order",
+          "g5_three_lane_governance",
+          "bos_vivo",
+          "adn_bos",
+          "g8_permanent_governance"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-A08E946D515F2EAA48ED4015",
+  "mode": "READ_ONLY",
+  "objective": "Localizar exclusivamente referencias de adopción del manifiesto BOS G3-G8 y ADN vivo en módulos de ejecución y registro de capacidades, para HO-COMPRAS-ARQUITECTURA-3EF73782FC7D370A y HO-COMPRAS-ARQUITECTURA-C05C359074DF6D4A. Excluir auditoría de pruebas ya certificada. Sin cambios ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "ARQUITECTURA",
+    "conflict_domains": [
+      "ARQUITECTURA"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
