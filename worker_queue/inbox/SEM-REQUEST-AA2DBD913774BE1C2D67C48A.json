@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 35,
+        "paths": [
+          "backend/modules/",
+          "backend/tests/",
+          "backend/core/",
+          "tools/mirror_sync/"
+        ],
+        "search_terms": [
+          "BOS_CERTIFICATION",
+          "M4",
+          "module_registry",
+          "Sistema_Modulos",
+          "certification_matrix",
+          "33_modules"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-AA2DBD913774BE1C2D67C48A",
+  "mode": "READ_ONLY",
+  "objective": "Reconciliar solo documentalmente los 29 modulos SQL canónicos de dbo.Sistema_Modulos contra el mandato existente de 33 unidades de certificación M4, localizando en rutas de arquitectura y testing el inventario oficial, sin declarar ausencia ni crear cuatro modulos, sin escrituras ni Producción. Entregar matches, archivos, símbolos y cobertura para decidir exacto Gate; no repetir perfil SQL B74547 ya certificado.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_CERTIFICATION",
+    "conflict_domains": [
+      "BOS_CERTIFICATION"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
