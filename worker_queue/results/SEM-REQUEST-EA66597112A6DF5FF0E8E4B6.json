@@ -1,0 +1,240 @@
+{
+  "base_sha": "c57bd360e5918a2efb7fabd04d4086fd8be085c7",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-17T00:43:06Z",
+  "execution_base_sha": "c57bd360e5918a2efb7fabd04d4086fd8be085c7",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-EA66597112A6DF5FF0E8E4B6",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-17T00:49:13Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "1165adea45a13c9919d7e082d4a19eca23fefe4c80780b8135981398e27facfe",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "ticketpk",
+              "ticketventamodal"
+            ],
+            "path": "frontend/src/components/comercial/TicketVentaModal.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "1165adea45a13c9919d7e082d4a19eca23fefe4c80780b8135981398e27facfe",
+            "size_bytes": 11720,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "585b049dab7f2458e66e3d83069b16c1360648acd47b9496b2a7716312d3fba3",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "kpidrilldowndialog",
+              "ticketpk",
+              "ticketventamodal"
+            ],
+            "path": "frontend/src/components/comercial/KpiDrilldownDialog.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "585b049dab7f2458e66e3d83069b16c1360648acd47b9496b2a7716312d3fba3",
+            "size_bytes": 21587,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "37066c18b916eb6819f3970505b437c1a5746da982523080a2116f3c2ec67f74",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "kpidrilldowndialog",
+              "ticketventamodal"
+            ],
+            "path": "frontend/src/pages/Comercial.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "37066c18b916eb6819f3970505b437c1a5746da982523080a2116f3c2ec67f74",
+            "size_bytes": 153697,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "3ec45f258c828d6b5383e5eaa116bacba6d14ba58179ee888a7fa3d7493fc262",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "kpidrilldowndialog"
+            ],
+            "path": "frontend/src/pages/TableroEjecutivo.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "3ec45f258c828d6b5383e5eaa116bacba6d14ba58179ee888a7fa3d7493fc262",
+            "size_bytes": 85880,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "a4fe80a5bb7e89a5856c389c6e1e308c37883a0c4ec704069639a7994374bd4f",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "kpidrilldowndialog",
+              "sync_comercial_abiertas_v2",
+              "ticketventamodal"
+            ],
+            "path": "backend/tests/test_tabeje_comercial_parity_r17.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "a4fe80a5bb7e89a5856c389c6e1e308c37883a0c4ec704069639a7994374bd4f",
+            "size_bytes": 2295,
+            "symbols": [
+              "test_analytics_reuses_certified_comercial_services",
+              "test_day_view_keeps_comercial_interaction_contract",
+              "test_executive_does_not_cross_to_server_rbac_routes",
+              "test_protected_comercial_and_open_sync_contract_remain_present",
+              "test_shared_day_drilldown_does_not_render_synthetic_reconciliation_rows"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "2a26086068da62bb526abe96882ac2c092534b44c345d08cef4a4beb8952ce46",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "sync_comercial_abiertas_v2",
+              "test_mesa_vendedor_parity_open_and_closed_both_engines",
+              "ticketventamodal"
+            ],
+            "path": "backend/tests/test_comercial_ticket_drilldown_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "2a26086068da62bb526abe96882ac2c092534b44c345d08cef4a4beb8952ce46",
+            "size_bytes": 4770,
+            "symbols": [
+              "test_mesa_vendedor_parity_open_and_closed_both_engines",
+              "test_open_detail_reuses_existing_daily_sync",
+              "test_ticket_route_and_ui_contract",
+              "test_ticket_service_is_no_live_and_migration_is_additive"
+            ],
+            "tables_referenced": [
+              "Comercial_Ventas_Dia_Abiertas_v2"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "get_sql_connection"
+            ],
+            "file_sha256": "a2df65ab6d18ae49cec55082b8fad252421131a8a4e0a951ef9fe155fddcd0be",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "datetime",
+              "json",
+              "modules.comercial.ticket_service",
+              "modules.comercial_analytics.repository_tickets",
+              "modules.comercial_analytics.ticket_identity",
+              "modules.comercial_v2.ticket_contract",
+              "modules.comercial_v2.ticket_snapshot",
+              "pathlib",
+              "pytest",
+              "scripts",
+              "unittest.mock"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "kpidrilldowndialog",
+              "ticketventamodal"
+            ],
+            "path": "backend/tests/test_comercial_ticket_metadata_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a2df65ab6d18ae49cec55082b8fad252421131a8a4e0a951ef9fe155fddcd0be",
+            "size_bytes": 7177,
+            "symbols": [
+              "test_analytics_query_path_returns_same_metadata",
+              "test_both_dashboards_import_exact_same_sales_dialog",
+              "test_discount_catalog_wins_without_erasing_original",
+              "test_header_refuses_to_mix_clients",
+              "test_materialization_and_insert_are_atomic",
+              "test_mpro_legacy_zero_net_is_recovered_only_without_discount",
+              "test_snapshot_preserves_distinct_partidas_and_unicode",
+              "test_snapshot_without_explicit_net_uses_gross_less_discount",
+              "test_source_projection_aliases_do_not_cross_engines"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "c57bd360e5918a2efb7fabd04d4086fd8be085c7",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 7,
+          "scanned_files": 7,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-17T00:43:06Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
