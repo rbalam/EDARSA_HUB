@@ -1,0 +1,65 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "register_sql_readonly_profile(\n    SqlReadonlyProfile(\n        profile_code=\"WORKER_OPERATIONS_STATE_SUMMARY\",",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "register_sql_readonly_profile(\n    SqlReadonlyProfile(\n        profile_code=\"WORKER_INCIDENT_RECONCILIATION_V1\",\n        description=\"Huellas de incidentes para cruce con mantenimiento. Rechazar muestras incompletas o ambiguas.\",\n        bounded_contexts=(\"WORKER_CONSOLE\",),\n        queries=(\n            {\n                \"name\": \"worker_incident_fingerprints\",\n                # Match the maintenance UTF-8 digest only for ASCII job tokens.\n                # NULL marks an absent or unrepresentable key, never a match.\n                \"sql\": (\n                    \"SELECT TOP (200) COUNT_BIG(*) OVER () AS scoped_total, IncidentState, \"\n                    \"CASE WHEN LEN(CONCAT(IncidentID, N'#')) BETWEEN 2 AND 129 AND IncidentID COLLATE Latin1_General_100_BIN2 \"\n                    \"NOT LIKE N'%[^A-Za-z0-9._-]%' THEN LOWER(LEFT(CONVERT(char(64), \"\n                    \"HASHBYTES('SHA2_256', CONVERT(varchar(128), IncidentID)), 2), 20)) END \"\n                    \"AS incident_fingerprint, \"\n                    \"CASE WHEN LEN(CONCAT(SourceJobID, N'#')) BETWEEN 2 AND 129 AND SourceJobID COLLATE Latin1_General_100_BIN2 \"\n                    \"NOT LIKE N'%[^A-Za-z0-9._-]%' THEN LOWER(LEFT(CONVERT(char(64), \"\n                    \"HASHBYTES('SHA2_256', CONVERT(varchar(128), SourceJobID)), 2), 20)) END \"\n                    \"AS source_job_fingerprint, \"\n                    \"CASE WHEN LEN(CONCAT(RepairJobID, N'#')) BETWEEN 2 AND 129 AND RepairJobID COLLATE Latin1_General_100_BIN2 \"\n                    \"NOT LIKE N'%[^A-Za-z0-9._-]%' THEN LOWER(LEFT(CONVERT(char(64), \"\n                    \"HASHBYTES('SHA2_256', CONVERT(varchar(128), RepairJobID)), 2), 20)) END \"\n                    \"AS repair_job_fingerprint \"\n                    \"FROM dbo.Sys_Worker_Incidents \"\n                    \"WHERE ProjectID IN (N'EDARSAHUB',N'EDARSAHUB-BOS') \"\n                    \"ORDER BY IncidentID\"\n                ),\n            },\n        ),\n    )\n)\nregister_sql_readonly_profile(\n    SqlReadonlyProfile(\n        profile_code=\"WORKER_OPERATIONS_STATE_SUMMARY\",",
+      "source_sha256": "3d2106396df049660bc19612db816c46579a9dd5336fbf6c0516591bb3f4cd6f",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_pillars_c_and_d_extensible_capabilities_and_reusable_sql_readonly_profiles():",
+      "path": "backend/tests/test_worker_master_plan_ai_certification.py",
+      "replacement": "def test_incident_reconciliation_is_sealed_scoped_and_pseudonymous():\n    cap = sem_caps.resolve_capability(\"SQL_READONLY_PROFILE_AUDIT\")\n    req = {\"bounded_context\": \"WORKER_CONSOLE\", \"mode\": \"READ_ONLY_SQL\",\n           \"capability\": \"SQL_READONLY_PROFILE_AUDIT\",\n           \"constraints\": {\"profile_code\": \"WORKER_INCIDENT_RECONCILIATION_V1\"}}\n    spec = cap.builder(req)\n    assert spec[\"actions\"] == []\n    check, = spec[\"checks\"]\n    assert check[\"source\"] == \"EDARSAHUB\"\n    query, = check[\"queries\"]\n    sql = query[\"sql\"]\n    assert sql.startswith(\"SELECT TOP (200) COUNT_BIG(*) OVER () AS scoped_total\")\n    assert sql.count(\"HASHBYTES('SHA2_256'\") == 3\n    assert sql.count(\"COLLATE Latin1_General_100_BIN2\") == 3\n    assert \"WHERE ProjectID IN (N'EDARSAHUB',N'EDARSAHUB-BOS')\" in sql\n    for label in (\"incident\", \"source_job\", \"repair_job\"):\n        assert \"END AS \" + label + \"_fingerprint\" in sql\n    with pytest.raises(sem_caps.SemanticCapabilityError, match=\"DOMAIN_FORBIDDEN\"):\n        cap.builder(dict(req, bounded_context=\"MARKETING\"))\n    with pytest.raises(sem_caps.SemanticCapabilityError, match=\"CONSTRAINTS_UNSUPPORTED\"):\n        cap.builder(dict(req, constraints=dict(req[\"constraints\"], sql=\"SELECT 1\")))\n\n\ndef test_pillars_c_and_d_extensible_capabilities_and_reusable_sql_readonly_profiles():",
+      "source_sha256": "e2e9141ac4c672c076e06eef3680f18337d68fda9831408b3a15008ee31011cf",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-KL-INCIDENT-PAIR-17-12-C611B6BC5309-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_worker_master_plan_ai_certification.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_master_plan_ai_certification.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-C1326271A5071F3ACAFD1703",
+  "mode": "MUTATION",
+  "objective": "Preparar en Desarrollo perfil sellado WORKER_INCIDENT_RECONCILIATION_V1 de WORKER_CONSOLE para cotejar 17 incidentes SQL con 12 de mantenimiento por huella y detectar ausencias y divergencias. Solo HRLectura, sin exponer IDs, sin cambios SQL ni Producción. Exigir total completo y claves no ambiguas para conciliar.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_INGRESS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_INGRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
