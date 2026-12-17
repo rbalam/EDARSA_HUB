@@ -1,0 +1,40 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "source_result": {
+          "branch": "worker/results",
+          "job_id": "WK14-P0-USUARIOS-JSX-FIX-R2-20261216",
+          "path": "worker_queue/results/WK14-P0-USUARIOS-JSX-FIX-R2-20261216.json"
+        }
+      },
+      "type": "worker_result_semantic_extract"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-SEC_RBAC-WORKER_RESULT_SEMANTIC_EXTRACT-4A7EF61355A378EE2C09",
+  "mode": "READ_ONLY",
+  "objective": "Recuperación tras la convergencia real de Preview y actualización efectiva de MCP al árbol 757624655f71. El intento bloqueado SEM-SEC_RBAC-WORKER_RESULT_SEMANTIC_EXTRACT-3C12A43F2E62F54D6362 indicó RESULT_READ_FAILED con árboles distintos. Verificar si el lector ya puede obtener la ruta y procedencia del resultado original WK14-P0-USUARIOS-JSX-FIX-R2-20261216 y sus datos de compilación. Solo lectura del resultado, sin modificar certificaciones, sin repetir la integración, sin cambios de código, Git, permisos ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
