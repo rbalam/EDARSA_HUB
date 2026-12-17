@@ -4299,6 +4299,7 @@ register_pytest_certification_suite(
             "backend/tests/test_servidores_ejecutar_permission_discrepancy.py",
             "backend/tests/test_api_connections_alta_universal_p0.py",
             "backend/tests/test_api_connections_security_sql_first_p0.py",
+            "backend/tests/test_integrations_center_gate5b.py",
         ),
         isolation="HERMETIC_READONLY",
     )
