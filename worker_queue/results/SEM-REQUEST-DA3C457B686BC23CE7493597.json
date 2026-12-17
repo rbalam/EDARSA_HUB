@@ -1,0 +1,479 @@
+{
+  "base_sha": "de6f89fdd166fff72d034b81d3a61b057342cacb",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-17T06:19:10Z",
+  "execution_base_sha": "de6f89fdd166fff72d034b81d3a61b057342cacb",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-DA3C457B686BC23CE7493597",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-17T06:20:00Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "67012a056bcfb004ecefbbb771a91d097969cf514860462eb11b03a924590242",
+            "helpers": [],
+            "imports": [
+              "datetime",
+              "decimal",
+              "modules.costos_margenes",
+              "pathlib",
+              "unittest.mock"
+            ],
+            "integrations": [
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "sync-recetas"
+            ],
+            "path": "backend/tests/test_costos_margenes_p0_stale_sync_macrolote_b.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "67012a056bcfb004ecefbbb771a91d097969cf514860462eb11b03a924590242",
+            "size_bytes": 9138,
+            "symbols": [
+              "fake_exec",
+              "fake_exec_params",
+              "test_get_receta_producto_corrige_cantidad_y_filtra_activo",
+              "test_get_sync_status_marca_stale_cuando_recetas_vencidas",
+              "test_parse_iso_y_freshness_no_oculta_datos_vencidos",
+              "test_reglas_negocio_brotes_40gr_y_a100276_no_modificado",
+              "test_routes_y_frontend_mantienen_contrato_frescura_y_rbac",
+              "test_valuacion_decimal_a030002_conserva_snapshot_y_usa_insumo_vigente"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "3ccfcdab5842e21602f28e559d624639c258a8838e25ec250ac183bf2d5b62e5",
+            "helpers": [],
+            "imports": [
+              "core.scheduler.config",
+              "pathlib",
+              "pytest",
+              "tools"
+            ],
+            "integrations": [
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "sync_recetas"
+            ],
+            "path": "backend/tests/test_scheduler_sync_recetas_p0_macrolote_c1.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler",
+              "scheduler_manager"
+            ],
+            "sha256": "3ccfcdab5842e21602f28e559d624639c258a8838e25ec250ac183bf2d5b62e5",
+            "size_bytes": 2483,
+            "symbols": [
+              "test_github_owner_bloquea_produccion_y_usa_lock_canonico",
+              "test_scheduler_config_jobs_independientes_configurables",
+              "test_scheduler_manager_reutiliza_lock_heartbeat_y_job_logger",
+              "test_workflow_github_actions_tiene_concurrencia_y_no_solapa"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "fdd433a0a998d0811b0b36e21b429bebcc7f0406aac0b1f625292974f97dd4d6",
+            "helpers": [],
+            "imports": [
+              "modules.sync_recetas",
+              "unittest.mock"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "sync_recetas"
+            ],
+            "path": "backend/tests/test_sync_recetas_empty_snapshot_orchestration.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "fdd433a0a998d0811b0b36e21b429bebcc7f0406aac0b1f625292974f97dd4d6",
+            "size_bytes": 5351,
+            "symbols": [
+              "_config",
+              "_result",
+              "test_dry_run_empty_snapshot_does_not_write",
+              "test_mpro_failed_extraction_never_reconciles",
+              "test_mpro_valid_empty_snapshot_calls_reconciliation",
+              "test_soft_failed_extraction_never_reconciles",
+              "test_soft_valid_empty_snapshot_calls_reconciliation"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "fb52c060a66b3e02cbcb7f701d97ca2015b885f5b5b59daf52e1d32cf97f19dd",
+            "helpers": [],
+            "imports": [
+              "datetime",
+              "modules.sync_monitor",
+              "modules.sync_recetas",
+              "modules.sync_recetas.models",
+              "pytest",
+              "unittest.mock"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "sync_recetas"
+            ],
+            "path": "backend/tests/test_sync_recetas_p0_stale_sync_macrolote_a.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "fb52c060a66b3e02cbcb7f701d97ca2015b885f5b5b59daf52e1d32cf97f19dd",
+            "size_bytes": 6867,
+            "symbols": [
+              "test_llave_identidad_namespace_separa_colision_a700023_sin_reasignar_codigo",
+              "test_pos_queries_sr_y_mpro_son_fail_closed_en_timeout_o_error",
+              "test_registrar_ejecucion_escribe_global_y_por_servidor_idempotente",
+              "test_sync_monitor_recetas_insumos_freshness_configurable",
+              "test_sync_type_canonico_por_entidad_independiente"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "d7624337d89e31d4c8f4f4a7441846160ab36940cfb7aa48d3c9443c9e15efd2",
+            "helpers": [],
+            "imports": [
+              "modules.sync_recetas",
+              "types",
+              "unittest.mock"
+            ],
+            "integrations": [
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "sync_recetas"
+            ],
+            "path": "backend/tests/test_sync_recetas_result_status.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "d7624337d89e31d4c8f4f4a7441846160ab36940cfb7aa48d3c9443c9e15efd2",
+            "size_bytes": 3932,
+            "symbols": [
+              "_base_server_result",
+              "_config",
+              "_server",
+              "fake_sync",
+              "test_all_servers_clean_is_success",
+              "test_exception_server_makes_run_unsuccessful",
+              "test_internal_server_error_makes_run_unsuccessful"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "360c1e0eeaaeeed05a02a5a02d3fb00d5fe283da8921d86410875b38aeeafae5",
+            "helpers": [],
+            "imports": [
+              "modules.sync_recetas",
+              "pytest",
+              "unittest.mock"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "sync_recetas"
+            ],
+            "path": "backend/tests/test_sync_recetas_strict_query.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "360c1e0eeaaeeed05a02a5a02d3fb00d5fe283da8921d86410875b38aeeafae5",
+            "size_bytes": 2713,
+            "symbols": [
+              "_connection_with_rows",
+              "test_strict_query_empty_is_valid_empty_result",
+              "test_strict_query_preserves_dict_rows",
+              "test_strict_query_propagates_connection_error",
+              "test_strict_query_propagates_query_error"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "b053d083492eddb31ea84837a4b5f27a2e1aae290e126c3627f1b36f70e64c34",
+            "helpers": [],
+            "imports": [
+              "decimal",
+              "modules.sync_recetas",
+              "pytest",
+              "unittest.mock"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "sync_recetas"
+            ],
+            "path": "backend/tests/test_sync_recetas_transactional_reconciliation.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "b053d083492eddb31ea84837a4b5f27a2e1aae290e126c3627f1b36f70e64c34",
+            "size_bytes": 5647,
+            "symbols": [
+              "_connection",
+              "_receta",
+              "test_empty_valid_snapshot_reconciles_server_to_zero_recipes",
+              "test_reactivated_line_is_marked_active_in_merge",
+              "test_recalculation_covers_all_products_of_server",
+              "test_transaction_commits_after_upsert_reconcile_and_recalculate",
+              "test_transaction_rolls_back_if_any_merge_fails"
+            ],
+            "tables_referenced": [
+              "Sync_Productos",
+              "Sync_Productos_Recetas"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.core.consumo_receta_service.py",
+            "connections": [],
+            "file_sha256": "452f7e20fe39550ade9ed26a0080b00f9a1d9ec7296bd7e533249b132c59407e",
+            "helpers": [],
+            "imports": [
+              "core.recetas_service",
+              "logging",
+              "typing"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "sync_recetas"
+            ],
+            "path": "backend/core/consumo_receta_service.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "452f7e20fe39550ade9ed26a0080b00f9a1d9ec7296bd7e533249b132c59407e",
+            "size_bytes": 5672,
+            "symbols": [
+              "ConsumoRecetaService",
+              "_key",
+              "calcular_consumo",
+              "calcular_consumo_agregado"
+            ],
+            "tables_referenced": [
+              "Sync_Productos_Recetas"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.core.scheduler",
+            "connections": [],
+            "file_sha256": "43572652155f2d1e51833ce74c871b979f472f5af458fdffcef808ef6787fb35",
+            "helpers": [],
+            "imports": [
+              "os",
+              "pydantic",
+              "typing"
+            ],
+            "integrations": [
+              "mpro",
+              "netpay",
+              "sap",
+              "softrestaurant",
+              "twilio",
+              "vtiger"
+            ],
+            "matched_terms": [
+              "sync_recetas"
+            ],
+            "path": "backend/core/scheduler/config.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "43572652155f2d1e51833ce74c871b979f472f5af458fdffcef808ef6787fb35",
+            "size_bytes": 25800,
+            "symbols": [
+              "Config",
+              "JobConfig",
+              "SchedulerConfig",
+              "from_env",
+              "get_scheduler_config",
+              "reload_scheduler_config"
+            ],
+            "tables_referenced": [
+              "Finanzas_CxP_Sync"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.core.scheduler",
+            "connections": [],
+            "file_sha256": "2c8467e05bb6f3a352baf9051fcd05290eac14ab76aad184bd1d40125d016618",
+            "helpers": [],
+            "imports": [
+              "apscheduler.events",
+              "apscheduler.schedulers.asyncio",
+              "apscheduler.triggers.cron",
+              "apscheduler.triggers.interval",
+              "asyncio",
+              "config",
+              "core.mongo_stub",
+              "core.server_registry",
+              "datetime",
+              "job_logger",
+              "jobs.alertas_excepciones_job",
+              "jobs.auditorias_job",
+              "jobs.bos_direction_status_job",
+              "jobs.catalogo_ampliado_alertas_job",
+              "jobs.cava_socios_monthly_job",
+              "jobs.crm_sync_job",
+              "jobs.cxp_sync_job",
+              "jobs.inteligencia_comercial_sync_job",
+              "jobs.inventarios_detector_job",
+              "jobs.netpay_sync_job",
+              "jobs.notifications_job",
+              "jobs.pedidos_detector_job",
+              "jobs.resumen_diario_excepciones_job",
+              "jobs.sla_job",
+              "jobs.sync_comercial_abiertas_v2_job",
+              "jobs.sync_comercial_v2_job",
+              "jobs.sync_compras_job",
+              "jobs.sync_ingresos_job",
+              "jobs.sync_nightly_comercial_job",
+              "jobs.sync_propinas_tpv_job",
+              "jobs.sync_short_comercial_job",
+              "jobs.vtiger_sync_job",
+              "locks",
+              "logging",
+              "modules.economia.service",
+              "modules.sync_recetas.sync_recetas",
+              "os",
+              "persistent_state_repository",
+              "typing"
+            ],
+            "integrations": [
+              "mpro",
+              "netpay",
+              "sap",
+              "softrestaurant",
+              "twilio",
+              "vtiger"
+            ],
+            "matched_terms": [
+              "sync_recetas"
+            ],
+            "path": "backend/core/scheduler/scheduler_manager.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "APScheduler",
+              "AsyncIOScheduler",
+              "scheduler",
+              "scheduler_manager"
+            ],
+            "sha256": "2c8467e05bb6f3a352baf9051fcd05290eac14ab76aad184bd1d40125d016618",
+            "size_bytes": 100224,
+            "symbols": [
+              "SchedulerManager",
+              "__init__",
+              "__new__",
+              "_create_scheduler",
+              "_normalize_comercial_sync_status",
+              "_on_job_error",
+              "_on_job_executed",
+              "_on_job_missed",
+              "_run_alertas_excepciones_notifier_job",
+              "_run_auditorias_job",
+              "_run_bos_direction_status_job",
+              "_run_catalogo_ampliado_alertas_job",
+              "_run_cava_socios_monthly_job",
+              "_run_crm_actividades_vencidas_job",
+              "_run_crm_sla_check_job",
+              "_run_crm_sync_job",
+              "_run_economia_sync_job",
+              "_run_inteligencia_comercial_sync_job",
+              "_run_inventarios_detector_job",
+              "_run_netpay_sync_diario_job",
+              "_run_notifications_job",
+              "_run_pedidos_detector_job",
+              "_run_resumen_diario_excepciones_job",
+              "_run_sla_job",
+              "_run_sync_comercial_abiertas_v2_job",
+              "_run_sync_comercial_v2_job",
+              "_run_sync_compras_job",
+              "_run_sync_cxp_facturas_job",
+              "_run_sync_ingresos_incremental_job",
+              "_run_sync_nightly_comercial_job",
+              "_run_sync_propinas_tpv_incremental_job",
+              "_run_sync_recetas_elaborados_job",
+              "_run_sync_recetas_entidad_job",
+              "_run_sync_recetas_estructura_job",
+              "_run_sync_recetas_insumos_costos_job",
+              "_run_sync_recetas_productos_precios_job",
+              "_run_sync_short_comercial_job",
+              "_run_vtiger_sync_job",
+              "get_job_info",
+              "get_scheduler_manager",
+              "get_status",
+              "pause_job",
+              "register_jobs",
+              "reset_scheduler_manager",
+              "resume_job",
+              "retry_inventario_error_by_id",
+              "run_job_now",
+              "start",
+              "start_scheduler",
+              "stop",
+              "stop_scheduler"
+            ],
+            "tables_referenced": [
+              "Finanzas_CxP_Sync"
+            ]
+          }
+        ],
+        "head_sha": "de6f89fdd166fff72d034b81d3a61b057342cacb",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 10,
+          "scanned_files": 1468,
+          "skipped_sensitive": 197
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-17T06:19:09Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
