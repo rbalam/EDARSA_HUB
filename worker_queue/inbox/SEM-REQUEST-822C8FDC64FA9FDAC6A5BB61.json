@@ -1,0 +1,40 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "source_result": {
+          "branch": "worker/results",
+          "job_id": "SEM-REQUEST-472FD9C5C73921EA213BB573",
+          "path": "worker_queue/results/SEM-REQUEST-472FD9C5C73921EA213BB573.json"
+        }
+      },
+      "type": "worker_result_semantic_extract"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-822C8FDC64FA9FDAC6A5BB61",
+  "mode": "READ_ONLY",
+  "objective": "Resolver evidencia mínima y segura para QR CAVA_SOCIOS desde resultado ya certificado SEM-REQUEST-472FD9C5C73921EA213BB573, evitando repetir auditoría SQL que devolvió evidencia sobredimensionada. Extraer solo resultado semántico, brecha de FK/etiqueta si existe y criterio de aislamiento; no modificar código, COA ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CAVA_SOCIOS",
+    "conflict_domains": [
+      "CAVA_SOCIOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
