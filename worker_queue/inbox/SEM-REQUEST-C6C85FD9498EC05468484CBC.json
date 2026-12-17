@@ -1,0 +1,69 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "frontend/src/pages/Servidores.js",
+          "frontend/src/pages/servidoresUtils.js",
+          "frontend/src/pages/Servidores.test.jsx",
+          "backend/modules/integrations_center/service.py",
+          "backend/modules/integrations_center/routes.py",
+          "backend/tests/test_integrations_center_gate5b.py",
+          "backend/modules/api_connections/repository.py",
+          "backend/modules/integrations_runtime/toast_robot/channels.py",
+          "backend/tests/test_toast_universal_robot.py"
+        ],
+        "search_terms": [
+          "sftp",
+          "ftps",
+          "smtp",
+          "imap",
+          "webhook",
+          "graphql",
+          "soap",
+          "rest",
+          "odbc",
+          "postgresql",
+          "mysql",
+          "sql_server",
+          "sqlserver",
+          "api_local",
+          "connection_type",
+          "tipo_conexion",
+          "provider_type",
+          "supported_types",
+          "connection_types",
+          "connector_type"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-C6C85FD9498EC05468484CBC",
+  "mode": "READ_ONLY",
+  "objective": "M11 Servidores Universales. Contrastar por primera vez la presencia de familias de conectividad y del catálogo de tipos en formulario, utilidades, proyección y pruebas. Identificar candidatos de ampliación fuera de SQL/API sin inferir soporte por literal. Excluir diagnósticos M9/M10, sin LIVE ni escrituras.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
