@@ -1,0 +1,40 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "source_result": {
+          "branch": "worker/results",
+          "job_id": "SEM-REQUEST-1AB36AD5CD0C509B871AA207",
+          "path": "worker_queue/results/SEM-REQUEST-1AB36AD5CD0C509B871AA207.json"
+        }
+      },
+      "type": "worker_result_semantic_extract"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-4E79A4518EB25FE409C7507B",
+  "mode": "READ_ONLY",
+  "objective": "Recuperar evidencia terminal faltante para certificar M8 Jarvis contextual ya INTEGRATED en commit d6dbddebc918c979ee7cdfc651f42168ffed4a1e: extraer pruebas, audit attestation, git sync y huecos; no repetir ejecucion ni cambiar archivos",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "IA_ASSISTANT",
+    "conflict_domains": [
+      "IA_ASSISTANT"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
