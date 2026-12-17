@@ -1,0 +1,68 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 45,
+        "paths": [
+          "backend/modules/api_connections/",
+          "backend/modules/integrations_center/routes.py",
+          "backend/tests/test_api_connections_alta_universal_p0.py",
+          "backend/tests/test_api_connections_security_sql_first_p0.py",
+          "backend/tests/test_servidores_ejecutar_permission_discrepancy.py",
+          "frontend/src/pages/Servidores.js",
+          "frontend/src/pages/servidoresUtils.js",
+          "frontend/src/pages/Servidores.test.jsx"
+        ],
+        "search_terms": [
+          "servidores_crear",
+          "servidores_agregar",
+          "servidores_editar",
+          "servidores_ejecutar",
+          "servidores_ver",
+          "rbac_admin",
+          "api_connections_crear",
+          "create_api_connection",
+          "createapiconnection",
+          "require_permission",
+          "403",
+          "protegida",
+          "protected",
+          "superadmin",
+          "empresa_id",
+          "forbidden",
+          "https_required",
+          "api_local",
+          "permiso",
+          "validate_api_connection_access"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-8C48AA1460B399010CCFFF4B",
+  "mode": "READ_ONLY",
+  "objective": "Incidente de alta Nueva Conexión API denegada a Superadministrador. Distinguir autorización del POST de prueba y edición, protección de conexión, alcance de empresa y validación de dirección. Revisar contrato y pruebas del alta, sin red externa, credenciales ni mutaciones.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
