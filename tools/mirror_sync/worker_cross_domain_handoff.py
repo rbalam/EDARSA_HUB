@@ -5790,7 +5790,9 @@ def _margenes_catalog_diagnostic(item, state_root):
                 or data.get("blockers") or data.get("status") != "READ_ONLY_COMPLETE"
                 or _extract_result_bounded_context(data, jid, state_root) != item["target_domain"]):
             return "INVALID_RESULT"
-        check, = data["repository_contract_evidence"]["checks"]
+        check = _margenes_audit_check(data)
+        if check is None:
+            return "INCOMPLETE_AUDIT"
         counts = check["summary"]
         if (check["status"] != "PASS" or check["mode"] != "READ_ONLY_REPOSITORY"
                 or check["truncated"] is not False or counts["skipped_sensitive"] != 0
@@ -5800,11 +5802,45 @@ def _margenes_catalog_diagnostic(item, state_root):
             from tools.mirror_sync.worker_runtime_fingerprint import load_semantic_capability_catalog_module
         except ModuleNotFoundError:
             from worker_runtime_fingerprint import load_semantic_capability_catalog_module
-        catalog = load_semantic_capability_catalog_module().capability_catalog()
+        try:
+            catalog = load_semantic_capability_catalog_module().capability_catalog()
+        except Exception:
+            return "CATALOG_UNAVAILABLE"
         return _compare_margenes_catalog(catalog, check["evidence"], Path(__file__).resolve().parents[2])
     except Exception:
         # An unavailable diagnostic must not interrupt other domains or disclose paths.
         return "UNVERIFIED"
+
+
+def _margenes_audit_check(data):
+    """Normalize a single bound audit from the terminal result, never from a caller."""
+    try:
+        from tools.mirror_sync.worker_result_detail_read import _extract_repository_contract_evidence
+    except ModuleNotFoundError:
+        from worker_result_detail_read import _extract_repository_contract_evidence
+    checks = data.get("checks", [])
+    if not isinstance(checks, list):
+        return None
+    if checks:
+        if len(checks) != 1 or not isinstance(checks[0], dict):
+            return None
+        raw = checks[0]
+        if raw.get("type") != "repository_contract_audit" or raw.get("status") != "PASS":
+            return None
+        if raw.get("truncated") or raw.get("repository_evidence") is not None and raw.get("repository_contract_evidence") is not None:
+            return None
+    clean, seen, _, truncated = _extract_repository_contract_evidence(data, checks)
+    if not seen or truncated or not clean or len(clean["checks"]) != 1:
+        return None
+    if checks and any(data.get(k) is not None for k in ("repository_contract_evidence", "repository_evidence")):
+        public, _, _, cut = _extract_repository_contract_evidence(data, [])
+        if cut or public != clean:
+            return None
+    check = clean["checks"][0]
+    rows = check.get("evidence") or []
+    if len(rows) != 9 or any(not row.get("file_sha256") for row in rows):
+        return None
+    return check
 
 
 def _compare_margenes_catalog(catalog, evidence, root):

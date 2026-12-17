@@ -1370,6 +1370,24 @@ def test_margenes_go_context_diagnostic_scope(tmp_path, monkeypatch):
     assert records == before
 
 
+def test_margenes_terminal_audit_projection():
+    project = handoff_mod._margenes_audit_check
+    rows = [dict(path=f"backend/tests/test_gate_{i}.py", file_sha256="a" * 64) for i in range(9)]
+    audit = dict(status="PASS", mode="READ_ONLY_REPOSITORY", truncated=False, evidence=rows,
+                 summary=dict(scanned_files=9, matched_files=9, skipped_sensitive=0))
+    raw = dict(type="repository_contract_audit", status="PASS", repository_evidence=audit)
+    public = dict(repository_contract_evidence={"checks": [audit]})
+    result = project(dict(checks=[raw]))
+    assert result is not None and result == project(public)
+    assert result["evidence"][0]["file_sha256"] == "a" * 64
+    assert project(dict(checks=[raw, raw])) is None
+    assert project(dict(checks=[dict(raw, status="FAIL")])) is None
+    assert project(dict(checks=[dict(raw, type="pytest")])) is None
+    assert project(dict(checks=[dict(raw, repository_evidence=dict(audit, truncated=True))])) is None
+    assert project(dict(checks=[raw], repository_contract_evidence={"checks": []})) is None
+    assert project(dict(semantic_assessment=public)) is None
+
+
 def test_margenes_shadow_catalog_hashes(tmp_path):
     paths = [f"backend/tests/test_suite_{i}.py" for i in range(8)]
     (tmp_path / "backend/tests").mkdir(parents=True)
