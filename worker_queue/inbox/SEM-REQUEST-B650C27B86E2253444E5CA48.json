@@ -1,0 +1,69 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/modules/comercial/routes_alertas_margen.py",
+          "backend/modules/costos_margenes/reglas_margen_repository.py",
+          "backend/modules/costos_margenes/reglas_margen_service.py",
+          "backend/modules/costos_margenes/repository_precios.py",
+          "backend/modules/costos_margenes/routes.py",
+          "backend/modules/costos_margenes/routes_precios.py",
+          "backend/modules/costos_margenes/schemas_precios.py",
+          "backend/modules/costos_margenes/repository.py",
+          "frontend/src/pages/comercial/CostosMargenes.jsx",
+          "backend/core/scheduler/config.py",
+          "backend/core/scheduler/scheduler_manager.py",
+          "backend/modules/costos_margenes/__init__.py",
+          "backend/modules/costos_margenes/alertas_rentabilidad_service.py",
+          "backend/modules/costos_margenes/routes_alertas_rentabilidad.py"
+        ],
+        "search_terms": [
+          "impacto-economico",
+          "alertas-rentabilidad",
+          "alertas_rentabilidad",
+          "impacto_economico",
+          "exportar",
+          "export",
+          "sync-status",
+          "solo_con_receta",
+          "familia_exacta",
+          "include_router",
+          "COSTOS_MARGENES_EXPORTAR",
+          "sync_recetas",
+          "margen",
+          "insumos",
+          "AbortController"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-B650C27B86E2253444E5CA48",
+  "mode": "READ_ONLY",
+  "objective": "Validar en 284f540b la conexión entre frontend, router y permisos de exportación e impacto económico de Costos y Márgenes, más registro del Scheduler y sincronización. Contrastar versiones de los cuatro Gates integrados sin repetir pytest ni simular Preview. Solo lectura.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_MARGENES",
+    "conflict_domains": [
+      "FIN_MARGENES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
