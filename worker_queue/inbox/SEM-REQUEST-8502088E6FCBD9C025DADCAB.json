@@ -1,0 +1,39 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_bos_executive_e3a.py",
+        "backend/tests/test_bos_executive_e3b.py",
+        "backend/tests/test_bos_executive_e3c.py",
+        "backend/tests/test_bos_executive_e3d.py"
+      ],
+      "type": "pytest"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-8502088E6FCBD9C025DADCAB",
+  "mode": "READ_ONLY",
+  "objective": "G6 BLK04 regresión ejecutable en Desarrollo 20f45556 de las cuatro suites fijas E3 tras cambios desde noviembre. Verificar denegaciones RBAC sin inferir aislamiento del dashboard. Sin escrituras SQL ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_EXECUTIVE",
+    "conflict_domains": [
+      "BOS_EXECUTIVE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
