@@ -1,0 +1,60 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 55,
+        "paths": [
+          "frontend/src/components/",
+          "frontend/src/lib/",
+          "frontend/src/utils/",
+          "frontend/src/hooks/",
+          "frontend/src/services/",
+          "frontend/src/features/",
+          "frontend/src/modules/"
+        ],
+        "search_terms": [
+          "ventas_dia_api_local",
+          "rol_conexion",
+          "apiassignments",
+          "api_assignment",
+          "operational_assignments",
+          "asignacionoperativa",
+          "serverassignment",
+          "connectionassignment",
+          "api_assignment_id",
+          "nombre_empresa_asignada",
+          "apiconnections",
+          "empresa_ids",
+          "servidoresutils"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-EF504DEC697BC25D0B8759CA",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-CONEXIONESCOMU-FRONTENDUX-8A034911ABA2CC60 CONEXIONES_COMUNICACIONES->FRONTEND_UX] P0 funcional reproducido con SuperAdministrador. Tarjetas 11/11 dicen Sin asignación, filtro empresa DOGHAUS sin texto y con inactivas arroja 0, editor 8017 muestra vínculo DOGHAUS VENTAS_DIA_API_LOCAL. Ubicar utilidades y componentes fuera de páginas para reconciliar asignación de tarjeta y filtro con editor por identificador canónico y vigencia. Distinguir estado de servidor de la relación; ocultar datos fuera de alcance; si se desconoce, no rotular Sin asignación. No inferir por nombre, puerto o IP, no hacer peticiones N+1, ni tocar datos, permisos o 8018. Coordinar con AGY. Reutilizar SEM-REQUEST-86F667502C77E6526D0166B8.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FRONTEND_UX",
+    "conflict_domains": [
+      "FRONTEND_UX"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
