@@ -3373,7 +3373,6 @@ def preflight_semantic_objective(
             if (
                 capability.code == "CROSS_DOMAIN_HANDOFF_REGISTER"
                 and "existing_handoff_id" in constraints
-                and ("semantic_assessment" in constraints or "successor_spec" in constraints)
             ):
                 required_keys.discard("target_domain")
             if required_keys - set(constraints.keys()):

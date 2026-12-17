@@ -252,7 +252,7 @@ MAX_DELEGATION_DEPTH = max(1, int(os.environ.get("EDARSAHUB_HANDOFF_MAX_DELEGATI
 RATE_LIMIT_WINDOW_SECONDS = max(30, int(os.environ.get("EDARSAHUB_HANDOFF_RATE_WINDOW_SECONDS", "300")))
 RATE_LIMIT_PAIR_MAX = max(2, int(os.environ.get("EDARSAHUB_HANDOFF_RATE_PAIR_MAX", "12")))
 RATE_LIMIT_GLOBAL_MAX = max(5, int(os.environ.get("EDARSAHUB_HANDOFF_RATE_GLOBAL_MAX", "40")))
-MAX_HANDOFF_DISPATCHES_PER_CYCLE = max(1, int(os.environ.get("EDARSAHUB_HANDOFF_MAX_DISPATCHES_PER_CYCLE", "2")))
+MAX_HANDOFF_DISPATCHES_PER_CYCLE = max(1, int(os.environ.get("EDARSAHUB_HANDOFF_MAX_DISPATCHES_PER_CYCLE", "6")))
 MAX_ACCEPTANCE_CRITERIA = 12
 MAX_OBJECTIVE_CHARS = 2000
 
@@ -2243,10 +2243,77 @@ def validate_handoff_constraints(
                 "payload_fingerprint": fingerprint,
                 "production_touched": False,
             }
-        # A narrow ID-based continuation, never a new handoff or mutation successor.
+        if "successor_spec" in constraints:
+            # A narrow ID-based continuation, never a new handoff or mutation successor.
+            constraint_keys = set(constraints)
+            allowed_succ_keys = {"existing_handoff_id", "successor_spec", "target_domain", "dependency_id"}
+            if not ({"existing_handoff_id", "successor_spec"} <= constraint_keys <= allowed_succ_keys):
+                raise HandoffSecurityError("HANDOFF_SUCCESSOR_ID_FIELDS_INVALID")
+            if handoff_mode != "READ_ONLY":
+                raise HandoffSecurityError("HANDOFF_SUCCESSOR_ID_READ_ONLY_REQUIRED")
+            hid = _validate_optional_token(constraints.get("existing_handoff_id"), field_name="existing_handoff_id", job_id_style=True)
+            if not hid:
+                raise HandoffError("HANDOFF_ID_INVALID")
+            existing = load_handoff(hid, state_root=qroot)
+            if existing is None:
+                raise HandoffError("HANDOFF_NOT_FOUND")
+            if existing.get("handoff_id") != hid or existing.get("source_domain") != source_domain:
+                raise HandoffSecurityError("HANDOFF_SUCCESSOR_DOMAIN_MISMATCH")
+            target = validate_domain_token(existing.get("target_domain"), field_name="target_domain")
+            if "target_domain" in constraints:
+                supplied_target = validate_domain_token(constraints.get("target_domain"), field_name="target_domain")
+                if supplied_target != target:
+                    raise HandoffSecurityError("HANDOFF_SUCCESSOR_DOMAIN_MISMATCH")
+            if "dependency_id" in constraints:
+                supplied_dep = _validate_optional_token(constraints.get("dependency_id"), field_name="dependency_id", job_id_style=True)
+                if not supplied_dep or supplied_dep != _clean(existing.get("dependency_id")):
+                    raise HandoffSecurityError("HANDOFF_SUCCESSOR_ID_FIELDS_INVALID")
+            if existing.get("production_allowed") is not False or existing.get("production_touched") is not False:
+                raise HandoffSecurityError("HANDOFF_PRODUCTION_FORBIDDEN")
+            if existing.get("handoff_mode") != "READ_ONLY":
+                raise HandoffSecurityError("HANDOFF_SUCCESSOR_ID_READ_ONLY_REQUIRED")
+            _verify_caller_rbac_and_scope(
+                current_user=current_user, requester=requester, source_domain=source_domain,
+                target_domain=target, handoff_mode="READ_ONLY",
+            )
+            spec = _validate_successor_spec(constraints.get("successor_spec"), source_domain=source_domain)
+            if spec is None or spec["mode"] != "READ_ONLY" or spec.get("authorization_ref"):
+                raise HandoffSecurityError("HANDOFF_SUCCESSOR_ID_READ_ONLY_REQUIRED")
+            fingerprint = existing.get("payload_fingerprint")
+            if not fingerprint:
+                raise HandoffSecurityError("HANDOFF_SUCCESSOR_PAYLOAD_CONFLICT")
+            prior = existing.get("successor_spec")
+            if prior is not None and prior != spec:
+                raise HandoffConflictError("HANDOFF_SUCCESSOR_ALREADY_DEFINED")
+            if prior is None:
+                _validate_existing_successor_registration(existing, spec, current_user=current_user)
+            return {
+                "duplicate": prior is not None, "pending_update": False,
+                "successor_update": prior is None, "existing_handoff": existing,
+                "successor_spec": spec, "handoff_id": hid,
+                "dependency_id": existing["dependency_id"], "source_domain": source_domain,
+                "target_domain": target, "request_key": existing["request_key"],
+                "payload_fingerprint": fingerprint, "production_touched": False,
+            }
+
+        # Governed ID-based pending continuation: enrich, link certified resolution, or activate
+        # authorized READ_ONLY dispatch on an existing handoff without duplicating its identity.
         constraint_keys = set(constraints)
-        allowed_succ_keys = {"existing_handoff_id", "successor_spec", "target_domain", "dependency_id"}
-        if not ({"existing_handoff_id", "successor_spec"} <= constraint_keys <= allowed_succ_keys):
+        actionable_pending_id_keys = {
+            "requested_capability",
+            "requested_constraints",
+            "auto_dispatch",
+            "resolution_job_id",
+            "authorization_ref",
+        }
+        allowed_pending_id_keys = {
+            "existing_handoff_id",
+            "target_domain",
+            "dependency_id",
+            "source_job_id",
+            *actionable_pending_id_keys,
+        }
+        if not (constraint_keys <= allowed_pending_id_keys) or not (constraint_keys & actionable_pending_id_keys):
             raise HandoffSecurityError("HANDOFF_SUCCESSOR_ID_FIELDS_INVALID")
         if handoff_mode != "READ_ONLY":
             raise HandoffSecurityError("HANDOFF_SUCCESSOR_ID_READ_ONLY_REQUIRED")
@@ -2256,43 +2323,236 @@ def validate_handoff_constraints(
         existing = load_handoff(hid, state_root=qroot)
         if existing is None:
             raise HandoffError("HANDOFF_NOT_FOUND")
-        if existing.get("handoff_id") != hid or existing.get("source_domain") != source_domain:
+        existing_src = validate_domain_token(existing.get("source_domain"), field_name="source_domain")
+        existing_tgt = validate_domain_token(existing.get("target_domain"), field_name="target_domain")
+        if existing.get("handoff_id") != hid or source_domain not in {existing_src, existing_tgt}:
             raise HandoffSecurityError("HANDOFF_SUCCESSOR_DOMAIN_MISMATCH")
-        target = validate_domain_token(existing.get("target_domain"), field_name="target_domain")
         if "target_domain" in constraints:
             supplied_target = validate_domain_token(constraints.get("target_domain"), field_name="target_domain")
-            if supplied_target != target:
+            if supplied_target != existing_tgt:
                 raise HandoffSecurityError("HANDOFF_SUCCESSOR_DOMAIN_MISMATCH")
         if "dependency_id" in constraints:
             supplied_dep = _validate_optional_token(constraints.get("dependency_id"), field_name="dependency_id", job_id_style=True)
             if not supplied_dep or supplied_dep != _clean(existing.get("dependency_id")):
                 raise HandoffSecurityError("HANDOFF_SUCCESSOR_ID_FIELDS_INVALID")
+        existing_src_jid = _clean(existing.get("source_job_id")) or None
+        if "source_job_id" in constraints:
+            supplied_src_jid = _validate_optional_token(constraints.get("source_job_id"), field_name="source_job_id", job_id_style=True)
+            if not supplied_src_jid or (existing_src_jid and supplied_src_jid != existing_src_jid):
+                raise HandoffSecurityError("HANDOFF_SUCCESSOR_ID_FIELDS_INVALID")
         if existing.get("production_allowed") is not False or existing.get("production_touched") is not False:
             raise HandoffSecurityError("HANDOFF_PRODUCTION_FORBIDDEN")
         if existing.get("handoff_mode") != "READ_ONLY":
             raise HandoffSecurityError("HANDOFF_SUCCESSOR_ID_READ_ONLY_REQUIRED")
-        _verify_caller_rbac_and_scope(
-            current_user=current_user, requester=requester, source_domain=source_domain,
-            target_domain=target, handoff_mode="READ_ONLY",
+        requester_email = _verify_caller_rbac_and_scope(
+            current_user=current_user,
+            requester=requester,
+            source_domain=existing_src,
+            target_domain=existing_tgt,
+            handoff_mode="READ_ONLY",
         )
-        spec = _validate_successor_spec(constraints.get("successor_spec"), source_domain=source_domain)
-        if spec is None or spec["mode"] != "READ_ONLY" or spec.get("authorization_ref"):
-            raise HandoffSecurityError("HANDOFF_SUCCESSOR_ID_READ_ONLY_REQUIRED")
-        fingerprint = existing.get("payload_fingerprint")
-        if not fingerprint:
-            raise HandoffSecurityError("HANDOFF_SUCCESSOR_PAYLOAD_CONFLICT")
-        prior = existing.get("successor_spec")
-        if prior is not None and prior != spec:
-            raise HandoffConflictError("HANDOFF_SUCCESSOR_ALREADY_DEFINED")
-        if prior is None:
-            _validate_existing_successor_registration(existing, spec, current_user=current_user)
+        if existing.get("dependency_satisfied") is True:
+            raise HandoffConflictError("HANDOFF_ALREADY_SATISFIED")
+
+        existing_state = _clean(existing.get("lifecycle_state")).upper()
+        semantic_reassignable = _is_semantic_blocker_reassignable(existing)
+        existing_exc = _clean(existing.get("exception_code")).upper()
+        recoverable_unsatisfied = existing_exc in {
+            "HANDOFF_CANARY_INSUFFICIENT_FOR_OBJECTIVE",
+            "HANDOFF_RESULT_EVIDENCE_CONTRADICTORY",
+            "TECHNICAL_RESOLUTION_PLAN_REQUIRED",
+            "HANDOFF_SEMANTIC_CRITERIA_UNMET",
+        }
+        if existing_state not in UPDATABLE_HANDOFF_STATES and not semantic_reassignable and not recoverable_unsatisfied:
+            raise HandoffConflictError(f"HANDOFF_UPDATE_NOT_ALLOWED_IN_STATE:{existing_state}")
+
+        req_cap_in = _clean(constraints.get("requested_capability")).upper() or None
+        if req_cap_in and not _DOMAIN_RE.fullmatch(req_cap_in):
+            raise HandoffError("HANDOFF_REQUESTED_CAPABILITY_INVALID")
+        if req_cap_in == "CROSS_DOMAIN_HANDOFF_REGISTER":
+            raise HandoffSecurityError("HANDOFF_RECURSIVE_CAPABILITY_FORBIDDEN")
+
+        has_req_constraints_in = "requested_constraints" in constraints and constraints.get("requested_constraints") is not None
+        if has_req_constraints_in:
+            if not isinstance(constraints.get("requested_constraints"), Mapping):
+                raise HandoffError("HANDOFF_REQUESTED_CONSTRAINTS_INVALID")
+            req_constraints_in: dict[str, Any] | None = dict(constraints["requested_constraints"])
+        else:
+            req_constraints_in = None
+
+        auto_dispatch_supplied_id = "auto_dispatch" in constraints
+        auto_dispatch_val_id = bool(constraints.get("auto_dispatch")) if auto_dispatch_supplied_id else None
+        auth_ref_in = _validate_optional_token(constraints.get("authorization_ref"), field_name="authorization_ref", job_id_style=False)
+        res_jid_in = _validate_optional_token(constraints.get("resolution_job_id"), field_name="resolution_job_id", job_id_style=True)
+
+        existing_cap = _clean(existing.get("requested_capability")).upper() or None
+        assigned_cap = _clean(existing.get("assigned_capability")).upper() or None
+        existing_constraints = (
+            dict(existing.get("requested_constraints") or {})
+            if isinstance(existing.get("requested_constraints"), Mapping)
+            else {}
+        )
+        existing_auto = bool(existing.get("auto_dispatch", False))
+        existing_res_jid = _clean(existing.get("resolution_job_id")) or None
+
+        # Reuse governed assigned executor/capability when activating auto_dispatch without redefining capability.
+        if (
+            req_cap_in is None
+            and existing_cap is None
+            and auto_dispatch_val_id is True
+            and assigned_cap in SAFE_REUSABLE_READONLY_CAPABILITIES
+        ):
+            req_cap_in = assigned_cap
+            if req_constraints_in is None and assigned_cap == "WORKER_RESULT_DETAIL_READ" and existing_src_jid:
+                req_constraints_in = {"source_job_id": existing_src_jid}
+
+        if existing_cap is not None and req_cap_in is not None and req_cap_in != existing_cap and not semantic_reassignable:
+            raise HandoffConflictError("IDEMPOTENCY_CONFLICT:CAPABILITY_ALREADY_ASSIGNED")
+
+        wants_cap_reassignment = (
+            semantic_reassignable
+            and req_cap_in is not None
+            and (req_cap_in != existing_cap or (req_constraints_in is not None and req_constraints_in != existing_constraints))
+        )
+        existing_criteria = list(existing.get("acceptance_criteria") or [])
+        if wants_cap_reassignment and req_cap_in == "READ_ONLY_CANARY":
+            dom_crit = [c for c in existing_criteria if c not in _GENERIC_ACCEPTANCE_CRITERIA]
+            if dom_crit:
+                raise HandoffError("HANDOFF_CANARY_INSUFFICIENT_FOR_OBJECTIVE")
+
+        wants_cap_assignment = (existing_cap is None and req_cap_in is not None) or wants_cap_reassignment
+        wants_constraints_update = (
+            not wants_cap_assignment
+            and req_constraints_in is not None
+            and req_constraints_in != existing_constraints
+        )
+        wants_auto_dispatch_activation = auto_dispatch_supplied_id and existing_auto is False and auto_dispatch_val_id is True
+        wants_auth_upgrade = auth_ref_in is not None and auth_ref_in != (_clean(existing.get("authorization_ref")) or None)
+        wants_resolution_link = res_jid_in is not None and res_jid_in != existing_res_jid
+
+        if wants_resolution_link:
+            assert res_jid_in is not None
+            verified_res = _verify_terminal_result_certification(res_jid_in, state_root=qroot)
+            if verified_res is None:
+                raise HandoffSecurityError("HANDOFF_TERMINAL_CERTIFICATION_INVALID")
+            res_raw = _read_json_safe(qroot / "results" / f"{res_jid_in}.json") or {}
+            res_bc = _extract_result_bounded_context(res_raw, res_jid_in, qroot)
+            if res_bc and res_bc != existing_tgt:
+                raise HandoffSecurityError(f"HANDOFF_RESOLUTION_DOMAIN_MISMATCH:{res_bc}!={existing_tgt}")
+
+        if not (
+            wants_cap_assignment
+            or wants_constraints_update
+            or wants_auto_dispatch_activation
+            or wants_auth_upgrade
+            or wants_resolution_link
+        ):
+            return {
+                "duplicate": True,
+                "pending_update": False,
+                "existing_handoff": existing,
+                "handoff_id": hid,
+                "dependency_id": existing["dependency_id"],
+                "source_domain": existing_src,
+                "target_domain": existing_tgt,
+                "request_key": existing["request_key"],
+                "payload_fingerprint": existing.get("payload_fingerprint") or "",
+                "production_touched": False,
+            }
+
+        eff_cap = req_cap_in if wants_cap_assignment else existing_cap
+        eff_constraints = (
+            dict(req_constraints_in)
+            if req_constraints_in is not None
+            else dict(existing_constraints)
+        )
+        if (wants_cap_assignment or wants_constraints_update) and eff_cap is not None:
+            cap_check = resolve_compatible_capabilities(
+                target_domain=existing_tgt,
+                handoff_mode="READ_ONLY",
+                requested_capability=eff_cap,
+                requested_constraints=eff_constraints,
+                incident_id=_clean(existing.get("incident_id")) or None,
+            )
+            if not cap_check.get("compatible"):
+                raise HandoffError(
+                    f"HANDOFF_CAPABILITY_INCOMPATIBLE:{cap_check.get('exception_code') or 'INCOMPATIBLE'}"
+                )
+
+        eff_auth_ref = auth_ref_in or (_clean(existing.get("authorization_ref")) or None)
+        auth_eval = _verify_authorization_ref(
+            eff_auth_ref,
+            source_domain=existing_src,
+            target_domain=existing_tgt,
+            handoff_mode="READ_ONLY",
+            state_root=qroot,
+            now_utc=now_utc,
+        )
+        eff_auto = True if wants_auto_dispatch_activation else existing_auto
+        if wants_auto_dispatch_activation:
+            _resolve_canonical_dispatch_identity(
+                {
+                    **existing,
+                    "requested_capability": eff_cap,
+                    "requested_constraints": eff_constraints,
+                    "auto_dispatch": eff_auto,
+                    "authorization_ref": eff_auth_ref,
+                },
+                current_user=current_user,
+            )
+
+        updated_candidate = dict(existing)
+        updated_candidate["requested_capability"] = eff_cap
+        updated_candidate["requested_constraints"] = dict(eff_constraints)
+        updated_candidate["auto_dispatch"] = eff_auto
+        updated_candidate["authorization_ref"] = eff_auth_ref
+        updated_candidate["authorization_verification"] = auth_eval
+        if wants_cap_reassignment and not wants_resolution_link:
+            updated_candidate["resolution_job_id"] = None
+        if wants_resolution_link:
+            updated_candidate["resolution_job_id"] = res_jid_in
+        updated_candidate.setdefault("initial_payload_fingerprint", existing.get("payload_fingerprint"))
+        updated_candidate["payload_fingerprint"] = _handoff_fingerprint(
+            source_domain=existing_src,
+            target_domain=existing_tgt,
+            source_objective=_clean(existing.get("source_objective")),
+            source_job_id=existing_src_jid,
+            incident_id=_clean(existing.get("incident_id")) or None,
+            dependency_id=_clean(existing.get("dependency_id")),
+            requested_capability=eff_cap,
+            requested_constraints=eff_constraints,
+            acceptance_criteria=existing_criteria,
+            handoff_mode="READ_ONLY",
+        )
+        all_handoffs = list_handoffs(state_root=qroot)
+        classification = classify_handoff_request(
+            updated_candidate,
+            state_root=qroot,
+            existing_handoffs=all_handoffs,
+            now_utc=now_utc,
+        )
         return {
-            "duplicate": prior is not None, "pending_update": False,
-            "successor_update": prior is None, "existing_handoff": existing,
-            "successor_spec": spec, "handoff_id": hid,
-            "dependency_id": existing["dependency_id"], "source_domain": source_domain,
-            "target_domain": target, "request_key": existing["request_key"],
-            "payload_fingerprint": fingerprint, "production_touched": False,
+            "duplicate": False,
+            "pending_update": True,
+            "existing_handoff": existing,
+            "candidate": updated_candidate,
+            "classification": classification,
+            "update_changes": {
+                "capability_assigned": eff_cap if wants_cap_assignment else None,
+                "effective_constraints": dict(eff_constraints) if (wants_cap_assignment or wants_constraints_update) else None,
+                "allow_reassign_capability": bool(wants_cap_reassignment),
+                "auto_dispatch_activated": wants_auto_dispatch_activation,
+                "authorization_ref_updated": wants_auth_upgrade,
+                "resolution_job_id_linked": res_jid_in if wants_resolution_link else None,
+                "actor_email": requester_email,
+            },
+            "handoff_id": hid,
+            "dependency_id": existing["dependency_id"],
+            "source_domain": existing_src,
+            "target_domain": existing_tgt,
+            "request_key": existing["request_key"],
+            "payload_fingerprint": updated_candidate["payload_fingerprint"],
+            "production_touched": False,
         }
 
     target_domain = validate_domain_token(constraints.get("target_domain"), field_name="target_domain")
@@ -2574,6 +2834,15 @@ def validate_handoff_constraints(
             acceptance_criteria=acceptance_criteria,
             handoff_mode=handoff_mode,
         )
+        validated_pending_sem: dict[str, Any] | None = None
+        if "semantic_assessment" in constraints and wants_resolution_link:
+            validated_pending_sem = _validate_semantic_assessment(
+                constraints.get("semantic_assessment"),
+                handoff=existing,
+            )
+            if validated_pending_sem.get("satisfied") is True:
+                raise HandoffSecurityError("DOMAIN_CRITERION_EVIDENCE_REQUIRED")
+
         all_handoffs = list_handoffs(state_root=qroot)
         classification = classify_handoff_request(
             updated_candidate,
@@ -2587,6 +2856,7 @@ def validate_handoff_constraints(
             "existing_handoff": existing,
             "candidate": updated_candidate,
             "classification": classification,
+            "semantic_assessment": validated_pending_sem,
             "update_changes": {
                 "capability_assigned": eff_cap if wants_cap_assignment else None,
                 "allow_reassign_capability": bool(wants_cap_reassignment),
@@ -2712,7 +2982,7 @@ def _build_dispatch_job_for_handoff(
     identity_resolver: Any = None,
 ) -> dict[str, Any] | None:
     """Build one canonical edarsahub.worker-job.v2 envelope using verified canonical identity & RBAC (fail-closed)."""
-    cap_code = _clean(handoff.get("requested_capability")).upper()
+    cap_code = _clean(handoff.get("requested_capability") or handoff.get("assigned_capability")).upper()
     if not cap_code or cap_code not in SAFE_REUSABLE_READONLY_CAPABILITIES:
         return None
 
@@ -2723,6 +2993,12 @@ def _build_dispatch_job_for_handoff(
         if isinstance(handoff.get("requested_constraints"), Mapping)
         else {}
     )
+    if (
+        cap_code == "WORKER_RESULT_DETAIL_READ"
+        and not requested_constraints
+        and _clean(handoff.get("source_job_id"))
+    ):
+        requested_constraints = {"source_job_id": _clean(handoff.get("source_job_id"))}
 
     cap_check = resolve_compatible_capabilities(
         target_domain=target_domain,
@@ -2749,6 +3025,17 @@ def _build_dispatch_job_for_handoff(
         return None
     mode = _clean(cap_check.get("selected_mode")) or ("READ_ONLY_SQL" if "READ_ONLY_SQL" in cap.modes else "READ_ONLY")
 
+    initial_fp = _clean(handoff.get("initial_payload_fingerprint"))
+    current_fp = _clean(handoff.get("payload_fingerprint"))
+    prior_insuff = handoff.get("prior_insufficient_resolutions") or []
+    if (initial_fp and current_fp and initial_fp != current_fp) or bool(prior_insuff):
+        rev_source = current_fp or hashlib.sha256(
+            f"{cap_code}:{json.dumps(requested_constraints, sort_keys=True, separators=(',', ':'))}".encode("utf-8")
+        ).hexdigest()
+        dispatch_request_key = f"handoff-{handoff['handoff_id']}-rev-{rev_source[:12]}"
+    else:
+        dispatch_request_key = f"handoff-{handoff['handoff_id']}"
+
     req = {
         "objective": (
             f"[HANDOFF {handoff['handoff_id']} {handoff['source_domain']}->{target_domain}] "
@@ -2757,7 +3044,7 @@ def _build_dispatch_job_for_handoff(
         "bounded_context": target_domain,
         "mode": mode,
         "capability": cap_code,
-        "request_key": f"handoff-{handoff['handoff_id']}",
+        "request_key": dispatch_request_key,
         "constraints": requested_constraints,
     }
     job = ingress_service.build_semantic_job(req, current_user=actor)
@@ -3000,7 +3287,7 @@ def dispatch_handoff_resolution(
             actor_email=verified_actor.get("email"),
             details={
                 "job_id": pub_job_id,
-                "capability": _clean(handoff.get("requested_capability")).upper(),
+                "capability": _clean(handoff.get("requested_capability") or handoff.get("assigned_capability")).upper(),
                 "publication_status": pub_status,
             },
         )
@@ -3933,6 +4220,7 @@ def update_pending_handoff(
     auto_dispatch: bool | None = None,
     authorization_ref: str | None = None,
     resolution_job_id: str | None = None,
+    semantic_assessment: Mapping[str, Any] | None = None,
     allow_reassign_capability: bool = False,
     current_user: Mapping[str, Any] | None = None,
     requester: Mapping[str, Any] | None = None,
@@ -4121,11 +4409,35 @@ def update_pending_handoff(
         changes["auto_dispatch"] = new_auto
 
     if resolution_job_id is not None:
+        if changes:
+            handoff["payload_fingerprint"] = _handoff_fingerprint(
+                source_domain=source_domain,
+                target_domain=target_domain,
+                source_objective=_clean(handoff.get("source_objective")),
+                source_job_id=_clean(handoff.get("source_job_id")) or None,
+                incident_id=_clean(handoff.get("incident_id")) or None,
+                dependency_id=_clean(handoff.get("dependency_id")),
+                requested_capability=_clean(handoff.get("requested_capability")).upper() or None,
+                requested_constraints=dict(handoff.get("requested_constraints") or {}),
+                acceptance_criteria=list(handoff.get("acceptance_criteria") or []),
+                handoff_mode=handoff_mode,
+            )
+            handoff["updated_at_utc"] = utc_now()
+            _append_history(
+                handoff,
+                "PENDING_HANDOFF_UPDATED",
+                actor_email=actor_email,
+                details=changes,
+            )
+            save_handoff(handoff, state_root=qroot)
         return link_certified_resolution_to_handoff(
             handoff["handoff_id"],
             resolution_job_id,
+            semantic_assessment=semantic_assessment,
+            capability_used=_clean(handoff.get("requested_capability") or handoff.get("assigned_capability")).upper() or None,
             current_user=current_user,
             requester=requester,
+            identity_resolver=identity_resolver,
             state_root=qroot,
             repo_root=repo_root,
             submit_fn=submit_fn,
@@ -4343,17 +4655,17 @@ def register_cross_domain_handoff(
     if validated.get("pending_update") is True:
         changes = dict(validated.get("update_changes") or {})
         constraints = request.get("constraints") if isinstance(request.get("constraints"), Mapping) else {}
+        eff_req_constraints = changes.get("effective_constraints")
+        if eff_req_constraints is None and changes.get("capability_assigned") is not None:
+            eff_req_constraints = dict(constraints.get("requested_constraints") or {})
         return update_pending_handoff(
             validated["handoff_id"],
             requested_capability=changes.get("capability_assigned"),
-            requested_constraints=(
-                dict(constraints.get("requested_constraints") or {})
-                if changes.get("capability_assigned") is not None
-                else None
-            ),
+            requested_constraints=eff_req_constraints,
             auto_dispatch=True if changes.get("auto_dispatch_activated") else None,
             authorization_ref=constraints.get("authorization_ref") if changes.get("authorization_ref_updated") else None,
             resolution_job_id=changes.get("resolution_job_id_linked"),
+            semantic_assessment=validated.get("semantic_assessment"),
             allow_reassign_capability=bool(changes.get("allow_reassign_capability", False)),
             current_user=current_user,
             requester=requester,
@@ -5059,6 +5371,24 @@ def reconcile_cross_domain_handoffs(
                 )
             )
             if has_governed_assignment:
+                if (
+                    cls.get("dispatch_eligible") is True
+                    and record.get("auto_dispatch") is True
+                    and dispatches_left > 0
+                    and not _clean(record.get("resolution_job_id"))
+                ):
+                    disp = dispatch_handoff_resolution(
+                        record,
+                        state_root=qroot,
+                        repo_root=repo_root,
+                        identity_resolver=identity_resolver,
+                        submit_fn=submit_fn,
+                        now_utc=now_dt,
+                        now_epoch=now_epoch,
+                    )
+                    if disp.get("dispatched") is True:
+                        dispatched_ids.append(hid)
+                        dispatches_left -= 1
                 continue
 
             has_exec = bool(cls.get("has_executor", False)) or bool(res_jid)
