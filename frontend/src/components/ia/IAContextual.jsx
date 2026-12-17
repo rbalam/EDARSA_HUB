@@ -420,7 +420,7 @@ export function IAContextualPanel({
 
   return (
     <>
-      <div className="absolute inset-y-0 right-0 z-[70] flex w-full max-w-md flex-col border-l border-slate-700 bg-slate-950 shadow-2xl">
+      <div className="absolute inset-y-0 right-0 z-[70] flex w-full max-w-md flex-col border-l border-slate-700 bg-slate-950 shadow-2xl" role="dialog" aria-modal="true" aria-label="Asistente IA contextual">
         <header className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
           <div className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-indigo-400" />
@@ -431,13 +431,13 @@ export function IAContextualPanel({
               </p>
             </div>
           </div>
-          <button type="button" onClick={onClose} className="rounded-lg p-2 text-slate-400 hover:bg-slate-800">
+          <button type="button" aria-label="Cerrar asistente contextual" onClick={onClose} className="rounded-lg p-2 text-slate-400 hover:bg-slate-800">
             <X className="h-4 w-4" />
           </button>
         </header>
         <IACapabilityCatalog dark />
 
-        <div ref={scrollRef} className="flex-1 space-y-4 overflow-y-auto p-4">
+        <div ref={scrollRef} className="flex-1 space-y-4 overflow-y-auto p-4" role="log" aria-label="Mensajes del asistente contextual" aria-live="polite" aria-relevant="additions">
           {messages.length === 0 && (
             <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 text-sm text-slate-300">
               <Bot className="mb-2 h-5 w-5 text-indigo-400" />
@@ -481,6 +481,7 @@ export function IAContextualPanel({
         <div className="border-t border-slate-800 p-4">
           <div className="flex items-end gap-2 rounded-xl border border-slate-700 bg-slate-900 p-2">
             <textarea
+              aria-label="Pregunta al asistente contextual"
               rows={2}
               value={input}
               onChange={(event) => setInput(event.target.value)}
@@ -496,6 +497,7 @@ export function IAContextualPanel({
             <button
               type="button"
               disabled={!input.trim() || sending}
+              aria-label="Enviar pregunta al asistente contextual"
               onClick={send}
               className="rounded-lg bg-indigo-600 p-2 text-white disabled:opacity-40"
             >
