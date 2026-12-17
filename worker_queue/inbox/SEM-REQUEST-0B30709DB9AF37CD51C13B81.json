@@ -1,0 +1,65 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "        view = _compact_handoff_view(item)\n\n        if src == dom:\n            outgoing.append(view)",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "        if dom not in (src, tgt):\n            continue\n        view = _compact_handoff_view(item)\n        if src == \"FIN_MARGENES\" and tgt == \"WORKER_CONTROL_PLANE\":\n            diagnostic = _margenes_catalog_diagnostic(item, qroot)\n            if diagnostic is not None:\n                view[\"catalog_diagnostic\"] = diagnostic\n\n        if src == dom:\n            outgoing.append(view)",
+      "source_sha256": "07afb6aed6032ae2529892f9d31a2abbed4e55ad623f657a335e74b591ffece2",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_margenes_shadow_catalog_hashes(tmp_path):",
+      "path": "backend/tests/test_worker_universal_multichat_handoff_p2.py",
+      "replacement": "def test_margenes_go_context_diagnostic_scope(tmp_path, monkeypatch):\n    from copy import deepcopy\n    item = dict(handoff_id=\"HO-MARGENES-TEST\", source_domain=\"FIN_MARGENES\",\n                target_domain=\"WORKER_CONTROL_PLANE\", lifecycle_state=\"ESCALATED_HUMAN_REQUIRED\",\n                requested_capability=\"REPOSITORY_CONTRACT_AUDIT_BOUNDED\",\n                acceptance_criteria=[\"catalog_registration_evidence\", \"suite_paths_verified\", \"production_touched_false\"],\n                dependency_satisfied=False, semantic_assessment={\"satisfied\": True})\n    preview = dict(item, handoff_id=\"HO-PREVIEW-TEST\", acceptance_criteria=[\"preview\"])\n    records = [item, preview]\n    before = deepcopy(records)\n    monkeypatch.setattr(handoff_mod, \"list_handoffs\", lambda **kw: records)\n    summary = handoff_mod.summarize_handoffs_for_domain\n    for domain, key in ((\"FIN_MARGENES\", \"outgoing_handoffs\"), (\"WORKER_CONTROL_PLANE\", \"incoming_handoffs\")):\n        result = summary(domain, state_root=tmp_path)\n        views = {v[\"handoff_id\"]: v for v in result[key]}\n        assert views[item[\"handoff_id\"]][\"catalog_diagnostic\"] == \"UNBOUND_RESULT\"\n        assert views[item[\"handoff_id\"]][\"dependency_satisfied\"] is False\n        assert \"catalog_diagnostic\" not in views[preview[\"handoff_id\"]]\n        assert not result[\"satisfied_resolutions\"]\n    unrelated = summary(\"COMPRAS\", state_root=tmp_path)\n    assert not unrelated[\"incoming_handoffs\"] and not unrelated[\"outgoing_handoffs\"]\n    assert records == before\n\n\ndef test_margenes_shadow_catalog_hashes(tmp_path):",
+      "source_sha256": "8b255d980bb5c81a33881b1f56594addeaa257a70eef2a0cfd8226df645e11f9",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-MB41-MARGENES-CONTEXT-93688F12B004-R2",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_cross_domain_handoff.py",
+        "backend/tests/test_worker_universal_multichat_handoff_p2.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_universal_multichat_handoff_p2.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-0B30709DB9AF37CD51C13B81",
+  "mode": "MUTATION",
+  "objective": "Exponer en get_go_context el diagnóstico de registro FIN_MARGENES ya certificado en Desarrollo, solo para origen y destino. Sin alterar dependencias, permisos, Preview ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
