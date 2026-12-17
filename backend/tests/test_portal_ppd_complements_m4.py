@@ -516,3 +516,85 @@ def test_cxp360_ppd_reject_invalid_payment(changes):
     with pytest.raises(HTTPException) as rejected:
         parse(_cxp360_payment_xml(**changes))
     assert rejected.value.status_code in (400, 422)
+
+
+
+def test_cxp360_concurrent_ppd_replay_and_invalid_sibling():
+    """Concurrent parsing only. Database uniqueness requires separate transaction tests."""
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+    from fastapi import HTTPException
+    from routes.portal_proveedores_repository_sql import parse_cfdi_ppd_complement_xml as parse
+
+    first = _cxp360_payment_xml()
+    second = first.replace(b"11111111-1111-4111-8111-111111111111",
+                           b"33333333-3333-4333-8333-333333333333").replace(
+                           b"22222222-2222-4222-8222-222222222222",
+                           b"44444444-4444-4444-8444-444444444444")
+    invalid = _cxp360_payment_xml(ImpSaldoInsoluto="999.00")
+    payloads = [first, second, first, invalid]
+    expected_a, expected_b = parse(first), parse(second)
+    assert expected_a != expected_b
+    barrier = Barrier(len(payloads), timeout=10)
+
+    def run(payload):
+        barrier.wait()
+        if payload is invalid:
+            with pytest.raises(HTTPException) as exc:
+                parse(payload)
+            assert exc.value.status_code in (400, 422)
+            return None
+        return parse(payload)
+
+    with ThreadPoolExecutor(max_workers=len(payloads)) as pool:
+        results = list(pool.map(run, payloads))
+    assert results == [expected_a, expected_b, expected_a, None]
+    assert results[0] is not results[2]
+
+
+@pytest.mark.parametrize("suffix,role", [
+    ("/invoices/upload", "supplier"),
+    ("/ppd-complements/upload", "supplier"),
+    ("/invoices/{invoice_id}", "supplier"),
+    ("/admin/invoices", "internal"),
+])
+def test_cxp360_distinct_route_guards(suffix, role):
+    """Inspect FastAPI's resolved dependency graph without issuing a live request."""
+    from fastapi import APIRouter
+    from routes import portal_proveedores as portal
+
+    routes = {id(r): r for router in vars(portal).values() if isinstance(router, APIRouter)
+              for r in router.routes if r.path.endswith(suffix) and hasattr(r, "dependant")}
+    assert routes, suffix
+    for route in routes.values():
+        stack = list(route.dependant.dependencies)
+        names = set()
+        while stack:
+            dep = stack.pop()
+            names.add(getattr(dep.call, "__name__", ""))
+            stack.extend(dep.dependencies)
+        supplier = names & {"get_current_supplier", "get_current_supplier_dual",
+                            "get_supplier_dual_dep"}
+        if role == "supplier":
+            assert supplier, (suffix, names)
+        else:
+            assert "require_portal_admin" in names and not supplier, (suffix, names)
+
+
+def test_cxp360_portal_evidence_does_not_post_payments_directly():
+    """Detect direct SQL posting from portal evidence code, not stored procedure effects."""
+    import ast
+    import re
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    path = root / "routes" / "portal_proveedores_repository_sql.py"
+    tree = ast.parse(path.read_text(encoding="utf-8-sig"))
+    posting = re.compile(
+        r"\b(?:insert(?:\s+into)?|update|delete(?:\s+from)?|merge(?:\s+into)?)\s+"
+        r"(?:\w+\s*\.\s*)*finanzas_(?:pagos|cxp_pagosorigenqueue)\b", re.I)
+    assert posting.search("INSERT INTO dbo.Finanzas_Pagos (importe) VALUES (?)")
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            sql = node.value.replace("[", "").replace("]", "")
+            assert not posting.search(sql), (path.name, node.lineno)
