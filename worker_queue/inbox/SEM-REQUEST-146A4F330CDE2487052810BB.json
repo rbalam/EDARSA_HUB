@@ -1,0 +1,69 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "frontend/src/pages/Servidores.js",
+          "frontend/src/pages/Servidores.test.jsx",
+          "frontend/src/pages/servidoresUtils.js",
+          "backend/modules/api_connections/repository.py",
+          "backend/modules/api_connections/assignment_repository.py",
+          "backend/modules/api_connections/routes.py",
+          "backend/tests/test_servidores_ejecutar_permission_discrepancy.py",
+          "backend/tests/test_api_connections_alta_universal_p0.py",
+          "backend/tests/test_api_connections_security_sql_first_p0.py"
+        ],
+        "search_terms": [
+          "operational_assignments",
+          "apiAssignments",
+          "asignaciones_operativas",
+          "Sin_asignacion",
+          "api_connection_assignments",
+          "api_operational_assignments",
+          "api_connection_id",
+          "include_inactive",
+          "FechaEliminacion",
+          "EliminadoPor",
+          "deleted_by",
+          "FechaBaja",
+          "is_archived",
+          "archived_at",
+          "FechaDesactivacion",
+          "delete_api_connection",
+          "handleDeleteApi",
+          "apiConnections.filter",
+          "apiAssignments.filter",
+          "list_api_operational_assignments"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-146A4F330CDE2487052810BB",
+  "mode": "READ_ONLY",
+  "objective": "Cerrar brecha de HO-CONEXIONESCOMU-FRONTENDUX-8A034911ABA2CC60 (0 hallazgos fuera de pages) y baja D73A. Identificar proyección de asignaciones en inventario vs editor, marcadores SQL de baja y cobertura combinada de regresión sin repetir checks de alta. Solo lectura, sin datos ni contacto externo.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
