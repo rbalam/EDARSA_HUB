@@ -2,8 +2,11 @@
   "base_sha": "0a5c91a83f40c5eb0cd010c57f3f08ceb7b01f74",
   "blockers": [],
   "candidate_sha": "f5fafa34cca715421a2ba62545e88e58b5bc4681",
-  "certification": "PENDING_AUDIT_EVIDENCE",
+  "certification": "CERTIFIED",
+  "certification_basis": "SHA_BOUND_ATTESTATION_PLUS_ARTIFACT_CONVERGENCE",
+  "certified_source_sha": "f5fafa34cca715421a2ba62545e88e58b5bc4681",
   "completed_at_utc": "2026-12-18T22:01:21Z",
+  "converged_head": "d37bc7b07e96f8760a4320136d5841487a75e80e",
   "development_sha": "f5fafa34cca715421a2ba62545e88e58b5bc4681",
   "execution_base_sha": "0a5c91a83f40c5eb0cd010c57f3f08ceb7b01f74",
   "executor": "chatgpt-deterministic",
@@ -14,9 +17,9 @@
   "human_summary_language": "es",
   "human_summary_level": "13yo-non-programmer",
   "job_id": "EDARSAHUB-UX-MB24A-FORM-ACCESSIBILITY-R1-20261218",
-  "percent_complete": 95,
+  "percent_complete": 100,
   "production_touched": false,
-  "published_at_utc": "2026-12-18T22:14:20Z",
+  "published_at_utc": "2026-12-18T22:15:26Z",
   "quality_gate": "PASS",
   "requested_base_sha": "0a5c91a83f40c5eb0cd010c57f3f08ceb7b01f74",
   "schema": "edarsahub.worker-result.v2",
@@ -26,5 +29,5 @@
   "status": "INTEGRATED",
   "summary_es": "ChatGPT envio cambios exactos; el Worker uso worktree aislado, writer lock y compare-and-swap remoto, publico solo fast-forward y certifico topology 0/0 sin merge, rebase ni force. Produccion no fue tocada.",
   "tests": "PASS",
-  "work_completion": "PENDING_CERTIFICATION"
+  "work_completion": "COMPLETE"
 }
