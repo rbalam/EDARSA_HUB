@@ -4,11 +4,11 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "4c3da8f2c258ee7c4af33acfe5ae6b1232fd6b69",
-  "generated_at_utc": "2026-12-18T07:31:53Z",
+  "generated_at_utc": "2026-12-18T07:33:32Z",
   "history": {
     "done_total_local": 4414,
-    "pending_total_local": 0,
-    "processing_total_local": 0,
+    "pending_total_local": 1,
+    "processing_total_local": 1,
     "rejected_total_local": 1593,
     "results_total_local": 3052
   },
@@ -16,40 +16,52 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 2545,
+      "age_seconds": 15,
+      "job_id": "EDARSAHUB-UX-M08-HANDOFF-DOMAIN-RECONCILIATION-R1-20261218",
+      "reason": null,
+      "state": "PENDING"
+    },
+    {
+      "age_seconds": 2643,
       "job_id": "EDARSAHUB-AUDIT-RELAY-CANONICAL-CREDENTIALS-R1-20261218",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1758,
+      "age_seconds": 1856,
       "job_id": "EDARSAHUB-KNOWLEDGE-LOOP-M3-SAFARI-AUDIT-RELAY-R1-20261218",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2533,
+      "age_seconds": 2632,
       "job_id": "EDARSAHUB-UX-M03-PREVIEW-SAFARI-HARDENING-R1-20261218",
       "reason": null,
       "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 15,
+      "job_id": "EDARSAHUB-UX-M09-STORAGE-POLICY-HYGIENE-R1-20261218",
+      "reason": null,
+      "state": "RUNNING"
     }
   ],
   "local_development_sha": "4c3da8f2c258ee7c4af33acfe5ae6b1232fd6b69",
-  "oldest_pending_age_seconds": 0,
+  "oldest_pending_age_seconds": 15,
   "production_touched": false,
   "queue_blocked": 0,
-  "queue_depth": 0,
+  "queue_depth": 2,
   "queue_done_local_recent": 0,
-  "queue_pending": 0,
+  "queue_pending": 1,
   "queue_rejected_recent": 0,
   "queue_result_ready_recent": 3,
-  "queue_running": 0,
+  "queue_running": 1,
   "remote_development_sha": "4c3da8f2c258ee7c4af33acfe5ae6b1232fd6b69",
   "runtime": {
-    "current_job_id": null,
+    "current_job_id": "EDARSAHUB-UX-M09-STORAGE-POLICY-HYGIENE-R1-20261218",
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-18T07:31:29Z",
-    "last_receive_utc": "2026-12-18T07:31:53Z",
+    "last_cycle_utc": "2026-12-18T07:33:01Z",
+    "last_receive_utc": "2026-12-18T07:32:56Z",
     "last_terminal_utc": "2026-12-18T07:02:35Z",
     "pid": "224148",
     "runtime_fingerprint": {
@@ -68,9 +80,6 @@
         "schema": "edarsahub.mcp-backend-process-verification.v1",
         "status": "UNAUTHORIZED_LOCAL_DEPENDENCIES",
         "unauthorized_local_dependencies": [
-          "tools/mirror_sync/agent_guard_telemetry.py",
-          "tools/mirror_sync/worker_control_plane.py",
-          "tools/mirror_sync/worker_cross_domain_handoff.py",
           "tools/mirror_sync/worker_repair_auto_loop.py"
         ],
         "verified": false,
