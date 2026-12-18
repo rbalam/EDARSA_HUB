@@ -1,0 +1,151 @@
+{
+  "base_sha": "29f781b03a58a228d98860cf227ffcfe79f909fc",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-18T01:26:11Z",
+  "execution_base_sha": "29f781b03a58a228d98860cf227ffcfe79f909fc",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-D4155369A32AB91C4D7CE703",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-18T01:26:21Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "daab9e137b016e6b3b3017a75d3414483468f63e756eb675cbf266434e77c485",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "applyserverpermissiontimeout",
+              "clearsession",
+              "coordinatedrefresh",
+              "refreshonce"
+            ],
+            "path": "frontend/src/lib/api.js",
+            "rbac_contracts": [
+              "menu-permissions"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "daab9e137b016e6b3b3017a75d3414483468f63e756eb675cbf266434e77c485",
+            "size_bytes": 11105,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "256310a8bc830717638ffad18cebb9152b1b1757bfd1ece3e02ad6f3a2631535",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "applyserverpermissiontimeout"
+            ],
+            "path": "frontend/src/lib/api.servidores.test.js",
+            "rbac_contracts": [
+              "menu-permissions"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "256310a8bc830717638ffad18cebb9152b1b1757bfd1ece3e02ad6f3a2631535",
+            "size_bytes": 1113,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "8dffb7d2522d9e9b848b2b108b35ccc896e77a63d1625adb7d913b51a21794c8",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "clearsession"
+            ],
+            "path": "frontend/src/lib/auth.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "8dffb7d2522d9e9b848b2b108b35ccc896e77a63d1625adb7d913b51a21794c8",
+            "size_bytes": 1433,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "71fbf242e0013334e1d2fd0ea572ad489f96d15097f7ed2b7711389478672b90",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "clearsession"
+            ],
+            "path": "frontend/src/lib/previewCacheUtils.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "71fbf242e0013334e1d2fd0ea572ad489f96d15097f7ed2b7711389478672b90",
+            "size_bytes": 11828,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "30d01742da9c63bebb340fa309866952135cab63fae901db08ff82b19f276eb2",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "coordinatedrefresh"
+            ],
+            "path": "backend/tests/test_iscam_portal_timeout_contract_r1.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "30d01742da9c63bebb340fa309866952135cab63fae901db08ff82b19f276eb2",
+            "size_bytes": 1276,
+            "symbols": [
+              "test_central_client_can_remain_15s_without_reintroducing_portal_timeout",
+              "test_portal_inteligencia_preserves_central_refresh_retry_for_internal_sessions",
+              "test_portal_post_default_timeout_allows_explicit_larger_override",
+              "test_portal_requests_restore_timeout_above_central_15s_regression"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "29f781b03a58a228d98860cf227ffcfe79f909fc",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 5,
+          "scanned_files": 933,
+          "skipped_sensitive": 11
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-18T01:26:10Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
