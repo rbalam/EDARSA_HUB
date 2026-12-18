@@ -3444,6 +3444,20 @@ def cycle() -> dict[str, Any]:
             repo_root=ROOT,
             state_root=STATE,
         )
+        storage_policy_hygiene = _ag_tel.enforce_storage_policy_ephemeral_hygiene(
+            repo_root=ROOT,
+            state_root=STATE,
+            storage_snapshot=agent_guard_supervision.get("storage"),
+        )
+        if int(storage_policy_hygiene.get("reclaimed_bytes") or 0) > 0:
+            audit(
+                "STORAGE_POLICY_EPHEMERAL_HYGIENE_APPLIED",
+                action=storage_policy_hygiene.get("action"),
+                before_percent=storage_policy_hygiene.get("before_percent"),
+                after_percent=storage_policy_hygiene.get("after_percent"),
+                reclaimed_bytes=int(storage_policy_hygiene.get("reclaimed_bytes") or 0),
+                cleaned_count=len(storage_policy_hygiene.get("cleaned_targets") or []),
+            )
     except Exception as exc:
         audit("AGENT_GUARD_SUPERVISION_EXCEPTION", error=str(exc))
         agent_guard_supervision = {
@@ -3451,6 +3465,13 @@ def cycle() -> dict[str, Any]:
             "health": "UNAVAILABLE",
             "supervision_mode": "CONTROL_PLANE_INDEPENDENT",
             "vscode_dependency": False,
+            "error": type(exc).__name__,
+            "production_touched": False,
+        }
+        storage_policy_hygiene = {
+            "schema": "edarsahub.storage-policy-hygiene.v1",
+            "policy_code": "AGENT_STORAGE_POLICY_V1",
+            "action": "ERROR_FAIL_CLOSED",
             "error": type(exc).__name__,
             "production_touched": False,
         }
@@ -3477,6 +3498,7 @@ def cycle() -> dict[str, Any]:
         "autoconvergence": autoconvergence,
         "agent_guard": claims,
         "agent_guard_supervision": agent_guard_supervision,
+        "storage_policy_hygiene": storage_policy_hygiene,
         "stale_processing_requeued": requeued,
         "maintenance": maintenance_runtime_summary(),
         "automatic_repair": automatic_repair,

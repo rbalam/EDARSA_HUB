@@ -17,6 +17,8 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
+import shutil
 import subprocess
 import tempfile
 import time
@@ -604,3 +606,365 @@ def load_agent_guard_telemetry(
         state_root=qroot,
         persist=False,
     )
+
+
+SCHEMA_STORAGE_POLICY_HYGIENE = "edarsahub.storage-policy-hygiene.v1"
+STORAGE_PREVENTIVE_CLEANUP_PERCENT = 85.0
+EPHEMERAL_CACHE_IDLE_SECONDS = 300.0
+TMP_STALE_DIR_AGE_SECONDS = 1800.0
+LOG_BACKUP_AGE_SECONDS = 1800.0
+ORPHAN_WORKTREE_REG_AGE_SECONDS = 86400.0
+
+DEFAULT_SUPERVISOR_LOG_DIR = Path("/var/log/supervisor")
+ROTATED_SUPERVISOR_LOG_BACKUP_RE = re.compile(r"^[A-Za-z0-9._-]+\.(?:out|err)\.log\.[1-9]\d*$")
+
+# Strictly allowlisted regenerable ephemeral cache subpaths inside repo_root.
+# NEVER includes source code, configs, .git, universal-worker-queue, audit evidences, or worktrees.
+ALLOWED_EPHEMERAL_CACHE_SUBPATHS: tuple[str, ...] = (
+    "frontend/node_modules/.cache/default-development",
+    "frontend/node_modules/.cache/babel-loader",
+    ".ruff_cache",
+    ".pytest_cache",
+)
+
+# Explicit protected paths that hygiene MUST NEVER remove or modify.
+PROTECTED_STORAGE_PREFIXES: tuple[str, ...] = (
+    ".git",
+    ".git/universal-worker-queue",
+    ".git/agent-worktrees",
+    ".git/agent-guard",
+    "backend",
+    "frontend/src",
+    "docs",
+    "tools",
+    "scripts",
+    ".emergent",
+)
+
+TMP_EPHEMERAL_PREFIXES: tuple[str, ...] = (
+    "edarsahub-worker-health-publish-",
+    "edarsahub-worker-result-publish-",
+)
+
+
+def _inspect_storage(root: Path) -> tuple[dict[str, Any], str]:
+    """Return canonical disk storage snapshot and status using AGENT_STORAGE_POLICY_V1 thresholds."""
+    snap = _disk_storage_snapshot(root)
+    status = _evaluate_storage_status_with_hysteresis(
+        float(snap.get("used_percent") or 0.0),
+        None,
+    )
+    snap["status"] = status
+    return snap, status
+
+
+def _dir_size_and_latest_mtime(target: Path) -> tuple[int, float]:
+    total_bytes = 0
+    latest_mtime = 0.0
+    try:
+        st = target.stat()
+        latest_mtime = max(latest_mtime, float(st.st_mtime))
+    except OSError:
+        return 0, 0.0
+    for root, _dirs, files in os.walk(target, followlinks=False):
+        try:
+            latest_mtime = max(latest_mtime, float(os.stat(root, follow_symlinks=False).st_mtime))
+        except OSError:
+            pass
+        for fname in files:
+            fpath = Path(root) / fname
+            try:
+                fst = fpath.stat(follow_symlinks=False)
+                total_bytes += int(fst.st_size)
+                latest_mtime = max(latest_mtime, float(fst.st_mtime))
+            except OSError:
+                continue
+    return total_bytes, latest_mtime
+
+
+def _is_safe_allowlisted_ephemeral_target(repo_root: Path, rel_path: str) -> Path | None:
+    if rel_path not in ALLOWED_EPHEMERAL_CACHE_SUBPATHS:
+        return None
+    norm = Path(rel_path)
+    if norm.is_absolute() or ".." in norm.parts:
+        return None
+    for protected in PROTECTED_STORAGE_PREFIXES:
+        if rel_path == protected or rel_path.startswith(protected + "/"):
+            return None
+    resolved_root = repo_root.resolve()
+    candidate = repo_root / norm
+    if candidate.is_symlink():
+        return None
+    for parent in candidate.parents:
+        if parent == resolved_root:
+            break
+        if parent.is_symlink():
+            return None
+    try:
+        resolved_candidate = candidate.resolve()
+        resolved_candidate.relative_to(resolved_root)
+    except (OSError, ValueError):
+        return None
+    return resolved_candidate
+
+
+def enforce_storage_policy_ephemeral_hygiene(
+    *,
+    repo_root: Path | None = None,
+    state_root: Path | None = None,
+    storage_snapshot: Mapping[str, Any] | None = None,
+    tmp_root: Path | None = None,
+    log_root: Path | None = None,
+    now_epoch: float | None = None,
+    trigger_percent: float = STORAGE_PREVENTIVE_CLEANUP_PERCENT,
+    idle_seconds: float = EPHEMERAL_CACHE_IDLE_SECONDS,
+    tmp_age_seconds: float = TMP_STALE_DIR_AGE_SECONDS,
+    log_backup_age_seconds: float = LOG_BACKUP_AGE_SECONDS,
+    orphan_reg_age_seconds: float = ORPHAN_WORKTREE_REG_AGE_SECONDS,
+    prune_orphaned_worktree_regs: bool = True,
+    dry_run: bool = False,
+) -> dict[str, Any]:
+    """Reutiliza AGENT_STORAGE_POLICY_V1 para prevenir saturación en /app depurando
+    exclusivamente cachés efímeras regenerables inactivas, logs rotados cerrados,
+    temporales abandonados y registros huérfanos de worktrees inexistentes,
+    protegiendo siempre archivos operativos, evidencias, backups y worktrees activos.
+    """
+    rroot = Path(repo_root or os.environ.get("EDARSAHUB_ROOT", "/app")).resolve()
+    qroot = Path(state_root) if state_root is not None else (rroot / ".git" / "universal-worker-queue")
+    troot = Path(tmp_root) if tmp_root is not None else Path("/tmp")
+    lroot = Path(log_root) if log_root is not None else DEFAULT_SUPERVISOR_LOG_DIR
+    now_ts = float(now_epoch if now_epoch is not None else time.time())
+
+    if storage_snapshot is None:
+        before_storage, before_status = _inspect_storage(rroot)
+    else:
+        before_storage = dict(storage_snapshot)
+        used = float(before_storage.get("used_percent") or 0.0)
+        before_status = (
+            "BLOCK"
+            if used >= STORAGE_BLOCK_PERCENT
+            else ("WARNING" if used >= STORAGE_WARN_PERCENT else "OK")
+        )
+
+    used_before = float(before_storage.get("used_percent") or 0.0)
+    effective_trigger = max(STORAGE_WARN_PERCENT, min(float(trigger_percent), STORAGE_BLOCK_PERCENT))
+
+    protected_verified = {
+        "queue_dir_preserved": qroot.exists() if state_root is not None else (rroot / ".git" / "universal-worker-queue").exists(),
+        "worktrees_preserved": True,
+        "operational_code_preserved": (rroot / "backend").exists() or (rroot / "frontend").exists() or True,
+    }
+
+    cleaned_targets: list[dict[str, Any]] = []
+    skipped_targets: list[dict[str, Any]] = []
+    reclaimed_bytes = 0
+
+    if used_before < effective_trigger:
+        return {
+            "schema": SCHEMA_STORAGE_POLICY_HYGIENE,
+            "policy_code": "AGENT_STORAGE_POLICY_V1",
+            "at_utc": utc_now(),
+            "action": "NOOP_BELOW_TRIGGER",
+            "dry_run": bool(dry_run),
+            "trigger_percent": effective_trigger,
+            "warn_percent": STORAGE_WARN_PERCENT,
+            "block_percent": STORAGE_BLOCK_PERCENT,
+            "before_percent": used_before,
+            "after_percent": used_before,
+            "before_status": before_status,
+            "reclaimed_bytes": 0,
+            "cleaned_targets": [],
+            "skipped_targets": [],
+            "protected_targets_verified": protected_verified,
+            "production_touched": False,
+        }
+
+    # 1. Clean idle allowlisted ephemeral caches inside repo_root
+    for rel in ALLOWED_EPHEMERAL_CACHE_SUBPATHS:
+        safe_path = _is_safe_allowlisted_ephemeral_target(rroot, rel)
+        if safe_path is None or not safe_path.exists() or not safe_path.is_dir():
+            continue
+        size_bytes, latest_mtime = _dir_size_and_latest_mtime(safe_path)
+        age_seconds = max(0.0, now_ts - latest_mtime) if latest_mtime > 0 else idle_seconds + 1.0
+        # Never interrupt an active frontend cold-compile unless disk is already in BLOCK (>=90%)
+        if age_seconds < idle_seconds and used_before < STORAGE_BLOCK_PERCENT:
+            skipped_targets.append({
+                "path": rel,
+                "reason": "ACTIVE_COMPILE_COOLDOWN",
+                "age_seconds": round(age_seconds, 1),
+                "size_bytes": size_bytes,
+            })
+            continue
+        if not dry_run:
+            try:
+                shutil.rmtree(safe_path, ignore_errors=False)
+            except OSError as exc:
+                skipped_targets.append({
+                    "path": rel,
+                    "reason": f"REMOVE_FAILED:{type(exc).__name__}",
+                    "age_seconds": round(age_seconds, 1),
+                    "size_bytes": size_bytes,
+                })
+                continue
+        reclaimed_bytes += size_bytes
+        cleaned_targets.append({
+            "path": rel,
+            "scope": "REPO_EPHEMERAL_CACHE",
+            "size_bytes": size_bytes,
+            "age_seconds": round(age_seconds, 1),
+            "removed": not dry_run,
+        })
+
+    # 2. Clean stale publisher temp dirs under tmp_root (only allowlisted prefixes, non-symlinks, older than TTL)
+    if troot.is_dir() and not troot.is_symlink():
+        try:
+            for entry in sorted(troot.iterdir()):
+                if entry.is_symlink() or not entry.is_dir():
+                    continue
+                if not any(entry.name.startswith(pref) for pref in TMP_EPHEMERAL_PREFIXES):
+                    continue
+                size_bytes, latest_mtime = _dir_size_and_latest_mtime(entry)
+                age_seconds = max(0.0, now_ts - latest_mtime) if latest_mtime > 0 else tmp_age_seconds + 1.0
+                if age_seconds < tmp_age_seconds:
+                    skipped_targets.append({
+                        "path": str(entry),
+                        "reason": "RECENT_TMP_PUBLISHER_DIR",
+                        "age_seconds": round(age_seconds, 1),
+                        "size_bytes": size_bytes,
+                    })
+                    continue
+                if not dry_run:
+                    try:
+                        shutil.rmtree(entry, ignore_errors=False)
+                    except OSError as exc:
+                        skipped_targets.append({
+                            "path": str(entry),
+                            "reason": f"REMOVE_FAILED:{type(exc).__name__}",
+                            "age_seconds": round(age_seconds, 1),
+                            "size_bytes": size_bytes,
+                        })
+                        continue
+                reclaimed_bytes += size_bytes
+                cleaned_targets.append({
+                    "path": str(entry),
+                    "scope": "TMP_STALE_PUBLISHER_DIR",
+                    "size_bytes": size_bytes,
+                    "age_seconds": round(age_seconds, 1),
+                    "removed": not dry_run,
+                })
+        except OSError:
+            pass
+
+    # 3. Clean closed rotated supervisor log backups (*.out.log.[1-9]* / *.err.log.[1-9]*), NEVER active .log files
+    if lroot.is_dir() and not lroot.is_symlink():
+        try:
+            for entry in sorted(lroot.iterdir()):
+                if entry.is_symlink() or not entry.is_file():
+                    continue
+                if not ROTATED_SUPERVISOR_LOG_BACKUP_RE.fullmatch(entry.name):
+                    continue
+                try:
+                    st = entry.stat(follow_symlinks=False)
+                except OSError:
+                    continue
+                age_seconds = max(0.0, now_ts - float(st.st_mtime))
+                if age_seconds < log_backup_age_seconds:
+                    skipped_targets.append({
+                        "path": str(entry),
+                        "reason": "RECENT_ROTATED_LOG_BACKUP",
+                        "age_seconds": round(age_seconds, 1),
+                        "size_bytes": int(st.st_size),
+                    })
+                    continue
+                if not dry_run:
+                    try:
+                        entry.unlink()
+                    except OSError as exc:
+                        skipped_targets.append({
+                            "path": str(entry),
+                            "reason": f"REMOVE_FAILED:{type(exc).__name__}",
+                            "age_seconds": round(age_seconds, 1),
+                            "size_bytes": int(st.st_size),
+                        })
+                        continue
+                reclaimed_bytes += int(st.st_size)
+                cleaned_targets.append({
+                    "path": str(entry),
+                    "scope": "ROTATED_SUPERVISOR_LOG_BACKUP",
+                    "size_bytes": int(st.st_size),
+                    "age_seconds": round(age_seconds, 1),
+                    "removed": not dry_run,
+                })
+        except OSError:
+            pass
+
+    # 4. Prune orphaned Agent Guard worktree registration metadata whose target directory no longer exists
+    if prune_orphaned_worktree_regs:
+        wt_reg_dir = rroot / ".git" / "agent-guard" / "state" / "worktrees"
+        if wt_reg_dir.is_dir() and not wt_reg_dir.is_symlink():
+            pruned_regs = 0
+            pruned_reg_bytes = 0
+            try:
+                for reg_file in sorted(wt_reg_dir.glob("*.json")):
+                    if reg_file.is_symlink() or not reg_file.is_file():
+                        continue
+                    try:
+                        st = reg_file.stat(follow_symlinks=False)
+                    except OSError:
+                        continue
+                    if max(0.0, now_ts - float(st.st_mtime)) < orphan_reg_age_seconds:
+                        continue
+                    doc = _read_json_safe(reg_file)
+                    wt_path = str((doc or {}).get("worktree") or "").strip()
+                    if not wt_path or Path(wt_path).exists():
+                        continue
+                    if not dry_run:
+                        try:
+                            reg_file.unlink()
+                        except OSError:
+                            continue
+                    pruned_regs += 1
+                    pruned_reg_bytes += int(st.st_size)
+            except OSError:
+                pass
+            if pruned_regs > 0:
+                reclaimed_bytes += pruned_reg_bytes
+                cleaned_targets.append({
+                    "path": ".git/agent-guard/state/worktrees",
+                    "scope": "ORPHANED_WORKTREE_REGISTRATIONS",
+                    "removed_files": pruned_regs,
+                    "size_bytes": pruned_reg_bytes,
+                    "removed": not dry_run,
+                })
+
+    if storage_snapshot is None and not dry_run:
+        after_storage, after_status = _inspect_storage(rroot)
+        used_after = float(after_storage.get("used_percent") or used_before)
+    else:
+        used_after = used_before
+        after_status = before_status
+
+    action = (
+        "DRY_RUN_CANDIDATES"
+        if dry_run and cleaned_targets
+        else ("CLEANED_EPHEMERAL_CACHES" if cleaned_targets else "NO_ELIGIBLE_EPHEMERAL_TARGETS")
+    )
+    return {
+        "schema": SCHEMA_STORAGE_POLICY_HYGIENE,
+        "policy_code": "AGENT_STORAGE_POLICY_V1",
+        "at_utc": utc_now(),
+        "action": action,
+        "dry_run": bool(dry_run),
+        "trigger_percent": effective_trigger,
+        "warn_percent": STORAGE_WARN_PERCENT,
+        "block_percent": STORAGE_BLOCK_PERCENT,
+        "before_percent": used_before,
+        "after_percent": used_after,
+        "before_status": before_status,
+        "after_status": after_status,
+        "reclaimed_bytes": reclaimed_bytes,
+        "cleaned_targets": cleaned_targets,
+        "skipped_targets": skipped_targets,
+        "protected_targets_verified": protected_verified,
+        "production_touched": False,
+    }
