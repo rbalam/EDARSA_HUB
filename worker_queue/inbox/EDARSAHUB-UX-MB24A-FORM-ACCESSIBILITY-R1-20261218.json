@@ -1,0 +1,73 @@
+{
+  "actions": [
+    {
+      "expected_count": 1,
+      "expected_sha256": "68379f589cf2c031104cc39fd944713d611e31e26213be78074eb853e19dbcdf",
+      "new": "const useFormField = () => {\n  const fieldContext = React.useContext(FormFieldContext)\n  const itemContext = React.useContext(FormItemContext)\n  if (!fieldContext || !fieldContext.name) {\n    throw new Error(\"useFormField should be used within <FormField>\")\n  }\n\n  const { getFieldState, formState } = useFormContext()\n\n  const fieldState = getFieldState(fieldContext.name, formState)",
+      "old": "const useFormField = () => {\n  const fieldContext = React.useContext(FormFieldContext)\n  const itemContext = React.useContext(FormItemContext)\n  const { getFieldState, formState } = useFormContext()\n\n  const fieldState = getFieldState(fieldContext.name, formState)\n\n  if (!fieldContext) {\n    throw new Error(\"useFormField should be used within <FormField>\")\n  }",
+      "path": "frontend/src/components/ui/form.jsx",
+      "type": "replace_text"
+    },
+    {
+      "expected_count": 1,
+      "expected_sha256": "a3b2d17d08268b505c3f66c59a48fd9d08a0c2f0095fb4864c81e8db9233f9e5",
+      "new": "  const body = error ? String(error?.message ?? \"\") : children\n\n  if (body === null || body === undefined || body === \"\" || body === false) {\n    return null\n  }\n\n  return (\n    <p\n      ref={ref}\n      id={formMessageId}\n      role={error ? \"alert\" : \"status\"}\n      aria-live=\"polite\"\n      className={cn(\"text-[0.8rem] font-medium text-destructive\", className)}\n      {...props}>\n      {body}\n    </p>\n  );",
+      "old": "  const body = error ? String(error?.message ?? \"\") : children\n\n  if (!body) {\n    return null\n  }\n\n  return (\n    <p\n      ref={ref}\n      id={formMessageId}\n      className={cn(\"text-[0.8rem] font-medium text-destructive\", className)}\n      {...props}>\n      {body}\n    </p>\n  );",
+      "path": "frontend/src/components/ui/form.jsx",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"MB24-A contract test: Form accessibility & zero-value preservation in ui/form.jsx.\"\"\"\nfrom pathlib import Path\n\nFORM_PATH = Path(__file__).resolve().parents[2] / 'frontend' / 'src' / 'components' / 'ui' / 'form.jsx'\n\ndef test_mb24a_form_accessibility_and_zero_preservation_contract() -> None:\n    src = FORM_PATH.read_text(encoding='utf-8')\n    assert 'if (!fieldContext || !fieldContext.name)' in src\n    assert 'body === null || body === undefined || body === \"\" || body === false' in src\n    assert 'role={error ? \"alert\" : \"status\"}' in src\n    assert 'aria-live=\"polite\"' in src\n",
+      "path": "backend/tests/test_ux_mb24a_form_accessibility_contract.py",
+      "type": "write_file"
+    }
+  ],
+  "base_sha": "0a5c91a83f40c5eb0cd010c57f3f08ceb7b01f74",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_ux_mb24a_form_accessibility_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_ux_mb24a_form_accessibility_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "commit_message": "feat(ux): apply PREP-UX-35F1F5B72488 (UX-MB24-A-FORM-ACCESSIBILITY-R1)",
+  "human_summary_language": "es",
+  "job_id": "EDARSAHUB-UX-MB24A-FORM-ACCESSIBILITY-R1-20261218",
+  "mode": "MUTATION",
+  "objective": "MB24-A: Accesibilidad WCAG y preservacion de cero en frontend/src/components/ui/form.jsx (guardia useFormField + role=alert/aria-live en FormMessage sin descartar 0) con prueba contractual dedicada y rollback. (Paquete canonico PREP-UX-35F1F5B72488, handoff HO-UX-WORKERCONTROLP-0E846FCB26EF4D7E, package_sha256=35f1f5b72488cb3c294108414a84e794e8149bee2484f1b6a56699217dc8dc24)",
+  "production_allowed": false,
+  "requester": {
+    "chat": "antigravity-cli",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-antigravity-worker"
+  },
+  "rollback_plan": "git revert <commit_sha> en Edarsahub_Desarrollo y reejecutar pytest backend/tests/test_ux_mb24a_form_accessibility_contract.py + yarn build",
+  "scheduling": {
+    "bounded_context": "UX",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": [
+      "backend/tests/test_ux_mb24a_form_accessibility_contract.py",
+      "frontend/src/components/ui/form.jsx"
+    ]
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
