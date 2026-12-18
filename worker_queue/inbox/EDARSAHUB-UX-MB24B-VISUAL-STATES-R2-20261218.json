@@ -1,0 +1,82 @@
+{
+  "actions": [
+    {
+      "expected_count": 1,
+      "expected_sha256": "78dad1ec71e4fc2c0060dd244ee68b2f9e7fc42ae680dab4f310e2ad8f17b741",
+      "new": "    <div\n      role=\"status\"\n      aria-busy=\"true\"\n      aria-label=\"Cargando contenido\"\n      className={cn(\"animate-pulse rounded-md bg-primary/10\", className)}\n      {...props} />",
+      "old": "    <div\n      className={cn(\"animate-pulse rounded-md bg-primary/10\", className)}\n      {...props} />",
+      "path": "frontend/src/components/ui/skeleton.jsx",
+      "type": "replace_text"
+    },
+    {
+      "expected_count": 1,
+      "expected_sha256": "c5baf27fb6a4bf130236fa0f336c21084fee192e8215bb6b20c87436c27f3b38",
+      "new": "      variant: {\n        default: \"bg-background text-foreground\",\n        destructive:\n          \"border-destructive/50 text-destructive dark:border-destructive [&>svg]:text-destructive\",\n        warning:\n          \"border-amber-300 bg-amber-50 text-amber-900 [&>svg]:text-amber-700\",\n        info:\n          \"border-blue-300 bg-blue-50 text-blue-900 [&>svg]:text-blue-700\",\n        success:\n          \"border-emerald-300 bg-emerald-50 text-emerald-900 [&>svg]:text-emerald-700\",\n      },",
+      "old": "      variant: {\n        default: \"bg-background text-foreground\",\n        destructive:\n          \"border-destructive/50 text-destructive dark:border-destructive [&>svg]:text-destructive\",\n      },",
+      "path": "frontend/src/components/ui/alert.jsx",
+      "type": "replace_text"
+    },
+    {
+      "expected_count": 1,
+      "expected_sha256": "28f28b6b00506fc55fb959e4a1d7e58456fa1bec90263a957dfec8fb0a167db1",
+      "new": "  <div\n    ref={ref}\n    role=\"alert\"\n    aria-live=\"polite\"\n    className={cn(alertVariants({ variant }), className)}\n    {...props} />",
+      "old": "  <div\n    ref={ref}\n    role=\"alert\"\n    className={cn(alertVariants({ variant }), className)}\n    {...props} />",
+      "path": "frontend/src/components/ui/alert.jsx",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"MB24-B contract test: Accessible visual states in ui/skeleton.jsx and ui/alert.jsx.\"\"\"\nfrom pathlib import Path\n\nUI_DIR = Path(__file__).resolve().parents[2] / 'frontend' / 'src' / 'components' / 'ui'\n\ndef test_mb24b_skeleton_and_alert_visual_states_contract() -> None:\n    skel = (UI_DIR / 'skeleton.jsx').read_text(encoding='utf-8')\n    alert = (UI_DIR / 'alert.jsx').read_text(encoding='utf-8')\n    assert 'role=\"status\"' in skel and 'aria-busy=\"true\"' in skel\n    for variant in ('warning:', 'info:', 'success:', 'aria-live=\"polite\"'):\n        assert variant in alert\n",
+      "path": "backend/tests/test_ux_mb24b_visual_states_contract.py",
+      "type": "write_file"
+    }
+  ],
+  "base_sha": "56bde368d4694878db5e769a11cc7e190f2a0173",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_ux_mb24b_visual_states_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_ux_mb24b_visual_states_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "commit_message": "feat(ux): apply PREP-UX-EEF3B724BA67 (UX-MB24-B-VISUAL-STATES-R1)",
+  "human_summary_language": "es",
+  "job_id": "EDARSAHUB-UX-MB24B-VISUAL-STATES-R2-20261218",
+  "mode": "MUTATION",
+  "objective": "MB24-B: Estados visuales canonicos accesibles en Skeleton (role=status, aria-busy) y Alert (variantes warning/info/success + aria-live) con prueba contractual dedicada y rollback. (Sucesor limpio R2 tras GIT_LOCK_BUSY en R1; paquete canonico PREP-UX-EEF3B724BA67, handoff HO-UX-WORKERCONTROLP-0E846FCB26EF4D7E, package_sha256=eef3b724ba672c0bef233b75967729aa4a37e69ede9f57465beea31c4447f4dc)",
+  "production_allowed": false,
+  "requester": {
+    "chat": "antigravity-cli",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-antigravity-worker"
+  },
+  "rollback_plan": "git revert <commit_sha> en Edarsahub_Desarrollo y reejecutar pytest backend/tests/test_ux_mb24b_visual_states_contract.py + yarn build",
+  "scheduling": {
+    "bounded_context": "UX",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": [
+      "backend/tests/test_ux_mb24b_visual_states_contract.py",
+      "frontend/src/components/ui/alert.jsx",
+      "frontend/src/components/ui/skeleton.jsx"
+    ]
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
