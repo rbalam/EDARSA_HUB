@@ -1,0 +1,57 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/comercial_v2/presupuestos_routes.py",
+        "backend/modules/fase2_operativo/control_operativo_routes.py",
+        "backend/modules/rbac_context_sql/context_service.py",
+        "backend/modules/rbac_context_sql/context_routes.py",
+        "backend/modules/sistema/menu_service.py",
+        "backend/modules/sistema/menu_routes.py",
+        "backend/tests/test_ux_rbac_p0_backend_recovery.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_ux_rbac_p0_backend_recovery.py",
+        "backend/tests/test_comercial_presupuestos_ventas_macrolote_a.py",
+        "backend/tests/test_operaciones_control_operativo_pos_macrolote_bc.py",
+        "backend/tests/test_bos_usuarios_rbac_implementation_r1.py",
+        "backend/tests/test_rbac_context_sql_transactional.py",
+        "backend/tests/test_worker_console_enterprise_menu_contract.py",
+        "backend/tests/test_servidores_menu_rbac_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "UX-RBAC-P0-001-PREVIEW-CERT-READONLY-R3",
+  "mode": "READ_ONLY",
+  "objective": "Certificacion terminal READ_ONLY del macrolote UX-RBAC-P0-001 (commit 5d3554cd65080e3f05e7cc21c570996c1ee662bf, job integrado SEM-REQUEST-3E42CDB1ABADCF8C2695D101, handoff HO-SECRBAC-WORKERCONTROLP-B602447622459D10): verificar py_compile, suite pytest de 7 modulos RBAC/menus/presupuestos/control_operativo y git_diff_check sin mutar codigo ni tocar Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "antigravity-ux-rbac-p0-001-cert-recovery",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "antigravity"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
