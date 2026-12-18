@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/modules/qa_stress/",
+          "backend/modules/worker_ingress/"
+        ],
+        "search_terms": [
+          "ISOLATED_LAB_SQL_READONLY_VERIFIED",
+          "httpx",
+          "load_executor",
+          "VERIFY_ISOLATION",
+          "profile_code"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-83A5F85D4D098341D3A587E2",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-UX-WORKERCONTROLP-0DC9EC57E4C43297 UX->WORKER_CONTROL_PLANE] Reconciliar laboratorio QA existente y determinar disponibilidad de entorno HTTP autenticado representativo aislado para certificacion operativa del Tablero Ejecutivo; no ejecutar carga sobre SQL compartido",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
