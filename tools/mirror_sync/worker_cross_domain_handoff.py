@@ -3943,6 +3943,137 @@ def verify_domain_acceptance_criteria_from_evidence(
         ok = len(dup_ids) == 0 and not repeated_same_job
         return ok, f"duplicate_handoffs={len(dup_ids)},repeated_same_job={repeated_same_job},request_key={req_key or 'NONE'},job_id={job_id}"
 
+    # Domain 5: MB23-E Multi-Job Attestation, Preview Operational Parity & Dual-Engine Browser Certification
+    # (HO-UX-WORKERCONTROLP-D28E3E94BEB6D8E7)
+    def _extract_mb23e_target_jobs() -> list[str]:
+        obj_text = _clean(handoff.get("source_objective"))
+        found: list[str] = []
+        for match in re.findall(r"SEM-REQUEST-[A-F0-9]{16,32}", obj_text):
+            if match not in found:
+                found.append(match)
+        return found
+
+    def _inspect_attested_job_sha(jid: str) -> tuple[bool, str, str]:
+        rdoc = _read_json_safe(state_root / "results" / f"{jid}.json")
+        if not isinstance(rdoc, dict):
+            return False, "", f"result_missing:{jid}"
+        if (
+            _clean(rdoc.get("status")).upper() != "INTEGRATED"
+            or _clean(rdoc.get("tests")).upper() != "PASS"
+            or _clean(rdoc.get("quality_gate")).upper() != "PASS"
+            or rdoc.get("production_touched") is not False
+        ):
+            return False, "", f"result_not_clean:{jid}"
+        jsha = _clean(rdoc.get("development_sha") or rdoc.get("candidate_sha")).lower()
+        if not re.fullmatch(r"[0-9a-f]{40}", jsha):
+            return False, "", f"sha_invalid:{jid}"
+        pm_path = state_root / "published" / f"{jid}.json"
+        if not pm_path.is_file() or pm_path.is_symlink():
+            return False, jsha, f"published_marker_missing:{jid}"
+        pm_txt = pm_path.read_text(encoding="utf-8", errors="replace")
+        if "certification=CERTIFIED" not in pm_txt:
+            return False, jsha, f"published_not_certified:{jid}"
+        att_p = state_root.parent / "mirror-sync" / "reporting" / "test_attestations" / f"{jsha}.json"
+        adoc = _read_json_safe(att_p)
+        if not (
+            isinstance(adoc, dict)
+            and _clean(adoc.get("source_sha")).lower() == jsha
+            and _clean(adoc.get("job_id")) == jid
+            and _clean(adoc.get("tests")).upper() == "PASS"
+            and _clean(adoc.get("quality_gate")).upper() == "PASS"
+            and adoc.get("production_touched") is False
+        ):
+            return False, jsha, f"attestation_invalid:{jid}"
+        return True, jsha, "OK"
+
+    def _check_four_existing_jobs_attested() -> tuple[bool, str]:
+        target_jobs = _extract_mb23e_target_jobs()
+        if len(target_jobs) != 4:
+            return False, f"expected_4_sem_jobs_in_objective,found={len(target_jobs)}"
+        failures: list[str] = []
+        verified_shas: list[str] = []
+        for jid in target_jobs:
+            ok_j, jsha, reason = _inspect_attested_job_sha(jid)
+            if not ok_j:
+                failures.append(reason)
+            else:
+                verified_shas.append(f"{jid[-8:]}:{jsha[:10]}")
+        ok = len(failures) == 0 and att_valid
+        if not att_valid:
+            failures.append("closing_job_attestation_invalid")
+        return ok, (
+            f"attested_jobs=4/4({','.join(verified_shas)}),closing_att={att_valid}"
+            if ok
+            else f"failures={','.join(failures)}"
+        )
+
+    def _check_preview_activation_verified() -> tuple[bool, str]:
+        try:
+            from tools.mirror_sync import worker_result_status as rs_mod
+        except ModuleNotFoundError:
+            import worker_result_status as rs_mod
+        target_jobs = _extract_mb23e_target_jobs()
+        if len(target_jobs) != 4:
+            return False, f"expected_4_sem_jobs_in_objective,found={len(target_jobs)}"
+        failures: list[str] = []
+        active_count = 0
+        for jid in target_jobs:
+            ok_j, jsha, reason = _inspect_attested_job_sha(jid)
+            if not ok_j:
+                failures.append(reason)
+                continue
+            pv_path = state_root / "preview_validations" / f"{jid}.json"
+            pv_doc = _read_json_safe(pv_path)
+            pv_eval = rs_mod.validate_operational_preview_evidence(
+                pv_doc,
+                expected_job_id=jid,
+                expected_commit_sha=jsha,
+            )
+            if (
+                pv_eval.get("valid") is True
+                and pv_eval.get("preview_activated") is True
+                and _clean(pv_eval.get("status")).upper() == "ACTIVE_IN_PREVIEW"
+            ):
+                active_count += 1
+            else:
+                failures.append(f"{jid}:{pv_eval.get('reason') or pv_eval.get('status')}")
+        ok = active_count == 4 and len(failures) == 0
+        return ok, (
+            f"active_in_preview=4/4,closing_att={att_valid}"
+            if ok
+            else f"active_in_preview={active_count}/4,failures={','.join(failures)}"
+        )
+
+    def _check_browser_functional_regression_pass() -> tuple[bool, str]:
+        bcert = _read_json_safe(state_root / "preview_validations" / "BROWSER_RUNTIME_CERTIFICATION.json")
+        if not isinstance(bcert, dict):
+            return False, "browser_runtime_certification_missing"
+        if _clean(bcert.get("schema")) != "edarsahub.browser-runtime-certification.v1":
+            return False, "browser_cert_schema_invalid"
+        if bcert.get("production_touched") is not False:
+            return False, "browser_cert_production_touched_not_false"
+        if not re.fullmatch(r"[0-9a-f]{40}", _clean(bcert.get("commit_sha")).lower()):
+            return False, "browser_cert_commit_sha_invalid"
+        if not re.fullmatch(r"[0-9a-f]{64}", _clean(bcert.get("evidence_sha256")).lower()):
+            return False, "browser_cert_evidence_sha256_invalid"
+        if bcert.get("zero_pageerrors") is not True or bcert.get("desktop_mobile_pass") is not True:
+            return False, "browser_cert_pageerrors_or_desktop_mobile_failed"
+        if _clean(bcert.get("a11y_status")).upper() != "PASS" or bcert.get("a11y_error_count") != 0:
+            return False, "browser_cert_a11y_failed"
+        c_passed = bcert.get("checks_passed")
+        c_total = bcert.get("checks_total")
+        if not isinstance(c_passed, int) or not isinstance(c_total, int) or c_total < 5 or c_passed != c_total:
+            return False, f"browser_cert_checks_mismatch:{c_passed}/{c_total}"
+        engines = bcert.get("engines") if isinstance(bcert.get("engines"), Mapping) else {}
+        for eng in ("chromium", "webkit"):
+            ed = engines.get(eng) if isinstance(engines.get(eng), Mapping) else {}
+            if _clean(ed.get("status")).upper() != "PASS":
+                return False, f"browser_engine_not_pass:{eng}"
+            suites = [str(s).strip() for s in (ed.get("suites") or ()) if str(s).strip()]
+            if "test_ux_mb23e_closure_regression" not in suites:
+                return False, f"browser_engine_missing_mb23e_suite:{eng}"
+        return True, f"chromium=PASS,webkit=PASS,desktop_mobile=True,a11y_errors=0,checks={c_passed}/{c_total}"
+
     known_verifiers = {
         "reuse_PREP-UX-C996BEBEE01B": _check_reuse_prep_m5,
         "preserve_P0_pool_and_nonblocking": _check_preserve_p0_pool,
@@ -3958,6 +4089,9 @@ def verify_domain_acceptance_criteria_from_evidence(
         "targeted_regression_tests_defined": _check_targeted_regression_tests_defined,
         "reuse_existing_capabilities": _check_reuse_existing_capabilities,
         "no_duplicate_work": _check_no_duplicate_work,
+        "four_existing_jobs_attested": _check_four_existing_jobs_attested,
+        "preview_activation_verified": _check_preview_activation_verified,
+        "browser_functional_regression_pass": _check_browser_functional_regression_pass,
     }
 
     # Only act if EVERY domain criterion has a trusted verifier; otherwise return None (fail-closed)

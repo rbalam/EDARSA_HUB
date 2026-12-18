@@ -1887,6 +1887,20 @@ CANONICAL_KNOWLEDGE_LESSONS: tuple[dict[str, Any], ...] = (
         "prevention_rule": "Reconciliar hashes reales y reservas mediante PREPARED_CHANGE_LIFECYCLE action=INSPECT_SOURCE_HASHES (READ_ONLY) sin repetir auditorias completas, aceptar ediciones encadenadas sobre el mismo archivo preservando validacion fail-closed contra el hash fuente inicial, reconocer acciones READ_ONLY de PREPARED_CHANGE_LIFECYCLE como ejecutor compatible en handoffs, y prohibir que AUTONOMOUS_ENGINEERING_SELF_DIAGNOSE certifique CERTIFIED_READ_ONLY/100% cuando el objetivo solicite resolver una incidencia especifica no acreditada por comprobaciones genericas (emitir DIAGNOSTIC_ONLY_NOT_CERTIFIED fail-closed).",
         "production_touched": False,
     },
+    {
+        "lesson_id": "LESSON-MB23E-MULTI-JOB-ATTESTATION-BROWSER-PATH-CLOSURE",
+        "failure_class": "MULTI_JOB_HANDOFF_SEMANTIC_CLOSURE_AND_PLAYWRIGHT_BROWSER_PATH",
+        "problem_signature": "MB23E_PLAYWRIGHT_WEBKIT_PATH_AND_MULTI_JOB_HANDOFF_VERIFICATION_GAP",
+        "root_cause": "Durante el cierre conjunto MB23-E (HO-UX-WORKERCONTROLP-D28E3E94BEB6D8E7) sobre los cuatro trabajos SEM-REQUEST-C25EEEDBC43E0E3AFDD1F6F2, SEM-REQUEST-860358DF8F3F3897C8E047EB, SEM-REQUEST-A2383A399F2EE1488DB890CD y SEM-REQUEST-F1D87767FB8003937B3F6A92: (1) al haberse reubicado Playwright WebKit a /pw-browsers por AGENT_STORAGE_POLICY_V1, las pruebas WebKit fallan buscando /root/.cache/ms-playwright si no se propaga PLAYWRIGHT_BROWSERS_PATH=/pw-browsers; y (2) los handoffs que consolidan multiples trabajos integrados requieren verificadores semanticos fail-closed que comprueben las cuatro atestaciones SHA-bound, las cuatro validaciones operativas ACTIVE_IN_PREVIEW y la certificacion real Chromium+WebKit escritorio/movil sin repetir implementaciones ya certificadas.",
+        "source_job_id": "SEM-REQUEST-A2383A399F2EE1488DB890CD",
+        "certified_repair_job_id": "EDARSAHUB-UX-MB23E-CLOSURE-CERTIFICATION-R2-20261218",
+        "certified_commit_sha": None,
+        "certification": "CERTIFIED",
+        "operational_validation": "ACTIVE_IN_PREVIEW",
+        "reusable_guardrail": "tools/mirror_sync/worker_cross_domain_handoff.py:verify_domain_acceptance_criteria_from_evidence + backend/tests/test_ux_mb23e_closure_regression.py",
+        "prevention_rule": "Propagar automaticamente PLAYWRIGHT_BROWSERS_PATH=/pw-browsers cuando /pw-browsers exista al ejecutar regresiones Chromium/WebKit en Preview, y cerrar handoffs consolidados de multiples jobs unicamente mediante verificadores semanticos fail-closed que acrediten todas las atestaciones SHA-bound, la paridad operativa ACTIVE_IN_PREVIEW por job y la evidencia real de navegadores escritorio/movil reutilizando certificaciones previas sin duplicar implementaciones ni tocar Produccion.",
+        "production_touched": False,
+    },
 )
 
 
