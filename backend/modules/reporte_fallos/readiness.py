@@ -22,6 +22,7 @@ Fail-closed estricto (MB13):
 """
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import re
@@ -52,11 +53,15 @@ DEFAULT_REQUIRED_CERTIFIED_JOBS: tuple[str, ...] = (
     "EDARSAHUB-UX-M10-GOLD-MAXIMS-NORMATIVE-R1-20261218",
     "EDARSAHUB-UX-M11-DESKTOP-MOBILE-VISUAL-A11Y-R1-20261218",
     "EDARSAHUB-UX-M12-HUMAN-TESTING-READINESS-R1-20261218",
+    "EDARSAHUB-P0-STORAGE-POLICY-V1-PREVENTION-R2-20261218",
 )
 
 REQUIRED_KNOWLEDGE_LESSONS: tuple[str, ...] = (
     "LESSON-M3-PREVIEW-HMR-ISTRANSIENTERROR-SAFARI-REDIRECT",
     "LESSON-AUDIT-RELAY-DEAD-CREDENTIAL-SOCKET-AND-WEBPACK-DISK-PRESSURE",
+    "LESSON-P0-STORAGE-NVME0N6-SHARED-VOLUME-PREVENTION",
+    "LESSON-M12-READINESS-EVALUATOR-FAIL-CLOSED-AND-REPORTE-FALLOS-E2E",
+    "LESSON-MB14-MB16-SEMANTIC-VERIFIER-AND-PREVIEW-OPERATIONAL-PARITY",
 )
 
 
@@ -676,16 +681,19 @@ def evaluate_human_testing_readiness(
     )
     blockers.extend(browser_issues)
 
-    # 8. Normative Máximas de Oro & a11y/browser guards
+    # 8. Normative Máximas de Oro (1-15 sin duplicados) & a11y/browser guards
     maxims_path = rroot / "docs/EDARSAHUB_MAXIMAS_INQUEBRANTABLES.md"
     browser_m3_path = rroot / "backend/tests/test_ux_m03_browser_login_regression.py"
     browser_m11_path = rroot / "backend/tests/test_ux_m11_desktop_mobile_visual_a11y_certification.py"
     a11y_script_path = rroot / "frontend/scripts/validate_ux_accessibility.js"
     maxims_txt = maxims_path.read_text(encoding="utf-8") if maxims_path.is_file() else ""
+    maxim_headings = re.findall(r"^### MÁXIMA (\d+):", maxims_txt, flags=re.MULTILINE)
+    all_maxims_present = all(str(n) in maxim_headings for n in range(1, 16))
+    no_duplicate_maxims = len(maxim_headings) == len(set(maxim_headings))
     normative_ok = (
         maxims_path.is_file()
-        and "MÁXIMA 12:" in maxims_txt
-        and "MÁXIMA 15:" in maxims_txt
+        and all_maxims_present
+        and no_duplicate_maxims
         and browser_m3_path.is_file()
         and browser_m11_path.is_file()
         and a11y_script_path.is_file()
@@ -712,6 +720,8 @@ def evaluate_human_testing_readiness(
             "normative_and_browser_guards": {
                 "status": "PASS" if normative_ok else "FAIL",
                 "maxims_present": maxims_path.is_file(),
+                "all_maxims_1_to_15_present": all_maxims_present,
+                "no_duplicate_maxims": no_duplicate_maxims,
                 "browser_m3_regression_present": browser_m3_path.is_file(),
                 "browser_m11_desktop_mobile_present": browser_m11_path.is_file(),
                 "a11y_verifier_present": a11y_script_path.is_file(),
@@ -720,3 +730,23 @@ def evaluate_human_testing_readiness(
         "deferred_controls": deferred_controls,
         "blockers": blockers,
     }
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="EDARSAHUB Human-Testing Readiness Evaluator (Fail-Closed)")
+    parser.add_argument("--repo-root", default=os.environ.get("EDARSAHUB_ROOT", "/app"))
+    parser.add_argument("--require-live-fault-persistence", action="store_true")
+    parser.add_argument("--max-telemetry-age", type=float, default=DEFAULT_MAX_TELEMETRY_AGE_SECONDS)
+    args = parser.parse_args(argv)
+
+    report = evaluate_human_testing_readiness(
+        repo_root=Path(args.repo_root),
+        require_live_fault_persistence=bool(args.require_live_fault_persistence),
+        max_telemetry_age_seconds=args.max_telemetry_age,
+    )
+    print(json.dumps(report, indent=2, ensure_ascii=False, sort_keys=True))
+    return 0 if report["ready"] else 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

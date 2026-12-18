@@ -15,6 +15,8 @@ for p in (str(REPO_ROOT), str(BACKEND_ROOT)):
         sys.path.insert(0, p)
 
 from modules.reporte_fallos.readiness import (
+    DEFAULT_REQUIRED_CERTIFIED_JOBS,
+    REQUIRED_KNOWLEDGE_LESSONS,
     SCHEMA_BROWSER_RUNTIME_CERT,
     SCHEMA_HUMAN_TEST_READINESS,
     evaluate_human_testing_readiness,
@@ -213,3 +215,26 @@ def test_hardened_readiness_rejects_missing_defaults_pending_preview_stale_telem
     assert any("CONTROL_PLANE_TELEMETRY_STALE" in b for b in report["blockers"])
     assert any("PENDING_PREVIEW_VALIDATION_JOBS" in b for b in report["blockers"])
     assert any("BROWSER_ENGINE_NOT_PASS:webkit" in b for b in report["blockers"])
+
+
+def test_required_defaults_include_m08_to_m12_p0_storage_r2_and_knowledge_lessons():
+    required_jobs = set(DEFAULT_REQUIRED_CERTIFIED_JOBS)
+    for jid in (
+        "EDARSAHUB-UX-M08-HANDOFF-DOMAIN-RECONCILIATION-R1-20261218",
+        "EDARSAHUB-UX-M09-STORAGE-POLICY-HYGIENE-R1-20261218",
+        "EDARSAHUB-UX-M10-GOLD-MAXIMS-NORMATIVE-R1-20261218",
+        "EDARSAHUB-UX-M11-DESKTOP-MOBILE-VISUAL-A11Y-R1-20261218",
+        "EDARSAHUB-UX-M12-HUMAN-TESTING-READINESS-R1-20261218",
+        "EDARSAHUB-P0-STORAGE-POLICY-V1-PREVENTION-R2-20261218",
+    ):
+        assert jid in required_jobs
+
+    required_lessons = set(REQUIRED_KNOWLEDGE_LESSONS)
+    for lid in (
+        "LESSON-M3-PREVIEW-HMR-ISTRANSIENTERROR-SAFARI-REDIRECT",
+        "LESSON-AUDIT-RELAY-DEAD-CREDENTIAL-SOCKET-AND-WEBPACK-DISK-PRESSURE",
+        "LESSON-P0-STORAGE-NVME0N6-SHARED-VOLUME-PREVENTION",
+        "LESSON-M12-READINESS-EVALUATOR-FAIL-CLOSED-AND-REPORTE-FALLOS-E2E",
+        "LESSON-MB14-MB16-SEMANTIC-VERIFIER-AND-PREVIEW-OPERATIONAL-PARITY",
+    ):
+        assert lid in required_lessons
