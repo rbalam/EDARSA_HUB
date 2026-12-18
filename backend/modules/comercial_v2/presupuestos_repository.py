@@ -21,30 +21,27 @@ logger = logging.getLogger(__name__)
 
 
 def _execute_readonly_query(query: str, params: Any = None) -> List[Dict[str, Any]]:
-    """Ejecuta consulta SQL parametrizada de SOLO LECTURA en EDARSAHUB (HRLectura)."""
-    import pymssql
+    """Ejecuta consulta SQL parametrizada de SOLO LECTURA en EDARSAHUB (HRLectura).
+
+    Reutiliza ``core.db.execute_sql_query_params`` con el pool web centralizado
+    (``core.pool``) para eliminar handshakes TCP redundantes por solicitud.
+    """
+    from core.db import execute_sql_query_params
     from core.server_registry import EDARSAHUB_CONFIG
 
-    conn = pymssql.connect(
-        server=EDARSAHUB_CONFIG["host"],
+    rows = execute_sql_query_params(
+        host=EDARSAHUB_CONFIG["host"],
         port=int(EDARSAHUB_CONFIG["port"]),
         database=EDARSAHUB_CONFIG["database"],
-        user=EDARSAHUB_CONFIG["username"],
+        username=EDARSAHUB_CONFIG["username"],
         password=EDARSAHUB_CONFIG["password"],
-        timeout=30,
-        login_timeout=15,
-        as_dict=True,
+        query=query,
+        params=tuple(params) if params else None,
+        timeout_seconds=30,
+        context="web",
+        raise_on_error=True,
     )
-    try:
-        cur = conn.cursor()
-        if params:
-            cur.execute(query, tuple(params))
-        else:
-            cur.execute(query)
-        rows = cur.fetchall() or []
-        return [dict(r) for r in rows]
-    finally:
-        conn.close()
+    return [dict(r) for r in (rows or [])]
 
 
 def _to_date(val: Any) -> Optional[date]:

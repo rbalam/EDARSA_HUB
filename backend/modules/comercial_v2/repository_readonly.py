@@ -586,7 +586,8 @@ def _overlay_softrestaurant_intraday_from_detail_json(row: Dict[str, Any]) -> Di
 
 def get_ventas_dia_abiertas(
     fecha: date,
-    unidades_permitidas: Optional[List[str]] = None
+    unidades_permitidas: Optional[List[str]] = None,
+    include_detalle_json: bool = False,
 ) -> List[Dict]:
     """
     Obtiene ventas abiertas del dia operativo desde Comercial_Ventas_Dia_Abiertas_v2.
@@ -598,6 +599,10 @@ def get_ventas_dia_abiertas(
     - La respuesta intenta devolver unidad_negocio_pk canonico para poder unir
       correctamente abiertas + cerradas en routes.py.
     - No se consulta fecha siguiente; FechaOperacion ya viene resuelta por caller.
+    - Por defecto (``include_detalle_json=False``), el overlay intradia de
+      SoftRestaurant se agrega directamente en SQL Server via ``OPENJSON`` para
+      evitar transferir decenas de megabytes de JSON por red; si se requiere el
+      JSON crudo, pasar ``include_detalle_json=True``.
     """
     where_clauses = [
         f"a.fecha_operacion = '{fecha.isoformat()}'"
@@ -605,78 +610,214 @@ def get_ventas_dia_abiertas(
 
     codigos_filter, codigo_to_pk = _resolver_unidades_abiertas(unidades_permitidas)
 
-    unidad_filter = _unidad_filter_abiertas(unidades_permitidas)
-    if unidad_filter:
-        where_clauses.append(unidad_filter)
+    if codigos_filter:
+        codigos_quoted = ",".join(_sql_quote(v) for v in sorted(codigos_filter) if v)
+        if codigos_quoted:
+            where_clauses.append(f"a.unidad_negocio_id IN ({codigos_quoted})")
 
-    query = f"""
-    WITH RankedData AS (
+    if include_detalle_json:
+        query = f"""
+        WITH RankedData AS (
+            SELECT
+                a.id,
+                a.unidad_negocio_id AS unidad_negocio_pk,
+                a.unidad_negocio_id AS unidad_negocio_codigo,
+                a.unidad_negocio_nombre,
+                a.server_id,
+                a.sucursal_id,
+                a.sucursal_nombre,
+                a.sistema_origen,
+                a.snapshot_timestamp,
+                a.fecha_operacion,
+                a.ventas_abiertas,
+                a.tickets_abiertos,
+                a.pax_abiertos,
+                a.ventas_cerradas_dia,
+                a.tickets_cerrados_dia,
+                a.pax_cerrados_dia,
+                a.total_estimado_dia,
+                a.propinas_abiertas,
+                a.propinas_cerradas_dia,
+                a.propinas_total,
+                a.detalle_abiertas_json,
+                a.fuente_original,
+                a.sync_run_id,
+                a.fecha_ultima_actualizacion,
+                ROW_NUMBER() OVER (
+                    PARTITION BY a.unidad_negocio_id
+                    ORDER BY a.snapshot_timestamp DESC
+                ) AS rn
+            FROM dbo.Comercial_Ventas_Dia_Abiertas_v2 a WITH (NOLOCK)
+            WHERE {' AND '.join(where_clauses)}
+        )
         SELECT
-            a.id,
-            a.unidad_negocio_id AS unidad_negocio_pk,
-            a.unidad_negocio_id AS unidad_negocio_codigo,
-            a.unidad_negocio_nombre,
-            a.server_id,
-            a.sucursal_id,
-            a.sucursal_nombre,
-            a.sistema_origen,
-            a.snapshot_timestamp,
-            a.fecha_operacion,
-            a.ventas_abiertas,
-            a.tickets_abiertos,
-            a.pax_abiertos,
-            a.ventas_cerradas_dia,
-            a.tickets_cerrados_dia,
-            a.pax_cerrados_dia,
-            a.total_estimado_dia,
-            a.propinas_abiertas,
-            a.propinas_cerradas_dia,
-            a.propinas_total,
-            a.detalle_abiertas_json,
-            a.fuente_original,
-            a.sync_run_id,
-            a.fecha_ultima_actualizacion,
-            ROW_NUMBER() OVER (
-                PARTITION BY a.unidad_negocio_id
-                ORDER BY a.snapshot_timestamp DESC
-            ) AS rn
-        FROM dbo.Comercial_Ventas_Dia_Abiertas_v2 a
-        WHERE {' AND '.join(where_clauses)}
-    )
-    SELECT
-        id,
-        unidad_negocio_pk,
-        unidad_negocio_codigo,
-        unidad_negocio_nombre,
-        server_id,
-        sucursal_id,
-        sucursal_nombre,
-        sistema_origen,
-        snapshot_timestamp,
-        fecha_operacion,
-        ventas_abiertas,
-        tickets_abiertos,
-        pax_abiertos,
-        ventas_cerradas_dia,
-        tickets_cerrados_dia,
-        pax_cerrados_dia,
-        total_estimado_dia,
-        propinas_abiertas,
-        propinas_cerradas_dia,
-        propinas_total,
-        detalle_abiertas_json,
-        fuente_original,
-        sync_run_id,
-        fecha_ultima_actualizacion
-    FROM RankedData
-    WHERE rn = 1
-    ORDER BY unidad_negocio_pk
-    """
+            id,
+            unidad_negocio_pk,
+            unidad_negocio_codigo,
+            unidad_negocio_nombre,
+            server_id,
+            sucursal_id,
+            sucursal_nombre,
+            sistema_origen,
+            snapshot_timestamp,
+            fecha_operacion,
+            ventas_abiertas,
+            tickets_abiertos,
+            pax_abiertos,
+            ventas_cerradas_dia,
+            tickets_cerrados_dia,
+            pax_cerrados_dia,
+            total_estimado_dia,
+            propinas_abiertas,
+            propinas_cerradas_dia,
+            propinas_total,
+            detalle_abiertas_json,
+            fuente_original,
+            sync_run_id,
+            fecha_ultima_actualizacion
+        FROM RankedData
+        WHERE rn = 1
+        ORDER BY unidad_negocio_pk
+        """
+    else:
+        query = f"""
+        WITH RankedData AS (
+            SELECT
+                a.id,
+                a.unidad_negocio_id AS unidad_negocio_pk,
+                a.unidad_negocio_id AS unidad_negocio_codigo,
+                a.unidad_negocio_nombre,
+                a.server_id,
+                a.sucursal_id,
+                a.sucursal_nombre,
+                a.sistema_origen,
+                a.snapshot_timestamp,
+                a.fecha_operacion,
+                a.ventas_abiertas,
+                a.tickets_abiertos,
+                a.pax_abiertos,
+                a.ventas_cerradas_dia,
+                a.tickets_cerrados_dia,
+                a.pax_cerrados_dia,
+                a.total_estimado_dia,
+                a.propinas_abiertas,
+                a.propinas_cerradas_dia,
+                a.propinas_total,
+                a.fuente_original,
+                a.sync_run_id,
+                a.fecha_ultima_actualizacion,
+                CASE
+                    WHEN UPPER(ISNULL(a.sistema_origen, '')) LIKE '%SOFT%'
+                     AND ISJSON(a.detalle_abiertas_json) = 1
+                    THEN a.detalle_abiertas_json
+                    ELSE NULL
+                END AS sr_json,
+                ROW_NUMBER() OVER (
+                    PARTITION BY a.unidad_negocio_id
+                    ORDER BY a.snapshot_timestamp DESC
+                ) AS rn
+            FROM dbo.Comercial_Ventas_Dia_Abiertas_v2 a WITH (NOLOCK)
+            WHERE {' AND '.join(where_clauses)}
+        ),
+        Latest AS (
+            SELECT * FROM RankedData WHERE rn = 1
+        ),
+        SrTickets AS (
+            SELECT
+                l.unidad_negocio_codigo,
+                COALESCE(
+                    NULLIF(LTRIM(RTRIM(j.folio_origen)), ''),
+                    NULLIF(LTRIM(RTRIM(j.folio)), '')
+                ) AS identity_key,
+                MAX(
+                    CASE
+                        WHEN ISNULL(TRY_CAST(j.total_ticket AS FLOAT), 0) > 0
+                        THEN TRY_CAST(j.total_ticket AS FLOAT)
+                        ELSE 0.0
+                    END
+                ) AS max_total,
+                MAX(
+                    CASE
+                        WHEN ISNULL(CAST(TRY_CAST(j.pax AS FLOAT) AS INT), 0) > 0
+                        THEN CAST(TRY_CAST(j.pax AS FLOAT) AS INT)
+                        ELSE 0
+                    END
+                ) AS max_pax,
+                MAX(
+                    CASE
+                        WHEN ISNULL(TRY_CAST(j.propina AS FLOAT), 0) > 0
+                        THEN TRY_CAST(j.propina AS FLOAT)
+                        ELSE 0.0
+                    END
+                ) AS max_propina
+            FROM Latest l
+            CROSS APPLY OPENJSON(l.sr_json) WITH (
+                folio_origen NVARCHAR(200) '$.folio_origen',
+                folio NVARCHAR(200) '$.folio',
+                total_ticket NVARCHAR(50) '$.total_ticket',
+                pax NVARCHAR(50) '$.pax',
+                propina NVARCHAR(50) '$.propina'
+            ) j
+            WHERE l.sr_json IS NOT NULL
+              AND COALESCE(
+                    NULLIF(LTRIM(RTRIM(j.folio_origen)), ''),
+                    NULLIF(LTRIM(RTRIM(j.folio)), '')
+                  ) IS NOT NULL
+            GROUP BY
+                l.unidad_negocio_codigo,
+                COALESCE(
+                    NULLIF(LTRIM(RTRIM(j.folio_origen)), ''),
+                    NULLIF(LTRIM(RTRIM(j.folio)), '')
+                )
+        ),
+        SrAgg AS (
+            SELECT
+                unidad_negocio_codigo,
+                COUNT(*) AS sr_tickets_abiertos,
+                ROUND(SUM(max_total), 2) AS sr_ventas_abiertas,
+                SUM(max_pax) AS sr_pax_abiertos,
+                ROUND(SUM(max_propina), 2) AS sr_propinas_abiertas
+            FROM SrTickets
+            GROUP BY unidad_negocio_codigo
+        )
+        SELECT
+            l.id,
+            l.unidad_negocio_pk,
+            l.unidad_negocio_codigo,
+            l.unidad_negocio_nombre,
+            l.server_id,
+            l.sucursal_id,
+            l.sucursal_nombre,
+            l.sistema_origen,
+            l.snapshot_timestamp,
+            l.fecha_operacion,
+            CASE WHEN s.sr_tickets_abiertos > 0 THEN s.sr_ventas_abiertas ELSE l.ventas_abiertas END AS ventas_abiertas,
+            CASE WHEN s.sr_tickets_abiertos > 0 THEN s.sr_tickets_abiertos ELSE l.tickets_abiertos END AS tickets_abiertos,
+            CASE WHEN s.sr_tickets_abiertos > 0 THEN s.sr_pax_abiertos ELSE l.pax_abiertos END AS pax_abiertos,
+            CASE WHEN s.sr_tickets_abiertos > 0 THEN ROUND(ISNULL(l.ventas_cerradas_dia, 0) + ISNULL(l.propinas_cerradas_dia, 0), 2) ELSE l.ventas_cerradas_dia END AS ventas_cerradas_dia,
+            l.tickets_cerrados_dia,
+            l.pax_cerrados_dia,
+            CASE WHEN s.sr_tickets_abiertos > 0 THEN ROUND(s.sr_ventas_abiertas + ISNULL(l.ventas_cerradas_dia, 0) + ISNULL(l.propinas_cerradas_dia, 0), 2) ELSE l.total_estimado_dia END AS total_estimado_dia,
+            CASE WHEN s.sr_tickets_abiertos > 0 THEN s.sr_propinas_abiertas ELSE l.propinas_abiertas END AS propinas_abiertas,
+            l.propinas_cerradas_dia,
+            CASE WHEN s.sr_tickets_abiertos > 0 THEN ROUND(s.sr_propinas_abiertas + ISNULL(l.propinas_cerradas_dia, 0), 2) ELSE l.propinas_total END AS propinas_total,
+            CAST(NULL AS NVARCHAR(1)) AS detalle_abiertas_json,
+            l.fuente_original,
+            l.sync_run_id,
+            l.fecha_ultima_actualizacion,
+            CASE WHEN s.sr_tickets_abiertos > 0 THEN 'DETALLE_ABIERTAS_JSON_MAS_CERRADAS_TOTAL_POS_COMPAT' ELSE NULL END AS _ventas_dia_source
+        FROM Latest l
+        LEFT JOIN SrAgg s ON s.unidad_negocio_codigo = l.unidad_negocio_codigo
+        ORDER BY l.unidad_negocio_pk
+        """
 
     rows = _execute_readonly_query(query)
 
     for row in rows:
-        _overlay_softrestaurant_intraday_from_detail_json(row)
+        if include_detalle_json or row.get("detalle_abiertas_json"):
+            _overlay_softrestaurant_intraday_from_detail_json(row)
+        elif not row.get("_ventas_dia_source"):
+            row.pop("_ventas_dia_source", None)
 
         codigo = str(
             row.get("unidad_negocio_codigo")

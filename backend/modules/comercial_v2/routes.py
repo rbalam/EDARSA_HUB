@@ -22,6 +22,7 @@ RBAC:
 from datetime import date, datetime, timedelta, timezone
 from typing import Optional, List
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
+import asyncio
 import logging
 
 # SUBFASE 5 FIX: Usar get_current_user_dual para soportar cookie httpOnly
@@ -913,65 +914,82 @@ async def comercial_v2_dashboard(
             except ValueError:
                 raise HTTPException(status_code=422, detail="Meses invalidos: indique meses del 1 al 12")
 
-        # Resolver todas las unidades antes de agregar: impedir totales
-        # aparentemente completos con fechas operativas no verificadas.
-        from collections import defaultdict
+        # Resolver todas las unidades y calcular dashboard en hilo de trabajo para no bloquear el event loop.
+        def _build_dashboard_sync() -> dict:
+            from collections import defaultdict
 
-        fechas_operativas_por_unidad, unidades_sin_fecha_operativa = (
-            _resolver_fechas_operativas_comercial(unidades_permitidas)
-        )
-        if unidades_sin_fecha_operativa:
-            raise HTTPException(
-                status_code=503,
-                detail={
-                    "error": "FECHA_OPERACION_NO_DISPONIBLE",
-                    "message": "No se pudo resolver la fecha operativa de todas las unidades",
-                    "unidades_sin_fecha_operativa": unidades_sin_fecha_operativa,
-                },
+            fechas_operativas_por_unidad, unidades_sin_fecha_operativa = (
+                _resolver_fechas_operativas_comercial(unidades_permitidas)
+            )
+            if unidades_sin_fecha_operativa:
+                raise HTTPException(
+                    status_code=503,
+                    detail={
+                        "error": "FECHA_OPERACION_NO_DISPONIBLE",
+                        "message": "No se pudo resolver la fecha operativa de todas las unidades",
+                        "unidades_sin_fecha_operativa": unidades_sin_fecha_operativa,
+                    },
+                )
+
+            fechas_operativas = set(fechas_operativas_por_unidad.values())
+            fecha_operativa = max(fechas_operativas)
+
+            # Obtener datos agregados de ventas cerradas
+            totales = get_kpis_diarios_agregados(
+                fecha_inicio,
+                fecha_fin,
+                unidades_permitidas,
+                meses_list,
+                excluir_dia_operativo_actual=True,
             )
 
-        fechas_operativas = set(fechas_operativas_por_unidad.values())
-        fecha_operativa = max(fechas_operativas)
-
-        # Obtener datos agregados de ventas cerradas
-        totales = get_kpis_diarios_agregados(
-            fecha_inicio,
-            fecha_fin,
-            unidades_permitidas,
-            meses_list,
-            excluir_dia_operativo_actual=True,
-        )
-
-        # Obtener datos cerrados por unidad. El día vigente queda separado.
-        por_unidad_cerradas = get_kpis_por_unidad(
-            fecha_inicio,
-            fecha_fin,
-            unidades_permitidas,
-            meses_list,
-            excluir_dia_operativo_actual=True,
-        )
-
-        ventas_abiertas_hoy = []
-        unidades_por_fecha_operativa = defaultdict(list)
-
-        for unidad_id, fecha_op in fechas_operativas_por_unidad.items():
-            if (
-                fecha_inicio <= fecha_op <= fecha_fin
-                and (meses_list is None or fecha_op.month in meses_list)
-            ):
-                unidades_por_fecha_operativa[fecha_op].append(unidad_id)
-
-        incluye_hoy = bool(unidades_por_fecha_operativa)
-
-        for fecha_op, unidades_fecha in sorted(unidades_por_fecha_operativa.items()):
-            logger.info(
-                "[V2-DASHBOARD] Consultando ventas abiertas FechaOperacion=%s unidades=%s",
-                fecha_op,
-                unidades_fecha
+            # Obtener datos cerrados por unidad. El día vigente queda separado.
+            por_unidad_cerradas = get_kpis_por_unidad(
+                fecha_inicio,
+                fecha_fin,
+                unidades_permitidas,
+                meses_list,
+                excluir_dia_operativo_actual=True,
             )
-            ventas_abiertas_hoy.extend(
-                get_ventas_dia_abiertas(fecha_op, unidades_fecha)
-            )
+
+            ventas_abiertas_hoy = []
+            unidades_por_fecha_operativa = defaultdict(list)
+
+            for unidad_id, fecha_op in fechas_operativas_por_unidad.items():
+                if (
+                    fecha_inicio <= fecha_op <= fecha_fin
+                    and (meses_list is None or fecha_op.month in meses_list)
+                ):
+                    unidades_por_fecha_operativa[fecha_op].append(unidad_id)
+
+            incluye_hoy = bool(unidades_por_fecha_operativa)
+
+            for fecha_op, unidades_fecha in sorted(unidades_por_fecha_operativa.items()):
+                logger.info(
+                    "[V2-DASHBOARD] Consultando ventas abiertas FechaOperacion=%s unidades=%s",
+                    fecha_op,
+                    unidades_fecha
+                )
+                ventas_abiertas_hoy.extend(
+                    get_ventas_dia_abiertas(fecha_op, unidades_fecha)
+                )
+
+            return {
+                "fechas_operativas": fechas_operativas,
+                "fecha_operativa": fecha_operativa,
+                "totales": totales,
+                "por_unidad_cerradas": por_unidad_cerradas,
+                "ventas_abiertas_hoy": ventas_abiertas_hoy,
+                "incluye_hoy": incluye_hoy,
+            }
+
+        sync_bundle = await asyncio.to_thread(_build_dashboard_sync)
+        fechas_operativas = sync_bundle["fechas_operativas"]
+        fecha_operativa = sync_bundle["fecha_operativa"]
+        totales = sync_bundle["totales"]
+        por_unidad_cerradas = sync_bundle["por_unidad_cerradas"]
+        ventas_abiertas_hoy = sync_bundle["ventas_abiertas_hoy"]
+        incluye_hoy = sync_bundle["incluye_hoy"]
 
         # =====================================================================
         # UNIÓN DE UNIDADES: CERRADAS + ABIERTAS
@@ -1122,145 +1140,148 @@ async def comercial_v2_dashboard(
                 else fecha_fin
             )
 
-        # Calcular variaciones por unidad
-        for u in por_unidad:
-            uid = u['unidad_negocio_pk']
+        def _enrich_dashboard_sync():
+            # Calcular variaciones por unidad
+            for u in por_unidad:
+                uid = u['unidad_negocio_pk']
 
-            # FASE 2: Agregar código canónico oficial
-            u['unidad_negocio_codigo'] = (
-                u.get('unidad_negocio_codigo')
-                or MAPEO_KPI_A_CODIGO_CANONICO.get(uid, uid)
-            )
+                # FASE 2: Agregar código canónico oficial
+                u['unidad_negocio_codigo'] = (
+                    u.get('unidad_negocio_codigo')
+                    or MAPEO_KPI_A_CODIGO_CANONICO.get(uid, uid)
+                )
 
-            # Calcular variaciones comparativas
-            variaciones = _get_variaciones_comparativas(
-                uid,
+                # Calcular variaciones comparativas
+                variaciones = _get_variaciones_comparativas(
+                    uid,
+                    fecha_inicio,
+                    fecha_fin,
+                    fecha_max_datos
+                )
+
+                # Agregar variaciones al diccionario de la unidad
+                u['ventas_ant'] = variaciones.get('ventas_ant')
+                u['ventas_año'] = variaciones.get('ventas_año')
+                u['pax_ant'] = variaciones.get('pax_ant')
+                u['pax_año'] = variaciones.get('pax_año')
+                u['cheques_ant'] = variaciones.get('cheques_ant')
+                u['cheques_año'] = variaciones.get('cheques_año')
+                u['var_vs_mes_ant'] = variaciones.get('var_vs_mes_ant')
+                u['var_vs_año_ant'] = variaciones.get('var_vs_año_ant')
+                u['var_pax_mes'] = variaciones.get('var_pax_mes')
+                u['var_pax_año'] = variaciones.get('var_pax_año')
+                u['var_cheques_mes'] = variaciones.get('var_cheques_mes')
+                u['var_cheques_año'] = variaciones.get('var_cheques_año')
+                u['_meta_variaciones'] = variaciones.get('_meta_variaciones', {})
+
+            # Calcular variaciones para totales
+            totales_con_var = _calcular_totales_variaciones(
+                totales,
                 fecha_inicio,
                 fecha_fin,
-                fecha_max_datos
+                fecha_max_datos,
+                unidades_permitidas
             )
 
-            # Agregar variaciones al diccionario de la unidad
-            u['ventas_ant'] = variaciones.get('ventas_ant')
-            u['ventas_año'] = variaciones.get('ventas_año')
-            u['pax_ant'] = variaciones.get('pax_ant')
-            u['pax_año'] = variaciones.get('pax_año')
-            u['cheques_ant'] = variaciones.get('cheques_ant')
-            u['cheques_año'] = variaciones.get('cheques_año')
-            u['var_vs_mes_ant'] = variaciones.get('var_vs_mes_ant')
-            u['var_vs_año_ant'] = variaciones.get('var_vs_año_ant')
-            u['var_pax_mes'] = variaciones.get('var_pax_mes')
-            u['var_pax_año'] = variaciones.get('var_pax_año')
-            u['var_cheques_mes'] = variaciones.get('var_cheques_mes')
-            u['var_cheques_año'] = variaciones.get('var_cheques_año')
-            u['_meta_variaciones'] = variaciones.get('_meta_variaciones', {})
+            # Completar KPIs derivados canonicos en backend usando el estimador por dia de semana.
+            # Prohibido proyectar linealmente (ventas / dias * dias_mes).
+            fecha_fin_ef = min(fecha_fin, fecha_max_datos) if fecha_max_datos else fecha_fin
+            fechas_pend = []
+            cursor_pendiente = fecha_fin_ef + timedelta(days=1)
+            while cursor_pendiente <= fecha_fin:
+                fechas_pend.append(cursor_pendiente)
+                cursor_pendiente += timedelta(days=1)
 
-        # Calcular variaciones para totales
-        totales_con_variaciones = _calcular_totales_variaciones(
-            totales,
-            fecha_inicio,
-            fecha_fin,
-            fecha_max_datos,
-            unidades_permitidas
-        )
+            def _consultar_diario_proyeccion(unidades_scope, inicio_dt, fin_dt):
+                if inicio_dt > fin_dt or not unidades_scope:
+                    return []
+                where_u = _unidades_runtime_where_sql(unidades_scope)
+                q = f"""
+                SELECT
+                    fecha_operacion,
+                    SUM(ISNULL(ventas_total, 0)) AS ventas_total
+                FROM vw_Comercial_KPIs_Diarios_v2_Runtime
+                WHERE {where_u}
+                  AND fecha_operacion >= '{inicio_dt.isoformat()}'
+                  AND fecha_operacion < '{(fin_dt + timedelta(days=1)).isoformat()}'
+                GROUP BY fecha_operacion
+                ORDER BY fecha_operacion ASC
+                """
+                return [
+                    {
+                        "fecha_operacion": r.get("fecha_operacion"),
+                        "ventas_total": float(r.get("ventas_total") or 0),
+                        "completo": True,
+                    }
+                    for r in _execute_readonly_query(q)
+                ]
 
-        # Completar KPIs derivados canonicos en backend usando el estimador por dia de semana.
-        # Prohibido proyectar linealmente (ventas / dias * dias_mes).
-        fecha_fin_efectiva_calc = min(fecha_fin, fecha_max_datos) if fecha_max_datos else fecha_fin
-        fechas_pendientes_calc = []
-        cursor_pendiente = fecha_fin_efectiva_calc + timedelta(days=1)
-        while cursor_pendiente <= fecha_fin:
-            fechas_pendientes_calc.append(cursor_pendiente)
-            cursor_pendiente += timedelta(days=1)
+            ventas_total_calc = float(totales_con_var.get('ventas_total') or 0)
+            tickets_total_calc = float(totales_con_var.get('tickets_total') or 0)
+            pax_total_calc = float(totales_con_var.get('pax_total') or 0)
 
-        def _consultar_diario_proyeccion(unidades_scope, inicio_dt, fin_dt):
-            if inicio_dt > fin_dt or not unidades_scope:
-                return []
-            where_u = _unidades_runtime_where_sql(unidades_scope)
-            q = f"""
-            SELECT
-                fecha_operacion,
-                SUM(ISNULL(ventas_total, 0)) AS ventas_total
-            FROM vw_Comercial_KPIs_Diarios_v2_Runtime
-            WHERE {where_u}
-              AND fecha_operacion >= '{inicio_dt.isoformat()}'
-              AND fecha_operacion < '{(fin_dt + timedelta(days=1)).isoformat()}'
-            GROUP BY fecha_operacion
-            ORDER BY fecha_operacion ASC
-            """
-            return [
-                {
-                    "fecha_operacion": r.get("fecha_operacion"),
-                    "ventas_total": float(r.get("ventas_total") or 0),
-                    "completo": True,
-                }
-                for r in _execute_readonly_query(q)
-            ]
-
-        ventas_total_calc = float(totales_con_variaciones.get('ventas_total') or 0)
-        tickets_total_calc = float(totales_con_variaciones.get('tickets_total') or 0)
-        pax_total_calc = float(totales_con_variaciones.get('pax_total') or 0)
-
-        totales_con_variaciones['ticket_promedio'] = (
-            round(ventas_total_calc / tickets_total_calc, 2) if tickets_total_calc > 0 else 0
-        )
-        totales_con_variaciones['cheque_promedio'] = (
-            totales_con_variaciones['ticket_promedio']
-        )
-        totales_con_variaciones['pax_promedio'] = (
-            round(ventas_total_calc / pax_total_calc, 2) if pax_total_calc > 0 else 0
-        )
-        proy_total_obj = proyectar_mes_por_dia_semana(
-            ventas_reales_acumuladas=ventas_total_calc,
-            fechas_pendientes=fechas_pendientes_calc,
-            historico_mes=(
-                _consultar_diario_proyeccion(unidades_permitidas, fecha_inicio, fecha_fin_efectiva_calc)
-                if fechas_pendientes_calc else []
-            ),
-            historico_respaldo=(
-                _consultar_diario_proyeccion(
-                    unidades_permitidas,
-                    fecha_inicio - timedelta(days=120),
-                    fecha_inicio - timedelta(days=1),
-                )
-                if fechas_pendientes_calc else []
-            ),
-        )
-        totales_con_variaciones['proyeccion'] = proy_total_obj.proyeccion_total
-        totales_con_variaciones['proyeccion_metodo'] = proy_total_obj.metodo
-        totales_con_variaciones['proyeccion_confianza'] = proy_total_obj.nivel_confianza.value
-
-        for unidad_calc in por_unidad:
-            ventas_u = float(unidad_calc.get('ventas_total') or 0)
-            tickets_u = float(unidad_calc.get('tickets_total') or 0)
-            pax_u = float(unidad_calc.get('pax_total') or 0)
-            codigo_u = unidad_calc.get('unidad_negocio_codigo') or unidad_calc.get('unidad_negocio_pk')
-
-            unidad_calc['ticket_promedio'] = round(ventas_u / tickets_u, 2) if tickets_u > 0 else 0
-            unidad_calc['cheque_promedio'] = unidad_calc['ticket_promedio']
-            unidad_calc['pax_promedio'] = round(ventas_u / pax_u, 2) if pax_u > 0 else 0
-            proy_u_obj = proyectar_mes_por_dia_semana(
-                ventas_reales_acumuladas=ventas_u,
-                fechas_pendientes=fechas_pendientes_calc,
+            totales_con_var['ticket_promedio'] = (
+                round(ventas_total_calc / tickets_total_calc, 2) if tickets_total_calc > 0 else 0
+            )
+            totales_con_var['cheque_promedio'] = totales_con_var['ticket_promedio']
+            totales_con_var['pax_promedio'] = (
+                round(ventas_total_calc / pax_total_calc, 2) if pax_total_calc > 0 else 0
+            )
+            proy_total_obj = proyectar_mes_por_dia_semana(
+                ventas_reales_acumuladas=ventas_total_calc,
+                fechas_pendientes=fechas_pend,
                 historico_mes=(
-                    _consultar_diario_proyeccion([codigo_u], fecha_inicio, fecha_fin_efectiva_calc)
-                    if (fechas_pendientes_calc and codigo_u) else []
+                    _consultar_diario_proyeccion(unidades_permitidas, fecha_inicio, fecha_fin_ef)
+                    if fechas_pend else []
                 ),
                 historico_respaldo=(
                     _consultar_diario_proyeccion(
-                        [codigo_u],
+                        unidades_permitidas,
                         fecha_inicio - timedelta(days=120),
                         fecha_inicio - timedelta(days=1),
                     )
-                    if (fechas_pendientes_calc and codigo_u) else []
+                    if fechas_pend else []
                 ),
             )
-            unidad_calc['proyeccion'] = proy_u_obj.proyeccion_total
-            unidad_calc['proyeccion_metodo'] = proy_u_obj.metodo
-            unidad_calc['proyeccion_confianza'] = proy_u_obj.nivel_confianza.value
+            totales_con_var['proyeccion'] = proy_total_obj.proyeccion_total
+            totales_con_var['proyeccion_metodo'] = proy_total_obj.metodo
+            totales_con_var['proyeccion_confianza'] = proy_total_obj.nivel_confianza.value
 
-        # Ordenar unidades por ventas_total DESC (corrección bug ordenamiento)
-        por_unidad.sort(key=lambda x: float(x.get('ventas_total') or 0), reverse=True)
+            for unidad_calc in por_unidad:
+                ventas_u = float(unidad_calc.get('ventas_total') or 0)
+                tickets_u = float(unidad_calc.get('tickets_total') or 0)
+                pax_u = float(unidad_calc.get('pax_total') or 0)
+                codigo_u = unidad_calc.get('unidad_negocio_codigo') or unidad_calc.get('unidad_negocio_pk')
+
+                unidad_calc['ticket_promedio'] = round(ventas_u / tickets_u, 2) if tickets_u > 0 else 0
+                unidad_calc['cheque_promedio'] = unidad_calc['ticket_promedio']
+                unidad_calc['pax_promedio'] = round(ventas_u / pax_u, 2) if pax_u > 0 else 0
+                proy_u_obj = proyectar_mes_por_dia_semana(
+                    ventas_reales_acumuladas=ventas_u,
+                    fechas_pendientes=fechas_pend,
+                    historico_mes=(
+                        _consultar_diario_proyeccion([codigo_u], fecha_inicio, fecha_fin_ef)
+                        if (fechas_pend and codigo_u) else []
+                    ),
+                    historico_respaldo=(
+                        _consultar_diario_proyeccion(
+                            [codigo_u],
+                            fecha_inicio - timedelta(days=120),
+                            fecha_inicio - timedelta(days=1),
+                        )
+                        if (fechas_pend and codigo_u) else []
+                    ),
+                )
+                unidad_calc['proyeccion'] = proy_u_obj.proyeccion_total
+                unidad_calc['proyeccion_metodo'] = proy_u_obj.metodo
+                unidad_calc['proyeccion_confianza'] = proy_u_obj.nivel_confianza.value
+
+            por_unidad.sort(key=lambda x: float(x.get('ventas_total') or 0), reverse=True)
+            return totales_con_var, fecha_fin_ef, fechas_pend
+
+        totales_con_variaciones, fecha_fin_efectiva_calc, fechas_pendientes_calc = (
+            await asyncio.to_thread(_enrich_dashboard_sync)
+        )
 
         # Construir respuesta
         response_data = {

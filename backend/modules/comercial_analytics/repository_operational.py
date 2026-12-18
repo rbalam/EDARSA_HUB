@@ -241,6 +241,7 @@ def build_current_operation(
     }
 
     effective_dates: set[str] = set()
+    resolved_units: list[tuple[str, date, dict[str, Any] | None]] = []
 
     for unit_code in unit_codes:
         operation_context = None
@@ -267,10 +268,40 @@ def build_current_operation(
                 "error": str(exc),
             })
             continue
+        resolved_units.append((unit_code, operation_date, operation_context))
 
-        rows = list(
-            reader(operation_date, [unit_code]) or []
-        )
+    # P0 rendimiento: cuando se usa el lector canónico por defecto, agrupar
+    # unidades que comparten la misma fecha operativa en una sola consulta SQL
+    # en lugar de abrir N rondas secuenciales (1 por unidad).
+    batched_rows_by_key: dict[tuple[str, str], list[dict[str, Any]]] | None = None
+    if sales_reader is None and len(resolved_units) > 1:
+        units_by_date: dict[date, list[str]] = {}
+        for u_code, op_dt, _ in resolved_units:
+            units_by_date.setdefault(op_dt, []).append(u_code)
+        batched_rows_by_key = {}
+        for op_dt, group_codes in units_by_date.items():
+            op_iso = op_dt.isoformat()
+            for row in list(reader(op_dt, group_codes) or []):
+                row_code = str(
+                    row.get("unidad_negocio_codigo")
+                    or row.get("unidad_negocio_id")
+                    or ""
+                ).strip().upper()
+                if row_code:
+                    batched_rows_by_key.setdefault((op_iso, row_code), []).append(row)
+
+    for unit_code, operation_date, operation_context in resolved_units:
+        if batched_rows_by_key is not None:
+            rows = list(
+                batched_rows_by_key.get(
+                    (operation_date.isoformat(), unit_code.strip().upper()),
+                    [],
+                )
+            )
+        else:
+            rows = list(
+                reader(operation_date, [unit_code]) or []
+            )
 
         exact_rows = [
             row

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import asyncio
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from core.security import get_current_user_dual_dependency
@@ -266,7 +268,8 @@ async def commercial_current_operation(
             if value is not None
         ]
 
-        result = build_current_operation(
+        result = await asyncio.to_thread(
+            build_current_operation,
             allowed_unit_codes=allowed_codes,
         )
 

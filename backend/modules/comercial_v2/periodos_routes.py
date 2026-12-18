@@ -10,6 +10,7 @@ from dataclasses import asdict
 from datetime import date, timedelta
 from statistics import mean
 from typing import Any, Iterable, Optional
+import asyncio
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -272,7 +273,8 @@ async def obtener_periodos_disponibles(
             unidad_negocio_pk,
         )
 
-        disponibilidad = _consultar_periodos_disponibles(
+        disponibilidad = await asyncio.to_thread(
+            _consultar_periodos_disponibles,
             unidades=unidades,
         )
 
@@ -465,7 +467,8 @@ async def obtener_periodos_agregados(
         )
         periodos = _normalizar_periodos_historicos(payload.periodos)
 
-        agregado = _consultar_periodos_agregados(
+        agregado = await asyncio.to_thread(
+            _consultar_periodos_agregados,
             periodos=periodos,
             unidades=unidades,
         )
@@ -501,6 +504,85 @@ async def obtener_periodos_agregados(
         ) from exc
 
 
+_DEFAULT_CONSULTAR_AGREGADO = _consultar_agregado
+_DEFAULT_CONSULTAR_UNIDADES_CON_DATOS = _consultar_unidades_con_datos
+
+
+def _consultar_resumen_comparativo_consolidado(
+    *,
+    rangos: dict[str, tuple[date, date]],
+    unidades: list[str],
+) -> tuple[dict[str, dict[str, Any]], dict[str, list[str]]]:
+    """Consolida en una sola lectura SQL los agregados y unidades activas de multiples rangos."""
+    where_unidades = _unidades_runtime_where_sql(unidades)
+    clauses = [
+        f"(fecha_operacion >= '{_fecha_sql(ini)}' AND fecha_operacion < '{_fecha_sql(fin + timedelta(days=1))}')"
+        for ini, fin in rangos.values()
+    ]
+    query = f"""
+    SELECT
+        CAST(fecha_operacion AS DATE) AS fecha_operacion,
+        unidad_negocio_id,
+        SUM(ISNULL(ventas_total, 0)) AS ventas,
+        SUM(ISNULL(pax_total, 0)) AS pax,
+        SUM(ISNULL(tickets_total, 0)) AS cheques
+    FROM vw_Comercial_KPIs_Diarios_v2_Runtime WITH (NOLOCK)
+    WHERE {where_unidades}
+      AND ({' OR '.join(clauses)})
+    GROUP BY CAST(fecha_operacion AS DATE), unidad_negocio_id
+    """
+    rows = _execute_readonly_query(query)
+
+    agregados: dict[str, dict[str, Any]] = {}
+    unidades_con_datos: dict[str, list[str]] = {}
+
+    for key, (ini, fin) in rangos.items():
+        ventas = 0.0
+        pax = 0
+        cheques = 0
+        dias_set: set[date] = set()
+        units_all: set[str] = set()
+        units_nonzero: set[str] = set()
+
+        for row in rows:
+            raw_fecha = row.get("fecha_operacion")
+            if raw_fecha is None:
+                continue
+            f = (
+                raw_fecha
+                if type(raw_fecha) is date
+                else (raw_fecha.date() if hasattr(raw_fecha, "date") else date.fromisoformat(str(raw_fecha)[:10]))
+            )
+            if not (ini <= f <= fin):
+                continue
+            v = float(row.get("ventas") or 0)
+            p = int(row.get("pax") or 0)
+            c = int(row.get("cheques") or 0)
+            uid = row.get("unidad_negocio_id")
+            ventas += v
+            pax += p
+            cheques += c
+            dias_set.add(f)
+            if uid not in (None, ""):
+                uid_str = str(uid)
+                units_all.add(uid_str)
+                if v != 0 or p != 0 or c != 0:
+                    units_nonzero.add(uid_str)
+
+        agregados[key] = {
+            "ventas": ventas,
+            "pax": pax,
+            "cheques": cheques,
+            "pax_promedio": round(ventas / pax, 2) if pax > 0 else None,
+            "cheque_promedio": round(ventas / cheques, 2) if cheques > 0 else None,
+            "dias": len(dias_set),
+            "unidades_con_datos": len(units_all),
+        }
+        unidades_con_datos[key] = sorted(units_nonzero)
+
+    return agregados, unidades_con_datos
+
+
 def construir_contrato_periodo_interno(
     *,
     modo: ModoPeriodo,
@@ -518,37 +600,78 @@ def construir_contrato_periodo_interno(
     )
     etiquetas = resolver_etiquetas(modo)
 
-    actual = _consultar_agregado(
-        inicio=periodos.actual.inicio,
-        fin=periodos.actual.fin,
-        unidades=unidades,
-    )
-    inmediato = _consultar_agregado(
-        inicio=periodos.inmediato.inicio,
-        fin=periodos.inmediato.fin,
-        unidades=unidades,
-    )
-    anual = _consultar_agregado(
-        inicio=periodos.anual.inicio,
-        fin=periodos.anual.fin,
-        unidades=unidades,
-    )
+    rangos_consulta: dict[str, tuple[date, date]] = {
+        "actual": (periodos.actual.inicio, periodos.actual.fin),
+        "inmediato": (periodos.inmediato.inicio, periodos.inmediato.fin),
+        "anual": (periodos.anual.inicio, periodos.anual.fin),
+    }
+    necesita_completos = modo is not ModoPeriodo.VENTAS_DIA and not periodos.periodo_cerrado
+    if necesita_completos:
+        periodos_completos = resolver_periodos_comparables(
+            modo=modo,
+            fecha_inicio=fecha_inicio,
+            fecha_fin=fecha_fin,
+            fecha_corte_datos=fecha_fin,
+        )
+        rangos_consulta["inmediato_completo"] = (
+            periodos_completos.inmediato.inicio,
+            periodos_completos.inmediato.fin,
+        )
+        rangos_consulta["anual_completo"] = (
+            periodos_completos.anual.inicio,
+            periodos_completos.anual.fin,
+        )
+    else:
+        periodos_completos = None
 
-    unidades_actuales = _consultar_unidades_con_datos(
-        inicio=periodos.actual.inicio,
-        fin=periodos.actual.fin,
-        unidades=unidades,
+    usar_consolidado = (
+        _consultar_agregado is _DEFAULT_CONSULTAR_AGREGADO
+        and _consultar_unidades_con_datos is _DEFAULT_CONSULTAR_UNIDADES_CON_DATOS
     )
-    unidades_inmediatas = _consultar_unidades_con_datos(
-        inicio=periodos.inmediato.inicio,
-        fin=periodos.inmediato.fin,
-        unidades=unidades,
-    )
-    unidades_anuales = _consultar_unidades_con_datos(
-        inicio=periodos.anual.inicio,
-        fin=periodos.anual.fin,
-        unidades=unidades,
-    )
+    if usar_consolidado:
+        agregados_map, unidades_map = _consultar_resumen_comparativo_consolidado(
+            rangos=rangos_consulta,
+            unidades=unidades,
+        )
+        actual = agregados_map["actual"]
+        inmediato = agregados_map["inmediato"]
+        anual = agregados_map["anual"]
+        unidades_actuales = unidades_map["actual"]
+        unidades_inmediatas = unidades_map["inmediato"]
+        unidades_anuales = unidades_map["anual"]
+    else:
+        agregados_map = {}
+        actual = _consultar_agregado(
+            inicio=periodos.actual.inicio,
+            fin=periodos.actual.fin,
+            unidades=unidades,
+        )
+        inmediato = _consultar_agregado(
+            inicio=periodos.inmediato.inicio,
+            fin=periodos.inmediato.fin,
+            unidades=unidades,
+        )
+        anual = _consultar_agregado(
+            inicio=periodos.anual.inicio,
+            fin=periodos.anual.fin,
+            unidades=unidades,
+        )
+
+        unidades_actuales = _consultar_unidades_con_datos(
+            inicio=periodos.actual.inicio,
+            fin=periodos.actual.fin,
+            unidades=unidades,
+        )
+        unidades_inmediatas = _consultar_unidades_con_datos(
+            inicio=periodos.inmediato.inicio,
+            fin=periodos.inmediato.fin,
+            unidades=unidades,
+        )
+        unidades_anuales = _consultar_unidades_con_datos(
+            inicio=periodos.anual.inicio,
+            fin=periodos.anual.fin,
+            unidades=unidades,
+        )
 
     if modo is ModoPeriodo.VENTAS_DIA:
         proyeccion = _proyectar_dia(
@@ -588,23 +711,21 @@ def construir_contrato_periodo_interno(
     )
     tiene_inmediato = inmediato["dias"] > 0
     tiene_anual = anual["dias"] > 0
-    if modo is not ModoPeriodo.VENTAS_DIA and not periodos.periodo_cerrado:
-        periodos_completos = resolver_periodos_comparables(
-            modo=modo,
-            fecha_inicio=fecha_inicio,
-            fecha_fin=fecha_fin,
-            fecha_corte_datos=fecha_fin,
-        )
-        inmediato_completo = _consultar_agregado(
-            inicio=periodos_completos.inmediato.inicio,
-            fin=periodos_completos.inmediato.fin,
-            unidades=unidades,
-        )
-        anual_completo = _consultar_agregado(
-            inicio=periodos_completos.anual.inicio,
-            fin=periodos_completos.anual.fin,
-            unidades=unidades,
-        )
+    if necesita_completos and periodos_completos is not None:
+        if usar_consolidado:
+            inmediato_completo = agregados_map["inmediato_completo"]
+            anual_completo = agregados_map["anual_completo"]
+        else:
+            inmediato_completo = _consultar_agregado(
+                inicio=periodos_completos.inmediato.inicio,
+                fin=periodos_completos.inmediato.fin,
+                unidades=unidades,
+            )
+            anual_completo = _consultar_agregado(
+                inicio=periodos_completos.anual.inicio,
+                fin=periodos_completos.anual.fin,
+                unidades=unidades,
+            )
         base_proy_inmediato = (
             inmediato_completo["ventas"] if inmediato_completo["dias"] > 0 else None
         )
@@ -692,7 +813,8 @@ async def obtener_contrato_periodo(
             await get_unidades_permitidas_v2(current_user)
         )
         unidades = _scope_unidades(permitidas, unidad_negocio_pk)
-        response = construir_contrato_periodo_interno(
+        response = await asyncio.to_thread(
+            construir_contrato_periodo_interno,
             modo=modo,
             fecha_inicio=fecha_inicio,
             fecha_fin=fecha_fin,
