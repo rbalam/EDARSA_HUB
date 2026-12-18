@@ -414,6 +414,7 @@ def calcular_resumen_presupuestos_ventas(
     dias_festivos: Optional[Iterable[date]] = None,
     ventas_historicas_respaldo: Optional[Mapping[str, List[Tuple[date, float]]]] = None,
     incluir_dia_actual: bool = True,
+    meses_acumulado: Optional[Iterable[Tuple[int, int]]] = None,
     umbrales: UmbralesAlertaPresupuesto = UmbralesAlertaPresupuesto(),
 ) -> Dict[str, Any]:
     """Calcula el contrato integral de Presupuestos de Ventas (diario, mensual, acumulado y anual)."""
@@ -428,9 +429,16 @@ def calcular_resumen_presupuestos_ventas(
     descanso_set = set(dias_descanso or ())
     festivos_set = set(dias_festivos or ())
     respaldo_map = ventas_historicas_respaldo or {}
+    meses_acumulado_set = (
+        {(int(a), int(m)) for a, m in meses_acumulado}
+        if meses_acumulado
+        else None
+    )
 
     # Determinar todos los meses requeridos para distribución diaria canónica
     meses_necesarios = {(anio_ref, m) for m in range(1, 13)}
+    if meses_acumulado_set:
+        meses_necesarios.update(meses_acumulado_set)
     cur_m = date(fecha_inicio_acumulado.year, fecha_inicio_acumulado.month, 1)
     end_m = date(fecha_fin_acumulado.year, fecha_fin_acumulado.month, 1)
     while cur_m <= end_m:
@@ -447,6 +455,13 @@ def calcular_resumen_presupuestos_ventas(
             if f_ab == f and v_ab > base:
                 return float(v_ab)
         return base
+
+    def _venta_unidad_dia_operativo(codigo: str, f: date) -> float:
+        if incluir_dia_actual and codigo in ventas_dia_abiertas:
+            f_ab, v_ab = ventas_dia_abiertas[codigo]
+            if f_ab == f:
+                return float(v_ab)
+        return float(ventas_diarias_cerradas.get((codigo, f), 0.0) or 0.0)
 
     # Distribución diaria por unidad
     dist_unidad: Dict[str, Dict[date, Dict[str, Any]]] = {}
@@ -470,7 +485,13 @@ def calcular_resumen_presupuestos_ventas(
             )
 
     def _sumar_rango_unidad(
-        cod: str, f_ini: date, f_fin: date, f_corte: date
+        cod: str,
+        f_ini: date,
+        f_fin: date,
+        f_corte: date,
+        *,
+        meses_permitidos: Optional[set[Tuple[int, int]]] = None,
+        usar_dia_operativo: bool = False,
     ) -> Tuple[float, float, float, int, int, int]:
         v_sum = 0.0
         p_tot = 0.0
@@ -481,6 +502,9 @@ def calcular_resumen_presupuestos_ventas(
         corte_efectivo = min(f_fin, f_corte)
         cur = f_ini
         while cur <= f_fin:
+            if meses_permitidos is not None and (cur.year, cur.month) not in meses_permitidos:
+                cur += timedelta(days=1)
+                continue
             meta = dist_unidad[cod].get(cur)
             es_op = bool(meta["es_operativo"]) if meta else True
             p_dia = float(meta["presupuesto_diario"]) if meta else 0.0
@@ -488,7 +512,11 @@ def calcular_resumen_presupuestos_ventas(
             if es_op:
                 d_tot += 1
             if cur <= corte_efectivo:
-                v_sum += _venta_unidad_en_fecha(cod, cur)
+                v_sum += (
+                    _venta_unidad_dia_operativo(cod, cur)
+                    if usar_dia_operativo
+                    else _venta_unidad_en_fecha(cod, cur)
+                )
                 p_corte += p_dia
                 if es_op:
                     d_trans += 1
@@ -534,9 +562,13 @@ def calcular_resumen_presupuestos_ventas(
         nombre = str(u.get("nombre") or cod)
         pk = str(u.get("unidad_negocio_pk") or u.get("id") or "")
 
-        # 1. Diario (fecha_referencia)
+        # 1. Diario (fecha_referencia — autoritativo con operación vigente cuando aplica)
         v_d, p_d_tot, p_d_corte, d_d_tot, d_d_tr, d_d_re = _sumar_rango_unidad(
-            cod, fecha_referencia, fecha_referencia, fecha_referencia
+            cod,
+            fecha_referencia,
+            fecha_referencia,
+            fecha_referencia,
+            usar_dia_operativo=True,
         )
         v_d_ant = _sumar_ventas_historicas_rango(
             cod, fecha_referencia - timedelta(days=1), fecha_referencia - timedelta(days=1)
@@ -611,10 +643,14 @@ def calcular_resumen_presupuestos_ventas(
             umbrales=umbrales,
         )
 
-        # 3. Acumulado (rango seleccionado)
+        # 3. Acumulado (rango seleccionado o meses explícitos)
         corte_ac = min(fecha_fin_acumulado, fecha_referencia)
         v_ac, p_ac_tot, p_ac_corte, d_ac_tot, d_ac_tr, d_ac_re = _sumar_rango_unidad(
-            cod, fecha_inicio_acumulado, fecha_fin_acumulado, corte_ac
+            cod,
+            fecha_inicio_acumulado,
+            fecha_fin_acumulado,
+            corte_ac,
+            meses_permitidos=meses_acumulado_set,
         )
         span_days = (corte_ac - fecha_inicio_acumulado).days
         v_ac_ant = (
@@ -810,6 +846,9 @@ def calcular_resumen_presupuestos_ventas(
     acum_presup = 0.0
     cur = fecha_inicio_acumulado
     while cur <= fecha_fin_acumulado:
+        if meses_acumulado_set is not None and (cur.year, cur.month) not in meses_acumulado_set:
+            cur += timedelta(days=1)
+            continue
         v_dia = 0.0
         p_dia = 0.0
         es_op_any = False
@@ -852,10 +891,17 @@ def calcular_resumen_presupuestos_ventas(
         },
         "fuentes_canonicas": {
             "presupuestos": "dbo.Finanzas_Presupuestos (Tipo='Ingreso', Activo=1)",
-            "ventas_cerradas": "dbo.vw_Comercial_KPIs_Diarios_v2_Runtime (ventas_total con IVA)",
-            "ventas_dia_actual": "dbo.Comercial_Ventas_Dia_Abiertas_v2",
+            "ventas_cerradas": "dbo.Comercial_KPIs_Diarios_v2 (ventas_total con IVA, activo=1, es_demo=0)",
+            "ventas_dia_actual": "modules.comercial_analytics.repository_operational.build_current_operation (Comercial_Ventas_Dia_Abiertas_v2)",
             "horarios_operativos": "dbo.Sistema_HorariosServicioUnidad",
             "calendario_laboral": "dbo.RH_Calendario_Laboral",
+        },
+        "contrato_ventas": {
+            "incluir_dia_actual": bool(incluir_dia_actual),
+            "fecha_corte_aplicada": fecha_referencia.isoformat(),
+            "periodos_filtrados": [
+                f"{a:04d}-{m:02d}" for a, m in sorted(meses_acumulado_set)
+            ] if meses_acumulado_set else None,
         },
         "consolidado": {
             "diario": consolidado_diario,

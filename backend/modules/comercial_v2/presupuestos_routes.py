@@ -9,10 +9,11 @@ Reutiliza estrictamente:
 
 from __future__ import annotations
 
+import asyncio
 import calendar
 import logging
 from datetime import date
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
@@ -23,6 +24,7 @@ from core.utils.operational_window import get_mexico_now
 
 from .presupuestos_repository import (
     get_calendario_laboral,
+    get_fechas_operativas_actuales,
     get_horarios_operativos_unidades,
     get_presupuestos_mensuales_finanzas,
     get_ventas_dia_abiertas_mapa,
@@ -120,53 +122,100 @@ async def _resolver_alcance_unidades(
     return catalogo
 
 
+def _parse_periodos_param(periodos: Optional[str]) -> Optional[List[Tuple[int, int]]]:
+    if not periodos or not isinstance(periodos, str):
+        return None
+    raw_items = [item.strip() for item in periodos.split(",") if item.strip()]
+    if not raw_items:
+        return None
+    parsed: List[Tuple[int, int]] = []
+    seen: set[Tuple[int, int]] = set()
+    for item in raw_items:
+        parts = item.split("-")
+        if len(parts) != 2 or not parts[0].isdigit() or not parts[1].isdigit():
+            raise HTTPException(
+                status_code=400,
+                detail="periodos debe usar formato YYYY-MM separado por coma",
+            )
+        y = int(parts[0])
+        m = int(parts[1])
+        if not (2000 <= y <= 2100 and 1 <= m <= 12):
+            raise HTTPException(
+                status_code=400,
+                detail="periodos fuera de rango permitido",
+            )
+        pair = (y, m)
+        if pair not in seen:
+            seen.add(pair)
+            parsed.append(pair)
+    return sorted(parsed)
+
+
 def _resolver_fechas_consulta(
     *,
     fecha_inicio: Optional[date],
     fecha_fin: Optional[date],
     anio: Optional[int],
     mes: Optional[int],
+    fecha_corte: Optional[date] = None,
+    fecha_operativa_actual: Optional[date] = None,
 ) -> tuple[date, date, date]:
-    hoy = get_mexico_now().date()
+    hoy = fecha_operativa_actual or get_mexico_now().date()
     if fecha_inicio and fecha_fin:
         if fecha_inicio > fecha_fin:
             raise HTTPException(
                 status_code=400,
                 detail="fecha_inicio no puede ser mayor que fecha_fin",
             )
-        ref = min(fecha_fin, hoy)
+        corte_base = fecha_corte if fecha_corte is not None else hoy
+        ref = min(fecha_fin, corte_base)
         return ref, fecha_inicio, fecha_fin
 
-    y = int(anio or hoy.year)
-    m = int(mes or hoy.month)
+    ref_base = fecha_corte if fecha_corte is not None else hoy
+    y = int(anio or ref_base.year)
+    m = int(mes or ref_base.month)
     if not (1 <= m <= 12):
         raise HTTPException(status_code=400, detail="mes debe estar entre 1 y 12")
     _, last_d = calendar.monthrange(y, m)
     f_ini = date(y, m, 1)
     f_fin = date(y, m, last_d)
-    ref = min(f_fin, hoy)
+    ref = min(f_fin, ref_base)
     return ref, f_ini, f_fin
 
 
-async def _construir_payload_presupuestos(
+def _construir_resumen_presupuestos_sync(
     *,
-    current_user: Dict[str, Any],
+    unidades: List[Dict[str, Any]],
     fecha_inicio: Optional[date],
     fecha_fin: Optional[date],
     anio: Optional[int],
     mes: Optional[int],
-    unidad_negocio_pk: Optional[str],
+    fecha_corte: Optional[date],
     incluir_dia_actual: bool,
+    meses_acumulado: Optional[List[Tuple[int, int]]],
 ) -> Dict[str, Any]:
-    unidades = await _resolver_alcance_unidades(current_user, unidad_negocio_pk)
+    codigos = [u["codigo"] for u in unidades]
+    ventas_abiertas = get_ventas_dia_abiertas_mapa(codigos) if incluir_dia_actual else {}
+
+    fecha_operativa_actual: Optional[date] = None
+    if ventas_abiertas:
+        fecha_operativa_actual = max(f for f, _ in ventas_abiertas.values())
+    elif fecha_corte is None:
+        fechas_op = get_fechas_operativas_actuales(codigos)
+        if fechas_op:
+            fecha_operativa_actual = max(fechas_op.values())
+
     fecha_ref, f_ini, f_fin = _resolver_fechas_consulta(
         fecha_inicio=fecha_inicio,
         fecha_fin=fecha_fin,
         anio=anio,
         mes=mes,
+        fecha_corte=fecha_corte,
+        fecha_operativa_actual=fecha_operativa_actual,
     )
-    codigos = [u["codigo"] for u in unidades]
     anios_req = {fecha_ref.year, f_ini.year, f_fin.year}
+    if meses_acumulado:
+        anios_req.update(a for a, _ in meses_acumulado)
 
     presupuestos = get_presupuestos_mensuales_finanzas(unidades=unidades, anios=anios_req)
     horarios = get_horarios_operativos_unidades(codigos)
@@ -180,9 +229,8 @@ async def _construir_payload_presupuestos(
         fecha_fin=max(date(fecha_ref.year, 12, 31), f_fin),
         fecha_referencia=fecha_ref,
     )
-    ventas_abiertas = get_ventas_dia_abiertas_mapa(codigos) if incluir_dia_actual else {}
 
-    resumen = calcular_resumen_presupuestos_ventas(
+    return calcular_resumen_presupuestos_ventas(
         unidades=unidades,
         fecha_referencia=fecha_ref,
         fecha_inicio_acumulado=f_ini,
@@ -196,9 +244,40 @@ async def _construir_payload_presupuestos(
         dias_festivos=festivos,
         ventas_historicas_respaldo=respaldo_map,
         incluir_dia_actual=incluir_dia_actual,
+        meses_acumulado=meses_acumulado,
+    )
+
+
+async def _construir_payload_presupuestos(
+    *,
+    current_user: Dict[str, Any],
+    fecha_inicio: Optional[date],
+    fecha_fin: Optional[date],
+    anio: Optional[int],
+    mes: Optional[int],
+    unidad_negocio_pk: Optional[str],
+    incluir_dia_actual: bool,
+    fecha_corte: Optional[date] = None,
+    periodos: Optional[str] = None,
+) -> Dict[str, Any]:
+    meses_acumulado = _parse_periodos_param(periodos)
+    unidades = await _resolver_alcance_unidades(current_user, unidad_negocio_pk)
+    puede_editar = await _puede_editar_presupuesto(current_user)
+    codigos = [u["codigo"] for u in unidades]
+
+    resumen = await asyncio.to_thread(
+        _construir_resumen_presupuestos_sync,
+        unidades=unidades,
+        fecha_inicio=fecha_inicio,
+        fecha_fin=fecha_fin,
+        anio=anio,
+        mes=mes,
+        fecha_corte=fecha_corte,
+        incluir_dia_actual=incluir_dia_actual,
+        meses_acumulado=meses_acumulado,
     )
     resumen["permisos"] = {
-        "puede_editar": await _puede_editar_presupuesto(current_user),
+        "puede_editar": puede_editar,
         "unidades_autorizadas": codigos,
     }
     return resumen
@@ -212,9 +291,13 @@ async def obtener_resumen_presupuestos(
     mes: Optional[int] = Query(default=None, ge=1, le=12),
     unidad_negocio_pk: Optional[str] = Query(default=None),
     incluir_dia_actual: bool = Query(default=True),
+    fecha_corte: Optional[date] = Query(default=None),
+    periodos: Optional[str] = Query(default=None),
     current_user: Dict[str, Any] = Depends(get_current_user_dual_dependency()),
 ) -> Dict[str, Any]:
     """Resumen consolidado y por unidad de ventas reales vs presupuesto (diario, mensual, acumulado, anual)."""
+    corte_val = fecha_corte if isinstance(fecha_corte, date) else None
+    periodos_val = periodos if isinstance(periodos, str) else None
     data = await _construir_payload_presupuestos(
         current_user=current_user,
         fecha_inicio=fecha_inicio,
@@ -223,6 +306,8 @@ async def obtener_resumen_presupuestos(
         mes=mes,
         unidad_negocio_pk=unidad_negocio_pk,
         incluir_dia_actual=incluir_dia_actual,
+        fecha_corte=corte_val,
+        periodos=periodos_val,
     )
     return {"success": True, "data": data}
 
@@ -235,9 +320,13 @@ async def obtener_serie_diaria_presupuestos(
     mes: Optional[int] = Query(default=None, ge=1, le=12),
     unidad_negocio_pk: Optional[str] = Query(default=None),
     incluir_dia_actual: bool = Query(default=True),
+    fecha_corte: Optional[date] = Query(default=None),
+    periodos: Optional[str] = Query(default=None),
     current_user: Dict[str, Any] = Depends(get_current_user_dual_dependency()),
 ) -> Dict[str, Any]:
     """Serie día a día de venta real vs presupuesto diario ponderado por calendario operativo."""
+    corte_val = fecha_corte if isinstance(fecha_corte, date) else None
+    periodos_val = periodos if isinstance(periodos, str) else None
     data = await _construir_payload_presupuestos(
         current_user=current_user,
         fecha_inicio=fecha_inicio,
@@ -246,6 +335,8 @@ async def obtener_serie_diaria_presupuestos(
         mes=mes,
         unidad_negocio_pk=unidad_negocio_pk,
         incluir_dia_actual=incluir_dia_actual,
+        fecha_corte=corte_val,
+        periodos=periodos_val,
     )
     return {
         "success": True,
@@ -301,7 +392,8 @@ async def guardar_presupuesto_mensual(
     if not unidad.get("unidad_negocio_pk"):
         raise HTTPException(status_code=400, detail="No se pudo resolver unidad_negocio_pk canónica")
 
-    saved = upsert_presupuesto_mensual_finanzas(
+    saved = await asyncio.to_thread(
+        upsert_presupuesto_mensual_finanzas,
         unidad_negocio_pk=unidad["unidad_negocio_pk"],
         anio=body.anio,
         mes=body.mes,

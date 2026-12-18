@@ -2,8 +2,8 @@
 
 Reutiliza exclusivamente fuentes SQL Server EDARSAHUB existentes:
 - ``dbo.Finanzas_Presupuestos`` (puente canónico Comercial <-> Finanzas, ``Tipo='Ingreso'``)
-- ``dbo.vw_Comercial_KPIs_Diarios_v2_Runtime`` (``ventas_total`` con IVA)
-- ``dbo.Comercial_Ventas_Dia_Abiertas_v2`` (venta operativa abierta del día)
+- ``dbo.Comercial_KPIs_Diarios_v2`` (``ventas_total`` con IVA cerradas, ``activo=1, es_demo=0``)
+- ``modules.comercial_analytics.repository_operational.build_current_operation`` (operación vigente del día)
 - ``dbo.Sistema_HorariosServicioUnidad`` (días operativos por unidad y día de semana)
 - ``dbo.RH_Calendario_Laboral`` (días festivos y descansos oficiales)
 - ``core.unidades_service.UnidadesService`` (catálogo canónico ``dbo.Unidades_Negocio``)
@@ -223,8 +223,10 @@ def get_ventas_diarias_y_pesos(
             UPPER(LTRIM(RTRIM(unidad_negocio_id))) AS codigo,
             CAST(fecha_operacion AS DATE) AS fecha_operacion,
             SUM(CAST(ISNULL(ventas_total, 0) AS DECIMAL(18, 2))) AS ventas_total
-        FROM dbo.vw_Comercial_KPIs_Diarios_v2_Runtime WITH (NOLOCK)
-        WHERE UPPER(LTRIM(RTRIM(unidad_negocio_id))) IN ({ph})
+        FROM dbo.Comercial_KPIs_Diarios_v2 WITH (NOLOCK)
+        WHERE ISNULL(activo, 1) = 1
+          AND ISNULL(es_demo, 0) = 0
+          AND UPPER(LTRIM(RTRIM(unidad_negocio_id))) IN ({ph})
           AND fecha_operacion >= %s
           AND fecha_operacion <= %s
         GROUP BY UPPER(LTRIM(RTRIM(unidad_negocio_id))), CAST(fecha_operacion AS DATE)
@@ -267,27 +269,43 @@ def get_ventas_diarias_y_pesos(
 def get_ventas_dia_abiertas_mapa(
     codigos: Sequence[str],
 ) -> Dict[str, Tuple[date, float]]:
-    """Lee snapshot abierto más reciente por unidad desde ``dbo.Comercial_Ventas_Dia_Abiertas_v2``."""
+    """Lee la operación vigente canónica por unidad vía ``build_current_operation``.
+
+    Reutiliza el mismo contrato de fecha operativa por unidad, overlay intradía de
+    SoftRestaurant y política de corte/display que las tarjetas KPI de Ventas del Día.
+    """
+    from modules.comercial_analytics.repository_operational import build_current_operation
+
     clean = sorted({str(c).strip().upper() for c in codigos if str(c).strip()})
     if not clean:
         return {}
-    ph = ", ".join(["%s"] * len(clean))
-    query = f"""
-        SELECT
-            UPPER(LTRIM(RTRIM(unidad_negocio_id))) AS codigo,
-            CAST(fecha_operacion AS DATE) AS fecha_operacion,
-            CAST(ISNULL(total_estimado_dia, 0) AS DECIMAL(18, 2)) AS total_estimado_dia
-        FROM dbo.Comercial_Ventas_Dia_Abiertas_v2 WITH (NOLOCK)
-        WHERE UPPER(LTRIM(RTRIM(unidad_negocio_id))) IN ({ph})
-    """
-    rows = _execute_readonly_query(query, tuple(clean))
+    op = build_current_operation(allowed_unit_codes=clean)
     mapa: Dict[str, Tuple[date, float]] = {}
-    for row in rows:
-        cod = str(row.get("codigo") or "").strip().upper()
-        f = _to_date(row.get("fecha_operacion"))
+    for item in op.get("items") or []:
+        cod = str(item.get("unidad_negocio_id") or "").strip().upper()
+        f = _to_date(item.get("fecha_operacion"))
+        est = item.get("operacion_estimada") or {}
         if cod and f is not None:
-            mapa[cod] = (f, float(row.get("total_estimado_dia") or 0.0))
+            mapa[cod] = (f, round(float(est.get("ventas") or 0.0), 2))
     return mapa
+
+
+def get_fechas_operativas_actuales(
+    codigos: Sequence[str],
+) -> Dict[str, date]:
+    """Resuelve la fecha operativa vigente por unidad usando el motor canónico."""
+    from modules.comercial_analytics.repository_operational import resolve_current_operational_date
+
+    clean = sorted({str(c).strip().upper() for c in codigos if str(c).strip()})
+    fechas: Dict[str, date] = {}
+    for cod in clean:
+        try:
+            f = resolve_current_operational_date(cod)
+            if isinstance(f, date):
+                fechas[cod] = f
+        except Exception as exc:
+            logger.debug("[PRESUPUESTOS] Fecha operativa no resuelta para %s: %s", cod, exc)
+    return fechas
 
 
 def upsert_presupuesto_mensual_finanzas(

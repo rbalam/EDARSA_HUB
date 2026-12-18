@@ -68,6 +68,10 @@ const HORIZONTES = [
 export default function PresupuestoVentasPanel({
   fechaInicio = null,
   fechaFin = null,
+  fechaCorte = null,
+  incluirDiaActual = true,
+  periodos = null,
+  deferLoad = false,
   unidadNegocioPk = null,
   dark = false,
   compact = false,
@@ -93,6 +97,15 @@ export default function PresupuestoVentasPanel({
         params.fecha_inicio = fechaInicio;
         params.fecha_fin = fechaFin;
       }
+      if (fechaCorte) {
+        params.fecha_corte = fechaCorte;
+      }
+      if (incluirDiaActual === false) {
+        params.incluir_dia_actual = false;
+      }
+      if (periodos) {
+        params.periodos = Array.isArray(periodos) ? periodos.join(',') : String(periodos);
+      }
       if (unidadNegocioPk && unidadNegocioPk !== 'todas' && unidadNegocioPk !== 'all') {
         params.unidad_negocio_pk = unidadNegocioPk;
       }
@@ -105,12 +118,14 @@ export default function PresupuestoVentasPanel({
     } finally {
       if (abortRef.current === controller && !controller.signal.aborted) setLoading(false);
     }
-  }, [fechaInicio, fechaFin, unidadNegocioPk]);
+  }, [fechaInicio, fechaFin, fechaCorte, incluirDiaActual, periodos, unidadNegocioPk]);
 
   useEffect(() => {
-    cargar();
+    if (!deferLoad) {
+      cargar();
+    }
     return () => abortRef.current?.abort();
-  }, [cargar]);
+  }, [cargar, deferLoad]);
 
   const abrirEdicion = (unidad) => {
     const fechaRef = data?.fecha_referencia || '';

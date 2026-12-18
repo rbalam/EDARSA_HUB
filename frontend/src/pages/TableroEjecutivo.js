@@ -1581,6 +1581,50 @@ responseData.unidades.sort(
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
   }, [lastRefreshTime, cargarDatos]);
 
+  const presupuestoScope = (() => {
+    const periodo = data?.periodo || null;
+    if (!periodo) {
+      return {
+        fechaInicio: null,
+        fechaFin: null,
+        fechaCorte: null,
+        incluirDiaActual: true,
+        periodos: null,
+      };
+    }
+    if (periodo.modo_ventas_dia) {
+      const fechaOp = periodo.fecha_operacion
+        || (Array.isArray(periodo.fechas_operacion) && periodo.fechas_operacion.length > 0
+          ? [...periodo.fechas_operacion].sort().slice(-1)[0]
+          : null)
+        || periodo.fecha_corte_datos
+        || null;
+      return {
+        fechaInicio: null,
+        fechaFin: null,
+        fechaCorte: fechaOp ? String(fechaOp).slice(0, 10) : null,
+        incluirDiaActual: true,
+        periodos: null,
+      };
+    }
+    const periodosSeleccionados = Array.isArray(periodo.periodos_seleccionados)
+      ? periodo.periodos_seleccionados.flatMap((p) => (
+        (p.meses || []).map((m) => `${p.anio}-${String(m).padStart(2, '0')}`)
+      ))
+      : [];
+    return {
+      fechaInicio: periodo.fecha_inicio ? String(periodo.fecha_inicio).slice(0, 10) : null,
+      fechaFin: periodo.fecha_fin ? String(periodo.fecha_fin).slice(0, 10) : null,
+      fechaCorte: (periodo.fecha_corte_datos || periodo.fecha_fin)
+        ? String(periodo.fecha_corte_datos || periodo.fecha_fin).slice(0, 10)
+        : null,
+      incluirDiaActual: false,
+      periodos: periodo.modo_historico_explicito && periodosSeleccionados.length > 1
+        ? periodosSeleccionados.join(',')
+        : null,
+    };
+  })();
+
   return (
     <div className="space-y-4" data-testid="tablero-ejecutivo">
       {/* Header */}
@@ -1611,7 +1655,7 @@ responseData.unidades.sort(
         </TabsList>
 
         {/* Tab Comercial (Actual) */}
-        <TabsContent value="comercial">
+        <TabsContent value="comercial" className="space-y-4">
           {/* Filtros - Homologados con Dashboard Comercial */}
           <Card className="border bg-white">
             <CardContent className="py-3">
@@ -1908,17 +1952,9 @@ responseData.unidades.sort(
         </Card>
       )}
 
-      {/* Presupuestos de Ventas vs Reales (Macrolote A — Finanzas + Calendario Operativo) */}
-      <div className="my-4">
-        <PresupuestoVentasPanel
-          fechaInicio={data?.periodo?.fecha_inicio || null}
-          fechaFin={data?.periodo?.fecha_fin || null}
-        />
-      </div>
-
       {/* Grid de Unidades - Clickeables */}
       {data?.unidades && data.unidades.length > 0 && (
-        <div>
+        <div data-testid="tablero-unidades-section">
           <h2 className="text-lg font-semibold mb-3 flex items-center gap-2">
             <Building2 className="h-5 w-5" />
             Unidades ({data.unidades.length})
@@ -1945,6 +1981,18 @@ responseData.unidades.sort(
           <span className="ml-2 text-zinc-500">Consultando todas las unidades...</span>
         </div>
       )}
+
+      {/* Presupuestos de Ventas vs Reales (Macrolote A — Finanzas + Calendario Operativo) */}
+      <div className="mt-6" data-testid="tablero-presupuestos-section">
+        <PresupuestoVentasPanel
+          fechaInicio={presupuestoScope.fechaInicio}
+          fechaFin={presupuestoScope.fechaFin}
+          fechaCorte={presupuestoScope.fechaCorte}
+          incluirDiaActual={presupuestoScope.incluirDiaActual}
+          periodos={presupuestoScope.periodos}
+          deferLoad={loading && !data}
+        />
+      </div>
 
       {/* Loading Overlay - Mostrar indicador sutil cuando hay datos y está recargando */}
       {loading && data && (
