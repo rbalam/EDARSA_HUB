@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "9d351a9652c51883fde66c44229ee6094774c88e",
-  "generated_at_utc": "2026-12-18T06:02:45Z",
+  "generated_at_utc": "2026-12-18T06:04:12Z",
   "history": {
     "done_total_local": 4409,
     "pending_total_local": 0,
@@ -16,43 +16,43 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 1807,
+      "age_seconds": 1893,
       "job_id": "EDARSAHUB-P0-PERF-COMERCIAL-KPIS-PRESUPUESTOS-R1-20261218",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1832,
+      "age_seconds": 1918,
       "job_id": "EDARSAHUB-P0-PERF-MENU-RBAC-R1-20261218",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1765,
+      "age_seconds": 1851,
       "job_id": "EDARSAHUB-P0-PERF-TABLERO-PROGRESSIVE-KPIS-R1-20261218",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3413,
+      "age_seconds": 3499,
       "job_id": "EDARSAHUB-UX-COMERCIAL-KPI-FIRST-R1-20261218",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1126,
+      "age_seconds": 1212,
       "job_id": "SEM-REQUEST-7105928D2543F7E54FB46110",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 912,
+      "age_seconds": 999,
       "job_id": "SEM-REQUEST-83A5F85D4D098341D3A587E2",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1050,
+      "age_seconds": 1137,
       "job_id": "SEM-REQUEST-D1161353C9F26A560AB69E9C",
       "reason": null,
       "state": "RESULT_READY"
@@ -72,8 +72,8 @@
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-18T06:02:34Z",
-    "last_receive_utc": "2026-12-18T06:02:29Z",
+    "last_cycle_utc": "2026-12-18T06:03:59Z",
+    "last_receive_utc": "2026-12-18T06:03:54Z",
     "last_terminal_utc": "2026-12-18T05:47:33Z",
     "pid": "89",
     "runtime_fingerprint": {
@@ -85,32 +85,20 @@
       "expected_generation": "20261117-universal-job-worker-lifecycle-v4",
       "generation_aligned": true,
       "mcp_backend_process_identity": {
-        "backend": {
-          "alive": true,
-          "attested_starttime_ticks": 14371398,
-          "cmdline_match": true,
-          "cwd_canonical": true,
-          "live_starttime_ticks": 14371398,
-          "pid": 642251
-        },
-        "mcp": {
-          "alive": true,
-          "attested_starttime_ticks": 14373699,
-          "cmdline_match": true,
-          "cwd_canonical": true,
-          "live_starttime_ticks": 14373699,
-          "pid": 643905
-        },
+        "backend": null,
+        "mcp": null,
         "production_touched": false,
-        "reason": null,
+        "reason": "UNAUTHORIZED_LOCAL_DEPENDENCIES_PRESENT",
         "schema": "edarsahub.mcp-backend-process-verification.v1",
-        "status": "VERIFIED_LIVE_PROCESS_IDENTITY",
-        "unauthorized_local_dependencies": [],
-        "verified": true,
-        "workspace_clean_for_identity_paths": true
+        "status": "UNAUTHORIZED_LOCAL_DEPENDENCIES",
+        "unauthorized_local_dependencies": [
+          "backend/modules/auth/repository.py"
+        ],
+        "verified": false,
+        "workspace_clean_for_identity_paths": false
       },
-      "mcp_backend_runtime_verified": true,
-      "mcp_backend_tree_aligned": true,
+      "mcp_backend_runtime_verified": false,
+      "mcp_backend_tree_aligned": false,
       "mcp_backend_tree_sha": "8178a85920389f5892ec16355e2dd01f39f098c1a0320fdd833120c9bc542a57",
       "production_touched": false,
       "required_capabilities": [
