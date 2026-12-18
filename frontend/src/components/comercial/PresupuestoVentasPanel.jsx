@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import api from '@/lib/api';
 import {
   Target,
@@ -79,7 +79,12 @@ export default function PresupuestoVentasPanel({
   const [montoInput, setMontoInput] = useState('');
   const [saving, setSaving] = useState(false);
 
+  const abortRef = useRef(null);
   const cargar = useCallback(async () => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setData(null);
     setLoading(true);
     setError(null);
     try {
@@ -91,17 +96,20 @@ export default function PresupuestoVentasPanel({
       if (unidadNegocioPk && unidadNegocioPk !== 'todas' && unidadNegocioPk !== 'all') {
         params.unidad_negocio_pk = unidadNegocioPk;
       }
-      const res = await api.get('/v2/comercial/presupuestos/resumen', { params });
+      const res = await api.get('/v2/comercial/presupuestos/resumen', { params, signal: controller.signal });
+      if (abortRef.current !== controller || controller.signal.aborted) return;
       setData(res.data?.data || null);
     } catch (err) {
+      if (abortRef.current !== controller || controller.signal.aborted) return;
       setError(err?.response?.data?.detail || 'No fue posible cargar los presupuestos de ventas');
     } finally {
-      setLoading(false);
+      if (abortRef.current === controller && !controller.signal.aborted) setLoading(false);
     }
   }, [fechaInicio, fechaFin, unidadNegocioPk]);
 
   useEffect(() => {
     cargar();
+    return () => abortRef.current?.abort();
   }, [cargar]);
 
   const abrirEdicion = (unidad) => {
