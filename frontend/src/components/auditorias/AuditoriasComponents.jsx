@@ -225,7 +225,7 @@ export function AccionesAuditoria({ auditoria, permisos, onEjecutar, onToggleAct
 export function EmptyState({ message, icon: Icon = Calendar }) {
   return (
     <div className="text-center py-12">
-      <Icon className="w-12 h-12 mx-auto text-zinc-300 mb-4" />
+      <Icon aria-hidden="true" className="w-12 h-12 mx-auto text-zinc-300 mb-4" />
       <p className="text-zinc-500">{message}</p>
     </div>
   );
