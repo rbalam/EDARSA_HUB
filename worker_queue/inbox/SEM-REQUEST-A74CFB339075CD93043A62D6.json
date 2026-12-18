@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-1004FAA036E0447FFE6AA288"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-A74CFB339075CD93043A62D6",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-UX-REPORTEFALLOS-D0628F716DABB23D UX->REPORTE_FALLOS] Coordinar MB18–MB21 con dominio propietario REPORTE_FALLOS: recuperar plan M0–M2, preparar persistencia SQL aislada acreditada, endpoint y boton universal, validacion E2E y certificacion; no duplicar modulo ni ejecutar escrituras sin consentimiento especifico",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "REPORTE_FALLOS",
+    "conflict_domains": [
+      "REPORTE_FALLOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
