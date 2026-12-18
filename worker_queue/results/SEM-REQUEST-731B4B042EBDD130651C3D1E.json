@@ -1,0 +1,63 @@
+{
+  "base_sha": "29f781b03a58a228d98860cf227ffcfe79f909fc",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-18T04:51:48Z",
+  "execution_base_sha": "29f781b03a58a228d98860cf227ffcfe79f909fc",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-731B4B042EBDD130651C3D1E",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-18T04:51:53Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "f1ca55d9fff457a1d293730837058a3d777978b4ee1a111ca2d97f1a381074a5",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "kpi",
+              "presupuestoventaspanel",
+              "unidades"
+            ],
+            "path": "frontend/src/pages/TableroEjecutivo.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "f1ca55d9fff457a1d293730837058a3d777978b4ee1a111ca2d97f1a381074a5",
+            "size_bytes": 86321,
+            "symbols": [],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "29f781b03a58a228d98860cf227ffcfe79f909fc",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 1,
+          "scanned_files": 1,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-18T04:51:48Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
