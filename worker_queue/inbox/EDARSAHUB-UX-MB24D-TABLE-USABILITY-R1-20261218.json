@@ -1,0 +1,65 @@
+{
+  "actions": [
+    {
+      "expected_count": 1,
+      "expected_sha256": "301509bb8337184f1b299cb15b8d4f8ec8f0d3bbc17a2ffdf33ff58f7eaa444e",
+      "new": "const Table = React.forwardRef(({ className, \"aria-label\": ariaLabel, ...props }, ref) => (\n  <div\n    className=\"relative w-full overflow-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring\"\n    role=\"region\"\n    aria-label={ariaLabel || \"Tabla de datos\"}\n    tabIndex={0}>\n    <table\n      ref={ref}\n      className={cn(\"w-full caption-bottom text-sm\", className)}\n      {...props} />\n  </div>\n))",
+      "old": "const Table = React.forwardRef(({ className, ...props }, ref) => (\n  <div className=\"relative w-full overflow-auto\">\n    <table\n      ref={ref}\n      className={cn(\"w-full caption-bottom text-sm\", className)}\n      {...props} />\n  </div>\n))",
+      "path": "frontend/src/components/ui/table.jsx",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"MB24-D contract test: Accessible keyboard scrollable region in ui/table.jsx.\"\"\"\nfrom pathlib import Path\n\nTABLE_PATH = Path(__file__).resolve().parents[2] / 'frontend' / 'src' / 'components' / 'ui' / 'table.jsx'\n\ndef test_mb24d_table_accessible_scroll_region_contract() -> None:\n    src = TABLE_PATH.read_text(encoding='utf-8')\n    assert 'role=\"region\"' in src\n    assert 'tabIndex={0}' in src\n    assert 'aria-label={ariaLabel || \"Tabla de datos\"}' in src\n",
+      "path": "backend/tests/test_ux_mb24d_table_usability_contract.py",
+      "type": "write_file"
+    }
+  ],
+  "base_sha": "0a5c91a83f40c5eb0cd010c57f3f08ceb7b01f74",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_ux_mb24d_table_usability_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_ux_mb24d_table_usability_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "commit_message": "feat(ux): apply PREP-UX-73B9ADE0F969 (UX-MB24-D-TABLE-USABILITY-CONTRACT-R1)",
+  "human_summary_language": "es",
+  "job_id": "EDARSAHUB-UX-MB24D-TABLE-USABILITY-R1-20261218",
+  "mode": "MUTATION",
+  "objective": "MB24-D: Accesibilidad de desplazamiento por teclado y region semantica en frontend/src/components/ui/table.jsx con prueba contractual dedicada y rollback. (Paquete canonico PREP-UX-73B9ADE0F969, handoff HO-UX-WORKERCONTROLP-0E846FCB26EF4D7E, package_sha256=73b9ade0f96920c7b17a0f9b2131a6b81b458a1736e4b48896cdb078c821bb82)",
+  "production_allowed": false,
+  "requester": {
+    "chat": "antigravity-cli",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-antigravity-worker"
+  },
+  "rollback_plan": "git revert <commit_sha> en Edarsahub_Desarrollo y reejecutar pytest backend/tests/test_ux_mb24d_table_usability_contract.py + yarn build",
+  "scheduling": {
+    "bounded_context": "UX",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": [
+      "backend/tests/test_ux_mb24d_table_usability_contract.py",
+      "frontend/src/components/ui/table.jsx"
+    ]
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
