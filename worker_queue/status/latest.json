@@ -4,19 +4,19 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "5d3554cd65080e3f05e7cc21c570996c1ee662bf",
-  "generated_at_utc": "2026-12-18T00:29:40Z",
+  "generated_at_utc": "2026-12-18T00:31:22Z",
   "history": {
-    "done_total_local": 4392,
+    "done_total_local": 4393,
     "pending_total_local": 0,
     "processing_total_local": 0,
     "rejected_total_local": 1592,
-    "results_total_local": 3030
+    "results_total_local": 3031
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 770,
+      "age_seconds": 873,
       "job_id": "UX-RBAC-P0-001-PREVIEW-CERT-READONLY-R2",
       "reasons": [
         "REQUESTER_RBAC_DENIED:REQUESTER_RBAC_LOOKUP_FAILED"
@@ -25,13 +25,19 @@
       "summary_es": "El worker recibio la orden de ChatGPT, pero la rechazo porque el contrato determinista no es valido. Consulta 'reasons' para conocer el motivo exacto."
     },
     {
-      "age_seconds": 1966,
+      "age_seconds": 2068,
       "job_id": "SEM-REQUEST-3E42CDB1ABADCF8C2695D101",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 619,
+      "age_seconds": 59,
+      "job_id": "SEM-REQUEST-912D0E2DEA57D57F7A909A5D",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 722,
       "job_id": "UX-RBAC-P0-001-PREVIEW-CERT-READONLY-R3",
       "reason": null,
       "state": "RESULT_READY"
@@ -45,15 +51,15 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 1,
-  "queue_result_ready_recent": 2,
+  "queue_result_ready_recent": 3,
   "queue_running": 0,
   "remote_development_sha": "5d3554cd65080e3f05e7cc21c570996c1ee662bf",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-18T00:29:31Z",
-    "last_receive_utc": "2026-12-18T00:29:26Z",
-    "last_terminal_utc": "2026-12-18T00:19:20Z",
+    "last_cycle_utc": "2026-12-18T00:31:21Z",
+    "last_receive_utc": "2026-12-18T00:31:16Z",
+    "last_terminal_utc": "2026-12-18T00:30:23Z",
     "pid": "89",
     "runtime_fingerprint": {
       "active_mcp_backend_tree_sha": "8178a85920389f5892ec16355e2dd01f39f098c1a0320fdd833120c9bc542a57",
