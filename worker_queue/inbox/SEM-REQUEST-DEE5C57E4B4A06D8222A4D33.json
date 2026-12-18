@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "backend/modules/comercial/services/",
+          "backend/modules/fabric_marketplace/",
+          "backend/modules/bos_executive/",
+          "backend/modules/agent_harness/"
+        ],
+        "search_terms": [
+          "pricing",
+          "benchmark",
+          "marketplace",
+          "budget",
+          "cost"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-DEE5C57E4B4A06D8222A4D33",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-ARCHITECTURE-COMMERCIALSTRA-860C1F6C770A1653 ARCHITECTURE->COMMERCIAL_STRATEGY] Reconciliar ADN comercial Open Full, SaaS por consumo y RaaS opcional; benchmark, freemium y precios sin aprobar tarifas. Solo preparacion y coordinacion, sin cambios de codigo ni Produccion; reutilizar evidencias y evitar duplicados.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMMERCIAL_STRATEGY",
+    "conflict_domains": [
+      "COMMERCIAL_STRATEGY"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
