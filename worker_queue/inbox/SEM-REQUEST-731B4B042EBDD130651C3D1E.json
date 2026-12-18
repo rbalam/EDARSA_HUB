@@ -1,0 +1,44 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 5,
+        "paths": [
+          "frontend/src/pages/TableroEjecutivo.js"
+        ],
+        "search_terms": [
+          "PresupuestoVentasPanel",
+          "unidades",
+          "KPI"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-731B4B042EBDD130651C3D1E",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-UX-COMERCIAL-0A873235909ABE79 UX->COMERCIAL] Coordinar ajuste visual solicitado del Tablero Ejecutivo: mover PresupuestoVentasPanel después de KPIs consolidados y tarjetas de todas las unidades, preservar contenido y permisos, carga independiente, sin modificar cálculos ni producción; reconciliar con trabajos activos Comercial",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL",
+    "conflict_domains": [
+      "COMERCIAL"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
