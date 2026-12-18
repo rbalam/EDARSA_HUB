@@ -1,0 +1,61 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "<Icon className=\"h-12 w-12 mx-auto mb-3 opacity-50\" />",
+      "path": "frontend/src/components/recursos-humanos/shared/RhSharedComponents.jsx",
+      "replacement": "<Icon aria-hidden=\"true\" className=\"h-12 w-12 mx-auto mb-3 opacity-50\" />",
+      "source_sha256": "14c70aeba058c7c679d37bd0cadae43e59b58af1d6f5026f83e61e834445ff52",
+      "type": "replace_text"
+    },
+    {
+      "content": "from pathlib import Path\n\n\ndef test_decorative_empty_state_icon():\n    source = (Path(__file__).resolve().parents[2] / \"frontend/src/components/recursos-humanos/shared/RhSharedComponents.jsx\").read_text()\n    assert \"<Icon aria-hidden=\\\"true\\\" className=\\\"h-12 w-12 mx-auto mb-3 opacity-50\\\" />\" in source\n",
+      "path": "backend/tests/test_ux_mb23c_empty_state.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-UX-MB23-C-EMPTY-STATE-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_ux_mb23c_empty_state.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_ux_mb23c_empty_state.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-A2383A399F2EE1488DB890CD",
+  "mode": "MUTATION",
+  "objective": "Preparar accesibilidad de icono decorativo en estado vacío sin alterar lógica de negocio",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "UX",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "UX"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
