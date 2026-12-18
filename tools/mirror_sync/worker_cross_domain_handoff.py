@@ -1138,6 +1138,78 @@ def _extract_result_bounded_context(payload: Mapping[str, Any], job_id: str, sta
     return ""
 
 
+_UMBRELLA_BOUNDED_CONTEXT = "EDARSAHUB"
+
+
+def _result_explicitly_binds_handoff(
+    payload: Mapping[str, Any],
+    job_id: str,
+    handoff_id: str,
+    state_root: Path,
+) -> bool:
+    """Return True iff the canonical job/result artifact explicitly binds to `handoff_id`."""
+    clean_hid = _clean(handoff_id)
+    if not clean_hid:
+        return False
+
+    def _doc_binds(doc: Mapping[str, Any] | None) -> bool:
+        if not isinstance(doc, Mapping):
+            return False
+        if _clean(doc.get("handoff_id")) == clean_hid:
+            return True
+        sched = doc.get("scheduling")
+        if isinstance(sched, Mapping) and _clean(sched.get("handoff_id")) == clean_hid:
+            return True
+        for text_key in ("objective", "commit_message", "summary_es"):
+            val = doc.get(text_key)
+            if isinstance(val, str) and clean_hid in val:
+                return True
+        return False
+
+    if _doc_binds(payload):
+        return True
+    for sub in ("done", "processing", "pending", "drafts"):
+        req_doc = _read_json_safe(state_root / sub / f"{job_id}.json")
+        if not isinstance(req_doc, dict):
+            continue
+        inner = req_doc.get("job") if isinstance(req_doc.get("job"), Mapping) else req_doc
+        if _doc_binds(inner):
+            return True
+    return False
+
+
+def _resolution_domain_matches_handoff(
+    payload: Mapping[str, Any],
+    job_id: str,
+    *,
+    target_domain: str,
+    handoff_id: str,
+    state_root: Path,
+) -> tuple[bool, str]:
+    """Fail-closed domain reconciliation between a certified Worker result and a handoff.
+
+    Permits:
+    - Exact match (`res_bc == target_domain`), or no bounded_context present on legacy result.
+    - Canonical umbrella Worker V4.1 mutation (`res_bc == 'EDARSAHUB'`) ONLY when the
+      canonical job/result artifact explicitly binds to the exact `handoff_id`.
+
+    Any foreign specific domain (e.g. FINANZAS_CXP != WORKER_CONTROL_PLANE) or any
+    unrelated EDARSAHUB job without explicit `handoff_id` binding fails closed.
+    """
+    res_bc = _extract_result_bounded_context(payload, job_id, state_root)
+    clean_target = _clean(target_domain).upper()
+    if not res_bc or res_bc == clean_target:
+        return True, res_bc
+    if res_bc == _UMBRELLA_BOUNDED_CONTEXT and _result_explicitly_binds_handoff(
+        payload,
+        job_id,
+        handoff_id,
+        state_root,
+    ):
+        return True, res_bc
+    return False, res_bc
+
+
 def _verify_terminal_result_certification(
     job_id: str,
     *,
@@ -2213,8 +2285,14 @@ def validate_handoff_constraints(
             # Match the domain check performed by link_certified_resolution_to_handoff.
             # Keep historical records intact; a foreign result cannot resolve this handoff.
             res_raw = _read_json_safe(qroot / "results" / f"{target_res_jid}.json") or {}
-            res_bc = _extract_result_bounded_context(res_raw, target_res_jid, qroot)
-            if res_bc and res_bc != existing_tgt:
+            domain_ok, res_bc = _resolution_domain_matches_handoff(
+                res_raw,
+                target_res_jid,
+                target_domain=existing_tgt,
+                handoff_id=hid,
+                state_root=qroot,
+            )
+            if not domain_ok:
                 raise HandoffSecurityError(f"HANDOFF_RESOLUTION_DOMAIN_MISMATCH:{res_bc}!={existing_tgt}")
             validated_assessment = _validate_semantic_assessment(
                 constraints.get("semantic_assessment"),
@@ -2436,8 +2514,14 @@ def validate_handoff_constraints(
             if verified_res is None:
                 raise HandoffSecurityError("HANDOFF_TERMINAL_CERTIFICATION_INVALID")
             res_raw = _read_json_safe(qroot / "results" / f"{res_jid_in}.json") or {}
-            res_bc = _extract_result_bounded_context(res_raw, res_jid_in, qroot)
-            if res_bc and res_bc != existing_tgt:
+            domain_ok, res_bc = _resolution_domain_matches_handoff(
+                res_raw,
+                res_jid_in,
+                target_domain=existing_tgt,
+                handoff_id=hid,
+                state_root=qroot,
+            )
+            if not domain_ok:
                 raise HandoffSecurityError(f"HANDOFF_RESOLUTION_DOMAIN_MISMATCH:{res_bc}!={existing_tgt}")
 
         if not (
@@ -4160,9 +4244,15 @@ def link_certified_resolution_to_handoff(
         raise HandoffSecurityError("HANDOFF_TERMINAL_CERTIFICATION_INVALID")
 
     res_raw = _read_json_safe(qroot / "results" / f"{clean_jid}.json") or {}
-    res_bc = _extract_result_bounded_context(res_raw, clean_jid, qroot)
     target_domain = _clean(handoff.get("target_domain")).upper()
-    if res_bc and res_bc != target_domain:
+    domain_ok, res_bc = _resolution_domain_matches_handoff(
+        res_raw,
+        clean_jid,
+        target_domain=target_domain,
+        handoff_id=handoff_id,
+        state_root=qroot,
+    )
+    if not domain_ok:
         raise HandoffSecurityError(f"HANDOFF_RESOLUTION_DOMAIN_MISMATCH:{res_bc}!={target_domain}")
 
     _ensure_history(handoff)
