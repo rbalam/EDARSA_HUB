@@ -49,10 +49,7 @@ import {
   isNewNavigationItem
 } from "../../config/enterpriseNavigationRegistry";
 
-import {
-  fetchMenuFavoritos,
-  saveMenuFavoritos
-} from "../../services/menuContextService";
+import { useMenuFavorites } from "../../hooks/useMenuFavorites";
 
 import EnterpriseStatusBadge from "./EnterpriseStatusBadge";
 
@@ -88,8 +85,6 @@ const ICONS = {
   Wine
 };
 
-const STORAGE_KEY = "edarsahub_menu_favorites";
-
 function iconFor(name, fallback = Grid3X3) {
   return ICONS[name] || fallback;
 }
@@ -101,19 +96,6 @@ function routeMatches(currentPath, itemPath) {
     currentPath === itemPath ||
     currentPath.startsWith(`${itemPath}/`)
   );
-}
-
-function cacheFavorites(routes) {
-  try {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify(
-        Array.isArray(routes) ? routes : []
-      )
-    );
-  } catch {
-    // SQL conserva la fuente canónica.
-  }
 }
 
 function unitLabel(unit) {
@@ -324,20 +306,16 @@ export default function EnterpriseNavigationMenu({
     setExpandedSectionByGroup
   ] = useState({});
 
-  const [
+  const {
     favoriteRoutes,
-    setFavoriteRoutes
-  ] = useState(() => {
-    try {
-      const stored = JSON.parse(
-        localStorage.getItem(STORAGE_KEY) || "[]"
-      );
-
-      return Array.isArray(stored) ? stored : [];
-    } catch {
-      return [];
-    }
-  });
+    loadStatus: favoritesLoadStatus,
+    saveStatus: favoritesSaveStatus,
+    errorMessage: favoritesErrorMessage,
+    toggleFavorite: toggleFavoriteRouteState,
+    retrySave: retrySaveFavorites,
+    discardPendingChanges: discardPendingFavorites,
+    reloadFavorites,
+  } = useMenuFavorites({ user });
 
   const navigation = useMemo(
     () =>
@@ -427,36 +405,7 @@ export default function EnterpriseNavigationMenu({
     navigation.groups
   ]);
 
-  useEffect(() => {
-    let cancelled = false;
-
-    fetchMenuFavoritos()
-      .then(result => {
-        if (cancelled) return;
-
-        const routes = Array.isArray(result?.rutas)
-          ? result.rutas
-          : [];
-
-        if (
-          result?.has_configuracion ||
-          routes.length > 0
-        ) {
-          setFavoriteRoutes(routes);
-          cacheFavorites(routes);
-        }
-      })
-      .catch(error => {
-        console.warn(
-          "[ENTERPRISE_FAVORITES] Error al cargar:",
-          error?.message || error
-        );
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  // Carga, aislamiento por usuario y sincronización SQL gestionados por useMenuFavorites.
 
   useEffect(() => {
     if (
@@ -539,47 +488,7 @@ export default function EnterpriseNavigationMenu({
       return;
     }
 
-    setFavoriteRoutes(previous => {
-      const current = Array.isArray(previous)
-        ? previous
-        : [];
-
-      const exists = current.includes(item.path);
-
-      const next = exists
-        ? current.filter(
-            route => route !== item.path
-          )
-        : [item.path, ...current].slice(0, 12);
-
-      cacheFavorites(next);
-
-      saveMenuFavoritos(next)
-        .then(result => {
-          const sqlRoutes = Array.isArray(
-            result?.rutas
-          )
-            ? result.rutas
-            : [];
-
-          if (
-            result?.has_configuracion ||
-            sqlRoutes.length > 0 ||
-            next.length === 0
-          ) {
-            setFavoriteRoutes(sqlRoutes);
-            cacheFavorites(sqlRoutes);
-          }
-        })
-        .catch(error => {
-          console.warn(
-            "[ENTERPRISE_FAVORITES] Error al guardar:",
-            error?.message || error
-          );
-        });
-
-      return next;
-    });
+    toggleFavoriteRouteState(item.path);
   };
 
   const toggleGroup = groupId => {
@@ -698,6 +607,7 @@ export default function EnterpriseNavigationMenu({
                     ? "Quitar de favoritos"
                     : "Agregar a favoritos"
                 }
+                aria-pressed={favorite}
                 data-testid={`enterprise-favorite-${item.id}`}
                 className="shrink-0 rounded-lg p-1 text-zinc-600 transition-all hover:bg-white/10 hover:text-amber-400"
               >
@@ -827,10 +737,81 @@ export default function EnterpriseNavigationMenu({
         )}
 
         <div className="space-y-1">
-          <p className="flex items-center gap-2 px-2 pt-1 text-[10px] font-bold uppercase tracking-widest text-zinc-500">
-            <Star size={12} />
-            Favoritos
-          </p>
+          <div className="flex items-center justify-between gap-2 px-2 pt-1">
+            <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+              <Star size={12} />
+              Favoritos
+            </p>
+            {favoritesSaveStatus === "saving" && (
+              <span
+                role="status"
+                aria-live="polite"
+                data-testid="favorites-sync-status"
+                data-sync-state="saving"
+                className="text-[10px] font-medium text-amber-400"
+              >
+                Guardando...
+              </span>
+            )}
+            {favoritesSaveStatus === "saved" && (
+              <span
+                role="status"
+                aria-live="polite"
+                data-testid="favorites-sync-status"
+                data-sync-state="saved"
+                className="text-[10px] font-medium text-emerald-400"
+              >
+                Guardado
+              </span>
+            )}
+          </div>
+
+          {favoritesSaveStatus === "error" && (
+            <div
+              role="alert"
+              data-testid="favorites-sync-status"
+              data-sync-state="error"
+              className="mx-1 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-2 text-[11px] text-amber-200"
+            >
+              <p>{favoritesErrorMessage || "No se pudieron guardar los favoritos."}</p>
+              <div className="mt-1.5 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={retrySaveFavorites}
+                  data-testid="favorites-retry-save"
+                  className="rounded bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold text-amber-100 hover:bg-amber-500/30"
+                >
+                  Reintentar
+                </button>
+                <button
+                  type="button"
+                  onClick={discardPendingFavorites}
+                  data-testid="favorites-discard-pending"
+                  className="rounded px-2 py-0.5 text-[10px] text-zinc-300 hover:bg-white/10"
+                >
+                  Restaurar
+                </button>
+              </div>
+            </div>
+          )}
+
+          {favoritesSaveStatus !== "error" && favoritesLoadStatus === "error" && (
+            <div
+              role="alert"
+              data-testid="favorites-load-error"
+              className="mx-1 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-2 text-[11px] text-amber-200"
+            >
+              <p>{favoritesErrorMessage || "No se pudieron cargar los favoritos."}</p>
+              <button
+                type="button"
+                onClick={reloadFavorites}
+                data-testid="favorites-retry-load"
+                className="mt-1.5 rounded bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold text-amber-100 hover:bg-amber-500/30"
+              >
+                Reintentar
+              </button>
+            </div>
+          )}
 
           {favorites.length > 0 ? (
             favorites.map(item =>

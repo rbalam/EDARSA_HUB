@@ -1,10 +1,24 @@
 import logging
+import threading
 from fastapi import HTTPException
 from typing import Dict, Any, List, Optional
 from core.sql_first.connection_factory import get_edarsahub_pymssql_connection
 from modules.rbac_context_sql.context_service import RBACContextService
 
 logger = logging.getLogger(__name__)
+
+_FAVORITES_LOCKS_GUARD = threading.Lock()
+_FAVORITES_USER_LOCKS: Dict[str, threading.Lock] = {}
+
+
+def _get_favorites_user_lock(usuario_id: str) -> threading.Lock:
+    key = str(usuario_id or "").strip()
+    with _FAVORITES_LOCKS_GUARD:
+        lock = _FAVORITES_USER_LOCKS.get(key)
+        if lock is None:
+            lock = threading.Lock()
+            _FAVORITES_USER_LOCKS[key] = lock
+        return lock
 
 
 class MenuService:
@@ -619,6 +633,7 @@ class MenuService:
             "total": len(rutas),
             "has_configuracion": total_historico > 0,
             "source": "SQL_USUARIO_MENU_FAVORITOS",
+            "usuario_id": str(usuario_id),
         }
 
     def obtener_favoritos_current_user(self, current_user: Dict[str, Any]) -> Dict[str, Any]:
@@ -648,50 +663,53 @@ class MenuService:
             rutas_permitidas = self._rutas_menu_permitidas_usuario(cur, usuario_id)
             rutas_validas = [ruta for ruta in rutas_normalizadas if ruta in rutas_permitidas]
 
-            cur.execute("""
-                UPDATE dbo.Usuario_MenuFavoritos
-                SET Activo = 0,
-                    FechaModificacion = SYSUTCDATETIME(),
-                    ModifiedBy = %s
-                WHERE TRY_CONVERT(NVARCHAR(100), UsuarioID) = %s
-                  AND ISNULL(Activo, 1) = 1
-            """, (str(usuario_id), str(usuario_id)))
-
-            for orden, ruta in enumerate(rutas_validas):
+            # Serializar escrituras por usuario para garantizar orden determinista en SQL Server
+            # sin bloqueos cruzados entre usuarios distintos ni cambios de RBAC.
+            with _get_favorites_user_lock(str(usuario_id)):
                 cur.execute("""
-                    DECLARE @UsuarioID INT = TRY_CONVERT(INT, %s);
-                    DECLARE @Ruta NVARCHAR(300) = %s;
-                    DECLARE @Orden INT = TRY_CONVERT(INT, %s);
-                    DECLARE @Actor NVARCHAR(100) = %s;
+                    UPDATE dbo.Usuario_MenuFavoritos WITH (UPDLOCK, HOLDLOCK)
+                    SET Activo = 0,
+                        FechaModificacion = SYSUTCDATETIME(),
+                        ModifiedBy = %s
+                    WHERE TRY_CONVERT(NVARCHAR(100), UsuarioID) = %s
+                      AND ISNULL(Activo, 1) = 1
+                """, (str(usuario_id), str(usuario_id)))
 
-                    IF EXISTS (
-                        SELECT 1
-                        FROM dbo.Usuario_MenuFavoritos
-                        WHERE UsuarioID = @UsuarioID
-                          AND Ruta = @Ruta
-                    )
-                    BEGIN
-                        UPDATE dbo.Usuario_MenuFavoritos
-                        SET Orden = @Orden,
-                            Activo = 1,
-                            FechaModificacion = SYSUTCDATETIME(),
-                            ModifiedBy = @Actor
-                        WHERE UsuarioID = @UsuarioID
-                          AND Ruta = @Ruta;
-                    END
-                    ELSE
-                    BEGIN
-                        INSERT INTO dbo.Usuario_MenuFavoritos (
-                            UsuarioID, Ruta, Orden, Activo, FechaAlta, CreatedBy
+                for orden, ruta in enumerate(rutas_validas):
+                    cur.execute("""
+                        DECLARE @UsuarioID INT = TRY_CONVERT(INT, %s);
+                        DECLARE @Ruta NVARCHAR(300) = %s;
+                        DECLARE @Orden INT = TRY_CONVERT(INT, %s);
+                        DECLARE @Actor NVARCHAR(100) = %s;
+
+                        IF EXISTS (
+                            SELECT 1
+                            FROM dbo.Usuario_MenuFavoritos WITH (UPDLOCK, HOLDLOCK)
+                            WHERE UsuarioID = @UsuarioID
+                              AND Ruta = @Ruta
                         )
-                        VALUES (
-                            @UsuarioID, @Ruta, @Orden, 1, SYSUTCDATETIME(), @Actor
-                        );
-                    END
-                """, (str(usuario_id), ruta, str(orden), str(usuario_id)))
+                        BEGIN
+                            UPDATE dbo.Usuario_MenuFavoritos
+                            SET Orden = @Orden,
+                                Activo = 1,
+                                FechaModificacion = SYSUTCDATETIME(),
+                                ModifiedBy = @Actor
+                            WHERE UsuarioID = @UsuarioID
+                              AND Ruta = @Ruta;
+                        END
+                        ELSE
+                        BEGIN
+                            INSERT INTO dbo.Usuario_MenuFavoritos (
+                                UsuarioID, Ruta, Orden, Activo, FechaAlta, CreatedBy
+                            )
+                            VALUES (
+                                @UsuarioID, @Ruta, @Orden, 1, SYSUTCDATETIME(), @Actor
+                            );
+                        END
+                    """, (str(usuario_id), ruta, str(orden), str(usuario_id)))
 
-            conn.commit()
-            return self._leer_favoritos_usuario_resuelto(cur, usuario_id, rutas_permitidas)
+                conn.commit()
+                return self._leer_favoritos_usuario_resuelto(cur, usuario_id, rutas_permitidas)
 
         except Exception:
             conn.rollback()

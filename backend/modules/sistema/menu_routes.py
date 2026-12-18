@@ -89,7 +89,23 @@ async def obtener_menu_favoritos(
     No usa MongoDB. No duplica el menú: guarda solo rutas permitidas.
     """
     service = get_menu_service()
-    return await asyncio.to_thread(service.obtener_favoritos_current_user, current_user)
+    try:
+        return await asyncio.to_thread(service.obtener_favoritos_current_user, current_user)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.warning(
+            "[MENU_FAVORITES] Error temporal consultando favoritos SQL para UsuarioID=%s: %s",
+            current_user.get("usuario_id") or current_user.get("UsuarioID"),
+            type(exc).__name__,
+        )
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "error_code": "MENU_FAVORITES_BACKEND_UNAVAILABLE",
+                "message": "Error temporal cargando favoritos desde SQL. Intenta nuevamente.",
+            },
+        ) from exc
 
 
 @router.put("/favoritos", summary="Actualizar Favoritos de Menú del Usuario Actual")
@@ -99,9 +115,31 @@ async def actualizar_menu_favoritos(
 ):
     """
     Persiste favoritos por usuario en SQL canónico.
-    Payload: { "rutas": ["/comercial", "/tablero-ejecutivo"] }
+    Payload: { "rutas": ["/comercial", "/tablero-ejecutivo"], "client_seq": 1 }
     """
     rutas = payload.get("rutas") if isinstance(payload, dict) else []
+    raw_seq = payload.get("client_seq") if isinstance(payload, dict) else None
+    client_seq = raw_seq if isinstance(raw_seq, int) and not isinstance(raw_seq, bool) else None
     service = get_menu_service()
-    return await asyncio.to_thread(service.actualizar_favoritos_current_user, current_user, rutas)
+    try:
+        result = await asyncio.to_thread(service.actualizar_favoritos_current_user, current_user, rutas)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.warning(
+            "[MENU_FAVORITES] Error temporal guardando favoritos SQL para UsuarioID=%s: %s",
+            current_user.get("usuario_id") or current_user.get("UsuarioID"),
+            type(exc).__name__,
+        )
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "error_code": "MENU_FAVORITES_BACKEND_UNAVAILABLE",
+                "message": "Error temporal guardando favoritos en SQL. Intenta nuevamente.",
+            },
+        ) from exc
+
+    if client_seq is not None and isinstance(result, dict):
+        result = {**result, "client_seq": client_seq}
+    return result
 
