@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "5d3554cd65080e3f05e7cc21c570996c1ee662bf",
-  "generated_at_utc": "2026-12-18T00:38:46Z",
+  "generated_at_utc": "2026-12-18T00:40:16Z",
   "history": {
     "done_total_local": 4393,
     "pending_total_local": 0,
@@ -16,7 +16,7 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 1316,
+      "age_seconds": 1407,
       "job_id": "UX-RBAC-P0-001-PREVIEW-CERT-READONLY-R2",
       "reasons": [
         "REQUESTER_RBAC_DENIED:REQUESTER_RBAC_LOOKUP_FAILED"
@@ -25,19 +25,19 @@
       "summary_es": "El worker recibio la orden de ChatGPT, pero la rechazo porque el contrato determinista no es valido. Consulta 'reasons' para conocer el motivo exacto."
     },
     {
-      "age_seconds": 2512,
+      "age_seconds": 2602,
       "job_id": "SEM-REQUEST-3E42CDB1ABADCF8C2695D101",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 503,
+      "age_seconds": 593,
       "job_id": "SEM-REQUEST-912D0E2DEA57D57F7A909A5D",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1165,
+      "age_seconds": 1256,
       "job_id": "UX-RBAC-P0-001-PREVIEW-CERT-READONLY-R3",
       "reason": null,
       "state": "RESULT_READY"
@@ -57,8 +57,8 @@
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-18T00:38:37Z",
-    "last_receive_utc": "2026-12-18T00:38:32Z",
+    "last_cycle_utc": "2026-12-18T00:40:11Z",
+    "last_receive_utc": "2026-12-18T00:40:06Z",
     "last_terminal_utc": "2026-12-18T00:30:23Z",
     "pid": "89",
     "runtime_fingerprint": {
