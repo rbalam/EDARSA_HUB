@@ -1,0 +1,62 @@
+{
+  "actions": [
+    {
+      "content": "# MB41 Adaptive BOS (M5A–M5E) — Hybrid Commercial, Governance & Certification Contract V1\n\nStatus: `DESIGN_AND_COORDINATION_CERTIFIED` (Desarrollo only; `TARIFFS_NOT_APPROVED`; `production_touched=false`).\nOwner: `ARCHITECTURE` in governed coordination with `COMMERCIAL_STRATEGY`, `BILLING`, `IA_ASSISTANT`, and `BOS_CERTIFICATION`.\n\n## 1. Certified Evidence Reused (Zero Repeated Audits)\n\n- Platform self-diagnosis: `SEM-REQUEST-6C8399C7100C23E56FFFFE1C` (`CERTIFIED_READ_ONLY`, `work_completion=COMPLETE`).\n- Detailed recovery & handoff triage: `SEM-REQUEST-CD01D11422010C03AE3C1467` (`CERTIFIED_READ_ONLY`, `work_completion=COMPLETE`).\n- Cross-domain handoffs reconciled without duplication:\n  1. `HO-ARCHITECTURE-COMMERCIALSTRA-860C1F6C770A1653` (`COMMERCIAL_STRATEGY` / `MB41-ADAPTIVE-BOS-COMMERCIAL_STRATEGY-R1`) — commercial executor assigned (`REPOSITORY_CONTRACT_AUDIT_BOUNDED`) and reconciled.\n  2. `HO-ARCHITECTURE-BILLING-DEC2659999C8FEEA` (`BILLING` / `MB41-ADAPTIVE-BOS-BILLING-R1`) — reuses certified `SEM-REQUEST-37E8C336FC9F91D802ACE0A7` (30 verified files, zero duplicate audit).\n  3. `HO-ARCHITECTURE-IAASSISTANT-EEEBFBA729C30952` (`IA_ASSISTANT` / `MB41-ADAPTIVE-BOS-IA_ASSISTANT-R1`) — reuses certified `SEM-REQUEST-370D80A7AB664A135C284EBC` (30 verified files, zero duplicate audit).\n  4. `HO-ARCHITECTURE-BOSCERTIFICATI-C5A9EE4C1E84600D` (`BOS_CERTIFICATION` / `MB41-ADAPTIVE-BOS-BOS_CERTIFICATION-R1`) — reuses certified `SEM-REQUEST-A2243443E5F9D0068D8E82E9` (30 verified files, zero duplicate audit).\n\n## 2. M5A — Commercial Strategy (`COMMERCIAL_STRATEGY`): Hybrid Model Architecture\n\nEDARSAHUB Adaptive BOS adopts a single, unified hybrid commercial model with **zero parallel infrastructure** and **zero approved commercial tariffs** in this phase (`TARIFFS_NOT_APPROVED`):\n\n1. **Open Full (Base Functional Surface):**\n   - Full access to core BOS modules without artificial feature fragmentation, governed strictly by SQL canonical RBAC (`dbo.Usuario_*`, contextual empresa/unidad/sucursal) and explicit FinOps ceilings.\n   - Freemium / evaluation tiers reuse existing tenant/unit scoping and read-only/sandbox boundaries rather than creating a separate edition codebase.\n2. **SaaS + Pay per Use (Metered Consumption Layer):**\n   - Metered consumption for AI inference, automated workflows, and high-volume connectors reuses `backend/modules/agent_harness/AI_INFERENCE_AUTHORITY_CONTRACT.md`, `ai_inference_authority.py`, and `FinOpsTracker` (`autonomous_engineering.py`).\n   - Pricing intelligence and benchmarking reuse existing `backend/modules/comercial/services/benchmark_service.py`, `pricing_ai_service.py`, `pricing_sugerido_service.py`, `metricas_ia_service.py`, and `backend/modules/fabric_marketplace/`.\n3. **RaaS + Pay per Result (Optional Outcome-Linked Tier):**\n   - Strictly optional layer activated only where verifiable operational outcomes and baseline attribution exist (e.g., `bos_executive/causal_service.py`, `bos_executive/action_bridge.py`, `agent_harness/evidence.py`).\n   - Every outcome claim MUST be backed by tamper-evident, reproducible evidence (never self-reported or inferred without verifiable baseline).\n\n## 3. M5B — Billing & Anti-Double-Charge Reuse (`BILLING`)\n\nGrounded in `SEM-REQUEST-37E8C336FC9F91D802ACE0A7`:\n- **Reuse first:** Atomic pre-dispatch reservation, scoped idempotency keys, Decimal accounting, budget ceilings, and reconciliation states (`reserved`, `dispatched`, `settled`, `released`, `ambiguous`, `expired`) are inherited from `backend/modules/agent_harness/ai_inference_authority.py` and `AI_INFERENCE_AUTHORITY_CONTRACT.md`.\n- **No double billing:** Scoped idempotency patterns already verified in `bos_executive/action_bridge.py`, `compras/native_e2e_contracts.py`, and `cava_socios/*` prevent duplicate charges across retries, failovers, or hybrid SaaS+RaaS boundaries.\n- **Strict non-overlap rule:** Any event already billed under `Pay per Use` MUST carry an explicit attribution marker so `Pay per Result` settlement deducts or excludes already-metered usage according to approved commercial rules (pending future tariff approval).\n- **No unauthorized DDL/billing daemon:** No physical billing tables, payment gateways, or tariff rows are created by this contract.\n\n## 4. M5C — JARVIS & Agent Delegation Governance (`IA_ASSISTANT`)\n\nGrounded in `SEM-REQUEST-370D80A7AB664A135C284EBC`:\n- **Canonical ownership:** JARVIS (`backend/modules/ia_assistant/`: `access.py`, `inference_policy.py`, `harness_planner.py`, `harness_catalog.py`, `external_research_policy.py`) + `backend/modules/agent_harness/` (`router.py`, `ai_inference_authority.py`, `autonomous_engineering.py`, `transversal_capability_registry.py`, `sql_environment_isolation.py`).\n- **Delegation & Risk Levels (`R0–R5`):** Reuses canonical `core.agent_capability_policy.RiskLevel` via `reconcile_risk_policy_levels()` (zero parallel RBAC matrix):\n  - `R0–R1`: Read-only discovery, analytics, and bounded audits (SQL RBAC + `worker:status`).\n  - `R2`: Preparation (`PREPARE`), independent review, and dry-run simulation without mutating state.\n  - `R3–R4`: Governed mutations in Development / isolated lab requiring verifiable human consent (`GATE_AUTHORIZATION_LIFECYCLE`).\n  - `R5`: Production and irreversible financial/tariff commitments — hard-blocked from autonomous execution.\n- **RBAC & Cost Accountability:** `IA_ASSISTANT_VER` alone NEVER grants `AI_INFERENCE` or paid provider/model execution. Every delegated call records provider/model revision, token/cost telemetry (`FinOpsTracker`), and verifiable evidence without leaking prompts or secrets.\n\n## 5. M5D — BOS V1.0 Certification & RaaS Pilot Alignment (`BOS_CERTIFICATION`)\n\nGrounded in `SEM-REQUEST-A2243443E5F9D0068D8E82E9`:\n- **Zero delay to BOS V1.0:** RaaS pilots run strictly in isolated/governed scope (`Edarsahub_Desarrollo` / Preview / isolated labs) and MUST NEVER block, alter, or weaken BOS V1.0 certification gates.\n- **Honest fail-closed certification:** Reuses `backend/modules/agent_harness/evidence.py`, `autonomous_engineering.py` (`evaluate_objective_alignment`), `tools/mirror_sync/worker_cross_domain_handoff.py` (`verify_domain_acceptance_criteria_from_evidence`), and SHA-bound test attestations. Uncertified capabilities remain explicitly `NOT_CERTIFIED` or `DIAGNOSTIC_ONLY_NOT_CERTIFIED`.\n\n## 6. M5E — Boundaries, Non-Duplication & Rollback\n\n- **No parallel infrastructure:** Zero new workers, queues, schedulers, databases, or MongoDB runtime stores.\n- **No tariff approval / no Production change:** `TARIFFS_NOT_APPROVED=true`, `production_allowed=false`, `production_touched=false`.\n- **Rollback:** `git revert <commit_sha>` on `Edarsahub_Desarrollo`.\n",
+      "path": "docs/ARCHITECTURE/MB41_ADAPTIVE_BOS_HYBRID_MODEL_V1.md",
+      "type": "write_file"
+    },
+    {
+      "content": "\"\"\"MB41 Adaptive BOS M5A-M5E contract test: Hybrid SaaS + RaaS, Open Full, Pay per Use, Pay per Result.\"\"\"\nfrom pathlib import Path\n\nDOC_PATH = Path(__file__).resolve().parents[2] / \"docs\" / \"ARCHITECTURE\" / \"MB41_ADAPTIVE_BOS_HYBRID_MODEL_V1.md\"\n\n\ndef test_mb41_adaptive_bos_hybrid_model_contract() -> None:\n    text = DOC_PATH.read_text(encoding=\"utf-8\")\n    for required in (\n        \"SEM-REQUEST-6C8399C7100C23E56FFFFE1C\",\n        \"SEM-REQUEST-CD01D11422010C03AE3C1467\",\n        \"HO-ARCHITECTURE-COMMERCIALSTRA-860C1F6C770A1653\",\n        \"HO-ARCHITECTURE-BILLING-DEC2659999C8FEEA\",\n        \"HO-ARCHITECTURE-IAASSISTANT-EEEBFBA729C30952\",\n        \"HO-ARCHITECTURE-BOSCERTIFICATI-C5A9EE4C1E84600D\",\n        \"SEM-REQUEST-37E8C336FC9F91D802ACE0A7\",\n        \"SEM-REQUEST-370D80A7AB664A135C284EBC\",\n        \"SEM-REQUEST-A2243443E5F9D0068D8E82E9\",\n        \"Open Full\",\n        \"Pay per Use\",\n        \"Pay per Result\",\n        \"SaaS\",\n        \"RaaS\",\n        \"TARIFFS_NOT_APPROVED\",\n        \"production_touched=false\",\n    ):\n        assert required in text, f\"Missing required MB41 contract marker: {required}\"\n",
+      "path": "backend/tests/test_mb41_adaptive_bos_hybrid_model_contract.py",
+      "type": "write_file"
+    }
+  ],
+  "base_sha": "0c43843a1b84162b6d2b21016eedc452fd137c3f",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_mb41_adaptive_bos_hybrid_model_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_mb41_adaptive_bos_hybrid_model_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "commit_message": "docs(architecture): MB41 Adaptive BOS M5A-M5E hybrid SaaS+RaaS Open Full contract",
+  "human_summary_language": "es",
+  "job_id": "EDARSAHUB-MB41-ADAPTIVE-BOS-HYBRID-MODEL-R1-20261218",
+  "mode": "MUTATION",
+  "objective": "MB41 Adaptive BOS M5A-M5E: Consolidar contrato arquitectonico canonico del modelo hibrido SaaS + RaaS, Open Full, Pay per Use y Pay per Result reutilizando SEM-REQUEST-6C8399C7100C23E56FFFFE1C, SEM-REQUEST-CD01D11422010C03AE3C1467 y los cuatro handoffs de ARCHITECTURE sin aprobar tarifas ni tocar Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "antigravity-cli",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-antigravity-worker"
+  },
+  "rollback_plan": "git revert <commit_sha> en Edarsahub_Desarrollo",
+  "scheduling": {
+    "bounded_context": "ARCHITECTURE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": [
+      "docs/ARCHITECTURE/MB41_ADAPTIVE_BOS_HYBRID_MODEL_V1.md",
+      "backend/tests/test_mb41_adaptive_bos_hybrid_model_contract.py"
+    ]
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
