@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "9d351a9652c51883fde66c44229ee6094774c88e",
-  "generated_at_utc": "2026-12-18T05:39:20Z",
+  "generated_at_utc": "2026-12-18T05:40:46Z",
   "history": {
     "done_total_local": 4406,
     "pending_total_local": 0,
@@ -16,31 +16,31 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 401,
+      "age_seconds": 488,
       "job_id": "EDARSAHUB-P0-PERF-COMERCIAL-KPIS-PRESUPUESTOS-R1-20261218",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 426,
+      "age_seconds": 513,
       "job_id": "EDARSAHUB-P0-PERF-MENU-RBAC-R1-20261218",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 359,
+      "age_seconds": 445,
       "job_id": "EDARSAHUB-P0-PERF-TABLERO-PROGRESSIVE-KPIS-R1-20261218",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2007,
+      "age_seconds": 2094,
       "job_id": "EDARSAHUB-UX-COMERCIAL-KPI-FIRST-R1-20261218",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2851,
+      "age_seconds": 2937,
       "job_id": "SEM-REQUEST-731B4B042EBDD130651C3D1E",
       "reason": null,
       "state": "RESULT_READY"
@@ -60,8 +60,8 @@
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-18T05:39:08Z",
-    "last_receive_utc": "2026-12-18T05:39:03Z",
+    "last_cycle_utc": "2026-12-18T05:40:28Z",
+    "last_receive_utc": "2026-12-18T05:40:23Z",
     "last_terminal_utc": "2026-12-18T05:33:20Z",
     "pid": "89",
     "runtime_fingerprint": {
