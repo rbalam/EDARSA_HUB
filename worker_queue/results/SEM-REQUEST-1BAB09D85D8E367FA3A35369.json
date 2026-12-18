@@ -1,0 +1,139 @@
+{
+  "base_sha": "5d3554cd65080e3f05e7cc21c570996c1ee662bf",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-18T00:47:42Z",
+  "execution_base_sha": "5d3554cd65080e3f05e7cc21c570996c1ee662bf",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-1BAB09D85D8E367FA3A35369",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-18T00:48:00Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "a87945fbc92f80ba9214b8a0f626185b5d540c99a05a03dcd16b0d48c83b44a6",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "presupuestoventaspanel"
+            ],
+            "path": "frontend/src/components/comercial/PresupuestoVentasPanel.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a87945fbc92f80ba9214b8a0f626185b5d540c99a05a03dcd16b0d48c83b44a6",
+            "size_bytes": 17777,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "a87945fbc92f80ba9214b8a0f626185b5d540c99a05a03dcd16b0d48c83b44a6",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "presupuestoventaspanel"
+            ],
+            "path": "frontend/src/components/comercial/PresupuestoVentasPanel.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a87945fbc92f80ba9214b8a0f626185b5d540c99a05a03dcd16b0d48c83b44a6",
+            "size_bytes": 17777,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "1bab46ab5e1a894068cced38c8e103407e264e08ee710c7a6bd4123e4ab4f111",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "signal"
+            ],
+            "path": "frontend/src/components/comercial/temporal/commercialTemporalApi.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "1bab46ab5e1a894068cced38c8e103407e264e08ee710c7a6bd4123e4ab4f111",
+            "size_bytes": 2079,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "8b81a0b88260a6f9ed25badcb46741ff49e5944c30ce6b19a3cc85b1b2347f1d",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "abortcontroller",
+              "signal"
+            ],
+            "path": "frontend/src/components/comercial/temporal/useCommercialTemporalSelection.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "8b81a0b88260a6f9ed25badcb46741ff49e5944c30ce6b19a3cc85b1b2347f1d",
+            "size_bytes": 3776,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "ea5948a3d6bbca68978f350db4672b139a2b0985f359552ed59052cfbae34ebf",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "abortcontroller",
+              "signal"
+            ],
+            "path": "frontend/src/hooks/useComercialUnitsWithFallback.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "ea5948a3d6bbca68978f350db4672b139a2b0985f359552ed59052cfbae34ebf",
+            "size_bytes": 5245,
+            "symbols": [],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "5d3554cd65080e3f05e7cc21c570996c1ee662bf",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 5,
+          "scanned_files": 16,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-18T00:47:41Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
