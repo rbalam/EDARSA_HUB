@@ -1,0 +1,109 @@
+{
+  "base_sha": "096ca8dbce5c013a0617c1232887629b9880fe2b",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-18T07:44:02Z",
+  "execution_base_sha": "096ca8dbce5c013a0617c1232887629b9880fe2b",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-CAB14BEBD90E2EB069B96177",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-18T07:45:14Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.reporte_fallos",
+            "connections": [],
+            "file_sha256": "8483289af8510468c793dff039b4a23e8eda10fbbfb55a7f5f11956c6c525229",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "datetime",
+              "os",
+              "pathlib",
+              "runpy",
+              "tools.mirror_sync",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "blocked",
+              "certification",
+              "readiness",
+              "ready"
+            ],
+            "path": "backend/modules/reporte_fallos/readiness.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "8483289af8510468c793dff039b4a23e8eda10fbbfb55a7f5f11956c6c525229",
+            "size_bytes": 11563,
+            "symbols": [
+              "_parse_published_marker",
+              "_utc_now",
+              "evaluate_human_testing_readiness",
+              "verify_fault_reporting_subsystem"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "0a068c4374f3689eabbb7f38e7078a249da981bf9f0a3c5df45e1976a63cec02",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "modules.reporte_fallos.readiness",
+              "pathlib",
+              "sys"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "blocked",
+              "certification",
+              "readiness",
+              "ready"
+            ],
+            "path": "backend/tests/test_ux_m12_human_testing_readiness_certification.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "0a068c4374f3689eabbb7f38e7078a249da981bf9f0a3c5df45e1976a63cec02",
+            "size_bytes": 3152,
+            "symbols": [
+              "_seed_published_certified",
+              "test_fault_reporting_subsystem_privacy_rbac_and_credential_guards",
+              "test_human_testing_readiness_fails_closed_on_storage_block_or_uncertified_job",
+              "test_human_testing_readiness_passes_when_all_canonical_gates_are_certified"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "096ca8dbce5c013a0617c1232887629b9880fe2b",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 2,
+          "scanned_files": 2,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-18T07:44:02Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
