@@ -1,0 +1,81 @@
+{
+  "actions": [
+    {
+      "expected_count": 1,
+      "expected_sha256": "d98ddfa5382e692fcfa6b2a3cf8ddd8d4482fd9fc0833cd993672bef507973c6",
+      "new": "      data: response.data ?? response.kpis ?? response.items ?? response,",
+      "old": "      data: response.data || response.kpis || response.items || response,",
+      "path": "frontend/src/utils/comercialStatusUtils.js",
+      "type": "replace_text"
+    },
+    {
+      "expected_count": 1,
+      "expected_sha256": "1d8d8c9b8de6f61d0b7311e8a2464b5685959cfab00ef95937232e3bfaf43d43",
+      "new": "      data: response.data ?? response,",
+      "old": "      data: response.data || response,",
+      "path": "frontend/src/utils/comercialStatusUtils.js",
+      "type": "replace_text"
+    },
+    {
+      "expected_count": 1,
+      "expected_sha256": "765bcfe4ae94de390980d4c95d8051bfe51a09e13869df3896a707157a8cd9e1",
+      "new": "    const hasData = Array.isArray(response.data) ? response.data.length > 0 : (response.data !== null && response.data !== undefined && response.data !== '');",
+      "old": "    const hasData = Array.isArray(response.data) ? response.data.length > 0 : !!response.data;",
+      "path": "frontend/src/utils/comercialStatusUtils.js",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"MB24-C contract test: Strict numeric zero preservation in comercialStatusUtils.js.\"\"\"\nfrom pathlib import Path\n\nUTILS_PATH = Path(__file__).resolve().parents[2] / 'frontend' / 'src' / 'utils' / 'comercialStatusUtils.js'\n\ndef test_mb24c_zero_preservation_in_comercial_status_utils() -> None:\n    src = UTILS_PATH.read_text(encoding='utf-8')\n    assert 'response.data ?? response.kpis ?? response.items ?? response' in src\n    assert 'response.data ?? response' in src\n    assert 'response.data !== null && response.data !== undefined' in src\n    assert '!!response.data' not in src\n",
+      "path": "backend/tests/test_ux_mb24c_zero_preservation_contract.py",
+      "type": "write_file"
+    }
+  ],
+  "base_sha": "0a5c91a83f40c5eb0cd010c57f3f08ceb7b01f74",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_ux_mb24c_zero_preservation_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_ux_mb24c_zero_preservation_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "commit_message": "feat(ux): apply PREP-UX-0E5940A5E75A (UX-MB24-C-ZERO-PRESERVATION-R1)",
+  "human_summary_language": "es",
+  "job_id": "EDARSAHUB-UX-MB24C-ZERO-PRESERVATION-R1-20261218",
+  "mode": "MUTATION",
+  "objective": "MB24-C: Preservacion estricta de valores numericos 0 en normalizeComercialResponse (evitar falsy || y !!response.data que convierten 0 en NO_DATA) con prueba contractual dedicada y rollback. (Paquete canonico PREP-UX-0E5940A5E75A, handoff HO-UX-WORKERCONTROLP-0E846FCB26EF4D7E, package_sha256=0e5940a5e75a0ae93009d13156b51200b4e2c999f3e6009149096bca2e8c0613)",
+  "production_allowed": false,
+  "requester": {
+    "chat": "antigravity-cli",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-antigravity-worker"
+  },
+  "rollback_plan": "git revert <commit_sha> en Edarsahub_Desarrollo y reejecutar pytest backend/tests/test_ux_mb24c_zero_preservation_contract.py + yarn build",
+  "scheduling": {
+    "bounded_context": "UX",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": [
+      "backend/tests/test_ux_mb24c_zero_preservation_contract.py",
+      "frontend/src/utils/comercialStatusUtils.js"
+    ]
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
