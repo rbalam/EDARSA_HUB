@@ -13,6 +13,34 @@ class MenuService:
     def _get_connection(self):
         return get_edarsahub_pymssql_connection()
 
+    def _get_readonly_connection(self):
+        """Reutiliza el pool web de SQL Server para lecturas de menú/favoritos.
+
+        Si un test sustituye ``_get_connection`` en la instancia o clase, respeta el
+        monkeypatch para no romper pruebas herméticas.
+        """
+        if (
+            "_get_connection" in self.__dict__
+            or type(self)._get_connection is not MenuService._get_connection
+        ):
+            return self._get_connection()
+        try:
+            from core.config.edarsahub_config import get_edarsahub_sql_config
+            from core.pool import get_connection as get_pooled_connection, POOL_CONTEXT_WEB
+
+            cfg = get_edarsahub_sql_config("default")
+            return get_pooled_connection(
+                cfg.host,
+                int(cfg.port),
+                cfg.database,
+                cfg.user,
+                cfg.password,
+                context=POOL_CONTEXT_WEB,
+            )
+        except Exception as exc:
+            logger.debug("[MENU_SERVICE] Pool web no disponible, usando conexión directa: %s", type(exc).__name__)
+            return self._get_connection()
+
     def _get_context_service(self) -> RBACContextService:
         return RBACContextService()
 
@@ -594,7 +622,7 @@ class MenuService:
         }
 
     def obtener_favoritos_current_user(self, current_user: Dict[str, Any]) -> Dict[str, Any]:
-        conn = self._get_connection()
+        conn = self._get_readonly_connection()
         try:
             cur = conn.cursor(as_dict=True)
             usuario_id = self._resolver_usuario_id_canonico(cur, current_user)
@@ -677,7 +705,7 @@ class MenuService:
         current_user: Dict[str, Any],
         unidad_negocio_id: Optional[str] = None,
     ) -> Dict[str, Any]:
-        conn = self._get_connection()
+        conn = self._get_readonly_connection()
         try:
             cur = conn.cursor(as_dict=True)
             usuario_id = self._resolver_usuario_id_canonico(cur, current_user)

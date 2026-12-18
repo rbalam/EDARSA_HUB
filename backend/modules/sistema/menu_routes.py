@@ -5,6 +5,7 @@ API para obtener menús dinámicos 100% SQL canónico.
 NO HAY HARDCODES de emails ni roles.
 """
 
+import asyncio
 from fastapi import APIRouter, Depends, Body, HTTPException
 from typing import Dict, Optional, Any
 import logging
@@ -31,7 +32,11 @@ async def obtener_menus_usuario(
     normalized_unit = str(unidad_negocio_id).strip() if unidad_negocio_id and str(unidad_negocio_id).strip() else None
     service = get_menu_service()
     try:
-        resolved = service.obtener_menus_current_user(current_user, normalized_unit)
+        resolved = await asyncio.to_thread(
+            service.obtener_menus_current_user,
+            current_user,
+            normalized_unit,
+        )
     except PermissionError as exc:
         logger.warning(
             "[MENU_SERVICE] Unidad fuera de alcance rechazada fail-closed para UsuarioID=%s",
@@ -84,7 +89,7 @@ async def obtener_menu_favoritos(
     No usa MongoDB. No duplica el menú: guarda solo rutas permitidas.
     """
     service = get_menu_service()
-    return service.obtener_favoritos_current_user(current_user)
+    return await asyncio.to_thread(service.obtener_favoritos_current_user, current_user)
 
 
 @router.put("/favoritos", summary="Actualizar Favoritos de Menú del Usuario Actual")
@@ -98,5 +103,5 @@ async def actualizar_menu_favoritos(
     """
     rutas = payload.get("rutas") if isinstance(payload, dict) else []
     service = get_menu_service()
-    return service.actualizar_favoritos_current_user(current_user, rutas)
+    return await asyncio.to_thread(service.actualizar_favoritos_current_user, current_user, rutas)
 
