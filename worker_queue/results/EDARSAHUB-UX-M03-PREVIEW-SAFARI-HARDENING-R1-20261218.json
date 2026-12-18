@@ -2,8 +2,11 @@
   "base_sha": "e96ca3cacc5c0cff81417812b760bf445831296e",
   "blockers": [],
   "candidate_sha": "ec9e576c1d76a27b44f944c10eed7faa5d521c4a",
-  "certification": "PENDING_AUDIT_EVIDENCE",
+  "certification": "CERTIFIED",
+  "certification_basis": "SHA_BOUND_ATTESTATION_PLUS_ARTIFACT_CONVERGENCE",
+  "certified_source_sha": "ec9e576c1d76a27b44f944c10eed7faa5d521c4a",
   "completed_at_utc": "2026-12-18T06:49:39Z",
+  "converged_head": "ec9e576c1d76a27b44f944c10eed7faa5d521c4a",
   "development_sha": "ec9e576c1d76a27b44f944c10eed7faa5d521c4a",
   "execution_base_sha": "e96ca3cacc5c0cff81417812b760bf445831296e",
   "executor": "chatgpt-deterministic",
@@ -18,9 +21,9 @@
   "human_summary_language": "es",
   "human_summary_level": "13yo-non-programmer",
   "job_id": "EDARSAHUB-UX-M03-PREVIEW-SAFARI-HARDENING-R1-20261218",
-  "percent_complete": 95,
+  "percent_complete": 100,
   "production_touched": false,
-  "published_at_utc": "2026-12-18T06:54:37Z",
+  "published_at_utc": "2026-12-18T06:58:49Z",
   "quality_gate": "PASS",
   "requested_base_sha": "c4b405feab8e1b3ecac8e4a6e85536e0c7cf82e4",
   "schema": "edarsahub.worker-result.v2",
@@ -30,5 +33,5 @@
   "status": "INTEGRATED",
   "summary_es": "ChatGPT envio cambios exactos; el Worker uso worktree aislado, writer lock y compare-and-swap remoto, publico solo fast-forward y certifico topology 0/0 sin merge, rebase ni force. Produccion no fue tocada.",
   "tests": "PASS",
-  "work_completion": "PENDING_CERTIFICATION"
+  "work_completion": "COMPLETE"
 }
