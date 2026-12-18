@@ -1,0 +1,46 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "backend/modules/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "certification",
+          "acceptance_criteria",
+          "quality_gate",
+          "result"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-A2243443E5F9D0068D8E82E9",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-ARCHITECTURE-BOSCERTIFICATI-C5A9EE4C1E84600D ARCHITECTURE->BOS_CERTIFICATION] Alinear pilotos RaaS con certificacion V1.0 sin retrasarla ni declarar capacidades no certificadas. Solo preparacion y coordinacion, sin cambios de codigo ni Produccion; reutilizar evidencias y evitar duplicados.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_CERTIFICATION",
+    "conflict_domains": [
+      "BOS_CERTIFICATION"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
