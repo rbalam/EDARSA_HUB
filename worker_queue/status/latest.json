@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "9d351a9652c51883fde66c44229ee6094774c88e",
-  "generated_at_utc": "2026-12-18T06:05:43Z",
+  "generated_at_utc": "2026-12-18T06:07:14Z",
   "history": {
     "done_total_local": 4409,
     "pending_total_local": 0,
@@ -16,43 +16,37 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 1984,
+      "age_seconds": 2076,
       "job_id": "EDARSAHUB-P0-PERF-COMERCIAL-KPIS-PRESUPUESTOS-R1-20261218",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2009,
+      "age_seconds": 2101,
       "job_id": "EDARSAHUB-P0-PERF-MENU-RBAC-R1-20261218",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1942,
+      "age_seconds": 2033,
       "job_id": "EDARSAHUB-P0-PERF-TABLERO-PROGRESSIVE-KPIS-R1-20261218",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3590,
-      "job_id": "EDARSAHUB-UX-COMERCIAL-KPI-FIRST-R1-20261218",
-      "reason": null,
-      "state": "RESULT_READY"
-    },
-    {
-      "age_seconds": 1304,
+      "age_seconds": 1395,
       "job_id": "SEM-REQUEST-7105928D2543F7E54FB46110",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1090,
+      "age_seconds": 1181,
       "job_id": "SEM-REQUEST-83A5F85D4D098341D3A587E2",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1228,
+      "age_seconds": 1319,
       "job_id": "SEM-REQUEST-D1161353C9F26A560AB69E9C",
       "reason": null,
       "state": "RESULT_READY"
@@ -66,14 +60,14 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 7,
+  "queue_result_ready_recent": 6,
   "queue_running": 0,
   "remote_development_sha": "9d351a9652c51883fde66c44229ee6094774c88e",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-18T06:05:27Z",
-    "last_receive_utc": "2026-12-18T06:05:22Z",
+    "last_cycle_utc": "2026-12-18T06:06:51Z",
+    "last_receive_utc": "2026-12-18T06:07:13Z",
     "last_terminal_utc": "2026-12-18T05:47:33Z",
     "pid": "89",
     "runtime_fingerprint": {
