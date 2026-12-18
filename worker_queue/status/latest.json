@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "ec9e576c1d76a27b44f944c10eed7faa5d521c4a",
-  "generated_at_utc": "2026-12-18T06:59:55Z",
+  "generated_at_utc": "2026-12-18T07:01:36Z",
   "history": {
     "done_total_local": 4413,
     "pending_total_local": 0,
@@ -16,25 +16,25 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 626,
+      "age_seconds": 727,
       "job_id": "EDARSAHUB-AUDIT-RELAY-CANONICAL-CREDENTIALS-R1-20261218",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2934,
+      "age_seconds": 3035,
       "job_id": "EDARSAHUB-UX-M03-AUTH-RECOVERY-R1-20261218",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 615,
+      "age_seconds": 716,
       "job_id": "EDARSAHUB-UX-M03-PREVIEW-SAFARI-HARDENING-R1-20261218",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2909,
+      "age_seconds": 3010,
       "job_id": "EDARSAHUB-UX-M05-FAVORITES-RECONCILED-R1-20261218",
       "reason": null,
       "state": "RESULT_READY"
@@ -54,8 +54,8 @@
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-18T06:59:30Z",
-    "last_receive_utc": "2026-12-18T06:59:25Z",
+    "last_cycle_utc": "2026-12-18T07:01:05Z",
+    "last_receive_utc": "2026-12-18T07:01:00Z",
     "last_terminal_utc": "2026-12-18T06:49:39Z",
     "pid": "305",
     "runtime_fingerprint": {
@@ -67,32 +67,20 @@
       "expected_generation": "20261117-universal-job-worker-lifecycle-v4",
       "generation_aligned": true,
       "mcp_backend_process_identity": {
-        "backend": {
-          "alive": true,
-          "attested_starttime_ticks": 34718457,
-          "cmdline_match": true,
-          "cwd_canonical": true,
-          "live_starttime_ticks": 34718457,
-          "pid": 878
-        },
-        "mcp": {
-          "alive": true,
-          "attested_starttime_ticks": 34721276,
-          "cmdline_match": true,
-          "cwd_canonical": true,
-          "live_starttime_ticks": 34721276,
-          "pid": 3297
-        },
+        "backend": null,
+        "mcp": null,
         "production_touched": false,
-        "reason": null,
+        "reason": "UNAUTHORIZED_LOCAL_DEPENDENCIES_PRESENT",
         "schema": "edarsahub.mcp-backend-process-verification.v1",
-        "status": "VERIFIED_LIVE_PROCESS_IDENTITY",
-        "unauthorized_local_dependencies": [],
-        "verified": true,
-        "workspace_clean_for_identity_paths": true
+        "status": "UNAUTHORIZED_LOCAL_DEPENDENCIES",
+        "unauthorized_local_dependencies": [
+          "tools/mirror_sync/worker_repair_auto_loop.py"
+        ],
+        "verified": false,
+        "workspace_clean_for_identity_paths": false
       },
-      "mcp_backend_runtime_verified": true,
-      "mcp_backend_tree_aligned": true,
+      "mcp_backend_runtime_verified": false,
+      "mcp_backend_tree_aligned": false,
       "mcp_backend_tree_sha": "8178a85920389f5892ec16355e2dd01f39f098c1a0320fdd833120c9bc542a57",
       "production_touched": false,
       "required_capabilities": [
