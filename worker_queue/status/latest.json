@@ -4,11 +4,11 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "96e7aa34a4821ecbd368076e78fb41ca9fe009c9",
-  "generated_at_utc": "2026-12-18T23:35:27Z",
+  "generated_at_utc": "2026-12-18T23:37:03Z",
   "history": {
     "done_total_local": 4448,
     "pending_total_local": 0,
-    "processing_total_local": 0,
+    "processing_total_local": 1,
     "rejected_total_local": 1596,
     "results_total_local": 3089
   },
@@ -16,46 +16,52 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 264,
+      "age_seconds": 359,
       "job_id": "EDARSAHUB-UX-MB23E-CLOSURE-CERTIFICATION-R1-20261218",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 507,
+      "age_seconds": 602,
       "job_id": "SEM-REQUEST-1B3C9E9E7BA0DF98C17B32CD",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3218,
+      "age_seconds": 3313,
       "job_id": "SEM-REQUEST-33CF04331A7FDB0C5C571953",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3105,
+      "age_seconds": 3200,
       "job_id": "SEM-REQUEST-4AEB52D78B982A48CF497222",
       "reason": null,
       "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 56,
+      "job_id": "EDARSAHUB-UX-MB23E-CLOSURE-CERTIFICATION-R2-20261218",
+      "reason": null,
+      "state": "RUNNING"
     }
   ],
   "local_development_sha": "96e7aa34a4821ecbd368076e78fb41ca9fe009c9",
   "oldest_pending_age_seconds": 0,
   "production_touched": false,
   "queue_blocked": 0,
-  "queue_depth": 0,
+  "queue_depth": 1,
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
   "queue_result_ready_recent": 4,
-  "queue_running": 0,
+  "queue_running": 1,
   "remote_development_sha": "96e7aa34a4821ecbd368076e78fb41ca9fe009c9",
   "runtime": {
-    "current_job_id": null,
+    "current_job_id": "EDARSAHUB-UX-MB23E-CLOSURE-CERTIFICATION-R2-20261218",
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-18T23:35:06Z",
-    "last_receive_utc": "2026-12-18T23:35:24Z",
+    "last_cycle_utc": "2026-12-18T23:36:35Z",
+    "last_receive_utc": "2026-12-18T23:37:01Z",
     "last_terminal_utc": "2026-12-18T23:31:03Z",
     "pid": "258421",
     "runtime_fingerprint": {
