@@ -69,15 +69,15 @@ class AuthRepository:
             conn.close()
     
     @staticmethod
-    def get_user_by_id(usuario_id) -> Optional[Dict[str, Any]]:
+    def get_user_by_id(usuario_id, *, raise_on_error: bool = False) -> Optional[Dict[str, Any]]:
         """Obtiene usuario por ID desde Usuario_Catalogo."""
         if not usuario_id:
             return None
             
-        conn = get_sql_connection()
-        cur = conn.cursor()
-        
+        conn = None
         try:
+            conn = get_sql_connection()
+            cur = conn.cursor()
             # P5-10B: Usar TRY_CONVERT para manejar tanto INT como UUID
             cur.execute("""
                 SELECT TOP 1
@@ -114,9 +114,15 @@ class AuthRepository:
             
         except Exception as e:
             logging.error(f"[AuthRepository] Error get_user_by_id: {e}")
+            if raise_on_error:
+                raise
             return None
         finally:
-            conn.close()
+            if conn is not None:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
     
     @staticmethod
     def _normalize_user(user: Dict[str, Any]) -> Dict[str, Any]:
@@ -191,9 +197,14 @@ async def find_user_by_email(email: str, include_password: bool = False) -> Opti
         user.pop("password_hash", None)
     return user
 
-async def find_user_by_id(user_id: str, include_password: bool = False) -> Optional[Dict[str, Any]]:
+async def find_user_by_id(
+    user_id: str,
+    include_password: bool = False,
+    *,
+    raise_on_error: bool = False,
+) -> Optional[Dict[str, Any]]:
     """Busca usuario por ID (compatibilidad legacy)."""
-    user = AuthRepository.get_user_by_id(user_id)
+    user = AuthRepository.get_user_by_id(user_id, raise_on_error=raise_on_error)
     if user and not include_password:
         user.pop("password_hash", None)
     return user

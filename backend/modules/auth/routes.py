@@ -287,9 +287,15 @@ async def logout(request: Request, response: Response):
 @router.post("/auth/refresh")
 async def refresh_tokens(request: Request, response: Response):
     """
-    FASE A P1-REFRESH-TOKENS / P1-2: Renueva el access token usando rotacion atomica
+    FASE A P1-REFRESH-TOKENS / P1-2 / M3: Renueva el access token usando rotacion atomica
     de refresh token en dbo.Sesiones con proteccion contra replay y concurrencia.
+
+    M3 Fail-Closed Recovery:
+    - Fallas transitorias de infraestructura/SQL devuelven HTTP 503 (AUTH_BACKEND_UNAVAILABLE)
+      SIN revocar la sesion ni borrar cookies httpOnly, evitando cierres de sesion innecesarios.
+    - Replay, sesion expirada/revocada o usuario inactivo devuelven HTTP 401 y limpian cookies.
     """
+    import inspect
     import logging
 
     refresh_token = get_refresh_token_from_request(request)
@@ -300,12 +306,27 @@ async def refresh_tokens(request: Request, response: Response):
     ip_address = request.client.host if request.client else None
     user_agent = request.headers.get("user-agent")
 
-    is_replay, replay_info = await detect_and_handle_replay(
-        refresh_token=refresh_token,
-        ip_address=ip_address,
-        user_agent=user_agent,
-        expected_user_type="interno",
-    )
+    try:
+        is_replay, replay_info = await detect_and_handle_replay(
+            refresh_token=refresh_token,
+            ip_address=ip_address,
+            user_agent=user_agent,
+            expected_user_type="interno",
+        )
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logging.warning(
+            "[AUTH-REFRESH] Error temporal validando replay SQL (preservando cookies/sesión): %s",
+            type(exc).__name__,
+        )
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "error_code": "AUTH_BACKEND_UNAVAILABLE",
+                "message": "Servicio de autenticación temporalmente no disponible. Intenta nuevamente.",
+            },
+        ) from exc
 
     if is_replay:
         clear_auth_cookie(response)
@@ -315,7 +336,22 @@ async def refresh_tokens(request: Request, response: Response):
             detail="Sesión inválida - posible uso no autorizado detectado"
         )
 
-    session = await validate_and_get_session(refresh_token, expected_user_type="interno")
+    try:
+        session = await validate_and_get_session(refresh_token, expected_user_type="interno")
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logging.warning(
+            "[AUTH-REFRESH] Error temporal consultando dbo.Sesiones (preservando cookies/sesión): %s",
+            type(exc).__name__,
+        )
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "error_code": "AUTH_BACKEND_UNAVAILABLE",
+                "message": "Servicio de autenticación temporalmente no disponible. Intenta nuevamente.",
+            },
+        ) from exc
 
     if not session:
         clear_auth_cookie(response)
@@ -325,7 +361,26 @@ async def refresh_tokens(request: Request, response: Response):
     user_id = session["user_id"]
 
     from modules.auth.service import get_user_by_id
-    user_data = await get_user_by_id(user_id)
+    try:
+        sig = inspect.signature(get_user_by_id)
+        if "raise_on_error" in sig.parameters:
+            user_data = await get_user_by_id(user_id, raise_on_error=True)
+        else:
+            user_data = await get_user_by_id(user_id)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logging.warning(
+            "[AUTH-REFRESH] Error temporal consultando usuario en SQL (preservando cookies/sesión): %s",
+            type(exc).__name__,
+        )
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "error_code": "AUTH_BACKEND_UNAVAILABLE",
+                "message": "Servicio de autenticación temporalmente no disponible. Intenta nuevamente.",
+            },
+        ) from exc
 
     if not user_data or not user_data.get("active", True):
         try:
@@ -374,8 +429,14 @@ async def refresh_tokens(request: Request, response: Response):
             detail="Sesión inválida - posible uso no autorizado detectado"
         )
     except Exception as e:
-        logging.error(f"Error rotando token: {e}")
-        raise HTTPException(status_code=500, detail="Error interno")
+        logging.error(f"[AUTH-REFRESH] Error temporal rotando token (preservando cookies/sesión): {e}")
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "error_code": "AUTH_BACKEND_UNAVAILABLE",
+                "message": "Servicio de autenticación temporalmente no disponible. Intenta nuevamente.",
+            },
+        ) from e
 
     new_access_token = create_access_token(
         str(user_id),
@@ -455,7 +516,18 @@ async def get_me(request: Request):
     if not current_user.get("_session_id"):
         refresh_token = get_refresh_token_from_request(request)
         if refresh_token:
-            active_session = await validate_and_get_session(refresh_token, expected_user_type="interno")
+            try:
+                active_session = await validate_and_get_session(refresh_token, expected_user_type="interno")
+            except HTTPException:
+                raise
+            except Exception as exc:
+                raise HTTPException(
+                    status_code=503,
+                    detail={
+                        "error_code": "AUTH_BACKEND_UNAVAILABLE",
+                        "message": "Servicio de autenticación temporalmente no disponible. Intenta nuevamente.",
+                    },
+                ) from exc
             if not active_session:
                 raise HTTPException(status_code=401, detail="Sesión revocada o expirada")
 

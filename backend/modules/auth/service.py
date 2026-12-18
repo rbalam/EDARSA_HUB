@@ -812,19 +812,20 @@ async def login_user(email: str, password: str) -> Dict[str, Any]:
     return {"token": token, "user": user_response}
 
 
-async def get_user_by_id(user_id) -> Dict[str, Any]:
+async def get_user_by_id(user_id, *, raise_on_error: bool = False) -> Dict[str, Any]:
     """
     FASE A P1-REFRESH-TOKENS: Obtiene un usuario por su ID.
     
     Args:
         user_id: ID del usuario (puede ser string o int)
+        raise_on_error: Si es True, propaga fallas transitorias de SQL en vez de devolver None
         
     Returns:
         Dict con datos del usuario (sin password) o None si no existe
     """
     try:
         # El ID puede venir como int (de SQL) o como string (MongoDB ObjectId)
-        user = await repo.find_user_by_id(str(user_id))
+        user = await repo.find_user_by_id(str(user_id), raise_on_error=raise_on_error)
         
         if not user:
             return None
@@ -834,6 +835,8 @@ async def get_user_by_id(user_id) -> Dict[str, Any]:
         
     except Exception as e:
         logger.error(f"Error obteniendo usuario por ID {user_id}: {e}")
+        if raise_on_error:
+            raise
         return None
 
 

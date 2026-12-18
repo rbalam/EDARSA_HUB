@@ -20,7 +20,12 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { getSessionUser, setSessionUser, clearSession } from '../services/authStorage';
-import api, { setMemoryToken, clearMemoryToken } from '../lib/api';
+import api, {
+  setMemoryToken,
+  clearMemoryToken,
+  broadcastLogoutAllTabs,
+  isTransientError,
+} from '../lib/api';
 import { hasMinimumRole, isAdminRole } from '../lib/roleUtils';
 import { isPreviewMode, clearPreviewFrontendCache, clearCacheOnLogout, clearPreviewBackendCache } from '../lib/previewCacheUtils';
 
@@ -34,6 +39,8 @@ export function AuthProvider({ children }) {
   // Estado del usuario (cache para UI)
   const [user, setUser] = useState(() => getSessionUser());
   const [loading, setLoading] = useState(true);
+  const [authError, setAuthError] = useState(null);
+  const [sessionDegraded, setSessionDegraded] = useState(false);
   const cacheResetDone = useRef(false);
 
   /**
@@ -53,47 +60,101 @@ export function AuthProvider({ children }) {
   }, []);
 
   /**
-   * Verificar sesión al montar
+   * Verificar sesión contra el servidor (/api/auth/me)
    * FASE AUTH-SECURITY-01: Verificar con /api/auth/me (lee cookie httpOnly)
    * FASE FILTRO-FIX: También setea token en memoria para CORS fallback
+   * M3 RECUPERACIÓN AUTOMÁTICA:
+   * - Ante falla transitoria (502/503/504/red/timeout) y usuario previamente cacheado,
+   *   preserva la sesión sin expulsar al usuario (backend sigue fail-closed en cada request)
+   *   y permite recuperación automática al restablecerse la conectividad.
+   * - Ante rechazo real de autenticación (401/403) o ausencia de usuario cacheado,
+   *   limpia estado inmediatamente (fail-closed).
    */
-  useEffect(() => {
-    const verifySession = async () => {
-      try {
-        // Intentar obtener usuario desde el servidor (usa cookie httpOnly)
-        const response = await api.get('/auth/me');
-        const serverUser = response.data;
-        
-        // Actualizar cache y estado
-        setSessionUser(serverUser);
-        setUser(serverUser);
-        
-        // FASE FILTRO-FIX: Si el servidor retorna un token, setearlo en memoria
-        // Esto permite que las llamadas API funcionen sin cookies (CORS fallback)
-        if (serverUser.token) {
-          setMemoryToken(serverUser.token);
-        }
-        
-        // P0-CACHE-PREVIEW: Limpiar caché del backend si es admin en preview
-        if (isPreviewMode() && isAdminRole(serverUser)) {
-          try {
-            await clearPreviewBackendCache(api);
-          } catch (e) {
-            // No es crítico si falla
-            console.debug('[PREVIEW_CACHE_RESET] Backend cache clear skipped:', e.message);
-          }
-        }
-      } catch (error) {
-        // Sin sesión válida o error de conexión
-        // Limpiar cualquier cache local
-        clearSession();
-        setUser(null);
-      } finally {
-        setLoading(false);
-      }
-    };
+  const verifySession = useCallback(async () => {
+    try {
+      // Intentar obtener usuario desde el servidor (usa cookie httpOnly)
+      const response = await api.get('/auth/me');
+      const serverUser = response.data;
 
+      // Actualizar cache y estado
+      setSessionUser(serverUser);
+      setUser(serverUser);
+      setAuthError(null);
+      setSessionDegraded(false);
+
+      // FASE FILTRO-FIX: Si el servidor retorna un token, setearlo en memoria
+      // Esto permite que las llamadas API funcionen sin cookies (CORS fallback)
+      if (serverUser.token) {
+        setMemoryToken(serverUser.token);
+      }
+
+      // P0-CACHE-PREVIEW: Limpiar caché del backend si es admin en preview
+      if (isPreviewMode() && isAdminRole(serverUser)) {
+        try {
+          await clearPreviewBackendCache(api);
+        } catch (e) {
+          // No es crítico si falla
+          console.debug('[PREVIEW_CACHE_RESET] Backend cache clear skipped:', e.message);
+        }
+      }
+      return { verified: true, transient: false, user: serverUser };
+    } catch (error) {
+      const cachedUser = getSessionUser();
+      if (isTransientError(error) && cachedUser) {
+        // Error temporal de red/backend: no cerrar sesión innecesariamente.
+        console.warn('[AuthContext] Falla transitoria verificando /auth/me; preservando sesión cacheada para recuperación.');
+        setUser(cachedUser);
+        setSessionDegraded(true);
+        setAuthError('Conexión temporalmente interrumpida. Reintentando verificación de sesión...');
+        return { verified: false, transient: true, user: cachedUser };
+      }
+
+      // Sesión revocada/expirada (401/403) o sin sesión previa: limpiar fail-closed.
+      clearMemoryToken();
+      clearSession();
+      setUser(null);
+      setSessionDegraded(false);
+      setAuthError(null);
+      return { verified: false, transient: false, user: null };
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
     verifySession();
+  }, [verifySession]);
+
+  // M3: Recuperación automática al volver la red cuando la sesión quedó en estado degradado transitorio
+  useEffect(() => {
+    if (!sessionDegraded || typeof window === 'undefined') {
+      return undefined;
+    }
+    const handleOnline = () => {
+      verifySession();
+    };
+    window.addEventListener('online', handleOnline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+    };
+  }, [sessionDegraded, verifySession]);
+
+  // Sincronizar cierre de sesión legítimo propagado desde otra pestaña (never triggered on transient errors)
+  useEffect(() => {
+    if (typeof window === 'undefined') {
+      return undefined;
+    }
+    const handleRemoteLogout = () => {
+      clearMemoryToken();
+      clearSession();
+      setUser(null);
+      setSessionDegraded(false);
+      setAuthError(null);
+    };
+    window.addEventListener('edarsa:remote-logout', handleRemoteLogout);
+    return () => {
+      window.removeEventListener('edarsa:remote-logout', handleRemoteLogout);
+    };
   }, []);
 
   /**
@@ -170,10 +231,13 @@ export function AuthProvider({ children }) {
       // Ignorar errores de logout (ej: ya no hay sesión)
       console.debug('Logout request failed, clearing local state anyway');
     } finally {
-      // Siempre limpiar estado local Y token en memoria
+      // Siempre limpiar estado local Y token en memoria y propagar a otras pestañas
       clearMemoryToken();
+      broadcastLogoutAllTabs();
       clearSession();
       setUser(null);
+      setSessionDegraded(false);
+      setAuthError(null);
     }
   }, []);
 
@@ -213,6 +277,8 @@ export function AuthProvider({ children }) {
     loading,
     isAuthenticated,
     isAdmin,
+    authError,
+    sessionDegraded,
     
     // Acciones
     login: loginWithData,  // Para compatibilidad con Login.js actual
@@ -220,9 +286,10 @@ export function AuthProvider({ children }) {
     logout,
     updateUser,
     hasRole,
+    retryVerifySession: verifySession,
     // FASE AUTH-SECURITY-01 / FASE 4.2: Funciones deprecated eliminadas
     // token, getToken, authHeaders, getAuthHeaders ya no existen
-  }), [user, loading, isAuthenticated, isAdmin, loginWithData, login, logout, updateUser, hasRole]);
+  }), [user, loading, isAuthenticated, isAdmin, authError, sessionDegraded, loginWithData, login, logout, updateUser, hasRole, verifySession]);
 
   return (
     <AuthContext.Provider value={value}>

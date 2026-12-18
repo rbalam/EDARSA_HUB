@@ -254,6 +254,77 @@ const redirectToLoginIfNeeded = () => {
   }
 };
 
+const TRANSIENT_HTTP_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
+const TRANSIENT_NETWORK_CODES = new Set([
+  'ECONNABORTED',
+  'ERR_NETWORK',
+  'ETIMEDOUT',
+  'ECONNRESET',
+  'ENETUNREACH',
+  'EHOSTUNREACH',
+]);
+
+export function isCanceledRequestError(error) {
+  if (!error) return false;
+  return (
+    error.code === 'ERR_CANCELED' ||
+    error.name === 'CanceledError' ||
+    error.name === 'AbortError' ||
+    (typeof axios.isCancel === 'function' && axios.isCancel(error))
+  );
+}
+
+/**
+ * M3 Recuperación automática: clasifica fallas transitorias (red/timeout/5xx/429)
+ * que NUNCA deben interpretarse como autenticación revocada ni cerrar sesión.
+ */
+export function isTransientError(error) {
+  if (!error || isCanceledRequestError(error)) {
+    return false;
+  }
+  if (error.isTransientRecoveryError === true) {
+    return true;
+  }
+  const status = error.response?.status;
+  if (typeof status === 'number') {
+    return TRANSIENT_HTTP_STATUSES.has(status);
+  }
+  // Sin respuesta HTTP (pérdida de red, timeout, backend reiniciando, CORS de gateway 502/503)
+  if (TRANSIENT_NETWORK_CODES.has(error.code)) {
+    return true;
+  }
+  return !error.response;
+}
+
+/**
+ * M3 Recuperación automática: identifica rechazo real de autenticación (401/403)
+ * donde el servidor confirmó que la sesión no es válida o fue revocada.
+ */
+export function isAuthRevokedError(error) {
+  if (!error || isCanceledRequestError(error)) {
+    return false;
+  }
+  if (error.authPreserved === true || error.isTransientRecoveryError === true) {
+    return false;
+  }
+  const status = error.response?.status;
+  return status === 401 || status === 403;
+}
+
+export function classifyAuthRecoveryOutcome(error) {
+  if (isTransientError(error)) return 'TRANSIENT';
+  if (isAuthRevokedError(error)) return 'AUTH_REVOKED';
+  return 'OTHER';
+}
+
+const markTransientPreservedError = (err) => {
+  if (err && typeof err === 'object') {
+    err.isTransientRecoveryError = true;
+    err.authPreserved = true;
+  }
+  return err;
+};
+
 // Response interceptor for error handling
 api.interceptors.response.use(
   (response) => response,
@@ -265,16 +336,16 @@ api.interceptors.response.use(
     // Los propios endpoints de auth NO deben intentar refrescarse (evita bucles).
     const isAuthEndpoint = url.includes('/auth/login') ||
                            url.includes('/auth/refresh') ||
-                           url.includes('/auth/logout');
+                           url.includes('/auth/logout') ||
+                           url.includes('/auth/logout-all');
 
-    // Mantener la sesión ante 500/502, pero propagar el error real.
-    // Nunca fabricar una respuesta vacía: eso convierte fallas de backend
-    // en falsos "0 registros" y evita que los consumidores activen fallback.
-    if (status === 500 || status === 502) {
+    // M3: Mantener la sesión ante fallas transitorias (500/502/503/504/429/red/timeout),
+    // propagando siempre el error real (fail-closed: nunca fabricar respuestas vacías).
+    if (isTransientError(error)) {
       console.warn(
-        "[API] Fallo de backend/red (500/502), manteniendo sesión y propagando error..."
+        `[API] Fallo transitorio de backend/red (${status || error.code || 'NETWORK'}), manteniendo sesión y propagando error...`
       );
-      return Promise.reject(error);
+      return Promise.reject(markTransientPreservedError(error));
     }
 
     if (status === 401 && !isAuthEndpoint && !originalRequest._retry) {
@@ -308,6 +379,7 @@ api.interceptors.response.use(
         return api(originalRequest);
       }
 
+      let refreshFailureError = null;
       try {
         const newToken =
           await coordinatedRefresh(tokenAtFailure);
@@ -322,8 +394,8 @@ api.interceptors.response.use(
           return api(originalRequest);
         }
       } catch (refreshErr) {
-        // El refresh fallo. Antes de cerrar sesion se valida que
-        // ninguna operacion concurrente haya instalado un token nuevo.
+        // El refresh falló. Clasificar causa antes de decidir si revocar sesión.
+        refreshFailureError = refreshErr;
       }
 
       const tokenAfterRefreshFailure = getToken();
@@ -341,15 +413,28 @@ api.interceptors.response.use(
         return api(originalRequest);
       }
 
-      // Solo cerrar cuando el 401 pertenece a la sesion que sigue vigente.
+      // M3 FAIL-CLOSED + ZERO FALSE LOGOUTS:
+      // Si /auth/refresh falló por causa transitoria (502/503/504/500/red/timeout),
+      // rechazar la operación (fail-closed) SIN limpiar sesión ni cerrar otras pestañas.
+      if (refreshFailureError && isTransientError(refreshFailureError)) {
+        console.warn(
+          '[API] Refresh falló por error transitorio; preservando sesión y rechazando operación (fail-closed).'
+        );
+        return Promise.reject(markTransientPreservedError(refreshFailureError));
+      }
+
+      // Solo cerrar cuando /auth/refresh confirmó rechazo de autenticación (401/403)
+      // o no devolvió token para la sesión vigente.
+      clearMemoryToken();
       broadcastLogout();
       clearSession();
       redirectToLoginIfNeeded();
-      return Promise.reject(error);
+      return Promise.reject(refreshFailureError || error);
     }
 
-    if (status === 401) {
-      // 401 en endpoint de auth o tras un retry fallido → limpiar y redirigir.
+    if (status === 401 && !url.includes('/auth/login') && error?.authPreserved !== true) {
+      // 401 confirmado en /auth/refresh, /auth/logout o tras retry fallido -> limpiar y redirigir.
+      clearMemoryToken();
       clearSession();
       redirectToLoginIfNeeded();
     }
