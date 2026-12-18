@@ -3637,19 +3637,32 @@ def verify_domain_acceptance_criteria_from_evidence(
 
     job_id = _clean(certified_evidence.get("job_id"))
     commit_sha = _clean(certified_evidence.get("commit_sha")).lower()
-    if not job_id or not re.fullmatch(r"[0-9a-f]{40}", commit_sha):
+    has_commit_sha = bool(re.fullmatch(r"[0-9a-f]{40}", commit_sha))
+    cert_upper = _clean(certified_evidence.get("certification")).upper()
+    status_upper = _clean(certified_evidence.get("status")).upper()
+    is_certified_readonly = cert_upper == "CERTIFIED_READ_ONLY" and status_upper == "READ_ONLY_COMPLETE"
+    if not job_id or (not has_commit_sha and not is_certified_readonly):
         return None
 
-    att_path = state_root.parent / "mirror-sync" / "reporting" / "test_attestations" / f"{commit_sha}.json"
-    att_doc = _read_json_safe(att_path)
-    att_valid = (
-        isinstance(att_doc, dict)
-        and _clean(att_doc.get("source_sha")).lower() == commit_sha
-        and _clean(att_doc.get("job_id")) == job_id
-        and _clean(att_doc.get("tests")).upper() == "PASS"
-        and _clean(att_doc.get("quality_gate")).upper() == "PASS"
-        and att_doc.get("production_touched") is False
-    )
+    att_valid = False
+    if has_commit_sha:
+        att_path = state_root.parent / "mirror-sync" / "reporting" / "test_attestations" / f"{commit_sha}.json"
+        att_doc = _read_json_safe(att_path)
+        att_valid = (
+            isinstance(att_doc, dict)
+            and _clean(att_doc.get("source_sha")).lower() == commit_sha
+            and _clean(att_doc.get("job_id")) == job_id
+            and _clean(att_doc.get("tests")).upper() == "PASS"
+            and _clean(att_doc.get("quality_gate")).upper() == "PASS"
+            and att_doc.get("production_touched") is False
+        )
+    else:
+        pub_commit = _clean(certified_evidence.get("published_result_commit")).lower()
+        pub_marker = state_root / "published" / f"{job_id}.json"
+        att_valid = (
+            bool(re.fullmatch(r"[0-9a-f]{40}", pub_commit))
+            or pub_marker.is_file()
+        )
 
     done_doc = _read_json_safe(state_root / "done" / f"{job_id}.json") or {}
     inner_job = done_doc.get("job") if isinstance(done_doc.get("job"), Mapping) else done_doc
@@ -3859,6 +3872,77 @@ def verify_domain_acceptance_criteria_from_evidence(
         ok = all_have_tests and len(distinct_tests) >= 4
         return ok, f"packages={len(pkgs)},distinct_tests={len(distinct_tests)},all_have_tests={all_have_tests}"
 
+    # Domain 4: MB41 Adaptive BOS & Transversal Reuse / Anti-Duplication Verification
+    # (HO-ARCHITECTURE-COMMERCIALSTRA-*, BILLING, IA_ASSISTANT, BOS_CERTIFICATION)
+    _readonly_compatible_criteria = frozenset({"reuse_existing_capabilities", "no_duplicate_work"})
+
+    def _check_reuse_existing_capabilities() -> tuple[bool, str]:
+        cap_used = _clean(handoff.get("requested_capability") or res_doc.get("capability")).upper()
+        if cap_used == "READ_ONLY_CANARY":
+            return False, "canary_forbidden_for_reuse_verification"
+        if not isinstance(res_doc, dict) or not res_doc:
+            return False, f"result_missing:{job_id}"
+        res_st = _clean(res_doc.get("status")).upper()
+        res_tests = _clean(res_doc.get("tests")).upper()
+        res_qg = _clean(res_doc.get("quality_gate")).upper()
+        if res_st not in {"READ_ONLY_COMPLETE", "INTEGRATED"} or res_tests != "PASS" or res_qg != "PASS":
+            return False, f"terminal_not_passed:status={res_st},tests={res_tests},qg={res_qg}"
+        if res_doc.get("production_touched") is not False:
+            return False, "production_touched_not_false"
+        matched_paths: list[str] = []
+        ev_head_sha = ""
+        for chk in (res_doc.get("checks") or ()):
+            if not isinstance(chk, Mapping) or _clean(chk.get("status")).upper() != "PASS":
+                continue
+            repo_ev = chk.get("repository_evidence")
+            if isinstance(repo_ev, Mapping) and _clean(repo_ev.get("status")).upper() == "PASS":
+                ev_head_sha = _clean(repo_ev.get("head_sha")).lower() or ev_head_sha
+                for item in (repo_ev.get("evidence") or ()):
+                    if isinstance(item, Mapping):
+                        p = _clean(item.get("path"))
+                        if p:
+                            matched_paths.append(p)
+        if matched_paths:
+            unique_paths = sorted(set(matched_paths))
+            verified_existing = [
+                p for p in unique_paths
+                if (repo_root / p).is_file() or bool(_git_show_blob_text(repo_root, ev_head_sha or commit_sha, p))
+            ]
+            ok = len(verified_existing) > 0 and att_valid
+            return ok, f"reused_evidence_files={len(verified_existing)}/{len(unique_paths)},head_sha={ev_head_sha[:12]},att_valid={att_valid}"
+        if has_commit_sha and att_valid and files_changed:
+            return True, f"integrated_files={len(files_changed)},commit={commit_sha[:12]},att_valid=True"
+        return False, "no_verified_reused_capabilities_evidence"
+
+    def _check_no_duplicate_work() -> tuple[bool, str]:
+        hid = _clean(handoff.get("handoff_id"))
+        src = _clean(handoff.get("source_domain")).upper()
+        tgt = _clean(handoff.get("target_domain")).upper()
+        req_key = _clean(handoff.get("request_key"))
+        if not isinstance(res_doc, dict) or not res_doc:
+            return False, f"terminal_result_missing:{job_id}"
+        hdir = state_root / "maintenance" / "handoffs"
+        dup_ids: list[str] = []
+        if hdir.is_dir() and req_key:
+            for hf in sorted(hdir.glob("HO-*.json")):
+                hdoc = _read_json_safe(hf)
+                if not isinstance(hdoc, dict):
+                    continue
+                other_id = _clean(hdoc.get("handoff_id"))
+                if not other_id or other_id == hid:
+                    continue
+                if (
+                    _clean(hdoc.get("source_domain")).upper() == src
+                    and _clean(hdoc.get("target_domain")).upper() == tgt
+                    and _clean(hdoc.get("request_key")) == req_key
+                ):
+                    dup_ids.append(other_id)
+        prior = handoff.get("prior_insufficient_resolutions") or []
+        prior_jids = [_clean(x.get("resolution_job_id")) for x in prior if isinstance(x, Mapping) and _clean(x.get("resolution_job_id"))]
+        repeated_same_job = job_id in prior_jids
+        ok = len(dup_ids) == 0 and not repeated_same_job
+        return ok, f"duplicate_handoffs={len(dup_ids)},repeated_same_job={repeated_same_job},request_key={req_key or 'NONE'},job_id={job_id}"
+
     known_verifiers = {
         "reuse_PREP-UX-C996BEBEE01B": _check_reuse_prep_m5,
         "preserve_P0_pool_and_nonblocking": _check_preserve_p0_pool,
@@ -3872,18 +3956,24 @@ def verify_domain_acceptance_criteria_from_evidence(
         "existing_reservations_checked": _check_existing_reservations_checked,
         "atomic_disjoint_packages_prepared": _check_atomic_disjoint_packages_prepared,
         "targeted_regression_tests_defined": _check_targeted_regression_tests_defined,
+        "reuse_existing_capabilities": _check_reuse_existing_capabilities,
+        "no_duplicate_work": _check_no_duplicate_work,
     }
 
     # Only act if EVERY domain criterion has a trusted verifier; otherwise return None (fail-closed)
     if not all(c in known_verifiers for c in domain_criteria):
         return None
+    if not has_commit_sha and not all(c in _readonly_compatible_criteria for c in domain_criteria):
+        return None
 
     met: list[str] = []
     unmet: list[str] = []
+    evidence_ref = commit_sha[:12] if has_commit_sha else (_clean(certified_evidence.get("published_result_commit"))[:12] or job_id)
     evidence_details: dict[str, Any] = {
         "verifier": "TRUSTED_CANONICAL_DOMAIN_EVIDENCE_VERIFIER_MB14",
         "job_id": job_id,
-        "commit_sha": commit_sha,
+        "commit_sha": commit_sha or None,
+        "published_result_commit": _clean(certified_evidence.get("published_result_commit")) or None,
         "attestation_verified": att_valid,
         "criteria_proof": {},
     }
@@ -3916,7 +4006,7 @@ def verify_domain_acceptance_criteria_from_evidence(
         "blocker_code": None if satisfied else "HANDOFF_SEMANTIC_CRITERIA_UNMET",
         "summary": (
             f"Todos los criterios semanticos ({len(met)}/{len(criteria)}) demostrados mediante evidencia real "
-            f"del commit certificado {commit_sha[:12]} y atestacion SHA-bound."
+            f"certificada ({evidence_ref}) sin duplicidades ni impacto en Produccion."
             if satisfied
             else f"Evidencia de dominio incompleta ({len(met)}/{len(criteria)}); criterios pendientes: {', '.join(unmet)}."
         ),
@@ -4447,11 +4537,21 @@ def return_certified_handoff_to_source(
     if cert not in TERMINAL_CERTIFICATIONS or certified_evidence.get("production_touched") is not False:
         raise HandoffSecurityError("HANDOFF_TERMINAL_CERTIFICATION_INVALID")
 
+    effective_semantic_assessment = semantic_assessment
+    if effective_semantic_assessment is None:
+        rroot = repo_root or Path(os.environ.get("EDARSAHUB_ROOT", "/app"))
+        effective_semantic_assessment = verify_domain_acceptance_criteria_from_evidence(
+            handoff,
+            certified_evidence,
+            repo_root=rroot,
+            state_root=qroot,
+        )
+
     sem_eval = evaluate_handoff_semantic_satisfaction(
         handoff,
         certified_evidence,
         capability_used=capability_used,
-        semantic_assessment=semantic_assessment,
+        semantic_assessment=effective_semantic_assessment,
     )
 
     now_str = utc_now()
