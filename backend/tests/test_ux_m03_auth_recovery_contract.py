@@ -368,18 +368,38 @@ def test_backend_repository_get_user_by_id_raise_on_error_opt_in(monkeypatch):
 
 
 def test_frontend_api_m3_error_classification_and_interceptor_behavior_in_node():
-    """Ejecuta realmente la logica de `frontend/src/lib/api.js` en Node.js con mocks de red/storage."""
+    """Ejecuta realmente `authRecovery.js` + `api.js` en Node.js con mocks de red/storage."""
+    auth_recovery_path = REPO_ROOT / "frontend/src/lib/authRecovery.js"
     api_path = REPO_ROOT / "frontend/src/lib/api.js"
     node_script = textwrap.dedent(
         f"""
         const fs = require('fs');
         const vm = require('vm');
 
+        const recoveryRaw = fs.readFileSync({json.dumps(str(auth_recovery_path))}, 'utf8');
+        const recoveryCjs = recoveryRaw
+          .replace(/export function /g, "function ")
+          + `
+          module.exports = {{
+            isCanceledRequestError,
+            isTransientError,
+            isAuthRevokedError,
+            classifyAuthRecoveryOutcome,
+            markTransientPreservedError,
+            extractAuthErrorMessage,
+          }};
+          `;
+        const recoverySandbox = {{ module: {{ exports: {{}} }}, exports: {{}}, console }};
+        vm.runInNewContext(recoveryCjs, recoverySandbox, {{ filename: 'authRecovery.js' }});
+        const recoveryMod = recoverySandbox.module.exports;
+
         const raw = fs.readFileSync({json.dumps(str(api_path))}, 'utf8');
-        // Transformar ESM a CommonJS ligero para probar las funciones y el interceptor reales.
+        // Transformar ESM a CommonJS ligero para probar re-exports y el interceptor reales.
         const transformed = raw
           .replace(/import axios from ['"]axios['"];?/, "const axios = __deps.axios;")
           .replace(/import \\{{\\s*clearSession\\s*\\}} from ['"]\\.\\.\\/services\\/authStorage['"];?/, "const clearSession = __deps.clearSession;")
+          .replace(/import \\{{[^}}]*\\}} from ['"]\\.\\/authRecovery['"];?/, "const {{ isCanceledRequestError, isTransientError, isAuthRevokedError, classifyAuthRecoveryOutcome, markTransientPreservedError, extractAuthErrorMessage }} = __deps.authRecovery;")
+          .replace(/export \\{{[^}}]*\\}}(?:\\s*from ['"]\\.\\/authRecovery['"])?;?/, "")
           .replace(/export const /g, "const ")
           .replace(/export function /g, "function ")
           .replace(/export default api;?/g, "")
@@ -393,6 +413,7 @@ def test_frontend_api_m3_error_classification_and_interceptor_behavior_in_node()
             isAuthRevokedError,
             classifyAuthRecoveryOutcome,
             isCanceledRequestError,
+            extractAuthErrorMessage,
             broadcastLogoutAllTabs,
           }};
           `;
@@ -471,6 +492,7 @@ def test_frontend_api_m3_error_classification_and_interceptor_behavior_in_node()
             __deps: {{
               axios: fakeAxios,
               clearSession: () => {{ events.clearSessionCalls += 1; }},
+              authRecovery: recoveryMod,
             }},
           }};
 
@@ -480,9 +502,11 @@ def test_frontend_api_m3_error_classification_and_interceptor_behavior_in_node()
         }}
 
         (async () => {{
-          // 1. Clasificacion determinista
+          // 1. Clasificacion determinista (incluye Cloudflare 520/521/522/524)
           const h0 = createHarness(async () => ({{ data: {{}} }}), async () => ({{ data: {{}} }}));
-          for (const st of [408, 429, 500, 502, 503, 504]) {{
+          if (typeof h0.mod.isTransientError !== 'function') throw new Error('isTransientError must be a function');
+          if (typeof recoveryMod.isTransientError !== 'function') throw new Error('authRecovery.isTransientError must be a function');
+          for (const st of [408, 429, 500, 502, 503, 504, 520, 521, 522, 524]) {{
             if (!h0.mod.isTransientError({{ response: {{ status: st }} }})) throw new Error('Expected transient for ' + st);
             if (h0.mod.isAuthRevokedError({{ response: {{ status: st }} }})) throw new Error('Must not be auth revoked for ' + st);
             if (h0.mod.classifyAuthRecoveryOutcome({{ response: {{ status: st }} }}) !== 'TRANSIENT') throw new Error('Bad class for ' + st);
@@ -498,11 +522,18 @@ def test_frontend_api_m3_error_classification_and_interceptor_behavior_in_node()
           if (h0.mod.isTransientError({{ code: 'ERR_CANCELED', name: 'CanceledError' }})) {{
             throw new Error('Canceled request must not be classified as transient');
           }}
+          if (recoveryMod.extractAuthErrorMessage({{ response: {{ status: 503, data: {{ detail: {{ error_code: 'AUTH_BACKEND_UNAVAILABLE', message: 'Servicio temporalmente caído' }} }} }} }}) !== 'Servicio temporalmente caído') {{
+            throw new Error('extractAuthErrorMessage failed for structured detail');
+          }}
+          if (recoveryMod.extractAuthErrorMessage({{ response: {{ status: 422, data: {{ detail: [{{ msg: 'Correo inválido' }}] }} }} }}) !== 'Correo inválido') {{
+            throw new Error('extractAuthErrorMessage failed for FastAPI validation array');
+          }}
 
-          // 2. 503/504/ERR_NETWORK directo: rechaza fail-closed sin limpiar sesion ni redirigir
+          // 2. 503/504/520/ERR_NETWORK directo: rechaza fail-closed sin limpiar sesion ni redirigir
           for (const errObj of [
             {{ config: {{ url: '/dashboard/tablero-ejecutivo' }}, response: {{ status: 503 }} }},
             {{ config: {{ url: '/dashboard/tablero-ejecutivo' }}, response: {{ status: 504 }} }},
+            {{ config: {{ url: '/dashboard/tablero-ejecutivo' }}, response: {{ status: 520 }} }},
             {{ config: {{ url: '/dashboard/tablero-ejecutivo' }}, code: 'ERR_NETWORK' }},
           ]) {{
             const h = createHarness(async () => ({{ data: {{}} }}), async () => ({{ data: {{}} }}));
@@ -516,10 +547,10 @@ def test_frontend_api_m3_error_classification_and_interceptor_behavior_in_node()
             if (h.mod.getToken() !== 'tok-valid') throw new Error('Transient error wiped memory token!');
           }}
 
-          // 3. 401 seguido de /auth/refresh 503 (transitorio): NO cerrar sesion ni broadcastLogout, rechaza fail-closed
-          {{
+          // 3. 401 seguido de /auth/refresh 503 o 520 (transitorio): NO cerrar sesion ni broadcastLogout, rechaza fail-closed
+          for (const st of [503, 520]) {{
             const h = createHarness(
-              async () => {{ throw {{ response: {{ status: 503, data: {{ detail: {{ error_code: 'AUTH_BACKEND_UNAVAILABLE' }} }} }} }}; }},
+              async () => {{ throw {{ response: {{ status: st, data: {{ detail: {{ error_code: 'AUTH_BACKEND_UNAVAILABLE' }} }} }} }}; }},
               async () => ({{ data: {{ ok: true }} }})
             );
             h.mod.setMemoryToken('tok-old');
@@ -530,8 +561,8 @@ def test_frontend_api_m3_error_classification_and_interceptor_behavior_in_node()
                 response: {{ status: 401 }},
               }});
             }} catch (e) {{ rejected = e; }}
-            if (!rejected || rejected.response?.status !== 503 || rejected.authPreserved !== true) {{
-              throw new Error('Expected 503 authPreserved rejection on transient refresh failure');
+            if (!rejected || rejected.response?.status !== st || rejected.authPreserved !== true) {{
+              throw new Error('Expected authPreserved rejection on transient refresh failure ' + st);
             }}
             if (h.events.clearSessionCalls !== 0) throw new Error('Transient refresh failure must NOT clearSession');
             if (h.events.broadcastMessages.length !== 0) throw new Error('Transient refresh failure must NOT broadcastLogout');
@@ -597,12 +628,29 @@ def test_frontend_api_m3_error_classification_and_interceptor_behavior_in_node()
 
 def test_frontend_auth_context_m3_recovery_and_remote_logout_contract():
     auth_ctx = (REPO_ROOT / "frontend/src/contexts/AuthContext.jsx").read_text(encoding="utf-8")
-    assert "isTransientError" in auth_ctx
+    api_js = (REPO_ROOT / "frontend/src/lib/api.js").read_text(encoding="utf-8")
+    login_js = (REPO_ROOT / "frontend/src/pages/Login.js").read_text(encoding="utf-8")
+    auth_recovery_js = (REPO_ROOT / "frontend/src/lib/authRecovery.js").read_text(encoding="utf-8")
+
+    # AuthContext importa isTransientError desde el módulo puro authRecovery (inmune a HMR de api.js)
+    assert "from '../lib/authRecovery'" in auth_ctx
+    assert "typeof isTransientError === 'function'" in auth_ctx
     assert "broadcastLogoutAllTabs" in auth_ctx
     assert "sessionDegraded" in auth_ctx
     assert "retryVerifySession" in auth_ctx
     assert "window.addEventListener('online'" in auth_ctx
     assert "window.addEventListener('edarsa:remote-logout'" in auth_ctx
-    # Fail-closed intacto cuando no hay sesion o hay 401/403
     assert "clearMemoryToken();" in auth_ctx
     assert "clearSession();" in auth_ctx
+
+    # api.js re-exporta desde authRecovery para compatibilidad total
+    assert "from './authRecovery'" in api_js
+    assert "isTransientError," in api_js
+
+    # authRecovery cubre Cloudflare 5xx (520-530) y mensajes seguros
+    assert "status >= 500 && status < 600" in auth_recovery_js
+    assert "export function isTransientError" in auth_recovery_js
+    assert "export function extractAuthErrorMessage" in auth_recovery_js
+
+    # Login usa extractor seguro para evitar toasts con objetos/arreglos
+    assert "extractAuthErrorMessage" in login_js

@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { flushSync } from 'react-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import api from '@/lib/api';
+import { extractAuthErrorMessage } from '@/lib/authRecovery';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -34,7 +35,7 @@ const Login = () => {
         navigate('/tablero-ejecutivo');
       }, 100);
     } catch (error) {
-      toast.error(error.response?.data?.detail || 'Error al iniciar sesión');
+      toast.error(extractAuthErrorMessage(error, 'Error al iniciar sesión'));
     } finally {
       setLoading(false);
     }

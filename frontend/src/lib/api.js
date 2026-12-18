@@ -11,6 +11,22 @@
 
 import axios from 'axios';
 import { clearSession } from '../services/authStorage';
+import {
+  isCanceledRequestError,
+  isTransientError,
+  isAuthRevokedError,
+  classifyAuthRecoveryOutcome,
+  markTransientPreservedError,
+  extractAuthErrorMessage,
+} from './authRecovery';
+
+export {
+  isCanceledRequestError,
+  isTransientError,
+  isAuthRevokedError,
+  classifyAuthRecoveryOutcome,
+  extractAuthErrorMessage,
+};
 
 const normalizeApiBaseUrl = (rawUrl) => {
   const baseUrl = String(rawUrl || '').trim().replace(/[/]+$/, '');
@@ -27,6 +43,7 @@ const TOKEN_STORAGE_KEY = 'edarsa_memory_token';
 
 // Token en memoria como fallback adicional
 let memoryToken = null;
+let authRedirectInProgress = false;
 
 // Fallback restringido a Preview/Emergent.
 // sessionStorage no se comparte entre ventanas; localStorage sí.
@@ -74,6 +91,7 @@ export const getToken = () => {
  * FASE TAB-FIX: Ahora también guarda en sessionStorage para nueva pestaña
  */
 export const setMemoryToken = (token) => {
+  authRedirectInProgress = false;
   memoryToken = token;
   try {
     if (token) {
@@ -152,6 +170,13 @@ api.interceptors.request.use((request) => applyServerPermissionTimeout(
 
 api.interceptors.request.use(
   (config) => {
+    const reqUrl = config?.url || '';
+    if (authRedirectInProgress && !reqUrl.includes('/auth/login')) {
+      const cancelErr = new Error('Redirección de autenticación en curso');
+      cancelErr.code = 'ERR_CANCELED';
+      cancelErr.name = 'CanceledError';
+      return Promise.reject(cancelErr);
+    }
     // Obtener token (sessionStorage o memoria)
     const token = getToken();
     if (token) {
@@ -250,79 +275,9 @@ const redirectToLoginIfNeeded = () => {
   const isAuthFlowPage = currentPath.startsWith('/forgot-password') ||
                          currentPath.startsWith('/reset-password');
   if (!isInteligenciaPortal && !isPortalProveedores && !isLoginPage && !isAuthFlowPage) {
+    authRedirectInProgress = true;
     window.location.href = '/login';
   }
-};
-
-const TRANSIENT_HTTP_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
-const TRANSIENT_NETWORK_CODES = new Set([
-  'ECONNABORTED',
-  'ERR_NETWORK',
-  'ETIMEDOUT',
-  'ECONNRESET',
-  'ENETUNREACH',
-  'EHOSTUNREACH',
-]);
-
-export function isCanceledRequestError(error) {
-  if (!error) return false;
-  return (
-    error.code === 'ERR_CANCELED' ||
-    error.name === 'CanceledError' ||
-    error.name === 'AbortError' ||
-    (typeof axios.isCancel === 'function' && axios.isCancel(error))
-  );
-}
-
-/**
- * M3 Recuperación automática: clasifica fallas transitorias (red/timeout/5xx/429)
- * que NUNCA deben interpretarse como autenticación revocada ni cerrar sesión.
- */
-export function isTransientError(error) {
-  if (!error || isCanceledRequestError(error)) {
-    return false;
-  }
-  if (error.isTransientRecoveryError === true) {
-    return true;
-  }
-  const status = error.response?.status;
-  if (typeof status === 'number') {
-    return TRANSIENT_HTTP_STATUSES.has(status);
-  }
-  // Sin respuesta HTTP (pérdida de red, timeout, backend reiniciando, CORS de gateway 502/503)
-  if (TRANSIENT_NETWORK_CODES.has(error.code)) {
-    return true;
-  }
-  return !error.response;
-}
-
-/**
- * M3 Recuperación automática: identifica rechazo real de autenticación (401/403)
- * donde el servidor confirmó que la sesión no es válida o fue revocada.
- */
-export function isAuthRevokedError(error) {
-  if (!error || isCanceledRequestError(error)) {
-    return false;
-  }
-  if (error.authPreserved === true || error.isTransientRecoveryError === true) {
-    return false;
-  }
-  const status = error.response?.status;
-  return status === 401 || status === 403;
-}
-
-export function classifyAuthRecoveryOutcome(error) {
-  if (isTransientError(error)) return 'TRANSIENT';
-  if (isAuthRevokedError(error)) return 'AUTH_REVOKED';
-  return 'OTHER';
-}
-
-const markTransientPreservedError = (err) => {
-  if (err && typeof err === 'object') {
-    err.isTransientRecoveryError = true;
-    err.authPreserved = true;
-  }
-  return err;
 };
 
 // Response interceptor for error handling

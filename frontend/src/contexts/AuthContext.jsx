@@ -24,8 +24,8 @@ import api, {
   setMemoryToken,
   clearMemoryToken,
   broadcastLogoutAllTabs,
-  isTransientError,
 } from '../lib/api';
+import { isTransientError } from '../lib/authRecovery';
 import { hasMinimumRole, isAdminRole } from '../lib/roleUtils';
 import { isPreviewMode, clearPreviewFrontendCache, clearCacheOnLogout, clearPreviewBackendCache } from '../lib/previewCacheUtils';
 
@@ -100,7 +100,11 @@ export function AuthProvider({ children }) {
       return { verified: true, transient: false, user: serverUser };
     } catch (error) {
       const cachedUser = getSessionUser();
-      if (isTransientError(error) && cachedUser) {
+      const transientFailure =
+        typeof isTransientError === 'function'
+          ? isTransientError(error)
+          : Boolean(error?.isTransientRecoveryError);
+      if (transientFailure && cachedUser) {
         // Error temporal de red/backend: no cerrar sesión innecesariamente.
         console.warn('[AuthContext] Falla transitoria verificando /auth/me; preservando sesión cacheada para recuperación.');
         setUser(cachedUser);
@@ -233,7 +237,9 @@ export function AuthProvider({ children }) {
     } finally {
       // Siempre limpiar estado local Y token en memoria y propagar a otras pestañas
       clearMemoryToken();
-      broadcastLogoutAllTabs();
+      if (typeof broadcastLogoutAllTabs === 'function') {
+        broadcastLogoutAllTabs();
+      }
       clearSession();
       setUser(null);
       setSessionDegraded(false);
