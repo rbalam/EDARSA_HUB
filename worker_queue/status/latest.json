@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "096ca8dbce5c013a0617c1232887629b9880fe2b",
-  "generated_at_utc": "2026-12-18T07:56:15Z",
+  "generated_at_utc": "2026-12-18T07:57:48Z",
   "history": {
     "done_total_local": 4421,
     "pending_total_local": 0,
@@ -16,55 +16,55 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 3219,
+      "age_seconds": 3312,
       "job_id": "EDARSAHUB-KNOWLEDGE-LOOP-M3-SAFARI-AUDIT-RELAY-R1-20261218",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1263,
+      "age_seconds": 1356,
       "job_id": "EDARSAHUB-P0-STORAGE-POLICY-V1-PREVENTION-R1-20261218",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1114,
+      "age_seconds": 1208,
       "job_id": "EDARSAHUB-P0-STORAGE-POLICY-V1-PREVENTION-R2-20261218",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1350,
+      "age_seconds": 1443,
       "job_id": "EDARSAHUB-UX-M08-HANDOFF-DOMAIN-RECONCILIATION-R1-20261218",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1359,
+      "age_seconds": 1453,
       "job_id": "EDARSAHUB-UX-M09-STORAGE-POLICY-HYGIENE-R1-20261218",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1248,
+      "age_seconds": 1341,
       "job_id": "EDARSAHUB-UX-M10-GOLD-MAXIMS-NORMATIVE-R1-20261218",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1269,
+      "age_seconds": 1362,
       "job_id": "EDARSAHUB-UX-M11-DESKTOP-MOBILE-VISUAL-A11Y-R1-20261218",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1183,
+      "age_seconds": 1276,
       "job_id": "EDARSAHUB-UX-M12-HUMAN-TESTING-READINESS-R1-20261218",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 732,
+      "age_seconds": 825,
       "job_id": "SEM-REQUEST-CAB14BEBD90E2EB069B96177",
       "reason": null,
       "state": "RESULT_READY"
@@ -84,8 +84,8 @@
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-18T07:55:57Z",
-    "last_receive_utc": "2026-12-18T07:55:52Z",
+    "last_cycle_utc": "2026-12-18T07:57:33Z",
+    "last_receive_utc": "2026-12-18T07:57:28Z",
     "last_terminal_utc": "2026-12-18T07:44:02Z",
     "pid": "524619",
     "runtime_fingerprint": {
@@ -104,6 +104,7 @@
         "schema": "edarsahub.mcp-backend-process-verification.v1",
         "status": "UNAUTHORIZED_LOCAL_DEPENDENCIES",
         "unauthorized_local_dependencies": [
+          "tools/mirror_sync/worker_cross_domain_handoff.py",
           "tools/mirror_sync/worker_repair_auto_loop.py"
         ],
         "verified": false,
