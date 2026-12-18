@@ -1,0 +1,548 @@
+{
+  "base_sha": "1da5e8a9ff8c01dc9525d953c75a7b376d85953a",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-18T08:25:41Z",
+  "execution_base_sha": "1da5e8a9ff8c01dc9525d953c75a7b376d85953a",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-8BF22D2D511C0CE607239CCC",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-18T08:25:46Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "68379f589cf2c031104cc39fd944713d611e31e26213be78074eb853e19dbcdf",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "aria-invalid",
+              "formfield"
+            ],
+            "path": "frontend/src/components/ui/form.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "68379f589cf2c031104cc39fd944713d611e31e26213be78074eb853e19dbcdf",
+            "size_bytes": 3121,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "78dad1ec71e4fc2c0060dd244ee68b2f9e7fc42ae680dab4f310e2ad8f17b741",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "skeleton"
+            ],
+            "path": "frontend/src/components/ui/skeleton.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "78dad1ec71e4fc2c0060dd244ee68b2f9e7fc42ae680dab4f310e2ad8f17b741",
+            "size_bytes": 225,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "f0385dbc895b9a13d5d603079121232f46cb8f0f36c575b6ee85d3b8771b7793",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "emptystate"
+            ],
+            "path": "frontend/src/components/TesoreriaCorteZ.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "f0385dbc895b9a13d5d603079121232f46cb8f0f36c575b6ee85d3b8771b7793",
+            "size_bytes": 13555,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "f968942ab76e1cef275db6144afbb14fa49ad03a4f0567f410b02e782d01dd39",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "emptystate",
+              "skeleton"
+            ],
+            "path": "frontend/src/components/auditorias/AuditoriasComponents.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "f968942ab76e1cef275db6144afbb14fa49ad03a4f0567f410b02e782d01dd39",
+            "size_bytes": 8431,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "c73e50035b95df02699a7cf6185de06326504fdbafe422fe4b7f77f001323094",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "emptystate"
+            ],
+            "path": "frontend/src/components/auditorias/index.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "c73e50035b95df02699a7cf6185de06326504fdbafe422fe4b7f77f001323094",
+            "size_bytes": 245,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "29e3129a423197a98616d02fbdf9fa74728e81c41bd3edab6072d58f93d70f8a",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "emptystate"
+            ],
+            "path": "frontend/src/components/catalogo-consultas/ConsultasComponents.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "29e3129a423197a98616d02fbdf9fa74728e81c41bd3edab6072d58f93d70f8a",
+            "size_bytes": 6165,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "f1ed3a46c2fd408bf970eab5f80f1b34e0363a90b95592f87d5f415d7b684e64",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "emptystate"
+            ],
+            "path": "frontend/src/components/catalogo-consultas/index.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "f1ed3a46c2fd408bf970eab5f80f1b34e0363a90b95592f87d5f415d7b684e64",
+            "size_bytes": 266,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "6c548652a219a46cb73d8aa7e4dded56b26a4ae2ee825198d65088eb7d175e78",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "emptystate"
+            ],
+            "path": "frontend/src/components/comercial/analytics/CanonicalTicketDrilldown.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "6c548652a219a46cb73d8aa7e4dded56b26a4ae2ee825198d65088eb7d175e78",
+            "size_bytes": 17268,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "dc7b72a37a9b5f501585d5c7a754067978b79e05f8ec8ef239358fffc415f18f",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "emptystate",
+              "skeleton"
+            ],
+            "path": "frontend/src/components/compras/AutorizacionComprasComponents.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "dc7b72a37a9b5f501585d5c7a754067978b79e05f8ec8ef239358fffc415f18f",
+            "size_bytes": 6565,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "a1bd9b6cf3e5cb83e398b04269e44634df61d8bf2dce0951c1b472d98ecd2284",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "emptystate",
+              "skeleton"
+            ],
+            "path": "frontend/src/components/compras/index.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a1bd9b6cf3e5cb83e398b04269e44634df61d8bf2dce0951c1b472d98ecd2284",
+            "size_bytes": 280,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "c33ab2978c8f0b73cf9f183aa6dab4471c9d62db88b8ae0ab0eebb8f9f2bb9ab",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "skeleton"
+            ],
+            "path": "frontend/src/components/fase2_operativo/KPICards.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "c33ab2978c8f0b73cf9f183aa6dab4471c9d62db88b8ae0ab0eebb8f9f2bb9ab",
+            "size_bytes": 4783,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "2150c59132055962d952e6ec010da9bc7cdcacf1525c97a6e9d95ea0735f9f67",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "skeleton"
+            ],
+            "path": "frontend/src/components/fase2_operativo/ResponsabilidadCard.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "2150c59132055962d952e6ec010da9bc7cdcacf1525c97a6e9d95ea0735f9f67",
+            "size_bytes": 11100,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "60869cf45239fd691e255bd5219bd5f9d2522355ff936fea4ddb07345c9bff40",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "skeleton"
+            ],
+            "path": "frontend/src/components/fase2_operativo/TareaList.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "60869cf45239fd691e255bd5219bd5f9d2522355ff936fea4ddb07345c9bff40",
+            "size_bytes": 9840,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "0b93c3ecc181890c117cd1606e3a48b241bc09cc6dc64fc9f652fae5d647abe2",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "skeleton"
+            ],
+            "path": "frontend/src/components/fase2_operativo/WorkflowList.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "0b93c3ecc181890c117cd1606e3a48b241bc09cc6dc64fc9f652fae5d647abe2",
+            "size_bytes": 11787,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "8ace631ff228f63f8a60233a7d41d1e591efa1375e0dec995fed350434b60da0",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "skeleton"
+            ],
+            "path": "frontend/src/components/finanzas/cuentas-bancarias/TablaCuentasBancarias.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "8ace631ff228f63f8a60233a7d41d1e591efa1375e0dec995fed350434b60da0",
+            "size_bytes": 7139,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "ac1f67c4b77e8552971d7727de4f3ab9eb2dc0fd39a3762cb67e65b121df4b8f",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "skeleton"
+            ],
+            "path": "frontend/src/components/finanzas/cuentas-bancarias/saldos/HistorialSaldos.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "ac1f67c4b77e8552971d7727de4f3ab9eb2dc0fd39a3762cb67e65b121df4b8f",
+            "size_bytes": 6640,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "c333f528c53c16c477fb573b523692d5b3aa400c8011e66a421d3a7733b562b4",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "skeleton"
+            ],
+            "path": "frontend/src/components/finanzas/cuentas-bancarias/saldos/TarjetaSaldoTotal.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "c333f528c53c16c477fb573b523692d5b3aa400c8011e66a421d3a7733b562b4",
+            "size_bytes": 3189,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "3abee190eb3114cf7c0f3a36cf9bf35ce874a72a5c61f5535f2dc563d5407f6e",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "emptystate"
+            ],
+            "path": "frontend/src/components/recursos-humanos/RhAsistencia.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "3abee190eb3114cf7c0f3a36cf9bf35ce874a72a5c61f5535f2dc563d5407f6e",
+            "size_bytes": 41787,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "566c8dd7aeefd1b4f4b24fd77f304899c1b4923c4fa362f5dd02890f5b20ab3c",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "emptystate"
+            ],
+            "path": "frontend/src/components/recursos-humanos/index.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "566c8dd7aeefd1b4f4b24fd77f304899c1b4923c4fa362f5dd02890f5b20ab3c",
+            "size_bytes": 918,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "14c70aeba058c7c679d37bd0cadae43e59b58af1d6f5026f83e61e834445ff52",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "emptystate"
+            ],
+            "path": "frontend/src/components/recursos-humanos/shared/RhSharedComponents.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "14c70aeba058c7c679d37bd0cadae43e59b58af1d6f5026f83e61e834445ff52",
+            "size_bytes": 4738,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "25a3029347b2bacef1d960c87cb811edbf7f80e1183d1f45f345daf63a825366",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "bbva",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "emptystate"
+            ],
+            "path": "frontend/src/components/tesoreria/TesoreriaCorteZComponents.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "25a3029347b2bacef1d960c87cb811edbf7f80e1183d1f45f345daf63a825366",
+            "size_bytes": 17110,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "58ce284810f9febe1b7bb4e1695af8e72bad93d22611fae57a1f35f84f74ac24",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "emptystate"
+            ],
+            "path": "frontend/src/components/tesoreria/index.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "58ce284810f9febe1b7bb4e1695af8e72bad93d22611fae57a1f35f84f74ac24",
+            "size_bytes": 292,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "68379f589cf2c031104cc39fd944713d611e31e26213be78074eb853e19dbcdf",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "aria-invalid",
+              "formfield"
+            ],
+            "path": "frontend/src/components/ui/form.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "68379f589cf2c031104cc39fd944713d611e31e26213be78074eb853e19dbcdf",
+            "size_bytes": 3121,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "78dad1ec71e4fc2c0060dd244ee68b2f9e7fc42ae680dab4f310e2ad8f17b741",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "skeleton"
+            ],
+            "path": "frontend/src/components/ui/skeleton.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "78dad1ec71e4fc2c0060dd244ee68b2f9e7fc42ae680dab4f310e2ad8f17b741",
+            "size_bytes": 225,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "5e8f30d764bedf0de1286be6e9dd0e15d2b08a0aa7b1f66468b75e48e5169783",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "json",
+              "os",
+              "pathlib",
+              "pytest",
+              "shutil",
+              "subprocess",
+              "sys",
+              "textwrap",
+              "urllib.request"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "test_ux_m11"
+            ],
+            "path": "backend/tests/test_ux_m11_desktop_mobile_visual_a11y_certification.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "5e8f30d764bedf0de1286be6e9dd0e15d2b08a0aa7b1f66468b75e48e5169783",
+            "size_bytes": 14847,
+            "symbols": [
+              "_find_chromium_binary",
+              "_find_playwright_python",
+              "_frontend_reachable",
+              "_run_desktop_mobile_visual_a11y_suite",
+              "test_m11_desktop_mobile_chromium_certification",
+              "test_m11_desktop_mobile_webkit_safari_certification",
+              "test_m11_static_ux_accessibility_and_navigation_guards_pass"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "1da5e8a9ff8c01dc9525d953c75a7b376d85953a",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 25,
+          "scanned_files": 1171,
+          "skipped_sensitive": 28
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-18T08:25:41Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
