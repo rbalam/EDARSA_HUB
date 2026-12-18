@@ -3,73 +3,91 @@
   "behind_count": 0,
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
-  "development_sha": "4c3da8f2c258ee7c4af33acfe5ae6b1232fd6b69",
-  "generated_at_utc": "2026-12-18T07:33:32Z",
+  "development_sha": "6e46e526d973f7047bf186dbd8dd2de7237ef526",
+  "generated_at_utc": "2026-12-18T07:35:24Z",
   "history": {
-    "done_total_local": 4414,
-    "pending_total_local": 1,
+    "done_total_local": 4417,
+    "pending_total_local": 0,
     "processing_total_local": 1,
-    "rejected_total_local": 1593,
-    "results_total_local": 3052
+    "rejected_total_local": 1594,
+    "results_total_local": 3056
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 15,
-      "job_id": "EDARSAHUB-UX-M08-HANDOFF-DOMAIN-RECONCILIATION-R1-20261218",
-      "reason": null,
-      "state": "PENDING"
-    },
-    {
-      "age_seconds": 2643,
+      "age_seconds": 2756,
       "job_id": "EDARSAHUB-AUDIT-RELAY-CANONICAL-CREDENTIALS-R1-20261218",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1856,
+      "age_seconds": 1968,
       "job_id": "EDARSAHUB-KNOWLEDGE-LOOP-M3-SAFARI-AUDIT-RELAY-R1-20261218",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2632,
+      "age_seconds": 13,
+      "job_id": "EDARSAHUB-P0-STORAGE-POLICY-V1-PREVENTION-R1-20261218",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 2744,
       "job_id": "EDARSAHUB-UX-M03-PREVIEW-SAFARI-HARDENING-R1-20261218",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 15,
+      "age_seconds": 100,
+      "job_id": "EDARSAHUB-UX-M08-HANDOFF-DOMAIN-RECONCILIATION-R1-20261218",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 109,
       "job_id": "EDARSAHUB-UX-M09-STORAGE-POLICY-HYGIENE-R1-20261218",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 18,
+      "job_id": "EDARSAHUB-UX-M11-DESKTOP-MOBILE-VISUAL-A11Y-R1-20261218",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 99,
+      "job_id": "EDARSAHUB-UX-M10-GOLD-MAXIMS-NORMATIVE-R1-20261218",
       "reason": null,
       "state": "RUNNING"
     }
   ],
-  "local_development_sha": "4c3da8f2c258ee7c4af33acfe5ae6b1232fd6b69",
-  "oldest_pending_age_seconds": 15,
+  "local_development_sha": "6e46e526d973f7047bf186dbd8dd2de7237ef526",
+  "oldest_pending_age_seconds": 0,
   "production_touched": false,
   "queue_blocked": 0,
-  "queue_depth": 2,
+  "queue_depth": 1,
   "queue_done_local_recent": 0,
-  "queue_pending": 1,
+  "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 3,
+  "queue_result_ready_recent": 7,
   "queue_running": 1,
-  "remote_development_sha": "4c3da8f2c258ee7c4af33acfe5ae6b1232fd6b69",
+  "remote_development_sha": "6e46e526d973f7047bf186dbd8dd2de7237ef526",
   "runtime": {
-    "current_job_id": "EDARSAHUB-UX-M09-STORAGE-POLICY-HYGIENE-R1-20261218",
+    "current_job_id": "EDARSAHUB-UX-M10-GOLD-MAXIMS-NORMATIVE-R1-20261218",
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-18T07:33:01Z",
-    "last_receive_utc": "2026-12-18T07:32:56Z",
-    "last_terminal_utc": "2026-12-18T07:02:35Z",
+    "last_cycle_utc": "2026-12-18T07:35:14Z",
+    "last_receive_utc": "2026-12-18T07:35:09Z",
+    "last_terminal_utc": "2026-12-18T07:35:11Z",
     "pid": "224148",
     "runtime_fingerprint": {
       "active_mcp_backend_tree_sha": "09c42cdce7446b54a37fc37804d3349604f8f699766ce26837127b0e25adb89c",
       "active_worker_code_tree_sha": "3c8165ed908b208f8bfc1549d25b11ccdcf4447c",
       "actual_generation": "20261117-universal-job-worker-lifecycle-v4",
       "branch": "Edarsahub_Desarrollo",
-      "development_sha": "4c3da8f2c258ee7c4af33acfe5ae6b1232fd6b69",
+      "development_sha": "6e46e526d973f7047bf186dbd8dd2de7237ef526",
       "expected_generation": "20261117-universal-job-worker-lifecycle-v4",
       "generation_aligned": true,
       "mcp_backend_process_identity": {
@@ -87,7 +105,7 @@
       },
       "mcp_backend_runtime_verified": false,
       "mcp_backend_tree_aligned": false,
-      "mcp_backend_tree_sha": "09c42cdce7446b54a37fc37804d3349604f8f699766ce26837127b0e25adb89c",
+      "mcp_backend_tree_sha": "1f45f4880038a9ab5408eadecc33a7c41bbd0c4aa521733d4ba23d860d6636a3",
       "production_touched": false,
       "required_capabilities": [
         "canonical_git_guard_refresh",
@@ -99,8 +117,8 @@
         "production_fail_closed"
       ],
       "schema": "edarsahub.worker-runtime-fingerprint.v1",
-      "worker_code_tree_aligned": true,
-      "worker_code_tree_sha": "3c8165ed908b208f8bfc1549d25b11ccdcf4447c"
+      "worker_code_tree_aligned": false,
+      "worker_code_tree_sha": "97a56f537ef74390ad7824847cba4b1fa6affa33"
     }
   },
   "schema": "edarsahub.worker-health.v3",
