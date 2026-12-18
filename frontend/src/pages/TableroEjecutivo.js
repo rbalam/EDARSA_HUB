@@ -1004,6 +1004,7 @@ export default function TableroEjecutivo() {
     try {
       let responseData = null;
       let usedV2 = false;
+      let deferredContractTask = null;
 
       // =========================================================================
       // V2 ES FUENTE ÚNICA - NO HAY FALLBACK A V1 NI MONGO
@@ -1197,18 +1198,21 @@ export default function TableroEjecutivo() {
               _operacion_canonica: true,
             };
 
-            try {
-              const dayParams = construirParametrosContratoDia(responseData);
-              if (dayParams.unidades.length > 0 && (dayParams.fechaInicio || Object.keys(dayParams.fechasPorUnidad).length > 0)) {
-                const contratosDia = await cargarContratosPeriodo(dayParams);
-                responseData = aplicarContratoPeriodo(
-                  responseData,
-                  contratosDia.general,
-                  contratosDia.unidades,
-                );
-              }
-            } catch (contratoDiaError) {
-              logger.warn(`[PERIODOS] Contrato diario no disponible; se conservan datos base: ${contratoDiaError.message}`);
+            const dayParams = construirParametrosContratoDia(responseData);
+            if (dayParams.unidades.length > 0 && (dayParams.fechaInicio || Object.keys(dayParams.fechasPorUnidad).length > 0)) {
+              deferredContractTask = async (basePayload) => {
+                try {
+                  const contratosDia = await cargarContratosPeriodo(dayParams);
+                  return aplicarContratoPeriodo(
+                    { ...basePayload, periodo: { ...(basePayload.periodo || {}) }, totales: { ...(basePayload.totales || {}) }, unidades: [...(basePayload.unidades || [])] },
+                    contratosDia.general,
+                    contratosDia.unidades,
+                  );
+                } catch (contratoDiaError) {
+                  logger.warn(`[PERIODOS] Contrato diario no disponible; se conservan datos base: ${contratoDiaError.message}`);
+                  return null;
+                }
+              };
             }
 
             usedV2 = true;
@@ -1267,42 +1271,50 @@ export default function TableroEjecutivo() {
               modo_rango_fechas: true,
             };
 
-            try {
-              const fechaCorteRango = (
-                v2Response.data?.data?.periodo?.fecha_corte_datos
-                || v2Response.data?.periodo?.fecha_corte_datos
-                || responseData.periodo?.fecha_corte_datos
-                || undefined
-              );
-              const rangeContracts = await cargarContratosPeriodo({
-                modo: 'mensual',
-                fechaInicio,
-                fechaFin,
-                fechaCorteDatos: fechaCorteRango,
-                unidades: (responseData.unidades || [])
-                  .map((unidad) => (
-                    unidad.unidad_negocio_codigo
-                    || unidad.unidad_negocio_id
-                    || unidad.id
-                    || unidad.server_id
-                  ))
-                  .filter(Boolean),
-              });
-              responseData = aplicarContratoPeriodo(
-                responseData,
-                rangeContracts.general,
-                rangeContracts.unidades,
-              );
-              responseData.periodo = {
-                ...(responseData.periodo || {}),
-                fecha_inicio: fechaInicio,
-                fecha_fin: fechaFin,
-                modo_ventas_dia: false,
-                modo_rango_fechas: true,
-              };
-            } catch (rangeContractError) {
-              logger.warn(`[PERIODOS] Contrato de rango no disponible; se conservan datos base: ${rangeContractError.message}`);
-            }
+            const fechaCorteRango = (
+              v2Response.data?.data?.periodo?.fecha_corte_datos
+              || v2Response.data?.periodo?.fecha_corte_datos
+              || responseData.periodo?.fecha_corte_datos
+              || undefined
+            );
+            const rangeParams = {
+              modo: 'mensual',
+              fechaInicio,
+              fechaFin,
+              fechaCorteDatos: fechaCorteRango,
+              unidades: (responseData.unidades || [])
+                .map((unidad) => (
+                  unidad.unidad_negocio_codigo
+                  || unidad.unidad_negocio_id
+                  || unidad.id
+                  || unidad.server_id
+                ))
+                .filter(Boolean),
+            };
+            deferredContractTask = async (basePayload) => {
+              try {
+                const rangeContracts = await cargarContratosPeriodo(rangeParams);
+                const enriched = aplicarContratoPeriodo(
+                  { ...basePayload, periodo: { ...(basePayload.periodo || {}) }, totales: { ...(basePayload.totales || {}) }, unidades: [...(basePayload.unidades || [])] },
+                  rangeContracts.general,
+                  rangeContracts.unidades,
+                );
+                enriched.periodo = {
+                  ...(enriched.periodo || {}),
+                  fecha_inicio: fechaInicio,
+                  fecha_fin: fechaFin,
+                  modo_ventas_dia: false,
+                  modo_rango_fechas: true,
+                };
+                if (enriched.unidades?.length > 0) {
+                  enriched.unidades.sort((a, b) => (b.ventas || 0) - (a.ventas || 0));
+                }
+                return enriched;
+              } catch (rangeContractError) {
+                logger.warn(`[PERIODOS] Contrato de rango no disponible; se conservan datos base: ${rangeContractError.message}`);
+                return null;
+              }
+            };
 
             if (responseData.unidades?.length > 0) {
               responseData.unidades.sort(
@@ -1412,30 +1424,37 @@ export default function TableroEjecutivo() {
               _historical_periods: true,
             };
 
-                        // EDARSAHUB_HISTORICAL_PERIOD_CONTRACT_V1
+            // EDARSAHUB_HISTORICAL_PERIOD_CONTRACT_V1
             // Histórico y periodo deben usar el mismo contrato canónico.
             // El frontend no calcula ni anula comparativos o proyección.
+            // P0 rendimiento: publicar Primeros KPIs de inmediato e hidratar contratos de forma progresiva.
             const historicalParams = construirParametrosContratoHistorico(
               periodosHistoricos,
               totals,
               units,
             );
-            const historicalContracts = await cargarContratosPeriodo(historicalParams);
-
-            responseData = aplicarContratoPeriodo(
-              responseData,
-              historicalContracts.general,
-              historicalContracts.unidades,
-            );
-
-            responseData.periodo = {
-              ...(responseData.periodo || {}),
-              modo_historico_explicito: true,
-            };
-
-responseData.unidades.sort(
+            responseData.unidades.sort(
               (a, b) => (b.ventas || 0) - (a.ventas || 0)
             );
+            deferredContractTask = async (basePayload) => {
+              try {
+                const historicalContracts = await cargarContratosPeriodo(historicalParams);
+                const enriched = aplicarContratoPeriodo(
+                  { ...basePayload, periodo: { ...(basePayload.periodo || {}) }, totales: { ...(basePayload.totales || {}) }, unidades: [...(basePayload.unidades || [])] },
+                  historicalContracts.general,
+                  historicalContracts.unidades,
+                );
+                enriched.periodo = {
+                  ...(enriched.periodo || {}),
+                  modo_historico_explicito: true,
+                };
+                enriched.unidades.sort((a, b) => (b.ventas || 0) - (a.ventas || 0));
+                return enriched;
+              } catch (historicalContractError) {
+                logger.warn(`[PERIODOS] Contrato histórico no disponible; se conservan datos base: ${historicalContractError.message}`);
+                return null;
+              }
+            };
 
             usedV2 = true;
 
@@ -1486,7 +1505,7 @@ responseData.unidades.sort(
       }
 
       // =========================================================================
-      // APLICAR DATOS: Respuesta válida
+      // APLICAR DATOS: Respuesta válida (Primeros KPIs inmediatos)
       // =========================================================================
       setData(responseData);
       setLastRefreshTime(new Date());
@@ -1494,6 +1513,18 @@ responseData.unidades.sort(
 
       logger.log(`[REFRESH_LOG] APPLIED: requestId=${currentRequestId}, ventasTotal=${newVentasTotal}, unidades=${newUnidadesCount}, source=V2, applied=true, reason=valid_response`);
       setLoading(false);
+
+      // P0 rendimiento: hidratar comparativos/proyecciones sin bloquear Primeros KPIs
+      if (deferredContractTask) {
+        deferredContractTask(responseData).then((enrichedPayload) => {
+          if (!enrichedPayload) return;
+          if (currentRequestId !== latestRequestIdRef.current) {
+            logger.log(`[REFRESH_LOG] IGNORED_STALE_CONTRACTS: requestId=${currentRequestId}, latestRequestId=${latestRequestIdRef.current}`);
+            return;
+          }
+          setData(enrichedPayload);
+        });
+      }
 
     } catch (error) {
       logger.error('Error cargando tablero:', error);
