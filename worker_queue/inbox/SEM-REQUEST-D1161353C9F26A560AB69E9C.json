@@ -1,0 +1,46 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "action": "EXECUTE_SCENARIO",
+        "external_integrations_mode": "SYNTHETIC_MOCK_ONLY",
+        "git_branch": "Edarsahub_Desarrollo",
+        "scenarios": [
+          100,
+          1000
+        ],
+        "sql_database_name": "SYNTHETIC_LAB_MEMORY",
+        "sql_target_mode": "SYNTHETIC_IN_MEMORY",
+        "synthetic_tenant_prefix": "SYNTH-CORP-",
+        "target_env": "SYNTHETIC_IN_MEMORY_LAB"
+      },
+      "type": "qa_stress_isolated_load"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-D1161353C9F26A560AB69E9C",
+  "mode": "READ_ONLY",
+  "objective": "Ejecutar escenarios iniciales de carga sintética aislada 100 y 1000 usuarios nominales, con presupuestos canónicos y parada automática; no confundir con carga HTTP real",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
