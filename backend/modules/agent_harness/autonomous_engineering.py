@@ -1308,11 +1308,167 @@ def _count_learned_capabilities(state_root: Path) -> int:
     return len(seen_codes)
 
 
+_RESOLUTION_OBJECTIVE_TOKENS = (
+    "resolver",
+    "corregir",
+    "reparar",
+    "desbloquear",
+    "discrepancia",
+    "mismatch",
+    "prepared_source_sha256_mismatch",
+    "sha256",
+    "hash",
+    "ejecutor",
+    "preparar",
+    "macrolote",
+    "reconciliar",
+    "aplicar",
+    "implementar",
+    "patch",
+    "fix",
+    "mb24",
+)
+_GENERIC_SELF_DIAGNOSE_TOKENS = (
+    "autodiagnostico",
+    "autodiagnóstico",
+    "self_diagnose",
+    "self-diagnose",
+    "autonomous_engineering_self_diagnose",
+    "ingenieria autonoma",
+    "ingeniería autónoma",
+    "scorecard",
+    "madurez m4",
+    "master plan",
+)
+_HANDOFF_ID_PATTERN = re.compile(r"\b(HO-[A-Z0-9]+-[A-Z0-9]+-[A-F0-9]{16})\b")
+
+
+def evaluate_objective_alignment(
+    *,
+    objective: str | None,
+    request_payload: Mapping[str, Any] | None,
+    repo_root: Path,
+    state_root: Path,
+) -> dict[str, Any]:
+    """Fail-closed semantic alignment check between requested objective and generic self-diagnose.
+
+    AUTONOMOUS_ENGINEERING_SELF_DIAGNOSE runs generic platform readiness checks; it MUST NEVER
+    certify resolution of a concrete incident, hash discrepancy, executor assignment, handoff,
+    or prepared-package workflow as 100% COMPLETE without actual resolution evidence.
+    """
+    clean_obj = str(objective or "").strip()
+    lower_obj = clean_obj.lower()
+    req = dict(request_payload) if isinstance(request_payload, Mapping) else {}
+
+    explicit_hid = str(req.get("target_handoff_id") or "").strip().upper() or None
+    if not explicit_hid and clean_obj:
+        m = _HANDOFF_ID_PATTERN.search(clean_obj.upper())
+        if m:
+            explicit_hid = m.group(1)
+
+    target_paths_raw = req.get("target_paths")
+    target_paths: list[str] = []
+    if isinstance(target_paths_raw, (list, tuple)):
+        for p in target_paths_raw[:20]:
+            s = str(p or "").strip().lstrip("./")
+            if s and ".." not in Path(s).parts and not Path(s).is_absolute():
+                target_paths.append(s)
+
+    matched_resolution_tokens = sorted({tok for tok in _RESOLUTION_OBJECTIVE_TOKENS if tok in lower_obj})
+    matched_generic_tokens = sorted({tok for tok in _GENERIC_SELF_DIAGNOSE_TOKENS if tok in lower_obj})
+
+    handoff_evidence: dict[str, Any] | None = None
+    if explicit_hid:
+        hpath = state_root / "maintenance" / "handoffs" / f"{explicit_hid}.json"
+        hdoc = _safe_load_json(hpath) if hpath.is_file() else None
+        if isinstance(hdoc, dict):
+            handoff_evidence = {
+                "found": True,
+                "handoff_id": explicit_hid,
+                "lifecycle_state": hdoc.get("lifecycle_state"),
+                "executor_status": hdoc.get("executor_status"),
+                "has_executor": bool(hdoc.get("has_executor", False)),
+                "dependency_satisfied": bool(hdoc.get("dependency_satisfied", False)),
+                "exception_code": hdoc.get("exception_code"),
+                "requested_capability": hdoc.get("requested_capability"),
+                "acceptance_criteria": list(hdoc.get("acceptance_criteria") or []),
+            }
+        else:
+            handoff_evidence = {
+                "found": False,
+                "handoff_id": explicit_hid,
+                "dependency_satisfied": False,
+            }
+
+    target_source_hashes: dict[str, dict[str, Any]] = {}
+    if target_paths:
+        for rel in target_paths:
+            fpath = repo_root / rel
+            disk_sha = hashlib.sha256(fpath.read_bytes()).hexdigest() if fpath.is_file() else None
+            head_sha = None
+            if (repo_root / ".git").exists():
+                blob = subprocess.run(
+                    ["git", "-C", str(repo_root), "cat-file", "blob", f"HEAD:{rel}"],
+                    capture_output=True, check=False, timeout=10,
+                )
+                if blob.returncode == 0:
+                    head_sha = hashlib.sha256(blob.stdout).hexdigest()
+            target_source_hashes[rel] = {
+                "head_sha256": head_sha,
+                "disk_sha256": disk_sha,
+                "aligned": bool(head_sha and disk_sha and head_sha == disk_sha),
+            }
+
+    # Fail closed: if the requested objective asks to resolve/fix/reconcile/prepare a specific
+    # discrepancy, hash mismatch, executor, macrolote, or handoff, generic self-diagnosis checks
+    # CANNOT accredit objective resolution.
+    requires_resolution_beyond_generic = bool(
+        matched_resolution_tokens
+        or (explicit_hid is not None and not (handoff_evidence and handoff_evidence.get("dependency_satisfied") is True))
+    )
+
+    if not clean_obj or (not requires_resolution_beyond_generic):
+        return {
+            "schema": "edarsahub.self-diagnose-objective-alignment.v1",
+            "requested_objective": clean_obj or None,
+            "diagnostic_scope": "GENERIC_PLATFORM_SELF_DIAGNOSIS",
+            "generic_checks_only": True,
+            "requires_resolution_beyond_generic_diagnosis": False,
+            "objective_resolution_verified": True,
+            "matched_generic_tokens": matched_generic_tokens,
+            "matched_resolution_tokens": [],
+            "target_handoff_evidence": handoff_evidence,
+            "target_source_hashes": target_source_hashes,
+            "unaccredited_reason": None,
+            "recommended_action": None,
+        }
+
+    return {
+        "schema": "edarsahub.self-diagnose-objective-alignment.v1",
+        "requested_objective": clean_obj,
+        "diagnostic_scope": "GENERIC_DIAGNOSIS_INSUFFICIENT_FOR_RESOLUTION_OBJECTIVE",
+        "generic_checks_only": True,
+        "requires_resolution_beyond_generic_diagnosis": True,
+        "objective_resolution_verified": False,
+        "matched_generic_tokens": matched_generic_tokens,
+        "matched_resolution_tokens": matched_resolution_tokens,
+        "target_handoff_evidence": handoff_evidence,
+        "target_source_hashes": target_source_hashes,
+        "unaccredited_reason": "GENERIC_SELF_DIAGNOSE_CHECKS_DO_NOT_PROVE_OBJECTIVE_RESOLUTION",
+        "recommended_action": (
+            "Execute targeted reconciliation (e.g. PREPARED_CHANGE_LIFECYCLE action=INSPECT_SOURCE_HASHES "
+            "or governed handoff/domain verifier) instead of certifying generic self-diagnosis as objective resolution."
+        ),
+    }
+
+
 def evaluate_autonomous_engineering_readiness(
     *,
     repo_root: Path,
     state_root: Path | None = None,
     now_utc: datetime | None = None,
+    objective: str | None = None,
+    request_payload: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Run real, fail-closed self-diagnosis & non-compensatory M4 + A0-A5 evaluation.
 
@@ -1496,12 +1652,20 @@ def evaluate_autonomous_engineering_readiness(
         sustained_window_proven=bool(sustained_eval.get("proven")),
     )
 
+    objective_alignment = evaluate_objective_alignment(
+        objective=objective,
+        request_payload=request_payload,
+        repo_root=rroot,
+        state_root=qroot,
+    )
+
     return {
         "schema": SCHEMA_AUTONOMOUS_ENGINEERING_AUDIT,
         "master_plan_id": "BOS-UNIVERSAL-AUTONOMOUS-ENGINEERING-MASTER-PLAN-V1",
         "audited_at_utc": _utc_now(),
         "production_allowed": False,
         "production_touched": False,
+        "objective_alignment": objective_alignment,
         "repo_state": {
             "branch": current_branch or "DETACHED",
             "head_sha": head_sha,
@@ -1548,11 +1712,23 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="EDARSAHUB Autonomous Engineering Self-Diagnosis & Master Plan V1")
     parser.add_argument("--repo-root", default=str(Path(__file__).resolve().parents[3]))
     parser.add_argument("--state-root", default=None)
+    parser.add_argument("--objective", default=None)
+    parser.add_argument("--request-json", default=None)
     args = parser.parse_args(argv)
+    req_payload: dict[str, Any] | None = None
+    if args.request_json:
+        try:
+            parsed = json.loads(args.request_json)
+            if isinstance(parsed, dict):
+                req_payload = parsed
+        except (json.JSONDecodeError, TypeError):
+            req_payload = None
     try:
         report = evaluate_autonomous_engineering_readiness(
             repo_root=Path(args.repo_root),
             state_root=Path(args.state_root) if args.state_root else None,
+            objective=args.objective,
+            request_payload=req_payload,
         )
         print(json.dumps(report, ensure_ascii=False))
         return 0

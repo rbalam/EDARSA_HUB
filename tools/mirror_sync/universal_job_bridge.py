@@ -383,8 +383,16 @@ def validate_check(check: Any, index: int) -> list[str]:
                 return [f"{prefix}_REQUEST_INVALID"]
             if request.get("production_allowed") is True:
                 return [f"{prefix}_PRODUCTION_FORBIDDEN"]
-            if set(request) - {"include_handoff_triage"}:
+            if set(request) - {"include_handoff_triage", "target_handoff_id", "target_paths"}:
                 return [f"{prefix}_REQUEST_FIELDS_INVALID"]
+            if "target_handoff_id" in request:
+                hid = request.get("target_handoff_id")
+                if not isinstance(hid, str) or not re.fullmatch(r"HO-[A-Z0-9]+-[A-Z0-9]+-[A-F0-9]{16}", hid.strip().upper()):
+                    return [f"{prefix}_REQUEST_FIELDS_INVALID"]
+            if "target_paths" in request:
+                tpaths = request.get("target_paths")
+                if not isinstance(tpaths, list) or not (1 <= len(tpaths) <= 20) or not all(safe_repo_path(p) for p in tpaths):
+                    return [f"{prefix}_REQUEST_FIELDS_INVALID"]
     return []
 
 

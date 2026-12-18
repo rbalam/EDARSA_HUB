@@ -680,7 +680,13 @@ def run_check_process(
         )
 
 
-def run_check(worktree: Path, check: dict[str, Any], readonly: bool = False, base_sha: str | None = None) -> dict[str, Any]:
+def run_check(
+    worktree: Path,
+    check: dict[str, Any],
+    readonly: bool = False,
+    base_sha: str | None = None,
+    job_objective: str | None = None,
+) -> dict[str, Any]:
     kind = str(check.get("type"))
     started = now()
     env_extra: dict[str, str] = {}
@@ -833,6 +839,10 @@ def run_check(worktree: Path, check: dict[str, Any], readonly: bool = False, bas
         if not backend.is_dir():
             backend = ROOT / "backend"
         cmd = [PYTHON_BIN, str(helper), "--repo-root", str(worktree), "--state-root", str(STATE)]
+        if job_objective:
+            cmd.extend(["--objective", str(job_objective)])
+        if isinstance(check.get("request"), dict) and check.get("request"):
+            cmd.extend(["--request-json", json.dumps(check.get("request"), ensure_ascii=False)])
         cwd = worktree
         env_extra = {"PYTHONDONTWRITEBYTECODE": "1", "PYTHONPATH": f"{worktree}:{backend}"}
     elif kind == "sql_readonly_audit":
@@ -1603,14 +1613,18 @@ def process_one(path: Path, *, already_claimed: bool = False) -> int:
                                 f"recorded={base_sha}:checkout={wt_head}:"
                                 f"tracked_dirty={bool(wt_dirty)}"
                             )
-                        check_result = run_check(ro_wt, check, readonly=True)
+                        check_result = run_check(
+                            ro_wt, check, readonly=True, job_objective=str(job.get("objective") or "") or None
+                        )
                         check_result["isolated_readonly_worktree"] = True
                         check_result["certified_revision"] = wt_head
                     finally:
                         git("worktree", "remove", "--force", str(ro_wt), cwd=ROOT, check=False)
                         shutil.rmtree(ro_wt_dir, ignore_errors=True)
                 else:
-                    check_result = run_check(ROOT, check, readonly=True)
+                    check_result = run_check(
+                        ROOT, check, readonly=True, job_objective=str(job.get("objective") or "") or None
+                    )
                 check_results.append(check_result)
                 if check_result["status"] != "PASS":
                     result["blockers"].append(f"check_failed:{check.get('type')}")
@@ -1730,9 +1744,22 @@ def process_one(path: Path, *, already_claimed: bool = False) -> int:
                 not result.get("required_deliverables")
                 or not result.get("missing_deliverables")
             )
+            self_diagnose_objective_unaccredited = False
+            for chk in check_results:
+                if not isinstance(chk, dict) or chk.get("type") != "autonomous_engineering_audit":
+                    continue
+                ae_ev = chk.get("autonomous_engineering_evidence")
+                if isinstance(ae_ev, dict):
+                    align = ae_ev.get("objective_alignment")
+                    if isinstance(align, dict) and align.get("objective_resolution_verified") is False:
+                        self_diagnose_objective_unaccredited = True
+                        result["objective_status"] = "OBJECTIVE_NOT_ACCREDITED_BY_GENERIC_DIAGNOSIS"
+                        result["objective_evidence"] = align
+                        break
             if (
                 not result["blockers"]
                 and deliverables_complete
+                and not self_diagnose_objective_unaccredited
                 and result.get("objective_status") != "OBJECTIVE_PENDING"
             ):
                 result["status"] = "READ_ONLY_COMPLETE"
@@ -1740,6 +1767,17 @@ def process_one(path: Path, *, already_claimed: bool = False) -> int:
                 result["certification"] = "CERTIFIED_READ_ONLY"
                 result["certification_basis"] = "NON_MUTATING_CHECKS_PLUS_DELIVERABLES"
                 result["summary_es"] = "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion."
+            elif not result["blockers"] and self_diagnose_objective_unaccredited:
+                result["status"] = "READ_ONLY_COMPLETE"
+                result["percent_complete"] = 50
+                result["certification"] = "DIAGNOSTIC_ONLY_NOT_CERTIFIED"
+                result["work_completion"] = "DIAGNOSTIC_ONLY"
+                result["certification_basis"] = "GENERIC_SELF_DIAGNOSE_DOES_NOT_ACCREDIT_SPECIFIC_OBJECTIVE"
+                result["summary_es"] = (
+                    "El autodiagnostico generico de solo lectura se ejecuto sin modificar archivos ni Produccion, "
+                    "pero sus comprobaciones genericas no acreditan la resolucion del objetivo especifico solicitado; "
+                    "el resultado queda en DIAGNOSTIC_ONLY_NOT_CERTIFIED."
+                )
             elif not result["blockers"]:
                 result["status"] = "READ_ONLY_COMPLETE"
                 result["percent_complete"] = 95

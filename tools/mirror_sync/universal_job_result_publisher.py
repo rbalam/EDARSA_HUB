@@ -1580,6 +1580,22 @@ def certification_evidence(result: dict[str, Any]) -> dict[str, Any]:
                     "certification_basis":
                         "CHECKS_PASS_BUT_REQUIRED_DELIVERABLES_MISSING",
                 }
+        if base_pass and autonomous_engineering_evidence is not None:
+            ae_checks = autonomous_engineering_evidence.get("checks") or []
+            unaccredited_ae = any(
+                isinstance(item, dict)
+                and isinstance(item.get("objective_alignment"), dict)
+                and item["objective_alignment"].get("objective_resolution_verified") is False
+                for item in ae_checks
+            )
+            if unaccredited_ae or str(result.get("certification") or "").upper() == "DIAGNOSTIC_ONLY_NOT_CERTIFIED":
+                return {
+                    "certified": False,
+                    "certification": "DIAGNOSTIC_ONLY_NOT_CERTIFIED",
+                    "work_completion": "DIAGNOSTIC_ONLY",
+                    "percent_complete": min(int(result.get("percent_complete") or 50), 50),
+                    "certification_basis": "GENERIC_SELF_DIAGNOSE_DOES_NOT_ACCREDIT_SPECIFIC_OBJECTIVE",
+                }
         if base_pass and (
             readonly_evidence is not None
             or repository_evidence is not None

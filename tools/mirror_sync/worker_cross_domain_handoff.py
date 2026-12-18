@@ -25,6 +25,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import tempfile
 import time
 from datetime import datetime, timezone
@@ -213,6 +214,12 @@ WORKER_INFRA_DOMAINS = frozenset({
     "WORKER_MCP",
     "WORKER_OPERATIONS",
     "WORKER_CONSOLE",
+})
+
+_PREPARED_CHANGE_READONLY_ACTIONS = frozenset({
+    "INSPECT_RESERVATIONS",
+    "INSPECT_SOURCE_HASHES",
+    "GET",
 })
 
 SAFE_REUSABLE_READONLY_CAPABILITIES = frozenset({
@@ -1572,6 +1579,46 @@ def resolve_compatible_capabilities(
             }
 
         cap_obj = sem_caps.resolve_capability(req_cap)
+        if mode == "READ_ONLY" and req_cap == "PREPARED_CHANGE_LIFECYCLE":
+            prep_action = _clean((req_constraints or {}).get("action") or "INSPECT_RESERVATIONS").upper()
+            if prep_action not in _PREPARED_CHANGE_READONLY_ACTIONS:
+                return {
+                    "compatible": False,
+                    "executable": False,
+                    "selected_capability": None,
+                    "selected_mode": None,
+                    "resolution_source": "CAPABILITY_REGISTRY",
+                    "compatible_capabilities": compatible_list,
+                    "has_compatible_capabilities": bool(compatible_list),
+                    "exception_code": "NO_COMPATIBLE_CAPABILITY_MODE_MISMATCH",
+                    "reason": f"PREPARED_ACTION_REQUIRES_MUTATION:{prep_action}",
+                }
+            if prep_action == "INSPECT_SOURCE_HASHES":
+                raw_paths = (req_constraints or {}).get("paths")
+                if not isinstance(raw_paths, list) or not raw_paths:
+                    return {
+                        "compatible": False,
+                        "executable": False,
+                        "selected_capability": None,
+                        "selected_mode": None,
+                        "resolution_source": "CAPABILITY_REGISTRY",
+                        "compatible_capabilities": compatible_list,
+                        "has_compatible_capabilities": bool(compatible_list),
+                        "exception_code": "NO_COMPATIBLE_CAPABILITY_CONTRACT_INVALID",
+                        "reason": "CAPABILITY_CONTRACT_INCOMPATIBLE:PREPARED_CHANGE_LIFECYCLE:PREPARED_PATHS_REQUIRED",
+                    }
+            return {
+                "compatible": True,
+                "executable": True,
+                "selected_capability": req_cap,
+                "selected_mode": "READ_ONLY",
+                "resolution_source": "CAPABILITY_REGISTRY",
+                "compatible_capabilities": compatible_list,
+                "has_compatible_capabilities": bool(compatible_list),
+                "exception_code": None,
+                "reason": f"CAPABILITY_COMPATIBLE:{req_cap}:{prep_action}",
+            }
+
         if mode == "READ_ONLY" and req_cap in SAFE_REUSABLE_READONLY_CAPABILITIES and cap_obj.builder is not None:
             exec_mode = "READ_ONLY_SQL" if "READ_ONLY_SQL" in matched_modes else "READ_ONLY"
             try:
@@ -3684,6 +3731,134 @@ def verify_domain_acceptance_criteria_from_evidence(
         )
         return ok, f"normative_diff_integrated={ok},att_valid={att_valid}"
 
+    # Domain 3: MB24 V4.1 Parallel Disjoint Prepared Packages & Hash/Reservation Recovery
+    # (HO-UX-WORKERCONTROLP-0E846FCB26EF4D7E)
+    def _load_mb24_prepared_packages() -> list[dict[str, Any]]:
+        pdir = state_root / "maintenance" / "prepared_changes"
+        if not pdir.is_dir():
+            return []
+        hid = _clean(handoff.get("handoff_id"))
+        now_dt = datetime.now(timezone.utc)
+        found: list[dict[str, Any]] = []
+        for pf in sorted(pdir.glob("PREP-*.json")):
+            doc = _read_json_safe(pf)
+            if not isinstance(doc, dict) or doc.get("schema") != "edarsahub.prepared-change.v1":
+                continue
+            if _clean(doc.get("status")).upper() != "PREPARED":
+                continue
+            if doc.get("production_allowed") is not False or doc.get("production_touched") is not False:
+                continue
+            if doc.get("executable") is not False or doc.get("prepared_only") is not True:
+                continue
+            exp_raw = _clean(doc.get("expires_at_utc"))
+            if exp_raw:
+                try:
+                    exp_dt = datetime.fromisoformat(exp_raw.replace("Z", "+00:00"))
+                    if exp_dt <= now_dt:
+                        continue
+                except ValueError:
+                    continue
+            if hid and _clean(doc.get("handoff_id")) != hid:
+                continue
+            found.append(doc)
+        return found
+
+    def _check_live_source_hash_reconciled() -> tuple[bool, str]:
+        pkgs = _load_mb24_prepared_packages()
+        wlr_blob = _git_show_blob_text(repo_root, commit_sha, "tools/mirror_sync/worker_lifecycle_recovery.py")
+        has_inspector = "def inspect_prepared_source_hashes(" in wlr_blob
+        if not pkgs or not has_inspector:
+            return False, f"packages={len(pkgs)},has_inspector={has_inspector}"
+        all_intact = True
+        checked_files = 0
+        for pkg in pkgs:
+            src_map = pkg.get("source_sha256") if isinstance(pkg.get("source_sha256"), Mapping) else {}
+            if not src_map:
+                all_intact = False
+                break
+            for rel_p, expected_sha in src_map.items():
+                blob_proc = subprocess.run(
+                    ["git", "-C", str(repo_root), "cat-file", "blob", f"HEAD:{rel_p}"],
+                    capture_output=True, check=False, timeout=10,
+                )
+                if blob_proc.returncode != 0:
+                    all_intact = False
+                    break
+                live_sha = hashlib.sha256(blob_proc.stdout).hexdigest()
+                if live_sha != str(expected_sha).strip().lower():
+                    all_intact = False
+                    break
+                checked_files += 1
+        ok = has_inspector and all_intact and checked_files > 0
+        return ok, f"packages={len(pkgs)},checked_files={checked_files},all_live_hashes_intact={all_intact}"
+
+    def _check_existing_reservations_checked() -> tuple[bool, str]:
+        pkgs = _load_mb24_prepared_packages()
+        if not pkgs:
+            return False, "packages=0"
+        all_target_paths: set[str] = set()
+        for pkg in pkgs:
+            for tp in (pkg.get("target_paths") or ()):
+                if isinstance(tp, str) and tp.strip():
+                    all_target_paths.add(tp.strip())
+        rdir = state_root / "maintenance" / "file_reservations"
+        now_dt = datetime.now(timezone.utc)
+        conflicts: list[str] = []
+        active_res_count = 0
+        if rdir.is_dir():
+            for rf in sorted(rdir.glob("RES-*.json")):
+                rdoc = _read_json_safe(rf)
+                if not isinstance(rdoc, dict) or _clean(rdoc.get("status")).upper() != "ACTIVE":
+                    continue
+                exp_raw = _clean(rdoc.get("expires_at_utc"))
+                if exp_raw:
+                    try:
+                        if datetime.fromisoformat(exp_raw.replace("Z", "+00:00")) <= now_dt:
+                            continue
+                    except ValueError:
+                        continue
+                active_res_count += 1
+                overlap = sorted(all_target_paths & set(rdoc.get("paths") or ()))
+                if overlap:
+                    conflicts.append(f"{rdoc.get('reservation_id')}:{overlap[0]}")
+        ok = bool(all_target_paths) and len(conflicts) == 0
+        return ok, f"checked_active_reservations={active_res_count},conflicts={len(conflicts)}"
+
+    def _check_atomic_disjoint_packages_prepared() -> tuple[bool, str]:
+        pkgs = _load_mb24_prepared_packages()
+        if len(pkgs) < 4:
+            return False, f"prepared_packages={len(pkgs)}<4"
+        seen_paths: set[str] = set()
+        overlapping: list[str] = []
+        missing_rollback = 0
+        for pkg in pkgs:
+            rb = pkg.get("rollback_plan")
+            if not (isinstance(rb, Mapping) and bool(rb)) and not (isinstance(rb, str) and len(rb.strip()) >= 10):
+                missing_rollback += 1
+            pkg_paths = {str(p).strip() for p in (pkg.get("target_paths") or ()) if str(p).strip()}
+            if not pkg_paths:
+                return False, f"empty_target_paths:{pkg.get('prepared_id')}"
+            dup = sorted(seen_paths & pkg_paths)
+            overlapping.extend(dup)
+            seen_paths.update(pkg_paths)
+        ok = len(pkgs) >= 4 and len(overlapping) == 0 and missing_rollback == 0
+        return ok, f"prepared_packages={len(pkgs)},unique_paths={len(seen_paths)},overlaps={len(overlapping)},missing_rollback={missing_rollback}"
+
+    def _check_targeted_regression_tests_defined() -> tuple[bool, str]:
+        pkgs = _load_mb24_prepared_packages()
+        if len(pkgs) < 4:
+            return False, f"prepared_packages={len(pkgs)}<4"
+        distinct_tests: set[str] = set()
+        all_have_tests = True
+        for pkg in pkgs:
+            vtests = [str(t).strip() for t in (pkg.get("verification_tests") or ()) if str(t).strip().endswith(".py")]
+            if not vtests:
+                all_have_tests = False
+                break
+            distinct_tests.update(vtests)
+        ok = all_have_tests and len(distinct_tests) >= 4
+        return ok, f"packages={len(pkgs)},distinct_tests={len(distinct_tests)},all_have_tests={all_have_tests}"
+
     known_verifiers = {
         "reuse_PREP-UX-C996BEBEE01B": _check_reuse_prep_m5,
         "preserve_P0_pool_and_nonblocking": _check_preserve_p0_pool,
@@ -3693,6 +3868,10 @@ def verify_domain_acceptance_criteria_from_evidence(
         "avoid_duplicate_rules": _check_avoid_duplicate_rules,
         "preserve_security_and_financial_integrity": _check_security_financial_integrity,
         "prepare_normative_diff": _check_prepare_normative_diff,
+        "live_source_hash_reconciled": _check_live_source_hash_reconciled,
+        "existing_reservations_checked": _check_existing_reservations_checked,
+        "atomic_disjoint_packages_prepared": _check_atomic_disjoint_packages_prepared,
+        "targeted_regression_tests_defined": _check_targeted_regression_tests_defined,
     }
 
     # Only act if EVERY domain criterion has a trusted verifier; otherwise return None (fail-closed)
@@ -6446,6 +6625,7 @@ def _select_compatible_readonly_capability(record: Mapping[str, Any]) -> str | N
     text = f"{_normalize_objective_text(record.get('source_objective'))} {_clean(record.get('request_key')).lower()}"
     keyword_priority = (
         (("qa_stress", "estrés", "estres", "1000000", "laboratorio privado", "laboratorio aislado"), "QA_STRESS_ISOLATED_LOAD_EXECUTE"),
+        (("prepared_source_sha256_mismatch", "source_sha256", "hashes reales", "bloqueo de integridad", "macrolotes", "reservas", "prepared_change"), "PREPARED_CHANGE_LIFECYCLE"),
         (("autodiagn", "autonomous_engineering", "master plan", "autonomía", "autonomia"), "AUTONOMOUS_ENGINEERING_SELF_DIAGNOSE"),
         (("perfil sql", "sql read_only", "sql_readonly", "metadatos", "dbo.", "tabla ", "schema", "permisos sql", "hrlectura"), "SQL_READONLY_PROFILE_AUDIT"),
         (("draft", "borrador", "worker/results", "sem-request", "resultado", "evidencia documental", "trazabilidad"), "WORKER_RESULT_DETAIL_READ"),

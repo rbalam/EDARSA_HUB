@@ -8157,7 +8157,7 @@ def _validate_prepared_change_spec_against_repo(
                     raw_hint = item.get("source_sha256") if item.get("source_sha256") is not None else item.get("expected_sha256")
                     hint_sha = str(raw_hint or "").strip().lower()
                     if disk_path.is_file() and disk_sha == hint_sha:
-                        live_text = disk_path.read_text(encoding="utf-8")
+                        live_text = disk_path.read_bytes().decode("utf-8")
                         initial_shas[rel_path] = disk_sha
                     else:
                         live_text = head_raw.decode("utf-8")
@@ -8171,9 +8171,10 @@ def _validate_prepared_change_spec_against_repo(
                 live_text = ""
                 file_exists = False
         elif disk_path.is_file():
-            live_text = disk_path.read_text(encoding="utf-8")
+            raw_disk = disk_path.read_bytes()
+            live_text = raw_disk.decode("utf-8")
             file_exists = True
-            initial_shas[rel_path] = hashlib.sha256(live_text.encode("utf-8")).hexdigest()
+            initial_shas[rel_path] = hashlib.sha256(raw_disk).hexdigest()
         else:
             live_text = ""
             file_exists = False
@@ -8198,7 +8199,10 @@ def _validate_prepared_change_spec_against_repo(
                 if not isinstance(supplied_sha, str) or not re.fullmatch(r"[0-9a-f]{64}", supplied_sha.strip().lower()):
                     raise GateAuthorizationError(f"PREPARED_SOURCE_SHA256_REQUIRED:{rel_path}")
                 actual_sha = hashlib.sha256(live_text.encode("utf-8")).hexdigest()
-                if supplied_sha.strip().lower() != actual_sha:
+                allowed_shas = {actual_sha}
+                if rel_path in virtual_files and rel_path in initial_shas:
+                    allowed_shas.add(initial_shas[rel_path])
+                if supplied_sha.strip().lower() not in allowed_shas:
                     raise GateAuthorizationError(f"PREPARED_SOURCE_SHA256_MISMATCH:{rel_path}")
             action: dict[str, Any] = {"type": "write_file", "path": rel_path, "content": content}
             if file_exists and actual_sha is not None:
@@ -8211,7 +8215,10 @@ def _validate_prepared_change_spec_against_repo(
             if not isinstance(supplied_sha, str) or not re.fullmatch(r"[0-9a-f]{64}", supplied_sha.strip().lower()):
                 raise GateAuthorizationError(f"PREPARED_SOURCE_SHA256_REQUIRED:{rel_path}")
             actual_sha = hashlib.sha256(live_text.encode("utf-8")).hexdigest()
-            if supplied_sha.strip().lower() != actual_sha:
+            allowed_shas = {actual_sha}
+            if rel_path in virtual_files and rel_path in initial_shas:
+                allowed_shas.add(initial_shas[rel_path])
+            if supplied_sha.strip().lower() not in allowed_shas:
                 raise GateAuthorizationError(f"PREPARED_SOURCE_SHA256_MISMATCH:{rel_path}")
             action = {"type": op, "path": rel_path, "source_sha256": actual_sha}
             if op == "replace_text":
@@ -9038,6 +9045,154 @@ def release_prepared_change_package(
     }
 
 
+def inspect_prepared_source_hashes(
+    *,
+    domain: str,
+    paths: list[str] | tuple[str, ...],
+    supplied_source_sha256: Mapping[str, Any] | None = None,
+    base_head_sha: str | None = None,
+    current_user: Mapping[str, Any] | None = None,
+    state_root: Path | None = None,
+    repo_root: Path | None = None,
+    identity_resolver: Any = None,
+    now_utc: datetime | None = None,
+) -> dict[str, Any]:
+    """READ_ONLY side-effect-free reconciliation of live HEAD/disk SHA-256 and active reservations.
+
+    Eliminates blind PREPARED_SOURCE_SHA256_MISMATCH retries without triggering redundant full-repo
+    audits or mutating any files. Fail-closed on forbidden paths, invalid domain, or Production refs.
+    """
+    from modules.worker_ingress import semantic_capabilities as sem_caps
+
+    _validate_authorized_actor_identity(current_user, identity_resolver=identity_resolver)
+    clean_dom = str(domain or "").strip().upper()
+    if not clean_dom or clean_dom == "*" or "PRODUCTION" in clean_dom or "PRODUCCION" in clean_dom:
+        raise GateAuthorizationError("PREPARED_DOMAIN_INVALID")
+    if not isinstance(paths, (list, tuple)) or not (1 <= len(paths) <= 30):
+        raise GateAuthorizationError("PREPARED_PATHS_REQUIRED")
+
+    qroot = state_root or (Path(os.environ.get("EDARSAHUB_ROOT", "/app")) / ".git" / "universal-worker-queue")
+    rroot = repo_root or Path(os.environ.get("EDARSAHUB_ROOT", "/app"))
+
+    clean_paths: list[str] = []
+    for raw_p in paths:
+        p = str(raw_p or "").strip().lstrip("./")
+        if not p or "*" in p or p.endswith("/"):
+            raise GateAuthorizationError(f"PREPARED_CHANGE_PATH_FORBIDDEN:{raw_p}")
+        try:
+            rel_p = sem_caps._dev_validate_path(p, context=clean_dom)
+        except Exception as exc:
+            raise GateAuthorizationError(f"PREPARED_CHANGE_PATH_FORBIDDEN:{raw_p}") from exc
+        if rel_p not in clean_paths:
+            clean_paths.append(rel_p)
+    clean_paths.sort()
+
+    live_head = ""
+    if (rroot / ".git").exists():
+        h_proc = subprocess.run(
+            ["git", "-C", str(rroot), "rev-parse", "HEAD"],
+            capture_output=True, text=True, check=False, timeout=10,
+        )
+        if h_proc.returncode == 0:
+            live_head = h_proc.stdout.strip().lower()
+    requested_head = str(base_head_sha or "").strip().lower() or None
+    head_ref = live_head if re.fullmatch(r"[0-9a-f]{40}", live_head) else "HEAD"
+    head_matches_requested = (
+        requested_head is None
+        or (bool(live_head) and requested_head == live_head)
+    )
+
+    supplied_map: dict[str, str] = {}
+    if isinstance(supplied_source_sha256, Mapping):
+        for k, v in supplied_source_sha256.items():
+            norm_k = str(k or "").strip().lstrip("./")
+            norm_v = str(v or "").strip().lower()
+            if norm_k and norm_v:
+                supplied_map[norm_k] = norm_v
+
+    files_out: dict[str, dict[str, Any]] = {}
+    source_sha_map: dict[str, str] = {}
+    mismatched_paths: list[dict[str, Any]] = []
+
+    for rel_path in clean_paths:
+        disk_path = rroot / rel_path
+        exists_on_disk = disk_path.is_file()
+        disk_sha = hashlib.sha256(disk_path.read_bytes()).hexdigest() if exists_on_disk else None
+
+        exists_in_head = False
+        head_sha: str | None = None
+        if (rroot / ".git").exists():
+            chk = subprocess.run(
+                ["git", "-C", str(rroot), "cat-file", "-e", f"{head_ref}:{rel_path}"],
+                capture_output=True, check=False, timeout=10,
+            )
+            if chk.returncode == 0:
+                blob = subprocess.run(
+                    ["git", "-C", str(rroot), "cat-file", "blob", f"{head_ref}:{rel_path}"],
+                    capture_output=True, check=False, timeout=10,
+                )
+                if blob.returncode == 0:
+                    exists_in_head = True
+                    head_sha = hashlib.sha256(blob.stdout).hexdigest()
+
+        effective_sha = head_sha if exists_in_head else disk_sha
+        if effective_sha:
+            source_sha_map[rel_path] = effective_sha
+
+        supplied_val = supplied_map.get(rel_path)
+        supplied_matches = (supplied_val is None) or (effective_sha is not None and supplied_val == effective_sha)
+        if supplied_val is not None and not supplied_matches:
+            mismatched_paths.append({
+                "path": rel_path,
+                "supplied_sha256": supplied_val,
+                "live_head_sha256": head_sha,
+                "live_disk_sha256": disk_sha,
+                "effective_source_sha256": effective_sha,
+            })
+
+        files_out[rel_path] = {
+            "exists_in_head": exists_in_head,
+            "exists_on_disk": exists_on_disk,
+            "head_sha256": head_sha,
+            "disk_sha256": disk_sha,
+            "head_disk_aligned": bool(exists_in_head and exists_on_disk and head_sha == disk_sha),
+            "effective_source_sha256": effective_sha,
+            "supplied_matches": supplied_matches,
+        }
+
+    res_info = inspect_file_reservations(
+        paths=clean_paths,
+        state_root=qroot,
+        now_utc=now_utc,
+    )
+    active_overlaps = [
+        r for r in (res_info.get("reservations") or [])
+        if isinstance(r, Mapping) and r.get("active") is True
+    ]
+
+    return {
+        "schema": SCHEMA_PREPARED_CHANGE_PREFLIGHT,
+        "status": "SOURCE_HASHES_RECONCILED",
+        "action": "INSPECT_SOURCE_HASHES",
+        "domain": clean_dom,
+        "base_head_sha": live_head or None,
+        "requested_base_head_sha": requested_head,
+        "head_matches_requested": head_matches_requested,
+        "paths": clean_paths,
+        "source_sha256": source_sha_map,
+        "files": files_out,
+        "all_supplied_hashes_match": len(mismatched_paths) == 0,
+        "mismatched_paths": mismatched_paths,
+        "active_reservations": active_overlaps,
+        "active_reservation_conflicts": len(active_overlaps),
+        "disjoint_from_active_reservations": len(active_overlaps) == 0,
+        "executable": False,
+        "prepared_only": True,
+        "production_allowed": False,
+        "production_touched": False,
+    }
+
+
 def preflight_prepared_change_lifecycle(
     request: Mapping[str, Any],
     *,
@@ -9064,6 +9219,19 @@ def preflight_prepared_change_lifecycle(
             now_utc=now_utc,
         )
         return {"schema": SCHEMA_PREPARED_CHANGE_PREFLIGHT, "ok": True, "status": "PREFLIGHT_READY", "action": action, **info}
+    if action == "INSPECT_SOURCE_HASHES":
+        info = inspect_prepared_source_hashes(
+            domain=domain,
+            paths=constraints.get("paths") or (),
+            supplied_source_sha256=constraints.get("source_sha256") if isinstance(constraints.get("source_sha256"), Mapping) else None,
+            base_head_sha=str(constraints.get("base_head_sha") or "") or None,
+            current_user=current_user,
+            state_root=qroot,
+            repo_root=rroot,
+            identity_resolver=identity_resolver,
+            now_utc=now_utc,
+        )
+        return {"schema": SCHEMA_PREPARED_CHANGE_PREFLIGHT, "ok": True, **info}
     if action == "GET":
         info = get_prepared_change_package(
             str(constraints.get("prepared_id") or ""),

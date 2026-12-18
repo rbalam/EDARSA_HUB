@@ -1068,6 +1068,7 @@ def _development_mutation_bounded_builder(request: Mapping[str, Any]) -> dict[st
     virtual_files: dict[str, str] = {}
     staged_reconciled_disk_bytes: dict[str, bytes] = {}
     built_actions: list[dict[str, Any]] = []
+    initial_source_shas: dict[str, str] = {}
     touched_py_paths: list[str] = []
 
     for item in change_spec:
@@ -1107,6 +1108,7 @@ def _development_mutation_bounded_builder(request: Mapping[str, Any]) -> dict[st
             disk_bytes = disk_path.read_bytes()
             live_text = disk_bytes.decode("utf-8")
             file_exists = True
+            initial_source_shas[rel_path] = _gate_b_hashlib.sha256(disk_bytes).hexdigest()
         else:
             disk_bytes = None
             live_text = ""
@@ -1152,7 +1154,11 @@ def _development_mutation_bounded_builder(request: Mapping[str, Any]) -> dict[st
                 supplied_low = supplied_sha.strip().lower()
                 live_bytes = live_text.encode("utf-8")
                 actual_sha = _gate_b_hashlib.sha256(live_bytes).hexdigest()
-                if supplied_low != actual_sha:
+                if supplied_low != actual_sha and not (
+                    not from_disk_unvirtualized
+                    and rel_path in initial_source_shas
+                    and supplied_low == initial_source_shas[rel_path]
+                ):
                     # Fail-closed staged-target reconciliation: allow ONLY when committed HEAD:<rel>
                     # STILL matches supplied source_sha256 AND the final virtual state after all
                     # chained operations on rel_path matches local disk bytes exactly.
@@ -1170,6 +1176,7 @@ def _development_mutation_bounded_builder(request: Mapping[str, Any]) -> dict[st
                     live_bytes = reconciled_head_bytes
                     live_text = reconciled_head_bytes.decode("utf-8")
                     actual_sha = supplied_low
+                    initial_source_shas[rel_path] = supplied_low
                     staged_reconciled_disk_bytes[rel_path] = disk_bytes
                 if len(live_bytes) >= 4096 and new_size < int(len(live_bytes) * 0.75):
                     raise SemanticCapabilityError("SEMANTIC_DEV_WRITE_LARGE_SHRINK_BLOCKED")
@@ -1190,7 +1197,11 @@ def _development_mutation_bounded_builder(request: Mapping[str, Any]) -> dict[st
             supplied_low = supplied_sha.strip().lower()
             actual_sha = _gate_b_hashlib.sha256(live_text.encode("utf-8")).hexdigest()
             staged_target_reconciled = False
-            if supplied_low != actual_sha:
+            if supplied_low != actual_sha and not (
+                not from_disk_unvirtualized
+                and rel_path in initial_source_shas
+                and supplied_low == initial_source_shas[rel_path]
+            ):
                 if from_disk_unvirtualized and disk_bytes is not None:
                     in_head, head_bytes = _dev_read_git_head_blob(rel_path)
                     if (
@@ -1200,6 +1211,7 @@ def _development_mutation_bounded_builder(request: Mapping[str, Any]) -> dict[st
                     ):
                         live_text = head_bytes.decode("utf-8")
                         actual_sha = supplied_low
+                        initial_source_shas[rel_path] = supplied_low
                         staged_target_reconciled = True
                         staged_reconciled_disk_bytes[rel_path] = disk_bytes
                 if not staged_target_reconciled:
@@ -1901,6 +1913,7 @@ def _capability_contract_details(code: str, meta: Mapping[str, Any]) -> dict[str
 
         action_modes = {
             "INSPECT_RESERVATIONS": "READ_ONLY",
+            "INSPECT_SOURCE_HASHES": "READ_ONLY",
             "GET": "READ_ONLY",
             "RESERVE": "MUTATION",
             "RELEASE_RESERVATION": "MUTATION",
@@ -1916,6 +1929,7 @@ def _capability_contract_details(code: str, meta: Mapping[str, Any]) -> dict[str
             "action_modes": action_modes,
             "action_required_constraints": {
                 "INSPECT_RESERVATIONS": [],
+                "INSPECT_SOURCE_HASHES": ["paths"],
                 "GET": ["prepared_id|handoff_id|request_key"],
                 "RESERVE": ["request_key", "paths", "base_head_sha", "source_sha256"],
                 "RELEASE_RESERVATION": ["reservation_id", "reason"],
@@ -3673,7 +3687,7 @@ def _prepared_change_lifecycle_submitter(
 
     if action in {"RESERVE", "RELEASE_RESERVATION", "PREPARE", "RELEASE_PREPARED"} and requested_mode != "MUTATION":
         raise SemanticCapabilityError("SEMANTIC_CAPABILITY_MODE_MISMATCH")
-    if action in {"INSPECT_RESERVATIONS", "GET"} and requested_mode not in {"READ_ONLY", "MUTATION"}:
+    if action in {"INSPECT_RESERVATIONS", "INSPECT_SOURCE_HASHES", "GET"} and requested_mode not in {"READ_ONLY", "MUTATION"}:
         raise SemanticCapabilityError("SEMANTIC_CAPABILITY_MODE_MISMATCH")
 
     try:
@@ -3684,6 +3698,16 @@ def _prepared_change_lifecycle_submitter(
                 paths=constraints.get("paths") or (),
                 reservation_id=constraints.get("reservation_id"),
                 state_root=ingress_service.STATE_ROOT,
+            )
+        if action == "INSPECT_SOURCE_HASHES":
+            return lifecycle_mod.inspect_prepared_source_hashes(
+                domain=str(clean_req.get("bounded_context") or ""),
+                paths=constraints.get("paths") or (),
+                supplied_source_sha256=constraints.get("source_sha256") if isinstance(constraints.get("source_sha256"), Mapping) else None,
+                base_head_sha=str(constraints.get("base_head_sha") or "") or None,
+                current_user=current_user,
+                state_root=ingress_service.STATE_ROOT,
+                repo_root=ingress_service.REPO_ROOT,
             )
         if action == "GET":
             return lifecycle_mod.get_prepared_change_package(
@@ -4112,12 +4136,24 @@ register_pytest_certification_suite(
 # WORKER-M4-AUTONOMOUS-ENGINEERING-GOVERNANCE-R1: provider-agnostic self-diagnosis & M4 scorecard.
 def _autonomous_engineering_self_diagnose_builder(request: Mapping[str, Any]) -> dict[str, Any]:
     context = _g3_context(request)
-    c = _g3_constraints(request, {"include_handoff_triage"})
+    c = _g3_constraints(request, {"include_handoff_triage", "target_handoff_id", "target_paths"})
     req: dict[str, Any] = {}
     if "include_handoff_triage" in c:
         if type(c["include_handoff_triage"]) is not bool:
             raise SemanticCapabilityError("SEMANTIC_CONSTRAINTS_INVALID")
         req["include_handoff_triage"] = c["include_handoff_triage"]
+    if "target_handoff_id" in c and c["target_handoff_id"] is not None:
+        import re as _ae_re
+
+        hid = str(c["target_handoff_id"]).strip().upper()
+        if not _ae_re.fullmatch(r"HO-[A-Z0-9]+-[A-Z0-9]+-[A-F0-9]{16}", hid):
+            raise SemanticCapabilityError("SEMANTIC_CONSTRAINTS_INVALID")
+        req["target_handoff_id"] = hid
+    if "target_paths" in c and c["target_paths"] is not None:
+        raw_paths = c["target_paths"]
+        if not isinstance(raw_paths, list) or not (1 <= len(raw_paths) <= 20):
+            raise SemanticCapabilityError("SEMANTIC_PATHS_INVALID")
+        req["target_paths"] = [_dev_validate_path(p, context=context) for p in raw_paths]
     return {
         "actions": [],
         "checks": [
@@ -4139,7 +4175,7 @@ register_capability(
 )
 _CAPABILITY_METADATA["AUTONOMOUS_ENGINEERING_SELF_DIAGNOSE"] = {
     "bounded_context_rule": "ANY_VALID_TOKEN",
-    "allowed_constraints": ("include_handoff_triage",),
+    "allowed_constraints": ("include_handoff_triage", "target_handoff_id", "target_paths"),
     "required_constraints": (),
     "allowed_path_roots": (),
 }

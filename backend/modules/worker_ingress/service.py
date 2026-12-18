@@ -3126,6 +3126,14 @@ def build_semantic_diagnostic(
             "Inspect active reservations via PREPARED_CHANGE_LIFECYCLE action=INSPECT_RESERVATIONS; "
             "coordinate with the reservation owner or wait for expiration without unilateral release."
         )
+    elif code in {"PREPARED_SOURCE_SHA256_MISMATCH", "PREPARED_SOURCE_SHA256_REQUIRED"}:
+        rejected_field = "constraints.change_spec[].source_sha256"
+        http_status = 422
+        allowed_correction = (
+            "Reconcile live base_head_sha, exact source_sha256, and active reservations via "
+            "PREPARED_CHANGE_LIFECYCLE action=INSPECT_SOURCE_HASHES (mode=READ_ONLY, constraints={action, paths}) "
+            "before retrying PREPARE; never guess or reuse stale file hashes."
+        )
     elif code.startswith("PREPARED_") or code.startswith("RESERVATION_"):
         rejected_field = "constraints"
         http_status = 409 if ("CONFLICT" in code or "NOT_ACTIVE" in code or "DRIFT" in code) else 422

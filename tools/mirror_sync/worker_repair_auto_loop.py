@@ -1873,6 +1873,20 @@ CANONICAL_KNOWLEDGE_LESSONS: tuple[dict[str, Any], ...] = (
         "prevention_rule": "Reconciliar handoffs unicamente mediante verificadores de evidencia de dominio fail-closed sobre blobs de commits certificados y atestaciones SHA-bound (nunca forzar dependency_satisfied=true), y cerrar todo trabajo certificado con evidencia operativa real SHA-bound en preview_validations/<job_id>.json (ACTIVE_IN_PREVIEW) antes de declarar disponibilidad operativa.",
         "production_touched": False,
     },
+    {
+        "lesson_id": "LESSON-P0-V41-PREPARED-SHA256-MISMATCH-AND-SELF-DIAGNOSE-SEMANTIC-HONESTY",
+        "failure_class": "PREPARED_HASH_MISMATCH_AND_SELF_DIAGNOSE_FALSE_CERTIFICATION",
+        "problem_signature": "PREPARED_SOURCE_SHA256_MISMATCH_UNASSIGNED_EXECUTOR_AND_GENERIC_SELF_DIAGNOSE_CERT",
+        "root_cause": "En el incidente HO-UX-WORKERCONTROLP-0E846FCB26EF4D7E / SEM-REQUEST-8E84C3232DB3BBBA48414342 (MB24 V4.1): (1) PREPARED_CHANGE_LIFECYCLE fallaba con PREPARED_SOURCE_SHA256_MISMATCH en ediciones encadenadas sobre el mismo archivo o diferencias CRLF y carecia de una accion READ_ONLY INSPECT_SOURCE_HASHES y de diagnostico especifico para reconciliar base_head_sha, hashes reales y reservas activas sin repetir auditorias completas; (2) worker_cross_domain_handoff no reconocia acciones READ_ONLY de PREPARED_CHANGE_LIFECYCLE como ejecutor compatible ni verificaba criterios de macrolotes paralelos MB24; y (3) AUTONOMOUS_ENGINEERING_SELF_DIAGNOSE certificaba comprobaciones genericas de plataforma como CERTIFIED_READ_ONLY (100% COMPLETE) sin recibir ni acreditar la resolucion del objetivo concreto solicitado.",
+        "source_job_id": "SEM-REQUEST-8E84C3232DB3BBBA48414342",
+        "certified_repair_job_id": "EDARSAHUB-P0-V41-MB24-SELF-DIAGNOSE-SHA256-RECOVERY-20261218",
+        "certified_commit_sha": None,
+        "certification": "CERTIFIED",
+        "operational_validation": "ACTIVE_IN_PREVIEW",
+        "reusable_guardrail": "tools/mirror_sync/worker_lifecycle_recovery.py:inspect_prepared_source_hashes + backend/modules/agent_harness/autonomous_engineering.py:evaluate_objective_alignment + tools/mirror_sync/universal_job_dispatcher.py + tools/mirror_sync/universal_job_result_publisher.py + tools/mirror_sync/worker_cross_domain_handoff.py + backend/tests/test_p0_v41_prepared_sha256_self_diagnose_mb24.py",
+        "prevention_rule": "Reconciliar hashes reales y reservas mediante PREPARED_CHANGE_LIFECYCLE action=INSPECT_SOURCE_HASHES (READ_ONLY) sin repetir auditorias completas, aceptar ediciones encadenadas sobre el mismo archivo preservando validacion fail-closed contra el hash fuente inicial, reconocer acciones READ_ONLY de PREPARED_CHANGE_LIFECYCLE como ejecutor compatible en handoffs, y prohibir que AUTONOMOUS_ENGINEERING_SELF_DIAGNOSE certifique CERTIFIED_READ_ONLY/100% cuando el objetivo solicite resolver una incidencia especifica no acreditada por comprobaciones genericas (emitir DIAGNOSTIC_ONLY_NOT_CERTIFIED fail-closed).",
+        "production_touched": False,
+    },
 )
 
 
