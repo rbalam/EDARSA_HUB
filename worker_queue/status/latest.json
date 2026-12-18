@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "4c3da8f2c258ee7c4af33acfe5ae6b1232fd6b69",
-  "generated_at_utc": "2026-12-18T07:30:24Z",
+  "generated_at_utc": "2026-12-18T07:31:53Z",
   "history": {
     "done_total_local": 4414,
     "pending_total_local": 0,
@@ -16,19 +16,19 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 2456,
+      "age_seconds": 2545,
       "job_id": "EDARSAHUB-AUDIT-RELAY-CANONICAL-CREDENTIALS-R1-20261218",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1669,
+      "age_seconds": 1758,
       "job_id": "EDARSAHUB-KNOWLEDGE-LOOP-M3-SAFARI-AUDIT-RELAY-R1-20261218",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2444,
+      "age_seconds": 2533,
       "job_id": "EDARSAHUB-UX-M03-PREVIEW-SAFARI-HARDENING-R1-20261218",
       "reason": null,
       "state": "RESULT_READY"
@@ -48,8 +48,8 @@
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-18T07:30:01Z",
-    "last_receive_utc": "2026-12-18T07:30:24Z",
+    "last_cycle_utc": "2026-12-18T07:31:29Z",
+    "last_receive_utc": "2026-12-18T07:31:53Z",
     "last_terminal_utc": "2026-12-18T07:02:35Z",
     "pid": "224148",
     "runtime_fingerprint": {
@@ -70,7 +70,8 @@
         "unauthorized_local_dependencies": [
           "tools/mirror_sync/agent_guard_telemetry.py",
           "tools/mirror_sync/worker_control_plane.py",
-          "tools/mirror_sync/worker_cross_domain_handoff.py"
+          "tools/mirror_sync/worker_cross_domain_handoff.py",
+          "tools/mirror_sync/worker_repair_auto_loop.py"
         ],
         "verified": false,
         "workspace_clean_for_identity_paths": false
