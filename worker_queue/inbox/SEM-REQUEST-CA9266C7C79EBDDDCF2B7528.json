@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-912D0E2DEA57D57F7A909A5D"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-CA9266C7C79EBDDDCF2B7528",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-UX-SECRBAC-3FBAAC6DE24715A8 UX->SEC_RBAC] Delegar perfilado de latencia por consulta del resolver RBAC canónico y menú en Preview, exclusivamente lectura autorizada, revisar planes e índices existentes sin DDL ni cambios de permisos, reutilizar línea base y auditoría certificada",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
