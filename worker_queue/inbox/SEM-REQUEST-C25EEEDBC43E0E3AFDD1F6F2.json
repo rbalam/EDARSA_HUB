@@ -1,0 +1,69 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "<label className=\"text-xs text-zinc-500 mb-1 block\">",
+      "path": "frontend/src/components/catalogo-consultas/ConsultasComponents.jsx",
+      "replacement": "<label htmlFor={`consulta-param-${param.nombre}`} className=\"text-xs text-zinc-500 mb-1 block\">",
+      "source_sha256": "29e3129a423197a98616d02fbdf9fa74728e81c41bd3edab6072d58f93d70f8a",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "value={valores[param.nombre] || ''}",
+      "path": "frontend/src/components/catalogo-consultas/ConsultasComponents.jsx",
+      "replacement": "id={`consulta-param-${param.nombre}`}\n            value={valores[param.nombre] ?? ''}",
+      "source_sha256": "de6766dd5ac240d65705c1518d6a67449339959276eb6a8d85f2fd49b30e5b2b",
+      "type": "replace_text"
+    },
+    {
+      "content": "from pathlib import Path\n\n\ndef test_consultas_parameter_contract():\n    root = Path(__file__).resolve().parents[2]\n    source = (root / 'frontend/src/components/catalogo-consultas/ConsultasComponents.jsx').read_text()\n    assert 'htmlFor={`consulta-param-${param.nombre}`}' in source\n    assert 'id={`consulta-param-${param.nombre}`}' in source\n    assert \"value={valores[param.nombre] ?? ''}\" in source\n    assert \"value={valores[param.nombre] || ''}\" not in source\n",
+      "path": "backend/tests/test_ux_mb23_consultas_parameters.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-UX-MB23-CONSULTAS-PARAMETERS-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_ux_mb23_consultas_parameters.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_ux_mb23_consultas_parameters.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-C25EEEDBC43E0E3AFDD1F6F2",
+  "mode": "MUTATION",
+  "objective": "Preparar corrección accesibilidad de parámetros y preservar cero en Consultas, independiente de MB24",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "UX",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "UX"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
