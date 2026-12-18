@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "1da5e8a9ff8c01dc9525d953c75a7b376d85953a",
-  "generated_at_utc": "2026-12-18T19:08:26Z",
+  "generated_at_utc": "2026-12-18T19:09:55Z",
   "history": {
     "done_total_local": 4429,
     "pending_total_local": 0,
@@ -16,7 +16,7 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 1096,
+      "age_seconds": 1185,
       "job_id": "SEM-REQUEST-8E84C3232DB3BBBA48414342",
       "reason": null,
       "state": "RESULT_READY"
@@ -36,8 +36,8 @@
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-18T19:08:14Z",
-    "last_receive_utc": "2026-12-18T19:08:09Z",
+    "last_cycle_utc": "2026-12-18T19:09:42Z",
+    "last_receive_utc": "2026-12-18T19:09:37Z",
     "last_terminal_utc": "2026-12-18T18:50:09Z",
     "pid": "315",
     "runtime_fingerprint": {
@@ -49,32 +49,22 @@
       "expected_generation": "20261117-universal-job-worker-lifecycle-v4",
       "generation_aligned": true,
       "mcp_backend_process_identity": {
-        "backend": {
-          "alive": true,
-          "attested_starttime_ticks": 39131830,
-          "cmdline_match": true,
-          "cwd_canonical": true,
-          "live_starttime_ticks": 39131830,
-          "pid": 3328
-        },
-        "mcp": {
-          "alive": true,
-          "attested_starttime_ticks": 39134699,
-          "cmdline_match": true,
-          "cwd_canonical": true,
-          "live_starttime_ticks": 39134699,
-          "pid": 8657
-        },
+        "backend": null,
+        "mcp": null,
         "production_touched": false,
-        "reason": null,
+        "reason": "UNAUTHORIZED_LOCAL_DEPENDENCIES_PRESENT",
         "schema": "edarsahub.mcp-backend-process-verification.v1",
-        "status": "VERIFIED_LIVE_PROCESS_IDENTITY",
-        "unauthorized_local_dependencies": [],
-        "verified": true,
-        "workspace_clean_for_identity_paths": true
+        "status": "UNAUTHORIZED_LOCAL_DEPENDENCIES",
+        "unauthorized_local_dependencies": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/modules/worker_ingress/service.py",
+          "tools/mirror_sync/worker_lifecycle_recovery.py"
+        ],
+        "verified": false,
+        "workspace_clean_for_identity_paths": false
       },
-      "mcp_backend_runtime_verified": true,
-      "mcp_backend_tree_aligned": true,
+      "mcp_backend_runtime_verified": false,
+      "mcp_backend_tree_aligned": false,
       "mcp_backend_tree_sha": "25eff0b3fc6f0cdf2a0e4ac949e99e5f48fb8a31a8169682b244ede85bea57f6",
       "production_touched": false,
       "required_capabilities": [
