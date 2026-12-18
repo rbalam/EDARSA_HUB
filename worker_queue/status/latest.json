@@ -4,97 +4,103 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "1da5e8a9ff8c01dc9525d953c75a7b376d85953a",
-  "generated_at_utc": "2026-12-18T08:25:36Z",
+  "generated_at_utc": "2026-12-18T08:27:05Z",
   "history": {
-    "done_total_local": 4427,
+    "done_total_local": 4428,
     "pending_total_local": 0,
     "processing_total_local": 0,
     "rejected_total_local": 1594,
-    "results_total_local": 3066
+    "results_total_local": 3067
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 3025,
+      "age_seconds": 3113,
       "job_id": "EDARSAHUB-P0-STORAGE-POLICY-V1-PREVENTION-R1-20261218",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2876,
+      "age_seconds": 2965,
       "job_id": "EDARSAHUB-P0-STORAGE-POLICY-V1-PREVENTION-R2-20261218",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3112,
+      "age_seconds": 3200,
       "job_id": "EDARSAHUB-UX-M08-HANDOFF-DOMAIN-RECONCILIATION-R1-20261218",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3121,
+      "age_seconds": 3209,
       "job_id": "EDARSAHUB-UX-M09-STORAGE-POLICY-HYGIENE-R1-20261218",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3010,
+      "age_seconds": 3098,
       "job_id": "EDARSAHUB-UX-M10-GOLD-MAXIMS-NORMATIVE-R1-20261218",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3030,
+      "age_seconds": 3119,
       "job_id": "EDARSAHUB-UX-M11-DESKTOP-MOBILE-VISUAL-A11Y-R1-20261218",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2944,
+      "age_seconds": 3033,
       "job_id": "EDARSAHUB-UX-M12-HUMAN-TESTING-READINESS-R1-20261218",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1559,
+      "age_seconds": 1647,
       "job_id": "EDARSAHUB-UX-MB13-READINESS-HARDENING-R1-20261218",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1197,
+      "age_seconds": 1285,
       "job_id": "EDARSAHUB-UX-MB13-READINESS-P0-STORAGE-CLI-R2-20261218",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1529,
+      "age_seconds": 1618,
       "job_id": "EDARSAHUB-UX-MB14-HANDOFF-SEMANTIC-VERIFIER-R1-20261218",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1516,
+      "age_seconds": 1604,
       "job_id": "EDARSAHUB-UX-MB15-REPORTE-FALLOS-E2E-ISOLATED-R1-20261218",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1274,
+      "age_seconds": 1363,
       "job_id": "EDARSAHUB-UX-MB17-KNOWLEDGE-LOOP-CLOSURE-R1-20261218",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 336,
+      "age_seconds": 83,
+      "job_id": "SEM-REQUEST-8BF22D2D511C0CE607239CCC",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 425,
       "job_id": "SEM-REQUEST-A74CFB339075CD93043A62D6",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2493,
+      "age_seconds": 2582,
       "job_id": "SEM-REQUEST-CAB14BEBD90E2EB069B96177",
       "reason": null,
       "state": "RESULT_READY"
@@ -108,15 +114,15 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 14,
+  "queue_result_ready_recent": 15,
   "queue_running": 0,
   "remote_development_sha": "1da5e8a9ff8c01dc9525d953c75a7b376d85953a",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-18T08:25:22Z",
-    "last_receive_utc": "2026-12-18T08:25:17Z",
-    "last_terminal_utc": "2026-12-18T08:20:00Z",
+    "last_cycle_utc": "2026-12-18T08:26:41Z",
+    "last_receive_utc": "2026-12-18T08:27:03Z",
+    "last_terminal_utc": "2026-12-18T08:25:41Z",
     "pid": "696669",
     "runtime_fingerprint": {
       "active_mcp_backend_tree_sha": "25eff0b3fc6f0cdf2a0e4ac949e99e5f48fb8a31a8169682b244ede85bea57f6",
