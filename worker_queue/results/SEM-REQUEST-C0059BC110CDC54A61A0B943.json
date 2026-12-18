@@ -1,0 +1,222 @@
+{
+  "base_sha": "29f781b03a58a228d98860cf227ffcfe79f909fc",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-18T01:24:48Z",
+  "execution_base_sha": "29f781b03a58a228d98860cf227ffcfe79f909fc",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-C0059BC110CDC54A61A0B943",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-18T01:25:42Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [],
+        "certification": "CERTIFIED_READ_ONLY",
+        "evidence_availability": {
+          "autonomous_engineering_evidence": "NOT_APPLICABLE",
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "qa_stress_evidence": "NOT_APPLICABLE",
+          "repository_contract_evidence": "COMPLETE",
+          "sql_readonly_evidence": "NOT_APPLICABLE",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "COMPLETE",
+        "evidence_summary": {
+          "check_count": 1,
+          "entries_returned": 7,
+          "matched_files": 7,
+          "scanned_files": 210,
+          "skipped_sensitive": 0
+        },
+        "evidence_truncated": false,
+        "failed_checks": [],
+        "files_changed": [],
+        "percent_complete": 100,
+        "production_touched": false,
+        "quality_gate": "PASS",
+        "repository_contract_evidence": {
+          "checks": [
+            {
+              "evidence": [
+                {
+                  "candidate_ownership": "frontend",
+                  "connections": [],
+                  "file_sha256": "090985805d97b56c46eb2aca7cce03b44b9a45745a87bfc83063174072b0f9f2",
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [
+                    "netpay"
+                  ],
+                  "matched_terms": [
+                    "econnaborted"
+                  ],
+                  "path": "frontend/src/components/admin/ResyncPanel.jsx",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [
+                    "scheduler"
+                  ],
+                  "sha256": "090985805d97b56c46eb2aca7cce03b44b9a45745a87bfc83063174072b0f9f2",
+                  "size_bytes": 35395,
+                  "symbols": [],
+                  "tables_referenced": [
+                    "Sistema_Sync_Catalogo"
+                  ]
+                },
+                {
+                  "candidate_ownership": "frontend",
+                  "connections": [],
+                  "file_sha256": "60869cf45239fd691e255bd5219bd5f9d2522355ff936fea4ddb07345c9bff40",
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [],
+                  "matched_terms": [
+                    "retry"
+                  ],
+                  "path": "frontend/src/components/fase2_operativo/TareaList.jsx",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "sha256": "60869cf45239fd691e255bd5219bd5f9d2522355ff936fea4ddb07345c9bff40",
+                  "size_bytes": 9840,
+                  "symbols": [],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "frontend",
+                  "connections": [],
+                  "file_sha256": "0b93c3ecc181890c117cd1606e3a48b241bc09cc6dc64fc9f652fae5d647abe2",
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [],
+                  "matched_terms": [
+                    "retry"
+                  ],
+                  "path": "frontend/src/components/fase2_operativo/WorkflowList.jsx",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "sha256": "0b93c3ecc181890c117cd1606e3a48b241bc09cc6dc64fc9f652fae5d647abe2",
+                  "size_bytes": 11787,
+                  "symbols": [],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "frontend",
+                  "connections": [],
+                  "file_sha256": "3abee190eb3114cf7c0f3a36cf9bf35ce874a72a5c61f5535f2dc563d5407f6e",
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [],
+                  "matched_terms": [
+                    "retry"
+                  ],
+                  "path": "frontend/src/components/recursos-humanos/RhAsistencia.jsx",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "sha256": "3abee190eb3114cf7c0f3a36cf9bf35ce874a72a5c61f5535f2dc563d5407f6e",
+                  "size_bytes": 41787,
+                  "symbols": [],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "frontend",
+                  "connections": [],
+                  "file_sha256": "46954ab956636befe97dffe37e3d401aa191664b1e08c87c8e534343a305e981",
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [],
+                  "matched_terms": [
+                    "retry"
+                  ],
+                  "path": "frontend/src/components/recursos-humanos/RhAsistencia.test.jsx",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "sha256": "46954ab956636befe97dffe37e3d401aa191664b1e08c87c8e534343a305e981",
+                  "size_bytes": 10858,
+                  "symbols": [],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "frontend",
+                  "connections": [],
+                  "file_sha256": "daab9e137b016e6b3b3017a75d3414483468f63e756eb675cbf266434e77c485",
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [],
+                  "matched_terms": [
+                    "retry"
+                  ],
+                  "path": "frontend/src/lib/api.js",
+                  "rbac_contracts": [
+                    "menu-permissions"
+                  ],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "sha256": "daab9e137b016e6b3b3017a75d3414483468f63e756eb675cbf266434e77c485",
+                  "size_bytes": 11105,
+                  "symbols": [],
+                  "tables_referenced": []
+                },
+                {
+                  "candidate_ownership": "frontend",
+                  "connections": [],
+                  "file_sha256": "da7d404829c4d1a4a65088fd9f55fd06b96e5a7815ef2b66e6f70644e0ef25e2",
+                  "helpers": [],
+                  "imports": [],
+                  "integrations": [
+                    "mpro",
+                    "softrestaurant"
+                  ],
+                  "matched_terms": [
+                    "econnaborted"
+                  ],
+                  "path": "frontend/src/hooks/useDetalleProducto.js",
+                  "rbac_contracts": [],
+                  "routes": [],
+                  "scheduler_contracts": [],
+                  "sha256": "da7d404829c4d1a4a65088fd9f55fd06b96e5a7815ef2b66e6f70644e0ef25e2",
+                  "size_bytes": 3528,
+                  "symbols": [],
+                  "tables_referenced": []
+                }
+              ],
+              "head_sha": "29f781b03a58a228d98860cf227ffcfe79f909fc",
+              "mode": "READ_ONLY_REPOSITORY",
+              "status": "PASS",
+              "summary": {
+                "matched_files": 7,
+                "scanned_files": 210,
+                "skipped_sensitive": 0
+              },
+              "truncated": false
+            }
+          ]
+        },
+        "result_status": "READ_ONLY_COMPLETE",
+        "source_completed_at_utc": "2026-12-18T01:15:55Z",
+        "source_job_id": "SEM-REQUEST-D4584F7D6450620403139B0D",
+        "source_terminal": true,
+        "tests": "PASS",
+        "work_completion": "COMPLETE"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-18T01:24:48Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
