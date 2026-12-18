@@ -1,0 +1,33 @@
+{
+  "base_sha": "29f781b03a58a228d98860cf227ffcfe79f909fc",
+  "blockers": [],
+  "candidate_sha": "b42ca7187d99fa46411b67f8baec4477f84c6d63",
+  "certification": "PENDING_AUDIT_EVIDENCE",
+  "completed_at_utc": "2026-12-18T05:05:52Z",
+  "development_sha": "b42ca7187d99fa46411b67f8baec4477f84c6d63",
+  "execution_base_sha": "29f781b03a58a228d98860cf227ffcfe79f909fc",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [
+    "backend/modules/comercial_v2/presupuestos_repository.py",
+    "backend/modules/comercial_v2/presupuestos_routes.py",
+    "backend/modules/comercial_v2/presupuestos_service.py",
+    "backend/tests/test_tablero_ejecutivo_kpi_first_presupuestos_reconciliation.py",
+    "frontend/src/components/comercial/PresupuestoVentasPanel.jsx",
+    "frontend/src/pages/TableroEjecutivo.js"
+  ],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "EDARSAHUB-UX-COMERCIAL-KPI-FIRST-R1-20261218",
+  "percent_complete": 95,
+  "production_touched": false,
+  "published_at_utc": "2026-12-18T05:06:44Z",
+  "quality_gate": "PASS",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-18T05:05:43Z",
+  "status": "INTEGRATED",
+  "summary_es": "ChatGPT envio cambios exactos; el Worker uso worktree aislado, writer lock y compare-and-swap remoto, publico solo fast-forward y certifico topology 0/0 sin merge, rebase ni force. Produccion no fue tocada.",
+  "tests": "PASS",
+  "work_completion": "PENDING_CERTIFICATION"
+}
