@@ -4,19 +4,19 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "29f781b03a58a228d98860cf227ffcfe79f909fc",
-  "generated_at_utc": "2026-12-18T01:14:58Z",
+  "generated_at_utc": "2026-12-18T01:16:29Z",
   "history": {
-    "done_total_local": 4396,
+    "done_total_local": 4398,
     "pending_total_local": 0,
     "processing_total_local": 0,
     "rejected_total_local": 1592,
-    "results_total_local": 3034
+    "results_total_local": 3036
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 3488,
+      "age_seconds": 3579,
       "job_id": "UX-RBAC-P0-001-PREVIEW-CERT-READONLY-R2",
       "reasons": [
         "REQUESTER_RBAC_DENIED:REQUESTER_RBAC_LOOKUP_FAILED"
@@ -25,31 +25,43 @@
       "summary_es": "El worker recibio la orden de ChatGPT, pero la rechazo porque el contrato determinista no es valido. Consulta 'reasons' para conocer el motivo exacto."
     },
     {
-      "age_seconds": 1636,
+      "age_seconds": 1727,
       "job_id": "SEM-REQUEST-1BAB09D85D8E367FA3A35369",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 88,
+      "age_seconds": 178,
       "job_id": "SEM-REQUEST-8B9EE78171530936EBCCCB22",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2675,
+      "age_seconds": 2766,
       "job_id": "SEM-REQUEST-912D0E2DEA57D57F7A909A5D",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 225,
+      "age_seconds": 59,
+      "job_id": "SEM-REQUEST-CA9266C7C79EBDDDCF2B7528",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 33,
+      "job_id": "SEM-REQUEST-D4584F7D6450620403139B0D",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 315,
       "job_id": "SEM-REQUEST-FEC76EA94D07EE259CA25072",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3337,
+      "age_seconds": 3428,
       "job_id": "UX-RBAC-P0-001-PREVIEW-CERT-READONLY-R3",
       "reason": null,
       "state": "RESULT_READY"
@@ -63,15 +75,15 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 1,
-  "queue_result_ready_recent": 5,
+  "queue_result_ready_recent": 7,
   "queue_running": 0,
   "remote_development_sha": "29f781b03a58a228d98860cf227ffcfe79f909fc",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-18T01:14:20Z",
-    "last_receive_utc": "2026-12-18T01:14:57Z",
-    "last_terminal_utc": "2026-12-18T01:13:30Z",
+    "last_cycle_utc": "2026-12-18T01:16:04Z",
+    "last_receive_utc": "2026-12-18T01:15:59Z",
+    "last_terminal_utc": "2026-12-18T01:15:55Z",
     "pid": "89",
     "runtime_fingerprint": {
       "active_mcp_backend_tree_sha": "8178a85920389f5892ec16355e2dd01f39f098c1a0320fdd833120c9bc542a57",
