@@ -75,6 +75,29 @@ else:
     print("PYTHONPATH_CANONICAL=ALREADY_PRESENT")
 PY2
 }
+
+ensure_audit_relay_canonical_credentials() {
+  local relay_repo="${EDARSAHUB_AUDIT_RELAY_REPO:-/data/db/edarsahub-audit-relay/repository}"
+  local cred_file="${EDARSAHUB_GIT_CREDENTIALS_FILE:-/root/.git-credentials}"
+  local evidence_url="https://github.com/rbalam/EDARSAHUB_AUDIT_EVIDENCE.git"
+
+  if [ ! -d "$relay_repo/.git" ]; then
+    echo "AUDIT_RELAY_CREDENTIALS=REPO_NOT_PRESENT"
+    return 0
+  fi
+
+  if [ ! -f "$cred_file" ]; then
+    echo "AUDIT_RELAY_CREDENTIALS=CANONICAL_STORE_MISSING"
+    return 0
+  fi
+
+  git -C "$relay_repo" config --local --unset-all credential.helper || true
+  git -C "$relay_repo" config --local credential.helper ""
+  git -C "$relay_repo" config --local --add credential.helper "store --file=$cred_file"
+  git -C "$relay_repo" config --local "credential.${evidence_url}.useHttpPath" "false"
+  echo "AUDIT_RELAY_CREDENTIALS=CANONICAL_STORE_ALIGNED"
+}
+
 WORKER_SERVICE="edarsahub-universal-worker"
 MCP_SERVICE="edarsahub-worker-mcp"
 INSTALLER="$APP/tools/bootstrap/install_bootstrap_watchdog.sh"
@@ -151,6 +174,7 @@ test -x "$INSTALLER" || chmod 0755 "$INSTALLER"
 
 RECOVERY_STARTED_EPOCH="$(date +%s)"
 ensure_backend_pythonpath_supervisor_env
+ensure_audit_relay_canonical_credentials
 supervisorctl reread || true
 supervisorctl update || true
 supervisorctl restart "$BACKEND_SERVICE"
