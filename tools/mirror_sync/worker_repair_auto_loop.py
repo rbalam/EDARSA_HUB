@@ -1831,6 +1831,20 @@ CANONICAL_KNOWLEDGE_LESSONS: tuple[dict[str, Any], ...] = (
         "prevention_rule": "Alinear Audit Relay al store canonico /root/.git-credentials con useHttpPath=false sin crear credenciales paralelas ni imprimir secretos, y limpiar cache efimera frontend/node_modules/.cache cuando /app supere 85%.",
         "production_touched": False,
     },
+    {
+        "lesson_id": "LESSON-P0-STORAGE-NVME0N6-SHARED-VOLUME-PREVENTION",
+        "failure_class": "SHARED_VOLUME_STORAGE_SATURATION",
+        "problem_signature": "APP_NVME0N6_SHARED_MOUNT_DISK_PRESSURE_ABOVE_85PCT",
+        "root_cause": "/app comparte el volumen ext4 /dev/nvme0n6 (9.75 GiB) via bind-mounts con /root, /var/log, /data/db y /etc/supervisor; la acumulacion de cache efimera Webpack/Babel (525 MB), Playwright WebKit en /root/.cache (281 MB), freelist/logs antiguos de Codex logs_2.sqlite (102 MB), outputs efimeros de conversaciones cerradas (211 MB), logs rotados de supervisor (63 MB) y 4,967 registros huerfanos de worktrees llevo /app a 86-87% activando AGENT_STORAGE_POLICY_V1, mientras 12 clones temporales abandonados consumian 3.14 GB en /tmp.",
+        "source_job_id": "P0-STORAGE-RELEASE-OPT-20261218",
+        "certified_repair_job_id": "EDARSAHUB-P0-STORAGE-POLICY-V1-PREVENTION-R2-20261218",
+        "certified_commit_sha": "9ca3130fcc721868920f1fd5944e1828753cf553",
+        "certification": "CERTIFIED",
+        "operational_validation": "ACTIVE_IN_PREVIEW",
+        "reusable_guardrail": "tools/mirror_sync/agent_guard_telemetry.py:enforce_storage_policy_ephemeral_hygiene + tools/mirror_sync/worker_control_plane.py + backend/tests/test_p0_storage_policy_v1_prevention_contract.py",
+        "prevention_rule": "Reutilizar AGENT_STORAGE_POLICY_V1 (80% warning, 85% recuperacion preventiva, 90% bloqueo, 2% histeresis) desde worker_control_plane sin servicios paralelos para depurar fail-closed solo caches efimeras autorizadas (Webpack/Babel, .ruff_cache, .pytest_cache), temporales abandonados de publishers en /tmp, logs rotados cerrados (*.out.log.[1-9]*/*.err.log.[1-9]*) y registros huerfanos de worktrees inexistentes, manteniendo navegadores Playwright en /pw-browsers (volumen overlay con >180 GB libres) y protegiendo siempre dependencias activas, Git, evidencias, backups, credenciales y worktrees compartidos.",
+        "production_touched": False,
+    },
 )
 
 
