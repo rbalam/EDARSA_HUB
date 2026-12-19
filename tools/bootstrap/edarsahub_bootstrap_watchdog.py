@@ -140,6 +140,7 @@ CONTROL_PLANE_IDENTITY_PATHS = (
     "tools/mirror_sync/git_divergence_guard.py",
     "tools/mirror_sync/worker_repair_auto_loop.py",
     "tools/mirror_sync/worker_runtime_fingerprint.py",
+    "tools/mirror_sync/worker_autonomous_continuity.py",
 )
 
 

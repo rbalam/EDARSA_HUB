@@ -459,6 +459,22 @@ class SchedulerConfig(BaseModel):
                 misfire_grace_time=600,
                 freshness_threshold_hours=max(1, int(os.environ.get("COSTOS_STALE_HOURS_ELABORADOS", "48"))),
             ),
+            # P0 Autonomous Continuity: reutiliza Scheduler canonico (30 min) sin crear schedulers paralelos
+            "jarvis_worker_continuity_watchdog": JobConfig(
+                job_id="jarvis_worker_continuity_watchdog",
+                job_name="Continuidad Autonoma JARVIS / Worker V4",
+                description=(
+                    "Ejecuta recuperacion persistente, activacion de sucesores autorizados, reconciliacion "
+                    "de handoffs y autocorreccion del Universal Worker V4 sin depender de ChatGPT ni AGY."
+                ),
+                enabled=os.environ.get("SCHEDULER_JARVIS_CONTINUITY_ENABLED", "true").lower() == "true",
+                interval_seconds=max(300, int(os.environ.get("SCHEDULER_JARVIS_CONTINUITY_INTERVAL_SECONDS", "1800"))),
+                batch_size=1,
+                timeout_seconds=300,
+                max_instances=1,
+                coalesce=True,
+                misfire_grace_time=300,
+            ),
         }
         
         return cls(

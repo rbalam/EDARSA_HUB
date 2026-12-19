@@ -204,6 +204,7 @@ CONTROL_PLANE_IDENTITY_PATHS = (
     "tools/mirror_sync/git_divergence_guard.py",
     "tools/mirror_sync/worker_repair_auto_loop.py",
     "tools/mirror_sync/worker_runtime_fingerprint.py",
+    "tools/mirror_sync/worker_autonomous_continuity.py",
 )
 
 BACKEND_SERVICE = os.environ.get("EDARSAHUB_BACKEND_SERVICE", "backend")
@@ -3421,6 +3422,30 @@ def _run_global_lifecycle_cycle(
         "production_touched": False,
     }
     recovery["cross_domain_handoffs"] = cross_domain_handoffs
+    try:
+        try:
+            from tools.mirror_sync import worker_autonomous_continuity as _ac_mod
+        except ModuleNotFoundError:
+            import worker_autonomous_continuity as _ac_mod
+
+        autonomous_continuity = _ac_mod.run_autonomous_continuity_cycle(
+            state_root=STATE,
+            repo_root=ROOT,
+            trigger_source="worker_control_plane",
+            publish_ready_successors=True,
+            auto_resume_concurrency=False,
+            reconcile_handoffs=False,
+        )
+    except Exception as exc:
+        autonomous_continuity = {
+            "schema": "edarsahub.worker-autonomous-continuity-cycle.v1",
+            "healthy": False,
+            "error": type(exc).__name__,
+            "independent_of_chat_agents": True,
+            "human_go_messages_required": 0,
+            "production_touched": False,
+        }
+    recovery["autonomous_continuity"] = autonomous_continuity
     return detection, recovery
 
 
@@ -3508,6 +3533,11 @@ def cycle() -> dict[str, Any]:
         "automatic_repair_execution": automatic_repair_execution,
         "lifecycle_detection": lifecycle_detection,
         "lifecycle_recovery": lifecycle_recovery,
+        "autonomous_continuity": (
+            lifecycle_recovery.get("autonomous_continuity")
+            if isinstance(lifecycle_recovery, dict)
+            else None
+        ),
         "production_touched": False,
     }
     atomic_json(STATUS, payload)

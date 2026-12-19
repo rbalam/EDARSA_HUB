@@ -1297,6 +1297,62 @@ class SchedulerManager:
         finally:
             await lock.release()
 
+    async def _run_jarvis_worker_continuity_watchdog_job(self):
+        """Ejecuta ciclo canonico de continuidad autonoma JARVIS/Worker V4 reutilizando Scheduler."""
+        job_config = self.config.jobs.get("jarvis_worker_continuity_watchdog")
+        if not job_config or not job_config.enabled:
+            logger.debug("[JARVIS_WORKER_CONTINUITY] Deshabilitado por configuración")
+            return
+
+        lock_manager = get_lock_manager(self.db)
+        lock = lock_manager.get_lock("jarvis_worker_continuity_watchdog")
+        if not await lock.acquire(timeout_seconds=job_config.timeout_seconds):
+            logger.warning("[JARVIS_WORKER_CONTINUITY] Lock ocupado - ejecución en progreso")
+            return
+
+        job_logger = get_job_logger()
+        log_entry = await job_logger.start_execution("jarvis_worker_continuity_watchdog")
+        try:
+            from tools.mirror_sync.worker_autonomous_continuity import run_autonomous_continuity_cycle
+
+            result = await asyncio.to_thread(
+                run_autonomous_continuity_cycle,
+                trigger_source="scheduler_jarvis_worker_continuity_watchdog",
+                publish_ready_successors=True,
+                reconcile_handoffs=True,
+            )
+            successors_activated = int((result.get("successors") or {}).get("total_successors_activated") or 0)
+            reclaimed = int((result.get("recovery") or {}).get("expired_reservations_reclaimed_count") or 0)
+            healed = int((result.get("self_correction") or {}).get("recoverable_events_handled_count") or 0)
+            await job_logger.finish_execution(
+                log_entry=log_entry,
+                status="success" if result.get("healthy") is True else "failed",
+                processed_count=reclaimed + successors_activated + healed,
+                success_count=reclaimed + successors_activated + healed,
+                message=(
+                    f"Continuidad JARVIS/Worker ciclo #{result.get('cycle_number')}: "
+                    f"healthy={result.get('healthy')}, sucesores={successors_activated}, "
+                    f"reservas_recuperadas={reclaimed}, autocorregidos={healed}"
+                ),
+                extra_metadata={
+                    "at_utc": result.get("at_utc"),
+                    "cycle_number": result.get("cycle_number"),
+                    "independent_of_chat_agents": True,
+                    "production_touched": False,
+                },
+            )
+            logger.info("[JARVIS_WORKER_CONTINUITY] Ciclo #%s completado", result.get("cycle_number"))
+        except Exception as e:
+            logger.error("[JARVIS_WORKER_CONTINUITY] Error: %s", e)
+            await job_logger.finish_execution(
+                log_entry=log_entry,
+                status="failed",
+                error_detail="Error interno del servidor",
+            )
+            raise
+        finally:
+            await lock.release()
+
     async def _run_sync_recetas_entidad_job(self, job_id: str, **sync_flags):
         """Ejecuta sincronización independiente por entidad reutilizando DistributedLock, heartbeat y JobLogger."""
         job_config = self.config.jobs.get(job_id)
@@ -1976,6 +2032,25 @@ class SchedulerManager:
                     _rec_cfg.interval_seconds,
                 )
 
+        # P0 Autonomous Continuity Watchdog (reutiliza Scheduler canonico cada 30 min)
+        jarvis_cont_cfg = self.config.jobs.get("jarvis_worker_continuity_watchdog")
+        if jarvis_cont_cfg and jarvis_cont_cfg.enabled:
+            self._scheduler.add_job(
+                self._run_jarvis_worker_continuity_watchdog_job,
+                trigger=IntervalTrigger(seconds=jarvis_cont_cfg.interval_seconds),
+                id="jarvis_worker_continuity_watchdog",
+                name=jarvis_cont_cfg.job_name,
+                replace_existing=True,
+                max_instances=jarvis_cont_cfg.max_instances,
+                coalesce=jarvis_cont_cfg.coalesce,
+                misfire_grace_time=jarvis_cont_cfg.misfire_grace_time,
+            )
+            self._jobs["jarvis_worker_continuity_watchdog"] = jarvis_cont_cfg
+            logger.info(
+                "Job JARVIS_WORKER_CONTINUITY_WATCHDOG registrado: intervalo=%ss",
+                jarvis_cont_cfg.interval_seconds,
+            )
+
     async def start(self, exclude_job_ids=None):
         """Inicia el scheduler con opcion de excluir owners externos."""
         if not self.config.enabled:
@@ -2147,6 +2222,7 @@ class SchedulerManager:
             "inteligencia_comercial_sync",
             "economia_sync",
             "netpay_sync_diario",
+            "jarvis_worker_continuity_watchdog",
         }
         if job_id not in known_jobs:
             return {"status": "error", "message": f"Job desconocido: {job_id}"}
@@ -2251,6 +2327,9 @@ class SchedulerManager:
                 return {"status": "executed", "job_id": job_id}
             elif job_id == "netpay_sync_diario":
                 await self._run_netpay_sync_diario_job()
+                return {"status": "executed", "job_id": job_id}
+            elif job_id == "jarvis_worker_continuity_watchdog":
+                await self._run_jarvis_worker_continuity_watchdog_job()
                 return {"status": "executed", "job_id": job_id}
             return {"status": "error", "message": f"Job desconocido: {job_id}"}
     
