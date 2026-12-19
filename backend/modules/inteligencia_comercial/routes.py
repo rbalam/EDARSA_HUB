@@ -17,7 +17,9 @@ Unidades de Negocio válidas:
 - ORIGEN
 """
 
+import asyncio
 import logging
+from time import perf_counter
 from datetime import datetime, timedelta, date
 from typing import Optional, List, Dict, Any
 from fastapi import APIRouter, Query, HTTPException, Depends, Request
@@ -385,8 +387,15 @@ def _desglose_periodo_canonico_portal(fecha_inicio, fecha_fin, unidad_db=None):
 
 
 def _resumen_periodo_canonico_portal(fecha_inicio, fecha_fin, unidad_db=None):
-    desglose = _desglose_periodo_canonico_portal(fecha_inicio, fecha_fin, unidad_db)
-    return _normalizar_resumen_kpi_portal(desglose.get("acumulado_cerrado") or {})
+    """La tendencia solo consume el acumulado cerrado del periodo anterior."""
+    unidad_pk = _unidad_pk_filtro(unidad_db)
+    cerrado = KPIsCanonicosService.resumen_periodo(
+        str(fecha_inicio)[:10],
+        _fecha_fin_exclusiva(fecha_fin),
+        [unidad_pk] if unidad_pk else None,
+        corte_dia_operativo="excluir",
+    )
+    return _normalizar_resumen_kpi_portal(cerrado)
 
 
 def _ventas_por_unidad_desde_resumen(resumen):
@@ -1025,8 +1034,30 @@ async def get_dashboard_data(
     fecha_fin: Optional[str] = Query(None, description="Fecha fin (YYYY-MM-DD)")
 ):
     """Dashboard principal con acumulado cerrado y operación vigente separada."""
-    unidad_db = normalizar_unidad(unidad) if unidad and unidad.lower() != "todas" else None
+    inicio = perf_counter()
+    try:
+        return await asyncio.to_thread(
+            _dashboard_sincrono, unidad, periodo, fecha_inicio, fecha_fin
+        )
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.error("[INTELIGENCIA] Dashboard error tipo=%s", type(exc).__name__)
+        raise HTTPException(
+            status_code=500, detail="No fue posible consultar el tablero comercial."
+        ) from exc
+    finally:
+        logger.info("[INTELIGENCIA] Dashboard total_ms=%.1f", (perf_counter() - inicio) * 1000)
 
+
+def _dashboard_sincrono(unidad, periodo, fecha_inicio, fecha_fin):
+    # Las lecturas SQL síncronas se ejecutan juntas fuera del bucle de FastAPI.
+    por_unidad = bool(unidad and unidad.lower() != "todas")
+    unidad_db = normalizar_unidad(unidad) if por_unidad else None
+    if por_unidad and not unidad_db:
+        raise HTTPException(status_code=400, detail="Unidad de negocio inválida o inactiva.")
+
+    anchor = None
     periodo_label = None
     prev_inicio = prev_fin = None
 
@@ -1043,6 +1074,17 @@ async def get_dashboard_data(
     if periodo_label is None:
         periodo_label = _label_rango_personalizado(fecha_inicio, fecha_fin)
 
+    try:
+        desde = date.fromisoformat(fecha_inicio)
+        hasta = date.fromisoformat(fecha_fin)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="Fecha inválida.") from exc
+    fecha_inicio, fecha_fin = desde.isoformat(), hasta.isoformat()
+    if desde > hasta:
+        raise HTTPException(status_code=400, detail="Rango de fechas inválido.")
+
+    inicio_consulta = perf_counter()
+    fase = "kpi"
     try:
         desglose = _desglose_periodo_canonico_portal(fecha_inicio, fecha_fin, unidad_db)
         acumulado = desglose.get("acumulado_cerrado") or {}
@@ -1076,16 +1118,25 @@ async def get_dashboard_data(
 
         fecha_fin_detalle = fecha_fin
         if int((dia_actual.get("atomos") or {}).get("dias") or 0) > 0:
-            fecha_operativa = _ultimo_dia_con_kpis(unidad_db)
-            if date.fromisoformat(str(fecha_inicio)[:10]) <= fecha_operativa <= date.fromisoformat(str(fecha_fin)[:10]):
+            fecha_operativa = anchor or _ultimo_dia_con_kpis(unidad_db)
+            if desde <= fecha_operativa <= hasta:
                 fecha_fin_detalle = (fecha_operativa - timedelta(days=1)).isoformat()
 
-        det_total = _real_detalle_total(unidad_db, fecha_inicio, fecha_fin_detalle)
-        ventas_horario = _real_horario(unidad_db, fecha_inicio, fecha_fin_detalle)
-        top_productos = _real_top_productos(unidad_db, fecha_inicio, fecha_fin_detalle, limit=7)
-        casas_distribuidoras = _real_casas(unidad_db, fecha_inicio, fecha_fin_detalle, total_ventas=det_total)
-        ventas_familia = _real_familias(unidad_db, fecha_inicio, fecha_fin_detalle, total_ventas=det_total)
-        ventas_clasificacion = _real_clasificacion_nested(unidad_db, fecha_inicio, fecha_fin_detalle)
+        logger.info("[INTELIGENCIA] Dashboard kpi_ms=%.1f", (perf_counter() - inicio_consulta) * 1000)
+        inicio_consulta = perf_counter()
+        fase = "detalle"
+        if date.fromisoformat(fecha_fin_detalle) < desde:
+            # Solo hay operación en curso. No hay fechas cerradas que consultar.
+            det_total = 0.0
+            ventas_horario, top_productos, casas_distribuidoras = [], [], []
+            ventas_familia, ventas_clasificacion = [], []
+        else:
+            det_total = _real_detalle_total(unidad_db, fecha_inicio, fecha_fin_detalle)
+            ventas_horario = _real_horario(unidad_db, fecha_inicio, fecha_fin_detalle)
+            top_productos = _real_top_productos(unidad_db, fecha_inicio, fecha_fin_detalle, limit=7)
+            casas_distribuidoras = _real_casas(unidad_db, fecha_inicio, fecha_fin_detalle, total_ventas=det_total)
+            ventas_familia = _real_familias(unidad_db, fecha_inicio, fecha_fin_detalle, total_ventas=det_total)
+            ventas_clasificacion = _real_clasificacion_nested(unidad_db, fecha_inicio, fecha_fin_detalle)
 
         response = {
             "success": True,
@@ -1131,21 +1182,12 @@ async def get_dashboard_data(
             "ventas_clasificacion": ventas_clasificacion,
         }
 
-        logger.info(
-            "[INTELIGENCIA] Dashboard OK acumulado cerrado - %s - $%s",
-            unidad_db or "TODAS",
-            f"{float(kpi_data.get('ventas_totales') or 0):,.2f}",
-        )
         return response
-
-    except Exception as e:
-        logger.error(f"[INTELIGENCIA] Error dashboard: {e}")
-        return {
-            "success": False,
-            "_source": "ERROR",
-            "_error": str(e),
-            "kpis": _kpi_cero_portal(),
-        }
+    finally:
+        logger.info(
+            "[INTELIGENCIA] Dashboard fase_final=%s duracion_ms=%.1f",
+            fase, (perf_counter() - inicio_consulta) * 1000,
+        )
 
 # ============================================================================
 # ENDPOINT: Tendencia Diaria
