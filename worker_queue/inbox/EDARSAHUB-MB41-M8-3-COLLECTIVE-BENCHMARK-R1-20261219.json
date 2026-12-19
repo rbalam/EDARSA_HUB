@@ -1,0 +1,63 @@
+{
+  "actions": [
+    {
+      "content": "\"\"\"M8.3 — Collective Benchmark Adapter reusing ISCAM & Comercial Benchmark canonical sources.\n\nPure orchestration contract (NO-LIVE, SQL Server EDARSAHUB canonical sources only, zero MongoDB):\n- Reuses `modules.comercial_benchmark.stats.resumen_benchmark`.\n- Binds strictly to canonical SQL sources proven in `inteligencia_comercial/iscam_routes.py`\n  (`KPIsCanonicosService.acumulado_cerrado`, `dbo.Sync_Sales`, `dbo.Finanzas_CortesCaja`,\n  `dbo.Unidades_Negocio`) and `comercial/services/benchmark_sectorial_service.py`.\n- Enforces canonical Commercial KPI definitions (`ventas_total` with IVA, `cheque_promedio`,\n  `consumo_por_persona = ventas_total / pax_total`).\n\"\"\"\nfrom __future__ import annotations\n\nfrom typing import Any, Mapping, Sequence\n\nfrom modules.comercial_benchmark.stats import resumen_benchmark\n\nCANONICAL_ISCAM_SOURCES = frozenset({\n    \"KPIsCanonicosService.acumulado_cerrado\",\n    \"dbo.Sync_Sales\",\n    \"dbo.Finanzas_CortesCaja\",\n    \"dbo.Unidades_Negocio\",\n    \"comercial.benchmark_sectorial\",\n})\nCANONICAL_COLLECTIVE_K_MIN = 5\n\n\ndef compute_canonical_commercial_kpis(\n    *,\n    ventas_total: float,\n    tickets_total: int,\n    pax_total: int,\n) -> dict[str, float | None]:\n    \"\"\"Canonical EDARSAHUB Commercial KPI formulas (ventas_total WITH IVA).\"\"\"\n    if ventas_total < 0 or tickets_total < 0 or pax_total < 0:\n        raise ValueError(\"NEGATIVE_KPI_INPUT_FORBIDDEN\")\n    cheque_promedio = round(ventas_total / tickets_total, 4) if tickets_total > 0 else None\n    consumo_por_persona = round(ventas_total / pax_total, 4) if pax_total > 0 else None\n    return {\n        \"ventas\": round(float(ventas_total), 4),\n        \"cheque_promedio\": cheque_promedio,\n        \"consumo_por_persona\": consumo_por_persona,\n    }\n\n\ndef build_collective_benchmark_envelope(\n    *,\n    source_name: str,\n    connection_mode: str,\n    consent_verified: bool,\n    own_metric: float | None,\n    consented_group_metrics: Sequence[float],\n    metric_name: str = \"cheque_promedio\",\n) -> dict[str, Any]:\n    \"\"\"Build a fail-closed collective benchmark response reusing ISCAM & Comercial Benchmark.\"\"\"\n    if source_name not in CANONICAL_ISCAM_SOURCES:\n        return {\"status\": \"REJECTED_NON_CANONICAL_SOURCE\", \"allowed\": False, \"envelope\": None, \"production_touched\": False}\n    if str(connection_mode or \"\").strip().upper() != \"SQL_EDARSAHUB_NO_LIVE\":\n        return {\"status\": \"REJECTED_LIVE_OR_NON_SQL_FORBIDDEN\", \"allowed\": False, \"envelope\": None, \"production_touched\": False}\n    if consent_verified is not True:\n        return {\"status\": \"REJECTED_CONSENT_REQUIRED\", \"allowed\": False, \"envelope\": None, \"production_touched\": False}\n\n    values = [float(v) for v in consented_group_metrics if v is not None]\n    if len(values) < CANONICAL_COLLECTIVE_K_MIN:\n        return {\n            \"status\": \"SUPPRESSED_K_ANONYMITY\",\n            \"allowed\": False,\n            \"cobertura_unidades\": len(values),\n            \"envelope\": None,\n            \"production_touched\": False,\n        }\n\n    stats = resumen_benchmark(own_metric, values)\n    return {\n        \"status\": \"COLLECTIVE_BENCHMARK_READY\",\n        \"allowed\": True,\n        \"metric\": metric_name,\n        \"source\": source_name,\n        \"connection_mode\": \"SQL_EDARSAHUB_NO_LIVE\",\n        \"envelope\": {\n            \"valor_propio\": stats[\"valor_propio\"],\n            \"promedio_grupo\": stats[\"promedio_grupo\"],\n            \"mediana_grupo\": stats[\"mediana_grupo\"],\n            \"percentil_25_grupo\": stats[\"percentil_25_grupo\"],\n            \"percentil_75_grupo\": stats[\"percentil_75_grupo\"],\n            \"cobertura_unidades\": stats[\"cobertura_unidades\"],\n            \"diferencia_porcentual\": stats[\"diferencia_porcentual\"],\n            \"percentil_propio\": stats[\"percentil_propio\"],\n            \"cuartil_propio\": stats[\"cuartil_propio\"],\n        },\n        \"production_touched\": False,\n    }\n",
+      "path": "backend/modules/comercial_benchmark/collective_benchmark_adapter.py",
+      "type": "write_file"
+    },
+    {
+      "content": "\"\"\"M8.3 synthetic contract tests: collective benchmark reusing ISCAM & Comercial Benchmark.\"\"\"\nfrom modules.comercial_benchmark.collective_benchmark_adapter import (\n    build_collective_benchmark_envelope,\n    compute_canonical_commercial_kpis,\n)\n\n\ndef test_m8_3_canonical_kpis_and_collective_envelope() -> None:\n    kpis = compute_canonical_commercial_kpis(ventas_total=12500.0, tickets_total=50, pax_total=100)\n    assert kpis[\"ventas\"] == 12500.0\n    assert kpis[\"cheque_promedio\"] == 250.0\n    assert kpis[\"consumo_por_persona\"] == 125.0\n\n    out = build_collective_benchmark_envelope(\n        source_name=\"KPIsCanonicosService.acumulado_cerrado\",\n        connection_mode=\"SQL_EDARSAHUB_NO_LIVE\",\n        consent_verified=True,\n        own_metric=250.0,\n        consented_group_metrics=[220.0, 235.0, 250.0, 265.0, 280.0],\n    )\n    assert out[\"allowed\"] is True\n    assert out[\"status\"] == \"COLLECTIVE_BENCHMARK_READY\"\n    assert out[\"envelope\"][\"mediana_grupo\"] == 250.0\n    assert out[\"production_touched\"] is False\n\n\ndef test_m8_3_rejects_live_mongo_unconsented_or_non_canonical_source() -> None:\n    assert build_collective_benchmark_envelope(\n        source_name=\"mongodb.fake_sales\",\n        connection_mode=\"SQL_EDARSAHUB_NO_LIVE\",\n        consent_verified=True,\n        own_metric=250.0,\n        consented_group_metrics=[220.0, 235.0, 250.0, 265.0, 280.0],\n    )[\"status\"] == \"REJECTED_NON_CANONICAL_SOURCE\"\n\n    assert build_collective_benchmark_envelope(\n        source_name=\"dbo.Sync_Sales\",\n        connection_mode=\"LIVE_POS\",\n        consent_verified=True,\n        own_metric=250.0,\n        consented_group_metrics=[220.0, 235.0, 250.0, 265.0, 280.0],\n    )[\"status\"] == \"REJECTED_LIVE_OR_NON_SQL_FORBIDDEN\"\n\n    assert build_collective_benchmark_envelope(\n        source_name=\"dbo.Sync_Sales\",\n        connection_mode=\"SQL_EDARSAHUB_NO_LIVE\",\n        consent_verified=False,\n        own_metric=250.0,\n        consented_group_metrics=[220.0, 235.0, 250.0, 265.0, 280.0],\n    )[\"status\"] == \"REJECTED_CONSENT_REQUIRED\"\n",
+      "path": "backend/tests/test_mb41_m8_3_collective_benchmark_iscam_contract.py",
+      "type": "write_file"
+    }
+  ],
+  "base_sha": "b13aa3a05c8bdeec8e22a21edb2b05fa479a64a7",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/comercial_benchmark/collective_benchmark_adapter.py",
+        "backend/tests/test_mb41_m8_3_collective_benchmark_iscam_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_mb41_m8_3_collective_benchmark_iscam_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "commit_message": "feat(mb41-m8): apply PREP-COMMERCIAL_STR-7CC78DBD21B0 (MB41-M8-3-COLLECTIVE-BENCHMARK-ISCAM-R1)",
+  "human_summary_language": "es",
+  "job_id": "EDARSAHUB-MB41-M8-3-COLLECTIVE-BENCHMARK-R1-20261219",
+  "mode": "MUTATION",
+  "objective": "MB41 M8.3: Adaptador de benchmark colectivo reutilizando fuentes canonicas SQL NO-LIVE de ISCAM y Comercial Benchmark con formulas canonicas de KPIs y consentimiento/k-anonymity obligatorios. (Paquete canonico PREP-COMMERCIAL_STR-7CC78DBD21B0, handoff HO-ARCHITECTURE-COMMERCIALSTRA-C87358BAEE1E5DAF, package_sha256=7cc78dbd21b09b7ffcb67ec21401ed3233a95101b0db1e3a64f4f9c1c02d4024)",
+  "production_allowed": false,
+  "requester": {
+    "chat": "antigravity-cli",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-antigravity-worker"
+  },
+  "rollback_plan": "git revert <commit_sha> en Edarsahub_Desarrollo y reejecutar pytest backend/tests/test_mb41_m8_3_collective_benchmark_iscam_contract.py",
+  "scheduling": {
+    "bounded_context": "COMMERCIAL_STRATEGY",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": [
+      "backend/modules/comercial_benchmark/collective_benchmark_adapter.py",
+      "backend/tests/test_mb41_m8_3_collective_benchmark_iscam_contract.py"
+    ]
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
