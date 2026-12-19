@@ -1,0 +1,70 @@
+{
+  "actions": [
+    {
+      "expected_count": 1,
+      "expected_sha256": "6c3ef27e71fbbc486a98258332952a73a141b0e5aea218e37d2ad74d48cf4891",
+      "new": "@app.on_event(\"startup\")\nasync def startup_scheduler():\n    \"\"\"Recupera el Worker y arranca APScheduler solo si la politica lo permite.\"\"\"\n    import asyncio\n    await asyncio.to_thread(_initialize_rbac_runtime)",
+      "old": "@app.on_event(\"startup\")\nasync def startup_scheduler():\n    \"\"\"Recupera el Worker y arranca APScheduler solo si la politica lo permite.\"\"\"\n    await asyncio.to_thread(_initialize_rbac_runtime)",
+      "path": "backend/server.py",
+      "type": "replace_text"
+    },
+    {
+      "expected_count": 1,
+      "expected_sha256": "67a7b1b35d07d7e231329015f1ab6c91412ebde34d07b0b7039ddeb27978af05",
+      "new": "    assert \"import asyncio\\n    await asyncio.to_thread(_initialize_rbac_runtime)\" in server_src\n    assert \"await asyncio.to_thread(_initialize_rbac_runtime)\" in server_src",
+      "old": "    assert \"await asyncio.to_thread(_initialize_rbac_runtime)\" in server_src",
+      "path": "backend/tests/test_mb_p0_01_02_03_04_stability_scheduler_comercial_sql.py",
+      "type": "replace_text"
+    }
+  ],
+  "base_sha": "ae0e6a1dbbcbc4573169cad0baa61a1d5a522173",
+  "checks": [
+    {
+      "paths": [
+        "backend/server.py",
+        "backend/tests/test_mb_p0_01_02_03_04_stability_scheduler_comercial_sql.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_mb_p0_01_02_03_04_stability_scheduler_comercial_sql.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "commit_message": "fix(server): import asyncio in startup_scheduler before asyncio.to_thread (MB-P0-01 live restart catch)",
+  "human_summary_language": "es",
+  "job_id": "EDARSAHUB-BOS-P0-SERVER-STARTUP-ASYNCIO-FIX-R1-20261219",
+  "mode": "MUTATION",
+  "objective": "Hotfix P0 detectado en prueba real de reinicio en Preview: agregar import asyncio en startup_scheduler() de backend/server.py para evitar NameError en arranque.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "role": "SuperAdministrador",
+    "source": "AGY_P0_PRODUCTION_STABILITY_SAFE_RELEASE"
+  },
+  "rollback_plan": "Revertir commit de EDARSAHUB-BOS-P0-SERVER-STARTUP-ASYNCIO-FIX-R1-20261219 en Edarsahub_Desarrollo; Edarsahub_Produccion intacta.",
+  "scheduling": {
+    "bounded_context": "BACKEND_STABILITY",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": [
+      "backend/server.py",
+      "backend/tests/test_mb_p0_01_02_03_04_stability_scheduler_comercial_sql.py"
+    ]
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
