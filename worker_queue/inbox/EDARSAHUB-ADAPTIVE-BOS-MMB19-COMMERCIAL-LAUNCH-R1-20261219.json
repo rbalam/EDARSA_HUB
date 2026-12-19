@@ -1,0 +1,63 @@
+{
+  "actions": [
+    {
+      "content": "\"\"\"MMB19 — Commercial Launch Readiness Evaluator (Adaptive BOS).\n\nOwner: COMMERCIAL_STRATEGY.\nReuses MMB05 certified launch criteria (`HO-ARCHITECTURE-COMMERCIALSTRA-09D4D94740C19A35`),\n`ethical_monetization`, and `collective_consent`.\n\nHard human gates (fail-closed):\n- Never approves tariffs (`tariffs_approved`), data commercialization, or public launch\n  without explicit, verifiable human authorization references.\n\"\"\"\nfrom __future__ import annotations\n\nfrom dataclasses import dataclass\nfrom typing import Any\n\nLAUNCH_PILLARS = (\n    \"PROGRESSIVE_CUSTOMER_ONBOARDING\",\n    \"OPEN_FULL_SUSTAINABLE_SUBSIDY\",\n    \"COMMUNITY_STUDENTS_DEVELOPERS\",\n    \"COLLECTIVE_INTELLIGENCE\",\n    \"AUTONOMOUS_SERVICES\",\n    \"RAAS_CERTIFIED_PILOTS\",\n    \"CONDITIONED_INTERNATIONAL_EXPANSION\",\n    \"PROFITABILITY_AND_SUSTAINABILITY\",\n)\n\n\n@dataclass(frozen=True)\nclass LaunchReadinessInput:\n    mmb18_integral_certified: bool\n    subsidized_burn_within_policy: bool\n    verified_pillars: tuple[str, ...]\n    tariff_approval_ref: str | None = None\n    data_commercialization_approval_ref: str | None = None\n    public_launch_approval_ref: str | None = None\n    legal_fiscal_signoff_ref: str | None = None\n\n\ndef evaluate_commercial_launch_readiness(inp: LaunchReadinessInput) -> dict[str, Any]:\n    \"\"\"Fail-closed readiness evaluator blocking unapproved tariffs, data sales, or launch.\"\"\"\n    blockers: list[str] = []\n    missing_pillars = [p for p in LAUNCH_PILLARS if p not in set(inp.verified_pillars)]\n    if missing_pillars:\n        blockers.extend(f\"MISSING_PILLAR:{p}\" for p in missing_pillars)\n    if not inp.mmb18_integral_certified:\n        blockers.append(\"MMB18_INTEGRAL_CERTIFICATION_REQUIRED\")\n    if not inp.subsidized_burn_within_policy:\n        blockers.append(\"SUBSIDIZED_OPEN_FULL_BURN_EXCEEDS_POLICY\")\n    if not str(inp.legal_fiscal_signoff_ref or \"\").strip():\n        blockers.append(\"LEGAL_FISCAL_SIGNOFF_REQUIRED\")\n    if not str(inp.tariff_approval_ref or \"\").strip():\n        blockers.append(\"EXPLICIT_TARIFF_APPROVAL_REQUIRED\")\n    if not str(inp.public_launch_approval_ref or \"\").strip():\n        blockers.append(\"EXPLICIT_PUBLIC_LAUNCH_APPROVAL_REQUIRED\")\n\n    return {\n        \"schema\": \"edarsahub.mmb19-commercial-launch-readiness.v1\",\n        \"launch_ready\": len(blockers) == 0,\n        \"status\": \"READY_FOR_AUTHORIZED_LAUNCH\" if not blockers else \"HOLD_PENDING_CERTIFICATION_AND_HUMAN_APPROVAL\",\n        \"blockers\": blockers,\n        \"tariffs_approved\": bool(str(inp.tariff_approval_ref or \"\").strip()),\n        \"data_commercialization_approved\": bool(str(inp.data_commercialization_approval_ref or \"\").strip()),\n        \"public_launch_approved\": bool(str(inp.public_launch_approval_ref or \"\").strip()),\n        \"production_touched\": False,\n    }\n",
+      "path": "backend/modules/comercial_benchmark/commercial_launch_readiness.py",
+      "type": "write_file"
+    },
+    {
+      "content": "\"\"\"MMB19 contract tests — Commercial Launch Readiness.\"\"\"\nfrom __future__ import annotations\n\nfrom modules.comercial_benchmark.commercial_launch_readiness import (\n    LAUNCH_PILLARS,\n    LaunchReadinessInput,\n    evaluate_commercial_launch_readiness,\n)\n\n\ndef test_mmb19_blocks_launch_without_mmb18_legal_tariff_and_public_launch_approvals():\n    assert len(LAUNCH_PILLARS) == 8\n    hold = evaluate_commercial_launch_readiness(\n        LaunchReadinessInput(\n            mmb18_integral_certified=False,\n            subsidized_burn_within_policy=True,\n            verified_pillars=LAUNCH_PILLARS,\n        )\n    )\n    assert hold[\"launch_ready\"] is False\n    assert hold[\"tariffs_approved\"] is False\n    assert hold[\"data_commercialization_approved\"] is False\n    assert hold[\"public_launch_approved\"] is False\n    assert \"MMB18_INTEGRAL_CERTIFICATION_REQUIRED\" in hold[\"blockers\"]\n    assert \"EXPLICIT_TARIFF_APPROVAL_REQUIRED\" in hold[\"blockers\"]\n    assert \"EXPLICIT_PUBLIC_LAUNCH_APPROVAL_REQUIRED\" in hold[\"blockers\"]\n    assert hold[\"production_touched\"] is False\n",
+      "path": "backend/tests/test_mmb19_commercial_launch_readiness_contract.py",
+      "type": "write_file"
+    }
+  ],
+  "base_sha": "19731634472cd4c6ed271a112cda646a482af992",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/comercial_benchmark/commercial_launch_readiness.py",
+        "backend/tests/test_mmb19_commercial_launch_readiness_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_mmb19_commercial_launch_readiness_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "commit_message": "feat(adaptive-bos-mmb19): apply PREP-COMMERCIAL_STR-5D95A18691E1 (MMB19 Commercial Launch Readiness)",
+  "human_summary_language": "es",
+  "job_id": "EDARSAHUB-ADAPTIVE-BOS-MMB19-COMMERCIAL-LAUNCH-R1-20261219",
+  "mode": "MUTATION",
+  "objective": "[V4.3 OLA 5 / MMB19 / PREP-COMMERCIAL_STR-5D95A18691E1] MMB19 Commercial Launch Readiness: evaluador fail-closed de incorporacion progresiva, Open Full sostenible, comunidad, inteligencia colectiva, RaaS y expansion condicionada reutilizando MMB05; bloquea tarifas, comercializacion de datos y lanzamiento sin aprobacion humana explicita; solo PREPARE.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "antigravity-cli",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-antigravity-worker"
+  },
+  "rollback_plan": "git revert <commit_sha> en Edarsahub_Desarrollo y reejecutar pytest backend/tests/test_mmb19_commercial_launch_readiness_contract.py",
+  "scheduling": {
+    "bounded_context": "COMMERCIAL_STRATEGY",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": [
+      "backend/modules/comercial_benchmark/commercial_launch_readiness.py",
+      "backend/tests/test_mmb19_commercial_launch_readiness_contract.py"
+    ]
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
