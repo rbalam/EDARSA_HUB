@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "EDARSAHUB-UX-M03-PREVIEW-SAFARI-HARDENING-R1-20261218"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-826040B31F4628667820C9FA",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-UX-MOBILE-1D078213251519FD UX->MOBILE] P0 continuidad móvil: reconciliar evidencia de correcciones certificadas Preview frente a versión desplegada Producción, sin acceso de escritura ni nueva auditoría general. Recuperar incidente existente HO-UX-WORKERCONTROLP-344A139DE94D477B y validación móvil HO-UX-MOBILE-E6AB1C0C55824DCD; determinar brechas de reanudación, contexto RBAC pendiente y reconexión. Preparar plan de validación Android y rollback.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "MOBILE",
+    "conflict_domains": [
+      "MOBILE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
