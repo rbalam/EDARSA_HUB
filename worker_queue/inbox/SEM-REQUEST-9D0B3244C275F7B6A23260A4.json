@@ -1,0 +1,45 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 10,
+        "paths": [
+          "frontend/src/pages/Compras.js",
+          "frontend/src/pages/AutorizacionCompras.js"
+        ],
+        "search_terms": [
+          "overflow",
+          "min-w",
+          "AutorizacionCompras"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-9D0B3244C275F7B6A23260A4",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-UX-COMPRAS-139C22875684ED48 UX->COMPRAS] Reconciliar overflow móvil 406 vs390 en Compras.js y ruta AutorizacionCompras.js no montada reportados por MB23E; preparar paquetes disjuntos, verificar navegación y RBAC existentes antes de proponer ruta, no crear acceso ni modificar reglas negocio, no aplicar sin consentimiento",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMPRAS",
+    "conflict_domains": [
+      "COMPRAS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
