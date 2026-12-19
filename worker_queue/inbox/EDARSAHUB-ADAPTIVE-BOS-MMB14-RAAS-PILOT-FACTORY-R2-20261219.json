@@ -1,0 +1,63 @@
+{
+  "actions": [
+    {
+      "content": "\"\"\"MMB14 — RaaS Pilot Factory Contract (5 Priority Laboratory Pilots).\n\nOwners: COMMERCIAL_STRATEGY, BOS_CERTIFICATION & domain owners.\nReuses `value_tracker.certify_verifiable_benefit` and `governed_jarvis_policy.evaluate_governed_jarvis_action`.\n\nPriority Pilots (strictly lab-only; zero real transactions):\n1. VALIDACION_DOCUMENTAL (`fin_document_edition`)\n2. CONCILIACION_FINANCIERA (`finanzas`)\n3. FACTURACION_ELECTRONICA (`finanzas` / `comercial`)\n4. AHORROS_COMPRAS (`compras` / `smart_sourcing`)\n5. CONCILIACION_INVENTARIOS (`inventarios`)\n\"\"\"\nfrom __future__ import annotations\n\nfrom dataclasses import dataclass\nfrom typing import Any\n\nfrom core.agent_capability_policy import RiskLevel\nfrom modules.comercial_benchmark.value_tracker import certify_verifiable_benefit\nfrom modules.ia_assistant.governed_jarvis_policy import evaluate_governed_jarvis_action\n\nPRIORITY_RAAS_PILOTS = (\n    {\n        \"pilot_code\": \"VALIDACION_DOCUMENTAL\",\n        \"owner_domain\": \"FIN_DOCUMENT_EDITION\",\n        \"reused_module\": \"backend/modules/fin_document_edition/\",\n        \"baseline_metric\": \"tasa_errores_documentales_y_tiempo_revision\",\n        \"lab_only\": True,\n    },\n    {\n        \"pilot_code\": \"CONCILIACION_FINANCIERA\",\n        \"owner_domain\": \"FINANZAS\",\n        \"reused_module\": \"backend/modules/finanzas/cxp_conciliacion_integral.py\",\n        \"baseline_metric\": \"partidas_no_conciliadas_y_tiempo_cierre\",\n        \"lab_only\": True,\n    },\n    {\n        \"pilot_code\": \"FACTURACION_ELECTRONICA\",\n        \"owner_domain\": \"FINANZAS\",\n        \"reused_module\": \"backend/modules/finanzas/\",\n        \"baseline_metric\": \"rechazos_cfdi_y_tiempo_validacion_fiscal\",\n        \"lab_only\": True,\n    },\n    {\n        \"pilot_code\": \"AHORROS_COMPRAS\",\n        \"owner_domain\": \"COMPRAS\",\n        \"reused_module\": \"backend/modules/comercial_benchmark/smart_sourcing.py\",\n        \"baseline_metric\": \"costo_unitario_referencia_cotizaciones_autorizadas\",\n        \"lab_only\": True,\n    },\n    {\n        \"pilot_code\": \"CONCILIACION_INVENTARIOS\",\n        \"owner_domain\": \"INVENTARIOS\",\n        \"reused_module\": \"backend/modules/inventarios/\",\n        \"baseline_metric\": \"variacion_teorico_vs_fisico_mermas\",\n        \"lab_only\": True,\n    },\n)\n\nREQUIRED_PILOT_LIFECYCLE_FIELDS = (\n    \"scope\",\n    \"baseline_value\",\n    \"estimated_cost_usd\",\n    \"authorization_ref\",\n    \"execution_mode\",\n    \"independent_evidence_ref\",\n    \"acceptance_criteria\",\n    \"settlement_preview_rule\",\n)\n\n\n@dataclass(frozen=True)\nclass RaasPilotSpecification:\n    pilot_code: str\n    scope: str\n    baseline_value: float | None\n    observed_value: float | None\n    higher_is_better: bool\n    estimated_cost_usd: float\n    authorization_ref: str | None\n    execution_mode: str  # LAB_SIMULATION only in MMB14\n    baseline_evidence_ref: str | None\n    independent_evidence_ref: str | None\n    acceptance_criteria: tuple[str, ...]\n    settlement_preview_rule: str\n    execute_real_transaction: bool = False\n\n\ndef evaluate_raas_pilot_readiness(spec: RaasPilotSpecification) -> dict[str, Any]:\n    \"\"\"Fail-closed evaluation of a RaaS pilot specification (hard blocks real transactions).\"\"\"\n    known_codes = {p[\"pilot_code\"] for p in PRIORITY_RAAS_PILOTS}\n    violations: list[str] = []\n    if spec.pilot_code not in known_codes:\n        violations.append(f\"UNKNOWN_RAAS_PILOT:{spec.pilot_code}\")\n    if spec.execute_real_transaction or spec.execution_mode != \"LAB_SIMULATION\":\n        violations.append(\"REAL_TRANSACTIONS_FORBIDDEN_IN_LAB_PILOT\")\n    if not str(spec.scope or \"\").strip():\n        violations.append(\"PILOT_SCOPE_REQUIRED\")\n    if not str(spec.authorization_ref or \"\").strip():\n        violations.append(\"PILOT_AUTHORIZATION_REQUIRED\")\n    if spec.estimated_cost_usd < 0:\n        violations.append(\"NEGATIVE_COST_FORBIDDEN\")\n    if not spec.acceptance_criteria:\n        violations.append(\"ACCEPTANCE_CRITERIA_REQUIRED\")\n    if not str(spec.settlement_preview_rule or \"\").strip():\n        violations.append(\"SETTLEMENT_RULE_REQUIRED\")\n\n    jarvis_check = evaluate_governed_jarvis_action(\n        access_context={\n            \"authorized\": bool(str(spec.authorization_ref or \"\").strip()),\n            \"source\": \"RBAC_SQL\",\n            \"source_policy\": \"EDARSAHUB_ONLY\",\n        },\n        requested_risk=RiskLevel.R2,\n        is_commercial_execution=bool(spec.execute_real_transaction),\n        human_consent_verified=bool(str(spec.authorization_ref or \"\").strip()),\n        estimated_cost_usd=max(0.0, float(spec.estimated_cost_usd)),\n        budget_remaining_usd=max(0.0, float(spec.estimated_cost_usd)),\n    )\n    if not jarvis_check.get(\"allowed\"):\n        violations.append(\"GOVERNED_JARVIS_POLICY_BLOCKED\")\n\n    benefit = certify_verifiable_benefit(\n        initiative_id=spec.pilot_code,\n        baseline_value=spec.baseline_value,\n        observed_value=spec.observed_value,\n        higher_is_better=spec.higher_is_better,\n        baseline_evidence_ref=spec.baseline_evidence_ref,\n        observed_evidence_ref=spec.independent_evidence_ref,\n        pay_per_use_already_billed_usd=max(0.0, spec.estimated_cost_usd),\n    )\n    if not benefit[\"certified\"]:\n        violations.append(benefit[\"status\"])\n\n    return {\n        \"schema\": \"edarsahub.mmb14-raas-pilot.v1\",\n        \"pilot_code\": spec.pilot_code,\n        \"ready\": len(violations) == 0,\n        \"violations\": violations,\n        \"benefit_certification\": benefit,\n        \"real_transactions_executed\": False,\n        \"tariffs_approved\": False,\n        \"production_touched\": False,\n    }\n",
+      "path": "backend/modules/comercial_benchmark/raas_pilot_factory.py",
+      "type": "write_file"
+    },
+    {
+      "content": "\"\"\"MMB14 contract tests — RaaS Pilot Factory (5 Lab Pilots).\"\"\"\nfrom __future__ import annotations\n\nfrom modules.comercial_benchmark.raas_pilot_factory import (\n    PRIORITY_RAAS_PILOTS,\n    RaasPilotSpecification,\n    evaluate_raas_pilot_readiness,\n)\n\n\ndef test_mmb14_defines_all_five_priority_pilots_and_blocks_real_transactions():\n    assert len(PRIORITY_RAAS_PILOTS) == 5\n    codes = [p[\"pilot_code\"] for p in PRIORITY_RAAS_PILOTS]\n    assert codes == [\n        \"VALIDACION_DOCUMENTAL\",\n        \"CONCILIACION_FINANCIERA\",\n        \"FACTURACION_ELECTRONICA\",\n        \"AHORROS_COMPRAS\",\n        \"CONCILIACION_INVENTARIOS\",\n    ]\n\n    valid = RaasPilotSpecification(\n        pilot_code=\"AHORROS_COMPRAS\",\n        scope=\"Laboratorio de comparacion de cotizaciones autorizadas sin OC real\",\n        baseline_value=5000.0,\n        observed_value=4400.0,\n        higher_is_better=False,\n        estimated_cost_usd=20.0,\n        authorization_ref=\"LAB-AUTH-MMB14-01\",\n        execution_mode=\"LAB_SIMULATION\",\n        baseline_evidence_ref=\"EV-BASE-COMP-01\",\n        independent_evidence_ref=\"EV-OBS-COMP-01\",\n        acceptance_criteria=(\"no_commission_bias\", \"evidence_sha256_verified\"),\n        settlement_preview_rule=\"deduct_pay_per_use_no_real_charge\",\n        execute_real_transaction=False,\n    )\n    r_ok = evaluate_raas_pilot_readiness(valid)\n    assert r_ok[\"ready\"] is True\n    assert r_ok[\"real_transactions_executed\"] is False\n    assert r_ok[\"benefit_certification\"][\"net_verified_benefit_usd\"] == 580.0\n\n    real_tx = RaasPilotSpecification(\n        **{**valid.__dict__, \"execute_real_transaction\": True}\n    )\n    r_bad = evaluate_raas_pilot_readiness(real_tx)\n    assert r_bad[\"ready\"] is False\n    assert \"REAL_TRANSACTIONS_FORBIDDEN_IN_LAB_PILOT\" in r_bad[\"violations\"]\n",
+      "path": "backend/tests/test_mmb14_raas_pilot_factory_contract.py",
+      "type": "write_file"
+    }
+  ],
+  "base_sha": "46be7af853414de2ee7a58c310283b5080a0a19d",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/comercial_benchmark/raas_pilot_factory.py",
+        "backend/tests/test_mmb14_raas_pilot_factory_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_mmb14_raas_pilot_factory_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "commit_message": "feat(adaptive-bos-mmb14): apply PREP-COMMERCIAL_STR-76A6BBBA25A8 (MMB14 RaaS Pilot Factory)",
+  "human_summary_language": "es",
+  "job_id": "EDARSAHUB-ADAPTIVE-BOS-MMB14-RAAS-PILOT-FACTORY-R2-20261219",
+  "mode": "MUTATION",
+  "objective": "[V4.3 OLA 1 / MMB14 / PREP-COMMERCIAL_STR-76A6BBBA25A8] MMB14 RaaS Pilot Factory: contrato fail-closed para los 5 pilotos prioritarios de laboratorio (validacion documental, conciliacion financiera, facturacion electronica, ahorros compras, conciliacion inventarios) con prohibicion estricta de transacciones reales; solo PREPARE.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "antigravity-cli",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-antigravity-worker"
+  },
+  "rollback_plan": "git revert <commit_sha> en Edarsahub_Desarrollo y reejecutar pytest backend/tests/test_mmb14_raas_pilot_factory_contract.py",
+  "scheduling": {
+    "bounded_context": "COMMERCIAL_STRATEGY",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": [
+      "backend/modules/comercial_benchmark/raas_pilot_factory.py",
+      "backend/tests/test_mmb14_raas_pilot_factory_contract.py"
+    ]
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
