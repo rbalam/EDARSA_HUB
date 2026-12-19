@@ -1,0 +1,63 @@
+{
+  "actions": [
+    {
+      "content": "\"\"\"M8.9 — Ethical Hybrid Monetization Guardrail (Open Full + Pay per Use + Pay per Result).\n\nEnforces:\n- Zero raw client data sale.\n- Zero commission-influenced commercial recommendations.\n- Zero double billing across Pay per Use and Pay per Result.\n- Explicit non-approval of commercial tariffs (`tariffs_approved=False`).\n\"\"\"\nfrom __future__ import annotations\n\nfrom dataclasses import dataclass\nfrom typing import Any\n\n\n@dataclass(frozen=True)\nclass MonetizationModelCheck:\n    model_mode: str  # OPEN_FULL | PAY_PER_USE | PAY_PER_RESULT | HYBRID_SAAS_RAAS\n    sells_raw_client_data: bool = False\n    commissions_influence_ranking: bool = False\n    deducts_pay_per_use_from_raas: bool = True\n    scoped_idempotency_key: str | None = None\n    explicit_tariff_approval_ref: str | None = None\n\n\nALLOWED_MONETIZATION_MODES = frozenset({\n    \"OPEN_FULL\",\n    \"PAY_PER_USE\",\n    \"PAY_PER_RESULT\",\n    \"HYBRID_SAAS_RAAS\",\n})\n\n\ndef evaluate_ethical_monetization_guard(check: MonetizationModelCheck) -> dict[str, Any]:\n    \"\"\"Fail-closed ethics and anti-double-billing verification for hybrid monetization.\"\"\"\n    violations: list[str] = []\n    if check.model_mode not in ALLOWED_MONETIZATION_MODES:\n        violations.append(\"MONETIZATION_MODE_INVALID\")\n    if check.sells_raw_client_data:\n        violations.append(\"RAW_CLIENT_DATA_SALE_FORBIDDEN\")\n    if check.commissions_influence_ranking:\n        violations.append(\"COMMISSION_BIASED_RECOMMENDATION_FORBIDDEN\")\n    if check.model_mode in (\"PAY_PER_RESULT\", \"HYBRID_SAAS_RAAS\") and not check.deducts_pay_per_use_from_raas:\n        violations.append(\"DOUBLE_BILLING_PROTECTION_REQUIRED\")\n    if not str(check.scoped_idempotency_key or \"\").strip():\n        violations.append(\"IDEMPOTENCY_KEY_REQUIRED\")\n\n    return {\n        \"allowed\": len(violations) == 0,\n        \"status\": \"ETHICAL_MONETIZATION_COMPLIANT\" if not violations else \"ETHICAL_MONETIZATION_BLOCKED\",\n        \"violations\": violations,\n        \"tariffs_approved\": False,\n        \"tariff_activation_blocked_pending_human_approval\": check.explicit_tariff_approval_ref is None,\n        \"production_touched\": False,\n    }\n",
+      "path": "backend/modules/comercial_benchmark/ethical_monetization.py",
+      "type": "write_file"
+    },
+    {
+      "content": "\"\"\"M8.9 synthetic contract tests: Ethical Monetization & anti-double-billing.\"\"\"\nfrom modules.comercial_benchmark.ethical_monetization import (\n    MonetizationModelCheck,\n    evaluate_ethical_monetization_guard,\n)\n\n\ndef test_m8_9_blocks_data_sale_commission_bias_and_double_billing() -> None:\n    bad = evaluate_ethical_monetization_guard(\n        MonetizationModelCheck(\n            model_mode=\"HYBRID_SAAS_RAAS\",\n            sells_raw_client_data=True,\n            commissions_influence_ranking=True,\n            deducts_pay_per_use_from_raas=False,\n            scoped_idempotency_key=None,\n        )\n    )\n    assert bad[\"allowed\"] is False\n    assert bad[\"tariffs_approved\"] is False\n    assert set(bad[\"violations\"]) == {\n        \"RAW_CLIENT_DATA_SALE_FORBIDDEN\",\n        \"COMMISSION_BIASED_RECOMMENDATION_FORBIDDEN\",\n        \"DOUBLE_BILLING_PROTECTION_REQUIRED\",\n        \"IDEMPOTENCY_KEY_REQUIRED\",\n    }\n\n    ok = evaluate_ethical_monetization_guard(\n        MonetizationModelCheck(\n            model_mode=\"HYBRID_SAAS_RAAS\",\n            sells_raw_client_data=False,\n            commissions_influence_ranking=False,\n            deducts_pay_per_use_from_raas=True,\n            scoped_idempotency_key=\"IDEMP-SYNTH-2026-001\",\n        )\n    )\n    assert ok[\"allowed\"] is True\n    assert ok[\"tariffs_approved\"] is False\n    assert ok[\"production_touched\"] is False\n",
+      "path": "backend/tests/test_mb41_m8_9_ethical_monetization_contract.py",
+      "type": "write_file"
+    }
+  ],
+  "base_sha": "6ea0112dca755d464050fa9e8efc24fd64b85a59",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/comercial_benchmark/ethical_monetization.py",
+        "backend/tests/test_mb41_m8_9_ethical_monetization_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_mb41_m8_9_ethical_monetization_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "commit_message": "feat(mb41-m8): apply PREP-COMMERCIAL_STR-879334FCFCA0 (MB41-M8-9-ETHICAL-MONETIZATION-R1)",
+  "human_summary_language": "es",
+  "job_id": "EDARSAHUB-MB41-M8-9-ETHICAL-MONETIZATION-R1-20261219",
+  "mode": "MUTATION",
+  "objective": "MB41 M8.9: Guardias de monetizacion etica hibrida (Open Full + Pay per Use + Pay per Result) prohibiendo venta de datos crudos, sesgo por comisiones, doble cobro y aprobacion de tarifas. (Paquete canonico PREP-COMMERCIAL_STR-879334FCFCA0, handoff HO-ARCHITECTURE-COMMERCIALSTRA-C87358BAEE1E5DAF, package_sha256=879334fcfca07f8c2bdabd296a7008e867c267e59c7ad1c27bbd095d659b84c4, autorizacion explicita GO MMB01-B/C/D)",
+  "production_allowed": false,
+  "requester": {
+    "chat": "antigravity-cli",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-antigravity-worker"
+  },
+  "rollback_plan": "git revert <commit_sha> en Edarsahub_Desarrollo y reejecutar pytest backend/tests/test_mb41_m8_9_ethical_monetization_contract.py",
+  "scheduling": {
+    "bounded_context": "COMMERCIAL_STRATEGY",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": [
+      "backend/modules/comercial_benchmark/ethical_monetization.py",
+      "backend/tests/test_mb41_m8_9_ethical_monetization_contract.py"
+    ]
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
