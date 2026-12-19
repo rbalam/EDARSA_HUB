@@ -17734,6 +17734,7 @@ except Exception as e:
 @app.on_event("startup")
 async def startup_scheduler():
     """Recupera el Worker y arranca APScheduler solo si la politica lo permite."""
+    import asyncio
     await asyncio.to_thread(_initialize_rbac_runtime)
 
     try:

@@ -137,6 +137,7 @@ def test_mb_p0_01_seed_roles_uses_single_query_fast_path(monkeypatch):
 def test_mb_p0_01_server_and_auth_hotpaths_nonblocking_contract():
     server_src = (BACKEND_ROOT / "server.py").read_text(encoding="utf-8")
     assert server_src.count("app.include_router(tablajeria_router)") == 1
+    assert "import asyncio\n    await asyncio.to_thread(_initialize_rbac_runtime)" in server_src
     assert "await asyncio.to_thread(_initialize_rbac_runtime)" in server_src
     assert '"build_sha": _RUNTIME_BUILD_SHA' in server_src
     assert '"release_manifest_schema": "edarsahub.release-manifest.v1"' in server_src
