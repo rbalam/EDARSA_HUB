@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "backend/modules/comercial_benchmark/",
+          "backend/modules/agent_harness/"
+        ],
+        "search_terms": [
+          "universal_metering",
+          "hybrid_billing",
+          "settle_usage",
+          "UsageReservation",
+          "repository",
+          "persist"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-8CBF896BCEDFDDAD9A1A1363",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-ARCHITECTURE-BILLING-E30B3F69CB514A89 ARCHITECTURE->BILLING] Coordinar MMB20–27 reutilizando MMB12–19 certificados: identificar brechas de persistencia SQL canonica, medicion efectiva, liquidacion, UX, pilotos sinteticos, rentabilidad y cumplimiento. Reconciliar autorizaciones anteriores y preparar plan de dependencias sin DDL, cargos, datos reales ni cambios de codigo. No repetir auditorias ni crear motores paralelos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BILLING",
+    "conflict_domains": [
+      "BILLING"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
