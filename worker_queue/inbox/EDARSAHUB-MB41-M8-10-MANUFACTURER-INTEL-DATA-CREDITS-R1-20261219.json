@@ -1,0 +1,63 @@
+{
+  "actions": [
+    {
+      "content": "\"\"\"M8.10 — Manufacturer Macro-Intelligence & Governed Data Credits Contract.\n\nReuses `safe_aggregation.py` (`compute_safe_collective_aggregate`, `assert_no_raw_tenant_identifiers`).\nRequires separate explicit opt-in, strict k-anonymity >= 5 + dominance suppression, zero tenant PII,\nand keeps tariffs/SQL DDL unapproved (`tariffs_approved=False`, `sql_ddl_authorized=False`).\n\"\"\"\nfrom __future__ import annotations\n\nfrom typing import Any, Sequence\n\nfrom modules.comercial_benchmark.safe_aggregation import (\n    assert_no_raw_tenant_identifiers,\n    compute_safe_collective_aggregate,\n)\n\n\ndef build_manufacturer_macro_report_and_credits(\n    *,\n    category_code: str,\n    separate_manufacturer_opt_in: bool,\n    consented_participant_values: Sequence[float],\n    credit_units_per_verified_period: float = 1.0,\n) -> dict[str, Any]:\n    \"\"\"Emit anonymized macro-category benchmark for manufacturers and non-monetary Data Credits.\"\"\"\n    if separate_manufacturer_opt_in is not True:\n        return {\n            \"allowed\": False,\n            \"reason\": \"SEPARATE_MANUFACTURER_CONSENT_REQUIRED\",\n            \"macro_envelope\": None,\n            \"data_credits_accrued\": 0.0,\n            \"tariffs_approved\": False,\n            \"sql_ddl_authorized\": False,\n            \"production_touched\": False,\n        }\n    if credit_units_per_verified_period < 0:\n        raise ValueError(\"NEGATIVE_DATA_CREDITS_FORBIDDEN\")\n\n    agg = compute_safe_collective_aggregate(\n        own_value=None,\n        consented_participant_values=consented_participant_values,\n    )\n    if agg[\"suppressed\"]:\n        return {\n            \"allowed\": False,\n            \"reason\": agg[\"status\"],\n            \"macro_envelope\": None,\n            \"data_credits_accrued\": 0.0,\n            \"tariffs_approved\": False,\n            \"sql_ddl_authorized\": False,\n            \"production_touched\": False,\n        }\n\n    macro = {\n        \"category_code\": str(category_code).strip().upper(),\n        \"cobertura_unidades\": agg[\"cobertura_unidades\"],\n        \"promedio_categoria\": agg[\"envelope\"][\"promedio_grupo\"],\n        \"mediana_categoria\": agg[\"envelope\"][\"mediana_grupo\"],\n        \"percentil_25_categoria\": agg[\"envelope\"][\"percentil_25_grupo\"],\n        \"percentil_75_categoria\": agg[\"envelope\"][\"percentil_75_grupo\"],\n    }\n    assert_no_raw_tenant_identifiers(macro)\n    return {\n        \"allowed\": True,\n        \"status\": \"MANUFACTURER_MACRO_SAFE_READY\",\n        \"macro_envelope\": macro,\n        \"data_credits_accrued\": round(float(credit_units_per_verified_period), 4),\n        \"raw_tenant_data_disclosed\": False,\n        \"tariffs_approved\": False,\n        \"sql_ddl_authorized\": False,\n        \"production_touched\": False,\n    }\n",
+      "path": "backend/modules/comercial_benchmark/manufacturer_data_credits.py",
+      "type": "write_file"
+    },
+    {
+      "content": "\"\"\"M8.10 synthetic contract tests: Manufacturer Macro-Intelligence & Data Credits.\"\"\"\nfrom modules.comercial_benchmark.manufacturer_data_credits import (\n    build_manufacturer_macro_report_and_credits,\n)\n\n\ndef test_m8_10_requires_separate_consent_and_k_anonymity_and_accrues_credits() -> None:\n    denied = build_manufacturer_macro_report_and_credits(\n        category_code=\"BEBIDAS_SYNTH\",\n        separate_manufacturer_opt_in=False,\n        consented_participant_values=[100.0, 110.0, 120.0, 130.0, 140.0],\n    )\n    assert denied[\"allowed\"] is False\n    assert denied[\"reason\"] == \"SEPARATE_MANUFACTURER_CONSENT_REQUIRED\"\n\n    small = build_manufacturer_macro_report_and_credits(\n        category_code=\"BEBIDAS_SYNTH\",\n        separate_manufacturer_opt_in=True,\n        consented_participant_values=[100.0, 110.0, 120.0],\n    )\n    assert small[\"allowed\"] is False\n    assert small[\"reason\"] == \"SUPPRESSED_K_ANONYMITY\"\n\n    ok = build_manufacturer_macro_report_and_credits(\n        category_code=\"BEBIDAS_SYNTH\",\n        separate_manufacturer_opt_in=True,\n        consented_participant_values=[100.0, 110.0, 120.0, 130.0, 140.0],\n        credit_units_per_verified_period=2.5,\n    )\n    assert ok[\"allowed\"] is True\n    assert ok[\"raw_tenant_data_disclosed\"] is False\n    assert ok[\"data_credits_accrued\"] == 2.5\n    assert ok[\"tariffs_approved\"] is False\n    assert ok[\"sql_ddl_authorized\"] is False\n    assert ok[\"production_touched\"] is False\n",
+      "path": "backend/tests/test_mb41_m8_10_manufacturer_data_credits_contract.py",
+      "type": "write_file"
+    }
+  ],
+  "base_sha": "6ea0112dca755d464050fa9e8efc24fd64b85a59",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/comercial_benchmark/manufacturer_data_credits.py",
+        "backend/tests/test_mb41_m8_10_manufacturer_data_credits_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_mb41_m8_10_manufacturer_data_credits_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "commit_message": "feat(mb41-m8): apply PREP-COMMERCIAL_STR-AAE87C872C23 (MB41-M8-10-MANUFACTURER-INTEL-DATA-CREDITS-R1)",
+  "human_summary_language": "es",
+  "job_id": "EDARSAHUB-MB41-M8-10-MANUFACTURER-INTEL-DATA-CREDITS-R1-20261219",
+  "mode": "MUTATION",
+  "objective": "MB41 M8.10: Inteligencia macro anonimizada para fabricantes y contabilidad gobernada de Data Credits reutilizando M8.2B con opt-in separado, k>=5, sin PII ni DDL/tarifas aprobadas. (Paquete canonico PREP-COMMERCIAL_STR-AAE87C872C23, handoff HO-ARCHITECTURE-COMMERCIALSTRA-C87358BAEE1E5DAF, package_sha256=aae87c872c23e6d737781d65103756df5509d81130dff74e53c97ad05dc8904e, autorizacion explicita GO MMB01-B/C/D)",
+  "production_allowed": false,
+  "requester": {
+    "chat": "antigravity-cli",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-antigravity-worker"
+  },
+  "rollback_plan": "git revert <commit_sha> en Edarsahub_Desarrollo y reejecutar pytest backend/tests/test_mb41_m8_10_manufacturer_data_credits_contract.py",
+  "scheduling": {
+    "bounded_context": "COMMERCIAL_STRATEGY",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": [
+      "backend/modules/comercial_benchmark/manufacturer_data_credits.py",
+      "backend/tests/test_mb41_m8_10_manufacturer_data_credits_contract.py"
+    ]
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
