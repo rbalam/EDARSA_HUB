@@ -302,6 +302,27 @@ def test_mb1_mb3_mb4_domain6_handoff_verifier_positive_and_fail_closed(tmp_path:
     assert bad_bc is not None and bad_bc["satisfied"] is False
     assert "authorized_domain_broadcast_coverage_and_acknowledgements" in bad_bc["unmet_criteria"]
 
+    # Positive 2: draft settled and certified terminally (removed from unclassified drafts) -> accepted
+    hpath.write_text(json.dumps({"handoff_id": "HO-WORKERCONTROLP-UX-1111222233334444", "lifecycle_state": "ACKNOWLEDGED_NON_BLOCKING"}), encoding="utf-8")
+    lpath = qroot / "maintenance" / "historical_reconciliation_ledger.json"
+    ldoc = json.loads(lpath.read_text(encoding="utf-8"))
+    ldoc["historical_drafts_classified"].pop("UX-RBAC-P0-001-PREVIEW-CERT-READONLY-R1", None)
+    lpath.write_text(json.dumps(ldoc), encoding="utf-8")
+    (qroot / "results" / "UX-RBAC-P0-001-PREVIEW-CERT-READONLY-R1.json").write_text(json.dumps({
+        "job_id": "UX-RBAC-P0-001-PREVIEW-CERT-READONLY-R1",
+        "status": "READ_ONLY_COMPLETE",
+        "certification": "CERTIFIED_READ_ONLY",
+        "production_touched": False,
+    }), encoding="utf-8")
+    (qroot / "published" / "UX-RBAC-P0-001-PREVIEW-CERT-READONLY-R1.json").write_text(
+        "published=2026-12-19T03:53:54Z\ncommit=e3fb531e512ab67573242826bf6d704f735e6a76\ncertification=CERTIFIED_READ_ONLY\n",
+        encoding="utf-8",
+    )
+    ok_settled = wch.verify_domain_acceptance_criteria_from_evidence(
+        handoff, cert_ev, repo_root=repo, state_root=qroot
+    )
+    assert ok_settled is not None and ok_settled["satisfied"] is True
+
 
 def test_mb4_broadcast_deduplication_and_non_blocking_ack(tmp_path: Path, monkeypatch):
     qroot = tmp_path / "queue"

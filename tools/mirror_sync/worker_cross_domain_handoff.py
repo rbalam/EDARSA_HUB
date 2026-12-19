@@ -4110,16 +4110,30 @@ def verify_domain_acceptance_criteria_from_evidence(
         missing = []
         for djid in required_drafts:
             entry = classified.get(djid)
-            if not isinstance(entry, Mapping) or entry.get("preserved_untouched") is not True:
-                missing.append(djid)
-                continue
-            cls_name = _clean(entry.get("classification")).upper()
-            if cls_name not in {
-                "SUPERSEDED_BY_CERTIFIED_SUCCESSOR",
-                "SUPERSEDED_BY_INTEGRATED_COMMIT",
-                "HISTORICAL_ABANDONED_DRAFT_PRESERVED",
-            }:
+            if isinstance(entry, Mapping) and entry.get("preserved_untouched") is True:
+                cls_name = _clean(entry.get("classification")).upper()
+                if cls_name in {
+                    "SUPERSEDED_BY_CERTIFIED_SUCCESSOR",
+                    "SUPERSEDED_BY_INTEGRATED_COMMIT",
+                    "HISTORICAL_ABANDONED_DRAFT_PRESERVED",
+                }:
+                    continue
                 missing.append(f"{djid}:invalid_cls:{cls_name}")
+                continue
+            # Also accept drafts that achieved certified terminal settlement (results + published)
+            settled_res = _read_json_safe(state_root / "results" / f"{djid}.json")
+            pub_p = state_root / "published" / f"{djid}.json"
+            if (
+                isinstance(settled_res, dict)
+                and settled_res.get("production_touched") is False
+                and _clean(settled_res.get("status")).upper() in {"READ_ONLY_COMPLETE", "INTEGRATED"}
+                and _clean(settled_res.get("certification")).upper() in {"CERTIFIED", "CERTIFIED_READ_ONLY"}
+                and pub_p.is_file()
+                and not pub_p.is_symlink()
+                and "certification=CERTIFIED" in pub_p.read_text(encoding="utf-8", errors="replace")
+            ):
+                continue
+            missing.append(djid)
         if missing:
             return False, f"drafts_not_reconciled:{','.join(missing)}"
         diag_res = _read_json_safe(state_root / "results" / "SEM-REQUEST-46B4F5DADC6B67FCFE5E7ECA.json")
