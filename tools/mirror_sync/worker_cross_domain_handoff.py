@@ -6609,6 +6609,51 @@ def supersede_cross_domain_handoff(
             fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
 
 
+def _jarvis_plan(record: Mapping[str, Any]) -> dict[str, Any]:
+    """Degrade only new planning if JARVIS is unavailable; keep approved work running."""
+    try:
+        if __package__:
+            from .worker_v43_coordination import plan_jarvis_handoff
+        else:
+            from worker_v43_coordination import plan_jarvis_handoff
+        return plan_jarvis_handoff(record)
+    except Exception as exc:
+        return {"action": "PLANNER_UNAVAILABLE", "error": type(exc).__name__,
+                "grants_target_permissions": False}
+
+
+def _bind_jarvis_readonly(record, plan, *, state_root, repo_root, identity_resolver,
+                          submit_fn, now_utc, now_epoch):
+    """Recheck a scoped proposal on the same handoff. Reuse the retirement lock and updater."""
+    import fcntl
+
+    hid = _clean(record.get("handoff_id"))
+    if not _JOB_ID_RE.fullmatch(hid):
+        raise HandoffError("HANDOFF_ID_INVALID")
+    cap = plan["candidate"]
+    constraints = dict(record["requested_constraints"])
+    check = resolve_compatible_capabilities(
+        target_domain=record["target_domain"], handoff_mode="READ_ONLY",
+        requested_capability=cap, requested_constraints=constraints,
+    )
+    if (check.get("compatible") is not True or check.get("executable") is not True
+            or check.get("selected_mode") != "READ_ONLY" or check.get("selected_capability") != cap):
+        raise HandoffError("HANDOFF_CAPABILITY_INCOMPATIBLE")
+    actor = _resolve_canonical_dispatch_identity(record, identity_resolver=identity_resolver)
+    if _clean(actor.get("email")).lower() != _clean(record.get("requester_email")).lower():
+        raise HandoffSecurityError("HANDOFF_REQUESTER_IDENTITY_REQUIRED")
+    with open(handoffs_dir(state_root) / f"{hid}.supersede.lock", "a+", encoding="utf-8") as fh:
+        fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+        if load_handoff(hid, state_root=state_root) != record:
+            return None
+        return update_pending_handoff(
+            hid, requested_capability=cap, requested_constraints=constraints,
+            current_user=actor, state_root=state_root, repo_root=repo_root,
+            submit_fn=submit_fn, identity_resolver=identity_resolver,
+            now_utc=now_utc, now_epoch=now_epoch,
+        )
+
+
 def reconcile_cross_domain_handoffs(
     *,
     state_root: Path | None = None,
@@ -6808,6 +6853,28 @@ def reconcile_cross_domain_handoffs(
                 returned_ids.append(hid)
                 continue
 
+            # Use the live registry for new bindings, never the cached recommendation.
+            if (not res_jid and cls.get("classification") == "TARGET_BOUNDED_CONTEXT_REQUIRED"
+                    and cls.get("next_allowed_action") == "ASSIGN_COMPATIBLE_CAPABILITY"):
+                plan = _jarvis_plan({**record, "compatible_capabilities": cls.get("compatible_capabilities") or []})
+                if plan["action"] == "PLANNER_UNAVAILABLE":
+                    errors.append({"handoff_id": hid, "error": plan["action"]})
+                if plan["action"] == "VALIDATE_READONLY_BINDING":
+                    if dispatches_left > 0:
+                        outcome = _bind_jarvis_readonly(
+                            record, plan, state_root=qroot, repo_root=repo_root,
+                            identity_resolver=identity_resolver, submit_fn=submit_fn,
+                            now_utc=now_dt, now_epoch=now_epoch,
+                        )
+                        if outcome:
+                            reclassified_ids.append(hid)
+                            if outcome.get("dispatched") is True:
+                                dispatched_ids.append(hid)
+                                dispatches_left -= 1
+                            if outcome.get("lifecycle_state") == "RETURNED_TO_SOURCE":
+                                returned_ids.append(hid)
+                    continue
+
             has_governed_assignment = (
                 (
                     record.get("has_executor") is True
@@ -6991,11 +7058,29 @@ def reconcile_cross_domain_handoffs(
     refreshed = list_handoffs(state_root=qroot)
     active_count = sum(1 for h in refreshed if _clean(h.get("lifecycle_state")).upper() in ACTIVE_HANDOFF_STATES)
     returned_count = sum(1 for h in refreshed if _clean(h.get("lifecycle_state")).upper() == "RETURNED_TO_SOURCE")
+    # A terminal audit can still fail domain acceptance. Count verified returns only.
+    plan_counts: dict[str, int] = {}
+    for item in refreshed:
+        if item.get("lifecycle_state") in NON_TERMINAL_CYCLE_STATES:
+            action = _jarvis_plan(item)["action"]
+            plan_counts[action] = plan_counts.get(action, 0) + 1
+    attempted = set(returned_ids)
+    returned_ids = sorted({
+        h["handoff_id"] for h in refreshed
+        if h.get("handoff_id") in attempted and h.get("lifecycle_state") == "RETURNED_TO_SOURCE"
+        and h.get("dependency_satisfied") is True and h.get("resolution_job_id")
+        and h.get("certification") in TERMINAL_CERTIFICATIONS
+        and isinstance(h.get("evidence_link"), Mapping)
+        and h["evidence_link"].get("acceptance_criteria_verified") is True
+        and (h.get("evidence_link") or {}).get("resolution_job_id") == h.get("resolution_job_id")
+        and h.get("production_touched") is False
+    })
     human_req = sum(1 for h in refreshed if h.get("requires_human_intervention") is True)
     return {
         "schema": SCHEMA_HANDOFF_RECONCILE,
         "reconciled_at_utc": utc_now(),
         "total_handoffs": len(refreshed),
+        "jarvis_pending_by_action": plan_counts,
         "active_handoffs": active_count,
         "returned_to_source_total": returned_count,
         "human_intervention_required_count": human_req,
@@ -7016,6 +7101,7 @@ def _compact_handoff_view(h: Mapping[str, Any]) -> dict[str, Any]:
     default_has_exec = bool(res_jid) or st == "RETURNED_TO_SOURCE"
     return {
         "handoff_id": h.get("handoff_id"),
+        "jarvis_plan": _jarvis_plan(h),
         "source_domain": h.get("source_domain"),
         "target_domain": h.get("target_domain"),
         "owner_domain": h.get("owner_domain") or h.get("target_domain"),

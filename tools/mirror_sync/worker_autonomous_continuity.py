@@ -172,8 +172,8 @@ def load_continuity_state(state_root: Path | None = None) -> dict[str, Any]:
         },
         "last_cycle": None,
         "continuity_windows": {
-            "24h": {"window_hours": 24, "cycles": 0, "healthy_cycles": 0, "sla_pct": 100.0, "span_hours": 0.0},
-            "72h": {"window_hours": 72, "cycles": 0, "healthy_cycles": 0, "sla_pct": 100.0, "span_hours": 0.0},
+            f"{hours}h": _compute_window_telemetry([], window_hours=hours, now_dt=datetime.now(timezone.utc))
+            for hours in (24, 72)
         },
         "cycle_history": [],
         "production_touched": False,
@@ -190,7 +190,7 @@ def _compute_window_telemetry(
     in_window: list[tuple[datetime, dict[str, Any]]] = []
     for entry in history:
         dt = _parse_utc(entry.get("at_utc"))
-        if dt is not None and dt >= cutoff:
+        if dt is not None and cutoff <= dt <= now_dt:
             in_window.append((dt, entry))
     total = len(in_window)
     healthy = sum(1 for _, e in in_window if e.get("healthy") is True)
@@ -198,13 +198,16 @@ def _compute_window_telemetry(
     if total >= 2:
         times = [t for t, _ in in_window]
         span_hours = round(max(0.0, (max(times) - min(times)).total_seconds() / 3600.0), 3)
-    sla_pct = round((healthy / total) * 100.0, 2) if total > 0 else 100.0
+    sla_pct = round((healthy / total) * 100.0, 2) if total > 0 else 0.0
     return {
         "window_hours": window_hours,
         "cycles": total,
         "healthy_cycles": healthy,
         "sla_pct": sla_pct,
         "span_hours": span_hours,
+        "handoffs_returned_certified": sum(int(e.get("verified_returns") or 0) for _, e in in_window),
+        "cycles_with_work": sum(1 for _, e in in_window if e.get("verified_returns") or e.get("successors_activated")),
+        "observation_status": "OBSERVED" if total else "NO_SAMPLES",
         "human_go_messages_required": 0,
         "independent_of_chat_agents": True,
     }
@@ -350,14 +353,15 @@ def run_authorized_successor_activation_stage(
     gate_package_skipped: list[dict[str, Any]] = []
 
     try:
-        active_auths = list(lifecycle_mod.list_active_gate_authorizations(state_root=state_root) or [])
+        active_auths = list(lifecycle_mod.list_active_gate_authorizations(state_root=state_root, now_utc=now_dt) or [])
     except Exception:
         active_auths = []
+        gate_package_skipped.append({"reason": "FAIL_CLOSED:AUTHORIZATION_LIST_UNAVAILABLE"})
 
     for auth_doc in active_auths:
         if not isinstance(auth_doc, Mapping):
             continue
-        if auth_doc.get("production_allowed") is True:
+        if auth_doc.get("production_allowed") is not False:
             gate_package_skipped.append({
                 "authorization_id": _clean(auth_doc.get("authorization_id")),
                 "reason": "PRODUCTION_FORBIDDEN",
@@ -374,35 +378,37 @@ def run_authorized_successor_activation_stage(
         if budget <= 0:
             gate_package_skipped.append({"authorization_id": auth_id, "reason": "CYCLE_BUDGET_REACHED"})
             continue
+        scope = auth_doc.get("scope")
+        domains = scope.get("domains") if isinstance(scope, Mapping) else None
+        if (not isinstance(domains, list) or len(domains) != 1 or not _clean(domains[0])
+                or not isinstance(domains[0], str) or domains[0].strip() == "*"):
+            gate_package_skipped.append({"authorization_id": auth_id, "reason": "FAIL_CLOSED:INVALID_PACKAGE_DOMAIN"})
+            continue
         try:
             adv = lifecycle_mod.advance_signed_gate_package(
-                auth_id,
-                state_root=state_root,
-                repo_root=repo_root,
-                publish_ready=publish_ready,
-                submit_fn=submit_fn,
-                now_utc=now_dt,
+                auth_id, domain=domains[0], state_root=state_root, repo_root=repo_root,
+                publish_enabled=publish_ready is True, publisher_fn=submit_fn,
+                identity_resolver=identity_resolver, now_utc=now_dt,
             )
-            pub_list = list(adv.get("published_jobs") or []) if isinstance(adv, Mapping) else []
-            ready_list = list(adv.get("ready_hops") or []) if isinstance(adv, Mapping) else []
-            if pub_list:
+            # One transition per package. WAIT/EXISTS/READY are not publications.
+            job_id = _clean(adv.get("job_id"))
+            if (publish_ready is True and adv.get("published") is True and job_id
+                    and adv.get("action") == "PUBLISHED" and adv.get("duplicate_prevented") is False
+                    and adv.get("production_touched") is False and adv.get("authorization_id") == auth_id):
                 gate_package_activated.append({
-                    "authorization_id": auth_id,
-                    "gate_id": auth_doc.get("gate_id"),
-                    "published_jobs": pub_list,
-                    "status": adv.get("status"),
+                    "authorization_id": auth_id, "gate_id": auth_doc.get("gate_id"),
+                    "published_jobs": [job_id], "status": adv.get("status"),
                 })
-                budget -= len(pub_list)
+                budget -= 1
             else:
                 gate_package_skipped.append({
-                    "authorization_id": auth_id,
-                    "status": adv.get("status") if isinstance(adv, Mapping) else "UNKNOWN",
-                    "ready_hops_count": len(ready_list),
+                    "authorization_id": auth_id, "status": adv.get("status") or adv.get("action"),
+                    "reason": _clean(adv.get("reason")).split(":")[0][:100],
+                    "ready_hops_count": int(adv.get("action") == "READY"),
                 })
         except Exception as exc:
             gate_package_skipped.append({
-                "authorization_id": auth_id,
-                "reason": f"FAIL_CLOSED:{type(exc).__name__}:{_clean(exc)[:120]}",
+                "authorization_id": auth_id, "reason": f"FAIL_CLOSED:{type(exc).__name__}",
             })
 
     handoff_checked = 0
@@ -413,6 +419,7 @@ def run_authorized_successor_activation_stage(
         all_handoffs = handoff_mod.list_handoffs(state_root=state_root)
     except Exception:
         all_handoffs = []
+        handoff_waiting.append({"status": "FAIL_CLOSED", "reason": "HANDOFF_LIST_UNAVAILABLE"})
 
     for h in all_handoffs:
         if not isinstance(h, Mapping):
@@ -428,6 +435,9 @@ def run_authorized_successor_activation_stage(
         if h.get("source_resumed") is True or _clean(h.get("resumed_job_id")):
             continue
         handoff_checked += 1
+        if publish_ready is not True:
+            handoff_waiting.append({"handoff_id": hid, "status": "PUBLICATION_DISABLED"})
+            continue
         if spec.get("production_allowed") is True:
             handoff_waiting.append({
                 "handoff_id": hid,
@@ -641,6 +651,7 @@ def run_autonomous_continuity_cycle(
     recoverable_events: Iterable[Mapping[str, Any]] = (),
     record_lessons: bool = False,
     reconcile_handoffs: bool = False,
+    reconciled_handoffs: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Execute one atomic, lock-guarded autonomous continuity cycle.
 
@@ -671,8 +682,8 @@ def run_autonomous_continuity_cycle(
                 submit_fn=submit_fn,
             )
 
-            handoff_reconcile: dict[str, Any] | None = None
-            if reconcile_handoffs:
+            handoff_reconcile = reconciled_handoffs
+            if reconcile_handoffs and handoff_reconcile is None and publish_ready_successors is True:
                 try:
                     handoff_reconcile = handoff_mod.reconcile_cross_domain_handoffs(
                         state_root=qroot,
@@ -683,8 +694,8 @@ def run_autonomous_continuity_cycle(
                     )
                 except Exception as exc:
                     handoff_reconcile = {
-                        "error": f"{type(exc).__name__}:{exc}",
-                        "returned_ids": [],
+                        "error": type(exc).__name__,
+                        "returned_this_cycle": [],
                         "production_touched": False,
                     }
 
@@ -705,12 +716,19 @@ def run_autonomous_continuity_cycle(
                 record_lessons=record_lessons,
             )
 
-            returned_count = len((handoff_reconcile or {}).get("returned_ids") or [])
+            report = handoff_reconcile or {}
+            returned_count = len(set(report.get("returned_this_cycle") or []))
             healthy = (
                 recovery_stage.get("production_touched") is False
                 and successor_stage.get("production_touched") is False
                 and self_correction_stage.get("production_touched") is False
                 and not (recovery_stage.get("pending_publication_errors") or [])
+                and not (report.get("jarvis_pending_by_action") or {}).get("PLANNER_UNAVAILABLE")
+                and not report.get("error") and not report.get("isolated_errors")
+                and not any(_clean(x.get("reason")).startswith("FAIL_CLOSED")
+                            for x in successor_stage.get("gate_package_skipped", ()))
+                and not any(x.get("status") == "FAIL_CLOSED"
+                            for x in successor_stage.get("handoff_successors_waiting", ()))
             )
 
             if not state.get("started_at_utc"):
@@ -755,6 +773,7 @@ def run_autonomous_continuity_cycle(
                 "at_utc": ts,
                 "trigger_source": state["last_trigger_source"],
                 "healthy": healthy,
+                "verified_returns": returned_count,
                 "reclaimed_reservations": int(recovery_stage.get("expired_reservations_reclaimed_count") or 0),
                 "pending_publications": int(recovery_stage.get("pending_publications_count") or 0),
                 "successors_activated": int(successor_stage.get("total_successors_activated") or 0),
@@ -778,6 +797,7 @@ def run_autonomous_continuity_cycle(
                 "human_go_messages_required": 0,
                 "recovery": recovery_stage,
                 "handoff_reconcile_returned_count": returned_count,
+                "jarvis_pending_by_action": dict(report.get("jarvis_pending_by_action") or {}),
                 "successors": successor_stage,
                 "self_correction": self_correction_stage,
                 "continuity_windows": state["continuity_windows"],
@@ -787,6 +807,8 @@ def run_autonomous_continuity_cycle(
                 "at_utc": ts,
                 "trigger_source": state["last_trigger_source"],
                 "healthy": healthy,
+                "verified_returns": returned_count,
+                "jarvis_pending_by_action": dict(report.get("jarvis_pending_by_action") or {}),
                 "reclaimed_reservations": recovery_stage["expired_reservations_reclaimed_count"],
                 "pending_publications_count": recovery_stage["pending_publications_count"],
                 "prepared_drift_ready_count": recovery_stage["prepared_packages_drift_ready_count"],

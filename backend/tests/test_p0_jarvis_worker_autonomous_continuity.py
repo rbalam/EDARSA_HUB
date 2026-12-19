@@ -559,3 +559,171 @@ def test_independent_continuity_endurance_24h_and_72h(tmp_path, hours):
     assert cert["production_successor_blocked_fail_closed"] is True
     assert cert["recoverable_errors_self_healed"] == cert["disruptions_injected_count"]
     assert cert["production_touched"] is False
+
+
+def _jarvis_v1_request(source="JARVIS"):
+    return {
+        "objective": "Comprobar el contrato de continuidad con lectura de alcance definido.",
+        "bounded_context": source, "mode": "READ_ONLY",
+        "capability": "CROSS_DOMAIN_HANDOFF_REGISTER", "request_key": "jarvis-v1-demo-" + source,
+        "constraints": {
+            "target_domain": "WORKER_CONTROL_PLANE", "auto_dispatch": True,
+            "requested_constraints": {
+                "paths": ["tools/mirror_sync/worker_autonomous_continuity.py"],
+                "search_terms": ["run_autonomous_continuity_cycle"],
+            },
+        },
+    }
+
+
+@pytest.mark.parametrize("source", ["JARVIS", "COMERCIAL_ANALYTICS", "INVENTARIOS_FISICOS"])
+def test_jarvis_v1_native_binding_and_reentry(tmp_path, source):
+    repo, root, _ = _init_mini_repo(tmp_path)
+    published = []
+
+    def publish(job, **kwargs):
+        assert job["mode"] == "READ_ONLY" and job["actions"] == []
+        assert job["production_allowed"] is False
+        assert job["checks"][0]["type"] == "repository_contract_audit"
+        published.append(job["job_id"])
+        return {"status": "SUBMITTED", "job_id": job["job_id"]}
+
+    kwargs = dict(state_root=root, repo_root=repo, submit_fn=publish,
+                  identity_resolver=_canonical_superadmin_resolver)
+    item = wch.register_cross_domain_handoff(
+        _jarvis_v1_request(source), current_user=_canonical_superadmin_resolver("tester@example.org"), **kwargs,
+    )
+    hid = item["handoff_id"]
+    assert not published
+    assert not wch.reconcile_cross_domain_handoffs(**kwargs, max_dispatches=0)["dispatched_this_cycle"]
+    first = wch.reconcile_cross_domain_handoffs(**kwargs)
+    assert not first["isolated_errors"]
+    assert first["dispatched_this_cycle"] == [hid]
+    assert not wch.reconcile_cross_domain_handoffs(**kwargs)["dispatched_this_cycle"]
+    record = wch.load_handoff(hid, state_root=root)
+    assert published == [record["resolution_job_id"]]
+    assert record["requested_capability"] == "REPOSITORY_CONTRACT_AUDIT_BOUNDED"
+    assert record["dependency_satisfied"] is False
+    assert wch._compact_handoff_view(record)["jarvis_plan"]["action"] == "FOLLOW_EXISTING_RESULT"
+
+
+def test_jarvis_v1_does_not_infer_permission_from_text_or_audit(tmp_path, monkeypatch):
+    from tools.mirror_sync import worker_v43_coordination as coordination
+
+    repo, root, _ = _init_mini_repo(tmp_path)
+    record = {
+        "target_domain": "JARVIS", "owner_domain": "JARVIS",
+        "source_objective": "Auditoría SQL y coordinación transversal",
+        "handoff_mode": "READ_ONLY", "lifecycle_state": "QUEUED_IN_TARGET_DOMAIN",
+        "production_touched": False, "production_allowed": False, "grants_target_permissions": False,
+        "auto_dispatch": True, "acceptance_criteria": wch._normalize_acceptance_criteria(None),
+        "compatible_capabilities": wch.resolve_compatible_capabilities(
+            target_domain="JARVIS")["compatible_capabilities"],
+        "requested_constraints": _jarvis_v1_request()["constraints"]["requested_constraints"],
+    }
+    assert wch._jarvis_plan(record)["action"] == "VALIDATE_READONLY_BINDING"
+    for override in (
+        {"auto_dispatch": False}, {"production_allowed": True}, {"handoff_mode": "MUTATION"},
+        {"grants_target_permissions": True}, {"requested_constraints": {}},
+        {"lifecycle_state": "SUPERSEDED"}, {"lifecycle_state": "BLOCKED_CYCLE"},
+        {"requires_human_intervention": True}, {"resolution_job_id": "ALREADY-ACTIVE"},
+        {"requested_constraints": {"profile_code": "ANY"}}, {"successor_spec": {"mode": "MUTATION"}},
+        {"semantic_validation": {"satisfied": False}}, {"acceptance_criteria": ["three_menu_parity_verified"]},
+    ):
+        assert wch._jarvis_plan({**record, **override})["action"] != "VALIDATE_READONLY_BINDING"
+    def unavailable(*args):
+        raise RuntimeError("unavailable")
+    monkeypatch.setattr(coordination, "plan_jarvis_handoff", unavailable)
+    assert wch._jarvis_plan(record)["action"] == "PLANNER_UNAVAILABLE"
+    assert wac.run_autonomous_continuity_cycle(
+        state_root=root, repo_root=repo, publish_ready_successors=False,
+    )["production_touched"] is False
+
+
+def test_jarvis_v1_denies_revoked_dispatch_identity(tmp_path):
+    repo, root, _ = _init_mini_repo(tmp_path)
+    def never(*args, **kwargs):
+        pytest.fail("no publication with invalid authority")
+    item = wch.register_cross_domain_handoff(
+        _jarvis_v1_request(), current_user=_canonical_superadmin_resolver("tester@example.org"),
+        state_root=root, repo_root=repo, submit_fn=never,
+    )
+    out = wch.reconcile_cross_domain_handoffs(
+        state_root=root, repo_root=repo, submit_fn=never,
+        identity_resolver=lambda email: {"active": False, "email": email},
+    )
+    assert out["isolated_errors"] and not out["dispatched_this_cycle"]
+    assert not wch.load_handoff(item["handoff_id"], state_root=root).get("resolution_job_id")
+
+
+def test_jarvis_v1_signed_package_signature_and_exact_count(tmp_path, monkeypatch):
+    from unittest.mock import create_autospec
+
+    repo, root, _ = _init_mini_repo(tmp_path)
+    auth = {"authorization_id": "GO-SIGNED-DEMO", "production_allowed": False,
+            "package_execution_enabled": True, "gate_package": {"chain_id": "DEMO"},
+            "scope": {"domains": ["JARVIS"]}}
+    monkeypatch.setattr(wlr, "list_active_gate_authorizations", lambda **kwargs: [auth])
+    advance = create_autospec(wlr.advance_signed_gate_package)
+    monkeypatch.setattr(wlr, "advance_signed_gate_package", advance)
+    kwargs = dict(state_root=root, repo_root=repo, submit_fn=pytest.fail)
+    advance.return_value = {"action": "READY", "published": False}
+    probe = wac.run_authorized_successor_activation_stage(**kwargs, publish_ready=False)
+    assert not probe["total_successors_activated"]
+    assert advance.call_args.kwargs["domain"] == "JARVIS"
+    assert advance.call_args.kwargs["publish_enabled"] is False
+    assert advance.call_args.kwargs["publisher_fn"] is pytest.fail
+    advance.return_value = {"action": "PUBLISHED", "status": "SUBMITTED", "job_id": "ONLY-ONE",
+                            "authorization_id": auth["authorization_id"], "published": True,
+                            "duplicate_prevented": False, "production_touched": False}
+    real = wac.run_authorized_successor_activation_stage(**kwargs)
+    assert real["gate_package_successors_activated"][0]["published_jobs"] == ["ONLY-ONE"]
+    advance.return_value = {"action": "WAIT", "status": "EXISTS", "published": False}
+    assert not wac.run_authorized_successor_activation_stage(**kwargs)["total_successors_activated"]
+    auth["scope"]["domains"].append("ANOTHER")
+    assert not wac.run_authorized_successor_activation_stage(**kwargs)["total_successors_activated"]
+    assert advance.call_count == 3
+
+
+def test_jarvis_v1_reuses_control_plane_report_without_resubmission(tmp_path, monkeypatch):
+    repo, root, _ = _init_mini_repo(tmp_path)
+    def never(*args, **kwargs):
+        pytest.fail("second reconciliation is forbidden")
+    monkeypatch.setattr(wch, "reconcile_cross_domain_handoffs", never)
+    result = wac.run_autonomous_continuity_cycle(
+        state_root=root, repo_root=repo, reconcile_handoffs=True,
+        reconciled_handoffs={"returned_this_cycle": ["HO-A", "HO-A"], "isolated_errors": [{"error": "failed"}]},
+    )
+    assert result["handoff_reconcile_returned_count"] == 1
+    assert result["healthy"] is False
+    assert wac.load_continuity_state(root)["totals"]["handoffs_returned_certified"] == 1
+    assert result["continuity_windows"]["24h"]["cycles_with_work"] == 1
+
+
+def test_jarvis_v1_empty_window_does_not_prove_work():
+    window = wac._compute_window_telemetry([], window_hours=72, now_dt=datetime.now(timezone.utc))
+    assert window["observation_status"] == "NO_SAMPLES" and window["sla_pct"] == 0.0
+    assert window["cycles_with_work"] == 0
+    assert window["handoffs_returned_certified"] == 0
+
+
+def test_jarvis_v1_generic_pass_cannot_count_as_domain_return(tmp_path, monkeypatch):
+    repo, root, _ = _init_mini_repo(tmp_path)
+    record = {
+        "schema": wch.SCHEMA_HANDOFF, "handoff_id": "HO-SEMANTIC-GAP",
+        "resolution_job_id": "DEMO-RESULT", "source_domain": "COMERCIAL_ANALYTICS",
+        "target_domain": "JARVIS", "owner_domain": "JARVIS", "handoff_mode": "READ_ONLY",
+        "acceptance_criteria": ["three_menu_parity_verified", "production_touched_false"],
+        "lifecycle_state": "IN_PROGRESS", "grants_target_permissions": False,
+        "production_allowed": False, "production_touched": False, "history": [],
+    }
+    wch.save_handoff(record, state_root=root)
+    evidence = {"job_id": "DEMO-RESULT", "certification": "CERTIFIED_READ_ONLY",
+                "status": "READ_ONLY_COMPLETE", "tests": "PASS", "quality_gate": "PASS",
+                "production_touched": False}
+    monkeypatch.setattr(wch, "_verify_terminal_result_certification", lambda *a, **kw: evidence)
+    monkeypatch.setattr(wch, "verify_domain_acceptance_criteria_from_evidence", lambda *a, **kw: None)
+    out = wch.reconcile_cross_domain_handoffs(state_root=root, repo_root=repo, submit_fn=pytest.fail)
+    assert out["isolated_errors"] == [] and out["returned_this_cycle"] == []
+    assert out["jarvis_pending_by_action"] == {"REQUIRE_DOMAIN_EVIDENCE": 1}
+    assert wch.load_handoff("HO-SEMANTIC-GAP", state_root=root)["dependency_satisfied"] is False

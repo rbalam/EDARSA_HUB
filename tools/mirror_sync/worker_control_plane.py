@@ -3435,6 +3435,7 @@ def _run_global_lifecycle_cycle(
             publish_ready_successors=True,
             auto_resume_concurrency=False,
             reconcile_handoffs=False,
+            reconciled_handoffs=cross_domain_handoffs,
         )
     except Exception as exc:
         autonomous_continuity = {

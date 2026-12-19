@@ -555,3 +555,81 @@ def build_canonical_domain_communication_plan(
         "unreachable_or_unregistered_domains": unreachable,
         "production_touched": False,
     }
+
+
+def plan_jarvis_handoff(record: Mapping[str, Any]) -> dict[str, Any]:
+    """JARVIS continuity V1. Pure planning over a single canonical handoff.
+
+    This is advisory. Ownership, RBAC, idempotency, publication and certification
+    stay with the existing handoff engine. Never turn text into executable scope.
+    """
+    target = _clean(record.get("target_domain")).upper()
+    state = _clean(record.get("lifecycle_state")).upper()
+    requested = _clean(record.get("requested_capability")).upper()
+    assigned = _clean(record.get("assigned_capability")).upper()
+    semantic = record.get("semantic_validation") or {}
+    criteria = record.get("acceptance_criteria") or []
+    unmet = semantic.get("unmet_criteria") or criteria
+    pending = [x for x in unmet if x not in handoff_mod._GENERIC_ACCEPTANCE_CRITERIA]
+
+    def decision(step: str, candidate: str | None = None) -> dict[str, Any]:
+        return {
+            "schema": COORDINATION_SCHEMA, "owner_domain": target,
+            "action": step, "candidate": candidate, "grants_target_permissions": False,
+            "source_job_id": record.get("source_job_id"), "pending_criteria": pending,
+        }
+
+    if record.get("dependency_satisfied") is True or state in handoff_mod._CLOSED_NON_BLOCKING_STATES:
+        pending = []
+        return decision("PRESERVE_EXISTING_STATE")
+    if (record.get("production_allowed") is not False or record.get("production_touched") is not False
+            or record.get("grants_target_permissions") is not False
+            or state in {"BLOCKED_POLICY", "WAITING_AUTHORIZATION"}
+            or record.get("handoff_mode") != "READ_ONLY"):
+        return decision("REQUIRE_POLICY_REVIEW")
+    if semantic.get("satisfied") is False:
+        return decision("REQUIRE_DOMAIN_EVIDENCE")
+    if record.get("resolution_job_id"):
+        return decision("FOLLOW_EXISTING_RESULT")
+    if requested:
+        return decision("FOLLOW_DECLARED_CONTRACT" if record.get("auto_dispatch") is True else "PRESERVE_DISABLED_DISPATCH", requested)
+    if not criteria or pending or set(criteria) != handoff_mod._GENERIC_ACCEPTANCE_CRITERIA:
+        return decision("REQUIRE_DOMAIN_CONTRACT")
+    if (record.get("auto_dispatch") is not True or record.get("requires_human_intervention")
+            or state not in {"REGISTERED", "CLASSIFIED", "QUEUED_IN_TARGET_DOMAIN"}
+            or record.get("exception_code") not in (None, "TECHNICAL_RESOLUTION_PLAN_REQUIRED")
+            or record.get("handoff_kind") or record.get("superseded_by_handoff_id")
+            or record.get("source_resumed") or record.get("resumed_job_id")
+            or record.get("prior_insufficient_resolutions") or record.get("dispatch_attempts")
+            or record.get("successor_spec") or record.get("authorization_ref")
+            or record.get("incident_id") or record.get("evidence_link")
+            or not target or _clean(record.get("owner_domain")).upper() != target):
+        return decision("PRESERVE_EXISTING_STATE")
+
+    # No unbounded reads, inferred SQL, canaries or selection by free-text ranking.
+    scope = record.get("requested_constraints")
+    if not isinstance(scope, Mapping) or not scope:
+        return decision("REQUIRE_EXPLICIT_SCOPE")
+    options = []
+    for cap in record.get("compatible_capabilities") or ():
+        required = set(cap.get("required_constraints") or ())
+        code = _clean(cap.get("code")).upper()
+        if (code in handoff_mod.SAFE_REUSABLE_READONLY_CAPABILITIES
+                and cap.get("auto_dispatch_safe") is True and cap.get("modes") == ["READ_ONLY"]
+                and required and required <= set(scope) <= set(cap.get("allowed_constraints") or ())
+                and all(scope[key] for key in required)):
+            options.append(code)
+    if assigned or record.get("assigned_executor"):
+        if (record.get("executor_status") != "EXECUTOR_ASSIGNED_GOVERNED"
+                or record.get("assigned_executor") != f"universal-worker-v4:{target}:{assigned}"
+                or assigned not in options):
+            return decision("REQUIRE_OWNER_REVIEW")
+        options = [assigned]
+    if len(options) != 1:
+        return decision("REQUIRE_UNAMBIGUOUS_CAPABILITY")
+    if "source_job_id" in scope and scope["source_job_id"] != record.get("source_job_id"):
+        return decision("REQUIRE_OWNER_REVIEW")
+    choice = resolve_executor_for_handoff({**record, "requested_capability": options[0]})
+    if choice.get("resolved") is not True or choice.get("auto_dispatch_allowed") is not True:
+        return decision("REQUIRE_OWNER_REVIEW")
+    return decision("VALIDATE_READONLY_BINDING", options[0])
