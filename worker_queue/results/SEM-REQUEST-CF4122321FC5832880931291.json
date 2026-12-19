@@ -1,0 +1,1746 @@
+{
+  "base_sha": "f8498e406a687d0e802fbaf685dceb7bcb7ea9bf",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-19T21:58:04Z",
+  "execution_base_sha": "f8498e406a687d0e802fbaf685dceb7bcb7ea9bf",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-CF4122321FC5832880931291",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-19T21:58:26Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.core.kpis_canonicos",
+            "connections": [],
+            "file_sha256": "2058c391ac7598ad9c2142a15dd4dcdc53014f6bc54d2f264ed154a84ecd5e89",
+            "helpers": [],
+            "imports": [
+              "core.kpis_canonicos.service"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "cheque_promedio",
+              "ticket_promedio",
+              "vw_comercial_kpis_diarios_v2_runtime"
+            ],
+            "path": "backend/core/kpis_canonicos/__init__.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "2058c391ac7598ad9c2142a15dd4dcdc53014f6bc54d2f264ed154a84ecd5e89",
+            "size_bytes": 1256,
+            "symbols": [],
+            "tables_referenced": [
+              "vw_Comercial_KPIs_Diarios_v2_Runtime"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.core.kpis_canonicos",
+            "connections": [],
+            "file_sha256": "40b0826a0e8b6697348d75344ad4d1d54c042b0df111af13fc225843fb14ca3a",
+            "helpers": [],
+            "imports": [
+              "core.db",
+              "core.server_registry",
+              "core.unidades_service",
+              "logging",
+              "threading",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "cheque_promedio",
+              "runtime_dia_operativo_actual_predicate",
+              "ticket_promedio",
+              "vw_comercial_kpis_diarios_v2_runtime"
+            ],
+            "path": "backend/core/kpis_canonicos/service.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "40b0826a0e8b6697348d75344ad4d1d54c042b0df111af13fc225843fb14ca3a",
+            "size_bytes": 18379,
+            "symbols": [
+              "KPIsCanonicosService",
+              "_Catalogo",
+              "_conn",
+              "_div0",
+              "_identidad",
+              "_metricas_para_agregado",
+              "_safe_div",
+              "agregados_por_unidad",
+              "aplicar_definicion",
+              "calcular_metrica",
+              "cargar",
+              "definicion",
+              "defs",
+              "kpis_por_unidad",
+              "metricas_disponibles",
+              "refrescar",
+              "resolver_metrica",
+              "resumen_desde_agregados",
+              "resumen_periodo",
+              "resumen_periodo_desglosado",
+              "runtime_dia_operativo_actual_predicate",
+              "series_periodo",
+              "sinonimos"
+            ],
+            "tables_referenced": [
+              "Comercial_KPIs_Diarios_v2",
+              "Comercial_Metricas_Canonicas",
+              "Comercial_Metricas_Sinonimos",
+              "Comercial_Ventas_Dia_Abiertas_v2",
+              "vw_Comercial_KPIs_Diarios_v2_Runtime"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_v2",
+            "connections": [],
+            "file_sha256": "9c3e2e9f627ecb0669178988284a8120cf24fbf7a13a8accc28956f384c428f0",
+            "helpers": [],
+            "imports": [
+              "core.db",
+              "core.pool",
+              "core.secret_manager",
+              "dataclasses",
+              "datetime",
+              "dateutil.relativedelta",
+              "decimal",
+              "dotenv",
+              "logging",
+              "mappers",
+              "os",
+              "pathlib",
+              "repository_comercial_edarsahub",
+              "schemas",
+              "time",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "ticket_promedio"
+            ],
+            "path": "backend/modules/comercial_v2/carga_historica_24_meses.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "9c3e2e9f627ecb0669178988284a8120cf24fbf7a13a8accc28956f384c428f0",
+            "size_bytes": 28093,
+            "symbols": [
+              "ReporteBloque",
+              "ReporteMes",
+              "cargar_mes_mpro",
+              "cargar_mes_softrestaurant",
+              "ejecutar_bloque",
+              "ejecutar_subfase_2b_bloque",
+              "get_server_connection",
+              "limpiar_caches",
+              "verificar_abril_2026",
+              "verificar_bloque",
+              "verificar_duplicados_global"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_v2",
+            "connections": [],
+            "file_sha256": "305f481007c177eb36b2f9697137fa06ca34abb1fcc6aeaf6169be004f6ea8a1",
+            "helpers": [],
+            "imports": [
+              "core.db",
+              "core.secret_manager",
+              "dataclasses",
+              "datetime",
+              "decimal",
+              "dotenv",
+              "logging",
+              "mappers",
+              "os",
+              "pathlib",
+              "repository_comercial_edarsahub",
+              "schemas",
+              "sys",
+              "time",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "ticket_promedio"
+            ],
+            "path": "backend/modules/comercial_v2/carga_historica_abril_2026.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "305f481007c177eb36b2f9697137fa06ca34abb1fcc6aeaf6169be004f6ea8a1",
+            "size_bytes": 33018,
+            "symbols": [
+              "ReporteCorrida",
+              "ReporteUnidad",
+              "cargar_unidad_mpro",
+              "cargar_unidad_softrestaurant",
+              "ejecutar_carga_piloto_abril_2026",
+              "ejecutar_subfase_2a_completa",
+              "get_server_connection",
+              "validar_dia_30_abril",
+              "verificar_datos_edarsahub_v2",
+              "verificar_duplicados"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_v2",
+            "connections": [],
+            "file_sha256": "f2af6fe60ace3dbc155a67103d643fecb2622d436b754c949adf9332f592a4b5",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.unidades_service",
+              "datetime",
+              "logging",
+              "modules.comercial_v2.repository_readonly",
+              "presupuestos_repository",
+              "typing"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "vw_comercial_kpis_diarios_v2_runtime"
+            ],
+            "path": "backend/modules/comercial_v2/conciliacion_datos_repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "f2af6fe60ace3dbc155a67103d643fecb2622d436b754c949adf9332f592a4b5",
+            "size_bytes": 7139,
+            "symbols": [
+              "_placeholders",
+              "_rango_exclusivo",
+              "fetch_cava_cargos_periodo",
+              "fetch_kpis_canonicos_periodo",
+              "fetch_movimientos_detalle_conciliacion",
+              "fetch_presupuesto_agregado_periodo"
+            ],
+            "tables_referenced": [
+              "CavaSocios_Cargos",
+              "Comercial_Inteligencia_VentasDetalleProducto",
+              "Finanzas_Presupuestos",
+              "Sync_Sales",
+              "Unidades_Negocio",
+              "vw_Comercial_KPIs_Diarios_v2_Runtime"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_v2",
+            "connections": [],
+            "file_sha256": "ac52e73e74a072deffc4507705fba657aa25730facffdd3195bb2da2598534e6",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "collections",
+              "dataclasses",
+              "datetime",
+              "typing"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "cheque_promedio",
+              "vw_comercial_kpis_diarios_v2_runtime"
+            ],
+            "path": "backend/modules/comercial_v2/conciliacion_datos_service.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "ac52e73e74a072deffc4507705fba657aa25730facffdd3195bb2da2598534e6",
+            "size_bytes": 27454,
+            "symbols": [
+              "_norm_text",
+              "_resolve_code",
+              "_round2",
+              "_to_float",
+              "_to_int",
+              "clasificar_movimiento_comercial",
+              "conciliar_datos_comerciales",
+              "construir_matriz_homologacion_pos_frente_a",
+              "detectar_canal_aplicacion",
+              "evaluar_estado_conciliacion",
+              "normalizar_motor_pos"
+            ],
+            "tables_referenced": [
+              "Finanzas_Presupuestos"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_v2",
+            "connections": [],
+            "file_sha256": "34c47de3bb4b5f3f71f9008bfd8574daa85314bacc6315dc5029e81843f7f66c",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "datetime",
+              "decimal",
+              "hashlib",
+              "schemas",
+              "typing"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "ticket_promedio",
+              "ventas_cerradas_dia"
+            ],
+            "path": "backend/modules/comercial_v2/mappers.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "34c47de3bb4b5f3f71f9008bfd8574daa85314bacc6315dc5029e81843f7f66c",
+            "size_bytes": 12258,
+            "symbols": [
+              "calcular_hash_origen",
+              "calcular_hash_origen_mpro",
+              "calcular_hash_ventas_abiertas",
+              "map_mpro_ventas_abiertas",
+              "map_mpro_ventas_cerradas",
+              "map_softrestaurant_ventas_abiertas",
+              "map_softrestaurant_ventas_cerradas",
+              "safe_decimal",
+              "safe_int"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_v2",
+            "connections": [],
+            "file_sha256": "30d944554b1f13a487431092a699b211d6941d1e54a2daf7ea5217081f45acc0",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "asyncio",
+              "core.comercial_temporal_availability",
+              "core.security",
+              "core.unidades_service",
+              "dataclasses",
+              "datetime",
+              "fastapi",
+              "logging",
+              "periodos",
+              "pydantic",
+              "repository_readonly",
+              "routes",
+              "statistics",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "cheque_promedio",
+              "ticket_promedio",
+              "vw_comercial_kpis_diarios_v2_runtime"
+            ],
+            "path": "backend/modules/comercial_v2/periodos_routes.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [
+              "/periodos/agregado",
+              "/periodos/contrato",
+              "/periodos/disponibles"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "30d944554b1f13a487431092a699b211d6941d1e54a2daf7ea5217081f45acc0",
+            "size_bytes": 27602,
+            "symbols": [
+              "PeriodoHistoricoSeleccionado",
+              "PeriodosHistoricosRequest",
+              "_consultar_agregado",
+              "_consultar_periodos_agregados",
+              "_consultar_periodos_disponibles",
+              "_consultar_resumen_comparativo_consolidado",
+              "_consultar_unidades_con_datos",
+              "_consultar_ventas_diarias",
+              "_fecha_sql",
+              "_normalizar_periodos_historicos",
+              "_normalizar_unidad_solicitada",
+              "_periodos_where_sql",
+              "_proyectar_dia",
+              "_rango_to_dict",
+              "_resumen_unidades_comparables",
+              "_scope_unidades",
+              "construir_contrato_periodo_interno",
+              "enrich",
+              "obtener_contrato_periodo",
+              "obtener_periodos_agregados",
+              "obtener_periodos_disponibles",
+              "validar_meses"
+            ],
+            "tables_referenced": [
+              "Comercial_KPIs_Diarios_v2"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_v2",
+            "connections": [],
+            "file_sha256": "2ec82eec0f8dbb4e1b5f3e49d1c3b2b44156e3d846f5226c011d8db8372e6c4f",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "asyncio",
+              "calendar",
+              "core.rbac_helper_sql",
+              "core.security",
+              "core.unidades_service",
+              "core.user_access_context",
+              "core.utils.operational_window",
+              "datetime",
+              "fastapi",
+              "logging",
+              "presupuestos_repository",
+              "presupuestos_service",
+              "pydantic",
+              "routes",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "vw_comercial_kpis_diarios_v2_runtime"
+            ],
+            "path": "backend/modules/comercial_v2/presupuestos_routes.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [
+              "/alertas",
+              "/mensual",
+              "/resumen",
+              "/serie-diaria"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "2ec82eec0f8dbb4e1b5f3e49d1c3b2b44156e3d846f5226c011d8db8372e6c4f",
+            "size_bytes": 14907,
+            "symbols": [
+              "PresupuestoMensualUpsertRequest",
+              "_construir_payload_presupuestos",
+              "_construir_resumen_presupuestos_sync",
+              "_parse_periodos_param",
+              "_puede_editar_presupuesto",
+              "_resolver_alcance_unidades",
+              "_resolver_fechas_consulta",
+              "guardar_presupuesto_mensual",
+              "obtener_alertas_presupuestos",
+              "obtener_resumen_presupuestos",
+              "obtener_serie_diaria_presupuestos"
+            ],
+            "tables_referenced": [
+              "Finanzas_Presupuestos"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_v2",
+            "connections": [],
+            "file_sha256": "110bdb92baba697b8081f51fe2f913a3769fd5d0751c9de9c0f40c691e6442ba",
+            "helpers": [],
+            "imports": [
+              "core.config.edarsahub_config",
+              "core.corporate_filters.service",
+              "core.db",
+              "core.server_registry",
+              "core.text_normalizer",
+              "core.unidades_service",
+              "core.utils.operational_window",
+              "datetime",
+              "decimal",
+              "logging",
+              "os",
+              "pytz",
+              "schemas",
+              "traceback",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "ticket_promedio",
+              "ventas_cerradas_dia",
+              "vw_comercial_kpis_diarios_v2_runtime"
+            ],
+            "path": "backend/modules/comercial_v2/repository_comercial_edarsahub.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "110bdb92baba697b8081f51fe2f913a3769fd5d0751c9de9c0f40c691e6442ba",
+            "size_bytes": 28435,
+            "symbols": [
+              "_execute_query",
+              "_get_edarsahub_config",
+              "_nvarchar_literal",
+              "_ventas_dia_supports_detalle_json",
+              "get_kpis_diarios_v2",
+              "get_last_sync_log",
+              "get_stats_by_unidad_v2",
+              "get_stats_kpis_diarios_v2",
+              "get_sucursales_mpro",
+              "get_unidades_negocio_config",
+              "insert_sync_log",
+              "upsert_kpi_diario",
+              "upsert_ventas_dia_abiertas"
+            ],
+            "tables_referenced": [
+              "Comercial_KPIs_Diarios_v2",
+              "Comercial_Ventas_Dia_Abiertas_v2",
+              "Servidores_Conexiones",
+              "Unidades_Negocio"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_v2",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "984fd8bd86b59da57f3c08838ddfa8367dcd32b87155fd63b5088323d6359885",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.db",
+              "core.kpis_canonicos.service",
+              "core.sql_first.db",
+              "core.unidades_service",
+              "core.utils.operational_window",
+              "datetime",
+              "decimal",
+              "json",
+              "logging",
+              "modules.comercial_v2.ticket_contract",
+              "os",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "cheque_promedio",
+              "runtime_dia_operativo_actual_predicate",
+              "ticket_promedio",
+              "ventas_cerradas_dia",
+              "vw_comercial_kpis_diarios_v2_runtime"
+            ],
+            "path": "backend/modules/comercial_v2/repository_readonly.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "984fd8bd86b59da57f3c08838ddfa8367dcd32b87155fd63b5088323d6359885",
+            "size_bytes": 41130,
+            "symbols": [
+              "_execute_readonly_query",
+              "_overlay_softrestaurant_intraday_from_detail_json",
+              "_range_requires_current_day_exclusion",
+              "_resolver_unidades_abiertas",
+              "_sql_quote",
+              "_unidad_filter_abiertas",
+              "_unidad_filter_runtime",
+              "check_v2_health",
+              "get_comparativos_diarios",
+              "get_kpis_diarios",
+              "get_kpis_diarios_agregados",
+              "get_kpis_mensuales",
+              "get_kpis_por_unidad",
+              "get_last_sync_by_unidad",
+              "get_sync_status",
+              "get_ultimas_fechas_operacion_abiertas",
+              "get_unidades_disponibles",
+              "get_ventas_dia_abiertas"
+            ],
+            "tables_referenced": [
+              "Comercial_KPIs_Diarios_v2",
+              "Comercial_Ventas_Dia_Abiertas_v2",
+              "vw_Comercial_KPIs_Diarios_v2_Runtime"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_v2",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "337bb81ae8dcbf068331c2b0ea17a020bc58ceda8fbf77993209861e286cd9ba",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "asyncio",
+              "collections",
+              "collections.abc",
+              "core.context_resolver",
+              "core.corporate_filters.service",
+              "core.rbac_helper_sql",
+              "core.security",
+              "core.sql_first.db",
+              "core.unidades_service",
+              "core.user_access_context",
+              "core.utils.operational_window",
+              "datetime",
+              "dateutil.relativedelta",
+              "fastapi",
+              "feature_flag",
+              "logging",
+              "modules.comercial_v2.repository_readonly",
+              "periodos",
+              "repository_readonly",
+              "schemas_api",
+              "typing"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "cheque_promedio",
+              "ticket_promedio",
+              "ventas_cerradas_dia",
+              "vw_comercial_kpis_diarios_v2_runtime"
+            ],
+            "path": "backend/modules/comercial_v2/routes.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [
+              "/dashboard",
+              "/health",
+              "/kpis-diarios",
+              "/kpis-diarios/{unidad_negocio_pk}",
+              "/kpis-mensuales",
+              "/sync-status",
+              "/unidades",
+              "/ventas-dia"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "337bb81ae8dcbf068331c2b0ea17a020bc58ceda8fbf77993209861e286cd9ba",
+            "size_bytes": 84418,
+            "symbols": [
+              "_build_dashboard_sync",
+              "_calcular_dias_periodo",
+              "_calcular_totales_variaciones",
+              "_consultar_diario_proyeccion",
+              "_cv2_resolver_unidad_codigo",
+              "_cv2_resolver_unidad_pk",
+              "_cv2_unidades_codigos_activas",
+              "_enrich_dashboard_sync",
+              "_get_variaciones_comparativas",
+              "_normalizar_unidad_solicitada_v2",
+              "_require_unidades_permitidas",
+              "_resolver_fechas_operativas_comercial",
+              "_resolver_unidad_codigo_runtime",
+              "_resolver_unidad_pk_runtime",
+              "_resolver_unidades_desde_contexto_rbac",
+              "_sql_literal_local",
+              "_unidad_runtime_where_sql",
+              "_unidades_runtime_where_sql",
+              "comercial_v2_dashboard",
+              "comercial_v2_health",
+              "comercial_v2_kpis_diarios",
+              "comercial_v2_kpis_diarios_unidad",
+              "comercial_v2_kpis_mensuales",
+              "comercial_v2_sync_status",
+              "comercial_v2_unidades",
+              "comercial_v2_ventas_dia",
+              "get_comercial_v2_router",
+              "get_mapeo_canonico_a_kpi",
+              "get_mapeo_kpi_a_canonico",
+              "get_unidades_permitidas_v2",
+              "serialize_response",
+              "sort_key"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_v2",
+            "connections": [],
+            "file_sha256": "e7d13ab0b3806d9f702fbad1c45fd322cf9fff3f99e462f88686c0cdbe28b036",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "datetime",
+              "decimal",
+              "enum",
+              "pydantic",
+              "typing"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "ticket_promedio",
+              "ventas_cerradas_dia",
+              "vw_comercial_kpis_diarios_v2_runtime"
+            ],
+            "path": "backend/modules/comercial_v2/schemas.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "e7d13ab0b3806d9f702fbad1c45fd322cf9fff3f99e462f88686c0cdbe28b036",
+            "size_bytes": 7050,
+            "symbols": [
+              "Config",
+              "ConnectionStatus",
+              "FuenteOriginal",
+              "KPIsDiariosInput",
+              "KPIsDiariosV2",
+              "SistemaOrigen",
+              "SyncLogV2",
+              "SyncResult",
+              "SyncRunType",
+              "SyncStatus",
+              "UnidadNegocioConfig",
+              "VentasDiaAbiertasInput",
+              "VentasDiaAbiertasV2"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_v2",
+            "connections": [],
+            "file_sha256": "cca830003ced6361fee57bd065db42f5f3fc94d4bc746ca38f76205d5de39125",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "datetime",
+              "decimal",
+              "pydantic",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "ticket_promedio",
+              "vw_comercial_kpis_diarios_v2_runtime"
+            ],
+            "path": "backend/modules/comercial_v2/schemas_api.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "cca830003ced6361fee57bd065db42f5f3fc94d4bc746ca38f76205d5de39125",
+            "size_bytes": 4442,
+            "symbols": [
+              "DashboardParams",
+              "DashboardResponse",
+              "HealthResponse",
+              "KPIsDiariosParams",
+              "KPIsDiariosResponse",
+              "KPIsMensualesParams",
+              "KPIsMensualesResponse",
+              "MetadataV2",
+              "SyncStatusResponse",
+              "TotalesResponse",
+              "UnidadKPIResponse",
+              "UnidadesResponse",
+              "VentasDiaResponse"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_v2",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "40c44e823b60010c8d2d6233babd1422739e31e1cc4d5f9e4ecedf235b3c69b8",
+            "helpers": [],
+            "imports": [
+              "collections",
+              "core.connections.pos_runtime_resolver",
+              "core.server_registry",
+              "core.sql_first.connection_factory",
+              "core.unidades_service",
+              "datetime",
+              "decimal",
+              "logging",
+              "mappers",
+              "mpro_closed_api",
+              "repository_comercial_edarsahub",
+              "schemas",
+              "sys",
+              "time",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "ticket_promedio",
+              "ventas_cerradas_dia"
+            ],
+            "path": "backend/modules/comercial_v2/sync_comercial_edarsahub.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "40c44e823b60010c8d2d6233babd1422739e31e1cc4d5f9e4ecedf235b3c69b8",
+            "size_bytes": 36609,
+            "symbols": [
+              "_agrupar_ventas_cerradas_por_fecha_operacion",
+              "_get_config_canonica_por_codigo",
+              "_get_config_value",
+              "_is_metric_key_for_operational_group",
+              "_is_number_for_operational_group",
+              "_normalizar_distinct_key",
+              "_normalizar_fecha_hora_value",
+              "_normalizar_fecha_operacion_value",
+              "_recalcular_derivados_ventas_cerradas",
+              "_resolver_unidad_negocio_pk_from_config",
+              "_resolver_unidad_negocio_pk_obligatoria",
+              "_row_to_dict",
+              "_sync_codigos_unidades_activas",
+              "_validar_payload_kpi_unidad_pk",
+              "build_softrestaurant_ventas_cerradas_query",
+              "execute_query_on_server",
+              "get_server_connection_config",
+              "sync_mpro_ventas_cerradas",
+              "sync_softrestaurant_ventas_cerradas",
+              "sync_todas_unidades_ventas_cerradas",
+              "sync_unidad_ventas_cerradas",
+              "test_sync_una_unidad_mpro",
+              "test_sync_una_unidad_softrestaurant"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "7b0056389bfda56ad3b59676940698e80cb95a72f0e8aeb32b3de4847f56d7fd",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "core.kpis_canonicos.service",
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "runtime_dia_operativo_actual_predicate"
+            ],
+            "path": "backend/tests/test_acumulado_cerrado_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "7b0056389bfda56ad3b59676940698e80cb95a72f0e8aeb32b3de4847f56d7fd",
+            "size_bytes": 2517,
+            "symbols": [
+              "test_comercial_excluye_dia_y_lo_publica_separado",
+              "test_ejecutivo_e_inteligencia_consumen_desglose_canonico",
+              "test_frontend_identifica_acumulado_y_dia_separado",
+              "test_predicado_canonico_soporta_tres_modos",
+              "test_servicio_publica_desglose_unico"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "debb0474c3e25fbaaefd75abb4f42bce623f2d411903bb2c1a589fb2a65da6cc",
+            "helpers": [],
+            "imports": [
+              "json",
+              "sys"
+            ],
+            "integrations": [
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "ticket_promedio"
+            ],
+            "path": "backend/tests/test_bloque5_paridad.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "debb0474c3e25fbaaefd75abb4f42bce623f2d411903bb2c1a589fb2a65da6cc",
+            "size_bytes": 4101,
+            "symbols": [
+              "run_all_tests",
+              "test_comparativos",
+              "test_estructura_respuesta",
+              "test_idempotencia",
+              "test_kpis_base",
+              "test_tipos_datos"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "pymongo"
+            ],
+            "file_sha256": "091faddfa48c656c2cf27408f818dd19ee9e1e2582561a6691e4f1f5d2b88ce5",
+            "helpers": [],
+            "imports": [
+              "datetime",
+              "importlib.util",
+              "pathlib",
+              "pytest",
+              "sys"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "vw_comercial_kpis_diarios_v2_runtime"
+            ],
+            "path": "backend/tests/test_comercial_canonical_detail.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "091faddfa48c656c2cf27408f818dd19ee9e1e2582561a6691e4f1f5d2b88ce5",
+            "size_bytes": 7126,
+            "symbols": [
+              "execute_query",
+              "test_canonical_unit_scope_fails_closed_when_assignment_is_empty",
+              "test_canonical_unit_scope_preserves_explicit_global_access",
+              "test_daily_uniqueness_guard_passes_for_one_row_per_date",
+              "test_daily_uniqueness_guard_rejects_duplicate_unit_date",
+              "test_duplicate_canonical_code_fails_closed",
+              "test_folio_is_unique_by_unit_and_operation_date",
+              "test_generic_selector_does_not_guess_unit",
+              "test_helper_contains_no_live_or_mongo_dependencies",
+              "test_resolver_fails_closed_when_shared_server_is_ambiguous",
+              "test_resolver_returns_exact_canonical_unit",
+              "test_runtime_queries_filter_only_by_canonical_unit_code",
+              "test_shared_server_scope_accepts_only_exact_assigned_source_branch",
+              "test_shared_server_scope_allows_only_exact_canonical_unit_pk",
+              "test_specific_selector_uses_parameterized_canonical_lookup"
+            ],
+            "tables_referenced": [
+              "Unidades_Negocio",
+              "vw_Comercial_KPIs_Diarios_v2_Runtime"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "261cc678e886ea7435c7600a449664fb65f540613b38a00fa15a964764facb2e",
+            "helpers": [],
+            "imports": [
+              "core.kpis_canonicos.service",
+              "dotenv",
+              "modules.comercial.service",
+              "os",
+              "sys"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "vw_comercial_kpis_diarios_v2_runtime"
+            ],
+            "path": "backend/tests/test_comercial_dashboard_pax.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "261cc678e886ea7435c7600a449664fb65f540613b38a00fa15a964764facb2e",
+            "size_bytes": 3881,
+            "symbols": [
+              "test_detalle_view_sin_columna_activo_devuelve_filas",
+              "test_pax_no_es_cero_y_coincide_con_canonico",
+              "test_pax_promedio_derivado_correcto",
+              "test_vista_runtime_no_expone_columna_activo"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "0f1b7351a0ba07bed209207dd2deb87347e26506f34b2cef313c3490f7b675f9",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "datetime",
+              "fastapi",
+              "fastapi.testclient",
+              "modules.comercial_v2",
+              "modules.comercial_v2.conciliacion_datos_service",
+              "pytest",
+              "unittest.mock"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "cheque_promedio"
+            ],
+            "path": "backend/tests/test_comercial_datos_conciliacion_frente_a.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "0f1b7351a0ba07bed209207dd2deb87347e26506f34b2cef313c3490f7b675f9",
+            "size_bytes": 9376,
+            "symbols": [
+              "_unidades_fixture",
+              "test_conciliacion_integral_sin_doble_conteo_y_paridad_multimotor",
+              "test_normalizar_motor_pos_y_clasificacion_separa_venta_efectiva_de_anticipos_y_cavas",
+              "test_routes_rbac_fail_closed_y_montaje_en_comercial_v2"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "8862dec9c37654a4984b3f5b2d7bdaee9931bdc1a966ad2b68edd2d7028ee13e",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "datetime",
+              "fastapi",
+              "fastapi.testclient",
+              "modules.comercial",
+              "modules.comercial.inteligencia_operativa_service",
+              "unittest.mock"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "cheque_promedio"
+            ],
+            "path": "backend/tests/test_comercial_inteligencia_operativa_frente_c.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "8862dec9c37654a4984b3f5b2d7bdaee9931bdc1a966ad2b68edd2d7028ee13e",
+            "size_bytes": 8346,
+            "symbols": [
+              "test_inteligencia_operativa_distingue_proxy_y_dato_ausente_sin_inventar",
+              "test_inteligencia_operativa_medicion_directa_completa",
+              "test_routes_rbac_y_montaje_frente_c_en_comercial_router"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "85a6f0002df761067a307efbe7d0f93e839be992e237b24e6f5c77016a709275",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "json",
+              "modules.worker_ingress",
+              "pathlib",
+              "pytest",
+              "re",
+              "sys",
+              "tools.mirror_sync"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "vw_comercial_kpis_diarios_v2_runtime"
+            ],
+            "path": "backend/tests/test_comercial_kpi_intraday_parity_profile_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "85a6f0002df761067a307efbe7d0f93e839be992e237b24e6f5c77016a709275",
+            "size_bytes": 9766,
+            "symbols": [
+              "test_handoff_mb02_semantic_verifier_passes_with_certified_evidence_and_fails_closed",
+              "test_intraday_parity_profile_allowlisted_sealed_and_select_only",
+              "test_semantic_capability_reuses_native_profile_and_enforces_domain_fail_closed"
+            ],
+            "tables_referenced": [
+              "Comercial_KPIs_Diarios_v2",
+              "Comercial_Metricas_Canonicas",
+              "Comercial_Metricas_Sinonimos",
+              "Comercial_SyncLog_v2",
+              "Comercial_Ventas_Dia_Abiertas_v2",
+              "Finanzas_Presupuestos",
+              "Sistema_HorariosServicioUnidad",
+              "Unidades_Negocio",
+              "vw_Comercial_KPIs_Diarios_v2_Runtime"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "3db62192c508c5c4c7672f5da5fa47f0753ff68bf1bb4db3142118b9494cd724",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "pathlib",
+              "re"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "vw_comercial_kpis_diarios_v2_runtime"
+            ],
+            "path": "backend/tests/test_comercial_kpi_parity_profile_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "3db62192c508c5c4c7672f5da5fa47f0753ff68bf1bb4db3142118b9494cd724",
+            "size_bytes": 3841,
+            "symbols": [
+              "_profile",
+              "test_comercial_profile_is_sealed_and_select_only",
+              "test_sample_uses_same_unit_operational_date_and_preserves_missing_values"
+            ],
+            "tables_referenced": [
+              "Comercial_KPIs_Diarios_v2",
+              "Comercial_Metricas_Canonicas",
+              "Comercial_Metricas_Sinonimos",
+              "Comercial_Ventas_Dia_Abiertas_v2",
+              "vw_Comercial_KPIs_Diarios_v2_Runtime"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "83e82a3b4f4be09e901739ed3b349f64947b1a10246701f60c1cce2211032a7d",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "ventas_cerradas_dia"
+            ],
+            "path": "backend/tests/test_comercial_mpro_same_snapshot_r33.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "83e82a3b4f4be09e901739ed3b349f64947b1a10246701f60c1cce2211032a7d",
+            "size_bytes": 1336,
+            "symbols": [
+              "test_closed_tickets_override_open_same_folio",
+              "test_mpro_header_is_derived_from_same_serialized_rows",
+              "test_mpro_snapshot_uses_summary_set_as_authority"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "8e776f56f84c6e906942b0312e048dd529a81e7203c8e004b3311104643c27ab",
+            "helpers": [],
+            "imports": [
+              "datetime",
+              "modules.comercial_analytics.repository_operational",
+              "pathlib"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "ventas_cerradas_dia"
+            ],
+            "path": "backend/tests/test_comercial_operacion_en_curso_repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "8e776f56f84c6e906942b0312e048dd529a81e7203c8e004b3311104643c27ab",
+            "size_bytes": 12819,
+            "symbols": [
+              "reader",
+              "resolver",
+              "test_closed_and_open_values_remain_separate",
+              "test_current_date_operation_keeps_open_and_closed_portions",
+              "test_current_operation_preserves_comercial_drilldown_metadata",
+              "test_each_unit_preserves_its_operational_date_and_values",
+              "test_executive_current_day_uses_certified_comercial_sales_detail",
+              "test_missing_current_snapshot_returns_zero",
+              "test_previous_mpro_before_first_turn_does_not_replay_closed_sales",
+              "test_previous_softrestaurant_after_cut_keeps_only_open_remainder",
+              "test_previous_softrestaurant_without_cut_remains_current_operation",
+              "test_rows_from_other_dates_are_not_used",
+              "test_unresolved_unit_does_not_fallback"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "bcc4a964ccce85be18f70302db2b731e2916a45dc98295d0c7dc8043ce12d44a",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "calendar",
+              "datetime",
+              "fastapi",
+              "modules.comercial",
+              "modules.comercial_v2",
+              "modules.comercial_v2.periodos",
+              "os",
+              "pathlib",
+              "pytest",
+              "statistics"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "cheque_promedio"
+            ],
+            "path": "backend/tests/test_comercial_p0_kpi_recovery_and_parity.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "bcc4a964ccce85be18f70302db2b731e2916a45dc98295d0c7dc8043ce12d44a",
+            "size_bytes": 18463,
+            "symbols": [
+              "_fake_daily_dataset",
+              "_patch_periodos_queries",
+              "fake_agregado",
+              "fake_diario",
+              "fake_permitidas",
+              "fake_unidades_con_datos",
+              "fake_ventas_diarias",
+              "test_m1_contrato_ventas_dia_recupera_tres_kpis_en_cinco_unidades",
+              "test_m1_sin_datos_no_inventa_ceros_falsos_y_rbac_falla_cerrado",
+              "test_m2_incidente_domingo_6_diciembre_no_multiplica_por_31_entre_8",
+              "test_m2_paridad_tres_vias_usa_mismo_contrato_canonico",
+              "test_m3_backtesting_independiente_rolling_evalua_objetivo_5_pct",
+              "test_r2_comercial_service_elimina_extrapolacion_lineal_y_reutiliza_motor_canonico",
+              "test_r2_comercial_v2_dashboard_expone_fecha_corte_datos_y_periodo_cerrado",
+              "test_r3_var_proyeccion_mes_abierto_compara_contra_meses_completos"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "5973b5f942a876d9215a964f74524e062dafd5caaef78dcf688d7a027bd4ce42",
+            "helpers": [],
+            "imports": [
+              "datetime",
+              "fastapi",
+              "modules.comercial_v2",
+              "os",
+              "pydantic",
+              "pytest",
+              "unittest.mock"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "cheque_promedio",
+              "ticket_promedio",
+              "vw_comercial_kpis_diarios_v2_runtime"
+            ],
+            "path": "backend/tests/test_comercial_periodos_agregados.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "5973b5f942a876d9215a964f74524e062dafd5caaef78dcf688d7a027bd4ce42",
+            "size_bytes": 5824,
+            "symbols": [
+              "capturar",
+              "test_agregado_calcula_promedios_en_backend",
+              "test_endpoint_no_incluye_overlay",
+              "test_normaliza_periodos_duplicados",
+              "test_periodos_historicos_usan_base_persistida_sin_overlay",
+              "test_rechaza_mes_fuera_de_rango",
+              "test_where_sql_no_incluye_meses_intermedios"
+            ],
+            "tables_referenced": [
+              "Comercial_KPIs_Diarios_v2"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "0a04024c3766e6139ae0da44a9ca093327915bedcf489786e84b57e735855f97",
+            "helpers": [],
+            "imports": [
+              "datetime",
+              "fastapi",
+              "modules.comercial_v2",
+              "os",
+              "pytest",
+              "unittest.mock"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "vw_comercial_kpis_diarios_v2_runtime"
+            ],
+            "path": "backend/tests/test_comercial_periodos_disponibles.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "0a04024c3766e6139ae0da44a9ca093327915bedcf489786e84b57e735855f97",
+            "size_bytes": 5118,
+            "symbols": [
+              "raise_forbidden",
+              "test_consultar_periodos_disponibles_agrupa_por_anio_y_mes",
+              "test_consultar_periodos_disponibles_vacio",
+              "test_endpoint_periodos_disponibles_propaga_http_exception",
+              "test_endpoint_periodos_disponibles_respeta_rbac"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "05b29a6b5925c85dea862a24b6b508d012cfb35375f7c8ce4ce7382620cc5aa2",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "ticket_promedio"
+            ],
+            "path": "backend/tests/test_comercial_pricing_guardrails.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "05b29a6b5925c85dea862a24b6b508d012cfb35375f7c8ce4ce7382620cc5aa2",
+            "size_bytes": 4377,
+            "symbols": [
+              "_source",
+              "test_comercial_ui_no_pinta_ticket_como_pax_promedio",
+              "test_costos_margenes_configuracion_personal_ui_selector_unidad_y_errores_seguros",
+              "test_costos_margenes_configuracion_personal_ui_usa_contratos_canonicos",
+              "test_costos_margenes_ui_uses_effective_margin_and_has_no_fixed_margin_thresholds",
+              "test_dashboard_ejecutivo_ui_usa_consumo_pax_y_ventas_totales",
+              "test_precios_sugeridos_routes_exigen_usuario_y_permiso_rbac",
+              "test_precios_sugeridos_service_parametriza_inputs_y_no_regresa_bug_orden"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "4868aeedfd5062bfe32a023ec2cd42615f563c9f726b460081e6077a4fd9da5c",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "ticket_promedio"
+            ],
+            "path": "backend/tests/test_comercial_sales_consumers_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "4868aeedfd5062bfe32a023ec2cd42615f563c9f726b460081e6077a4fd9da5c",
+            "size_bytes": 2842,
+            "symbols": [
+              "_source",
+              "test_backfill_calcula_ratios_desde_ventas_total",
+              "test_backfill_softrestaurant_usa_ventas_total_y_propina_separada",
+              "test_carga_24_meses_no_lee_ni_construye_ventas_sin_propina",
+              "test_carga_abril_no_lee_ni_construye_ventas_sin_propina",
+              "test_cinco_consumidores_permanecen_en_el_alcance_contractual",
+              "test_jobs_no_construyen_ventas_netas"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "1e47a7f4947f97f8ed760823ca8224aeb23fffbfcd9a327cd915202858ae9ec7",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "cheque_promedio"
+            ],
+            "path": "backend/tests/test_comercial_tablero_ticket_prom_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "1e47a7f4947f97f8ed760823ca8224aeb23fffbfcd9a327cd915202858ae9ec7",
+            "size_bytes": 1089,
+            "symbols": [
+              "_source",
+              "test_routes_totales_ticket_prom_es_alias_de_cheque_promedio",
+              "test_service_ticket_prom_es_alias_de_cheque_promedio"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "8617691b011900b06576fed001f3701ca071450435fb6772f9feb9cd0405d8c0",
+            "helpers": [],
+            "imports": [
+              "core.comercial_temporal_availability",
+              "datetime"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "vw_comercial_kpis_diarios_v2_runtime"
+            ],
+            "path": "backend/tests/test_comercial_temporal_availability.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "8617691b011900b06576fed001f3701ca071450435fb6772f9feb9cd0405d8c0",
+            "size_bytes": 2199,
+            "symbols": [
+              "query",
+              "test_builds_years_months_and_limits",
+              "test_empty_rows_return_empty_coverage",
+              "test_units_are_required"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "1014ebe1dc3531b1177b023a28e3a85bbfe1ef3c4b002fc7572e508fc5800c33",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "asyncio",
+              "fastapi",
+              "pathlib",
+              "typing",
+              "unittest.mock"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "ticket_promedio"
+            ],
+            "path": "backend/tests/test_comercial_unidad_runtime_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "1014ebe1dc3531b1177b023a28e3a85bbfe1ef3c4b002fc7572e508fc5800c33",
+            "size_bytes": 6467,
+            "symbols": [
+              "_if_exists_blocks",
+              "_load_functions",
+              "test_ambientacion_envia_codigo_legacy_a_execute_query",
+              "test_detalle_where_traduce_uuid_a_codigo_legacy",
+              "test_portal_resuelve_pk_con_servicio_sin_consultar_kpis",
+              "test_validation_020_bloquea_historicos_antes_del_reporte"
+            ],
+            "tables_referenced": [
+              "Comercial_KPIs_Diarios_v2"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "cc221dc93578903b62d73cf1db55e0bb32fbb349468130adab62f2009db8a2b4",
+            "helpers": [],
+            "imports": [
+              "datetime",
+              "modules.comercial_v2"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "runtime_dia_operativo_actual_predicate",
+              "vw_comercial_kpis_diarios_v2_runtime"
+            ],
+            "path": "backend/tests/test_comercial_v2_closed_dashboard_source.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "cc221dc93578903b62d73cf1db55e0bb32fbb349468130adab62f2009db8a2b4",
+            "size_bytes": 3891,
+            "symbols": [
+              "_install_capture",
+              "test_closed_dashboard_cards_use_persisted_base_table",
+              "test_closed_dashboard_totals_use_persisted_base_table",
+              "test_current_range_keeps_operational_day_exclusion",
+              "test_historical_cards_do_not_exclude_last_closed_day",
+              "test_historical_range_does_not_exclude_last_closed_day",
+              "test_range_exclusion_boundary_is_historical_before_today",
+              "test_runtime_source_remains_for_non_closed_read"
+            ],
+            "tables_referenced": [
+              "Comercial_KPIs_Diarios_v2",
+              "vw_Comercial_KPIs_Diarios_v2_Runtime"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "c7ee4663fdbcd46b53139737fbc29ccf5f4f9a3edb6fdee4e31d7d6446033bbf",
+            "helpers": [],
+            "imports": [
+              "asyncio",
+              "core.utils",
+              "datetime",
+              "fastapi",
+              "modules.comercial_v2",
+              "os",
+              "pytest",
+              "types"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "ventas_cerradas_dia"
+            ],
+            "path": "backend/tests/test_comercial_v2_ventas_dia_fecha_operativa.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "c7ee4663fdbcd46b53139737fbc29ccf5f4f9a3edb6fdee4e31d7d6446033bbf",
+            "size_bytes": 12388,
+            "symbols": [
+              "FinCaptura",
+              "_comparativos_vacios",
+              "_fila",
+              "abiertas",
+              "agregado",
+              "comparativos",
+              "fecha_operacion_now",
+              "fin_captura",
+              "no_agregado",
+              "no_consulta",
+              "no_sql",
+              "scope",
+              "tarjetas",
+              "test_dashboard_meses_invalidos_falla_cerrado",
+              "test_dashboard_overlay_respeta_meses_exactos",
+              "test_dashboard_sin_fecha_para_una_unidad_no_devuelve_totales_parciales",
+              "test_repositorio_no_consulta_cuando_scope_es_vacio",
+              "test_resolver_no_lee_sql_si_ventanas_configuradas",
+              "test_resolver_rechaza_ventana_default_y_reutiliza_fecha_sql",
+              "test_scope_explicito_se_conserva_para_filtrar_repositorio",
+              "test_scope_vacio_falla_cerrado_antes_de_consultar_repositorio",
+              "test_ventas_dia_conserva_fecha_operativa_por_unidad",
+              "test_ventas_dia_sin_fecha_canonica_ni_sql_devuelve_503",
+              "ultimas_fechas_sql",
+              "unidades_permitidas",
+              "ventana",
+              "ventas_dia"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "986ac15fd1366af9ca18a3435d2c2c3bd71a2ccb85b6df5a040c85bcc61bb817",
+            "helpers": [],
+            "imports": [
+              "modules.comercial",
+              "modules.comercial_analytics",
+              "pathlib"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "ticket_promedio"
+            ],
+            "path": "backend/tests/test_current_day_canonical_kpi_parity_r48.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "986ac15fd1366af9ca18a3435d2c2c3bd71a2ccb85b6df5a040c85bcc61bb817",
+            "size_bytes": 1929,
+            "symbols": [
+              "test_current_day_closed_ticket_uses_persisted_pos_total_without_tip_arithmetic",
+              "test_current_day_summary_uses_exact_detail_items",
+              "test_mpro_snapshot_total_remains_unchanged",
+              "test_softrestaurant_snapshot_sale_keeps_propina_inside_visible_total"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "4b0c97644a8ceb831fbd5ea9e6e4d53d42727e1e62130b3c6669163f0899a6c3",
+            "helpers": [],
+            "imports": [
+              "os",
+              "pytest",
+              "requests"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "cheque_promedio",
+              "ticket_promedio"
+            ],
+            "path": "backend/tests/test_inteligencia_fase1.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "4b0c97644a8ceb831fbd5ea9e6e4d53d42727e1e62130b3c6669163f0899a6c3",
+            "size_bytes": 4859,
+            "symbols": [
+              "_get",
+              "test_admin_listar_y_clasificar",
+              "test_admin_requiere_auth",
+              "test_casas_desde_grupo_comercial",
+              "test_catalogo_clasificaciones",
+              "test_clasificacion_alimentos_bebidas_otros",
+              "test_dashboard_kpis_canonicos",
+              "test_dia_no_vacia_horario_productos",
+              "test_drilldown_tickets_y_lineas",
+              "test_reporte_alcohol",
+              "token"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "e91195b84e001927002c3d5fca81cf8a1ca2e12b38adb208c39b806c328b2a3a",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "cheque_promedio",
+              "ticket_promedio",
+              "vw_comercial_kpis_diarios_v2_runtime"
+            ],
+            "path": "backend/tests/test_inteligencia_portal_closure_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "e91195b84e001927002c3d5fca81cf8a1ca2e12b38adb208c39b806c328b2a3a",
+            "size_bytes": 2519,
+            "symbols": [
+              "test_contrato_kpi_canonico",
+              "test_dependency_dual_reutiliza_rbac_explicito",
+              "test_error_sql_no_se_convierte_en_sin_datos",
+              "test_inteligencia_no_autoriza_por_texto_de_rol",
+              "test_no_reintroduce_ventas_sin_propina",
+              "test_portal_no_autoriza_por_texto_de_rol",
+              "test_sin_fecha_no_usa_fecha_civil_actual",
+              "test_ticket_promedio_es_alias_legacy"
+            ],
+            "tables_referenced": [
+              "vw_Comercial_KPIs_Diarios_v2_Runtime"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "bec2cfc6b20565326cfc961fa0977c76a0a6784aec2684adcfcad1bba9ec3dc4",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "vw_comercial_kpis_diarios_v2_runtime"
+            ],
+            "path": "backend/tests/test_iscam_detail_parity_backfill_r33.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "bec2cfc6b20565326cfc961fa0977c76a0a6784aec2684adcfcad1bba9ec3dc4",
+            "size_bytes": 2519,
+            "symbols": [
+              "test_days_without_runtime_do_not_block_detail_only_backfill",
+              "test_freshness_compares_detail_against_runtime_per_day",
+              "test_frontend_warns_and_syncs_detail_gap",
+              "test_manual_header_resync_also_dryruns_and_commits_canonical_detail",
+              "test_softrestaurant_detail_keeps_product_amounts_and_reconciles_with_adjustment"
+            ],
+            "tables_referenced": [
+              "Comercial_Inteligencia_VentasDetalleProducto",
+              "vw_Comercial_KPIs_Diarios_v2_Runtime"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "3839f50efd77f1644b80c36c9b02e8e7535b5665f88b1640ff7d35fbd0476120",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "vw_comercial_kpis_diarios_v2_runtime"
+            ],
+            "path": "backend/tests/test_iscam_freshness_manual_sync_r31.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/freshness"
+            ],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "3839f50efd77f1644b80c36c9b02e8e7535b5665f88b1640ff7d35fbd0476120",
+            "size_bytes": 1262,
+            "symbols": [
+              "test_freshness_uses_runtime_and_previous_closed_day",
+              "test_manual_sync_is_dry_run_gated_and_refetches"
+            ],
+            "tables_referenced": [
+              "vw_Comercial_KPIs_Diarios_v2_Runtime"
+            ]
+          }
+        ],
+        "head_sha": "f8498e406a687d0e802fbaf685dceb7bcb7ea9bf",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 40,
+          "scanned_files": 507,
+          "skipped_sensitive": 44
+        },
+        "truncated": true
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-19T21:58:01Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
