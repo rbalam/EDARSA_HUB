@@ -1,0 +1,45 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "tools/mirror_sync/worker_cross_domain_handoff.py"
+        ],
+        "search_terms": [
+          "HANDOFF_CAPABILITY_INCOMPATIBLE",
+          "auto_dispatch_safe",
+          "compatible_capabilities"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-9541DC1052002CBACCAE448A",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-ARQCOMMITS-WORKERCONTROLP-BADDF7470444C95C ARQ_COMMITS->WORKER_CONTROL_PLANE] Coordinar con WK Intelligente Sovereignty la responsabilidad de continuidad autónoma, reconciliar HO-ARQCOMMITS-JARVIS-2212D6E1B39F9DBD y HO-ARQCOMMITS-WORKEROPERATIO-07C84586552DB367 sin duplicar ejecución. Verificar identidad canónica del dominio receptor antes de asignar ejecución. Preparar Scheduler 30min, eventos, SLA 90%, integridad crítica 100%, freeze selectivo, recuperación gobernada, deployment oficial autorizado y pruebas 24/72h. ARQ_COMMITS conserva alineación. Sin cambios ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
