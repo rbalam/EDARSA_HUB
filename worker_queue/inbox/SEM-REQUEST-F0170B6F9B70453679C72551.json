@@ -1,0 +1,106 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "  if (!contrato && !hasUnitContracts) return responseData;",
+      "path": "frontend/src/pages/commercialPeriodContract.js",
+      "replacement": "  if (!contrato && !hasUnitContracts) return responseData;\n\n  // El tablero ya calculó ambos promedios con las ventas y los conteos\n  // de la operación vigente. El contrato diferido puede traer otro corte.\n  const esDia = responseData.periodo?.modo_ventas_dia === true;\n  const promediosDelPeriodo = (base, actual) => {\n    if (esDia) return {};\n    const hasActual = _hasActualMetrics(actual);\n    return {\n      pax_promedio: _pickPositiveAverage(actual.pax_promedio, base?.pax_promedio, hasActual),\n      cheque_promedio: _pickPositiveAverage(actual.cheque_promedio, base?.cheque_promedio, hasActual),\n      ticket_promedio: _pickPositiveAverage(actual.cheque_promedio, base?.ticket_promedio, hasActual),\n    };\n  };",
+      "source_sha256": "dbef1d63ac7bd4fab640fbdf8540e137b4e2fa7b6473535824f3868464b2bccf",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    const actual = contrato.actual || {};\n",
+      "path": "frontend/src/pages/commercialPeriodContract.js",
+      "replacement": "",
+      "source_sha256": "8f0471b42180a5bf69fdc3de08f9214dbd5209f8e0fce8f151b1fe4c11344df7",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    const hasActual = _hasActualMetrics(actual);\n\n    responseData.periodo = {",
+      "path": "frontend/src/pages/commercialPeriodContract.js",
+      "replacement": "\n    responseData.periodo = {",
+      "source_sha256": "e49dc0137ab0ef13270131dd6a7d29c4479545d4407401a31e855c5184dd31fd",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "      pax_promedio: _pickPositiveAverage(actual.pax_promedio, responseData.totales?.pax_promedio, hasActual),\n      cheque_promedio: _pickPositiveAverage(actual.cheque_promedio, responseData.totales?.cheque_promedio, hasActual),\n      ticket_promedio: _pickPositiveAverage(actual.cheque_promedio, responseData.totales?.ticket_promedio, hasActual),",
+      "path": "frontend/src/pages/commercialPeriodContract.js",
+      "replacement": "      ...promediosDelPeriodo(responseData.totales, contrato.actual || {}),",
+      "source_sha256": "f5544183b9ad3c50201422b88acc605197a5cc3ab8b20a9191b8004e38e04874",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    const actualUnidad = contratoUnidad.actual || {};\n",
+      "path": "frontend/src/pages/commercialPeriodContract.js",
+      "replacement": "",
+      "source_sha256": "14cfbe7d9f04d58431998eebdb25ddb9b7e8389a3266a14a7a6c3e6b11b72c24",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    const hasActualUnidad = _hasActualMetrics(actualUnidad);\n",
+      "path": "frontend/src/pages/commercialPeriodContract.js",
+      "replacement": "",
+      "source_sha256": "de46f9657372a408e284b1d4ab9a43802e8e378df740bd0637bf65a1054092b1",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "      pax_promedio: _pickPositiveAverage(actualUnidad.pax_promedio, unidad.pax_promedio, hasActualUnidad),\n      cheque_promedio: _pickPositiveAverage(actualUnidad.cheque_promedio, unidad.cheque_promedio, hasActualUnidad),\n      ticket_promedio: _pickPositiveAverage(actualUnidad.cheque_promedio, unidad.ticket_promedio, hasActualUnidad),",
+      "path": "frontend/src/pages/commercialPeriodContract.js",
+      "replacement": "      ...promediosDelPeriodo(unidad, contratoUnidad.actual || {}),",
+      "source_sha256": "b96d4fe7b6585cb8685718da799f46d25b6f23231fe5d8ecd99221458fb05309",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "path": "frontend/src/pages/commercialPeriodContract.test.js",
+      "replacement": "\ndescribe('promedios de la operación vigente', () => {\n  const corteAnterior = {\n    actual: { dias: 1, ventas: 360, pax: 3, cheques: 1, pax_promedio: 120, cheque_promedio: 360 },\n    proyeccion: { proyeccion_total: 1800 },\n    comparativos: { inmediato: { var_ventas: 12 } },\n  };\n\n  test('un contrato positivo de otro corte conserva razones y alias del día en totales y unidad', () => {\n    const base = {\n      periodo: { modo_ventas_dia: true },\n      totales: {\n        ventas: 1200, pax: 8, cheques: 3,\n        pax_promedio: 150, cheque_promedio: 400, ticket_promedio: 400,\n      },\n      unidades: [{\n        unidad_negocio_codigo: 'A', ventas: 900, pax: 6, cheques: 2,\n        pax_promedio: 150, cheque_promedio: 450, ticket_promedio: 450,\n      }, {\n        unidad_negocio_codigo: 'B', ventas: 300, pax: 2, cheques: 1,\n        pax_promedio: 150, cheque_promedio: 300, ticket_promedio: 300,\n      }],\n    };\n    const sinContrato = base.unidades[1];\n    const result = aplicarContratoPeriodo(base, { data: corteAnterior }, { A: corteAnterior });\n    for (const row of [result.totales, result.unidades[0]]) {\n      expect(row.pax_promedio).toBe(row.ventas / row.pax);\n      expect(row.cheque_promedio).toBe(row.ventas / row.cheques);\n      expect(row.ticket_promedio).toBe(row.cheque_promedio);\n      expect(row.proyeccion).toBe(1800);\n      expect(row.var_vs_mes_ant).toBe(12);\n    }\n    expect(result.unidades[1]).toBe(sinContrato);\n  });\n\n  test('sin contrato general tampoco importa promedios de otra fecha sobre cero o nulo', () => {\n    const base = {\n      periodo: { modo_ventas_dia: true, fecha_operacion_multiple: true },\n      unidades: [{\n        unidad_negocio_codigo: 'A', ventas: 0, pax: 0, cheques: 1,\n        pax_promedio: null, cheque_promedio: 0, ticket_promedio: 0,\n      }],\n    };\n    const [row] = aplicarContratoPeriodo(base, null, { A: { data: corteAnterior } }).unidades;\n    expect(row.pax_promedio).toBeNull();\n    expect(row.cheque_promedio).toBe(0);\n    expect(row.ticket_promedio).toBe(0);\n    expect(row.proyeccion).toBe(1800);\n  });\n\n  test('en rango histórico conserva la prioridad del contrato de periodo', () => {\n    const base = {\n      periodo: { modo_ventas_dia: false, modo_rango_fechas: true },\n      totales: { pax_promedio: 100, cheque_promedio: 200, ticket_promedio: 200 },\n      unidades: [],\n    };\n    const { totales } = aplicarContratoPeriodo(base, corteAnterior);\n    expect(totales.pax_promedio).toBe(120);\n    expect(totales.cheque_promedio).toBe(360);\n    expect(totales.ticket_promedio).toBe(360);\n  });\n});\n",
+      "source_sha256": "28fa3de1686a0a6f0eb0b8ad75d042f42141747f98d426100d9cfe41efdca2d8",
+      "type": "append_once"
+    }
+  ],
+  "authorization_ref": "GO-COMERCIAL-PAX-CHEQUE-DIA-20261219-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_comercial_p0_kpi_recovery_and_parity.py",
+        "backend/tests/test_comercial_tablero_ticket_prom_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F0170B6F9B70453679C72551",
+  "mode": "MUTATION",
+  "objective": "Preparar únicamente el ajuste del contrato del Tablero Ejecutivo para conservar los promedios de la misma operación diaria que ventas, PAX y cheques, con sus pruebas, manteniendo comparativos, proyección e históricos. Sin aplicación, reserva, consultas nuevas, migración ni despliegue.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
