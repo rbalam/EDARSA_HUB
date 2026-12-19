@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/modules/comercial_v2/",
+          "backend/core/kpis_canonicos/",
+          "frontend/src/pages/TableroEjecutivo.js"
+        ],
+        "search_terms": [
+          "proyeccion",
+          "ventas_abiertas",
+          "ventas_cerradas",
+          "pax_promedio",
+          "cheque_promedio",
+          "dia_operativo"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-5D864632EE32F6E28B39D1CA",
+  "mode": "READ_ONLY",
+  "objective": "Auditar exclusivamente en lectura contratos de acumulación de ventas abiertas y cerradas del día operativo, proyección restante por unidad y consolidación, promedios PAX y cheques. Investigar anomalías observadas en Mérida, Origen, Querétaro y Cienfuegos sin modificar código ni datos. Identificar rutas y pruebas relevantes, no afirmar paridad SQL sin evidencia.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
