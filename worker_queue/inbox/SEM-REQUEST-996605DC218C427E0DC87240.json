@@ -1,0 +1,45 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 15,
+        "paths": [
+          "frontend/src/pages/CatalogoConsultas.js",
+          "frontend/src/components/catalogo-consultas/ConsultasComponents.jsx"
+        ],
+        "search_terms": [
+          "ParametrosPanel",
+          "valores",
+          "param.nombre"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-996605DC218C427E0DC87240",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-UX-CATALOGOCONSUL-50E7F40CEC479AF6 UX->CATALOGO_CONSULTAS] Corregir brecha formulario activo CatalogoConsultas.js líneas 243-252 reportada por MB23E: reutilizar ParametrosPanel certificado o contrato canónico, preservar cero y etiquetas, preparar paquete atómico con pruebas de ruta efectiva; no aplicar sin consentimiento",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CATALOGO_CONSULTAS",
+    "conflict_domains": [
+      "CATALOGO_CONSULTAS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
