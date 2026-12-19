@@ -17,6 +17,7 @@ Uso:
         ...
 """
 
+import asyncio
 from typing import Optional, List, Callable, Any
 from functools import wraps
 import logging
@@ -57,6 +58,12 @@ def get_current_user_from_token(
         return None
 
 
+async def _authenticated_rbac_user(credentials):
+    """Resolve active SQL principal and validate revocable session canonically."""
+    from core.security import get_current_user
+    return await get_current_user(credentials)
+
+
 class RBACDependency:
     """
     Dependency de FastAPI para verificar permisos RBAC.
@@ -91,41 +98,28 @@ class RBACDependency:
                 detail="Token de autenticación requerido"
             )
         
-        # 2. Decodificar token
-        try:
-            payload = verify_token(credentials.credentials)
-            user = {
-                "id": payload.get("user_id"),
-                "email": payload.get("email"),
-                "role": payload.get("role"),
-            }
-        except Exception:
-            raise HTTPException(
-                status_code=401,
-                detail="Token inválido o expirado"
-            )
+        # Require verified active SQL user and revocable session.
+        user = await _authenticated_rbac_user(credentials)
         
         # 3. Obtener DB y servicio RBAC
         try:
             db = _get_db()
             rbac_service = RBACService(db)
         except Exception as e:
-            logger.error(f"Error obteniendo DB para RBAC: {e}")
-            # En caso de error de DB, permitir si es admin legacy (canónico ADMIN/SUPERADMIN)
-            if es_admin(user):
-                return user
-            raise HTTPException(status_code=500, detail="Error interno de autorización")
+            logger.error("RBAC initialization failed: %s", type(e).__name__)
+            raise HTTPException(status_code=503, detail="Autorización no disponible")
         
         # 4. Verificar permiso
         ip_address = request.client.host if request.client else None
         endpoint = f"{request.method} {request.url.path}"
         
-        tiene_permiso = rbac_service.check_permission(
+        tiene_permiso = await asyncio.to_thread(
+            rbac_service.check_permission,
             user=user,
             permiso_requerido=self.permiso,
             audit=self.audit,
             endpoint=endpoint,
-            ip_address=ip_address
+            ip_address=ip_address,
         )
         
         if not tiene_permiso:
@@ -158,25 +152,21 @@ class RBACAnyDependency:
         if not credentials:
             raise HTTPException(status_code=401, detail="Token requerido")
         
-        try:
-            payload = verify_token(credentials.credentials)
-            user = {
-                "id": payload.get("user_id"),
-                "email": payload.get("email"),
-                "role": payload.get("role"),
-            }
-        except Exception:
-            raise HTTPException(status_code=401, detail="Token inválido")
+        user = await _authenticated_rbac_user(credentials)
         
         try:
             db = _get_db()
             rbac_service = RBACService(db)
-        except Exception:
-            if es_admin(user):
-                return user
-            raise HTTPException(status_code=500, detail="Error de autorización")
+        except Exception as e:
+            logger.error("RBAC initialization failed: %s", type(e).__name__)
+            raise HTTPException(status_code=503, detail="Autorización no disponible")
         
-        tiene_alguno = rbac_service.check_any_permission(user, self.permisos, self.audit)
+        tiene_alguno = await asyncio.to_thread(
+            rbac_service.check_any_permission,
+            user,
+            self.permisos,
+            self.audit,
+        )
         
         if not tiene_alguno:
             raise HTTPException(
@@ -206,25 +196,21 @@ class RBACAllDependency:
         if not credentials:
             raise HTTPException(status_code=401, detail="Token requerido")
         
-        try:
-            payload = verify_token(credentials.credentials)
-            user = {
-                "id": payload.get("user_id"),
-                "email": payload.get("email"),
-                "role": payload.get("role"),
-            }
-        except Exception:
-            raise HTTPException(status_code=401, detail="Token inválido")
+        user = await _authenticated_rbac_user(credentials)
         
         try:
             db = _get_db()
             rbac_service = RBACService(db)
-        except Exception:
-            if es_admin(user):
-                return user
-            raise HTTPException(status_code=500, detail="Error de autorización")
+        except Exception as e:
+            logger.error("RBAC initialization failed: %s", type(e).__name__)
+            raise HTTPException(status_code=503, detail="Autorización no disponible")
         
-        tiene_todos = rbac_service.check_all_permissions(user, self.permisos, self.audit)
+        tiene_todos = await asyncio.to_thread(
+            rbac_service.check_all_permissions,
+            user,
+            self.permisos,
+            self.audit,
+        )
         
         if not tiene_todos:
             raise HTTPException(
@@ -293,38 +279,82 @@ class RBACExplicitDependency:
 
         from core.sql_first.db import get_sql_connection
 
-        conn = get_sql_connection()
-        try:
-            cur = conn.cursor()
-            cur.execute("""
-                SELECT TOP 1 1
-                FROM dbo.Usuario_Catalogo u
-                INNER JOIN dbo.Usuario_RolesAsignacion ura
-                    ON ura.UsuarioID = u.UsuarioID
-                    AND ura.Activo = 1
-                INNER JOIN dbo.Usuario_Roles r
-                    ON r.RolID = ura.RolID
-                    AND r.Activo = 1
-                INNER JOIN dbo.Usuario_PermisosRolModulo prm
-                    ON prm.RolID = r.RolID
-                    AND prm.Activo = 1
-                    AND prm.Permitido = 1
-                INNER JOIN dbo.Usuario_Modulos m
-                    ON m.ModuloID = prm.ModuloID
-                    AND m.Activo = 1
-                INNER JOIN dbo.Usuario_Acciones a
-                    ON a.AccionID = prm.AccionID
-                    AND a.Activo = 1
-                WHERE u.Activo = 1
-                  AND LOWER(u.Email) = LOWER(%s)
-                  AND (
-                        UPPER(CONCAT(m.CodigoModulo, '_', a.CodigoAccion)) = UPPER(%s)
-                     OR LOWER(CONCAT(m.CodigoModulo, '.', a.CodigoAccion)) = LOWER(%s)
-                  )
-            """, (email, self.permiso, self.permiso))
-            row = cur.fetchone()
-        finally:
-            conn.close()
+        def _check_explicit_permission_sync():
+            conn = get_sql_connection()
+            try:
+                cur = conn.cursor()
+                cur.execute("""
+                    SELECT TOP 1 1
+                    FROM dbo.Usuario_Catalogo u
+                    INNER JOIN dbo.Usuario_RolesAsignacion ura
+                        ON ura.UsuarioID = u.UsuarioID
+                        AND ura.Activo = 1
+                    INNER JOIN dbo.Usuario_Roles r
+                        ON r.RolID = ura.RolID
+                        AND r.Activo = 1
+                    INNER JOIN dbo.Usuario_PermisosRolModulo prm
+                        ON prm.RolID = r.RolID
+                        AND prm.Activo = 1
+                        AND prm.Permitido = 1
+                    INNER JOIN dbo.Usuario_Modulos m
+                        ON m.ModuloID = prm.ModuloID
+                        AND m.Activo = 1
+                    INNER JOIN dbo.Usuario_Acciones a
+                        ON a.AccionID = prm.AccionID
+                        AND a.Activo = 1
+                    WHERE u.Activo = 1
+                      AND LOWER(u.Email) = LOWER(%s)
+                      AND (
+                            UPPER(CONCAT(m.CodigoModulo, '_', a.CodigoAccion)) = UPPER(%s)
+                         OR LOWER(CONCAT(m.CodigoModulo, '.', a.CodigoAccion)) = LOWER(%s)
+                      )
+                """, (email, self.permiso, self.permiso))
+                found = cur.fetchone()
+                if not found:
+                    cur.execute("""
+                        SELECT TOP 1 1
+                        FROM dbo.Usuario_Catalogo u
+                        INNER JOIN dbo.Usuario_RolesAsignacion ura
+                            ON ura.UsuarioID = u.UsuarioID
+                            AND ura.Activo = 1
+                        INNER JOIN dbo.Usuario_Roles r_sa
+                            ON r_sa.RolID = ura.RolID
+                            AND r_sa.Activo = 1
+                            AND UPPER(LTRIM(RTRIM(r_sa.CodigoRol))) = 'SUPERADMIN'
+                        INNER JOIN dbo.Usuario_PermisosRolModulo prm
+                            ON prm.Activo = 1
+                            AND prm.Permitido = 1
+                        INNER JOIN dbo.Usuario_Roles r_any
+                            ON r_any.RolID = prm.RolID
+                            AND r_any.Activo = 1
+                        INNER JOIN dbo.Usuario_Modulos m
+                            ON m.ModuloID = prm.ModuloID
+                            AND m.Activo = 1
+                        INNER JOIN dbo.Usuario_Acciones a
+                            ON a.AccionID = prm.AccionID
+                            AND a.Activo = 1
+                        WHERE u.Activo = 1
+                          AND LOWER(u.Email) = LOWER(%s)
+                          AND (
+                                UPPER(CONCAT(m.CodigoModulo, '_', a.CodigoAccion)) = UPPER(%s)
+                             OR LOWER(CONCAT(m.CodigoModulo, '.', a.CodigoAccion)) = LOWER(%s)
+                          )
+                          AND NOT EXISTS (
+                              SELECT 1
+                              FROM dbo.Usuario_PermisosRolModulo prm_deny
+                              WHERE prm_deny.RolID = r_sa.RolID
+                                AND prm_deny.ModuloID = prm.ModuloID
+                                AND prm_deny.AccionID = prm.AccionID
+                                AND prm_deny.Activo = 1
+                                AND prm_deny.Permitido = 0
+                          )
+                    """, (email, self.permiso, self.permiso))
+                    found = cur.fetchone()
+                return found
+            finally:
+                conn.close()
+
+        row = await asyncio.to_thread(_check_explicit_permission_sync)
 
         if not row:
             logger.warning(

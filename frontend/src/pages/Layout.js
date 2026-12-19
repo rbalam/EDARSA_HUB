@@ -58,8 +58,9 @@ import {
   Sparkles,
   Search
 } from 'lucide-react';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import api from '@/lib/api';
+import { isTransientError } from '@/lib/authRecovery';
 import { useAccessContext } from '@/hooks/useAccessContext';
 import { useMenusByContext } from '@/hooks/useMenusByContext';
 
@@ -127,13 +128,27 @@ const Layout = () => {
   const { user, logout } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [enterpriseMenuQuery, setEnterpriseMenuQuery] = useState('');
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+  const [desktopSidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try {
       return localStorage.getItem('edarsahub_sidebar_collapsed') === 'true';
     } catch {
       return false;
     }
   });
+  const [desktopViewport, setDesktopViewport] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches
+  );
+  useEffect(() => {
+    const media = window.matchMedia('(min-width: 1024px)');
+    const update = () => setDesktopViewport(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+  const sidebarCollapsed = desktopViewport && desktopSidebarCollapsed;
+  useEffect(() => {
+    setSidebarOpen(false);
+  }, [location.pathname, desktopViewport]);
   const [expandedMenus, setExpandedMenus] = useState({});
   const [menuPermissions, setMenuPermissions] = useState({});
   const [permissionsLoaded, setPermissionsLoaded] = useState(false);
@@ -146,7 +161,12 @@ const Layout = () => {
   // Contexto activo (unidad de negocio) y menús filtrados por esa unidad.
   // La fuente de datos del menú es el MISMO endpoint canónico; solo cambia
   // que ahora respeta la unidad activa. NO se rompe el menú Enterprise.
-  const { context: accessContext } = useAccessContext();
+  const {
+    context: accessContext,
+    loading: accessContextLoading,
+    error: accessContextError,
+    reloadContext: reloadAccessContext,
+  } = useAccessContext();
   const unidadActiva = accessContext?.unidad_activa || null;
 
   const unidadActivaDetalle = useMemo(() => {
@@ -188,43 +208,82 @@ const Layout = () => {
     return String(nombre || "").trim() || "Unidad seleccionada";
   }, [unidadActiva, unidadActivaDetalle]);
 
-  const { menus: ctxMenus, error: ctxMenusError } = useMenusByContext(unidadActiva, Boolean(user));
+  const {
+    menus: ctxMenus,
+    loading: ctxMenusLoading,
+    loaded: ctxMenusLoaded,
+    error: ctxMenusError,
+    reloadMenus: reloadCtxMenus,
+  } = useMenusByContext(unidadActiva, Boolean(user));
 
-  // NUEVO: Sincronizar menús SQL por contexto -> estado del Layout (con fallback)
+  // NUEVO: Sincronizar menús SQL por contexto -> estado del Layout sin falsos avisos RBAC durante carga/reconexión
   useEffect(() => {
-    if (!user) return;
+    if (!user) {
+      setSqlMenus(null);
+      setSqlMenusLoaded(false);
+      setUseSqlMenus(false);
+      return;
+    }
 
     if (Array.isArray(ctxMenus) && ctxMenus.length > 0) {
       setSqlMenus(ctxMenus);
       setUseSqlMenus(true);
+      setSqlMenusLoaded(true);
       logger.info('Menús SQL (contexto) cargados:', ctxMenus.length, 'módulos | unidad:', unidadActiva);
     } else if (ctxMenusError) {
-      // Regla #4: fallback visual solo si el endpoint falla.
-      logger.warn('Menús SQL no disponibles, usando fallback hardcoded:', ctxMenusError.message);
-      setUseSqlMenus(false);
+      logger.warn('Menús SQL temporalmente no disponibles:', ctxMenusError.message);
+      if (!isTransientError(ctxMenusError)) {
+        setSqlMenus([]);
+        setUseSqlMenus(false);
+      }
+      setSqlMenusLoaded(true);
+    } else if (ctxMenusLoaded && !ctxMenusLoading) {
+      setSqlMenus([]);
+      setUseSqlMenus(true);
+      setSqlMenusLoaded(true);
     }
-    setSqlMenusLoaded(true);
-  }, [user, ctxMenus, ctxMenusError, unidadActiva]);
+  }, [user, ctxMenus, ctxMenusError, ctxMenusLoaded, ctxMenusLoading, unidadActiva]);
 
-  // Cargar permisos de menú desde el backend (RBAC centralizado)
+  const handleRetryMenus = useCallback(() => {
+    reloadAccessContext(unidadActiva || null);
+    reloadCtxMenus();
+  }, [reloadAccessContext, reloadCtxMenus, unidadActiva]);
+
+  // Cargar permisos de menú desde el backend (RBAC centralizado) con reintento ante reconexión
   useEffect(() => {
+    if (!user) return undefined;
+    let active = true;
     const loadMenuPermissions = async () => {
       try {
         const response = await api.get('/auth/me/menu-permissions');
+        if (!active) return;
         const data = response.data || {};
         setMenuPermissions(data.permisos_modulos || {});
         setPermissionsLoaded(true);
       } catch (error) {
+        if (!active) return;
         logger.error('Error loading menu permissions:', error);
-        // Falla cerrada: la visibilidad de módulos críticos solo viene de RBAC SQL.
-        setMenuPermissions({ mis_tareas: true });
+        // Falla cerrada: ante rechazo real limpia a estado mínimo; ante error transitorio preserva permisos previos si existen.
+        setMenuPermissions((prev) =>
+          isTransientError(error) && prev && Object.keys(prev).length > 1
+            ? prev
+            : { mis_tareas: true }
+        );
         setPermissionsLoaded(true);
       }
     };
-    
-    if (user) {
+
+    loadMenuPermissions();
+    const handleReconnect = () => {
       loadMenuPermissions();
-    }
+    };
+    window.addEventListener('online', handleReconnect);
+    window.addEventListener('edarsa:session-resumed', handleReconnect);
+    return () => {
+      active = false;
+      window.removeEventListener('online', handleReconnect);
+      window.removeEventListener('edarsa:session-resumed', handleReconnect);
+    };
   }, [user]);
 
   // Función para verificar si el usuario tiene acceso a un módulo
@@ -683,6 +742,8 @@ const Layout = () => {
           size="icon"
           onClick={() => setSidebarOpen(!sidebarOpen)}
           className="text-white hover:bg-zinc-800"
+          aria-expanded={sidebarOpen}
+          aria-label={sidebarOpen ? "Cerrar menú" : "Abrir menú"}
           data-testid="mobile-menu-toggle"
         >
           {sidebarOpen ? <X /> : <Menu />}
@@ -691,7 +752,7 @@ const Layout = () => {
 
       {/* Sidebar */}
       <aside 
-        className={`fixed inset-y-0 left-0 z-40 bg-zinc-900 transform transition-all duration-200 lg:translate-x-0 ${sidebarCollapsed ? 'w-20' : 'w-80'} ${
+        className={`fixed top-16 bottom-0 lg:top-0 left-0 z-40 bg-zinc-900 transform transition-all duration-200 lg:translate-x-0 ${sidebarCollapsed ? 'lg:w-20' : 'w-80 max-w-full'} ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
         data-testid="sidebar"
@@ -719,7 +780,7 @@ const Layout = () => {
               <button
                 type="button"
                 onClick={toggleSidebarCollapsed}
-                className="shrink-0 h-9 w-9 rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 transition-all"
+                className="hidden lg:inline-flex items-center justify-center shrink-0 h-9 w-9 rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 transition-all"
                 title={sidebarCollapsed ? 'Mostrar menú' : 'Ocultar menú'}
                 aria-label={sidebarCollapsed ? 'Mostrar menú' : 'Ocultar menú'}
                 data-testid="sidebar-collapse-toggle"
@@ -759,6 +820,10 @@ const Layout = () => {
               <EnterpriseNavigationMenu
                 user={user}
                 sqlMenus={sqlMenus}
+                menusLoading={Boolean(user) && (accessContextLoading || ctxMenusLoading || !ctxMenusLoaded)}
+                menusLoaded={Boolean(ctxMenusLoaded && sqlMenusLoaded)}
+                menusError={ctxMenusError || accessContextError}
+                onRetryMenus={handleRetryMenus}
                 collapsed={sidebarCollapsed}
                 activeBusinessUnit={unidadActiva}
                 query={enterpriseMenuQuery}
@@ -1070,7 +1135,7 @@ const Layout = () => {
       {/* Overlay for mobile */}
       {sidebarOpen && (
         <div 
-          className="fixed inset-0 bg-black/50 z-30 lg:hidden"
+          className="fixed inset-x-0 top-16 bottom-0 bg-black/50 z-30 lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}

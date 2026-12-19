@@ -18,6 +18,8 @@ class SyncRecetasConfig:
     sync_insumos: bool = True
     sync_recetas: bool = True
     sync_elaborados: bool = True
+    sync_presentaciones: bool = False
+    sync_type_override: Optional[str] = None
     dry_run: bool = True
     
 
@@ -39,6 +41,8 @@ class SyncRecetasResult:
     total_insumos: int = 0
     total_lineas_receta: int = 0
     total_elaborados: int = 0
+    total_presentaciones: int = 0
+    sync_type: str = "SYNC_RECETAS"
     
     # Conteos de operaciones
     registros_insertados: int = 0

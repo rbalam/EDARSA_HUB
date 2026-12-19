@@ -87,16 +87,12 @@ class TareaService:
         return await self.tarea_repo.create(tarea_data)
     
     async def obtener_tarea(self, tarea_id: str) -> Optional[Dict]:
-        """
-        Obtiene una tarea por su ID.
-        
-        Args:
-            tarea_id: ID de la tarea
-            
-        Returns:
-            Tarea o None
-        """
+        """Obtiene una tarea por su ID."""
         return await self.tarea_repo.get_by_id(tarea_id)
+
+    async def obtener_tarea_por_id(self, tarea_id: str) -> Optional[Dict]:
+        """Alias canónico consumido por OperativoService.procesar_decision_auditoria."""
+        return await self.obtener_tarea(tarea_id)
     
     async def obtener_tareas_workflow(self, workflow_id: str) -> List[Dict]:
         """
@@ -251,18 +247,13 @@ class TareaService:
         
         return await self.tarea_repo.marcar_en_progreso(tarea_id)
     
-    async def marcar_vencidas(self) -> int:
-        """
-        Marca como vencidas todas las tareas que excedieron su fecha límite.
-        
-        Returns:
-            Número de tareas marcadas como vencidas
-        """
-        tareas_vencidas = await self.tarea_repo.get_vencidas()
-        
+    async def marcar_vencidas(self, workflow_ids: Optional[List[str]] = None) -> int:
+        """Marca como vencidas las tareas vencidas dentro del scope autorizado."""
+        tareas_vencidas = await self.tarea_repo.get_vencidas(workflow_ids=workflow_ids)
         for tarea in tareas_vencidas:
-            await self.tarea_repo.marcar_vencida(tarea["_id"])
-        
+            tid = tarea.get("id") or tarea.get("_id")
+            if tid:
+                await self.tarea_repo.marcar_vencida(tid)
         return len(tareas_vencidas)
     
     async def obtener_tareas_por_usuario(

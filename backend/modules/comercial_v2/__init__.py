@@ -24,12 +24,16 @@ def get_comercial_v2_router() -> APIRouter:
     secretos ni una conexion SQL.
     """
 
+    from .conciliacion_datos_routes import router as conciliacion_datos_router
     from .periodos_routes import router as periodos_router
+    from .presupuestos_routes import router as presupuestos_router
     from .routes import router as comercial_router
 
     agregado = APIRouter()
     agregado.include_router(comercial_router)
     agregado.include_router(periodos_router)
+    agregado.include_router(presupuestos_router)
+    agregado.include_router(conciliacion_datos_router)
 
     from modules.comercial_analytics.routes import router as analytics_router
     agregado.include_router(analytics_router)

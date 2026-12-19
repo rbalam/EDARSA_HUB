@@ -89,7 +89,8 @@ async def test_iscam_never_mixes_dia_actual_into_closed_period(monkeypatch):
 def test_softrestaurant_closed_sales_period_is_assigned_by_apertura_not_cierre():
     text = Path('modules/comercial_v2/sync_comercial_edarsahub.py').read_text(encoding='utf-8')
     block = text.split('QUERY_SOFTRESTAURANT_VENTAS_CERRADAS_DIA =', 1)[1].split('QUERY_SOFTRESTAURANT_VENTAS_ABIERTAS =', 1)[0]
-    assert "apertura BETWEEN '{inicio_operativo}' AND '{fin_operativo}'" in block
-    assert 'cierre IS NOT NULL' in block
+    assert "DATEADD(hour, -{offset_hours}, tr.apertura)" in block
+    assert 'offset_hours = 9' in block
     assert 'cierre BETWEEN' not in block
-    assert 'AND cancelado = 0' in block
+    assert 'cierre IS NOT NULL' not in block
+    assert 'AND ch.cancelado = 0' in block

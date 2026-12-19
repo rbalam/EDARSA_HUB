@@ -4,6 +4,9 @@ import { clearSession } from '../services/authStorage';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 // AUDITORIA-TABLEROS-KPIS-FILTROS-01: Migrado de axios directo a api centralizado
 import api from '../lib/api';
+import { isTransientError, isAuthRevokedError } from '../lib/authRecovery';
+import KpiDrilldownDialog from '../components/comercial/KpiDrilldownDialog';
+import PresupuestoVentasPanel from '../components/comercial/PresupuestoVentasPanel';
 import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/card';
 import { Button } from '../components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
@@ -23,7 +26,10 @@ import CanonicalPeriodSelector, {
 } from '../components/filters/CanonicalPeriodSelector';
 import {
   aplicarContratoPeriodo,
-  normalizarModoContratoPeriodo
+  construirParametrosContratoDia,
+  construirParametrosContratoHistorico,
+  normalizarModoContratoPeriodo,
+  resolverPresentacionProyeccion
 } from './commercialPeriodContract';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
@@ -47,39 +53,13 @@ const transformV2ToV1Format = (v2Response, selectedMeses, selectedAnios, logger)
     const unidades = data.unidades || [];
     const periodo = data.periodo || {};
 
-    // =========================================================================
-    // PROYECCIÓN MENSUAL V2 — REGLA DE NEGOCIO
-    // =========================================================================
-    // Fórmula: proyeccion = (venta_acumulada / dias_transcurridos) * dias_proyectables
-    // - dias_transcurridos: días calendario ya transcurridos del mes
-    // - dias_proyectables: días totales del mes (excepción enero = 30)
-    // - Futuro: Se reemplazará por calendario operativo EDARSAHUB
-    // =========================================================================
+    const mesSeleccionado = parseInt(selectedMeses[0], 10) || null;
+    const anioSeleccionado = parseInt(selectedAnios[0], 10) || null;
+    const fechaCorteBackend = periodo.fecha_corte_datos || null;
+    const periodoCerradoBackend = periodo.periodo_cerrado ?? null;
 
-    const hoy = new Date();
-    const mesSeleccionado = parseInt(selectedMeses[0]) || (hoy.getMonth() + 1);
-    const anioSeleccionado = parseInt(selectedAnios[0]) || hoy.getFullYear();
-
-    // Días totales del mes seleccionado
-    const diasTotalesMes = new Date(anioSeleccionado, mesSeleccionado, 0).getDate();
-
-    // Días proyectables: enero = 30 (1 de enero no laborable), otros meses = días naturales
-    // TODO: Reemplazar por calendario operativo EDARSAHUB cuando exista
-    const diasProyectables = (mesSeleccionado === 1) ? 30 : diasTotalesMes;
-
-    // Determinar si es el mes actual
-    const esElMesActual = (mesSeleccionado === (hoy.getMonth() + 1)) && (anioSeleccionado === hoy.getFullYear());
-
-    // Días transcurridos válidos: si es mes actual, usar día calendario; si es mes pasado, usar días completos
-    const diasTranscurridos = esElMesActual ? hoy.getDate() : diasTotalesMes;
-
-    // Función para calcular proyección mensual
-    const calcularProyeccion = (ventas) => {
-      if (diasTranscurridos <= 0 || ventas <= 0) return 0;
-      return Math.round((ventas / diasTranscurridos) * diasProyectables);
-    };
-
-    logger.log(`[COMERCIAL_V2] Proyección: mes=${mesSeleccionado}, diasTranscurridos=${diasTranscurridos}, diasProyectables=${diasProyectables}`);
+    // Proyección y cortes provienen exclusivamente del motor canónico backend (sin reloj de navegador ni hardcodes).
+    logger.log(`[COMERCIAL_V2] Periodo: mes=${mesSeleccionado}, anio=${anioSeleccionado}, fechaCorte=${fechaCorteBackend}`);
 
     // Calcular promedios
     // CORRECCIÓN GLOBAL: Nomenclatura correcta
@@ -100,16 +80,7 @@ const transformV2ToV1Format = (v2Response, selectedMeses, selectedAnios, logger)
     // - Si variación es 0.0: mostrar "0.0%" (valor real)
     // =========================================================================
 
-    // =========================================================================
-    // REGLA CANÓNICA: Proyección usa DiasTranscurridosOperativos GLOBAL
-    // ACTUALIZACIÓN 16-May-2026: Usar FechaOperacionActual.day para TODAS las unidades
-    // =========================================================================
-    // El divisor es el mismo para todas las unidades: diasTranscurridos
-    // diasTranscurridos = FechaOperacionActual.day (calculado en backend con corte 06:00 AM)
-    //
-    // Queda PROHIBIDO usar u.dias (último día con datos de cada unidad)
-    // =========================================================================
-    // NOTA: calcularProyeccion ya está definida arriba (línea 62-65)
+    // Proyección canónica backend (proyectar_mes_por_dia_semana): el frontend solo presenta.
 
     const unidadesTransformadas = unidades.map(u => ({
       id: u.unidad_negocio_id,
@@ -126,8 +97,8 @@ const transformV2ToV1Format = (v2Response, selectedMeses, selectedAnios, logger)
       cheque_promedio: u.cheque_promedio ?? u.ticket_promedio ?? 0,
       ticket_promedio: u.ticket_promedio ?? 0,
       pax_promedio: u.pax_promedio ?? null,
-      // ACTUALIZADO: Usar días GLOBALES (FechaOperacionActual.day), NO u.dias
-      proyeccion: u.proyeccion ?? calcularProyeccion(u.ventas_total || 0),
+      // Proyección canónica backend; nunca recalcular linealmente en frontend
+      proyeccion: u.proyeccion ?? null,
       // FASE 3: Variaciones vienen directamente de V2 (EDARSAHUB)
       // null = sin base comparativa (mostrar "-")
       // 0.0 = variación real cero (mostrar "0.0%")
@@ -163,8 +134,10 @@ const transformV2ToV1Format = (v2Response, selectedMeses, selectedAnios, logger)
       periodo: {
         mes: mesSeleccionado,
         anio: anioSeleccionado,
-        dias_transcurridos: diasTranscurridos,
-        dias_mes: diasProyectables,
+        fecha_corte_datos: fechaCorteBackend,
+        periodo_cerrado: periodoCerradoBackend,
+        dias_transcurridos: totales.total_dias ?? null,
+        dias_mes: null,
         modo_ventas_dia: false
       },
       totales: {
@@ -177,7 +150,7 @@ const transformV2ToV1Format = (v2Response, selectedMeses, selectedAnios, logger)
         cheque_promedio: chequePromedio,
         ticket_promedio: chequePromedio,
         pax_promedio: paxPromedio,
-        proyeccion: totales.proyeccion ?? calcularProyeccion(totales.ventas_total || 0),
+        proyeccion: totales.proyeccion ?? null,
         // CORRECCIÓN: Usar valores de backend si existen, si no null (no 0 falso)
         var_vs_mes_ant: totales.var_vs_mes_ant !== undefined ? totales.var_vs_mes_ant : null,
         var_vs_año_ant: totales.var_vs_año_ant !== undefined ? totales.var_vs_año_ant : null,
@@ -213,25 +186,52 @@ const transformV2ToV1Format = (v2Response, selectedMeses, selectedAnios, logger)
 
 // Contrato dinamico compartido por Ejecutivo, Comercial e Inteligencia.
 // El frontend solo presenta; comparativos y proyeccion vienen del backend.
-const cargarContratosPeriodo = async ({ modo, fechaInicio, fechaFin, unidades = [] }) => {
+const cargarContratosPeriodo = async ({
+  modo,
+  fechaInicio,
+  fechaFin,
+  fechaCorteDatos = undefined,
+  unidades = [],
+  fechasPorUnidad = {},
+}) => {
+  const modoNormalizado = normalizarModoContratoPeriodo(modo);
+  const corteGeneral = fechaCorteDatos || (modoNormalizado === 'ventas_dia' ? fechaFin : undefined);
   const paramsBase = {
-    modo: normalizarModoContratoPeriodo(modo),
+    modo: modoNormalizado,
     fecha_inicio: fechaInicio,
     fecha_fin: fechaFin,
-    fecha_corte_datos: modo === 'ventas_dia' ? fechaFin : undefined
+    fecha_corte_datos: corteGeneral,
   };
 
-  const generalPromise = api.get('/v2/comercial/periodos/contrato', {
-    params: paramsBase,
-    timeout: 30000
-  });
+  const generalPromise = (fechaInicio && fechaFin)
+    ? api.get('/v2/comercial/periodos/contrato', {
+      params: paramsBase,
+      timeout: 30000,
+    }).catch(() => ({ data: null }))
+    : Promise.resolve({ data: null });
 
   const unidadesUnicas = [...new Set(unidades.filter(Boolean))];
   const unidadesPromise = Promise.allSettled(
     unidadesUnicas.map(async (unidad) => {
+      const fechaUnidad = fechasPorUnidad?.[unidad] || null;
+      const paramsUnidad = (modoNormalizado === 'ventas_dia' && fechaUnidad)
+        ? {
+          modo: modoNormalizado,
+          fecha_inicio: fechaUnidad,
+          fecha_fin: fechaUnidad,
+          fecha_corte_datos: fechaUnidad,
+          unidad_negocio_pk: unidad,
+        }
+        : {
+          ...paramsBase,
+          unidad_negocio_pk: unidad,
+        };
+      if (!paramsUnidad.fecha_inicio || !paramsUnidad.fecha_fin) {
+        return [unidad, null];
+      }
       const result = await api.get('/v2/comercial/periodos/contrato', {
-        params: { ...paramsBase, unidad_negocio_pk: unidad },
-        timeout: 30000
+        params: paramsUnidad,
+        timeout: 30000,
       });
       return [unidad, result.data];
     })
@@ -239,20 +239,22 @@ const cargarContratosPeriodo = async ({ modo, fechaInicio, fechaFin, unidades = 
 
   const [generalResult, resultadosUnidad] = await Promise.all([
     generalPromise,
-    unidadesPromise
+    unidadesPromise,
   ]);
 
   const contratosUnidad = {};
   resultadosUnidad.forEach((result) => {
     if (result.status === 'fulfilled') {
       const [unidad, payload] = result.value;
-      contratosUnidad[unidad] = payload;
+      if (payload) {
+        contratosUnidad[unidad] = payload;
+      }
     }
   });
 
   return {
-    general: generalResult.data,
-    unidades: contratosUnidad
+    general: generalResult?.data || null,
+    unidades: contratosUnidad,
   };
 };
 
@@ -280,87 +282,9 @@ const formatCurrency = (num) => {
   return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 }).format(num);
 };
 
-const resolveProjectionPresentation = (data, esMultiMes) => {
-  const projection = data?.projection_semantics
-    || data?.proyeccion_semantica
-    || null;
-
-  if (projection) {
-    return {
-      enabled: Boolean(projection.enabled),
-      status: projection.status || 'NOT_APPLICABLE',
-      title: projection.title || 'No aplica',
-      subtitle: projection.subtitle || null,
-      value: projection.value ?? null,
-      comparisonValue: projection.comparison_value ?? null,
-      comparisonLabel: projection.comparison_label || null,
-    };
-  }
-
-  const isCurrentOperation = Boolean(
-    data?.periodo?.modo_ventas_dia
-  );
-
-  const isHistorical = Boolean(
-    data?.periodo?.modo_historico_explicito
-  );
-
-  const isDateRange = Boolean(
-    data?.periodo?.modo_rango_fechas
-  );
-
-  if (isCurrentOperation) {
-    return {
-      enabled: false,
-      status: 'IN_PROGRESS_NO_PROJECTION',
-      title: 'Operación en curso',
-      subtitle: 'Venta acumulada vigente',
-      value: data?.totales?.ventas ?? 0,
-      comparisonValue: null,
-      comparisonLabel: null,
-    };
-  }
-
-  if (isHistorical || isDateRange || esMultiMes) {
-    return {
-      enabled: false,
-      status: 'NOT_APPLICABLE',
-      title: 'Venta del periodo',
-      subtitle: 'Resultado real',
-      value: data?.totales?.ventas ?? 0,
-      comparisonValue: null,
-      comparisonLabel: null,
-    };
-  }
-
-  const backendProjection = data?.totales?.proyeccion;
-
-  if (
-    backendProjection !== null
-    && backendProjection !== undefined
-  ) {
-    return {
-      enabled: true,
-      status: 'IN_PROGRESS',
-      title: 'Proyección del periodo',
-      subtitle: 'Calculada por el backend',
-      value: backendProjection,
-      comparisonValue:
-        data?.totales?.var_proy_vs_año ?? null,
-      comparisonLabel: 'vs periodo comparable',
-    };
-  }
-
-  return {
-    enabled: false,
-    status: 'FINAL',
-    title: 'Venta final',
-    subtitle: 'Periodo cerrado',
-    value: data?.totales?.ventas ?? 0,
-    comparisonValue: null,
-    comparisonLabel: null,
-  };
-};
+const resolveProjectionPresentation = (data, esMultiMes) => (
+  resolverPresentacionProyeccion(data, esMultiMes)
+);
 
 
 const formatPercent = (num) => {
@@ -586,9 +510,10 @@ const UnidadCard = ({ unidad, onClick, esMultiMes = false, modoVentasDia = false
 };
 
 // Detalle de Unidad (Drill-down)
-const DetalleUnidad = ({ unidad, onClose, mes, anio, modoVentasDia = false }) => {
+const DetalleUnidad = ({ unidad, onClose, mes, anio, modoVentasDia = false, temporalSelection = null }) => {
   const [detalleData, setDetalleData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [kpiDrilldown, setKpiDrilldown] = useState(null);
 
   // CORRECCIÓN GLOBAL: Leyendas dinámicas según selector de periodo
   const leyendasComparativo = modoVentasDia
@@ -709,7 +634,11 @@ const DetalleUnidad = ({ unidad, onClose, mes, anio, modoVentasDia = false }) =>
           <div className="space-y-4">
             {/* KPIs principales */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              <Card className="bg-green-50 border-green-200">
+              <Card
+                className="bg-green-50 border-green-200 cursor-pointer select-none"
+                onDoubleClick={() => setKpiDrilldown('ventas')}
+                title="Doble clic para ver el detalle de cuentas cerradas"
+              >
                 <CardContent className="p-3 text-center">
                   <div className="flex items-center justify-center gap-2 mb-1">
                     <DollarSign className="h-4 w-4 text-green-600" />
@@ -723,7 +652,11 @@ const DetalleUnidad = ({ unidad, onClose, mes, anio, modoVentasDia = false }) =>
                 </CardContent>
               </Card>
 
-              <Card className="bg-blue-50 border-blue-200">
+              <Card
+                className="bg-blue-50 border-blue-200 cursor-pointer select-none"
+                onDoubleClick={() => setKpiDrilldown('pax')}
+                title="Doble clic para ver el detalle de cuentas cerradas"
+              >
                 <CardContent className="p-3 text-center">
                   <div className="flex items-center justify-center gap-2 mb-1">
                     <Users className="h-4 w-4 text-blue-600" />
@@ -739,7 +672,11 @@ const DetalleUnidad = ({ unidad, onClose, mes, anio, modoVentasDia = false }) =>
                 </CardContent>
               </Card>
 
-              <Card className="bg-purple-50 border-purple-200">
+              <Card
+                className="bg-purple-50 border-purple-200 cursor-pointer select-none"
+                onDoubleClick={() => setKpiDrilldown('cheques')}
+                title="Doble clic para ver el detalle de cuentas cerradas"
+              >
                 <CardContent className="p-3 text-center">
                   <div className="flex items-center justify-center gap-2 mb-1">
                     <Receipt className="h-4 w-4 text-purple-600" />
@@ -759,13 +696,13 @@ const DetalleUnidad = ({ unidad, onClose, mes, anio, modoVentasDia = false }) =>
                 <CardContent className="p-3 text-center">
                   <div className="flex items-center justify-center gap-2 mb-1">
                     <Target className="h-4 w-4 text-orange-600" />
-                    <span className="text-xs text-zinc-600">{modoVentasDia ? 'Resumen' : 'Proyección'}</span>
+                    <span className="text-xs text-zinc-600">{modoVentasDia ? 'Proyección del día' : 'Proyección'}</span>
                   </div>
-                  <p className="text-xl font-bold text-orange-600">{formatCurrency(modoVentasDia ? unidad.ventas : unidad.proyeccion)}</p>
-                  <p className="text-xs text-zinc-500">{modoVentasDia ? 'Día actual' : 'Mes completo'}</p>
+                  <p className="text-xl font-bold text-orange-600">{formatCurrency(unidad.proyeccion)}</p>
+                  <p className="text-xs text-zinc-500">{modoVentasDia ? 'Estimador canónico' : 'Mes completo'}</p>
                   <div className="flex justify-center gap-2 mt-1">
-                    <span className="text-xs">{modoVentasDia ? 'vs Día Ant:' : 'vs Mes:'} <VariacionBadge valor={unidad.ventas_ant > 0 ? (((modoVentasDia ? unidad.ventas : unidad.proyeccion) - unidad.ventas_ant) / unidad.ventas_ant * 100) : 0} /></span>
-                    <span className="text-xs">{modoVentasDia ? 'vs Año Ant:' : 'vs Año:'} <VariacionBadge valor={unidad.ventas_año > 0 ? (((modoVentasDia ? unidad.ventas : unidad.proyeccion) - unidad.ventas_año) / unidad.ventas_año * 100) : 0} /></span>
+                    <span className="text-xs">{modoVentasDia ? 'vs Día Ant:' : 'vs Mes:'} <VariacionBadge valor={unidad.var_proy_vs_mes ?? unidad.var_vs_mes_ant ?? null} /></span>
+                    <span className="text-xs">{modoVentasDia ? 'vs Año Ant:' : 'vs Año:'} <VariacionBadge valor={unidad.var_proy_vs_año ?? unidad.var_vs_año_ant ?? null} /></span>
                   </div>
                 </CardContent>
               </Card>
@@ -883,6 +820,19 @@ const DetalleUnidad = ({ unidad, onClose, mes, anio, modoVentasDia = false }) =>
           </div>
         )}
       </DialogContent>
+
+      {kpiDrilldown && (
+        <KpiDrilldownDialog
+          open={true}
+          onClose={() => setKpiDrilldown(null)}
+          tipo={kpiDrilldown}
+          unidad={unidad}
+          modoVentasDia={modoVentasDia}
+          mes={mes}
+          anio={anio}
+          temporalSelection={temporalSelection}
+        />
+      )}
     </Dialog>
   );
 };
@@ -1055,6 +1005,7 @@ export default function TableroEjecutivo() {
     try {
       let responseData = null;
       let usedV2 = false;
+      let deferredContractTask = null;
 
       // =========================================================================
       // V2 ES FUENTE ÚNICA - NO HAY FALLBACK A V1 NI MONGO
@@ -1183,8 +1134,13 @@ export default function TableroEjecutivo() {
                   return {
                     unidad_negocio_id: item.unidad_negocio_id,
                     id: item.unidad_negocio_id,
-                    sucursal_id: item.unidad_negocio_id,
-                    sucursal_nombre: item.unidad_negocio_nombre,
+                    server_id: item.server_id || null,
+                    sucursal_id: item.sucursal_id || null,
+                    sucursal_nombre: (
+                      item.sucursal_nombre
+                      || item.unidad_negocio_nombre
+                    ),
+                    sistema_origen: item.sistema_origen || null,
                     unidad_negocio_codigo: item.unidad_negocio_id,
                     unidad: item.unidad_negocio_nombre,
                     fecha_operacion: item.fecha_operacion,
@@ -1243,6 +1199,23 @@ export default function TableroEjecutivo() {
               _operacion_canonica: true,
             };
 
+            const dayParams = construirParametrosContratoDia(responseData);
+            if (dayParams.unidades.length > 0 && (dayParams.fechaInicio || Object.keys(dayParams.fechasPorUnidad).length > 0)) {
+              deferredContractTask = async (basePayload) => {
+                try {
+                  const contratosDia = await cargarContratosPeriodo(dayParams);
+                  return aplicarContratoPeriodo(
+                    { ...basePayload, periodo: { ...(basePayload.periodo || {}) }, totales: { ...(basePayload.totales || {}) }, unidades: [...(basePayload.unidades || [])] },
+                    contratosDia.general,
+                    contratosDia.unidades,
+                  );
+                } catch (contratoDiaError) {
+                  logger.warn(`[PERIODOS] Contrato diario no disponible; se conservan datos base: ${contratoDiaError.message}`);
+                  return null;
+                }
+              };
+            }
+
             usedV2 = true;
 
             logger.log(
@@ -1297,6 +1270,51 @@ export default function TableroEjecutivo() {
               fecha_fin: fechaFin,
               modo_ventas_dia: false,
               modo_rango_fechas: true,
+            };
+
+            const fechaCorteRango = (
+              v2Response.data?.data?.periodo?.fecha_corte_datos
+              || v2Response.data?.periodo?.fecha_corte_datos
+              || responseData.periodo?.fecha_corte_datos
+              || undefined
+            );
+            const rangeParams = {
+              modo: 'mensual',
+              fechaInicio,
+              fechaFin,
+              fechaCorteDatos: fechaCorteRango,
+              unidades: (responseData.unidades || [])
+                .map((unidad) => (
+                  unidad.unidad_negocio_codigo
+                  || unidad.unidad_negocio_id
+                  || unidad.id
+                  || unidad.server_id
+                ))
+                .filter(Boolean),
+            };
+            deferredContractTask = async (basePayload) => {
+              try {
+                const rangeContracts = await cargarContratosPeriodo(rangeParams);
+                const enriched = aplicarContratoPeriodo(
+                  { ...basePayload, periodo: { ...(basePayload.periodo || {}) }, totales: { ...(basePayload.totales || {}) }, unidades: [...(basePayload.unidades || [])] },
+                  rangeContracts.general,
+                  rangeContracts.unidades,
+                );
+                enriched.periodo = {
+                  ...(enriched.periodo || {}),
+                  fecha_inicio: fechaInicio,
+                  fecha_fin: fechaFin,
+                  modo_ventas_dia: false,
+                  modo_rango_fechas: true,
+                };
+                if (enriched.unidades?.length > 0) {
+                  enriched.unidades.sort((a, b) => (b.ventas || 0) - (a.ventas || 0));
+                }
+                return enriched;
+              } catch (rangeContractError) {
+                logger.warn(`[PERIODOS] Contrato de rango no disponible; se conservan datos base: ${rangeContractError.message}`);
+                return null;
+              }
             };
 
             if (responseData.unidades?.length > 0) {
@@ -1407,37 +1425,37 @@ export default function TableroEjecutivo() {
               _historical_periods: true,
             };
 
-                        // EDARSAHUB_HISTORICAL_PERIOD_CONTRACT_V1
+            // EDARSAHUB_HISTORICAL_PERIOD_CONTRACT_V1
             // Histórico y periodo deben usar el mismo contrato canónico.
             // El frontend no calcula ni anula comparativos o proyección.
-            const historicalContracts = await cargarContratosPeriodo({
-              modo: 'historico',
-              fechaInicio: totals.fecha_min,
-              fechaFin: totals.fecha_max,
-              unidades: units
-                .map((unidad) => (
-                  unidad.unidad_negocio_codigo
-                  || unidad.unidad_negocio_id
-                  || unidad.id
-                  || unidad.server_id
-                ))
-                .filter(Boolean),
-            });
-
-            responseData = aplicarContratoPeriodo(
-              responseData,
-              historicalContracts.general,
-              historicalContracts.unidades,
+            // P0 rendimiento: publicar Primeros KPIs de inmediato e hidratar contratos de forma progresiva.
+            const historicalParams = construirParametrosContratoHistorico(
+              periodosHistoricos,
+              totals,
+              units,
             );
-
-            responseData.periodo = {
-              ...(responseData.periodo || {}),
-              modo_historico_explicito: true,
-            };
-
-responseData.unidades.sort(
+            responseData.unidades.sort(
               (a, b) => (b.ventas || 0) - (a.ventas || 0)
             );
+            deferredContractTask = async (basePayload) => {
+              try {
+                const historicalContracts = await cargarContratosPeriodo(historicalParams);
+                const enriched = aplicarContratoPeriodo(
+                  { ...basePayload, periodo: { ...(basePayload.periodo || {}) }, totales: { ...(basePayload.totales || {}) }, unidades: [...(basePayload.unidades || [])] },
+                  historicalContracts.general,
+                  historicalContracts.unidades,
+                );
+                enriched.periodo = {
+                  ...(enriched.periodo || {}),
+                  modo_historico_explicito: true,
+                };
+                enriched.unidades.sort((a, b) => (b.ventas || 0) - (a.ventas || 0));
+                return enriched;
+              } catch (historicalContractError) {
+                logger.warn(`[PERIODOS] Contrato histórico no disponible; se conservan datos base: ${historicalContractError.message}`);
+                return null;
+              }
+            };
 
             usedV2 = true;
 
@@ -1461,7 +1479,6 @@ responseData.unidades.sort(
       // =========================================================================
       if (currentRequestId !== latestRequestIdRef.current) {
         logger.log(`[REFRESH_LOG] IGNORED_STALE: requestId=${currentRequestId}, latestRequestId=${latestRequestIdRef.current}, applied=false, reason=stale_request`);
-        setLoading(false);
         return;
       }
 
@@ -1489,7 +1506,7 @@ responseData.unidades.sort(
       }
 
       // =========================================================================
-      // APLICAR DATOS: Respuesta válida
+      // APLICAR DATOS: Respuesta válida (Primeros KPIs inmediatos)
       // =========================================================================
       setData(responseData);
       setLastRefreshTime(new Date());
@@ -1498,6 +1515,18 @@ responseData.unidades.sort(
       logger.log(`[REFRESH_LOG] APPLIED: requestId=${currentRequestId}, ventasTotal=${newVentasTotal}, unidades=${newUnidadesCount}, source=V2, applied=true, reason=valid_response`);
       setLoading(false);
 
+      // P0 rendimiento: hidratar comparativos/proyecciones sin bloquear Primeros KPIs
+      if (deferredContractTask) {
+        deferredContractTask(responseData).then((enrichedPayload) => {
+          if (!enrichedPayload) return;
+          if (currentRequestId !== latestRequestIdRef.current) {
+            logger.log(`[REFRESH_LOG] IGNORED_STALE_CONTRACTS: requestId=${currentRequestId}, latestRequestId=${latestRequestIdRef.current}`);
+            return;
+          }
+          setData(enrichedPayload);
+        });
+      }
+
     } catch (error) {
       logger.error('Error cargando tablero:', error);
       const statusCode = error.response?.status;
@@ -1505,19 +1534,23 @@ responseData.unidades.sort(
       // =========================================================================
       // VALIDACIÓN RACE CONDITION EN ERROR
       // =========================================================================
-      if (currentRequestId !== latestRequestId) {
+      if (currentRequestId !== latestRequestIdRef.current) {
         logger.log(`[REFRESH_LOG] ERROR_IGNORED_STALE: requestId=${currentRequestId}, error=${error.message}, applied=false, reason=stale_request`);
-        setLoading(false);
         return;
       }
 
-      if (statusCode === 401) {
+      if (isAuthRevokedError(error) && statusCode === 401) {
         clearSession();
         window.location.href = '/login';
         setLoading(false);
-      } else if (retry < 2 && statusCode !== 404 && statusCode !== 502 && statusCode !== 503) {
-        logger.log(`Reintentando (${retry + 1}/2)...`);
-        setTimeout(() => cargarDatos(retry + 1, forceRefresh), 1000);
+      } else if (retry < 2 && statusCode !== 404 && (isTransientError(error) || statusCode !== 403)) {
+        const delayMs = isTransientError(error) ? (retry + 1) * 1500 : 1000;
+        logger.log(`Reintentando (${retry + 1}/2) en ${delayMs}ms...`);
+        setTimeout(() => {
+          if (currentRequestId === latestRequestIdRef.current) {
+            cargarDatos(retry + 1, forceRefresh);
+          }
+        }, delayMs);
         // REGLA: No apagar loading durante reintentos, NO limpiar datos
       } else {
         // =========================================================================
@@ -1577,9 +1610,73 @@ responseData.unidades.sort(
       }
     };
 
+    const handleReconnect = () => {
+      logger.log('[P0-LOG] tablero_reconnect_refresh: Reconexión/reanudación móvil detectada, refrescando preservando datos');
+      cargarDatos(0, true);
+    };
+
+    const handlePageShow = (event) => {
+      if (event?.persisted) {
+        logger.log('[P0-LOG] tablero_pageshow_refresh: Reanudación bfcache/Safari detectada, refrescando preservando datos');
+        cargarDatos(0, true);
+      }
+    };
+
     document.addEventListener('visibilitychange', handleVisibilityChange);
-    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('online', handleReconnect);
+    window.addEventListener('edarsa:session-resumed', handleReconnect);
+    window.addEventListener('pageshow', handlePageShow);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('online', handleReconnect);
+      window.removeEventListener('edarsa:session-resumed', handleReconnect);
+      window.removeEventListener('pageshow', handlePageShow);
+    };
   }, [lastRefreshTime, cargarDatos]);
+
+  const presupuestoScope = (() => {
+    const periodo = data?.periodo || null;
+    if (!periodo) {
+      return {
+        fechaInicio: null,
+        fechaFin: null,
+        fechaCorte: null,
+        incluirDiaActual: true,
+        periodos: null,
+      };
+    }
+    if (periodo.modo_ventas_dia) {
+      const fechaOp = periodo.fecha_operacion
+        || (Array.isArray(periodo.fechas_operacion) && periodo.fechas_operacion.length > 0
+          ? [...periodo.fechas_operacion].sort().slice(-1)[0]
+          : null)
+        || periodo.fecha_corte_datos
+        || null;
+      return {
+        fechaInicio: null,
+        fechaFin: null,
+        fechaCorte: fechaOp ? String(fechaOp).slice(0, 10) : null,
+        incluirDiaActual: true,
+        periodos: null,
+      };
+    }
+    const periodosSeleccionados = Array.isArray(periodo.periodos_seleccionados)
+      ? periodo.periodos_seleccionados.flatMap((p) => (
+        (p.meses || []).map((m) => `${p.anio}-${String(m).padStart(2, '0')}`)
+      ))
+      : [];
+    return {
+      fechaInicio: periodo.fecha_inicio ? String(periodo.fecha_inicio).slice(0, 10) : null,
+      fechaFin: periodo.fecha_fin ? String(periodo.fecha_fin).slice(0, 10) : null,
+      fechaCorte: (periodo.fecha_corte_datos || periodo.fecha_fin)
+        ? String(periodo.fecha_corte_datos || periodo.fecha_fin).slice(0, 10)
+        : null,
+      incluirDiaActual: false,
+      periodos: periodo.modo_historico_explicito && periodosSeleccionados.length > 1
+        ? periodosSeleccionados.join(',')
+        : null,
+    };
+  })();
 
   return (
     <div className="space-y-4" data-testid="tablero-ejecutivo">
@@ -1611,7 +1708,7 @@ responseData.unidades.sort(
         </TabsList>
 
         {/* Tab Comercial (Actual) */}
-        <TabsContent value="comercial">
+        <TabsContent value="comercial" className="space-y-4">
           {/* Filtros - Homologados con Dashboard Comercial */}
           <Card className="border bg-white">
             <CardContent className="py-3">
@@ -1910,7 +2007,7 @@ responseData.unidades.sort(
 
       {/* Grid de Unidades - Clickeables */}
       {data?.unidades && data.unidades.length > 0 && (
-        <div>
+        <div data-testid="tablero-unidades-section">
           <h2 className="text-lg font-semibold mb-3 flex items-center gap-2">
             <Building2 className="h-5 w-5" />
             Unidades ({data.unidades.length})
@@ -1937,6 +2034,18 @@ responseData.unidades.sort(
           <span className="ml-2 text-zinc-500">Consultando todas las unidades...</span>
         </div>
       )}
+
+      {/* Presupuestos de Ventas vs Reales (Macrolote A — Finanzas + Calendario Operativo) */}
+      <div className="mt-6" data-testid="tablero-presupuestos-section">
+        <PresupuestoVentasPanel
+          fechaInicio={presupuestoScope.fechaInicio}
+          fechaFin={presupuestoScope.fechaFin}
+          fechaCorte={presupuestoScope.fechaCorte}
+          incluirDiaActual={presupuestoScope.incluirDiaActual}
+          periodos={presupuestoScope.periodos}
+          deferLoad={loading && !data}
+        />
+      </div>
 
       {/* Loading Overlay - Mostrar indicador sutil cuando hay datos y está recargando */}
       {loading && data && (
@@ -1988,6 +2097,7 @@ responseData.unidades.sort(
           onClose={() => setUnidadSeleccionada(null)}
           mes={selectedMeses.length > 0 ? selectedMeses[0] : null}
           anio={selectedAnios.length > 0 ? selectedAnios[0] : null}
+          temporalSelection={temporalSelection}
           modoVentasDia={data?.periodo?.modo_ventas_dia || false}
         />
       )}

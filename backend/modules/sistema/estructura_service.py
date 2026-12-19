@@ -136,34 +136,45 @@ class EstructuraService:
             """)
 
             sucursales_por_unidad = {}
+            empresas_por_unidad = {}
             for suc in sucursales:
                 key = str(suc.get("UnidadNegocioPK") or "")
+                emp_id = suc.get("EmpresaID")
                 sucursales_por_unidad.setdefault(key, []).append({
                     "id": suc.get("SucursalID"),
                     "codigo": suc.get("CodigoSucursal"),
                     "nombre": suc.get("NombreSucursal"),
+                    "empresa_id": emp_id,
                     "mongo_uuid": suc.get("MongoUUID")
                 })
+                if emp_id is not None:
+                    empresas_por_unidad.setdefault(key, set()).add(emp_id)
 
             unidades_data = []
             for unidad in unidades:
                 unidad_id = unidad.get("id")
+                uid_str = str(unidad_id)
                 unidades_data.append({
-                    "id": str(unidad_id),
+                    "id": uid_str,
                     "codigo": unidad.get("codigo"),
                     "nombre": unidad.get("nombre"),
                     "tipo_unidad": unidad.get("system_type") or "SIN_CLASIFICAR",
                     "visible_usuario": True,
-                    "sucursales": sucursales_por_unidad.get(str(unidad_id), [])
+                    "sucursales": sucursales_por_unidad.get(uid_str, [])
                 })
 
             resultado = []
             for empresa in empresas:
+                emp_id = empresa.get("EmpresaID")
+                unidades_empresa = [
+                    u for u in unidades_data
+                    if emp_id in empresas_por_unidad.get(u["id"], set())
+                ]
                 resultado.append({
-                    "id": empresa.get("EmpresaID"),
+                    "id": emp_id,
                     "codigo": empresa.get("CodigoEmpresa"),
                     "nombre": empresa.get("NombreComercial") or empresa.get("NombreEmpresa"),
-                    "unidades_negocio": unidades_data
+                    "unidades_negocio": unidades_empresa
                 })
 
             return {

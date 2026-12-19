@@ -41,6 +41,7 @@ import re
 from core.config.edarsahub_config import get_edarsahub_sql_config
 from core.sql_first.db import get_sql_connection
 from core.auth.sql_user_identity import resolve_sql_usuario_id
+from core.rbac.middleware import require_explicit_permission
 from core.rbac_sql.runtime import (
     can_access_empresa_sql,
     can_access_permission_sql,
@@ -139,36 +140,59 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(securit
 # FUNCIONES DE ACCESO A DATOS (EDARSAHUB SQL - PARAMETRIZADO)
 # ============================================================================
 
+def _normalize_connection_id_param(connection_id: str) -> Optional[str]:
+    """Valida identificador de conexión (UUID canónico o mongodb_id histórico)."""
+    if not isinstance(connection_id, str):
+        return None
+    clean = connection_id.strip()
+    if not clean or len(clean) > 100 or any(ord(ch) < 32 for ch in clean):
+        return None
+    return clean
+
+
 def get_api_connection_raw_for_auth(connection_id: str) -> Optional[Dict]:
     """
     Obtiene conexión API con campos RAW para validación de permisos.
     NO descifra secretos. Solo para validación interna.
     
     USA CONSULTA PARAMETRIZADA para evitar SQL injection.
+    Propaga errores reales de SQL (RuntimeError) para evitar falsos 404.
     """
-    import pymssql
-    import os
-    
+    clean_id = _normalize_connection_id_param(connection_id)
+    if not clean_id:
+        return None
+
+    conn = None
     try:
         conn = get_sql_connection()
         cursor = conn.cursor(as_dict=True)
         
-        # CONSULTA PARAMETRIZADA - NO f-string
+        # CONSULTA PARAMETRIZADA - NO f-string (soporta UUID canónico e identificador histórico)
         query = """
-            SELECT id, nombre, system_type, tipo_conexion, api_url, 
+            SELECT id, mongodb_id, nombre, system_type, tipo_conexion, api_url,
                    activo, EmpresaID, visible_en_operaciones
-            FROM Servidores_Conexiones
-            WHERE id = %s
+            FROM dbo.Servidores_Conexiones
+            WHERE (CAST(id AS VARCHAR(50)) = %s OR mongodb_id = %s)
               AND tipo_conexion = 'API_LOCAL'
         """
-        cursor.execute(query, (connection_id,))
+        cursor.execute(query, (clean_id, clean_id))
         row = cursor.fetchone()
-        conn.close()
+        if row and row.get("id") is not None:
+            row["id"] = str(row["id"])
         
         return row
     except Exception as e:
-        logger.error(f"[API-UQT] Error obteniendo conexión RAW: {e}")
-        return None
+        logger.error(
+            "[API-UQT] Error SQL obteniendo conexión RAW (%s); detalles restringidos",
+            type(e).__name__,
+        )
+        raise RuntimeError("SQL_ACCESS_ERROR") from None
+    finally:
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
 
 
 def get_api_connection_with_secret(connection_id: str) -> Optional[Dict]:
@@ -176,26 +200,27 @@ def get_api_connection_with_secret(connection_id: str) -> Optional[Dict]:
     Obtiene conexión API con api_key descifrada para uso interno.
     NUNCA exponer api_key en response.
     
-    USA CONSULTA PARAMETRIZADA.
+    USA CONSULTA PARAMETRIZADA y propaga fallos SQL sin falsos 404.
     """
-    import pymssql
-    import os
-    
+    clean_id = _normalize_connection_id_param(connection_id)
+    if not clean_id:
+        return None
+
+    conn = None
     try:
         conn = get_sql_connection()
         cursor = conn.cursor(as_dict=True)
         
-        # CONSULTA PARAMETRIZADA
+        # CONSULTA PARAMETRIZADA (soporta UUID canónico e identificador histórico)
         query = """
-            SELECT id, nombre, system_type, tipo_conexion, api_url, 
+            SELECT id, mongodb_id, nombre, system_type, tipo_conexion, api_url,
                    api_key_encrypted, activo, EmpresaID
-            FROM Servidores_Conexiones
-            WHERE id = %s
+            FROM dbo.Servidores_Conexiones
+            WHERE (CAST(id AS VARCHAR(50)) = %s OR mongodb_id = %s)
               AND tipo_conexion = 'API_LOCAL'
         """
-        cursor.execute(query, (connection_id,))
+        cursor.execute(query, (clean_id, clean_id))
         row = cursor.fetchone()
-        conn.close()
         
         if not row:
             return None
@@ -211,7 +236,10 @@ def get_api_connection_with_secret(connection_id: str) -> Optional[Dict]:
                 else:
                     api_key_decrypted = api_key_encrypted
             except Exception as e:
-                logger.warning(f"[API-UQT] Error descifrando API key: {e}")
+                logger.warning(
+                    "[API-UQT] Error descifrando API key (%s); secreto restringido",
+                    type(e).__name__,
+                )
                 api_key_decrypted = ''
         
         return {
@@ -225,87 +253,141 @@ def get_api_connection_with_secret(connection_id: str) -> Optional[Dict]:
             'EmpresaID': row.get('EmpresaID')
         }
     except Exception as e:
-        logger.error(f"[API-UQT] Error obteniendo conexión con secreto: {e}")
-        return None
+        logger.error(
+            "[API-UQT] Error SQL obteniendo conexión con secreto (%s); detalles restringidos",
+            type(e).__name__,
+        )
+        raise RuntimeError("SQL_ACCESS_ERROR") from None
+    finally:
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
 
 # ============================================================================
 # VALIDACIÓN DE AUTORIZACIÓN
 # ============================================================================
+
+API_CONNECTION_ACCESS_DENIED_DETAIL = "Sin permiso para acceder a esta conexión API"
+API_CONNECTION_MISSING_EMPRESAID_DETAIL = (
+    "Falta EmpresaID canónico para esta conexión API"
+)
+
+
+async def get_api_connection_access_result(
+    current_user: Dict,
+    connection_raw: Dict,
+) -> Dict:
+    """
+    Valida acceso a una conexión API mediante RBAC SQL canónico.
+
+    Devuelve resultado semántico para distinguir metadata incompleta
+    de una denegación RBAC real.
+    """
+    user_email = current_user.get("email", "unknown")
+    connection_id = connection_raw.get("id")
+
+    try:
+        # Solo el email del token autenticado puede resolver identidad SQL.
+        # Nunca confiar en UsuarioID/_sql_usuario_id precargados en el contexto.
+        verified_email = current_user.get("email")
+        if isinstance(verified_email, str) and verified_email.strip():
+            usuario_id = resolve_sql_usuario_id({"email": verified_email.strip()})
+        else:
+            usuario_id = None
+
+        if not usuario_id:
+            logger.warning("[API-UQT] Identidad SQL no resoluble para %s", user_email)
+            return {
+                "allowed": False,
+                "status_code": 403,
+                "detail": API_CONNECTION_ACCESS_DENIED_DETAIL,
+                "reason": "SQL_IDENTITY_NOT_RESOLVED",
+            }
+
+        if not can_access_permission_sql(usuario_id, "SERVIDORES_VER"):
+            logger.warning("[API-UQT] Usuario SQL %s sin SERVIDORES_VER", usuario_id)
+            return {
+                "allowed": False,
+                "status_code": 403,
+                "detail": API_CONNECTION_ACCESS_DENIED_DETAIL,
+                "reason": "MISSING_SERVIDORES_VER",
+            }
+
+        connection_empresa_id = connection_raw.get("EmpresaID")
+        candidate_empresa_ids = []
+        if connection_empresa_id is not None:
+            candidate_empresa_ids.append(connection_empresa_id)
+        elif connection_id:
+            try:
+                from .assignment_repository import list_api_operational_assignments
+                assignments = list_api_operational_assignments(str(connection_id))
+                for item in assignments or []:
+                    eid = item.get("empresa_id")
+                    if eid is not None and eid not in candidate_empresa_ids:
+                        candidate_empresa_ids.append(eid)
+            except Exception:
+                candidate_empresa_ids = []
+
+        if not candidate_empresa_ids:
+            logger.warning("[API-UQT] Conexión %s sin EmpresaID ni asignación en Sistema_EmpresasServidores", connection_id)
+            return {
+                "allowed": False,
+                "status_code": 409,
+                "detail": API_CONNECTION_MISSING_EMPRESAID_DETAIL,
+                "reason": "MISSING_EMPRESAID",
+            }
+
+        if not any(can_access_empresa_sql(usuario_id, eid) for eid in candidate_empresa_ids):
+            logger.warning(
+                "[API-UQT] Usuario SQL %s sin acceso a empresas %s",
+                usuario_id,
+                candidate_empresa_ids,
+            )
+            return {
+                "allowed": False,
+                "status_code": 403,
+                "detail": API_CONNECTION_ACCESS_DENIED_DETAIL,
+                "reason": "EMPRESA_SCOPE_DENIED",
+            }
+
+        logger.info(
+            "[API-UQT] Acceso autorizado usuario SQL %s a conexión %s",
+            usuario_id,
+            connection_id,
+        )
+        return {
+            "allowed": True,
+            "status_code": 200,
+            "detail": "Acceso autorizado",
+            "reason": "AUTHORIZED",
+        }
+
+    except Exception:
+        logger.exception(
+            "[API-UQT] Error validando acceso usuario %s conexión %s",
+            user_email,
+            connection_id,
+        )
+        return {
+            "allowed": False,
+            "status_code": 403,
+            "detail": API_CONNECTION_ACCESS_DENIED_DETAIL,
+            "reason": "ACCESS_VALIDATION_EXCEPTION",
+        }
+
 
 async def validate_api_connection_access(
     current_user: Dict,
     connection_raw: Dict,
 ) -> bool:
     """
-    Valida acceso a una conexión API mediante RBAC SQL canónico.
-
-    Requisitos:
-    - identidad UsuarioID SQL resoluble;
-    - permiso funcional SERVIDORES_VER;
-    - conexión asociada a una EmpresaID;
-    - alcance efectivo sobre esa empresa.
-
-    No autoriza por nombre de rol, JWT ni allowed_servers.
-    Fail-closed ante identidad, permiso, alcance o datos inválidos.
+    Compatibilidad booleana para pruebas y consumidores existentes.
+    Para rutas HTTP usar get_api_connection_access_result().
     """
-    user_email = current_user.get("email", "unknown")
-    connection_id = connection_raw.get("id")
-
-    try:
-        usuario_id = resolve_sql_usuario_id(current_user)
-
-        if not usuario_id:
-            logger.warning(
-                "[API-UQT] Identidad SQL no resoluble para %s",
-                user_email,
-            )
-            return False
-
-        if not can_access_permission_sql(
-            usuario_id,
-            "SERVIDORES_VER",
-        ):
-            logger.warning(
-                "[API-UQT] Usuario SQL %s sin SERVIDORES_VER",
-                usuario_id,
-            )
-            return False
-
-        connection_empresa_id = connection_raw.get("EmpresaID")
-
-        if connection_empresa_id is None:
-            logger.warning(
-                "[API-UQT] Conexión %s sin EmpresaID",
-                connection_id,
-            )
-            return False
-
-        if not can_access_empresa_sql(
-            usuario_id,
-            connection_empresa_id,
-        ):
-            logger.warning(
-                "[API-UQT] Usuario SQL %s sin acceso a empresa %s",
-                usuario_id,
-                connection_empresa_id,
-            )
-            return False
-
-        logger.info(
-            "[API-UQT] Acceso autorizado usuario SQL %s "
-            "a conexión %s",
-            usuario_id,
-            connection_id,
-        )
-        return True
-
-    except Exception as exc:
-        logger.error(
-            "[API-UQT] Error validando RBAC SQL para conexión %s: %s",
-            connection_id,
-            exc,
-        )
-        return False
+    access_result = await get_api_connection_access_result(current_user, connection_raw)
+    return bool(access_result.get("allowed"))
 
 # ============================================================================
 # FUNCIONES DE SEGURIDAD - ENMASCARAMIENTO
@@ -498,7 +580,8 @@ def _build_safe_url(base_url: str, endpoint_path: str) -> str:
 async def execute_api_connection_test(
     connection_id: str,
     request: APIConnectionTestRequest,
-    credentials: HTTPAuthorizationCredentials = Depends(security)
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    _rbac: Dict = Depends(require_explicit_permission("SERVIDORES_EJECUTAR")),
 ):
     """
     Ejecuta una prueba universal contra una conexión API.
@@ -521,13 +604,20 @@ async def execute_api_connection_test(
     logger.info(f"[API-UQT] Usuario {user_email} solicita test de conexión {connection_id}")
     
     # 2. Obtener conexión RAW para validación de permisos
-    connection_raw = get_api_connection_raw_for_auth(connection_id)
+    try:
+        connection_raw = get_api_connection_raw_for_auth(connection_id)
+    except RuntimeError:
+        raise HTTPException(status_code=503, detail="Error accediendo a EDARSAHUB SQL")
     if not connection_raw:
         raise HTTPException(status_code=404, detail="Conexión API no encontrada")
     
     # 3. AUTORIZACIÓN OBLIGATORIA
-    if not await validate_api_connection_access(current_user, connection_raw):
-        raise HTTPException(status_code=403, detail="Sin permiso para acceder a esta conexión API")
+    access_result = await get_api_connection_access_result(current_user, connection_raw)
+    if not access_result.get("allowed"):
+        raise HTTPException(
+            status_code=access_result.get("status_code", 403),
+            detail=access_result.get("detail", API_CONNECTION_ACCESS_DENIED_DETAIL),
+        )
     
     # 4. Validar que esté activa
     if not connection_raw.get('activo'):
@@ -577,8 +667,12 @@ async def execute_api_connection_test(
     # 7. Validar timeout
     timeout = max(MIN_TIMEOUT, min(request.timeout_seconds, MAX_TIMEOUT))
     
-    # 8. Obtener conexión con secreto descifrado (solo para uso interno)
-    connection = get_api_connection_with_secret(connection_id)
+    # 8. Obtener conexión con secreto descifrado (solo para uso interno) usando ID canónico
+    canonical_id = str(connection_raw.get('id') or connection_id).strip()
+    try:
+        connection = get_api_connection_with_secret(canonical_id)
+    except RuntimeError:
+        raise HTTPException(status_code=503, detail="Error accediendo a EDARSAHUB SQL")
     if not connection:
         raise HTTPException(status_code=500, detail="Error obteniendo configuración de conexión")
     
@@ -675,14 +769,14 @@ async def execute_api_connection_test(
         }
     
     except Exception as e:
-        logger.error(f"[API-UQT] Error ejecutando test: {e}")
+        logger.error("[API-UQT] Error ejecutando test; detalles restringidos")
         return {
             **response_base,
             "success": False,
             "execution": {
                 "status": "error",
                 "response_time_ms": int((time.time() - start_time) * 1000),
-                "error_message": str(e),
+                "error_message": "Error interno de prueba; detalles restringidos",
                 "error_code": "EXECUTION_ERROR"
             },
             "preview": None,
@@ -697,7 +791,8 @@ async def execute_api_connection_test(
 @router.post("/api-connections/{connection_id}/test-connection")
 async def test_api_connection_secure(
     connection_id: str,
-    credentials: HTTPAuthorizationCredentials = Depends(security)
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    _rbac: Dict = Depends(require_explicit_permission("SERVIDORES_EJECUTAR")),
 ):
     """
     API-SEC1: Test de conexión API con consulta SQL FIJA.
@@ -732,13 +827,20 @@ async def test_api_connection_secure(
     logger.info(f"[API-SEC1] Usuario {user_email} solicita test-connection para {connection_id}")
     
     # 2. Obtener conexión RAW para validación de permisos
-    connection_raw = get_api_connection_raw_for_auth(connection_id)
+    try:
+        connection_raw = get_api_connection_raw_for_auth(connection_id)
+    except RuntimeError:
+        raise HTTPException(status_code=503, detail="Error accediendo a EDARSAHUB SQL")
     if not connection_raw:
         raise HTTPException(status_code=404, detail="Conexión API no encontrada")
     
     # 3. AUTORIZACIÓN OBLIGATORIA
-    if not await validate_api_connection_access(current_user, connection_raw):
-        raise HTTPException(status_code=403, detail="Sin permiso para acceder a esta conexión API")
+    access_result = await get_api_connection_access_result(current_user, connection_raw)
+    if not access_result.get("allowed"):
+        raise HTTPException(
+            status_code=access_result.get("status_code", 403),
+            detail=access_result.get("detail", API_CONNECTION_ACCESS_DENIED_DETAIL),
+        )
     
     # 4. Validar que esté activa
     if not connection_raw.get('activo'):
@@ -748,8 +850,12 @@ async def test_api_connection_secure(
     if connection_raw.get('tipo_conexion') != 'API_LOCAL':
         raise HTTPException(status_code=400, detail="Esta conexión no es de tipo API_LOCAL")
     
-    # 6. Obtener conexión con secreto descifrado (solo para uso interno)
-    connection = get_api_connection_with_secret(connection_id)
+    # 6. Obtener conexión con secreto descifrado (solo para uso interno) usando ID canónico
+    canonical_id = str(connection_raw.get('id') or connection_id).strip()
+    try:
+        connection = get_api_connection_with_secret(canonical_id)
+    except RuntimeError:
+        raise HTTPException(status_code=503, detail="Error accediendo a EDARSAHUB SQL")
     if not connection:
         raise HTTPException(status_code=500, detail="Error obteniendo configuración de conexión")
     
@@ -842,7 +948,7 @@ async def test_api_connection_secure(
                 }
             else:
                 # Error HTTP pero la API respondió
-                error_text = response.text[:200] if response.text else "Sin detalles"
+                error_text = "Detalle de error externo restringido"
                 
                 logger.warning(f"[API-SEC1] Test fallido para {connection_id}. HTTP {response.status_code}")
                 
@@ -894,14 +1000,14 @@ async def test_api_connection_secure(
     
     except Exception as e:
         response_time_ms = int((time.time() - start_time) * 1000)
-        logger.error(f"[API-SEC1] Error inesperado para {connection_id}: {e}")
+        logger.error("[API-SEC1] Error inesperado para conexión %s; detalles restringidos", connection_id)
         return {
             **response_base,
             "success": False,
             "execution": {
                 "status": "error",
                 "response_time_ms": response_time_ms,
-                "error_message": str(e)[:200],
+                "error_message": "Error interno de conectividad; detalles restringidos",
                 "error_code": "EXECUTION_ERROR"
             },
             "preview": None,
@@ -916,7 +1022,8 @@ async def test_api_connection_secure(
 @router.post("/api-connections/{connection_id}/test-connectivity")
 async def test_api_connectivity_simple(
     connection_id: str,
-    credentials: HTTPAuthorizationCredentials = Depends(security)
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    _rbac: Dict = Depends(require_explicit_permission("SERVIDORES_EJECUTAR")),
 ):
     """
     Test SIMPLE de conectividad para Conexiones API.
@@ -944,13 +1051,20 @@ async def test_api_connectivity_simple(
     logger.info(f"[API-SEC1-SIMPLE] Usuario {user_email} solicita test-connectivity para {connection_id}")
     
     # 2. Obtener conexión RAW antes de acceder a secretos
-    connection_raw = get_api_connection_raw_for_auth(connection_id)
+    try:
+        connection_raw = get_api_connection_raw_for_auth(connection_id)
+    except RuntimeError:
+        raise HTTPException(status_code=503, detail="Error accediendo a EDARSAHUB SQL")
     if not connection_raw:
         raise HTTPException(status_code=404, detail="Conexión API no encontrada")
     
     # 3. AUTORIZACIÓN OBLIGATORIA
-    if not await validate_api_connection_access(current_user, connection_raw):
-        raise HTTPException(status_code=403, detail="Sin permiso para acceder a esta conexión API")
+    access_result = await get_api_connection_access_result(current_user, connection_raw)
+    if not access_result.get("allowed"):
+        raise HTTPException(
+            status_code=access_result.get("status_code", 403),
+            detail=access_result.get("detail", API_CONNECTION_ACCESS_DENIED_DETAIL),
+        )
 
     # 4. Validar que esté activa
     if not connection_raw.get('activo'):
@@ -960,8 +1074,12 @@ async def test_api_connectivity_simple(
     if connection_raw.get('tipo_conexion') != 'API_LOCAL':
         raise HTTPException(status_code=400, detail="Esta conexión no es de tipo API_LOCAL")
 
-    # 6. Obtener conexión con secreto solo después de autorizar
-    connection = get_api_connection_with_secret(connection_id)
+    # 6. Obtener conexión con secreto solo después de autorizar (usando ID canónico)
+    canonical_id = str(connection_raw.get('id') or connection_id).strip()
+    try:
+        connection = get_api_connection_with_secret(canonical_id)
+    except RuntimeError:
+        raise HTTPException(status_code=503, detail="Error accediendo a EDARSAHUB SQL")
     if not connection:
         raise HTTPException(status_code=500, detail="Error obteniendo configuración de conexión")
 
@@ -1015,7 +1133,7 @@ async def test_api_connectivity_simple(
                     "message": "Conexión exitosa. API y SQL Server operativos."
                 }
             else:
-                error_text = response.text[:200] if response.text else "Sin detalles"
+                error_text = "Detalle de error externo restringido"
                 logger.warning(f"[API-SEC1-SIMPLE] Error HTTP {response.status_code} para {connection_id}")
                 return {
                     **response_base,
@@ -1054,12 +1172,12 @@ async def test_api_connectivity_simple(
     
     except Exception as e:
         response_time_ms = int((time.time() - start_time) * 1000)
-        logger.error(f"[API-SEC1-SIMPLE] Error inesperado para {connection_id}: {e}")
+        logger.error("[API-SEC1-SIMPLE] Error inesperado para conexión %s; detalles restringidos", connection_id)
         return {
             **response_base,
             "success": False,
             "sql_connected": False,
-            "sql_error": str(e)[:200],
+            "sql_error": "Error interno de conectividad; detalles restringidos",
             "execution": {"status": "error", "response_time_ms": response_time_ms, "error_code": "EXECUTION_ERROR"},
             "message": "Error de ejecución"
         }

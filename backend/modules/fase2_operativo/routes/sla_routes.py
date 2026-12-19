@@ -21,18 +21,36 @@ import logging
 
 from ..db_utils import get_database
 from ..services.sla_service import get_sla_service, EstadoSLA
+from ..services.workflow_service import WorkflowService
+from ..access import require_workflow_object_scope
 
-# RBAC - Fase 2D
-from core.rbac.middleware import require_permission, require_explicit_permission
+# RBAC - Fase 2D + M6 Paquete 1 Seguridad P0
+from core.rbac.middleware import require_explicit_permission
+from core.corporate_filters.request_resolver import resolve_unidad_scope
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/sla", tags=["SLA"])
 
 
+async def _resolve_sla_workflow_ids(db, current_user: dict):
+    scope = await resolve_unidad_scope(current_user)
+    if getattr(scope, "access_denied", False):
+        return []
+    if scope.effective_server_ids is not None:
+        if len(scope.effective_server_ids) == 0:
+            return []
+        wf_svc = WorkflowService(db)
+        return await wf_svc.get_uuids_by_servers(
+            server_ids=scope.effective_server_ids,
+            sucursal_ids=scope.sucursal_labels,
+        )
+    return None
+
+
 @router.get("/configuracion")
 async def obtener_configuracion_sla(
-    current_user: dict = Depends(require_permission("SLA_VER"))
+    current_user: dict = Depends(require_explicit_permission("SLA_VER"))
 ):
     """
     Obtiene la configuración actual de umbrales SLA.
@@ -96,104 +114,60 @@ async def actualizar_configuracion_sla(
 
 @router.get("/metricas")
 async def obtener_metricas_sla(
-    current_user: dict = Depends(require_permission("SLA_VER"))
+    current_user: dict = Depends(require_explicit_permission("SLA_VER"))
 ):
-    """
-    Obtiene métricas globales de cumplimiento SLA.
-    
-    Returns:
-        Métricas de cumplimiento, tiempos promedio y distribución
-    """
     try:
         db = get_database()
         sla_service = get_sla_service(db)
-        
-        metricas = await sla_service.obtener_metricas_globales()
-        
-        return {
-            "success": True,
-            "data": metricas
-        }
-        
+        workflow_ids = await _resolve_sla_workflow_ids(db, current_user)
+        metricas = await sla_service.obtener_metricas_globales(workflow_ids=workflow_ids)
+        return {"success": True, "data": metricas}
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Error obteniendo métricas SLA: {e}")
-        raise HTTPException(
-            status_code=500,
-            detail=f"Error obteniendo métricas"
-        )
+        raise HTTPException(status_code=500, detail="Error obteniendo métricas")
 
 
 @router.get("/tareas/proximas-vencer")
 async def obtener_tareas_proximas_vencer(
-    limite: int = Query(default=20, le=100),
-    current_user: dict = Depends(require_permission("SLA_VER"))
+    limite: int = Query(default=20, ge=1, le=100),
+    current_user: dict = Depends(require_explicit_permission("SLA_VER"))
 ):
-    """
-    Obtiene tareas próximas a vencer (ADVERTENCIA o URGENTE).
-    
-    Args:
-        limite: Máximo de tareas a retornar
-        
-    Returns:
-        Lista de tareas con cálculos SLA
-    """
     try:
         db = get_database()
         sla_service = get_sla_service(db)
-        
-        tareas = await sla_service.obtener_tareas_proximas_vencer(limite)
-        
-        return {
-            "success": True,
-            "items": tareas,
-            "total": len(tareas)
-        }
-        
+        workflow_ids = await _resolve_sla_workflow_ids(db, current_user)
+        tareas = await sla_service.obtener_tareas_proximas_vencer(limite, workflow_ids=workflow_ids)
+        return {"success": True, "items": tareas, "total": len(tareas)}
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Error obteniendo tareas próximas a vencer: {e}")
-        raise HTTPException(
-            status_code=500,
-            detail=f"Error obteniendo tareas"
-        )
+        raise HTTPException(status_code=500, detail="Error obteniendo tareas")
 
 
 @router.get("/tareas/vencidas")
 async def obtener_tareas_vencidas(
-    limite: int = Query(default=50, le=200),
-    current_user: dict = Depends(require_permission("SLA_VER"))
+    limite: int = Query(default=50, ge=1, le=200),
+    current_user: dict = Depends(require_explicit_permission("SLA_VER"))
 ):
-    """
-    Obtiene tareas vencidas.
-    
-    Args:
-        limite: Máximo de tareas a retornar
-        
-    Returns:
-        Lista de tareas vencidas con cálculos SLA
-    """
     try:
         db = get_database()
         sla_service = get_sla_service(db)
-        
-        tareas = await sla_service.obtener_tareas_vencidas(limite)
-        
-        return {
-            "success": True,
-            "items": tareas,
-            "total": len(tareas)
-        }
-        
+        workflow_ids = await _resolve_sla_workflow_ids(db, current_user)
+        tareas = await sla_service.obtener_tareas_vencidas(limite, workflow_ids=workflow_ids)
+        return {"success": True, "items": tareas, "total": len(tareas)}
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Error obteniendo tareas vencidas: {e}")
-        raise HTTPException(
-            status_code=500,
-            detail=f"Error obteniendo tareas"
-        )
+        raise HTTPException(status_code=500, detail="Error obteniendo tareas")
 
 
 @router.post("/actualizar-estados")
 async def actualizar_estados_sla(
-    current_user: dict = Depends(require_permission("SLA_VER"))
+    current_user: dict = Depends(require_explicit_permission("SLA_CONFIGURAR"))
 ):
     """
     Actualiza los estados SLA de todas las tareas activas.
@@ -229,7 +203,7 @@ async def actualizar_estados_sla(
 @router.get("/tarea/{tarea_id}")
 async def obtener_sla_tarea(
     tarea_id: str,
-    current_user: dict = Depends(require_permission("SLA_VER"))
+    current_user: dict = Depends(require_explicit_permission("SLA_VER"))
 ):
     """
     Obtiene el cálculo SLA de una tarea específica.
@@ -281,7 +255,11 @@ async def obtener_sla_tarea(
             tarea = None
         if not tarea:
             raise HTTPException(status_code=404, detail="Tarea no encontrada")
-        
+
+        wf_id = tarea.get("workflow_id")
+        wf_doc = await WorkflowService(db).obtener_workflow_completo(wf_id) if wf_id else None
+        await require_workflow_object_scope(current_user, "SLA_VER", wf_doc)
+
         # Calcular SLA
         calculo = sla_service.calcular_estado_sla(tarea)
         

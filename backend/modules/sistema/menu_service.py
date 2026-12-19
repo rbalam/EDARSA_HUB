@@ -1,9 +1,24 @@
 import logging
+import threading
 from fastapi import HTTPException
 from typing import Dict, Any, List, Optional
 from core.sql_first.connection_factory import get_edarsahub_pymssql_connection
+from modules.rbac_context_sql.context_service import RBACContextService
 
 logger = logging.getLogger(__name__)
+
+_FAVORITES_LOCKS_GUARD = threading.Lock()
+_FAVORITES_USER_LOCKS: Dict[str, threading.Lock] = {}
+
+
+def _get_favorites_user_lock(usuario_id: str) -> threading.Lock:
+    key = str(usuario_id or "").strip()
+    with _FAVORITES_LOCKS_GUARD:
+        lock = _FAVORITES_USER_LOCKS.get(key)
+        if lock is None:
+            lock = threading.Lock()
+            _FAVORITES_USER_LOCKS[key] = lock
+        return lock
 
 
 class MenuService:
@@ -11,6 +26,41 @@ class MenuService:
 
     def _get_connection(self):
         return get_edarsahub_pymssql_connection()
+
+    def _get_readonly_connection(self):
+        """Reutiliza el pool web de SQL Server para lecturas de menú/favoritos.
+
+        Si un test sustituye ``_get_connection`` en la instancia o clase, respeta el
+        monkeypatch para no romper pruebas herméticas.
+        """
+        if (
+            "_get_connection" in self.__dict__
+            or type(self)._get_connection is not MenuService._get_connection
+        ):
+            return self._get_connection()
+        try:
+            from core.config.edarsahub_config import get_edarsahub_sql_config
+            from core.pool import get_connection as get_pooled_connection, POOL_CONTEXT_WEB
+
+            cfg = get_edarsahub_sql_config("default")
+            return get_pooled_connection(
+                cfg.host,
+                int(cfg.port),
+                cfg.database,
+                cfg.user,
+                cfg.password,
+                context=POOL_CONTEXT_WEB,
+            )
+        except Exception as exc:
+            logger.debug("[MENU_SERVICE] Pool web no disponible, usando conexión directa: %s", type(exc).__name__)
+            return self._get_connection()
+
+    def _get_context_service(self) -> RBACContextService:
+        return RBACContextService()
+
+    @staticmethod
+    def _sql_bit_is_one(value: Any) -> bool:
+        return type(value) in (bool, int) and value == 1
 
     @staticmethod
     def _norm(value):
@@ -123,8 +173,8 @@ class MenuService:
             FROM dbo.Usuario_RolesAsignacion ura
             INNER JOIN dbo.Usuario_Roles r ON r.RolID = ura.RolID
             WHERE TRY_CONVERT(NVARCHAR(100), ura.UsuarioID) = %s
-              AND ISNULL(ura.Activo,1)=1
-              AND ISNULL(r.Activo,1)=1
+              AND ura.Activo = 1
+              AND r.Activo = 1
         """, (str(usuario_id),))
         return cur.fetchall() or []
 
@@ -189,17 +239,18 @@ class MenuService:
                     a.NombreAccion,
                     prm.Permitido
                 FROM dbo.Usuario_RolesAsignacion ura
+                INNER JOIN dbo.Usuario_Roles r ON r.RolID = ura.RolID AND r.Activo = 1
                 INNER JOIN dbo.Usuario_PermisosRolModulo prm ON prm.RolID = ura.RolID
                 INNER JOIN dbo.Usuario_Modulos m ON m.ModuloID = prm.ModuloID
                 INNER JOIN dbo.Usuario_Acciones a ON a.AccionID = prm.AccionID
                 WHERE TRY_CONVERT(NVARCHAR(100), ura.UsuarioID) = %s
-                  AND ISNULL(ura.Activo,1)=1
-                  AND ISNULL(prm.Activo,1)=1
-                  AND ISNULL(prm.Permitido,1)=1
-                  AND ISNULL(m.Activo,1)=1
-                  AND ISNULL(a.Activo,1)=1
+                  AND ura.Activo = 1
+                  AND prm.Activo = 1
+                  AND prm.Permitido = 1
+                  AND m.Activo = 1
+                  AND a.Activo = 1
             """, (str(usuario_id),))
-            return cur.fetchall() or []
+            return [r for r in (cur.fetchall() or []) if self._sql_bit_is_one(r.get("Permitido"))]
         finally:
             conn.close()
 
@@ -222,20 +273,109 @@ class MenuService:
                     a.NombreAccion,
                     prm.Permitido
                 FROM dbo.Usuario_RolesContexto urc
+                INNER JOIN dbo.Usuario_Roles r ON r.RolID = urc.RolID AND r.Activo = 1
                 INNER JOIN dbo.Usuario_PermisosRolModulo prm ON prm.RolID = urc.RolID
                 INNER JOIN dbo.Usuario_Modulos m ON m.ModuloID = prm.ModuloID
                 INNER JOIN dbo.Usuario_Acciones a ON a.AccionID = prm.AccionID
                 WHERE TRY_CONVERT(NVARCHAR(100), urc.UsuarioID) = %s
-                  AND ISNULL(urc.Activo,1)=1
-                  AND CONVERT(NVARCHAR(100), urc.UnidadNegocioID) = %s
-                  AND ISNULL(prm.Activo,1)=1
-                  AND ISNULL(prm.Permitido,1)=1
-                  AND ISNULL(m.Activo,1)=1
-                  AND ISNULL(a.Activo,1)=1
-            """, (str(usuario_id), str(unidad_negocio_id)))
-            return cur.fetchall() or []
+                  AND urc.Activo = 1
+                  AND LOWER(CONVERT(NVARCHAR(100), urc.UnidadNegocioID)) = LOWER(%s)
+                  AND prm.Activo = 1
+                  AND prm.Permitido = 1
+                  AND m.Activo = 1
+                  AND a.Activo = 1
+            """, (str(usuario_id), str(unidad_negocio_id).strip()))
+            return [r for r in (cur.fetchall() or []) if self._sql_bit_is_one(r.get("Permitido"))]
         finally:
             conn.close()
+
+    def _obtener_modulos_asignacion_global_estricta(self, cur, usuario_id: str) -> set:
+        """Permisos globales por Usuario_RolesAsignacion (solo cuando NO hay unidad solicitada ni contexto)."""
+        cur.execute("""
+            SELECT DISTINCT m.CodigoModulo, prm.Permitido
+            FROM dbo.Usuario_RolesAsignacion ura
+            INNER JOIN dbo.Usuario_Roles r ON r.RolID = ura.RolID AND r.Activo = 1
+            INNER JOIN dbo.Usuario_PermisosRolModulo prm ON prm.RolID = ura.RolID
+            INNER JOIN dbo.Usuario_Modulos m ON m.ModuloID = prm.ModuloID
+            INNER JOIN dbo.Usuario_Acciones a ON a.AccionID = prm.AccionID
+            WHERE TRY_CONVERT(NVARCHAR(100), ura.UsuarioID) = %s
+              AND ura.Activo = 1
+              AND prm.Activo = 1
+              AND prm.Permitido = 1
+              AND m.Activo = 1
+              AND a.Activo = 1
+        """, (str(usuario_id),))
+        return {
+            self._norm(r.get("CodigoModulo"))
+            for r in (cur.fetchall() or [])
+            if r.get("CodigoModulo") and self._sql_bit_is_one(r.get("Permitido"))
+        }
+
+    def _resolver_permisos_menu_canonico(
+        self,
+        cur,
+        usuario_id: str,
+        unidad_negocio_id: Optional[str],
+        superadmin: bool,
+        current_user: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """Reutiliza RBACContextService como autoridad unica de contexto y unidades (fail-closed)."""
+        requested = str(unidad_negocio_id).strip() if unidad_negocio_id and str(unidad_negocio_id).strip() else None
+        if superadmin:
+            return {
+                "permisos_modulo": set(),
+                "resolved_unidad_negocio_id": requested,
+                "context_resolution_mode": "SUPERADMIN",
+            }
+
+        actor: Any = (
+            int(str(usuario_id).strip())
+            if str(usuario_id).strip().isdigit()
+            else (current_user or usuario_id)
+        )
+        ctx = self._get_context_service().get_user_context(
+            actor,
+            unidad_negocio_id=requested,
+            raise_on_forbidden=True,
+            raise_on_infra_error=True,
+        )
+        if ctx is None:
+            if requested is not None:
+                raise PermissionError("Contexto solicitado fuera del alcance autorizado del usuario")
+            return {
+                "permisos_modulo": set(),
+                "resolved_unidad_negocio_id": None,
+                "context_resolution_mode": "USER_INACTIVE_OR_NOT_FOUND",
+            }
+
+        has_context_scope = bool(ctx.get("unidades_permitidas") or ctx.get("roles_contexto"))
+        if has_context_scope:
+            permisos_modulo = {
+                self._norm(p.get("CodigoModulo"))
+                for p in (ctx.get("permisos_efectivos") or [])
+                if p.get("CodigoModulo") and self._sql_bit_is_one(p.get("Permitido"))
+            }
+            resolved_unit = ctx.get("unidad_activa")
+            mode = (
+                "UNIT_CONTEXT"
+                if requested is not None
+                else ("DEFAULT_UNIT_CONTEXT" if resolved_unit is not None else "GLOBAL_CONTEXT")
+            )
+            return {
+                "permisos_modulo": permisos_modulo,
+                "resolved_unidad_negocio_id": resolved_unit,
+                "context_resolution_mode": mode,
+            }
+
+        # Solo usuarios activos sin contexto y sin unidad especifica solicitada pueden consultar asignacion global
+        if requested is not None:
+            raise PermissionError("Contexto solicitado fuera del alcance autorizado del usuario")
+
+        return {
+            "permisos_modulo": self._obtener_modulos_asignacion_global_estricta(cur, usuario_id),
+            "resolved_unidad_negocio_id": None,
+            "context_resolution_mode": "ROLE_ASSIGNMENT",
+        }
 
     def _obtener_modulos_permitidos_usuario(
         self,
@@ -244,40 +384,13 @@ class MenuService:
         unidad_negocio_id: Optional[str],
         superadmin: bool,
     ) -> set:
-        if superadmin:
-            return set()
-
-        if unidad_negocio_id:
-            cur.execute("""
-                SELECT DISTINCT m.CodigoModulo
-                FROM dbo.Usuario_RolesContexto urc
-                INNER JOIN dbo.Usuario_PermisosRolModulo prm ON prm.RolID = urc.RolID
-                INNER JOIN dbo.Usuario_Modulos m ON m.ModuloID = prm.ModuloID
-                INNER JOIN dbo.Usuario_Acciones a ON a.AccionID = prm.AccionID
-                WHERE TRY_CONVERT(NVARCHAR(100), urc.UsuarioID) = %s
-                  AND ISNULL(urc.Activo,1)=1
-                  AND CONVERT(NVARCHAR(100), urc.UnidadNegocioID) = %s
-                  AND ISNULL(prm.Activo,1)=1
-                  AND ISNULL(prm.Permitido,1)=1
-                  AND ISNULL(m.Activo,1)=1
-                  AND ISNULL(a.Activo,1)=1
-            """, (str(usuario_id), str(unidad_negocio_id)))
-            return {self._norm(r.get("CodigoModulo")) for r in (cur.fetchall() or []) if r.get("CodigoModulo")}
-
-        cur.execute("""
-            SELECT DISTINCT m.CodigoModulo
-            FROM dbo.Usuario_RolesAsignacion ura
-            INNER JOIN dbo.Usuario_PermisosRolModulo prm ON prm.RolID = ura.RolID
-            INNER JOIN dbo.Usuario_Modulos m ON m.ModuloID = prm.ModuloID
-            INNER JOIN dbo.Usuario_Acciones a ON a.AccionID = prm.AccionID
-            WHERE TRY_CONVERT(NVARCHAR(100), ura.UsuarioID) = %s
-              AND ISNULL(ura.Activo,1)=1
-              AND ISNULL(prm.Activo,1)=1
-              AND ISNULL(prm.Permitido,1)=1
-              AND ISNULL(m.Activo,1)=1
-              AND ISNULL(a.Activo,1)=1
-        """, (str(usuario_id),))
-        return {self._norm(r.get("CodigoModulo")) for r in (cur.fetchall() or []) if r.get("CodigoModulo")}
+        resolved = self._resolver_permisos_menu_canonico(
+            cur,
+            usuario_id,
+            unidad_negocio_id,
+            superadmin,
+        )
+        return resolved["permisos_modulo"]
 
     def obtener_menus_usuario(self, usuario_id: str, unidad_negocio_id: Optional[str] = None) -> List[Dict[str, Any]]:
         conn = self._get_connection()
@@ -285,13 +398,13 @@ class MenuService:
             cur = conn.cursor(as_dict=True)
             roles = self._obtener_roles_usuario(cur, usuario_id)
             superadmin = self._es_superadmin_from_roles(roles)
-            permisos_modulo = self._obtener_modulos_permitidos_usuario(
+            resolved = self._resolver_permisos_menu_canonico(
                 cur,
                 usuario_id,
                 unidad_negocio_id,
                 superadmin,
             )
-            return self._obtener_menus_usuario_resuelto(cur, superadmin, permisos_modulo)
+            return self._obtener_menus_usuario_resuelto(cur, superadmin, resolved["permisos_modulo"])
         finally:
             conn.close()
 
@@ -520,10 +633,11 @@ class MenuService:
             "total": len(rutas),
             "has_configuracion": total_historico > 0,
             "source": "SQL_USUARIO_MENU_FAVORITOS",
+            "usuario_id": str(usuario_id),
         }
 
     def obtener_favoritos_current_user(self, current_user: Dict[str, Any]) -> Dict[str, Any]:
-        conn = self._get_connection()
+        conn = self._get_readonly_connection()
         try:
             cur = conn.cursor(as_dict=True)
             usuario_id = self._resolver_usuario_id_canonico(cur, current_user)
@@ -549,50 +663,53 @@ class MenuService:
             rutas_permitidas = self._rutas_menu_permitidas_usuario(cur, usuario_id)
             rutas_validas = [ruta for ruta in rutas_normalizadas if ruta in rutas_permitidas]
 
-            cur.execute("""
-                UPDATE dbo.Usuario_MenuFavoritos
-                SET Activo = 0,
-                    FechaModificacion = SYSUTCDATETIME(),
-                    ModifiedBy = %s
-                WHERE TRY_CONVERT(NVARCHAR(100), UsuarioID) = %s
-                  AND ISNULL(Activo, 1) = 1
-            """, (str(usuario_id), str(usuario_id)))
-
-            for orden, ruta in enumerate(rutas_validas):
+            # Serializar escrituras por usuario para garantizar orden determinista en SQL Server
+            # sin bloqueos cruzados entre usuarios distintos ni cambios de RBAC.
+            with _get_favorites_user_lock(str(usuario_id)):
                 cur.execute("""
-                    DECLARE @UsuarioID INT = TRY_CONVERT(INT, %s);
-                    DECLARE @Ruta NVARCHAR(300) = %s;
-                    DECLARE @Orden INT = TRY_CONVERT(INT, %s);
-                    DECLARE @Actor NVARCHAR(100) = %s;
+                    UPDATE dbo.Usuario_MenuFavoritos WITH (UPDLOCK, HOLDLOCK)
+                    SET Activo = 0,
+                        FechaModificacion = SYSUTCDATETIME(),
+                        ModifiedBy = %s
+                    WHERE TRY_CONVERT(NVARCHAR(100), UsuarioID) = %s
+                      AND ISNULL(Activo, 1) = 1
+                """, (str(usuario_id), str(usuario_id)))
 
-                    IF EXISTS (
-                        SELECT 1
-                        FROM dbo.Usuario_MenuFavoritos
-                        WHERE UsuarioID = @UsuarioID
-                          AND Ruta = @Ruta
-                    )
-                    BEGIN
-                        UPDATE dbo.Usuario_MenuFavoritos
-                        SET Orden = @Orden,
-                            Activo = 1,
-                            FechaModificacion = SYSUTCDATETIME(),
-                            ModifiedBy = @Actor
-                        WHERE UsuarioID = @UsuarioID
-                          AND Ruta = @Ruta;
-                    END
-                    ELSE
-                    BEGIN
-                        INSERT INTO dbo.Usuario_MenuFavoritos (
-                            UsuarioID, Ruta, Orden, Activo, FechaAlta, CreatedBy
+                for orden, ruta in enumerate(rutas_validas):
+                    cur.execute("""
+                        DECLARE @UsuarioID INT = TRY_CONVERT(INT, %s);
+                        DECLARE @Ruta NVARCHAR(300) = %s;
+                        DECLARE @Orden INT = TRY_CONVERT(INT, %s);
+                        DECLARE @Actor NVARCHAR(100) = %s;
+
+                        IF EXISTS (
+                            SELECT 1
+                            FROM dbo.Usuario_MenuFavoritos WITH (UPDLOCK, HOLDLOCK)
+                            WHERE UsuarioID = @UsuarioID
+                              AND Ruta = @Ruta
                         )
-                        VALUES (
-                            @UsuarioID, @Ruta, @Orden, 1, SYSUTCDATETIME(), @Actor
-                        );
-                    END
-                """, (str(usuario_id), ruta, str(orden), str(usuario_id)))
+                        BEGIN
+                            UPDATE dbo.Usuario_MenuFavoritos
+                            SET Orden = @Orden,
+                                Activo = 1,
+                                FechaModificacion = SYSUTCDATETIME(),
+                                ModifiedBy = @Actor
+                            WHERE UsuarioID = @UsuarioID
+                              AND Ruta = @Ruta;
+                        END
+                        ELSE
+                        BEGIN
+                            INSERT INTO dbo.Usuario_MenuFavoritos (
+                                UsuarioID, Ruta, Orden, Activo, FechaAlta, CreatedBy
+                            )
+                            VALUES (
+                                @UsuarioID, @Ruta, @Orden, 1, SYSUTCDATETIME(), @Actor
+                            );
+                        END
+                    """, (str(usuario_id), ruta, str(orden), str(usuario_id)))
 
-            conn.commit()
-            return self._leer_favoritos_usuario_resuelto(cur, usuario_id, rutas_permitidas)
+                conn.commit()
+                return self._leer_favoritos_usuario_resuelto(cur, usuario_id, rutas_permitidas)
 
         except Exception:
             conn.rollback()
@@ -606,7 +723,7 @@ class MenuService:
         current_user: Dict[str, Any],
         unidad_negocio_id: Optional[str] = None,
     ) -> Dict[str, Any]:
-        conn = self._get_connection()
+        conn = self._get_readonly_connection()
         try:
             cur = conn.cursor(as_dict=True)
             usuario_id = self._resolver_usuario_id_canonico(cur, current_user)
@@ -615,17 +732,36 @@ class MenuService:
                 self._es_superadmin_from_roles(roles)
                 or self._es_superadmin_from_current_user(current_user)
             )
-            permisos_modulo = self._obtener_modulos_permitidos_usuario(
+            resolved = self._resolver_permisos_menu_canonico(
                 cur,
                 usuario_id,
                 unidad_negocio_id,
                 superadmin,
+                current_user=current_user,
             )
+            permisos_modulo = resolved["permisos_modulo"]
+            effective_unidad_id = resolved["resolved_unidad_negocio_id"]
             menus = self._obtener_menus_usuario_resuelto(cur, superadmin, permisos_modulo)
+            inconsistency_detected = False
+            inconsistency_code = None
+            if not superadmin and permisos_modulo and not menus:
+                inconsistency_detected = True
+                inconsistency_code = "AUTHORIZED_PERMISSIONS_EMPTY_MENU_PROJECTION"
+                logger.warning(
+                    "[RBAC_MENU_INCONSISTENCY] code=%s usuario_id=%s unidad=%s permisos_count=%s",
+                    inconsistency_code,
+                    usuario_id,
+                    effective_unidad_id,
+                    len(permisos_modulo),
+                )
             return {
                 "usuario_id": usuario_id,
                 "menus": menus,
                 "es_superadmin": superadmin,
+                "resolved_unidad_negocio_id": effective_unidad_id,
+                "context_resolution_mode": resolved["context_resolution_mode"],
+                "inconsistency_detected": inconsistency_detected,
+                "inconsistency_code": inconsistency_code,
             }
         finally:
             conn.close()

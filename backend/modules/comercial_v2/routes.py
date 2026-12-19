@@ -22,6 +22,7 @@ RBAC:
 from datetime import date, datetime, timedelta, timezone
 from typing import Optional, List
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
+import asyncio
 import logging
 
 # SUBFASE 5 FIX: Usar get_current_user_dual para soportar cookie httpOnly
@@ -29,6 +30,7 @@ from core.security import get_current_user_dual_dependency
 from core.context_resolver import get_user_unidades_negocio
 
 from .feature_flag import is_comercial_v2_enabled, get_v2_status
+from .periodos import proyectar_mes_por_dia_semana
 from .repository_readonly import (
     check_v2_health,
     get_kpis_diarios,
@@ -601,28 +603,153 @@ def _calcular_totales_variaciones(
 # HELPERS
 # =============================================================================
 
+def _resolver_unidades_desde_contexto_rbac(
+    context,
+    unidades_catalogo: List[dict],
+) -> List[str]:
+    """Mapea exclusivamente las unidades asignadas en UserAccessContext (SQL RBAC).
+
+    Reglas fail-closed sin ampliar privilegios:
+    - Si tiene_acceso_global es True, retorna los códigos activos del catálogo canónico.
+    - Si el contexto trae permisos cargados y no incluye comercial_VER ni
+      tablero_ejecutivo_VER, falla cerrado retornando [].
+    - Para usuarios con alcance restringido, sólo incluye unidades cuyo server_id
+      esté en context.servers_ids y, en servidores compartidos con sucursal_origen_id
+      (ej. MPRO 0021=130QRO vs 0023=ORIGEN), exige coincidencia explícita en
+      context.sucursales_por_server cuando existen restricciones de sucursal.
+    """
+    if context is None:
+        return []
+
+    if getattr(context, "tiene_acceso_global", False):
+        return sorted({
+            str(u.get("codigo") or "").strip().upper()
+            for u in (unidades_catalogo or [])
+            if u.get("codigo") and bool(u.get("activo", True))
+        })
+
+    permisos_norm = {
+        str(p or "").strip().lower()
+        for p in (getattr(context, "permisos", None) or [])
+        if str(p or "").strip()
+    }
+    if permisos_norm and not (
+        permisos_norm & {"comercial_ver", "tablero_ejecutivo_ver"}
+    ):
+        return []
+
+    allowed_servers = {
+        str(sid or "").strip().lower()
+        for sid in (getattr(context, "servers_ids", None) or [])
+        if str(sid or "").strip()
+    }
+    if not allowed_servers:
+        return []
+
+    sucursales_por_server_raw = getattr(context, "sucursales_por_server", None) or {}
+    sucursales_por_server = {
+        str(sid or "").strip().lower(): {
+            str(s or "").strip().upper()
+            for s in (sucs or [])
+            if str(s or "").strip()
+        }
+        for sid, sucs in sucursales_por_server_raw.items()
+    }
+
+    unidades_por_server: Dict[str, int] = {}
+    for unidad in (unidades_catalogo or []):
+        if not bool(unidad.get("activo", True)):
+            continue
+        sid = str(unidad.get("server_id") or "").strip().lower()
+        if sid:
+            unidades_por_server[sid] = unidades_por_server.get(sid, 0) + 1
+
+    unidades_resueltas = []
+    for unidad in (unidades_catalogo or []):
+        if not bool(unidad.get("activo", True)):
+            continue
+        codigo = str(unidad.get("codigo") or "").strip().upper()
+        server_id = str(unidad.get("server_id") or "").strip().lower()
+        if not codigo or not server_id or server_id not in allowed_servers:
+            continue
+
+        sucursales_permitidas = sucursales_por_server.get(server_id, set())
+        sucursal_origen = str(unidad.get("sucursal_origen_id") or "").strip().upper()
+        es_servidor_compartido = unidades_por_server.get(server_id, 0) > 1
+
+        if sucursal_origen:
+            if es_servidor_compartido:
+                if (
+                    sucursal_origen in sucursales_permitidas
+                    or codigo in sucursales_permitidas
+                ):
+                    unidades_resueltas.append(codigo)
+            elif (
+                not sucursales_permitidas
+                or sucursal_origen in sucursales_permitidas
+                or codigo in sucursales_permitidas
+            ):
+                unidades_resueltas.append(codigo)
+        else:
+            unidades_resueltas.append(codigo)
+
+    return sorted(set(unidades_resueltas))
+
+
+def _normalizar_unidad_solicitada_v2(
+    unidad_negocio_pk: Optional[str],
+    unidades_permitidas: List[str],
+) -> Optional[str]:
+    """Normaliza unidad_negocio_pk (GUID canónico o código) antes de validar RBAC."""
+    if not unidad_negocio_pk:
+        return None
+    raw = str(unidad_negocio_pk).strip()
+    if not raw:
+        return None
+    if raw in unidades_permitidas:
+        return raw
+    upper_raw = raw.upper()
+    if upper_raw in unidades_permitidas:
+        return upper_raw
+    try:
+        from core.unidades_service import UnidadesService
+        resolved = UnidadesService.resolver_codigo(raw)
+        if resolved:
+            return str(resolved).strip().upper()
+    except Exception:
+        pass
+    return raw
+
+
 async def get_unidades_permitidas_v2(current_user: dict) -> List[str]:
     """
     Obtiene las unidades de negocio permitidas por RBAC.
-
-    POST FASE T1 (2026-05-13): Ahora usa códigos canónicos oficiales de EDARSAHUB.
-    FUENTE: Unidades_Negocio.codigo via UnidadesService
-
-    REFACTORIZADO 2026-06-05: Eliminados hardcodes. Usa UnidadesService.
+    MB-P0-03: Validación estricta de tipo de `current_user` (evita enmascarar
+    fallos de `Depends` sin invocar como `'function' object has no attribute 'get'` -> 403).
     """
-    # Import local para evitar dependencias circulares
+    from collections.abc import Mapping
+
+    if not isinstance(current_user, Mapping):
+        logger.error(
+            "current_user inválido en get_unidades_permitidas_v2: tipo=%s "
+            "(posible Depends(get_current_user_dual_dependency) sin invocar)",
+            type(current_user).__name__,
+        )
+        raise HTTPException(
+            status_code=500,
+            detail="Error interno en dependencia de autenticación",
+        )
+
     from core.rbac_helper_sql import has_full_access
     from core.unidades_service import UnidadesService
+    from core.user_access_context import resolve_user_access_context
 
     try:
-        # RBAC dinámico: Verificar si el usuario tiene acceso total (NivelJerarquia >= 80)
         if has_full_access(current_user):
             return UnidadesService.get_codigos()
 
-        # Obtener unidades asignadas al usuario desde el contexto
         unidades_mongo = await get_user_unidades_negocio(current_user)
 
-        # Mapear a códigos canónicos oficiales usando UnidadesService
         unidades_v2 = []
         codigos_validos = UnidadesService.get_codigos_set()
 
@@ -630,17 +757,30 @@ async def get_unidades_permitidas_v2(current_user: dict) -> List[str]:
             codigo = u.get('codigo', '').upper().strip()
             nombre = u.get('nombre', '').upper().strip()
 
-            # Mapeo por código directo (preferido)
             if codigo in codigos_validos:
                 unidades_v2.append(codigo)
             else:
-                # Intentar resolver por nombre/variante
                 codigo_resuelto = UnidadesService.resolver_codigo(nombre) or UnidadesService.resolver_codigo(codigo)
                 if codigo_resuelto:
                     unidades_v2.append(codigo_resuelto)
 
-        return list(set(unidades_v2)) if unidades_v2 else []
+        if unidades_v2:
+            return sorted(set(unidades_v2))
 
+        context = await resolve_user_access_context(current_user)
+        return _resolver_unidades_desde_contexto_rbac(
+            context,
+            UnidadesService.get_all(),
+        )
+
+    except HTTPException:
+        raise
+    except TypeError as e:
+        logger.error(f"Error de tipo en get_unidades_permitidas_v2: {e}")
+        raise HTTPException(
+            status_code=500,
+            detail="Error interno en dependencia de autenticación",
+        )
     except Exception as e:
         logger.warning(f"Error obteniendo unidades permitidas: {e}")
         return []
@@ -656,6 +796,73 @@ def _require_unidades_permitidas(
             detail="No tiene unidades de negocio asignadas",
         )
     return unidades_permitidas
+
+
+def _resolver_fechas_operativas_comercial(unidades_permitidas: List[str]):
+    """Ventana configurada por unidad o ultima fecha observada en SQL.
+
+    Rechaza el fallback de horario sin configuracion y la fecha civil.
+    Devuelve fechas efectivas y unidades sin evidencia.
+    """
+    from core.utils.operational_window import get_operational_window
+
+    _require_unidades_permitidas(unidades_permitidas)
+    fechas = {}
+    pendientes = []
+    for unidad_id in unidades_permitidas:
+        try:
+            ventana = get_operational_window(unidad_id)
+            metodo = str(ventana.metodo_fecha_operacion or "")
+            if not metodo or metodo.startswith("FALLBACK_") or (
+                "SIN_CONFIGURACION_TURNOS" in (ventana.alertas or [])
+            ):
+                raise ValueError("Ventana operativa sin configuracion verificable")
+            fecha_op = ventana.fecha_operacion
+            if isinstance(fecha_op, datetime):
+                fecha_op = fecha_op.date()
+            if not isinstance(fecha_op, date):
+                raise ValueError("FechaOperacion invalida")
+            fechas[unidad_id] = fecha_op
+        except Exception as exc:
+            logger.warning(
+                "[V2-FECHA-OPERATIVA] Motor no disponible unidad=%s error=%s",
+                unidad_id, exc,
+            )
+            pendientes.append(unidad_id)
+
+    sin_fecha = []
+    if pendientes:
+        try:
+            ultimas_fechas_sql = get_ultimas_fechas_operacion_abiertas(
+                unidades_permitidas
+            )
+        except Exception as exc:
+            logger.warning("[V2-FECHA-OPERATIVA] Respaldo SQL no disponible: %s", exc)
+            ultimas_fechas_sql = {}
+
+        for unidad_id in pendientes:
+            codigo_original = str(unidad_id or "").strip().upper()
+            codigo_canonico = str(
+                _resolver_unidad_codigo_runtime(unidad_id)
+                or _cv2_resolver_unidad_codigo(unidad_id)
+                or codigo_original
+            ).strip().upper()
+            fecha_op = (
+                ultimas_fechas_sql.get(codigo_canonico)
+                or ultimas_fechas_sql.get(codigo_original)
+            )
+            if isinstance(fecha_op, datetime):
+                fecha_op = fecha_op.date()
+            if not isinstance(fecha_op, date):
+                sin_fecha.append(codigo_canonico or codigo_original)
+                continue
+            fechas[unidad_id] = fecha_op
+            logger.warning(
+                "[V2-FECHA-OPERATIVA] Ultima fecha observada SQL unidad=%s fecha=%s",
+                unidad_id, fecha_op,
+            )
+
+    return fechas, sin_fecha
 
 
 def serialize_response(data: any) -> any:
@@ -733,111 +940,105 @@ async def comercial_v2_dashboard(
                 detail="No tiene unidades de negocio asignadas"
             )
 
-        # Filtrar por unidad específica si se solicita
+        # Filtrar por unidad específica si se solicita (acepta PK GUID o código canónico)
         if unidad_negocio_pk:
-            if unidad_negocio_pk not in unidades_permitidas:
+            unidad_normalizada = _normalizar_unidad_solicitada_v2(
+                unidad_negocio_pk,
+                unidades_permitidas,
+            )
+            if unidad_normalizada not in unidades_permitidas:
                 raise HTTPException(
                     status_code=403,
                     detail=f"No tiene acceso a la unidad {unidad_negocio_pk}"
                 )
-            unidades_permitidas = [unidad_negocio_pk]
+            unidades_permitidas = [unidad_normalizada]
 
         # FIX 2026-06-08: Parsear meses exactos seleccionados (suma solo esos meses)
         meses_list = None
-        if meses:
-            meses_list = [int(m) for m in meses.split(',') if m.strip().isdigit()]
-
-        # Obtener datos agregados de ventas cerradas
-        totales = get_kpis_diarios_agregados(
-            fecha_inicio,
-            fecha_fin,
-            unidades_permitidas,
-            meses_list,
-            excluir_dia_operativo_actual=True,
-        )
-
-        # Obtener datos cerrados por unidad. El día vigente queda separado.
-        por_unidad_cerradas = get_kpis_por_unidad(
-            fecha_inicio,
-            fecha_fin,
-            unidades_permitidas,
-            meses_list,
-            excluir_dia_operativo_actual=True,
-        )
-
-        # =====================================================================
-        # COMBINAR CON VENTAS ABIERTAS DEL DÍA ACTUAL
-        # =====================================================================
-
-        # =====================================================================
-        # FECHA OPERATIVA CANONICA POR UNIDAD
-        # =====================================================================
-        # No usar corte fijo por codigo. La FechaOperacion se resuelve desde
-        # backend/core/utils/operational_window.py y la configuracion de turnos.
-        from collections import defaultdict
-
-        def _fecha_operativa_unidad(unidad_id: str) -> date:
+        if meses is not None:
             try:
-                from core.utils.operational_window import get_fecha_operacion_now
+                meses_list = sorted({int(m.strip()) for m in meses.split(',')})
+                if not meses_list or any(m < 1 or m > 12 for m in meses_list):
+                    raise ValueError("mes fuera de rango")
+            except ValueError:
+                raise HTTPException(status_code=422, detail="Meses invalidos: indique meses del 1 al 12")
 
-                llamadas = (
-                    lambda: get_fecha_operacion_now(unidad_id),
-                    lambda: get_fecha_operacion_now(unidad_negocio_pk=unidad_id),
-                    lambda: get_fecha_operacion_now(unidad_negocio_id=unidad_id),
+        # Resolver todas las unidades y calcular dashboard en hilo de trabajo para no bloquear el event loop.
+        def _build_dashboard_sync() -> dict:
+            from collections import defaultdict
+
+            fechas_operativas_por_unidad, unidades_sin_fecha_operativa = (
+                _resolver_fechas_operativas_comercial(unidades_permitidas)
+            )
+            if unidades_sin_fecha_operativa:
+                raise HTTPException(
+                    status_code=503,
+                    detail={
+                        "error": "FECHA_OPERACION_NO_DISPONIBLE",
+                        "message": "No se pudo resolver la fecha operativa de todas las unidades",
+                        "unidades_sin_fecha_operativa": unidades_sin_fecha_operativa,
+                    },
                 )
 
-                ultimo_type_error = None
-                for llamada in llamadas:
-                    try:
-                        resultado = llamada()
-                        if resultado:
-                            return resultado
-                    except TypeError as exc:
-                        ultimo_type_error = exc
+            fechas_operativas = set(fechas_operativas_por_unidad.values())
+            fecha_operativa = max(fechas_operativas)
 
-                if ultimo_type_error:
-                    raise ultimo_type_error
+            # Obtener datos agregados de ventas cerradas
+            totales = get_kpis_diarios_agregados(
+                fecha_inicio,
+                fecha_fin,
+                unidades_permitidas,
+                meses_list,
+                excluir_dia_operativo_actual=True,
+            )
 
-            except Exception as exc:
-                logger.warning(
-                    "[V2-DASHBOARD] Fallback FechaOperacion civil para unidad=%s: %s",
-                    unidad_id,
-                    exc
+            # Obtener datos cerrados por unidad. El día vigente queda separado.
+            por_unidad_cerradas = get_kpis_por_unidad(
+                fecha_inicio,
+                fecha_fin,
+                unidades_permitidas,
+                meses_list,
+                excluir_dia_operativo_actual=True,
+            )
+
+            ventas_abiertas_hoy = []
+            unidades_por_fecha_operativa = defaultdict(list)
+
+            for unidad_id, fecha_op in fechas_operativas_por_unidad.items():
+                if (
+                    fecha_inicio <= fecha_op <= fecha_fin
+                    and (meses_list is None or fecha_op.month in meses_list)
+                ):
+                    unidades_por_fecha_operativa[fecha_op].append(unidad_id)
+
+            incluye_hoy = bool(unidades_por_fecha_operativa)
+
+            for fecha_op, unidades_fecha in sorted(unidades_por_fecha_operativa.items()):
+                logger.info(
+                    "[V2-DASHBOARD] Consultando ventas abiertas FechaOperacion=%s unidades=%s",
+                    fecha_op,
+                    unidades_fecha
+                )
+                ventas_abiertas_hoy.extend(
+                    get_ventas_dia_abiertas(fecha_op, unidades_fecha)
                 )
 
-            try:
-                import pytz
-                mexico_tz = pytz.timezone("America/Mexico_City")
-                return datetime.now(mexico_tz).date()
-            except Exception:
-                return datetime.utcnow().date()
+            return {
+                "fechas_operativas": fechas_operativas,
+                "fecha_operativa": fecha_operativa,
+                "totales": totales,
+                "por_unidad_cerradas": por_unidad_cerradas,
+                "ventas_abiertas_hoy": ventas_abiertas_hoy,
+                "incluye_hoy": incluye_hoy,
+            }
 
-        fechas_operativas_por_unidad = {
-            unidad_id: _fecha_operativa_unidad(unidad_id)
-            for unidad_id in unidades_permitidas
-        }
-
-        fechas_operativas = set(fechas_operativas_por_unidad.values())
-        fecha_operativa = max(fechas_operativas) if fechas_operativas else fecha_fin
-
-        ventas_abiertas_hoy = []
-        unidades_por_fecha_operativa = defaultdict(list)
-
-        for unidad_id, fecha_op in fechas_operativas_por_unidad.items():
-            if fecha_inicio <= fecha_op <= fecha_fin:
-                unidades_por_fecha_operativa[fecha_op].append(unidad_id)
-
-        incluye_hoy = bool(unidades_por_fecha_operativa)
-
-        for fecha_op, unidades_fecha in sorted(unidades_por_fecha_operativa.items()):
-            logger.info(
-                "[V2-DASHBOARD] Consultando ventas abiertas FechaOperacion=%s unidades=%s",
-                fecha_op,
-                unidades_fecha
-            )
-            ventas_abiertas_hoy.extend(
-                get_ventas_dia_abiertas(fecha_op, unidades_fecha)
-            )
+        sync_bundle = await asyncio.to_thread(_build_dashboard_sync)
+        fechas_operativas = sync_bundle["fechas_operativas"]
+        fecha_operativa = sync_bundle["fecha_operativa"]
+        totales = sync_bundle["totales"]
+        por_unidad_cerradas = sync_bundle["por_unidad_cerradas"]
+        ventas_abiertas_hoy = sync_bundle["ventas_abiertas_hoy"]
+        incluye_hoy = sync_bundle["incluye_hoy"]
 
         # =====================================================================
         # UNIÓN DE UNIDADES: CERRADAS + ABIERTAS
@@ -988,87 +1189,148 @@ async def comercial_v2_dashboard(
                 else fecha_fin
             )
 
-        # Calcular variaciones por unidad
-        for u in por_unidad:
-            uid = u['unidad_negocio_pk']
+        def _enrich_dashboard_sync():
+            # Calcular variaciones por unidad
+            for u in por_unidad:
+                uid = u['unidad_negocio_pk']
 
-            # FASE 2: Agregar código canónico oficial
-            u['unidad_negocio_codigo'] = (
-                u.get('unidad_negocio_codigo')
-                or MAPEO_KPI_A_CODIGO_CANONICO.get(uid, uid)
-            )
+                # FASE 2: Agregar código canónico oficial
+                u['unidad_negocio_codigo'] = (
+                    u.get('unidad_negocio_codigo')
+                    or MAPEO_KPI_A_CODIGO_CANONICO.get(uid, uid)
+                )
 
-            # Calcular variaciones comparativas
-            variaciones = _get_variaciones_comparativas(
-                uid,
+                # Calcular variaciones comparativas
+                variaciones = _get_variaciones_comparativas(
+                    uid,
+                    fecha_inicio,
+                    fecha_fin,
+                    fecha_max_datos
+                )
+
+                # Agregar variaciones al diccionario de la unidad
+                u['ventas_ant'] = variaciones.get('ventas_ant')
+                u['ventas_año'] = variaciones.get('ventas_año')
+                u['pax_ant'] = variaciones.get('pax_ant')
+                u['pax_año'] = variaciones.get('pax_año')
+                u['cheques_ant'] = variaciones.get('cheques_ant')
+                u['cheques_año'] = variaciones.get('cheques_año')
+                u['var_vs_mes_ant'] = variaciones.get('var_vs_mes_ant')
+                u['var_vs_año_ant'] = variaciones.get('var_vs_año_ant')
+                u['var_pax_mes'] = variaciones.get('var_pax_mes')
+                u['var_pax_año'] = variaciones.get('var_pax_año')
+                u['var_cheques_mes'] = variaciones.get('var_cheques_mes')
+                u['var_cheques_año'] = variaciones.get('var_cheques_año')
+                u['_meta_variaciones'] = variaciones.get('_meta_variaciones', {})
+
+            # Calcular variaciones para totales
+            totales_con_var = _calcular_totales_variaciones(
+                totales,
                 fecha_inicio,
                 fecha_fin,
-                fecha_max_datos
+                fecha_max_datos,
+                unidades_permitidas
             )
 
-            # Agregar variaciones al diccionario de la unidad
-            u['ventas_ant'] = variaciones.get('ventas_ant')
-            u['ventas_año'] = variaciones.get('ventas_año')
-            u['pax_ant'] = variaciones.get('pax_ant')
-            u['pax_año'] = variaciones.get('pax_año')
-            u['cheques_ant'] = variaciones.get('cheques_ant')
-            u['cheques_año'] = variaciones.get('cheques_año')
-            u['var_vs_mes_ant'] = variaciones.get('var_vs_mes_ant')
-            u['var_vs_año_ant'] = variaciones.get('var_vs_año_ant')
-            u['var_pax_mes'] = variaciones.get('var_pax_mes')
-            u['var_pax_año'] = variaciones.get('var_pax_año')
-            u['var_cheques_mes'] = variaciones.get('var_cheques_mes')
-            u['var_cheques_año'] = variaciones.get('var_cheques_año')
-            u['_meta_variaciones'] = variaciones.get('_meta_variaciones', {})
+            # Completar KPIs derivados canonicos en backend usando el estimador por dia de semana.
+            # Prohibido proyectar linealmente (ventas / dias * dias_mes).
+            fecha_fin_ef = min(fecha_fin, fecha_max_datos) if fecha_max_datos else fecha_fin
+            fechas_pend = []
+            cursor_pendiente = fecha_fin_ef + timedelta(days=1)
+            while cursor_pendiente <= fecha_fin:
+                fechas_pend.append(cursor_pendiente)
+                cursor_pendiente += timedelta(days=1)
 
-        # Calcular variaciones para totales
-        totales_con_variaciones = _calcular_totales_variaciones(
-            totales,
-            fecha_inicio,
-            fecha_fin,
-            fecha_max_datos,
-            unidades_permitidas
-        )
+            def _consultar_diario_proyeccion(unidades_scope, inicio_dt, fin_dt):
+                if inicio_dt > fin_dt or not unidades_scope:
+                    return []
+                where_u = _unidades_runtime_where_sql(unidades_scope)
+                q = f"""
+                SELECT
+                    fecha_operacion,
+                    SUM(ISNULL(ventas_total, 0)) AS ventas_total
+                FROM vw_Comercial_KPIs_Diarios_v2_Runtime
+                WHERE {where_u}
+                  AND fecha_operacion >= '{inicio_dt.isoformat()}'
+                  AND fecha_operacion < '{(fin_dt + timedelta(days=1)).isoformat()}'
+                GROUP BY fecha_operacion
+                ORDER BY fecha_operacion ASC
+                """
+                return [
+                    {
+                        "fecha_operacion": r.get("fecha_operacion"),
+                        "ventas_total": float(r.get("ventas_total") or 0),
+                        "completo": True,
+                    }
+                    for r in _execute_readonly_query(q)
+                ]
 
-        # Completar KPIs derivados canonicos en backend.
-        # Regla: el frontend no debe recalcular estos KPIs.
-        fecha_fin_efectiva_calc = min(fecha_fin, fecha_max_datos) if fecha_max_datos else fecha_fin
-        dias_transcurridos_calc = max(1, (fecha_fin_efectiva_calc - fecha_inicio).days + 1)
-        dias_periodo_calc = max(1, (fecha_fin - fecha_inicio).days + 1)
+            ventas_total_calc = float(totales_con_var.get('ventas_total') or 0)
+            tickets_total_calc = float(totales_con_var.get('tickets_total') or 0)
+            pax_total_calc = float(totales_con_var.get('pax_total') or 0)
 
-        ventas_total_calc = float(totales_con_variaciones.get('ventas_total') or 0)
-        tickets_total_calc = float(totales_con_variaciones.get('tickets_total') or 0)
-        pax_total_calc = float(totales_con_variaciones.get('pax_total') or 0)
-
-        totales_con_variaciones['ticket_promedio'] = (
-            round(ventas_total_calc / tickets_total_calc, 2) if tickets_total_calc > 0 else 0
-        )
-        totales_con_variaciones['cheque_promedio'] = (
-            totales_con_variaciones['ticket_promedio']
-        )
-        totales_con_variaciones['pax_promedio'] = (
-            round(ventas_total_calc / pax_total_calc, 2) if pax_total_calc > 0 else 0
-        )
-        totales_con_variaciones['proyeccion'] = (
-            round((ventas_total_calc / dias_transcurridos_calc) * dias_periodo_calc, 2)
-            if dias_transcurridos_calc > 0 else 0
-        )
-
-        for unidad_calc in por_unidad:
-            ventas_u = float(unidad_calc.get('ventas_total') or 0)
-            tickets_u = float(unidad_calc.get('tickets_total') or 0)
-            pax_u = float(unidad_calc.get('pax_total') or 0)
-
-            unidad_calc['ticket_promedio'] = round(ventas_u / tickets_u, 2) if tickets_u > 0 else 0
-            unidad_calc['cheque_promedio'] = unidad_calc['ticket_promedio']
-            unidad_calc['pax_promedio'] = round(ventas_u / pax_u, 2) if pax_u > 0 else 0
-            unidad_calc['proyeccion'] = (
-                round((ventas_u / dias_transcurridos_calc) * dias_periodo_calc, 2)
-                if dias_transcurridos_calc > 0 else 0
+            totales_con_var['ticket_promedio'] = (
+                round(ventas_total_calc / tickets_total_calc, 2) if tickets_total_calc > 0 else 0
             )
+            totales_con_var['cheque_promedio'] = totales_con_var['ticket_promedio']
+            totales_con_var['pax_promedio'] = (
+                round(ventas_total_calc / pax_total_calc, 2) if pax_total_calc > 0 else 0
+            )
+            proy_total_obj = proyectar_mes_por_dia_semana(
+                ventas_reales_acumuladas=ventas_total_calc,
+                fechas_pendientes=fechas_pend,
+                historico_mes=(
+                    _consultar_diario_proyeccion(unidades_permitidas, fecha_inicio, fecha_fin_ef)
+                    if fechas_pend else []
+                ),
+                historico_respaldo=(
+                    _consultar_diario_proyeccion(
+                        unidades_permitidas,
+                        fecha_inicio - timedelta(days=120),
+                        fecha_inicio - timedelta(days=1),
+                    )
+                    if fechas_pend else []
+                ),
+            )
+            totales_con_var['proyeccion'] = proy_total_obj.proyeccion_total
+            totales_con_var['proyeccion_metodo'] = proy_total_obj.metodo
+            totales_con_var['proyeccion_confianza'] = proy_total_obj.nivel_confianza.value
 
-        # Ordenar unidades por ventas_total DESC (corrección bug ordenamiento)
-        por_unidad.sort(key=lambda x: float(x.get('ventas_total') or 0), reverse=True)
+            for unidad_calc in por_unidad:
+                ventas_u = float(unidad_calc.get('ventas_total') or 0)
+                tickets_u = float(unidad_calc.get('tickets_total') or 0)
+                pax_u = float(unidad_calc.get('pax_total') or 0)
+                codigo_u = unidad_calc.get('unidad_negocio_codigo') or unidad_calc.get('unidad_negocio_pk')
+
+                unidad_calc['ticket_promedio'] = round(ventas_u / tickets_u, 2) if tickets_u > 0 else 0
+                unidad_calc['cheque_promedio'] = unidad_calc['ticket_promedio']
+                unidad_calc['pax_promedio'] = round(ventas_u / pax_u, 2) if pax_u > 0 else 0
+                proy_u_obj = proyectar_mes_por_dia_semana(
+                    ventas_reales_acumuladas=ventas_u,
+                    fechas_pendientes=fechas_pend,
+                    historico_mes=(
+                        _consultar_diario_proyeccion([codigo_u], fecha_inicio, fecha_fin_ef)
+                        if (fechas_pend and codigo_u) else []
+                    ),
+                    historico_respaldo=(
+                        _consultar_diario_proyeccion(
+                            [codigo_u],
+                            fecha_inicio - timedelta(days=120),
+                            fecha_inicio - timedelta(days=1),
+                        )
+                        if (fechas_pend and codigo_u) else []
+                    ),
+                )
+                unidad_calc['proyeccion'] = proy_u_obj.proyeccion_total
+                unidad_calc['proyeccion_metodo'] = proy_u_obj.metodo
+                unidad_calc['proyeccion_confianza'] = proy_u_obj.nivel_confianza.value
+
+            por_unidad.sort(key=lambda x: float(x.get('ventas_total') or 0), reverse=True)
+            return totales_con_var, fecha_fin_ef, fechas_pend
+
+        totales_con_variaciones, fecha_fin_efectiva_calc, fechas_pendientes_calc = (
+            await asyncio.to_thread(_enrich_dashboard_sync)
+        )
 
         # Construir respuesta
         response_data = {
@@ -1083,7 +1345,9 @@ async def comercial_v2_dashboard(
                 "cheque_promedio": totales_con_variaciones.get('cheque_promedio', 0),
                 "ticket_promedio": totales_con_variaciones.get('ticket_promedio', 0),
                 "pax_promedio": totales_con_variaciones.get('pax_promedio', 0),
-                "proyeccion": totales_con_variaciones.get('proyeccion', 0),
+                "proyeccion": totales_con_variaciones.get('proyeccion'),
+                "proyeccion_metodo": totales_con_variaciones.get('proyeccion_metodo'),
+                "proyeccion_confianza": totales_con_variaciones.get('proyeccion_confianza'),
                 # FASE 2: Variaciones en totales
                 "ventas_ant": totales_con_variaciones.get('ventas_ant'),
                 "ventas_año": totales_con_variaciones.get('ventas_año'),
@@ -1113,6 +1377,9 @@ async def comercial_v2_dashboard(
                     "cheque_promedio": u.get('cheque_promedio'),
                     "ticket_promedio": u.get('ticket_promedio'),
                     "pax_promedio": u.get('pax_promedio'),
+                    "proyeccion": u.get('proyeccion'),
+                    "proyeccion_metodo": u.get('proyeccion_metodo'),
+                    "proyeccion_confianza": u.get('proyeccion_confianza'),
                     "dias": u['dias'],
                     "fecha_min": u['fecha_min'],
                     "fecha_max": u['fecha_max'],
@@ -1177,6 +1444,8 @@ async def comercial_v2_dashboard(
             "periodo": {
                 "fecha_inicio": fecha_inicio.isoformat(),
                 "fecha_fin": fecha_fin.isoformat(),
+                "fecha_corte_datos": fecha_fin_efectiva_calc.isoformat(),
+                "periodo_cerrado": len(fechas_pendientes_calc) == 0,
                 "contrato_acumulado": "CERRADO_SIN_DIA_OPERATIVO_ACTUAL"
             },
             "filtros_aplicados": {
@@ -1224,9 +1493,13 @@ async def comercial_v2_kpis_diarios(
             raise HTTPException(status_code=403, detail="No tiene unidades asignadas")
 
         if unidad_negocio_pk:
-            if unidad_negocio_pk not in unidades_permitidas:
+            unidad_normalizada = _normalizar_unidad_solicitada_v2(
+                unidad_negocio_pk,
+                unidades_permitidas,
+            )
+            if unidad_normalizada not in unidades_permitidas:
                 raise HTTPException(status_code=403, detail="No tiene acceso a esa unidad")
-            unidades_permitidas = [unidad_negocio_pk]
+            unidades_permitidas = [unidad_normalizada]
 
         # Obtener datos
         datos = get_kpis_diarios(fecha_inicio, fecha_fin, unidades_permitidas)
@@ -1276,8 +1549,13 @@ async def comercial_v2_kpis_diarios_unidad(
         if not unidades_permitidas:
             raise HTTPException(status_code=403, detail="No tiene unidades asignadas")
 
-        if unidad_negocio_pk not in unidades_permitidas:
+        unidad_normalizada = _normalizar_unidad_solicitada_v2(
+            unidad_negocio_pk,
+            unidades_permitidas,
+        )
+        if unidad_normalizada not in unidades_permitidas:
             raise HTTPException(status_code=403, detail="No tiene acceso a esa unidad")
+        unidad_negocio_pk = unidad_normalizada
 
         # Buscar la última fecha disponible para esta unidad
         from modules.comercial_v2.repository_readonly import _execute_readonly_query
@@ -1350,9 +1628,13 @@ async def comercial_v2_kpis_mensuales(
             raise HTTPException(status_code=403, detail="No tiene unidades asignadas")
 
         if unidad_negocio_pk:
-            if unidad_negocio_pk not in unidades_permitidas:
+            unidad_normalizada = _normalizar_unidad_solicitada_v2(
+                unidad_negocio_pk,
+                unidades_permitidas,
+            )
+            if unidad_normalizada not in unidades_permitidas:
                 raise HTTPException(status_code=403, detail="No tiene acceso a esa unidad")
-            unidades_permitidas = [unidad_negocio_pk]
+            unidades_permitidas = [unidad_normalizada]
 
         # Obtener datos
         datos = get_kpis_mensuales(anio, mes_inicio, mes_fin, unidades_permitidas)
@@ -1421,65 +1703,13 @@ async def comercial_v2_ventas_dia(
 
         if fecha is None:
             from collections import defaultdict
-            from core.utils.operational_window import get_fecha_operacion_now
 
             unidades_por_fecha_operativa = defaultdict(list)
-            ultimas_fechas_sql = get_ultimas_fechas_operacion_abiertas(
-                unidades_permitidas
+            fechas_por_unidad, unidades_sin_fecha_operativa = (
+                _resolver_fechas_operativas_comercial(unidades_permitidas)
             )
-
-            for unidad_id in unidades_permitidas:
-                unidad_codigo = (
-                    _resolver_unidad_codigo_runtime(unidad_id)
-                    or _cv2_resolver_unidad_codigo(unidad_id)
-                    or str(unidad_id).strip()
-                )
-
-                codigo_canonico = str(
-                    unidad_codigo or ""
-                ).strip().upper()
-
-                codigo_original = str(
-                    unidad_id or ""
-                ).strip().upper()
-
-                try:
-                    fecha_op = get_fecha_operacion_now(unidad_id)
-                except Exception as exc:
-                    fecha_op = (
-                        ultimas_fechas_sql.get(codigo_canonico)
-                        or ultimas_fechas_sql.get(codigo_original)
-                    )
-
-                    if fecha_op is not None:
-                        logger.warning(
-                            "[V2-VENTAS-DIA] Motor FechaOperacion fallo; "
-                            "se usa ultima fecha SQL. unidad=%s "
-                            "codigo=%s fecha_operacion=%s error=%s",
-                            unidad_id,
-                            codigo_canonico,
-                            fecha_op,
-                            exc,
-                        )
-                    else:
-                        logger.error(
-                            "[V2-VENTAS-DIA] FechaOperacion no disponible. "
-                            "unidad=%s codigo=%s error=%s",
-                            unidad_id,
-                            codigo_canonico,
-                            exc,
-                        )
-                        unidades_sin_fecha_operativa.append(
-                            codigo_canonico or codigo_original
-                        )
-                        continue
-
-                if isinstance(fecha_op, datetime):
-                    fecha_op = fecha_op.date()
-
-                unidades_por_fecha_operativa[fecha_op].append(
-                    unidad_id
-                )
+            for unidad_id, fecha_op in fechas_por_unidad.items():
+                unidades_por_fecha_operativa[fecha_op].append(unidad_id)
                 fechas_consultadas.add(fecha_op)
 
             if not unidades_por_fecha_operativa:

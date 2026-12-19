@@ -33,7 +33,7 @@ import os
 from typing import Dict, List, Any, Optional
 import logging
 import calendar
-from datetime import datetime, timezone, timedelta
+from datetime import date, datetime, timezone, timedelta
 from fastapi import HTTPException
 
 from core.db import execute_sql_query, check_column_exists, get_propina_safe_column, get_propina_safe_column_tempcheques
@@ -47,6 +47,7 @@ from modules.comercial.adapters import sumar_ventas_api_local_a_sucursal
 from modules.comercial import repository as repo
 from core.server_registry import resolve_unidad_by_server_sucursal
 from core.kpis_canonicos import KPIsCanonicosService
+from modules.comercial_v2.periodos import proyectar_mes_por_dia_semana
 
 # BLOQUE 4: Import de queries centralizadas (Fase 1 Plan Migración)
 from modules.comercial.queries.softrestaurant import query_ventas_periodo_sr
@@ -522,6 +523,78 @@ def _get_ultimo_dia_con_datos_edarsahub(server_id: str, mes: int, anio: int) -> 
     return None
 
 
+def _consultar_diario_proyeccion_edarsahub(
+    unidad_negocio_pk: str,
+    fecha_inicio: date,
+    fecha_fin: date,
+) -> List[Dict[str, Any]]:
+    """Lee ventas diarias cerradas de vw_Comercial_KPIs_Diarios_v2_Runtime para proyeccion canonica."""
+    if fecha_inicio > fecha_fin or not unidad_negocio_pk:
+        return []
+    unidad_safe = str(unidad_negocio_pk).replace("'", "''")
+    query = f"""
+    SELECT
+        fecha_operacion,
+        SUM(ISNULL(ventas_total, 0)) AS ventas_total
+    FROM vw_Comercial_KPIs_Diarios_v2_Runtime
+    WHERE unidad_negocio_id = '{unidad_safe}'
+      AND fecha_operacion >= '{fecha_inicio.isoformat()}'
+      AND fecha_operacion <= '{fecha_fin.isoformat()}'
+    GROUP BY fecha_operacion
+    ORDER BY fecha_operacion ASC
+    """
+    return [
+        {
+            "fecha_operacion": r.get("fecha_operacion"),
+            "ventas_total": float(r.get("ventas_total") or 0),
+            "completo": True,
+        }
+        for r in _query_edarsahub_tablero(query)
+    ]
+
+
+def _proyectar_mensual_canonico(
+    *,
+    unidad_negocio_pk: str,
+    ventas_acumuladas: float,
+    fecha_inicio: date,
+    fecha_corte: date,
+    fecha_fin_periodo: date,
+) -> Dict[str, Any]:
+    """Reutiliza proyectar_mes_por_dia_semana sin extrapolacion lineal (prohibido 31/8)."""
+    fechas_pendientes: List[date] = []
+    cursor = fecha_corte + timedelta(days=1)
+    while cursor <= fecha_fin_periodo:
+        fechas_pendientes.append(cursor)
+        cursor += timedelta(days=1)
+
+    historico_mes = (
+        _consultar_diario_proyeccion_edarsahub(unidad_negocio_pk, fecha_inicio, fecha_corte)
+        if fechas_pendientes
+        else []
+    )
+    historico_respaldo = (
+        _consultar_diario_proyeccion_edarsahub(
+            unidad_negocio_pk,
+            fecha_inicio - timedelta(days=120),
+            fecha_inicio - timedelta(days=1),
+        )
+        if fechas_pendientes
+        else []
+    )
+    proy = proyectar_mes_por_dia_semana(
+        ventas_reales_acumuladas=float(ventas_acumuladas or 0),
+        fechas_pendientes=fechas_pendientes,
+        historico_mes=historico_mes,
+        historico_respaldo=historico_respaldo,
+    )
+    return {
+        "proyeccion": proy.proyeccion_total,
+        "proyeccion_metodo": proy.metodo,
+        "proyeccion_confianza": proy.nivel_confianza.value,
+    }
+
+
 def _get_kpis_periodo_edarsahub(
     server_id: str,
     fecha_ini: str,  # YYYY-MM-DD
@@ -988,10 +1061,17 @@ def _obtener_kpis_tablero_desde_edarsahub(
         cheques_año = None
         logging.info(f"[TABLERO-EDARSAHUB] {nombre_unidad}: Sin datos de año anterior ({fecha_ini_anio_ant} a {fecha_fin_anio_ant})")
     
-    # 6. CALCULAR MÉTRICAS DERIVADAS
+    # 6. CALCULAR MÉTRICAS DERIVADAS (estimador canonico por dia de semana; sin extrapolacion lineal)
     ticket_prom = round(ventas / cheques, 2) if cheques and cheques > 0 else 0
     cheque_prom = round(ventas / cheques, 2) if cheques and cheques > 0 else 0
-    proyeccion = round((ventas / dias_transcurridos) * dias_mes, 2) if dias_transcurridos > 0 else 0
+    proy_canonica = _proyectar_mensual_canonico(
+        unidad_negocio_pk=unidad_negocio_pk,
+        ventas_acumuladas=ventas,
+        fecha_inicio=date(anio_ini, mes_ini, 1),
+        fecha_corte=date(anio_ultimo, mes_ultimo, dia_ultimo),
+        fecha_fin_periodo=date(anio_ultimo, mes_ultimo, ultimo_dia_mes),
+    )
+    proyeccion = proy_canonica["proyeccion"]
     
     # 7. CALCULAR VARIACIONES (respetando reglas de null)
     var_vs_mes_ant = _calcular_variacion_pct(ventas, ventas_ant)
@@ -1015,6 +1095,8 @@ def _obtener_kpis_tablero_desde_edarsahub(
         "var_vs_mes_ant": var_vs_mes_ant,  # null si no existe base
         "var_vs_año_ant": var_vs_año_ant,  # null si no existe base
         "proyeccion": proyeccion,
+        "proyeccion_metodo": proy_canonica["proyeccion_metodo"],
+        "proyeccion_confianza": proy_canonica["proyeccion_confianza"],
         "pax": pax,
         "pax_ant": pax_ant,  # null si no existe
         "pax_año": pax_año,  # null si no existe
@@ -1554,6 +1636,7 @@ def get_kpis_mpro(server, fecha_ini, fecha_fin, fecha_ini_ant, fecha_fin_ant, fe
     ventas_total = 0
     pax_total = 0
     cheques_total = 0
+    proyeccion_total = 0.0
     ventas_ant_total = 0
     pax_ant_total = 0
     cheques_ant_total = 0
@@ -1584,6 +1667,7 @@ def get_kpis_mpro(server, fecha_ini, fecha_fin, fecha_ini_ant, fecha_fin_ant, fe
             ventas_total += kpis.get('ventas', 0)
             pax_total += kpis.get('pax', 0)
             cheques_total += kpis.get('cheques', 0)
+            proyeccion_total += float(kpis.get('proyeccion') or 0)
             
             # Comparativos mes anterior
             if kpis.get('_meta', {}).get('tiene_datos_mes_ant', False):
@@ -1607,50 +1691,9 @@ def get_kpis_mpro(server, fecha_ini, fecha_fin, fecha_ini_ant, fecha_fin_ant, fe
     ticket_prom = round(ventas_total / cheques_total, 2) if cheques_total > 0 else 0
     cheque_prom = round(ventas_total / cheques_total, 2) if cheques_total > 0 else 0
     
-    # =========================================================================
-    # FIX PROYECCIÓN MENSUAL MPRO: Usar días transcurridos OPERATIVOS
-    # =========================================================================
-    # REGLA CANÓNICA: Misma que SoftRestaurant
-    # ProyeccionMensual = VentasAcumuladas / DiasTranscurridosOperativos * DiasMes
-    # =========================================================================
-    
-    # Obtener fecha operativa actual en zona horaria México
-    try:
-        from zoneinfo import ZoneInfo
-        tz_mexico = ZoneInfo('America/Mexico_City')
-    except ImportError:
-        import pytz
-        tz_mexico = pytz.timezone('America/Mexico_City')
-    
-    ahora_mexico = datetime.now(tz_mexico)
-    
-    # =========================================================================
-    # REGLA CANÓNICA: FechaOperacion con corte a las 06:00 AM
-    # ACTUALIZACIÓN 16-May-2026: Corte operativo cambiado de 03:00 a 06:00
-    # =========================================================================
-    # Si hora < 06:00: pertenece al día operativo ANTERIOR
-    # Si hora >= 06:00: pertenece al día operativo ACTUAL
-    # =========================================================================
-    hora_actual = ahora_mexico.hour
-    if hora_actual < 6:
-        fecha_operacion_actual = ahora_mexico.date() - timedelta(days=1)
-    else:
-        fecha_operacion_actual = ahora_mexico.date()
-    
-    # Calcular días transcurridos operativos
-    fecha_ini_dt = datetime.strptime(fecha_ini, '%Y-%m-%d').date()
-    fecha_fin_dt = datetime.strptime(fecha_fin, '%Y-%m-%d').date()
-    
-    if fecha_operacion_actual > fecha_fin_dt:
-        dias_transcurridos_calc = (fecha_fin_dt - fecha_ini_dt).days + 1
-        logging.info(f"[PROYECCION-FIX-MPRO] {nombre}: Mes cerrado, días={dias_transcurridos_calc}")
-    elif fecha_operacion_actual >= fecha_ini_dt:
-        dias_transcurridos_calc = (fecha_operacion_actual - fecha_ini_dt).days + 1
-        logging.info(f"[PROYECCION-FIX-MPRO] {nombre}: Mes actual, FechaOp={fecha_operacion_actual}, días={dias_transcurridos_calc}")
-    else:
-        dias_transcurridos_calc = 1
-    
-    proyeccion = round((ventas_total / dias_transcurridos_calc) * dias_mes, 2) if dias_transcurridos_calc > 0 else 0
+    # Proyeccion canonica consolidada desde las sucursales (proyectar_mes_por_dia_semana).
+    # Prohibido extrapolar linealmente con (ventas_total / dias_transcurridos_calc) * dias_mes.
+    proyeccion = round(proyeccion_total, 2)
     
     # Variaciones (respetando reglas de null)
     var_vs_mes_ant = _calcular_variacion_pct(ventas_total, ventas_ant_total if tiene_datos_mes_ant else None)
@@ -2219,10 +2262,23 @@ WHERE VE.Sc_Cve_Sucursal = '{sucursal_id}'
         # Si no es modo ventas del día y no hay API local, mantener datos de la nube (ya asignados)
         # ============= FIN INTEGRACIÓN API LOCAL =============
         
-        # Cálculos
+        # Cálculos (estimador canonico por dia de semana; prohibido 31/8 lineal)
         ticket_prom = round(ventas / cheques, 2) if cheques > 0 else 0
         cheque_prom = round(ventas / cheques, 2) if cheques > 0 else 0
-        proyeccion = round((ventas / dias_transcurridos) * dias_mes, 2) if dias_transcurridos > 0 else 0
+        if solo_ventas_dia:
+            proyeccion = round(float(ventas or 0), 2)
+        else:
+            fecha_ini_suc = datetime.strptime(fi, '%Y%m%d').date()
+            ultimo_dia_mes_suc = calendar.monthrange(fecha_ini_suc.year, fecha_ini_suc.month)[1]
+            dia_corte_suc = min(max(1, int(dia_suc or 1)), ultimo_dia_mes_suc)
+            unidad_pk_suc = _mapear_codigo_a_unidad_negocio_pk(codigo_canonico)
+            proyeccion = _proyectar_mensual_canonico(
+                unidad_negocio_pk=unidad_pk_suc,
+                ventas_acumuladas=ventas,
+                fecha_inicio=fecha_ini_suc,
+                fecha_corte=date(fecha_ini_suc.year, fecha_ini_suc.month, dia_corte_suc),
+                fecha_fin_periodo=date(fecha_ini_suc.year, fecha_ini_suc.month, ultimo_dia_mes_suc),
+            )["proyeccion"]
         
         # Variaciones %
         var_vs_mes_ant = round(((ventas - ventas_ant) / ventas_ant * 100), 1) if ventas_ant > 0 else 0
@@ -2591,37 +2647,131 @@ def get_dashboard_kpis_from_edarsahub(
         )
         return None
 
-    ventas_ant = _ventas_periodo_canonicas(fecha_ini_ant, fecha_fin_ant, unidad_pks) if fecha_ini_ant and fecha_fin_ant else 0.0
-    ventas_ano_ant = _ventas_periodo_canonicas(fecha_ini_ano_ant, fecha_fin_ano_ant, unidad_pks) if fecha_ini_ano_ant and fecha_fin_ano_ant else 0.0
+    def _metricas_periodo(fecha_inicio, fecha_fin_periodo):
+        if (
+            not fecha_inicio
+            or not fecha_fin_periodo
+            or fecha_inicio == "PENDIENTE"
+            or fecha_fin_periodo == "PENDIENTE"
+        ):
+            return {}
+        periodo_resumen = KPIsCanonicosService.resumen_periodo(
+            fecha_inicio,
+            _fecha_fin_exclusiva(fecha_fin_periodo),
+            unidad_pks=unidad_pks,
+        )
+        return periodo_resumen.get("metricas") or {}
 
-    vs_periodo_anterior = round(((ventas - ventas_ant) / ventas_ant * 100), 1) if ventas_ant > 0 else 0
-    vs_ano_anterior = round(((ventas - ventas_ano_ant) / ventas_ano_ant * 100), 1) if ventas_ano_ant > 0 else 0
+    def _pct(actual, base):
+        actual = float(actual or 0)
+        base = float(base or 0)
+        return round(((actual - base) / base) * 100, 1) if base > 0 else None
+
+    metricas_ant = _metricas_periodo(fecha_ini_ant, fecha_fin_ant)
+    metricas_ano_ant = _metricas_periodo(fecha_ini_ano_ant, fecha_fin_ano_ant)
+
+    ventas_ant = float(metricas_ant.get("ventas") or 0)
+    pax_ant = float(metricas_ant.get("pax") or 0)
+    cheques_ant = float(metricas_ant.get("cheques") or 0)
+    cheque_promedio_ant = float(metricas_ant.get("cheque_promedio") or 0)
+    pax_promedio_ant = float(
+        metricas_ant.get("consumo_promedio_pax")
+        or metricas_ant.get("pax_promedio")
+        or 0
+    )
+    rotacion_ant = float(metricas_ant.get("cheques_por_pax") or 0)
+
+    ventas_ano_ant = float(metricas_ano_ant.get("ventas") or 0)
+    pax_ano_ant = float(metricas_ano_ant.get("pax") or 0)
+    cheques_ano_ant = float(metricas_ano_ant.get("cheques") or 0)
+    cheque_promedio_ano_ant = float(metricas_ano_ant.get("cheque_promedio") or 0)
+    pax_promedio_ano_ant = float(
+        metricas_ano_ant.get("consumo_promedio_pax")
+        or metricas_ano_ant.get("pax_promedio")
+        or 0
+    )
+    rotacion_ano_ant = float(metricas_ano_ant.get("cheques_por_pax") or 0)
+
+    pax_actual = float(metricas.get("pax") or 0)
+    cheques_actual = float(metricas.get("cheques") or 0)
+    cheque_promedio_actual = float(metricas.get("cheque_promedio") or 0)
+    pax_promedio_actual = float(metricas.get("consumo_promedio_pax") or 0)
+    rotacion_actual = float(metricas.get("cheques_por_pax") or 0)
+
+    presupuesto_total = None
+    try:
+        fecha_ini_dt = datetime.strptime(fecha_ini, "%Y-%m-%d")
+        fecha_fin_dt = datetime.strptime(fecha_fin, "%Y-%m-%d")
+        periodo_ini = fecha_ini_dt.year * 100 + fecha_ini_dt.month
+        periodo_fin = fecha_fin_dt.year * 100 + fecha_fin_dt.month
+        safe_server = str(server_id or "").replace("'", "''")
+        safe_sucursal = str(sucursal_id or "").replace("'", "''")
+        filtro_sucursal = ""
+        if safe_sucursal and safe_sucursal.upper() not in ("DEFAULT", "ALL", "TODAS"):
+            filtro_sucursal = f" AND SucursalID = '{safe_sucursal}'"
+
+        presupuesto_rows = _query_edarsahub_tablero(
+            f"""
+            SELECT
+                COUNT(*) AS registros,
+                SUM(CASE WHEN ISNULL(MetaVentaBruta,0) > 0 THEN MetaVentaBruta ELSE 0 END) AS presupuesto
+            FROM dbo.Sync_Metas_Comerciales WITH (NOLOCK)
+            WHERE ServerID = '{safe_server}'
+              {filtro_sucursal}
+              AND (Anio * 100 + Mes) BETWEEN {periodo_ini} AND {periodo_fin}
+              AND ISNULL(Activo,1) = 1
+              AND ISNULL(MetaVentaBruta,0) > 0
+            """
+        )
+        if presupuesto_rows:
+            presupuesto_valor = float(presupuesto_rows[0].get("presupuesto") or 0)
+            if presupuesto_valor > 0:
+                presupuesto_total = presupuesto_valor
+    except Exception as exc:
+        logging.warning(
+            "[DASHBOARD-CANONICO] No fue posible consultar presupuesto para %s: %s",
+            str(server_id)[:8],
+            exc,
+        )
 
     return {
         'ventas_periodo': ventas,
-        'pax_total': float(metricas.get("pax") or 0),
-        'cheques_total': float(metricas.get("cheques") or 0),
-        'ticket_promedio': float(metricas.get("cheque_promedio") or 0),
-        'pax_promedio': float(metricas.get("consumo_promedio_pax") or 0),
-        'consumo_persona': float(metricas.get("consumo_promedio_pax") or 0),
-        'mesas_atendidas': float(metricas.get("cheques") or 0),
-        'rotacion_mesas': float(metricas.get("cheques_por_pax") or 0),
+        'pax_total': pax_actual,
+        'cheques_total': cheques_actual,
+        'ticket_promedio': cheque_promedio_actual,
+        'pax_promedio': pax_promedio_actual,
+        'consumo_persona': pax_promedio_actual,
+        'mesas_atendidas': cheques_actual,
+        'rotacion_mesas': rotacion_actual,
         'venta_por_hora': 0,
         'ventas_anterior': ventas_ant,
-        'pax_anterior': 0,
-        'cheques_anterior': 0,
+        'pax_anterior': pax_ant,
+        'cheques_anterior': cheques_ant,
         'ventas_ano_anterior': ventas_ano_ant,
-        'pax_ano_anterior': 0,
-        'cheques_ano_anterior': 0,
-        'vs_periodo_anterior': vs_periodo_anterior,
-        'vs_ano_anterior': vs_ano_anterior,
-        'vs_presupuesto': 0,
+        'pax_ano_anterior': pax_ano_ant,
+        'cheques_ano_anterior': cheques_ano_ant,
+        'vs_periodo_anterior': _pct(ventas, ventas_ant),
+        'vs_ano_anterior': _pct(ventas, ventas_ano_ant),
+        'pax_vs_mes_anterior': _pct(pax_promedio_actual, pax_promedio_ant),
+        'pax_vs_ano_anterior': _pct(pax_promedio_actual, pax_promedio_ano_ant),
+        'cheque_vs_mes_anterior': _pct(cheque_promedio_actual, cheque_promedio_ant),
+        'cheque_vs_ano_anterior': _pct(cheque_promedio_actual, cheque_promedio_ano_ant),
+        'rotacion_vs_mes': _pct(rotacion_actual, rotacion_ant),
+        'rotacion_vs_ano': _pct(rotacion_actual, rotacion_ano_ant),
+        'pax_total_vs_mes': _pct(pax_actual, pax_ant),
+        'pax_total_vs_ano': _pct(pax_actual, pax_ano_ant),
+        'cheques_total_vs_mes': _pct(cheques_actual, cheques_ant),
+        'cheques_total_vs_ano': _pct(cheques_actual, cheques_ano_ant),
+        'presupuesto_total': presupuesto_total,
+        'presupuesto_disponible': presupuesto_total is not None,
+        'vs_presupuesto': _pct(ventas, presupuesto_total) if presupuesto_total else None,
+        'sin_datos_periodo_anterior': ventas_ant <= 0,
+        'sin_datos_ano_anterior': ventas_ano_ant <= 0,
         'source': 'KPIsCanonicosService',
         'source_table': resumen.get("source_table"),
         'registros_consultados': registros,
         'unidad_pks': unidad_pks,
     }
-
 
 
 

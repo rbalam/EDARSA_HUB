@@ -26,6 +26,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs'
 import { toast } from 'sonner';
 // Componentes/lógica CANÓNICOS compartidos con Análisis (Reportes.js) — regla de centralización
 import DetalleProductoModal from '../components/compras/DetalleProductoModal';
+import ComprasNativoE2ETab from '../components/compras/ComprasNativoE2ETab';
+import EnterpriseTabLabel from '../components/navigation/EnterpriseTabLabel';
 import { useDetalleProducto } from '../hooks/useDetalleProducto';
 import { fechaMinimaInventarios, filtrarInventariosFinales } from '../lib/inventarioSelectorUtils';
 import { ExportButtons } from '../portal-inteligencia/components/ExportButtons';
@@ -85,6 +87,7 @@ const getAniosDisponibles = () => {
 // ============ TAB 1: DASHBOARD DE COMPRAS ============
 function DashboardCompras({ servers, unidadesNegocio, selectedUnidad, setSelectedUnidad, selectedServer, setSelectedServer, selectedSucursal, setSelectedSucursal, sucursales, loadingUnidades }) {
   const [kpis, setKpis] = useState(null);
+  const [error, setError] = useState(null);
   const [alertas, setAlertas] = useState([]);
   const [loading, setLoading] = useState(false);
   const [topProveedores, setTopProveedores] = useState([]);
@@ -2071,7 +2074,8 @@ const [inventariosFisicos, setInventariosFisicos] = useState([]);
   // Doble clic: detalle CANÓNICO de movimientos (hook + componente compartido con Análisis)
   const fetchDetalleMovimientos = (codigo, producto) => {
     abrirMovimientos({
-      serverId: selectedServer,
+      serverId: (unidadesNegocio.find(u => u.id === selectedUnidad)?.system_type === 'SoftRestaurant') ? selectedUnidad : selectedServer,
+      systemType: unidadesNegocio.find(u => u.id === selectedUnidad)?.system_type || '',
       sucursal: parentSucursal,
       codigo,
       producto,
@@ -2084,7 +2088,8 @@ const [inventariosFisicos, setInventariosFisicos] = useState([]);
   // Doble clic: detalle CANÓNICO de consumos (hook + componente compartido con Análisis)
   const fetchDetalleConsumos = (codigo, producto) => {
     abrirConsumos({
-      serverId: selectedServer,
+      serverId: (unidadesNegocio.find(u => u.id === selectedUnidad)?.system_type === 'SoftRestaurant') ? selectedUnidad : selectedServer,
+      systemType: unidadesNegocio.find(u => u.id === selectedUnidad)?.system_type || '',
       sucursal: parentSucursal,
       codigo,
       producto,
@@ -3540,7 +3545,11 @@ export default function Compras() {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-5 mb-4">
+        <TabsList className="grid w-full grid-cols-6 mb-4">
+          <TabsTrigger value="operacion-nativa" className="flex items-center gap-2" data-enterprise-tab-id="compras.dashboard.operacion-nativa">
+            <Package className="h-4 w-4" />
+            <EnterpriseTabLabel tabId="compras.dashboard.operacion-nativa">Operación Nativa</EnterpriseTabLabel>
+          </TabsTrigger>
           <TabsTrigger value="dashboard" className="flex items-center gap-2">
             <BarChart3 className="h-4 w-4" />
             Dashboard
@@ -3617,6 +3626,13 @@ export default function Compras() {
             selectedSucursal={selectedSucursal}
             setSelectedSucursal={setSelectedSucursal}
             sucursales={sucursales}
+          />
+        </TabsContent>
+
+        <TabsContent value="operacion-nativa">
+          <ComprasNativoE2ETab
+            selectedUnidad={selectedUnidad}
+            unidadesNegocio={unidadesNegocio}
           />
         </TabsContent>
 

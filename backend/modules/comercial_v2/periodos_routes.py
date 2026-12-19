@@ -10,6 +10,7 @@ from dataclasses import asdict
 from datetime import date, timedelta
 from statistics import mean
 from typing import Any, Iterable, Optional
+import asyncio
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -104,8 +105,8 @@ def _consultar_agregado(
         "ventas": ventas,
         "pax": pax,
         "cheques": cheques,
-        "pax_promedio": round(ventas / pax, 2) if pax > 0 else 0.0,
-        "cheque_promedio": round(ventas / cheques, 2) if cheques > 0 else 0.0,
+        "pax_promedio": round(ventas / pax, 2) if pax > 0 else None,
+        "cheque_promedio": round(ventas / cheques, 2) if cheques > 0 else None,
         "dias": int(row.get("dias") or 0),
         "unidades_con_datos": int(row.get("unidades_con_datos") or 0),
     }
@@ -187,7 +188,12 @@ def _proyectar_dia(
     ][:3]
     muestras = [float(row["ventas_total"]) for row in equivalentes]
     promedio = round(mean(muestras), 2) if muestras else 0.0
-    proyectado = round(max(float(ventas_actuales or 0), promedio), 2)
+    ventas_actuales_num = float(ventas_actuales or 0)
+    proyectado = (
+        round(max(ventas_actuales_num, promedio), 2)
+        if (muestras or ventas_actuales_num > 0)
+        else None
+    )
     if len(muestras) >= 3:
         confianza = NivelConfianza.ALTA
     elif len(muestras) >= 2:
@@ -267,7 +273,8 @@ async def obtener_periodos_disponibles(
             unidad_negocio_pk,
         )
 
-        disponibilidad = _consultar_periodos_disponibles(
+        disponibilidad = await asyncio.to_thread(
+            _consultar_periodos_disponibles,
             unidades=unidades,
         )
 
@@ -370,7 +377,9 @@ def _consultar_periodos_agregados(
     """Agrega exclusivamente los meses/años solicitados.
 
     No usa rangos continuos para selecciones discontinuas.
-    No incorpora el overlay del día operativo vigente.
+    Lee el KPI base persistido, nunca la vista Runtime con overlay.
+    No aplica un nuevo criterio de cierre operativo: ese corte pertenece
+    al contrato canonico compartido.
     """
     where_unidades = _unidades_runtime_where_sql(unidades)
     where_periodos = _periodos_where_sql(periodos, "k")
@@ -385,9 +394,11 @@ def _consultar_periodos_agregados(
         SUM(ISNULL(k.propinas_total, 0)) AS propinas_total,
         SUM(ISNULL(k.tickets_total, 0)) AS tickets_total,
         SUM(ISNULL(k.pax_total, 0)) AS pax_total
-    FROM vw_Comercial_KPIs_Diarios_v2_Runtime AS k
+    FROM dbo.Comercial_KPIs_Diarios_v2 AS k
     WHERE {where_unidades}
       AND {where_periodos}
+      AND ISNULL(k.activo, 1) = 1
+      AND ISNULL(k.es_demo, 0) = 0
     """
 
     query_unidades = f"""
@@ -403,9 +414,11 @@ def _consultar_periodos_agregados(
         SUM(ISNULL(k.propinas_total, 0)) AS propinas_total,
         SUM(ISNULL(k.tickets_total, 0)) AS tickets_total,
         SUM(ISNULL(k.pax_total, 0)) AS pax_total
-    FROM vw_Comercial_KPIs_Diarios_v2_Runtime AS k
+    FROM dbo.Comercial_KPIs_Diarios_v2 AS k
     WHERE {where_unidades}
       AND {where_periodos}
+      AND ISNULL(k.activo, 1) = 1
+      AND ISNULL(k.es_demo, 0) = 0
     GROUP BY k.unidad_negocio_pk
     ORDER BY ventas_total DESC
     """
@@ -454,7 +467,8 @@ async def obtener_periodos_agregados(
         )
         periodos = _normalizar_periodos_historicos(payload.periodos)
 
-        agregado = _consultar_periodos_agregados(
+        agregado = await asyncio.to_thread(
+            _consultar_periodos_agregados,
             periodos=periodos,
             unidades=unidades,
         )
@@ -465,7 +479,7 @@ async def obtener_periodos_agregados(
             "periodos_seleccionados": periodos,
             "overlay_dia_actual_incluido": False,
             "trazabilidad": {
-                "fuente": "vw_Comercial_KPIs_Diarios_v2_Runtime",
+                "fuente": "Comercial_KPIs_Diarios_v2",
                 "campo_temporal": "fecha_operacion",
                 "sql_vivo": False,
                 "mongodb": False,
@@ -490,30 +504,143 @@ async def obtener_periodos_agregados(
         ) from exc
 
 
-@router.get("/periodos/contrato")
-async def obtener_contrato_periodo(
-    modo: ModoPeriodo = Query(..., description="ventas_dia o mensual"),
-    fecha_inicio: date = Query(...),
-    fecha_fin: date = Query(...),
-    fecha_corte_datos: Optional[date] = Query(None),
-    unidad_negocio_pk: Optional[str] = Query(None),
-    current_user: dict = Depends(get_current_user_dual_dependency()),
-):
-    """Devuelve comparativos, etiquetas y proyeccion con una sola semantica."""
+_DEFAULT_CONSULTAR_AGREGADO = _consultar_agregado
+_DEFAULT_CONSULTAR_UNIDADES_CON_DATOS = _consultar_unidades_con_datos
 
-    try:
-        permitidas = _require_unidades_permitidas(
-            await get_unidades_permitidas_v2(current_user)
-        )
-        unidades = _scope_unidades(permitidas, unidad_negocio_pk)
-        periodos = resolver_periodos_comparables(
+
+def _consultar_resumen_comparativo_consolidado(
+    *,
+    rangos: dict[str, tuple[date, date]],
+    unidades: list[str],
+) -> tuple[dict[str, dict[str, Any]], dict[str, list[str]]]:
+    """Consolida en una sola lectura SQL los agregados y unidades activas de multiples rangos."""
+    where_unidades = _unidades_runtime_where_sql(unidades)
+    clauses = [
+        f"(fecha_operacion >= '{_fecha_sql(ini)}' AND fecha_operacion < '{_fecha_sql(fin + timedelta(days=1))}')"
+        for ini, fin in rangos.values()
+    ]
+    query = f"""
+    SELECT
+        CAST(fecha_operacion AS DATE) AS fecha_operacion,
+        unidad_negocio_id,
+        SUM(ISNULL(ventas_total, 0)) AS ventas,
+        SUM(ISNULL(pax_total, 0)) AS pax,
+        SUM(ISNULL(tickets_total, 0)) AS cheques
+    FROM vw_Comercial_KPIs_Diarios_v2_Runtime WITH (NOLOCK)
+    WHERE {where_unidades}
+      AND ({' OR '.join(clauses)})
+    GROUP BY CAST(fecha_operacion AS DATE), unidad_negocio_id
+    """
+    rows = _execute_readonly_query(query)
+
+    agregados: dict[str, dict[str, Any]] = {}
+    unidades_con_datos: dict[str, list[str]] = {}
+
+    for key, (ini, fin) in rangos.items():
+        ventas = 0.0
+        pax = 0
+        cheques = 0
+        dias_set: set[date] = set()
+        units_all: set[str] = set()
+        units_nonzero: set[str] = set()
+
+        for row in rows:
+            raw_fecha = row.get("fecha_operacion")
+            if raw_fecha is None:
+                continue
+            f = (
+                raw_fecha
+                if type(raw_fecha) is date
+                else (raw_fecha.date() if hasattr(raw_fecha, "date") else date.fromisoformat(str(raw_fecha)[:10]))
+            )
+            if not (ini <= f <= fin):
+                continue
+            v = float(row.get("ventas") or 0)
+            p = int(row.get("pax") or 0)
+            c = int(row.get("cheques") or 0)
+            uid = row.get("unidad_negocio_id")
+            ventas += v
+            pax += p
+            cheques += c
+            dias_set.add(f)
+            if uid not in (None, ""):
+                uid_str = str(uid)
+                units_all.add(uid_str)
+                if v != 0 or p != 0 or c != 0:
+                    units_nonzero.add(uid_str)
+
+        agregados[key] = {
+            "ventas": ventas,
+            "pax": pax,
+            "cheques": cheques,
+            "pax_promedio": round(ventas / pax, 2) if pax > 0 else None,
+            "cheque_promedio": round(ventas / cheques, 2) if cheques > 0 else None,
+            "dias": len(dias_set),
+            "unidades_con_datos": len(units_all),
+        }
+        unidades_con_datos[key] = sorted(units_nonzero)
+
+    return agregados, unidades_con_datos
+
+
+def construir_contrato_periodo_interno(
+    *,
+    modo: ModoPeriodo,
+    fecha_inicio: date,
+    fecha_fin: date,
+    unidades: list[str],
+    fecha_corte_datos: Optional[date] = None,
+) -> dict[str, Any]:
+    """Construye el contrato canonico compartido por Ejecutivo, Comercial e Inteligencia."""
+    periodos = resolver_periodos_comparables(
+        modo=modo,
+        fecha_inicio=fecha_inicio,
+        fecha_fin=fecha_fin,
+        fecha_corte_datos=fecha_corte_datos,
+    )
+    etiquetas = resolver_etiquetas(modo)
+
+    rangos_consulta: dict[str, tuple[date, date]] = {
+        "actual": (periodos.actual.inicio, periodos.actual.fin),
+        "inmediato": (periodos.inmediato.inicio, periodos.inmediato.fin),
+        "anual": (periodos.anual.inicio, periodos.anual.fin),
+    }
+    necesita_completos = modo is not ModoPeriodo.VENTAS_DIA and not periodos.periodo_cerrado
+    if necesita_completos:
+        periodos_completos = resolver_periodos_comparables(
             modo=modo,
             fecha_inicio=fecha_inicio,
             fecha_fin=fecha_fin,
-            fecha_corte_datos=fecha_corte_datos,
+            fecha_corte_datos=fecha_fin,
         )
-        etiquetas = resolver_etiquetas(modo)
+        rangos_consulta["inmediato_completo"] = (
+            periodos_completos.inmediato.inicio,
+            periodos_completos.inmediato.fin,
+        )
+        rangos_consulta["anual_completo"] = (
+            periodos_completos.anual.inicio,
+            periodos_completos.anual.fin,
+        )
+    else:
+        periodos_completos = None
 
+    usar_consolidado = (
+        _consultar_agregado is _DEFAULT_CONSULTAR_AGREGADO
+        and _consultar_unidades_con_datos is _DEFAULT_CONSULTAR_UNIDADES_CON_DATOS
+    )
+    if usar_consolidado:
+        agregados_map, unidades_map = _consultar_resumen_comparativo_consolidado(
+            rangos=rangos_consulta,
+            unidades=unidades,
+        )
+        actual = agregados_map["actual"]
+        inmediato = agregados_map["inmediato"]
+        anual = agregados_map["anual"]
+        unidades_actuales = unidades_map["actual"]
+        unidades_inmediatas = unidades_map["inmediato"]
+        unidades_anuales = unidades_map["anual"]
+    else:
+        agregados_map = {}
         actual = _consultar_agregado(
             inicio=periodos.actual.inicio,
             fin=periodos.actual.fin,
@@ -546,97 +673,154 @@ async def obtener_contrato_periodo(
             unidades=unidades,
         )
 
-        if modo is ModoPeriodo.VENTAS_DIA:
-            proyeccion = _proyectar_dia(
-                fecha_actual=periodos.actual.fin,
-                ventas_actuales=actual["ventas"],
-                unidades=unidades,
-            )
+    if modo is ModoPeriodo.VENTAS_DIA:
+        proyeccion = _proyectar_dia(
+            fecha_actual=periodos.actual.fin,
+            ventas_actuales=actual["ventas"],
+            unidades=unidades,
+        )
+    else:
+        fechas_pendientes = []
+        cursor = periodos.actual.fin + timedelta(days=1)
+        while cursor <= fecha_fin:
+            fechas_pendientes.append(cursor)
+            cursor += timedelta(days=1)
+
+        historico_mes = _consultar_ventas_diarias(
+            inicio=fecha_inicio,
+            fin=periodos.actual.fin,
+            unidades=unidades,
+        )
+        historico_respaldo = _consultar_ventas_diarias(
+            inicio=fecha_inicio - timedelta(days=120),
+            fin=fecha_inicio - timedelta(days=1),
+            unidades=unidades,
+        )
+        proyeccion = proyectar_mes_por_dia_semana(
+            ventas_reales_acumuladas=actual["ventas"],
+            fechas_pendientes=fechas_pendientes,
+            historico_mes=historico_mes,
+            historico_respaldo=historico_respaldo,
+        ).to_dict()
+
+    proyeccion_total_raw = proyeccion.get("proyeccion_total")
+    proyeccion_total = (
+        float(proyeccion_total_raw)
+        if proyeccion_total_raw is not None
+        else None
+    )
+    tiene_inmediato = inmediato["dias"] > 0
+    tiene_anual = anual["dias"] > 0
+    if necesita_completos and periodos_completos is not None:
+        if usar_consolidado:
+            inmediato_completo = agregados_map["inmediato_completo"]
+            anual_completo = agregados_map["anual_completo"]
         else:
-            fechas_pendientes = []
-            cursor = periodos.actual.fin + timedelta(days=1)
-            while cursor <= fecha_fin:
-                fechas_pendientes.append(cursor)
-                cursor += timedelta(days=1)
-
-            historico_mes = _consultar_ventas_diarias(
-                inicio=fecha_inicio,
-                fin=periodos.actual.fin,
+            inmediato_completo = _consultar_agregado(
+                inicio=periodos_completos.inmediato.inicio,
+                fin=periodos_completos.inmediato.fin,
                 unidades=unidades,
             )
-            historico_respaldo = _consultar_ventas_diarias(
-                inicio=fecha_inicio - timedelta(days=120),
-                fin=fecha_inicio - timedelta(days=1),
+            anual_completo = _consultar_agregado(
+                inicio=periodos_completos.anual.inicio,
+                fin=periodos_completos.anual.fin,
                 unidades=unidades,
             )
-            proyeccion = proyectar_mes_por_dia_semana(
-                ventas_reales_acumuladas=actual["ventas"],
-                fechas_pendientes=fechas_pendientes,
-                historico_mes=historico_mes,
-                historico_respaldo=historico_respaldo,
-            ).to_dict()
+        base_proy_inmediato = (
+            inmediato_completo["ventas"] if inmediato_completo["dias"] > 0 else None
+        )
+        base_proy_anual = (
+            anual_completo["ventas"] if anual_completo["dias"] > 0 else None
+        )
+    else:
+        base_proy_inmediato = inmediato["ventas"] if tiene_inmediato else None
+        base_proy_anual = anual["ventas"] if tiene_anual else None
+    return {
+        "modo_periodo": modo.value,
+        "etiquetas": asdict(etiquetas),
+        "periodos": {
+            "actual": _rango_to_dict(periodos.actual),
+            "inmediato": _rango_to_dict(periodos.inmediato),
+            "anual": _rango_to_dict(periodos.anual),
+            "periodo_cerrado": periodos.periodo_cerrado,
+            "fecha_corte_datos": periodos.actual.fin.isoformat(),
+        },
+        "actual": actual,
+        "comparativos": {
+            "inmediato": {
+                **inmediato,
+                "ventas_periodo_completo": base_proy_inmediato,
+                "var_ventas": calcular_variacion(
+                    actual["ventas"], inmediato["ventas"] if tiene_inmediato else None
+                ),
+                "var_pax": calcular_variacion(
+                    actual["pax"], inmediato["pax"] if tiene_inmediato else None
+                ),
+                "var_cheques": calcular_variacion(
+                    actual["cheques"], inmediato["cheques"] if tiene_inmediato else None
+                ),
+                "var_proyeccion": calcular_variacion(
+                    proyeccion_total,
+                    base_proy_inmediato,
+                ),
+            },
+            "anual": {
+                **anual,
+                "ventas_periodo_completo": base_proy_anual,
+                "var_ventas": calcular_variacion(
+                    actual["ventas"], anual["ventas"] if tiene_anual else None
+                ),
+                "var_pax": calcular_variacion(
+                    actual["pax"], anual["pax"] if tiene_anual else None
+                ),
+                "var_cheques": calcular_variacion(
+                    actual["cheques"], anual["cheques"] if tiene_anual else None
+                ),
+                "var_proyeccion": calcular_variacion(
+                    proyeccion_total,
+                    base_proy_anual,
+                ),
+            },
+        },
+        "proyeccion": proyeccion,
+        "unidades_con_datos": _resumen_unidades_comparables(
+            unidades_actuales,
+            unidades_inmediatas,
+            unidades_anuales,
+        ),
+        "trazabilidad": {
+            "fuente": "vw_Comercial_KPIs_Diarios_v2_Runtime",
+            "sql_vivo": False,
+            "mongodb": False,
+            "unidades_rbac": unidades,
+        },
+    }
 
-        proyeccion_total = float(proyeccion.get("proyeccion_total") or 0)
-        tiene_inmediato = inmediato["dias"] > 0
-        tiene_anual = anual["dias"] > 0
-        response = {
-            "modo_periodo": modo.value,
-            "etiquetas": asdict(etiquetas),
-            "periodos": {
-                "actual": _rango_to_dict(periodos.actual),
-                "inmediato": _rango_to_dict(periodos.inmediato),
-                "anual": _rango_to_dict(periodos.anual),
-                "periodo_cerrado": periodos.periodo_cerrado,
-                "fecha_corte_datos": periodos.actual.fin.isoformat(),
-            },
-            "actual": actual,
-            "comparativos": {
-                "inmediato": {
-                    **inmediato,
-                    "var_ventas": calcular_variacion(
-                        actual["ventas"], inmediato["ventas"] if tiene_inmediato else None
-                    ),
-                    "var_pax": calcular_variacion(
-                        actual["pax"], inmediato["pax"] if tiene_inmediato else None
-                    ),
-                    "var_cheques": calcular_variacion(
-                        actual["cheques"], inmediato["cheques"] if tiene_inmediato else None
-                    ),
-                    "var_proyeccion": calcular_variacion(
-                        proyeccion_total,
-                        inmediato["ventas"] if tiene_inmediato else None,
-                    ),
-                },
-                "anual": {
-                    **anual,
-                    "var_ventas": calcular_variacion(
-                        actual["ventas"], anual["ventas"] if tiene_anual else None
-                    ),
-                    "var_pax": calcular_variacion(
-                        actual["pax"], anual["pax"] if tiene_anual else None
-                    ),
-                    "var_cheques": calcular_variacion(
-                        actual["cheques"], anual["cheques"] if tiene_anual else None
-                    ),
-                    "var_proyeccion": calcular_variacion(
-                        proyeccion_total,
-                        anual["ventas"] if tiene_anual else None,
-                    ),
-                },
-            },
-            "proyeccion": proyeccion,
-            "unidades_con_datos": _resumen_unidades_comparables(
-                unidades_actuales,
-                unidades_inmediatas,
-                unidades_anuales,
-            ),
-            "trazabilidad": {
-                "fuente": "vw_Comercial_KPIs_Diarios_v2_Runtime",
-                "sql_vivo": False,
-                "mongodb": False,
-                "unidades_rbac": unidades,
-            },
-        }
+
+@router.get("/periodos/contrato")
+async def obtener_contrato_periodo(
+    modo: ModoPeriodo = Query(..., description="ventas_dia o mensual"),
+    fecha_inicio: date = Query(...),
+    fecha_fin: date = Query(...),
+    fecha_corte_datos: Optional[date] = Query(None),
+    unidad_negocio_pk: Optional[str] = Query(None),
+    current_user: dict = Depends(get_current_user_dual_dependency()),
+):
+    """Devuelve comparativos, etiquetas y proyeccion con una sola semantica."""
+
+    try:
+        permitidas = _require_unidades_permitidas(
+            await get_unidades_permitidas_v2(current_user)
+        )
+        unidades = _scope_unidades(permitidas, unidad_negocio_pk)
+        response = await asyncio.to_thread(
+            construir_contrato_periodo_interno,
+            modo=modo,
+            fecha_inicio=fecha_inicio,
+            fecha_fin=fecha_fin,
+            fecha_corte_datos=fecha_corte_datos,
+            unidades=unidades,
+        )
         return {"success": True, "data": serialize_response(response)}
     except HTTPException:
         raise

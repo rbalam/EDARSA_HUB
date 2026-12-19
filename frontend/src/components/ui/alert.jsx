@@ -11,6 +11,12 @@ const alertVariants = cva(
         default: "bg-background text-foreground",
         destructive:
           "border-destructive/50 text-destructive dark:border-destructive [&>svg]:text-destructive",
+        warning:
+          "border-amber-300 bg-amber-50 text-amber-900 [&>svg]:text-amber-700",
+        info:
+          "border-blue-300 bg-blue-50 text-blue-900 [&>svg]:text-blue-700",
+        success:
+          "border-emerald-300 bg-emerald-50 text-emerald-900 [&>svg]:text-emerald-700",
       },
     },
     defaultVariants: {
@@ -23,6 +29,7 @@ const Alert = React.forwardRef(({ className, variant, ...props }, ref) => (
   <div
     ref={ref}
     role="alert"
+    aria-live="polite"
     className={cn(alertVariants({ variant }), className)}
     {...props} />
 ))

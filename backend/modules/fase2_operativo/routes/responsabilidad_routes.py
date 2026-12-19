@@ -52,6 +52,40 @@ from ..db_utils import get_database
 from core.rbac.middleware import require_permission, require_explicit_permission
 from core.rbac_helper_sql import get_role_code
 
+from ..access import require_workflow_object_scope, filter_records_by_workflow_scope
+
+
+async def _require_resp_workflow_scope(service, current_user: dict, permission: str, *, workflow_id: str = None, responsabilidad_id: str = None):
+    """Valida alcance de unidad sobre responsabilidad/workflow antes de leer o mutar."""
+    target_wf_id = workflow_id
+    if not target_wf_id and responsabilidad_id:
+        reg = await service.responsabilidad_repo.get_by_id(responsabilidad_id)
+        if not reg:
+            raise HTTPException(status_code=403, detail="No tiene alcance para este registro.")
+        target_wf_id = reg.get("workflow_id")
+    if not target_wf_id:
+        raise HTTPException(status_code=403, detail="No tiene alcance para este registro.")
+    wf = await service.workflow_repo.get_by_id(target_wf_id)
+    await require_workflow_object_scope(current_user, permission, wf)
+
+
+async def _filter_resp_items_by_scope(service, current_user: dict, permission: str, items: list):
+    wf_map = {}
+    raw_items = [it.model_dump() if hasattr(it, "model_dump") else dict(it) for it in (items or [])]
+    for it in raw_items:
+        wid = str(it.get("workflow_id") or "").strip()
+        if wid and wid not in wf_map:
+            wf_map[wid] = await service.workflow_repo.get_by_id(wid)
+    allowed_ids = {
+        str(x.get("id") or x.get("workflow_id") or "")
+        for x in filter_records_by_workflow_scope(current_user, permission, raw_items, workflows_by_id=wf_map)
+    }
+    return [
+        it for it, raw in zip(items or [], raw_items)
+        if str(raw.get("id") or raw.get("workflow_id") or "") in allowed_ids
+    ]
+
+
 router = APIRouter()
 
 
@@ -83,15 +117,19 @@ def get_db():
 )
 async def calcular_responsabilidad(
     workflow_id: str,
-    usuario_id: str = Query(..., description="ID del usuario que ejecuta el cálculo"),
     forzar_recalculo: bool = Query(False, description="Forzar recálculo si ya existe"),
     current_user: dict = Depends(require_explicit_permission("RESPONSABILIDAD_CALCULAR"))
 ):
     """Calcula el impacto económico de un workflow."""
     try:
+        usuario_id, _ = _get_authenticated_responsabilidad_actor(current_user)
         db = get_db()
         service = ResponsabilidadService(db)
-        
+        if hasattr(service, "workflow_repo"):
+            from ..access import require_workflow_object_scope as _req_wf_scope
+            _wf_obj = await service.workflow_repo.get_by_id(workflow_id)
+            await _req_wf_scope(current_user, "RESPONSABILIDAD_CALCULAR", _wf_obj)
+
         resultado = await service.calcular_responsabilidad(
             workflow_id=workflow_id,
             usuario_id=usuario_id,
@@ -108,6 +146,8 @@ async def calcular_responsabilidad(
         raise HTTPException(status_code=409, detail="Error interno del servidor")
     except SinDiferenciasError as e:
         raise HTTPException(status_code=400, detail="Error interno del servidor")
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error interno")
 
@@ -129,6 +169,7 @@ async def obtener_por_workflow(
         db = get_db()
         service = ResponsabilidadService(db)
         
+        await _require_resp_workflow_scope(service, current_user, "RESPONSABILIDAD_VER", workflow_id=workflow_id)
         resultado = await service.obtener_por_workflow(workflow_id)
         
         if not resultado:
@@ -172,9 +213,10 @@ async def listar_responsabilidades(
             limit=limit
         )
         
+        scoped_items = await _filter_resp_items_by_scope(service, current_user, "RESPONSABILIDAD_VER", resultado["items"])
         return ResponsabilidadListResponse(
-            items=resultado["items"],
-            total=resultado["total"]
+            items=scoped_items,
+            total=len(scoped_items)
         )
         
     except Exception as e:
@@ -288,18 +330,26 @@ async def inicializar_configuracion(
     """
 )
 async def obtener_metricas(
-    current_user: dict = Depends(require_permission("RESPONSABILIDAD_VER"))
+    unidad: Optional[str] = Query(default=None, description="Unidad de negocio canónica opcional"),
+    current_user: dict = Depends(require_explicit_permission("RESPONSABILIDAD_VER"))
 ):
-    """Obtiene métricas agregadas de responsabilidad."""
+    """Obtiene métricas agregadas de responsabilidad económica aisladas por alcance RBAC/MPRO."""
     try:
+        from ..access import resolve_operativo_unit_filter
+        unidad_pk, _ = resolve_operativo_unit_filter(current_user, unidad, ("RESPONSABILIDAD_VER",))
         db = get_db()
         service = ResponsabilidadService(db)
-        
-        metricas = await service.obtener_metricas_dashboard()
+
+        metricas = await service.obtener_metricas_dashboard(
+            current_user=current_user,
+            permission_code="RESPONSABILIDAD_VER",
+            unidad_negocio_pk=unidad_pk,
+        )
         return metricas
-        
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error interno")
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=500, detail="Error interno")
 
 
 def _get_authenticated_responsabilidad_actor(current_user: dict):
@@ -326,6 +376,8 @@ def _get_authenticated_responsabilidad_actor(current_user: dict):
 
 def _handle_aprobacion_error(e: Exception):
     """Maneja errores comunes de aprobaciones."""
+    if isinstance(e, HTTPException):
+        raise e
     if isinstance(e, AprobacionesDesactivadasError):
         raise HTTPException(status_code=503, detail="Error interno del servidor")
     elif isinstance(e, ResponsabilidadNoEncontradaError):
@@ -365,6 +417,7 @@ async def proponer(
         
         usuario_id, usuario_rol = _get_authenticated_responsabilidad_actor(current_user)
 
+        await _require_resp_workflow_scope(service, current_user, "RESPONSABILIDAD_PROPONER", responsabilidad_id=responsabilidad_id)
         return await service.proponer(
             responsabilidad_id=responsabilidad_id,
             usuario_id=usuario_id,
@@ -405,6 +458,7 @@ async def aprobar(
         
         usuario_id, usuario_rol = _get_authenticated_responsabilidad_actor(current_user)
 
+        await _require_resp_workflow_scope(service, current_user, "RESPONSABILIDAD_APROBAR", responsabilidad_id=responsabilidad_id)
         return await service.aprobar(
             responsabilidad_id=responsabilidad_id,
             usuario_id=usuario_id,
@@ -443,6 +497,7 @@ async def rechazar(
         
         usuario_id, usuario_rol = _get_authenticated_responsabilidad_actor(current_user)
 
+        await _require_resp_workflow_scope(service, current_user, "RESPONSABILIDAD_RECHAZAR", responsabilidad_id=responsabilidad_id)
         return await service.rechazar(
             responsabilidad_id=responsabilidad_id,
             usuario_id=usuario_id,
@@ -483,6 +538,7 @@ async def exonerar(
         
         usuario_id, usuario_rol = _get_authenticated_responsabilidad_actor(current_user)
 
+        await _require_resp_workflow_scope(service, current_user, "RESPONSABILIDAD_EXONERAR", responsabilidad_id=responsabilidad_id)
         return await service.exonerar(
             responsabilidad_id=responsabilidad_id,
             usuario_id=usuario_id,
@@ -523,6 +579,7 @@ async def disputar(
         
         usuario_id, usuario_rol = _get_authenticated_responsabilidad_actor(current_user)
 
+        await _require_resp_workflow_scope(service, current_user, "RESPONSABILIDAD_DISPUTAR", responsabilidad_id=responsabilidad_id)
         return await service.disputar(
             responsabilidad_id=responsabilidad_id,
             usuario_id=usuario_id,
@@ -559,6 +616,7 @@ async def resolver_disputa(
         
         usuario_id, usuario_rol = _get_authenticated_responsabilidad_actor(current_user)
 
+        await _require_resp_workflow_scope(service, current_user, "RESPONSABILIDAD_GESTIONAR", responsabilidad_id=responsabilidad_id)
         return await service.resolver_disputa(
             responsabilidad_id=responsabilidad_id,
             usuario_id=usuario_id,
@@ -586,10 +644,18 @@ async def listar_pendientes_aprobacion(
         db = get_db()
         service = ResponsabilidadService(db)
         
-        return await service.obtener_pendientes_aprobacion()
-        
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error interno")
+        res = await service.obtener_pendientes_aprobacion()
+        scoped = await _filter_resp_items_by_scope(service, current_user, "RESPONSABILIDAD_VER", res.items)
+        monto_total_pendiente = round(sum(float(getattr(i, "monto_propuesto_mxn", 0) or 0) for i in scoped), 2)
+        return PendientesAprobacionResponse(
+            total=len(scoped),
+            monto_total_pendiente=monto_total_pendiente,
+            items=scoped,
+        )
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=500, detail="Error interno")
 
 
 @router.get(
@@ -599,17 +665,24 @@ async def listar_pendientes_aprobacion(
     description="Obtiene la lista de responsabilidades actualmente en disputa. Requiere RESPONSABILIDAD_VER."
 )
 async def listar_en_disputa(
-    current_user: dict = Depends(require_permission("RESPONSABILIDAD_VER"))
+    current_user: dict = Depends(require_explicit_permission("RESPONSABILIDAD_VER"))
 ):
     """Lista responsabilidades en disputa."""
     try:
         db = get_db()
         service = ResponsabilidadService(db)
-        
-        return await service.obtener_en_disputa()
-        
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error interno")
+        res = await service.obtener_en_disputa()
+        scoped = await _filter_resp_items_by_scope(service, current_user, "RESPONSABILIDAD_VER", res.items)
+        monto_total_en_disputa = round(sum(float(getattr(i, "monto_propuesto_mxn", 0) or 0) for i in scoped), 2)
+        return EnDisputaResponse(
+            total=len(scoped),
+            monto_total_en_disputa=monto_total_en_disputa,
+            items=scoped,
+        )
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=500, detail="Error interno")
 
 
 @router.get(
@@ -627,9 +700,12 @@ async def obtener_historial(
         db = get_db()
         service = ResponsabilidadService(db)
         
+        await _require_resp_workflow_scope(service, current_user, "RESPONSABILIDAD_VER", responsabilidad_id=responsabilidad_id)
         return await service.obtener_historial(responsabilidad_id)
         
-    except ResponsabilidadNoEncontradaError as e:
-        raise HTTPException(status_code=404, detail="Error interno del servidor")
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error interno")
+    except HTTPException:
+        raise
+    except ResponsabilidadNoEncontradaError:
+        raise HTTPException(status_code=404, detail="Responsabilidad no encontrada")
+    except Exception:
+        raise HTTPException(status_code=500, detail="Error interno")
