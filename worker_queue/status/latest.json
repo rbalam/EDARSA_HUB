@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "709829c6fcd29c950615f1c8198c29a57c32fd79",
-  "generated_at_utc": "2026-12-19T00:46:48Z",
+  "generated_at_utc": "2026-12-19T00:48:31Z",
   "history": {
     "done_total_local": 4458,
     "pending_total_local": 0,
@@ -16,55 +16,55 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 674,
+      "age_seconds": 776,
       "job_id": "EDARSAHUB-MB41-M8-2A-GRANULAR-CONSENT-R1-20261219",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 646,
+      "age_seconds": 749,
       "job_id": "EDARSAHUB-MB41-M8-2B-SAFE-AGGREGATION-R1-20261219",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 633,
+      "age_seconds": 736,
       "job_id": "EDARSAHUB-MB41-M8-2C-COMMERCIAL-NEUTRALITY-R1-20261219",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 606,
+      "age_seconds": 709,
       "job_id": "EDARSAHUB-MB41-M8-3-COLLECTIVE-BENCHMARK-R1-20261219",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 615,
+      "age_seconds": 717,
       "job_id": "EDARSAHUB-MB41-M8-4-JARVIS-PROACTIVE-R1-20261219",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2381,
+      "age_seconds": 2484,
       "job_id": "SEM-REQUEST-1C48B91000889422C6C78746",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2289,
+      "age_seconds": 2392,
       "job_id": "SEM-REQUEST-996605DC218C427E0DC87240",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2175,
+      "age_seconds": 2278,
       "job_id": "SEM-REQUEST-9D0B3244C275F7B6A23260A4",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 209,
+      "age_seconds": 311,
       "job_id": "SEM-REQUEST-DD28AB9C05D44AC2EA8266F5",
       "reason": null,
       "state": "RESULT_READY"
@@ -84,8 +84,8 @@
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-19T00:46:14Z",
-    "last_receive_utc": "2026-12-19T00:44:11Z",
+    "last_cycle_utc": "2026-12-19T00:48:06Z",
+    "last_receive_utc": "2026-12-19T00:48:01Z",
     "last_terminal_utc": "2026-12-19T00:43:19Z",
     "pid": "316",
     "runtime_fingerprint": {
@@ -98,24 +98,31 @@
       "generation_aligned": true,
       "mcp_backend_process_identity": {
         "backend": {
-          "alive": false,
-          "attested_starttime_ticks": 14739855,
-          "cmdline_match": false,
-          "cwd_canonical": false,
-          "live_starttime_ticks": null,
-          "pid": 698940
+          "alive": true,
+          "attested_starttime_ticks": 15145805,
+          "cmdline_match": true,
+          "cwd_canonical": true,
+          "live_starttime_ticks": 15145805,
+          "pid": 979
         },
-        "mcp": null,
+        "mcp": {
+          "alive": true,
+          "attested_starttime_ticks": 15148486,
+          "cmdline_match": true,
+          "cwd_canonical": true,
+          "live_starttime_ticks": 15148486,
+          "pid": 3379
+        },
         "production_touched": false,
-        "reason": "BACKEND_PROCESS_NOT_RUNNING",
+        "reason": null,
         "schema": "edarsahub.mcp-backend-process-verification.v1",
-        "status": "STALE_OR_MISMATCHED_BACKEND_MCP_PROCESS",
+        "status": "VERIFIED_LIVE_PROCESS_IDENTITY",
         "unauthorized_local_dependencies": [],
-        "verified": false,
+        "verified": true,
         "workspace_clean_for_identity_paths": true
       },
-      "mcp_backend_runtime_verified": false,
-      "mcp_backend_tree_aligned": false,
+      "mcp_backend_runtime_verified": true,
+      "mcp_backend_tree_aligned": true,
       "mcp_backend_tree_sha": "5dada2f692fd77422bc9db7f2db78bef6416cf7c522c828906771232ac44352d",
       "production_touched": false,
       "required_capabilities": [
