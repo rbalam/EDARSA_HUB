@@ -1,0 +1,69 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "                  {(Array.isArray(consultaSeleccionada.parametros) ? consultaSeleccionada.parametros : []).map(param => (\n                    <div key={param}>\n                      <label className=\"text-xs font-medium text-zinc-600 capitalize\">\n                        {param.replace('_', ' ')}\n                      </label>\n                      <Input\n                        type={param.includes('fecha') ? 'date' : 'text'}\n                        value={parametros[param] || ''}\n                        onChange={(e) => setParametros({...parametros, [param]: e.target.value})}\n                        className=\"h-9\"\n                        placeholder={`Opcional`}\n                      />\n                    </div>\n                  ))}",
+      "path": "frontend/src/pages/CatalogoConsultas.js",
+      "replacement": "                  <ParametrosPanel\n                    parametros={(Array.isArray(consultaSeleccionada.parametros) ? consultaSeleccionada.parametros : []).map(param => ({\n                      nombre: param,\n                      label: param.replace('_', ' '),\n                      tipo: param.includes('fecha') ? 'fecha' : 'texto',\n                      placeholder: 'Opcional'\n                    }))}\n                    valores={parametros}\n                    onChange={(nombre, valor) => setParametros(prev => ({...prev, [nombre]: valor}))}\n                  />",
+      "source_sha256": "6b9900b54031b3056b2f0bb298d630879ea12cd2d7f44b938af156ba61737282",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "iconosPorCategoria, EmptyState, useCatalogoConsultasData",
+      "path": "frontend/src/pages/CatalogoConsultas.js",
+      "replacement": "iconosPorCategoria, EmptyState, ParametrosPanel, useCatalogoConsultasData",
+      "source_sha256": "6900dae0fdb0069e1ae4ecc22e5e2ebf1bc5c8e60bd3306488dc5dbad56c2a58",
+      "type": "replace_text"
+    },
+    {
+      "content": "from pathlib import Path\nROOT = Path(__file__).resolve().parents[2]\ndef test_active_page_uses_canonical_panel():\n    page = (ROOT / 'frontend/src/pages/CatalogoConsultas.js').read_text()\n    assert '<ParametrosPanel' in page\n    assert 'nombre: param' in page\n    assert \"param.includes('fecha')\" in page\n    assert \"parametros[param] || ''\" not in page\n    assert 'setParametros(prev => ({...prev, [nombre]: valor}))' in page\n\ndef test_panel_preserves_zero_and_label():\n    panel = (ROOT / 'frontend/src/components/catalogo-consultas/ConsultasComponents.jsx').read_text()\n    assert \"valores[param.nombre] ?? ''\" in panel\n    assert 'htmlFor={`consulta-param-${param.nombre}`}' in panel\n    assert 'id={`consulta-param-${param.nombre}`}' in panel\n",
+      "path": "backend/tests/test_ux_mb26_active_consultas.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-UX-MB26-A-ACTIVE-FORM-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_ux_mb26_active_consultas.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_ux_mb26_active_consultas.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-DD28AB9C05D44AC2EA8266F5",
+  "mode": "MUTATION",
+  "objective": "Preparar reutilización panel canónico en formulario activo Consultas sin aplicar",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "UX",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "UX"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
