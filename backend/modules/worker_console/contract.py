@@ -1720,3 +1720,21 @@ def get_operator_overview(
         },
         "production_touched": False,
     }
+
+
+def get_v43_orchestration_observability(
+    *,
+    repo_root: Optional[Path] = None,
+    state_root: Optional[Path] = None,
+    window_hours: float = 24.0,
+) -> Dict[str, Any]:
+    """Telemetría canónica READ_ONLY de orquestación V4.3 (Megamultibloques, concurrencia adaptativa y KPIs)."""
+    from tools.mirror_sync.worker_v43_observability import collect_v43_observability_metrics
+
+    rroot = Path(repo_root) if repo_root is not None else REPO_ROOT
+    qroot = Path(state_root) if state_root is not None else QUEUE_ROOT
+    return collect_v43_observability_metrics(
+        repo_root=rroot,
+        state_root=qroot,
+        window_hours=window_hours,
+    )

@@ -858,3 +858,17 @@ async def worker_preview_frontend_recovery_status(
     from tools.mirror_sync.preview_frontend_recovery import get_preview_frontend_recovery_status
 
     return get_preview_frontend_recovery_status(state_root=C.QUEUE_ROOT)
+
+
+@router.get("/orchestration-v43")
+async def worker_v43_orchestration_observability(
+    window_hours: float = Query(default=24.0, ge=0.25, le=720.0),
+    current_user: dict = Depends(require_worker_console_access),
+):
+    """Observabilidad READ_ONLY V4.3: rendimiento, concurrencia adaptativa, recuperacion y KPIs por dominio."""
+    del current_user
+    return C.get_v43_orchestration_observability(
+        repo_root=C.REPO_ROOT,
+        state_root=C.QUEUE_ROOT,
+        window_hours=window_hours,
+    )
