@@ -4660,6 +4660,130 @@ def verify_domain_acceptance_criteria_from_evidence(
         )
         return ok, f"production_touched=False,reserved_file_unchanged={ok}"
 
+    # Domain 10: MB02 Comercial Intraday Parity Sealed SQL Profile
+    # (HO-COMERCIALANALY-WORKERCONTROLP-2F87F93446CB8B05)
+    def _find_certified_comercial_intraday_sql_evidence() -> tuple[str | None, dict[str, dict[str, Any]]]:
+        required_q = {
+            "comercial_intraday_identity",
+            "comercial_intraday_object_visibility",
+            "comercial_intraday_open_closed_parity",
+            "comercial_intraday_turnos_and_freshness",
+            "comercial_intraday_closed_and_projection_parity",
+            "comercial_intraday_metric_catalog",
+        }
+        res_dir = state_root / "results"
+        if not res_dir.is_dir():
+            return None, {}
+        candidates = sorted(res_dir.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True)
+        for rf in candidates:
+            if "INTRADAY" not in rf.name.upper() and "COMERCIAL" not in rf.name.upper() and "SQL_READONLY_PROFILE_AUDIT" not in rf.name.upper():
+                continue
+            rdoc = _read_json_safe(rf)
+            if not isinstance(rdoc, dict):
+                continue
+            if rdoc.get("production_touched") is not False:
+                continue
+            r_status = _clean(rdoc.get("status")).upper()
+            r_cert = _clean(rdoc.get("certification")).upper()
+            pub_marker = state_root / "published" / rf.name
+            pub_ok = False
+            if pub_marker.is_file():
+                pub_txt = pub_marker.read_text(encoding="utf-8", errors="ignore")
+                pub_ok = ("certification=CERTIFIED" in pub_txt) or ('"certification": "CERTIFIED' in pub_txt)
+            if r_status != "READ_ONLY_COMPLETE" or (r_cert not in {"CERTIFIED", "CERTIFIED_READ_ONLY"} and not pub_ok):
+                continue
+            for chk in rdoc.get("checks") or ():
+                if not isinstance(chk, Mapping) or _clean(chk.get("type")) != "sql_readonly_audit":
+                    continue
+                if _clean(chk.get("status")).upper() != "PASS":
+                    continue
+                se = chk.get("sql_evidence")
+                if not isinstance(se, Mapping) or _clean(se.get("status")).upper() != "PASS":
+                    continue
+                by_name = {
+                    _clean(ev.get("name")): dict(ev)
+                    for ev in (se.get("evidence") or ())
+                    if isinstance(ev, Mapping) and _clean(ev.get("name"))
+                }
+                if required_q.issubset(by_name):
+                    return _clean(rdoc.get("job_id") or rf.stem), by_name
+        return None, {}
+
+    def _check_canonical_registry_reused() -> tuple[bool, str]:
+        try:
+            from tools.mirror_sync import readonly_audit_profiles as _rap
+            from modules.worker_ingress import semantic_capabilities as _sc
+            code = "COMERCIAL_KPI_INTRADAY_PARITY_V1"
+            if not _rap.is_allowed_readonly_audit_profile(code):
+                return False, "profile_not_allowlisted_in_readonly_audit_profiles"
+            profs = _sc.sql_readonly_profiles()
+            if code not in profs:
+                return False, "profile_not_registered_in_semantic_capabilities"
+            prof = profs[code]
+            native = _rap.build_readonly_audit_checks(code)
+            native_qs = tuple(_sc._validate_readonly_sql_query(q) for q in native[0]["queries"])
+            ok = (
+                prof.source == "EDARSAHUB"
+                and prof.login_policy == "HRLectura"
+                and prof.read_only is True
+                and "COMERCIAL_ANALYTICS" in prof.bounded_contexts
+                and prof.queries == native_qs
+            )
+            return ok, f"profile={code},queries={len(prof.queries)},reused_native={prof.queries == native_qs}"
+        except Exception as exc:
+            return False, f"registry_check_error:{type(exc).__name__}"
+
+    def _check_sealed_readonly_profile_integrated_and_certified() -> tuple[bool, str]:
+        reg_ok, reg_msg = _check_canonical_registry_reused()
+        ok = (
+            reg_ok
+            and has_commit_sha
+            and _clean(certified_evidence.get("status")).upper() == "INTEGRATED"
+            and _clean(certified_evidence.get("tests")).upper() == "PASS"
+            and _clean(certified_evidence.get("quality_gate")).upper() == "PASS"
+            and att_valid
+        )
+        return ok, f"commit={commit_sha[:12]},att_valid={att_valid},{reg_msg}"
+
+    def _check_hrlectura_edarsahub_verified() -> tuple[bool, str]:
+        sql_jid, ev_map = _find_certified_comercial_intraday_sql_evidence()
+        if not sql_jid:
+            return False, "certified_live_sql_audit_missing"
+        ident = ev_map.get("comercial_intraday_identity") or {}
+        rows = ident.get("rows") or []
+        if not rows or not isinstance(rows[0], list) or len(rows[0]) < 3:
+            return False, f"identity_row_missing:{sql_jid}"
+        db_name, login_name, db_user = [str(x or "").strip() for x in rows[0][:3]]
+        ok = db_name == "EDARSAHUB" and login_name == "HRLectura" and db_user == "HRLectura"
+        return ok, f"sql_job={sql_jid},db={db_name},login={login_name},user={db_user}"
+
+    def _check_day_open_closed_and_projection_parity_evidence() -> tuple[bool, str]:
+        sql_jid, ev_map = _find_certified_comercial_intraday_sql_evidence()
+        if not sql_jid:
+            return False, "certified_live_sql_audit_missing"
+        needed = (
+            "comercial_intraday_object_visibility",
+            "comercial_intraday_open_closed_parity",
+            "comercial_intraday_turnos_and_freshness",
+            "comercial_intraday_closed_and_projection_parity",
+            "comercial_intraday_metric_catalog",
+        )
+        counts = {k: int((ev_map.get(k) or {}).get("row_count_returned") or 0) for k in needed}
+        ok = all(v > 0 for v in counts.values())
+        return ok, f"sql_job={sql_jid},rows={counts}"
+
+    def _check_no_business_logic_or_sync_changes() -> tuple[bool, str]:
+        forbidden_prefixes = (
+            "backend/modules/comercial_v2/",
+            "backend/core/kpis_canonicos/",
+            "backend/core/scheduler/",
+            "backend/database/",
+            "frontend/",
+        )
+        violating = sorted(p for p in files_changed if p.startswith(forbidden_prefixes))
+        ok = len(violating) == 0 and certified_evidence.get("production_touched") is False
+        return ok, f"violating={violating},files_changed_count={len(files_changed)}"
+
     known_verifiers = {
         "reuse_PREP-UX-C996BEBEE01B": _check_reuse_prep_m5,
         "preserve_P0_pool_and_nonblocking": _check_preserve_p0_pool,
@@ -4701,6 +4825,11 @@ def verify_domain_acceptance_criteria_from_evidence(
         "Resolve reservation exclusively via owner-approved canonical flow": _check_reservation_resolved_canonically,
         "Return verifiable evidence and next safe action": _check_return_verifiable_evidence_safe_action,
         "No reserved file modifications, Production changes or premature release": _check_no_reserved_file_mod_or_prod,
+        "canonical_registry_reused": _check_canonical_registry_reused,
+        "sealed_readonly_profile_integrated_and_certified": _check_sealed_readonly_profile_integrated_and_certified,
+        "hrlectura_edarsahub_verified": _check_hrlectura_edarsahub_verified,
+        "day_open_closed_and_projection_parity_evidence": _check_day_open_closed_and_projection_parity_evidence,
+        "no_business_logic_or_sync_changes": _check_no_business_logic_or_sync_changes,
     }
 
     # Only act if EVERY domain criterion has a trusted verifier; otherwise return None (fail-closed)
