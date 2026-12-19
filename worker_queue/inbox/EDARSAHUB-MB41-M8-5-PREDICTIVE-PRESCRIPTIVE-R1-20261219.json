@@ -1,0 +1,63 @@
+{
+  "actions": [
+    {
+      "content": "\"\"\"M8.5 — Predictive & Prescriptive Collective Intelligence (Advisory-Only, Zero Real Data).\n\nReuses canonical M8.2A (`collective_consent`), M8.2B (`safe_aggregation`), and\n`comercial_benchmark/stats.py`. Never auto-executes commercial actions or pricing changes.\n\"\"\"\nfrom __future__ import annotations\n\nfrom typing import Any, Sequence\n\nfrom modules.comercial_benchmark.safe_aggregation import compute_safe_collective_aggregate\n\n\ndef generate_predictive_prescriptive_signal(\n    *,\n    historical_series: Sequence[float],\n    consented_group_values: Sequence[float],\n    consent_verified: bool,\n    neutrality_approved: bool,\n    commission_bias_free: bool = True,\n) -> dict[str, Any]:\n    \"\"\"Produce fail-closed predictive projection and prescriptive advisory options.\"\"\"\n    if consent_verified is not True:\n        return {\"allowed\": False, \"reason\": \"CONSENT_REQUIRED\", \"advisory_only\": True, \"autonomous_execution\": False, \"production_touched\": False}\n    if neutrality_approved is not True or commission_bias_free is not True:\n        return {\"allowed\": False, \"reason\": \"NEUTRALITY_AND_COMMISSION_INDEPENDENCE_REQUIRED\", \"advisory_only\": True, \"autonomous_execution\": False, \"production_touched\": False}\n    series = [float(x) for x in historical_series if x is not None]\n    if len(series) < 3:\n        return {\"allowed\": False, \"reason\": \"INSUFFICIENT_HISTORY_POINTS\", \"advisory_only\": True, \"autonomous_execution\": False, \"production_touched\": False}\n\n    agg = compute_safe_collective_aggregate(own_value=series[-1], consented_participant_values=consented_group_values)\n    if agg[\"suppressed\"]:\n        return {\"allowed\": False, \"reason\": agg[\"status\"], \"advisory_only\": True, \"autonomous_execution\": False, \"production_touched\": False}\n\n    deltas = [series[i] - series[i - 1] for i in range(1, len(series))]\n    avg_slope = round(sum(deltas) / len(deltas), 4)\n    projected_next = round(max(0.0, series[-1] + avg_slope), 4)\n    median_group = agg[\"envelope\"][\"mediana_grupo\"]\n    prescriptive = (\n        \"REVISAR_PALANCA_MIX_Y_TICKET\"\n        if median_group is not None and projected_next < median_group\n        else \"MANTENER_SEGUIMIENTO_CONSERVADOR\"\n    )\n    return {\n        \"allowed\": True,\n        \"status\": \"PREDICTIVE_PRESCRIPTIVE_ADVISORY_READY\",\n        \"advisory_only\": True,\n        \"autonomous_execution\": False,\n        \"tariffs_approved\": False,\n        \"commission_influenced\": False,\n        \"latest_value\": series[-1],\n        \"average_period_slope\": avg_slope,\n        \"projected_next_value\": projected_next,\n        \"group_median_reference\": median_group,\n        \"prescriptive_option\": prescriptive,\n        \"cobertura_unidades\": agg[\"cobertura_unidades\"],\n        \"production_touched\": False,\n    }\n",
+      "path": "backend/modules/comercial_benchmark/predictive_prescriptive.py",
+      "type": "write_file"
+    },
+    {
+      "content": "\"\"\"M8.5 synthetic contract tests: predictive & prescriptive advisory (zero real client data).\"\"\"\nfrom modules.comercial_benchmark.predictive_prescriptive import generate_predictive_prescriptive_signal\n\n\ndef test_m8_5_predictive_prescriptive_advisory_and_fail_closed() -> None:\n    ok = generate_predictive_prescriptive_signal(\n        historical_series=[240.0, 232.0, 224.0],\n        consented_group_values=[220.0, 240.0, 250.0, 260.0, 280.0],\n        consent_verified=True,\n        neutrality_approved=True,\n    )\n    assert ok[\"allowed\"] is True\n    assert ok[\"advisory_only\"] is True\n    assert ok[\"autonomous_execution\"] is False\n    assert ok[\"commission_influenced\"] is False\n    assert ok[\"projected_next_value\"] == 216.0\n    assert ok[\"prescriptive_option\"] == \"REVISAR_PALANCA_MIX_Y_TICKET\"\n    assert ok[\"production_touched\"] is False\n\n    denied = generate_predictive_prescriptive_signal(\n        historical_series=[240.0, 232.0, 224.0],\n        consented_group_values=[220.0, 240.0, 250.0],\n        consent_verified=True,\n        neutrality_approved=True,\n    )\n    assert denied[\"allowed\"] is False\n    assert denied[\"reason\"] == \"SUPPRESSED_K_ANONYMITY\"\n",
+      "path": "backend/tests/test_mb41_m8_5_predictive_prescriptive_contract.py",
+      "type": "write_file"
+    }
+  ],
+  "base_sha": "709829c6fcd29c950615f1c8198c29a57c32fd79",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/comercial_benchmark/predictive_prescriptive.py",
+        "backend/tests/test_mb41_m8_5_predictive_prescriptive_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_mb41_m8_5_predictive_prescriptive_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "commit_message": "feat(mb41-m8): apply PREP-COMMERCIAL_STR-469ECEBB550D (MB41-M8-5-PREDICTIVE-PRESCRIPTIVE-R1)",
+  "human_summary_language": "es",
+  "job_id": "EDARSAHUB-MB41-M8-5-PREDICTIVE-PRESCRIPTIVE-R1-20261219",
+  "mode": "MUTATION",
+  "objective": "MB41 M8.5: Inteligencia predictiva y prescriptiva en modo asesoria reutilizando M8.2A/B y stats.py sin ejecucion autonoma ni datos reales. (Paquete canonico PREP-COMMERCIAL_STR-469ECEBB550D, handoff HO-ARCHITECTURE-COMMERCIALSTRA-C87358BAEE1E5DAF, package_sha256=469ecebb550d1521b0862f7c9051c3f63eba5dac834222cfdecd7f30ef52ac2c, autorizacion explicita GO MMB01-B/C/D)",
+  "production_allowed": false,
+  "requester": {
+    "chat": "antigravity-cli",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-antigravity-worker"
+  },
+  "rollback_plan": "git revert <commit_sha> en Edarsahub_Desarrollo y reejecutar pytest backend/tests/test_mb41_m8_5_predictive_prescriptive_contract.py",
+  "scheduling": {
+    "bounded_context": "COMMERCIAL_STRATEGY",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": [
+      "backend/modules/comercial_benchmark/predictive_prescriptive.py",
+      "backend/tests/test_mb41_m8_5_predictive_prescriptive_contract.py"
+    ]
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
