@@ -1,0 +1,41 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "target_paths": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "tools/mirror_sync/worker_autonomous_continuity.py",
+          "tools/mirror_sync/worker_cross_domain_handoff.py",
+          "tools/mirror_sync/worker_lifecycle_recovery.py"
+        ]
+      },
+      "type": "autonomous_engineering_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-AEFCD4E9C06712E9AD18E192",
+  "mode": "READ_ONLY",
+  "objective": "Diagnóstico específico del incidente vigente UNAUTHORIZED_LOCAL_DEPENDENCIES_PRESENT en HEAD 2ecb2f6513: identificar propietarios, reservas, trabajos activos y referencia de incidente reparable para cuatro archivos; preparar preservación byte a byte y reconciliación gobernada sin modificar archivos, reiniciar ni tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_RUNTIME_CONVERGENCE",
+    "conflict_domains": [
+      "WORKER_RUNTIME_CONVERGENCE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
