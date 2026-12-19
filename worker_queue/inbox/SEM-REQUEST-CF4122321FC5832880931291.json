@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/core/kpis_canonicos/",
+          "backend/modules/comercial_v2/",
+          "backend/tests/",
+          "frontend/src/pages/TableroEjecutivo.js"
+        ],
+        "search_terms": [
+          "vw_Comercial_KPIs_Diarios_v2_Runtime",
+          "ventas_cerradas_dia",
+          "ticket_promedio",
+          "cheque_promedio",
+          "runtime_dia_operativo_actual_predicate"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-CF4122321FC5832880931291",
+  "mode": "READ_ONLY",
+  "objective": "Identificar causa raíz de precedencia intradía Runtime en Origen y Cienfuegos y trazabilidad de numeradores y denominadores de Ejecutivo, Comercial e Inteligencia Comercial, reutilizando evidencia MB02 certificada. Solo lectura, sin cambios.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
