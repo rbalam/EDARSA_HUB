@@ -3925,6 +3925,106 @@ def verify_domain_acceptance_criteria_from_evidence(
             return ok, f"reused_evidence_files={len(verified_existing)}/{len(unique_paths)},head_sha={ev_head_sha[:12]},att_valid={att_valid}"
         if has_commit_sha and att_valid and files_changed:
             return True, f"integrated_files={len(files_changed)},commit={commit_sha[:12]},att_valid=True"
+
+        # Fail-closed verification for WORKER_RESULT_SEMANTIC_EXTRACT reusing a certified source job
+        # and independently verified certified handoffs referenced in source_objective (e.g. MMB05 Adaptive BOS).
+        for chk in (res_doc.get("checks") or ()):
+            if not isinstance(chk, Mapping) or _clean(chk.get("status")).upper() != "PASS":
+                continue
+            if _clean(chk.get("type")).lower() != "worker_result_semantic_extract":
+                continue
+            sem_ev = chk.get("semantic_evidence")
+            if not isinstance(sem_ev, Mapping):
+                continue
+            if (
+                _clean(sem_ev.get("status")).upper() != "PASS"
+                or _clean(sem_ev.get("source_result_read_status")).upper() != "RESULT_READ_OK"
+                or _clean(sem_ev.get("source_certification")).upper() not in {"CERTIFIED", "CERTIFIED_READ_ONLY"}
+                or _clean(sem_ev.get("source_status")).upper() not in {"READ_ONLY_COMPLETE", "INTEGRATED"}
+                or _clean(sem_ev.get("source_quality_gate")).upper() != "PASS"
+                or sem_ev.get("source_production_touched") is not False
+            ):
+                continue
+            src_commit = _clean(sem_ev.get("source_result_commit")).lower()
+            src_blob = _clean(sem_ev.get("source_result_blob_sha")).lower()
+            if not (re.fullmatch(r"[0-9a-f]{40}", src_commit) and re.fullmatch(r"[0-9a-f]{40}", src_blob)):
+                continue
+            sem_fields = sem_ev.get("semantic_fields") if isinstance(sem_ev.get("semantic_fields"), Mapping) else {}
+            src_job_id = _clean(sem_fields.get("last_gate_executed"))
+            if not src_job_id:
+                src_path = _clean(sem_ev.get("source_result_path"))
+                if src_path:
+                    src_job_id = Path(src_path).stem
+            if not src_job_id:
+                continue
+            src_pub_path = state_root / "published" / f"{src_job_id}.json"
+            if not src_pub_path.is_file() or src_pub_path.is_symlink():
+                return False, f"semantic_extract_source_not_published:{src_job_id}"
+            src_pub_txt = src_pub_path.read_text(encoding="utf-8", errors="replace")
+            if "certification=CERTIFIED" not in src_pub_txt:
+                return False, f"semantic_extract_source_not_certified:{src_job_id}"
+            src_res_doc = _read_json_safe(state_root / "results" / f"{src_job_id}.json")
+            if not isinstance(src_res_doc, dict):
+                return False, f"semantic_extract_source_result_missing:{src_job_id}"
+            if (
+                _clean(src_res_doc.get("status")).upper() not in {"READ_ONLY_COMPLETE", "INTEGRATED"}
+                or _clean(src_res_doc.get("tests")).upper() != "PASS"
+                or _clean(src_res_doc.get("quality_gate")).upper() != "PASS"
+                or src_res_doc.get("production_touched") is not False
+            ):
+                return False, f"semantic_extract_source_not_clean:{src_job_id}"
+            src_paths: list[str] = []
+            src_head_sha = ""
+            for schk in (src_res_doc.get("checks") or ()):
+                if not isinstance(schk, Mapping) or _clean(schk.get("status")).upper() != "PASS":
+                    continue
+                srepo = schk.get("repository_evidence")
+                if isinstance(srepo, Mapping) and _clean(srepo.get("status")).upper() == "PASS":
+                    src_head_sha = _clean(srepo.get("head_sha")).lower() or src_head_sha
+                    for sitem in (srepo.get("evidence") or ()):
+                        if isinstance(sitem, Mapping):
+                            sp = _clean(sitem.get("path"))
+                            if sp:
+                                src_paths.append(sp)
+            src_unique = sorted(set(src_paths))
+            src_verified = [
+                p for p in src_unique
+                if (repo_root / p).is_file() or bool(_git_show_blob_text(repo_root, src_head_sha, p))
+            ]
+            if not src_verified:
+                return False, f"semantic_extract_source_no_verified_files:{src_job_id}"
+
+            # Independently verify every HO-* handoff explicitly referenced in source_objective
+            cur_hid = _clean(handoff.get("handoff_id"))
+            obj_text = _clean(handoff.get("source_objective"))
+            ref_handoffs = [
+                m for m in dict.fromkeys(re.findall(r"HO-[A-Z0-9-]+", obj_text))
+                if m != cur_hid
+            ]
+            verified_refs: list[str] = []
+            hdir = state_root / "maintenance" / "handoffs"
+            for ref_hid in ref_handoffs:
+                rh = _read_json_safe(hdir / f"{ref_hid}.json")
+                if not (
+                    isinstance(rh, dict)
+                    and _clean(rh.get("lifecycle_state")).upper() == "RETURNED_TO_SOURCE"
+                    and rh.get("dependency_satisfied") is True
+                    and rh.get("production_touched") is False
+                    and _clean(rh.get("certification")).upper() in {"CERTIFIED", "CERTIFIED_READ_ONLY"}
+                ):
+                    return False, f"referenced_handoff_not_certified_satisfied:{ref_hid}"
+                verified_refs.append(ref_hid)
+
+            if not att_valid:
+                return False, f"semantic_extract_job_attestation_unverified:{job_id}"
+
+            return (
+                True,
+                f"semantic_extract_source={src_job_id},reused_evidence_files={len(src_verified)}/{len(src_unique)},"
+                f"referenced_certified_handoffs={len(verified_refs)}/{len(ref_handoffs)},"
+                f"source_head_sha={src_head_sha[:12]},att_valid=True",
+            )
+
         return False, "no_verified_reused_capabilities_evidence"
 
     def _check_no_duplicate_work() -> tuple[bool, str]:
