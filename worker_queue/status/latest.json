@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "f8498e406a687d0e802fbaf685dceb7bcb7ea9bf",
-  "generated_at_utc": "2026-12-19T22:51:49Z",
+  "generated_at_utc": "2026-12-19T22:53:16Z",
   "history": {
     "done_total_local": 4525,
     "pending_total_local": 0,
@@ -16,19 +16,19 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 610,
+      "age_seconds": 697,
       "job_id": "SEM-REQUEST-5A12F537AC32AD03F4E98360",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 93,
+      "age_seconds": 180,
       "job_id": "SEM-REQUEST-9A4B4C150278A07BBECC6B47",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3225,
+      "age_seconds": 3312,
       "job_id": "SEM-REQUEST-CF4122321FC5832880931291",
       "reason": null,
       "state": "RESULT_READY"
@@ -48,8 +48,8 @@
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-19T22:51:27Z",
-    "last_receive_utc": "2026-12-19T22:51:22Z",
+    "last_cycle_utc": "2026-12-19T22:52:54Z",
+    "last_receive_utc": "2026-12-19T22:53:14Z",
     "last_terminal_utc": "2026-12-19T22:50:16Z",
     "pid": "1214382",
     "runtime_fingerprint": {
@@ -63,19 +63,19 @@
       "mcp_backend_process_identity": {
         "backend": {
           "alive": true,
-          "attested_starttime_ticks": 22639510,
+          "attested_starttime_ticks": 23100444,
           "cmdline_match": true,
           "cwd_canonical": true,
-          "live_starttime_ticks": 22639510,
-          "pid": 1219380
+          "live_starttime_ticks": 23100444,
+          "pid": 1984097
         },
         "mcp": {
           "alive": true,
-          "attested_starttime_ticks": 22641299,
+          "attested_starttime_ticks": 23101502,
           "cmdline_match": true,
           "cwd_canonical": true,
-          "live_starttime_ticks": 22641299,
-          "pid": 1220936
+          "live_starttime_ticks": 23101502,
+          "pid": 1985980
         },
         "production_touched": false,
         "reason": null,
