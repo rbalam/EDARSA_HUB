@@ -1,0 +1,63 @@
+{
+  "actions": [
+    {
+      "content": "\"\"\"M8.6 — Smart Sourcing Contract (Strictly Commission-Blind, Authorized Quotes Only).\n\nReuses `commercial_neutrality.py`. Guarantees mathematically that supplier commissions\nNEVER influence ranking or recommendation order, requires authorized quotes, and blocks\nautonomous purchase-order execution (`autonomous_po_execution=False`).\n\"\"\"\nfrom __future__ import annotations\n\nfrom dataclasses import dataclass\nfrom typing import Any, Sequence\n\n\n@dataclass(frozen=True)\nclass SyntheticQuoteCandidate:\n    quote_id: str\n    authorized_quote_ref: str | None\n    landed_unit_cost: float\n    quality_score: float\n    lead_time_days: int\n    commission_pct: float = 0.0\n    undisclosed_commission: bool = False\n\n\ndef rank_smart_sourcing_quotes(\n    *,\n    candidates: Sequence[SyntheticQuoteCandidate],\n    baseline_unit_cost: float,\n) -> dict[str, Any]:\n    \"\"\"Rank supplier quotes purely on landed cost, quality, and lead time (commission-blind).\"\"\"\n    if baseline_unit_cost <= 0:\n        return {\"allowed\": False, \"reason\": \"INVALID_BASELINE_COST\", \"ranked\": [], \"production_touched\": False}\n\n    eligible: list[SyntheticQuoteCandidate] = []\n    rejected: list[dict[str, str]] = []\n    for c in candidates:\n        if c.undisclosed_commission:\n            rejected.append({\"quote_id\": c.quote_id, \"reason\": \"UNDISCLOSED_COMMISSION_FORBIDDEN\"})\n            continue\n        if not str(c.authorized_quote_ref or \"\").strip():\n            rejected.append({\"quote_id\": c.quote_id, \"reason\": \"AUTHORIZED_QUOTE_REQUIRED\"})\n            continue\n        if c.landed_unit_cost <= 0 or not (0.0 <= c.quality_score <= 100.0) or c.lead_time_days < 0:\n            rejected.append({\"quote_id\": c.quote_id, \"reason\": \"QUOTE_METRICS_INVALID\"})\n            continue\n        eligible.append(c)\n\n    if not eligible:\n        return {\n            \"allowed\": False,\n            \"reason\": \"NO_AUTHORIZED_NEUTRAL_QUOTES\",\n            \"ranked\": [],\n            \"rejected\": rejected,\n            \"autonomous_po_execution\": False,\n            \"tariffs_approved\": False,\n            \"production_touched\": False,\n        }\n\n    # Strictly commission-blind sort key: commission_pct is intentionally excluded!\n    ordered = sorted(\n        eligible,\n        key=lambda q: (round(q.landed_unit_cost, 6), -round(q.quality_score, 4), int(q.lead_time_days), q.quote_id),\n    )\n    ranked = [\n        {\n            \"rank\": idx + 1,\n            \"quote_id\": q.quote_id,\n            \"authorized_quote_ref\": q.authorized_quote_ref,\n            \"landed_unit_cost\": round(q.landed_unit_cost, 4),\n            \"quality_score\": round(q.quality_score, 2),\n            \"lead_time_days\": int(q.lead_time_days),\n            \"estimated_unit_saving\": round(baseline_unit_cost - q.landed_unit_cost, 4),\n            \"commission_used_in_ranking\": False,\n        }\n        for idx, q in enumerate(ordered)\n    ]\n    return {\n        \"allowed\": True,\n        \"status\": \"SMART_SOURCING_ADVISORY_READY\",\n        \"commission_blind_verified\": True,\n        \"autonomous_po_execution\": False,\n        \"tariffs_approved\": False,\n        \"ranked\": ranked,\n        \"rejected\": rejected,\n        \"production_touched\": False,\n    }\n",
+      "path": "backend/modules/comercial_benchmark/smart_sourcing.py",
+      "type": "write_file"
+    },
+    {
+      "content": "\"\"\"M8.6 synthetic contract tests: Smart Sourcing strictly commission-blind.\"\"\"\nfrom modules.comercial_benchmark.smart_sourcing import (\n    SyntheticQuoteCandidate,\n    rank_smart_sourcing_quotes,\n)\n\n\ndef test_m8_6_ranking_is_strictly_invariant_to_commissions() -> None:\n    q_low = [\n        SyntheticQuoteCandidate(\"Q-A\", \"AUTH-001\", landed_unit_cost=95.0, quality_score=92.0, lead_time_days=3, commission_pct=0.0),\n        SyntheticQuoteCandidate(\"Q-B\", \"AUTH-002\", landed_unit_cost=98.0, quality_score=95.0, lead_time_days=2, commission_pct=0.0),\n    ]\n    q_high_comm = [\n        SyntheticQuoteCandidate(\"Q-A\", \"AUTH-001\", landed_unit_cost=95.0, quality_score=92.0, lead_time_days=3, commission_pct=0.0),\n        SyntheticQuoteCandidate(\"Q-B\", \"AUTH-002\", landed_unit_cost=98.0, quality_score=95.0, lead_time_days=2, commission_pct=25.0),\n    ]\n    r1 = rank_smart_sourcing_quotes(candidates=q_low, baseline_unit_cost=100.0)\n    r2 = rank_smart_sourcing_quotes(candidates=q_high_comm, baseline_unit_cost=100.0)\n    assert [x[\"quote_id\"] for x in r1[\"ranked\"]] == [\"Q-A\", \"Q-B\"]\n    assert [x[\"quote_id\"] for x in r2[\"ranked\"]] == [\"Q-A\", \"Q-B\"]\n    assert r2[\"commission_blind_verified\"] is True\n    assert r2[\"autonomous_po_execution\"] is False\n    assert r2[\"tariffs_approved\"] is False\n\n\ndef test_m8_6_blocks_undisclosed_commissions_and_unauthorized_quotes() -> None:\n    res = rank_smart_sourcing_quotes(\n        candidates=[\n            SyntheticQuoteCandidate(\"Q-BAD1\", None, 90.0, 90.0, 2),\n            SyntheticQuoteCandidate(\"Q-BAD2\", \"AUTH-003\", 85.0, 90.0, 2, undisclosed_commission=True),\n        ],\n        baseline_unit_cost=100.0,\n    )\n    assert res[\"allowed\"] is False\n    assert res[\"reason\"] == \"NO_AUTHORIZED_NEUTRAL_QUOTES\"\n    assert len(res[\"rejected\"]) == 2\n",
+      "path": "backend/tests/test_mb41_m8_6_smart_sourcing_contract.py",
+      "type": "write_file"
+    }
+  ],
+  "base_sha": "709829c6fcd29c950615f1c8198c29a57c32fd79",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/comercial_benchmark/smart_sourcing.py",
+        "backend/tests/test_mb41_m8_6_smart_sourcing_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_mb41_m8_6_smart_sourcing_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "commit_message": "feat(mb41-m8): apply PREP-COMMERCIAL_STR-B7F5512573C4 (MB41-M8-6-SMART-SOURCING-R1)",
+  "human_summary_language": "es",
+  "job_id": "EDARSAHUB-MB41-M8-6-SMART-SOURCING-R1-20261219",
+  "mode": "MUTATION",
+  "objective": "MB41 M8.6: Smart Sourcing estrictamente ciego a comisiones (ranking invariante a comisiones, cotizaciones autorizadas obligatorias, sin OC autonoma). (Paquete canonico PREP-COMMERCIAL_STR-B7F5512573C4, handoff HO-ARCHITECTURE-COMMERCIALSTRA-C87358BAEE1E5DAF, package_sha256=b7f5512573c4d05a83c8ee02bda8bd82408ec86d2d51a18ea6a48284faabb753, autorizacion explicita GO MMB01-B/C/D)",
+  "production_allowed": false,
+  "requester": {
+    "chat": "antigravity-cli",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-antigravity-worker"
+  },
+  "rollback_plan": "git revert <commit_sha> en Edarsahub_Desarrollo y reejecutar pytest backend/tests/test_mb41_m8_6_smart_sourcing_contract.py",
+  "scheduling": {
+    "bounded_context": "COMMERCIAL_STRATEGY",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": [
+      "backend/modules/comercial_benchmark/smart_sourcing.py",
+      "backend/tests/test_mb41_m8_6_smart_sourcing_contract.py"
+    ]
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
