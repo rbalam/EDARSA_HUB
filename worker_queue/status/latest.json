@@ -4,31 +4,37 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "c5bb2974fe0d951f6db347c662269d82a1dd9b84",
-  "generated_at_utc": "2026-12-19T17:07:23Z",
+  "generated_at_utc": "2026-12-19T17:08:50Z",
   "history": {
-    "done_total_local": 4507,
+    "done_total_local": 4508,
     "pending_total_local": 0,
     "processing_total_local": 0,
     "rejected_total_local": 1602,
-    "results_total_local": 3153
+    "results_total_local": 3154
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 1441,
+      "age_seconds": 82,
+      "job_id": "SEM-REQUEST-07922F960C788D07EF841290",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 1529,
       "job_id": "SEM-REQUEST-9541DC1052002CBACCAE448A",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 54,
+      "age_seconds": 142,
       "job_id": "SEM-REQUEST-AD99B347D9114A946F208FC5",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1796,
+      "age_seconds": 1884,
       "job_id": "SEM-REQUEST-AEB1821D9C8590D023283789",
       "reason": null,
       "state": "RESULT_READY"
@@ -42,15 +48,15 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 3,
+  "queue_result_ready_recent": 4,
   "queue_running": 0,
   "remote_development_sha": "c5bb2974fe0d951f6db347c662269d82a1dd9b84",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-19T17:07:07Z",
-    "last_receive_utc": "2026-12-19T17:07:02Z",
-    "last_terminal_utc": "2026-12-19T17:06:28Z",
+    "last_cycle_utc": "2026-12-19T17:08:30Z",
+    "last_receive_utc": "2026-12-19T17:08:25Z",
+    "last_terminal_utc": "2026-12-19T17:07:27Z",
     "pid": "89",
     "runtime_fingerprint": {
       "active_mcp_backend_tree_sha": "2042fc7bfc1b51be63b74e3a09421dc8fe379a6988ac511a6bb4e143f1043229",
