@@ -1,0 +1,63 @@
+{
+  "actions": [
+    {
+      "content": "\"\"\"MMB16 — Commercial Contracts & Guarantees Specification (Adaptive BOS).\n\nOwner: COMMERCIAL_STRATEGY (coordinated with BILLING & SEC_RBAC).\nReuses `collective_consent`, `commercial_neutrality`, `ethical_monetization`, and `value_tracker`.\nMandatory legal & fiscal specialized validation before any commercial launch.\n\"\"\"\nfrom __future__ import annotations\n\nfrom dataclasses import dataclass\nfrom typing import Any\n\nfrom modules.comercial_benchmark.commercial_neutrality import (\n    CommercialProposalCheck,\n    evaluate_commercial_neutrality_guard,\n)\nfrom modules.comercial_benchmark.ethical_monetization import (\n    MonetizationModelCheck,\n    evaluate_ethical_monetization_guard,\n)\n\nMANDATORY_CONTRACT_CLAUSES = (\n    \"UNIVERSAL_SERVICE_AND_OUTCOME_SCOPE\",\n    \"SLA_MEASURABLE_COMMITMENTS\",\n    \"ECONOMIC_BASELINE_AND_ATTRIBUTION\",\n    \"ACCEPTANCE_DISPUTE_AND_COMPENSATION\",\n    \"CUSTOMER_DATA_OWNERSHIP_AND_RIGHTS\",\n    \"COMMERCIAL_NEUTRALITY_AND_ZERO_BIAS\",\n    \"WARRANTIES_AND_LIABILITY_CAP\",\n    \"CANCELLATION_AND_REVERSAL_RULES\",\n)\n\n\n@dataclass(frozen=True)\nclass CommercialContractDraft:\n    contract_id: str\n    clauses_present: tuple[str, ...]\n    customer_retains_data_ownership: bool = True\n    sells_raw_client_data: bool = False\n    commissions_influence_ranking: bool = False\n    deducts_pay_per_use_from_raas: bool = True\n    legal_counsel_signoff_ref: str | None = None\n    fiscal_counsel_signoff_ref: str | None = None\n    explicit_tariff_approval_ref: str | None = None\n\n\ndef evaluate_commercial_contract_draft(draft: CommercialContractDraft) -> dict[str, Any]:\n    \"\"\"Fail-closed validation of universal commercial contract draft & legal/fiscal gates.\"\"\"\n    missing_clauses = [c for c in MANDATORY_CONTRACT_CLAUSES if c not in set(draft.clauses_present)]\n    neutrality = evaluate_commercial_neutrality_guard(\n        CommercialProposalCheck(\n            proposal_text=draft.contract_id,\n            exposes_identifiable_competitor=draft.sells_raw_client_data,\n            includes_future_price_coordination=False,\n            has_undisclosed_commission=draft.commissions_influence_ranking,\n            requires_supplier_quote=False,\n            benefit_metric_defined=True,\n        )\n    )\n    monetization = evaluate_ethical_monetization_guard(\n        MonetizationModelCheck(\n            model_mode=\"HYBRID_SAAS_RAAS\",\n            sells_raw_client_data=draft.sells_raw_client_data,\n            commissions_influence_ranking=draft.commissions_influence_ranking,\n            deducts_pay_per_use_from_raas=draft.deducts_pay_per_use_from_raas,\n            scoped_idempotency_key=draft.contract_id,\n            explicit_tariff_approval_ref=draft.explicit_tariff_approval_ref,\n        )\n    )\n    violations: list[str] = []\n    if missing_clauses:\n        violations.extend(f\"MISSING_CLAUSE:{c}\" for c in missing_clauses)\n    if not draft.customer_retains_data_ownership:\n        violations.append(\"CUSTOMER_DATA_OWNERSHIP_REQUIRED\")\n    if not neutrality[\"allowed\"]:\n        violations.extend(neutrality[\"violations\"])\n    if not monetization[\"allowed\"]:\n        violations.extend(monetization[\"violations\"])\n\n    legal_ready = bool(str(draft.legal_counsel_signoff_ref or \"\").strip())\n    fiscal_ready = bool(str(draft.fiscal_counsel_signoff_ref or \"\").strip())\n\n    return {\n        \"schema\": \"edarsahub.mmb16-commercial-contract.v1\",\n        \"contract_id\": draft.contract_id,\n        \"draft_structurally_valid\": len(violations) == 0,\n        \"ready_for_commercial_launch\": len(violations) == 0 and legal_ready and fiscal_ready,\n        \"violations\": violations,\n        \"legal_and_fiscal_review_required\": not (legal_ready and fiscal_ready),\n        \"legal_signoff_present\": legal_ready,\n        \"fiscal_signoff_present\": fiscal_ready,\n        \"tariffs_approved\": False,\n        \"production_touched\": False,\n    }\n",
+      "path": "backend/modules/comercial_benchmark/commercial_contracts_guarantees.py",
+      "type": "write_file"
+    },
+    {
+      "content": "\"\"\"MMB16 contract tests — Commercial Contracts & Guarantees.\"\"\"\nfrom __future__ import annotations\n\nfrom modules.comercial_benchmark.commercial_contracts_guarantees import (\n    MANDATORY_CONTRACT_CLAUSES,\n    CommercialContractDraft,\n    evaluate_commercial_contract_draft,\n)\n\n\ndef test_mmb16_requires_all_clauses_neutrality_and_legal_fiscal_signoff():\n    draft = CommercialContractDraft(\n        contract_id=\"CTR-ADAPTIVE-BOS-V1\",\n        clauses_present=MANDATORY_CONTRACT_CLAUSES,\n    )\n    res = evaluate_commercial_contract_draft(draft)\n    assert res[\"draft_structurally_valid\"] is True\n    assert res[\"legal_and_fiscal_review_required\"] is True\n    assert res[\"ready_for_commercial_launch\"] is False\n    assert res[\"tariffs_approved\"] is False\n    assert res[\"production_touched\"] is False\n\n    bad = CommercialContractDraft(\n        contract_id=\"CTR-BAD\",\n        clauses_present=MANDATORY_CONTRACT_CLAUSES[:3],\n        sells_raw_client_data=True,\n    )\n    res_bad = evaluate_commercial_contract_draft(bad)\n    assert res_bad[\"draft_structurally_valid\"] is False\n    assert \"RAW_CLIENT_DATA_SALE_FORBIDDEN\" in res_bad[\"violations\"]\n",
+      "path": "backend/tests/test_mmb16_commercial_contracts_guarantees_contract.py",
+      "type": "write_file"
+    }
+  ],
+  "base_sha": "ac91350c944e5b45dc2202160aa3a7607a24d033",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/comercial_benchmark/commercial_contracts_guarantees.py",
+        "backend/tests/test_mmb16_commercial_contracts_guarantees_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_mmb16_commercial_contracts_guarantees_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "commit_message": "feat(adaptive-bos-mmb16): apply PREP-COMMERCIAL_STR-91B7D5439190 (MMB16 Commercial Contracts & Guarantees)",
+  "human_summary_language": "es",
+  "job_id": "EDARSAHUB-ADAPTIVE-BOS-MMB16-COMMERCIAL-CONTRACTS-R1-20261219",
+  "mode": "MUTATION",
+  "objective": "[V4.3 OLA 1 / MMB16 / PREP-COMMERCIAL_STR-91B7D5439190] MMB16 Commercial Contracts & Guarantees: contrato universal de servicios y resultados, SLA, linea base, atribucion economica, controversias, derechos de datos, neutralidad comercial y gate legal/fiscal obligatorio previo al lanzamiento; solo PREPARE.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "antigravity-cli",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-antigravity-worker"
+  },
+  "rollback_plan": "git revert <commit_sha> en Edarsahub_Desarrollo y reejecutar pytest backend/tests/test_mmb16_commercial_contracts_guarantees_contract.py",
+  "scheduling": {
+    "bounded_context": "COMMERCIAL_STRATEGY",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": [
+      "backend/modules/comercial_benchmark/commercial_contracts_guarantees.py",
+      "backend/tests/test_mmb16_commercial_contracts_guarantees_contract.py"
+    ]
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
