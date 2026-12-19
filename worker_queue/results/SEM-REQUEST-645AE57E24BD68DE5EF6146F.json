@@ -1,0 +1,405 @@
+{
+  "base_sha": "831b62540f6fb728cfb896e05ca5d0cdf5578948",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-19T02:43:25Z",
+  "execution_base_sha": "831b62540f6fb728cfb896e05ca5d0cdf5578948",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-645AE57E24BD68DE5EF6146F",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-19T02:47:46Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.comercial_benchmark",
+            "connections": [],
+            "file_sha256": "a59c81b3872ff0557e4ccb198a7f753fb41de805903e305e4286f6cdd5bc1beb",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "dataclasses",
+              "datetime",
+              "enum",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "collective_consent"
+            ],
+            "path": "backend/modules/comercial_benchmark/collective_consent.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a59c81b3872ff0557e4ccb198a7f753fb41de805903e305e4286f6cdd5bc1beb",
+            "size_bytes": 4866,
+            "symbols": [
+              "CollectiveConsentCategory",
+              "GranularConsentRecord",
+              "_parse_utc",
+              "evaluate_collective_consent",
+              "revoke_collective_consent"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_benchmark",
+            "connections": [],
+            "file_sha256": "de7e8ccc43f18346ddfc8abe6a3a0c35326495349db6dd906a78e834f1226a6e",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "dataclasses",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "commercial_neutrality"
+            ],
+            "path": "backend/modules/comercial_benchmark/commercial_neutrality.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "de7e8ccc43f18346ddfc8abe6a3a0c35326495349db6dd906a78e834f1226a6e",
+            "size_bytes": 2346,
+            "symbols": [
+              "CommercialProposalCheck",
+              "evaluate_commercial_neutrality_guard"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_benchmark",
+            "connections": [],
+            "file_sha256": "d0b1a5eae696b6ee0b34846860225015548896e0e4f54e281ea70e59f3fe321d",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "modules.comercial_benchmark.safe_aggregation",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "safe_aggregation"
+            ],
+            "path": "backend/modules/comercial_benchmark/manufacturer_data_credits.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "d0b1a5eae696b6ee0b34846860225015548896e0e4f54e281ea70e59f3fe321d",
+            "size_bytes": 2690,
+            "symbols": [
+              "build_manufacturer_macro_report_and_credits"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_benchmark",
+            "connections": [],
+            "file_sha256": "eb390d74bce31c9bc4eb33979544dfb4b06586e04eb1fbd1100149444c02ee86",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "modules.comercial_benchmark.safe_aggregation",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "collective_consent",
+              "safe_aggregation"
+            ],
+            "path": "backend/modules/comercial_benchmark/predictive_prescriptive.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "eb390d74bce31c9bc4eb33979544dfb4b06586e04eb1fbd1100149444c02ee86",
+            "size_bytes": 2740,
+            "symbols": [
+              "generate_predictive_prescriptive_signal"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_benchmark",
+            "connections": [],
+            "file_sha256": "032446ce1a0c5d978a252b283d8185a7e22017a26a75518d0978129c9b4468ba",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "modules.comercial_benchmark.stats",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "safe_aggregation"
+            ],
+            "path": "backend/modules/comercial_benchmark/safe_aggregation.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "032446ce1a0c5d978a252b283d8185a7e22017a26a75518d0978129c9b4468ba",
+            "size_bytes": 3639,
+            "symbols": [
+              "assert_no_raw_tenant_identifiers",
+              "compute_safe_collective_aggregate"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_benchmark",
+            "connections": [],
+            "file_sha256": "248ae52dbeed01f6d37bb9df61d160aa78b5b5e0d6433c9bc6b3a53c4c97158b",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "dataclasses",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "commercial_neutrality"
+            ],
+            "path": "backend/modules/comercial_benchmark/smart_sourcing.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "248ae52dbeed01f6d37bb9df61d160aa78b5b5e0d6433c9bc6b3a53c4c97158b",
+            "size_bytes": 3163,
+            "symbols": [
+              "SyntheticQuoteCandidate",
+              "rank_smart_sourcing_quotes"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_benchmark",
+            "connections": [],
+            "file_sha256": "533653c14715a3251cafb26f168613f8ba12dd9c857b9647e9a325625fdf9268",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "hashlib",
+              "json",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "value_tracker"
+            ],
+            "path": "backend/modules/comercial_benchmark/value_tracker.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "533653c14715a3251cafb26f168613f8ba12dd9c857b9647e9a325625fdf9268",
+            "size_bytes": 2630,
+            "symbols": [
+              "certify_verifiable_benefit"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.ia_assistant",
+            "connections": [],
+            "file_sha256": "808b1af3e518290a6f6f0dd3e75390a801e5a5d0e32e10565f8b9ae7e3b28bb4",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.agent_capability_policy",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "proactive_collective"
+            ],
+            "path": "backend/modules/ia_assistant/governed_jarvis_policy.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "808b1af3e518290a6f6f0dd3e75390a801e5a5d0e32e10565f8b9ae7e3b28bb4",
+            "size_bytes": 2242,
+            "symbols": [
+              "evaluate_governed_jarvis_action"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.ia_assistant",
+            "connections": [],
+            "file_sha256": "1ffca6164a27653c8d69651c4f5685aeacf58f6ae1d0da10afdb0c60ae8fd48c",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.agent_capability_policy",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "collective_consent",
+              "commercial_neutrality",
+              "proactive_collective"
+            ],
+            "path": "backend/modules/ia_assistant/proactive_collective_advisor.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "1ffca6164a27653c8d69651c4f5685aeacf58f6ae1d0da10afdb0c60ae8fd48c",
+            "size_bytes": 3400,
+            "symbols": [
+              "build_jarvis_proactive_insight"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "2b87f2bb5dd09908ebf3237c5ddda363c71d6a1535ab17d838bddb5b8201ca49",
+            "helpers": [],
+            "imports": [
+              "datetime",
+              "modules.comercial_benchmark.collective_consent"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "collective_consent"
+            ],
+            "path": "backend/tests/test_mb41_m8_2a_collective_consent_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "2b87f2bb5dd09908ebf3237c5ddda363c71d6a1535ab17d838bddb5b8201ca49",
+            "size_bytes": 3216,
+            "symbols": [
+              "_synthetic_record",
+              "test_m8_2a_fail_closed_on_revoked_expired_mismatch_or_sale",
+              "test_m8_2a_granular_opt_in_and_category_isolation"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "dbcd5fed6d939041469f1df9cfe84eac036ce59f7939dc41b975e75f8f9173d7",
+            "helpers": [],
+            "imports": [
+              "modules.comercial_benchmark.safe_aggregation",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "safe_aggregation"
+            ],
+            "path": "backend/tests/test_mb41_m8_2b_safe_aggregation_privacy_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "dbcd5fed6d939041469f1df9cfe84eac036ce59f7939dc41b975e75f8f9173d7",
+            "size_bytes": 1466,
+            "symbols": [
+              "test_m8_2b_emits_safe_envelope_without_extremes_or_pii",
+              "test_m8_2b_suppresses_below_k_anonymity_and_dominance"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "de27373e0c89be9e90e4c44f9d02d87e467b9d66ccab80e070eb6bca8830b588",
+            "helpers": [],
+            "imports": [
+              "modules.comercial_benchmark.commercial_neutrality"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "commercial_neutrality"
+            ],
+            "path": "backend/tests/test_mb41_m8_2c_commercial_neutrality_ethics_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "de27373e0c89be9e90e4c44f9d02d87e467b9d66ccab80e070eb6bca8830b588",
+            "size_bytes": 1737,
+            "symbols": [
+              "test_m8_2c_allows_neutral_authorized_proposal",
+              "test_m8_2c_blocks_antitrust_and_unverified_quotes"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "5361b86ec66c40682a31e97cf36742b4d9e11e5c7a6d8c8f6abf53b827828702",
+            "helpers": [],
+            "imports": [
+              "modules.ia_assistant.proactive_collective_advisor"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "collective_consent",
+              "commercial_neutrality",
+              "proactive_collective"
+            ],
+            "path": "backend/tests/test_mb41_m8_4_jarvis_proactive_intelligence_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "5361b86ec66c40682a31e97cf36742b4d9e11e5c7a6d8c8f6abf53b827828702",
+            "size_bytes": 2335,
+            "symbols": [
+              "_valid_sql_ctx",
+              "test_m8_4_emits_r1_advisory_insight_with_verifiable_baseline",
+              "test_m8_4_fails_closed_without_sql_rbac_consent_or_neutrality"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "cb5bd26afb86627c60d6ce090e4b53454279e6cfd3fb8636533e14909257e600",
+            "helpers": [],
+            "imports": [
+              "modules.comercial_benchmark.value_tracker"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "value_tracker"
+            ],
+            "path": "backend/tests/test_mb41_m8_8_value_tracker_certification_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "cb5bd26afb86627c60d6ce090e4b53454279e6cfd3fb8636533e14909257e600",
+            "size_bytes": 1253,
+            "symbols": [
+              "test_m8_8_certifies_net_benefit_with_deduction_and_fails_closed_without_baseline"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "831b62540f6fb728cfb896e05ca5d0cdf5578948",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 14,
+          "scanned_files": 987,
+          "skipped_sensitive": 46
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-19T02:43:25Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
