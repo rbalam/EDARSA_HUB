@@ -4,47 +4,47 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "2f67975791c2f5515eca9e2c86330b5697b3f3a2",
-  "generated_at_utc": "2026-12-19T03:53:18Z",
+  "generated_at_utc": "2026-12-19T03:54:45Z",
   "history": {
-    "done_total_local": 4471,
+    "done_total_local": 4472,
     "pending_total_local": 0,
-    "processing_total_local": 1,
+    "processing_total_local": 0,
     "rejected_total_local": 1596,
-    "results_total_local": 3112
+    "results_total_local": 3113
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 1137,
+      "age_seconds": 1224,
       "job_id": "EDARSAHUB-P0-MEGAMULTIBLOQUES-RECOVERY-BROADCAST-R1-20261219",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3,
+      "age_seconds": 84,
       "job_id": "UX-RBAC-P0-001-PREVIEW-CERT-READONLY-R1",
       "reason": null,
-      "state": "RUNNING"
+      "state": "RESULT_READY"
     }
   ],
   "local_development_sha": "2f67975791c2f5515eca9e2c86330b5697b3f3a2",
   "oldest_pending_age_seconds": 0,
   "production_touched": false,
   "queue_blocked": 0,
-  "queue_depth": 1,
+  "queue_depth": 0,
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 1,
-  "queue_running": 1,
+  "queue_result_ready_recent": 2,
+  "queue_running": 0,
   "remote_development_sha": "2f67975791c2f5515eca9e2c86330b5697b3f3a2",
   "runtime": {
-    "current_job_id": "UX-RBAC-P0-001-PREVIEW-CERT-READONLY-R1",
+    "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-19T03:52:55Z",
-    "last_receive_utc": "2026-12-19T03:53:18Z",
-    "last_terminal_utc": "2026-12-19T03:34:21Z",
+    "last_cycle_utc": "2026-12-19T03:54:29Z",
+    "last_receive_utc": "2026-12-19T03:54:24Z",
+    "last_terminal_utc": "2026-12-19T03:53:21Z",
     "pid": "290054",
     "runtime_fingerprint": {
       "active_mcp_backend_tree_sha": "18497c1dda3c06d64a5a8d8801be658c4a79cb16a3ce2148ded82239536f5dd4",
