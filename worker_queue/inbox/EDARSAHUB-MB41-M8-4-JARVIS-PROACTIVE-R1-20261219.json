@@ -1,0 +1,63 @@
+{
+  "actions": [
+    {
+      "content": "\"\"\"M8.4 — JARVIS Proactive Collective Intelligence Advisor (Advisory-Only R0/R1).\n\nReuses canonical JARVIS RBAC boundaries (`RBAC_SQL` + `EDARSAHUB_ONLY`) and\n`core.agent_capability_policy.RiskLevel`. Never queries raw customer records, never\nauto-executes mutations or quotes, never bypasses AI Inference Authority, and attaches\nverifiable benefit-measurement baseline criteria to every proactive insight.\n\"\"\"\nfrom __future__ import annotations\n\nfrom typing import Any, Mapping\n\nfrom core.agent_capability_policy import RiskLevel\n\n\ndef build_jarvis_proactive_insight(\n    *,\n    access_context: Mapping[str, Any] | None,\n    collective_envelope: Mapping[str, Any] | None,\n    consent_verified: bool,\n    neutrality_approved: bool,\n    gap_threshold_pct: float = -5.0,\n) -> dict[str, Any]:\n    \"\"\"Generate a fail-closed, advisory-only (R1) JARVIS insight from anonymized benchmark data.\"\"\"\n    if not isinstance(access_context, Mapping):\n        return {\"allowed\": False, \"reason\": \"JARVIS_RBAC_CONTEXT_REQUIRED\", \"insights\": [], \"production_touched\": False}\n    if (\n        access_context.get(\"authorized\") is not True\n        or access_context.get(\"source\") != \"RBAC_SQL\"\n        or access_context.get(\"source_policy\") != \"EDARSAHUB_ONLY\"\n        or not str(access_context.get(\"usuario_id\") or \"\").strip()\n    ):\n        return {\"allowed\": False, \"reason\": \"JARVIS_RBAC_SQL_DENIED\", \"insights\": [], \"production_touched\": False}\n    if consent_verified is not True:\n        return {\"allowed\": False, \"reason\": \"COLLECTIVE_CONSENT_REQUIRED\", \"insights\": [], \"production_touched\": False}\n    if neutrality_approved is not True:\n        return {\"allowed\": False, \"reason\": \"COMMERCIAL_NEUTRALITY_REQUIRED\", \"insights\": [], \"production_touched\": False}\n    if not isinstance(collective_envelope, Mapping) or collective_envelope.get(\"suppressed\") is True:\n        return {\"allowed\": False, \"reason\": \"BENCHMARK_ENVELOPE_UNAVAILABLE_OR_SUPPRESSED\", \"insights\": [], \"production_touched\": False}\n\n    env = collective_envelope.get(\"envelope\") if isinstance(collective_envelope.get(\"envelope\"), Mapping) else collective_envelope\n    diff_pct = env.get(\"diferencia_porcentual\")\n    coverage = int(env.get(\"cobertura_unidades\") or 0)\n    if coverage < 5 or diff_pct is None:\n        return {\"allowed\": False, \"reason\": \"INSUFFICIENT_ANONYMIZED_COVERAGE\", \"insights\": [], \"production_touched\": False}\n\n    insights: list[dict[str, Any]] = []\n    if float(diff_pct) <= float(gap_threshold_pct):\n        insights.append({\n            \"type\": \"OPORTUNIDAD_BRECHA_SECTORIAL\",\n            \"severity\": \"MEDIUM\",\n            \"risk_level\": RiskLevel.R1.name,\n            \"advisory_only\": True,\n            \"side_effect\": False,\n            \"requires_human_decision\": True,\n            \"metric_gap_pct\": round(float(diff_pct), 2),\n            \"cobertura_unidades\": coverage,\n            \"verifiable_benefit_baseline\": {\n                \"baseline_metric_value\": env.get(\"valor_propio\"),\n                \"target_reference\": \"mediana_grupo\",\n                \"target_value\": env.get(\"mediana_grupo\"),\n            },\n        })\n\n    return {\n        \"allowed\": True,\n        \"status\": \"PROACTIVE_ADVISORY_READY\",\n        \"risk_level\": RiskLevel.R1.name,\n        \"advisory_only\": True,\n        \"side_effect\": False,\n        \"execution_ready\": False,\n        \"insights\": insights,\n        \"production_touched\": False,\n    }\n",
+      "path": "backend/modules/ia_assistant/proactive_collective_advisor.py",
+      "type": "write_file"
+    },
+    {
+      "content": "\"\"\"M8.4 synthetic contract tests: JARVIS proactive collective advisor (zero real client data).\"\"\"\nfrom modules.ia_assistant.proactive_collective_advisor import build_jarvis_proactive_insight\n\n\ndef _valid_sql_ctx() -> dict:\n    return {\n        \"authorized\": True,\n        \"source\": \"RBAC_SQL\",\n        \"source_policy\": \"EDARSAHUB_ONLY\",\n        \"usuario_id\": \"9001\",\n    }\n\n\ndef test_m8_4_emits_r1_advisory_insight_with_verifiable_baseline() -> None:\n    res = build_jarvis_proactive_insight(\n        access_context=_valid_sql_ctx(),\n        collective_envelope={\n            \"suppressed\": False,\n            \"envelope\": {\n                \"valor_propio\": 210.0,\n                \"mediana_grupo\": 250.0,\n                \"diferencia_porcentual\": -16.0,\n                \"cobertura_unidades\": 6,\n            },\n        },\n        consent_verified=True,\n        neutrality_approved=True,\n    )\n    assert res[\"allowed\"] is True\n    assert res[\"risk_level\"] == \"R1\"\n    assert res[\"advisory_only\"] is True\n    assert res[\"side_effect\"] is False\n    assert len(res[\"insights\"]) == 1\n    assert res[\"insights\"][0][\"verifiable_benefit_baseline\"][\"target_value\"] == 250.0\n    assert res[\"production_touched\"] is False\n\n\ndef test_m8_4_fails_closed_without_sql_rbac_consent_or_neutrality() -> None:\n    bad_ctx = {\"authorized\": True, \"source\": \"MOCK\", \"source_policy\": \"ANY\", \"usuario_id\": \"1\"}\n    assert build_jarvis_proactive_insight(\n        access_context=bad_ctx,\n        collective_envelope={\"suppressed\": False, \"envelope\": {\"diferencia_porcentual\": -10.0, \"cobertura_unidades\": 6}},\n        consent_verified=True,\n        neutrality_approved=True,\n    )[\"reason\"] == \"JARVIS_RBAC_SQL_DENIED\"\n\n    assert build_jarvis_proactive_insight(\n        access_context=_valid_sql_ctx(),\n        collective_envelope={\"suppressed\": False, \"envelope\": {\"diferencia_porcentual\": -10.0, \"cobertura_unidades\": 6}},\n        consent_verified=False,\n        neutrality_approved=True,\n    )[\"reason\"] == \"COLLECTIVE_CONSENT_REQUIRED\"\n\n    assert build_jarvis_proactive_insight(\n        access_context=_valid_sql_ctx(),\n        collective_envelope={\"suppressed\": False, \"envelope\": {\"diferencia_porcentual\": -10.0, \"cobertura_unidades\": 6}},\n        consent_verified=True,\n        neutrality_approved=False,\n    )[\"reason\"] == \"COMMERCIAL_NEUTRALITY_REQUIRED\"\n",
+      "path": "backend/tests/test_mb41_m8_4_jarvis_proactive_intelligence_contract.py",
+      "type": "write_file"
+    }
+  ],
+  "base_sha": "b13aa3a05c8bdeec8e22a21edb2b05fa479a64a7",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/ia_assistant/proactive_collective_advisor.py",
+        "backend/tests/test_mb41_m8_4_jarvis_proactive_intelligence_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_mb41_m8_4_jarvis_proactive_intelligence_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "commit_message": "feat(mb41-m8): apply PREP-ARCHITECTURE-F31EC1308076 (MB41-M8-4-JARVIS-PROACTIVE-INTELLIGENCE-R1)",
+  "human_summary_language": "es",
+  "job_id": "EDARSAHUB-MB41-M8-4-JARVIS-PROACTIVE-R1-20261219",
+  "mode": "MUTATION",
+  "objective": "MB41 M8.4: Asesor proactivo de inteligencia colectiva mediante JARVIS (solo asesoria R1 sin efectos secundarios, RBAC_SQL EDARSAHUB_ONLY, consentimiento y neutralidad obligatorios, sin datos reales de clientes). (Paquete canonico PREP-ARCHITECTURE-F31EC1308076, handoff HO-ARCHITECTURE-COMMERCIALSTRA-C87358BAEE1E5DAF, package_sha256=f31ec1308076ca73e2ac33e288d8572845b2adb9e00a9610dceb0471e269d34e)",
+  "production_allowed": false,
+  "requester": {
+    "chat": "antigravity-cli",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-antigravity-worker"
+  },
+  "rollback_plan": "git revert <commit_sha> en Edarsahub_Desarrollo y reejecutar pytest backend/tests/test_mb41_m8_4_jarvis_proactive_intelligence_contract.py",
+  "scheduling": {
+    "bounded_context": "ARCHITECTURE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": [
+      "backend/modules/ia_assistant/proactive_collective_advisor.py",
+      "backend/tests/test_mb41_m8_4_jarvis_proactive_intelligence_contract.py"
+    ]
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
