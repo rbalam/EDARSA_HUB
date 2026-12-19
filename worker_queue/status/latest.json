@@ -4,43 +4,49 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "LOCAL_AHEAD_ONLY",
   "development_sha": "2962ad1c8635f8286feeea5a6c561ed0194f155f",
-  "generated_at_utc": "2026-12-19T05:35:11Z",
+  "generated_at_utc": "2026-12-19T05:36:55Z",
   "history": {
-    "done_total_local": 4478,
+    "done_total_local": 4479,
     "pending_total_local": 0,
     "processing_total_local": 0,
     "rejected_total_local": 1597,
-    "results_total_local": 3120
+    "results_total_local": 3121
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 2882,
+      "age_seconds": 2985,
       "job_id": "EDARSAHUB-P0-V43-MCP-RESILIENCE-MOBILE-CONTINUITY-R1-20261219",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2747,
+      "age_seconds": 2850,
       "job_id": "EDARSAHUB-P0-V43-MCP-RESILIENCE-MOBILE-CONTINUITY-R2-20261219",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2536,
+      "age_seconds": 48,
+      "job_id": "SEM-REQUEST-223F38E54E028C3D6C1D9002",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 2639,
       "job_id": "SEM-REQUEST-3628614B1FC04BD130C31EB2",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 905,
+      "age_seconds": 1009,
       "job_id": "SEM-REQUEST-427634B77BBE16F76375AD57",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 382,
+      "age_seconds": 485,
       "job_id": "SEM-REQUEST-4CA3CAFD4BCD5CFA55DA82C7",
       "reason": null,
       "state": "RESULT_READY"
@@ -54,15 +60,15 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 5,
+  "queue_result_ready_recent": 6,
   "queue_running": 0,
   "remote_development_sha": "2962ad1c8635f8286feeea5a6c561ed0194f155f",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-19T05:34:54Z",
-    "last_receive_utc": "2026-12-19T05:34:49Z",
-    "last_terminal_utc": "2026-12-19T05:28:49Z",
+    "last_cycle_utc": "2026-12-19T05:36:27Z",
+    "last_receive_utc": "2026-12-19T05:36:22Z",
+    "last_terminal_utc": "2026-12-19T05:36:07Z",
     "pid": "977125",
     "runtime_fingerprint": {
       "active_mcp_backend_tree_sha": "4f505c1fa28f38ab124c408f153c9244a5256dee6b5fee60379b4fb6e650f8f4",
@@ -73,32 +79,20 @@
       "expected_generation": "20261117-universal-job-worker-lifecycle-v4",
       "generation_aligned": true,
       "mcp_backend_process_identity": {
-        "backend": {
-          "alive": true,
-          "attested_starttime_ticks": 42769551,
-          "cmdline_match": true,
-          "cwd_canonical": true,
-          "live_starttime_ticks": 42769551,
-          "pid": 978764
-        },
-        "mcp": {
-          "alive": true,
-          "attested_starttime_ticks": 42771544,
-          "cmdline_match": true,
-          "cwd_canonical": true,
-          "live_starttime_ticks": 42771544,
-          "pid": 980574
-        },
+        "backend": null,
+        "mcp": null,
         "production_touched": false,
-        "reason": null,
+        "reason": "UNAUTHORIZED_LOCAL_DEPENDENCIES_PRESENT",
         "schema": "edarsahub.mcp-backend-process-verification.v1",
-        "status": "VERIFIED_LIVE_PROCESS_IDENTITY",
-        "unauthorized_local_dependencies": [],
-        "verified": true,
-        "workspace_clean_for_identity_paths": true
+        "status": "UNAUTHORIZED_LOCAL_DEPENDENCIES",
+        "unauthorized_local_dependencies": [
+          "backend/core/sql_first/runtime_safety.py"
+        ],
+        "verified": false,
+        "workspace_clean_for_identity_paths": false
       },
-      "mcp_backend_runtime_verified": true,
-      "mcp_backend_tree_aligned": true,
+      "mcp_backend_runtime_verified": false,
+      "mcp_backend_tree_aligned": false,
       "mcp_backend_tree_sha": "4f505c1fa28f38ab124c408f153c9244a5256dee6b5fee60379b4fb6e650f8f4",
       "production_touched": false,
       "required_capabilities": [
