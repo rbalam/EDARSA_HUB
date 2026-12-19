@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "base_sha": "7deeb205f875711c85208911a7e7e5adab3a4ec7",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/comercial_benchmark/transversal_economic_integration.py",
+        "backend/tests/test_mmb17_transversal_economic_integration_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_mmb17_transversal_economic_integration_contract.py",
+        "backend/tests/test_mb41_m8_7_governed_jarvis_contract.py"
+      ],
+      "type": "pytest"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "EDARSAHUB-ADAPTIVE-BOS-MMB17-IA-ASSISTANT-VERIFY-R1-20261219",
+  "mode": "READ_ONLY",
+  "objective": "[V4.3 OLA 3 / MMB17 / IA_ASSISTANT READ_ONLY] Verificacion independiente de dominio IA_ASSISTANT sobre el registro canonico transversal MMB17 (7deeb205f875) y su enlace con JARVIS_GOVERNED.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "antigravity-cli",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-antigravity-worker"
+  },
+  "rollback_plan": "READ_ONLY sin cambios en repositorio ni Produccion.",
+  "scheduling": {
+    "bounded_context": "IA_ASSISTANT",
+    "conflict_domains": [],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": [
+      "backend/modules/comercial_benchmark/transversal_economic_integration.py",
+      "backend/tests/test_mmb17_transversal_economic_integration_contract.py"
+    ]
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
