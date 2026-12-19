@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 25,
+        "paths": [
+          "frontend/src/",
+          "backend/core/scheduler/job_logger.py",
+          "backend/core/scheduler/routes.py"
+        ],
+        "search_terms": [
+          "SchedulerPage",
+          "get_job_logs",
+          "_fetch_logs_sync",
+          "Scheduler_BitacoraJobs",
+          "SchedulerDashboard",
+          "fetchLogs"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-86579D9D6AE4471815FE7453",
+  "mode": "READ_ONLY",
+  "objective": "Contrastar contrato de UI con JobLogger y rutas Scheduler. Preview 100 filas Desconocido sin fecha ni mensaje en filtro semanal Error, última vacía. Localizar campos y filtros sin datos operativos ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SCHEDULER",
+    "conflict_domains": [
+      "SCHEDULER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
