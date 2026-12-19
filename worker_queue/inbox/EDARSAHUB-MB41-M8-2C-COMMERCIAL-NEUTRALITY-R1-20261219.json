@@ -1,0 +1,63 @@
+{
+  "actions": [
+    {
+      "content": "\"\"\"M8.2C — Commercial Neutrality, Antitrust & Ethics Guardrails.\n\nEnforces economic competition safeguards:\n- Blocks price-fixing, coordinated future pricing, or competitor-identifiable disclosure.\n- Blocks undisclosed commercial incentives/kickbacks.\n- Requires explicit authorized quote reference before surfacing supplier price comparisons.\n- Keeps commercial tariffs explicitly unapproved (`tariffs_approved=False`).\n\"\"\"\nfrom __future__ import annotations\n\nfrom dataclasses import dataclass\nfrom typing import Any\n\nPROHIBITED_ANTITRUST_SIGNALS = (\n    \"fijar precios\",\n    \"acordar tarifas\",\n    \"reparto de mercado\",\n    \"colusion\",\n    \"colusión\",\n    \"price fixing\",\n    \"precio futuro competidor\",\n)\n\n\n@dataclass(frozen=True)\nclass CommercialProposalCheck:\n    proposal_text: str\n    exposes_identifiable_competitor: bool = False\n    includes_future_price_coordination: bool = False\n    has_undisclosed_commission: bool = False\n    requires_supplier_quote: bool = False\n    authorized_quote_ref: str | None = None\n    benefit_metric_defined: bool = True\n\n\ndef evaluate_commercial_neutrality_guard(proposal: CommercialProposalCheck) -> dict[str, Any]:\n    \"\"\"Fail-closed ethics and economic competition check.\"\"\"\n    violations: list[str] = []\n    lower = str(proposal.proposal_text or \"\").strip().lower()\n    if any(sig in lower for sig in PROHIBITED_ANTITRUST_SIGNALS):\n        violations.append(\"ANTITRUST_SIGNAL_DETECTED\")\n    if proposal.exposes_identifiable_competitor:\n        violations.append(\"COMPETITOR_IDENTIFIABILITY_FORBIDDEN\")\n    if proposal.includes_future_price_coordination:\n        violations.append(\"FUTURE_PRICE_COORDINATION_FORBIDDEN\")\n    if proposal.has_undisclosed_commission:\n        violations.append(\"UNDISCLOSED_COMMERCIAL_INCENTIVE_FORBIDDEN\")\n    if proposal.requires_supplier_quote and not str(proposal.authorized_quote_ref or \"\").strip():\n        violations.append(\"AUTHORIZED_QUOTE_REQUIRED\")\n    if not proposal.benefit_metric_defined:\n        violations.append(\"VERIFIABLE_BENEFIT_METRIC_REQUIRED\")\n\n    return {\n        \"allowed\": len(violations) == 0,\n        \"status\": \"NEUTRALITY_APPROVED\" if not violations else \"NEUTRALITY_BLOCKED\",\n        \"violations\": violations,\n        \"tariffs_approved\": False,\n        \"neutrality_disclosure_required\": True,\n        \"production_touched\": False,\n    }\n",
+      "path": "backend/modules/comercial_benchmark/commercial_neutrality.py",
+      "type": "write_file"
+    },
+    {
+      "content": "\"\"\"M8.2C synthetic contract tests: commercial neutrality & competition ethics.\"\"\"\nfrom modules.comercial_benchmark.commercial_neutrality import (\n    CommercialProposalCheck,\n    evaluate_commercial_neutrality_guard,\n)\n\n\ndef test_m8_2c_blocks_antitrust_and_unverified_quotes() -> None:\n    collusion = evaluate_commercial_neutrality_guard(\n        CommercialProposalCheck(\n            proposal_text=\"Proponer fijar precios con competidores cercanos\",\n            exposes_identifiable_competitor=True,\n            includes_future_price_coordination=True,\n            has_undisclosed_commission=True,\n            requires_supplier_quote=True,\n            authorized_quote_ref=None,\n            benefit_metric_defined=False,\n        )\n    )\n    assert collusion[\"allowed\"] is False\n    assert collusion[\"tariffs_approved\"] is False\n    assert set(collusion[\"violations\"]) == {\n        \"ANTITRUST_SIGNAL_DETECTED\",\n        \"COMPETITOR_IDENTIFIABILITY_FORBIDDEN\",\n        \"FUTURE_PRICE_COORDINATION_FORBIDDEN\",\n        \"UNDISCLOSED_COMMERCIAL_INCENTIVE_FORBIDDEN\",\n        \"AUTHORIZED_QUOTE_REQUIRED\",\n        \"VERIFIABLE_BENEFIT_METRIC_REQUIRED\",\n    }\n\n\ndef test_m8_2c_allows_neutral_authorized_proposal() -> None:\n    clean = evaluate_commercial_neutrality_guard(\n        CommercialProposalCheck(\n            proposal_text=\"Comparativo anonimizado contra mediana sectorial con cotizacion autorizada\",\n            requires_supplier_quote=True,\n            authorized_quote_ref=\"QUOTE-SYNTH-2026-001\",\n            benefit_metric_defined=True,\n        )\n    )\n    assert clean[\"allowed\"] is True\n    assert clean[\"status\"] == \"NEUTRALITY_APPROVED\"\n    assert clean[\"tariffs_approved\"] is False\n    assert clean[\"production_touched\"] is False\n",
+      "path": "backend/tests/test_mb41_m8_2c_commercial_neutrality_ethics_contract.py",
+      "type": "write_file"
+    }
+  ],
+  "base_sha": "b13aa3a05c8bdeec8e22a21edb2b05fa479a64a7",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/comercial_benchmark/commercial_neutrality.py",
+        "backend/tests/test_mb41_m8_2c_commercial_neutrality_ethics_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_mb41_m8_2c_commercial_neutrality_ethics_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "commit_message": "feat(mb41-m8): apply PREP-COMMERCIAL_STR-55132077A66A (MB41-M8-2C-COMMERCIAL-NEUTRALITY-ETHICS-R1)",
+  "human_summary_language": "es",
+  "job_id": "EDARSAHUB-MB41-M8-2C-COMMERCIAL-NEUTRALITY-R1-20261219",
+  "mode": "MUTATION",
+  "objective": "MB41 M8.2C: Guardias de neutralidad comercial, competencia economica, cotizaciones autorizadas y medicion de beneficios sin aprobacion de tarifas ni colusion. (Paquete canonico PREP-COMMERCIAL_STR-55132077A66A, handoff HO-ARCHITECTURE-COMMERCIALSTRA-C87358BAEE1E5DAF, package_sha256=55132077a66a86665c3f35b048d184e5cf6aa9eb99b4863fc44c7fa76d96f788)",
+  "production_allowed": false,
+  "requester": {
+    "chat": "antigravity-cli",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-antigravity-worker"
+  },
+  "rollback_plan": "git revert <commit_sha> en Edarsahub_Desarrollo y reejecutar pytest backend/tests/test_mb41_m8_2c_commercial_neutrality_ethics_contract.py",
+  "scheduling": {
+    "bounded_context": "COMMERCIAL_STRATEGY",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": [
+      "backend/modules/comercial_benchmark/commercial_neutrality.py",
+      "backend/tests/test_mb41_m8_2c_commercial_neutrality_ethics_contract.py"
+    ]
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
