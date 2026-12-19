@@ -1,0 +1,62 @@
+{
+  "actions": [
+    {
+      "content": "/**\n * MMB15 — Mi Cuenta EDARSA (Customer Commercial Experience Contract).\n *\n * Owners: UX, BILLING & COMMERCIAL_STRATEGY.\n * Reuses MMB02 UX coordination without creating parallel portals or duplicating business rules.\n * Backend SQL canonical endpoints are the single source of truth; frontend only presents\n * verified payloads and fails closed on missing RBAC/data.\n */\n\nexport const MI_CUENTA_REQUIRED_SECTIONS = Object.freeze([\n  { id: 'consumo', label: 'Consumo', backendSource: '/api/v2/comercial/mi-cuenta/consumo' },\n  { id: 'presupuestos', label: 'Presupuestos', backendSource: '/api/v2/comercial/mi-cuenta/presupuestos' },\n  { id: 'costos', label: 'Costos', backendSource: '/api/v2/comercial/mi-cuenta/costos' },\n  { id: 'trabajos_delegados', label: 'Trabajos delegados', backendSource: '/api/v2/comercial/mi-cuenta/trabajos-delegados' },\n  { id: 'resultados_certificados', label: 'Resultados certificados', backendSource: '/api/v2/comercial/mi-cuenta/resultados-certificados' },\n  { id: 'facturas', label: 'Facturas', backendSource: '/api/v2/comercial/mi-cuenta/facturas' },\n  { id: 'creditos_beneficios', label: 'Créditos y beneficios', backendSource: '/api/v2/comercial/mi-cuenta/creditos-beneficios' },\n  { id: 'autorizaciones', label: 'Autorizaciones', backendSource: '/api/v2/comercial/mi-cuenta/autorizaciones' },\n  { id: 'privacidad_consentimiento', label: 'Privacidad y consentimiento', backendSource: '/api/v2/comercial/mi-cuenta/privacidad' },\n  { id: 'aclaraciones', label: 'Aclaraciones', backendSource: '/api/v2/comercial/mi-cuenta/aclaraciones' },\n]);\n\nexport function buildMiCuentaPresentationState({\n  rbacAuthorized = false,\n  rbacPending = false,\n  connectionError = null,\n  backendSummary = null,\n} = {}) {\n  if (rbacPending) {\n    return {\n      status: 'RBAC_PENDING',\n      canRenderData: false,\n      sections: MI_CUENTA_REQUIRED_SECTIONS,\n      message: 'Verificando permisos de Mi Cuenta EDARSA...',\n      parallelPortalCreated: false,\n      tariffsApproved: false,\n    };\n  }\n  if (connectionError) {\n    return {\n      status: 'TRANSIENT_CONNECTION_ERROR',\n      canRenderData: Boolean(backendSummary),\n      sections: MI_CUENTA_REQUIRED_SECTIONS,\n      data: backendSummary || null,\n      message: 'Conexión interrumpida temporalmente. Se conservan los últimos datos verificados.',\n      parallelPortalCreated: false,\n      tariffsApproved: false,\n    };\n  }\n  if (!rbacAuthorized) {\n    return {\n      status: 'RBAC_DENIED_FAIL_CLOSED',\n      canRenderData: false,\n      sections: [],\n      data: null,\n      message: 'No cuentas con autorización vigente para consultar Mi Cuenta EDARSA.',\n      parallelPortalCreated: false,\n      tariffsApproved: false,\n    };\n  }\n  return {\n    status: 'READY',\n    canRenderData: true,\n    sections: MI_CUENTA_REQUIRED_SECTIONS,\n    data: backendSummary || {},\n    message: null,\n    parallelPortalCreated: false,\n    tariffsApproved: false,\n  };\n}\n",
+      "path": "frontend/src/services/miCuentaCommercialContract.js",
+      "type": "write_file"
+    },
+    {
+      "content": "\"\"\"MMB15 contract tests — Customer Commercial Experience (Mi Cuenta EDARSA).\"\"\"\nfrom __future__ import annotations\n\nimport json\nimport subprocess\nfrom pathlib import Path\n\nREPO_ROOT = Path(__file__).resolve().parents[2]\n\n\ndef test_mmb15_mi_cuenta_contract_parses_and_enforces_10_sections_and_rbac_fail_closed():\n    target = REPO_ROOT / \"frontend/src/services/miCuentaCommercialContract.js\"\n    src = target.read_text(encoding=\"utf-8\")\n    parse_js = (\n        \"const fs = require('fs');\"\n        \"const parser = require('/app/frontend/node_modules/@babel/parser');\"\n        \"const src = fs.readFileSync(process.argv[1], 'utf8');\"\n        \"parser.parse(src, { sourceType: 'module', plugins: ['jsx'] });\"\n        \"const stripped = src.replace(/export\\\\s+const\\\\s+/g, 'const ').replace(/export\\\\s+function\\\\s+/g, 'function ');\"\n        \"const fn = new Function(stripped + '; return { MI_CUENTA_REQUIRED_SECTIONS, buildMiCuentaPresentationState };');\"\n        \"const mod = fn();\"\n        \"const out = {\"\n        \"  count: mod.MI_CUENTA_REQUIRED_SECTIONS.length,\"\n        \"  ids: mod.MI_CUENTA_REQUIRED_SECTIONS.map(s => s.id),\"\n        \"  pending: mod.buildMiCuentaPresentationState({ rbacPending: true }).status,\"\n        \"  denied: mod.buildMiCuentaPresentationState({ rbacAuthorized: false }).status,\"\n        \"  errKeep: mod.buildMiCuentaPresentationState({ rbacAuthorized: true, connectionError: '503', backendSummary: { ok: 1 } }).canRenderData,\"\n        \"  ready: mod.buildMiCuentaPresentationState({ rbacAuthorized: true, backendSummary: { ok: 1 } }),\"\n        \"};\"\n        \"console.log(JSON.stringify(out));\"\n    )\n    proc = subprocess.run([\"node\", \"-e\", parse_js, str(target)], capture_output=True, text=True, check=False)\n    assert proc.returncode == 0, proc.stderr\n    data = json.loads(proc.stdout)\n    assert data[\"count\"] == 10\n    assert set(data[\"ids\"]) == {\n        \"consumo\", \"presupuestos\", \"costos\", \"trabajos_delegados\",\n        \"resultados_certificados\", \"facturas\", \"creditos_beneficios\",\n        \"autorizaciones\", \"privacidad_consentimiento\", \"aclaraciones\",\n    }\n    assert data[\"pending\"] == \"RBAC_PENDING\"\n    assert data[\"denied\"] == \"RBAC_DENIED_FAIL_CLOSED\"\n    assert data[\"errKeep\"] is True\n    assert data[\"ready\"][\"parallelPortalCreated\"] is False\n    assert data[\"ready\"][\"tariffsApproved\"] is False\n",
+      "path": "backend/tests/test_mmb15_customer_commercial_experience_contract.py",
+      "type": "write_file"
+    }
+  ],
+  "base_sha": "ac91350c944e5b45dc2202160aa3a7607a24d033",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_mmb15_customer_commercial_experience_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_mmb15_customer_commercial_experience_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "commit_message": "feat(adaptive-bos-mmb15): apply PREP-UX-230661EE1FE6 (MMB15 Mi Cuenta Customer Commercial Experience)",
+  "human_summary_language": "es",
+  "job_id": "EDARSAHUB-ADAPTIVE-BOS-MMB15-MI-CUENTA-UX-R1-20261219",
+  "mode": "MUTATION",
+  "objective": "[V4.3 OLA 1 / MMB15 / PREP-UX-230661EE1FE6] MMB15 Customer Commercial Experience (Mi Cuenta EDARSA): contrato presentacional fail-closed de las 10 secciones comerciales reutilizando MMB02 sin portales paralelos, respetando RBAC y backend authoritative; solo PREPARE.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "antigravity-cli",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-antigravity-worker"
+  },
+  "rollback_plan": "git revert <commit_sha> en Edarsahub_Desarrollo y reejecutar pytest backend/tests/test_mmb15_customer_commercial_experience_contract.py",
+  "scheduling": {
+    "bounded_context": "UX",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": [
+      "backend/tests/test_mmb15_customer_commercial_experience_contract.py",
+      "frontend/src/services/miCuentaCommercialContract.js"
+    ]
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
